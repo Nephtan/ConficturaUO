@@ -141,6 +141,7 @@ namespace Server
             }
 
             idx.Write((int)items.Count);
+            long saveTimeTicks = DateTime.Now.Ticks;
             foreach (Item item in items.Values)
             {
                 if (
@@ -159,7 +160,15 @@ namespace Server
                 idx.Write((int)item.Serial);
                 idx.Write((long)start);
 
-                item.Serialize(bin);
+                Item.WorldSaveTimeTicks = saveTimeTicks;
+                try
+                {
+                    item.Serialize(bin);
+                }
+                finally
+                {
+                    Item.WorldSaveTimeTicks = 0;
+                }
 
                 if (metrics != null)
                 {

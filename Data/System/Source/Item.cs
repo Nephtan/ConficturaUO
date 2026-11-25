@@ -2293,6 +2293,10 @@ namespace Server
             get { return m_Serial; }
         }
 
+        // The item save thread shares one reference time for the whole-minute LastMoved field.
+        [ThreadStatic]
+        internal static long WorldSaveTimeTicks;
+
         public virtual void Serialize(GenericWriter writer)
         {
             writer.Write(11); // version
@@ -2417,7 +2421,7 @@ namespace Server
 
             /* begin last moved time optimization */
             long ticks = m_LastMovedTime.Ticks;
-            long now = DateTime.Now.Ticks;
+            long now = WorldSaveTimeTicks != 0 ? WorldSaveTimeTicks : DateTime.Now.Ticks;
 
             TimeSpan d;
 
