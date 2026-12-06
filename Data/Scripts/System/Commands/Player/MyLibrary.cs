@@ -221,6 +221,7 @@ namespace Server.Gumps
             entries.Add(new LibraryDisplayEntry(402, "Fame & Karma"));
             entries.Add(new LibraryDisplayEntry(403, "Item Properties"));
             entries.Add(new LibraryDisplayEntry(404, "Skills"));
+            entries.Add(new LibraryDisplayEntry(406, "Beginner skill guide"));
             entries.Add(new LibraryDisplayEntry(405, "Weapon Abilities"));
 
             string[] unlockedIds = PlayerSettings.GetLibraryConfigIds(from);
@@ -290,6 +291,8 @@ namespace Server.Gumps
                 from.CloseGump(typeof(NewSkillsGump));
                 from.SendGump(new NewSkillsGump(from, 0));
             }
+            else if (button == 406)
+                BeginnerSkillGuide.Open(from, 0);
             else
             {
                 from.CloseGump(typeof(WeaponAbilityBook.AbilityBookGump));

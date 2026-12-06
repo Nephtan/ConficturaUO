@@ -51,6 +51,8 @@ namespace Server.Gumps
                 (bool)false
             );
             AddButton(867, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddButton(587, 10, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            AddLabel(625, 12, 1153, "Beginner skill guide");
 
             string text = "";
             text =
@@ -231,11 +233,114 @@ namespace Server.Gumps
         public override void OnResponse(NetState sender, RelayInfo info)
         {
             Mobile from = sender.Mobile;
+            if (from == null)
+                return;
+            if (info.ButtonID == 1)
+            {
+                BeginnerSkillGuide.Open(from, m_Origin);
+                return;
+            }
             from.SendSound(0x4A);
             if (m_Origin > 0)
             {
                 from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
             }
+        }
+    }
+
+    public sealed class BeginnerSkillGuide : Gump
+    {
+        private readonly int m_Origin;
+        private static readonly string[,] Paths =
+        {
+            { "Melee fighter", "Choose the skill for your weapon. Swords, fencing weapons and blunt weapons use different skills to hit.",
+              "Train Tactics and Anatomy to raise ordinary weapon damage. Healing lets you use bandages between fights.",
+              "At 100.0 Tactics the standard damage formula adds another 6.25 percentage points. At 100.0 Anatomy it adds another 5." },
+            { "Archer", "Train Marksmanship with a bow or crossbow. Carry arrows for a bow and bolts for a crossbow.",
+              "Bowcrafting supplies ammunition and bows. Tactics and Anatomy also contribute to ordinary ranged weapon damage.",
+              "At 100.0 Tactics and 100.0 Anatomy you reach the same extra damage bonuses as a melee fighter. Neither skill replaces Marksmanship for hitting." },
+            { "Field healer", "Use Healing and Anatomy together to bandage another player or yourself.",
+              "Anatomy also contributes to weapon damage, so a fighter can use the same skill for combat and first aid.",
+              "At 60.0 in both skills you can attempt to cure poison with bandages. At 80.0 in both you can attempt to resurrect a player. Both checks can fail." },
+            { "Mage", "Choose Magery to cast from a spellbook. Start with low-circle spells, a supply of reagents and enough mana.",
+              "Meditation helps restore mana. A spell scroll uses a lower skill check than the same ordinary spell cast from a book.",
+              "For standard eighth-circle book spells the Magery skill check spans 80.0 to 120.0. Casting the same ordinary spell from a scroll lowers the check by two circles." },
+            { "Knight", "Choose Knightship for spells that support a fighter. Carry a Book of Knightship and tithe at an ankh.",
+              "Continue training your weapon skill to hit. Knightship supplies spells such as Divine Fury alongside that weapon.",
+              "Divine Fury lists 25.0 Knightship and uses a skill check up to 75.0. Its base costs are 15 mana and 10 tithing points." },
+            { "Animal keeper", "Taming lets you bring suitable creatures under your control. Veterinary and Druidism are the skill pair for bandaging ordinary pets.",
+              "Herding also counts toward normal trainer capacity. City stable stones use their own capacity calculation.",
+              "At 60.0 Veterinary and Druidism you can attempt a bandage cure on a poisoned pet. At 80.0 in both you can attempt to revive a dead bonded pet." },
+            { "Miner & smith", "Use Mining to get ore from a vein. Smelt ore into ingots, then use Blacksmithing to make equipment.",
+              "Mining determines which ore you can harvest. Blacksmithing determines which recipes you can craft with the metal.",
+              "Ordinary mining requires at least 65.0 base Mining for dull copper, 70.0 for shadow iron, and 75.0 for copper. You also need a suitable vein and a successful harvest." },
+            { "Alchemist", "Use Alchemy with a mortar, reagents and empty bottles to make potions.",
+              "A potion is useful even on a character who fights with a weapon. Alchemy also boosts the effect of qualifying potions that character uses.",
+              "Effective Alchemy of 3.3, 6.6 and 9.9 adds 10%, 20% and 30% respectively to qualifying potion effects. Gear can contribute up to another 50%." }
+        };
+
+        public static void Initialize()
+        {
+            CommandSystem.Register("SkillGuide", AccessLevel.Player, OnCommand);
+        }
+
+        [Usage("SkillGuide")]
+        [Description("Browse beginner skill paths and training milestones.")]
+        private static void OnCommand(CommandEventArgs e)
+        {
+            Open(e.Mobile, 0);
+        }
+
+        internal static void Open(Mobile from, int origin)
+        {
+            from.CloseGump(typeof(BeginnerSkillGuide));
+            from.SendGump(new BeginnerSkillGuide(origin));
+        }
+
+        private BeginnerSkillGuide(int origin) : base(20, 35)
+        {
+            m_Origin = origin;
+            AddPage(0);
+            AddBackground(0, 0, 596, 392, 5054);
+            AddLabel(19, 13, 1153, "Beginner skill guide");
+            AddLabel(19, 45, 53, "Choose a path");
+            AddButton(544, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            for (int i = 0; i < Paths.GetLength(0); ++i)
+            {
+                int y = 76 + i * 32;
+                AddButton(18, y, 4005, 4007, 0, GumpButtonType.Page, i + 1);
+                AddLabel(55, y, 1153, Paths[i, 0]);
+            }
+            AddButton(19, 350, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            AddLabel(57, 350, 1153, "All skill descriptions");
+            for (int i = 0; i < Paths.GetLength(0); ++i)
+            {
+                AddPage(i + 1);
+                AddLabel(198, 43, 53, Paths[i, 0]);
+                AddSection(78, "Start with", Paths[i, 1]);
+                AddSection(165, "Pair it with", Paths[i, 2]);
+                AddSection(252, "Training milestones", Paths[i, 3]);
+            }
+        }
+
+        private void AddSection(int y, string heading, string body)
+        {
+            AddLabel(198, y, 1153, heading);
+            AddHtml(198, y + 23, 378, 72, "<BASEFONT COLOR=#FFFFFF>" + body + "</BASEFONT>", false, false);
+        }
+
+        public override void OnResponse(NetState sender, RelayInfo info)
+        {
+            Mobile from = sender.Mobile;
+            if (from == null)
+                return;
+            if (info.ButtonID == 1)
+            {
+                from.CloseGump(typeof(NewSkillsGump));
+                from.SendGump(new NewSkillsGump(from, m_Origin));
+            }
+            else if (m_Origin > 0)
+                from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
         }
     }
 }
