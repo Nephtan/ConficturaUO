@@ -26,6 +26,8 @@ namespace Server.Items
         }
 
         private AosAttributes m_Attributes;
+        // While loaded, the stack is authoritative. Remember it when the last stack leaves.
+        private Type m_LastAmmoType;
         private int m_Capacity;
         private int m_LowerAmmoCost;
         private int m_WeightReduction;
@@ -140,6 +142,7 @@ namespace Server.Items
                 return;
 
             quiver.m_Attributes = new AosAttributes(newItem, m_Attributes);
+            quiver.m_LastAmmoType = Ammo == null ? m_LastAmmoType : Ammo.GetType();
         }
 
         public override void UpdateTotal(Item sender, TotalType type, int delta)
@@ -203,7 +206,9 @@ namespace Server.Items
             }
 
             BaseRanged bow = from.Weapon as BaseRanged;
-            Type wanted = ammo != null ? ammo.GetType() : bow == null ? null : bow.AmmoType;
+            Type wanted = ammo != null ? ammo.GetType() : m_LastAmmoType;
+            if (wanted == null && bow != null)
+                wanted = bow.AmmoType;
             int loaded = 0;
             foreach (Item stack in from.Backpack.FindItemsByType(m_Ammo))
             {
@@ -343,6 +348,9 @@ namespace Server.Items
 
         public override void RemoveItem(Item dropped)
         {
+            if (dropped != null && dropped == Ammo && (dropped is Arrow || dropped is Bolt))
+                m_LastAmmoType = dropped.GetType();
+
             base.RemoveItem(dropped);
 
             InvalidateWeight();
@@ -380,15 +388,12 @@ namespace Server.Items
 
             Item ammo = Ammo;
 
-            if (ammo != null)
-            {
-                if (ammo is Arrow)
-                    list.Add(1075265, "{0}\t{1}", ammo.Amount, Capacity); // Ammo: ~1_QUANTITY~/~2_CAPACITY~ arrows
-                else if (ammo is Bolt)
-                    list.Add(1075266, "{0}\t{1}", ammo.Amount, Capacity); // Ammo: ~1_QUANTITY~/~2_CAPACITY~ bolts
-            }
+            Type ammoType = ammo == null ? m_LastAmmoType : ammo.GetType();
+            int amount = ammo == null ? 0 : ammo.Amount;
+            if (ammoType == typeof(Arrow) || ammoType == typeof(Bolt))
+                list.Add(ammoType == typeof(Bolt) ? 1075266 : 1075265, "{0}\t{1}", amount, Capacity);
             else
-                list.Add(1075265, "{0}\t{1}", 0, Capacity); // Ammo: ~1_QUANTITY~/~2_CAPACITY~ arrows
+                list.Add("Ammo: 0/{0} (arrows or bolts)", Capacity);
 
             int prop;
 
@@ -540,7 +545,7 @@ namespace Server.Items
         {
             base.Serialize(writer);
 
-            writer.Write(0); // version
+            writer.Write(1); // version
 
             SaveFlag flags = SaveFlag.None;
 
@@ -574,6 +579,8 @@ namespace Server.Items
 
             if (GetSaveFlag(flags, SaveFlag.Capacity))
                 writer.Write((int)m_Capacity);
+
+            writer.Write((byte)(m_LastAmmoType == typeof(Bolt) ? 2 : m_LastAmmoType == typeof(Arrow) ? 1 : 0));
         }
 
         public override void Deserialize(GenericReader reader)
@@ -606,6 +613,15 @@ namespace Server.Items
 
             if (GetSaveFlag(flags, SaveFlag.Capacity))
                 m_Capacity = reader.ReadInt();
+
+            if (version >= 1)
+            {
+                switch (reader.ReadByte())
+                {
+                    case 1: m_LastAmmoType = typeof(Arrow); break;
+                    case 2: m_LastAmmoType = typeof(Bolt); break;
+                }
+            }
 
             if (ItemID != 0x2B02 && ItemID != 0x2B03 && ItemID != 0x5770)
             {
