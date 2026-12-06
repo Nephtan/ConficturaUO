@@ -130,13 +130,11 @@ namespace Server.Custom.Confictura.Stabling
             from.SendSound(0x0EB);
             const int rows = 5;
             int pages = (list.Count + rows - 1) / rows;
-            int footer = 77 + Math.Min(rows, list.Count) * 46;
-
             AddPage(0);
-            AddBackground(0, 0, 454, footer + 53, 5054);
-            AddLabel(20, 12, 1153, "Claim a stabled pet");
-            AddLabel(20, 40, 53, String.Format("{0:N0} stabled   /   Normal capacity {1:N0}", list.Count, capacity));
-            AddButton(404, 13, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddImage(0, 0, 9590, Server.Misc.PlayerSettings.GetGumpHue(from));
+            AddHtml(16, 13, 380, 26, "<BASEFONT COLOR=#F5DCA9>PETS IN THE STABLE</BASEFONT>", false, false);
+            AddHtml(16, 51, 410, 25, String.Format("<BASEFONT COLOR=#E8D8B7>{0:N0} stabled   /   Normal capacity {1:N0}</BASEFONT>", list.Count, capacity), false, false);
+            AddButton(410, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
 
             for (int page = 0; page < pages; ++page)
             {
@@ -146,17 +144,17 @@ namespace Server.Custom.Confictura.Stabling
                 for (int i = start; i < end; ++i)
                 {
                     BaseCreature pet = list[i];
-                    int y = 76 + (i - start) * 46;
+                    int y = 98 + (i - start) * 67;
                     AddButton(20, y + 5, 4005, 4007, i + 1, GumpButtonType.Reply, 0);
-                    AddLabelCropped(61, y - 3, 366, 20, 1153, pet.Name);
-                    AddLabel(61, y + 16, 1150, CheckBondingStatus(pet));
+                    AddLabelCropped(61, y - 3, 363, 22, 1153, pet.Name);
+                    AddHtml(61, y + 21, 363, 28, "<BASEFONT COLOR=#E8D8B7>" + CheckBondingStatus(pet) + "</BASEFONT>", false, false);
                 }
                 if (page > 0)
-                    AddButton(20, footer + 9, 4014, 4016, 0, GumpButtonType.Page, page);
+                    AddButton(20, 501, 4014, 4016, 0, GumpButtonType.Page, page);
                 if (page + 1 < pages)
-                    AddButton(404, footer + 9, 4005, 4007, 0, GumpButtonType.Page, page + 2);
+                    AddButton(404, 501, 4005, 4007, 0, GumpButtonType.Page, page + 2);
                 if (pages > 1)
-                    AddLabel(196, footer + 9, 1153, String.Format("{0} / {1}", page + 1, pages));
+                    AddHtml(145, 501, 160, 24, String.Format("<CENTER><BASEFONT COLOR=#F5DCA9>Page {0} of {1}</BASEFONT></CENTER>", page + 1, pages), false, false);
             }
         }
 

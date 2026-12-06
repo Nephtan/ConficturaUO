@@ -354,13 +354,17 @@ namespace Server.Gumps
 
             AddPage(0);
 
-            int img = 9586;
-            if (owner.Karma < 0)
+            bool warnOfLoss = (m_ResurrectType == 1 && Death.HasImmediatePenalty(owner))
+                || (m_ResurrectType == 2 && GetPlayerInfo.isFromSpace(owner));
+            if (warnOfLoss)
             {
-                img = 9587;
+                sGrave = "RESURRECTION WITH LOSS";
+                color = "#FFD3B8";
             }
+            else if (m_ResurrectType == 1)
+                sText = "You cannot afford the tribute. You may return to life here without losing stats, skills, fame or karma.";
 
-            AddImage(0, 0, img, Server.Misc.PlayerSettings.GetGumpHue(owner));
+            ResurrectNowGump.AddOfferArt(this, owner, warnOfLoss);
             AddHtml(
                 10,
                 11,
@@ -498,8 +502,7 @@ namespace Server.Gumps
                 }
                 else if (
                     m_ResurrectType == 1
-                    && from.SkillsTotal > 200
-                    && (from.RawDex + from.RawInt + from.RawStr) > 90
+                    && Death.HasImmediatePenalty(from)
                 )
                 {
                     Server.Misc.Death.Penalty(from, true);
@@ -598,24 +601,35 @@ namespace Server.Gumps
         {
             int price = GetPlayerInfo.GetResurrectCost(from);
             int bank = Banker.GetBalance(from);
-            bool penalty = from.SkillsTotal > 200 && from.RawDex + from.RawInt + from.RawStr > 90;
+            bool penalty = Death.HasImmediatePenalty(from);
             bool fromSpace = GetPlayerInfo.isFromSpace(from);
 
             AddPage(0);
-            AddBackground(0, 0, 448, 252, 5054);
-            AddLabel(20, 12, 1153, "Return from the spirit realm");
-            AddLabel(20, 44, 53, "Return here");
-            string terms = "Return to life here without paying tribute.";
-            if (penalty)
-                terms += String.Format(" Base stats and eligible skills fall by {0}% before rounding. Low values are protected. Positive Fame and Karma can also fall.", fromSpace ? 10 : 5);
-            AddHtml(20, 68, 407, 65, "<BASEFONT COLOR=#FFFFFF>" + terms + "</BASEFONT>", false, false);
+            AddOfferArt(this, from, penalty);
+            AddButton(368, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            string heading = penalty ? "RETURN WITH LOSS" : "RETURN FROM THE SPIRIT REALM";
+            AddHtml(13, 11, 340, 24, "<BASEFONT COLOR=#FFF0CC>" + heading + "</BASEFONT>", false, false);
 
-            AddLabel(20, 139, 53, "Seek a healer or shrine");
-            AddLabel(20, 164, 1153, String.Format("Tribute {0:N0}   |   Bank {1:N0}   |   Tithing {2:N0}", price, bank, from.TithingPoints));
-            AddButton(20, 211, 4014, 4016, 2, GumpButtonType.Reply, 0);
-            AddLabel(59, 211, 1153, "Stay a ghost");
-            AddButton(232, 211, 4005, 4007, 1, GumpButtonType.Reply, 0);
-            AddLabel(271, 211, 1153, "Return here");
+            string terms = "Return to life here without paying tribute or losing stats, skills, fame or karma.";
+            if (penalty)
+                terms = String.Format("Return here without tribute. Base stats and eligible skills fall by {0}% before rounding. Low values are protected. Positive fame and karma can also fall.", fromSpace ? 10 : 5);
+            AddHtml(14, 44, 378, 87, "<BASEFONT COLOR=#FFE6CE>" + terms + "</BASEFONT>", false, false);
+            AddHtml(14, 135, 378, 23, "<BASEFONT COLOR=#FFF0CC>Or stay a ghost and seek a healer or shrine.</BASEFONT>", false, false);
+            AddHtml(14, 163, 378, 48, String.Format("<BASEFONT COLOR=#E2D6C5>Tribute {0:N0} gold<br>Bank {1:N0} gold   /   Tithing {2:N0}</BASEFONT>", price, bank, from.TithingPoints), false, false);
+
+            AddButton(10, 225, 4023, 4023, 1, GumpButtonType.Reply, 0);
+            AddHtml(49, 224, 136, 24, "<BASEFONT COLOR=#FFF0CC>Return here</BASEFONT>", false, false);
+            AddHtml(218, 224, 140, 24, "<BASEFONT COLOR=#FFF0CC><RIGHT>Stay a ghost</RIGHT></BASEFONT>", false, false);
+            AddButton(367, 225, 4020, 4020, 2, GumpButtonType.Reply, 0);
+        }
+
+        internal static void AddOfferArt(Gump gump, Mobile from, bool loss)
+        {
+            int hue = PlayerSettings.GetGumpHue(from);
+            // Keep the player's subdued-art setting. The written warning appears in either mode.
+            if (hue == 0 && loss)
+                hue = 32;
+            gump.AddImage(0, 0, from.Karma < 0 ? 9587 : 9586, hue);
         }
 
         public override void OnResponse(NetState state, RelayInfo info)
@@ -632,7 +646,7 @@ namespace Server.Gumps
 
                 from.Resurrect();
 
-                if (from.SkillsTotal > 200 && (from.RawDex + from.RawInt + from.RawStr) > 90)
+                if (Death.HasImmediatePenalty(from))
                 {
                     Server.Misc.Death.Penalty(from, true);
                 }
@@ -654,6 +668,11 @@ namespace Server.Misc
 {
     class Death
     {
+        internal static bool HasImmediatePenalty(Mobile from)
+        {
+            return from.SkillsTotal > 200 && from.RawDex + from.RawInt + from.RawStr > 90;
+        }
+
         public static void Penalty(Mobile from, bool allPenalty)
         {
             if (
