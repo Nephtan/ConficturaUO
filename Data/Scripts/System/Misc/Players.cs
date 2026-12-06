@@ -1504,353 +1504,204 @@ namespace Server.Gumps
                 from.SendSound(0x4A);
             }
 
-            int LRCCap = 100;
-            int LMCCap = 40;
-            double BandageSpeedCap = 5.0;
-            int SwingSpeedCap = 100;
-            int HCICap = 45;
-            int DCICap = 45;
-            int FCCap = 4; // FC 4 For Paladin, otherwise FC 2 for Mage
-            int FCRCap = 4;
-            int DamageIncreaseCap = 100;
-            int SDICap = 1000000;
-            if (
-                SDICap > Server.Misc.MyServerSettings.SpellDamageIncreaseVsMonsters()
-                && Server.Misc.MyServerSettings.SpellDamageIncreaseVsMonsters() > 0
-            )
+            int art = 11420;
+            string accent = "#E8CE86";
+            if (origin == 1)
             {
-                SDICap = Server.Misc.MyServerSettings.SpellDamageIncreaseVsMonsters();
+                art = 11417;
+                accent = "#E8BD95";
             }
-            int ReflectDamageCap = 100;
-            int SSICap = 100;
+            else if (origin == 2)
+            {
+                art = 11419;
+                accent = "#E2B8E2";
+            }
 
-            int LRC =
-                AosAttributes.GetValue(from, AosAttribute.LowerRegCost) > LRCCap
-                    ? LRCCap
-                    : AosAttributes.GetValue(from, AosAttribute.LowerRegCost);
-            int LMC =
-                AosAttributes.GetValue(from, AosAttribute.LowerManaCost) > LMCCap
-                    ? LMCCap
-                    : AosAttributes.GetValue(from, AosAttribute.LowerManaCost);
-            double BandageSpeed =
-                (5.0 + (0.5 * ((double)(120 - from.Dex) / 10))) < BandageSpeedCap
-                    ? BandageSpeedCap
-                    : (5.0 + (0.5 * ((double)(120 - from.Dex) / 10)));
-            TimeSpan SwingSpeed =
-                (from.Weapon as BaseWeapon).GetDelay(from) > TimeSpan.FromSeconds(SwingSpeedCap)
-                    ? TimeSpan.FromSeconds(SwingSpeedCap)
-                    : (from.Weapon as BaseWeapon).GetDelay(from);
-            int HCI =
-                AosAttributes.GetValue(from, AosAttribute.AttackChance) > HCICap
-                    ? HCICap
-                    : AosAttributes.GetValue(from, AosAttribute.AttackChance);
-            int DCI =
-                AosAttributes.GetValue(from, AosAttribute.DefendChance) > DCICap
-                    ? DCICap
-                    : AosAttributes.GetValue(from, AosAttribute.DefendChance);
-            int FC =
-                AosAttributes.GetValue(from, AosAttribute.CastSpeed) > FCCap
-                    ? FCCap
-                    : AosAttributes.GetValue(from, AosAttribute.CastSpeed);
-            int FCR =
-                AosAttributes.GetValue(from, AosAttribute.CastRecovery) > FCRCap
-                    ? FCRCap
-                    : AosAttributes.GetValue(from, AosAttribute.CastRecovery);
-            int DamageIncrease =
-                AosAttributes.GetValue(from, AosAttribute.WeaponDamage) > DamageIncreaseCap
-                    ? DamageIncreaseCap
-                    : AosAttributes.GetValue(from, AosAttribute.WeaponDamage);
-            int SDI =
-                AosAttributes.GetValue(from, AosAttribute.SpellDamage) > SDICap
-                    ? SDICap
-                    : AosAttributes.GetValue(from, AosAttribute.SpellDamage);
-            int ReflectDamage =
-                AosAttributes.GetValue(from, AosAttribute.ReflectPhysical) > ReflectDamageCap
-                    ? ReflectDamageCap
-                    : AosAttributes.GetValue(from, AosAttribute.ReflectPhysical);
-            int SSI =
-                AosAttributes.GetValue(from, AosAttribute.WeaponSpeed) > SSICap
-                    ? SSICap
-                    : AosAttributes.GetValue(from, AosAttribute.WeaponSpeed);
-            int HealCost = GetPlayerInfo.GetResurrectCost(from);
-            int CharacterLevel = GetPlayerInfo.GetPlayerLevel(from);
-            int EP = BasePotion.EnhancePotions(from);
-            int MgAb = from.MagicDamageAbsorb;
-            int MeAb = from.MeleeDamageAbsorb;
-
-            this.Closable = true;
-            this.Disposable = true;
-            this.Dragable = true;
-            this.Resizable = false;
-
+            Resizable = false;
             AddPage(0);
+            AddImage(1, 1, art, PlayerSettings.GetGumpHue(m));
 
-            // 0 - BUTTON // 1 - PLAYERS HANDBOOK // 2 - DIVINATION
-
-            int img = 11420;
-            string color = "#E4E377";
-
-            if (m_Origin == 1)
-            {
-                img = 11417;
-                color = "#DCB179";
-            }
-            else if (m_Origin == 2)
-            {
-                img = 11419;
-                color = "#E59DE2";
-            }
-
-            AddImage(1, 1, img, Server.Misc.PlayerSettings.GetGumpHue(m));
-
-            string name = from.Name;
-            if (from.Title != "" && from.Title != null)
-            {
-                name = name + " " + from.Title;
-            }
-            else
-            {
-                name = name + " the " + GetPlayerInfo.GetSkillTitle(from) + "";
-            }
-
-            AddHtml(
-                15,
-                15,
-                400,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">" + name.ToUpper() + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
+            string title = String.IsNullOrEmpty(from.Title)
+                ? "the " + GetPlayerInfo.GetSkillTitle(from)
+                : from.Title;
+            AddStatusText(19, 12, 623, accent, "<B>Status</B>  /  " + Utility.FixHtml(from.Name + " " + title));
             AddButton(667, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
 
+            AddPanel(12, "Character", accent);
+            AddPanel(243, "Recovery and supplies", accent);
+            AddPanel(474, "Combat and casting", accent);
+            AddCharacterRows(from);
+            AddRecoveryRows(from);
+            AddCombatRows(from);
+
             AddButton(20, 402, 4011, 4011, 666, GumpButtonType.Reply, 0);
-            string warnColor = "#7ab582";
-            string warnMsg = "Innocent";
-            if (Server.Misc.GetPlayerInfo.IsWanted(from))
+            bool wanted = GetPlayerInfo.IsWanted(from);
+            AddStatusText(60, 406, 106, wanted ? "#FFA899" : "#ADDFBA", wanted ? "Guilty" : "Innocent");
+            AddStatusText(185, 406, 500, "#F3EADB", "Current / cap. Hover a name or value for details.");
+        }
+
+        private const int PanelWidth = 222;
+        private const int LabelWidth = 96;
+        private const int FirstRowY = 78;
+        private const int RowHeight = 24;
+
+        private void AddPanel(int x, string title, string accent)
+        {
+            AddImageTiled(x, 45, PanelWidth, 347, 2624);
+            AddStatusText(x + 8, 51, PanelWidth - 16, accent, "<B>" + title + "</B>");
+        }
+
+        private void AddStatusText(int x, int y, int width, string color, string html)
+        {
+            AddHtml(x, y, width, 21, "<BASEFONT COLOR=" + color + ">" + html + "</BASEFONT>", false, false);
+        }
+
+        private void AddRow(int x, int index, string label, string value, string help)
+        {
+            int y = FirstRowY + index * RowHeight;
+            AddStatusText(x + 6, y, LabelWidth, "#E2DACB", label);
+            Add(new StatusTooltip(help));
+            AddStatusText(x + 6 + LabelWidth, y, PanelWidth - LabelWidth - 12, "#FFFFFF",
+                "<DIV ALIGN=RIGHT>" + value + "</DIV>");
+            Add(new StatusTooltip(help));
+        }
+
+        private static string WithCap(int value, int cap, string unit)
+        {
+            return value + unit + CapSuffix(cap + unit);
+        }
+
+        private static string CapSuffix(string limit)
+        {
+            return "<BASEFONT COLOR=#C4BAC0> / " + limit + "</BASEFONT>";
+        }
+
+        private void AddGearRow(Mobile from, int x, int index, string label, AosAttribute attribute,
+            int cap, string unit, string help)
+        {
+            int equipped = AosAttributes.GetValue(from, attribute);
+            string value = WithCap(equipped, cap, unit);
+            if (equipped > cap)
             {
-                warnColor = "#d38a8a";
-                warnMsg = "Guilty";
+                value = "<BASEFONT COLOR=#FFD08B>" + value + "</BASEFONT>";
+                help += String.Format(" Your equipment is {0} points above this limit.", equipped - cap);
+            }
+            AddRow(x, index, label, value, help);
+        }
+
+        private void AddStat(int index, string label, int raw, int current, Mobile from)
+        {
+            bool capped = Core.ML && from is PlayerMobile && from.AccessLevel == AccessLevel.Player;
+            string help = String.Format("Base {0}, current {1} after modifiers.", raw, current);
+            if (capped)
+                help += " The 150 ceiling applies to the effective stat.";
+            AddRow(12, index, label, capped ? WithCap(current, 150, "") : current.ToString(), help);
+        }
+
+        private void AddCharacterRows(Mobile from)
+        {
+            const int x = 12;
+            AddRow(x, 0, "Level", WithCap(GetPlayerInfo.GetPlayerLevel(from), 100, ""),
+                "Overall adventure level. Your skills and achievements determine your progress toward level 100.");
+            AddStat(1, "Strength", from.RawStr, from.Str, from);
+            AddStat(2, "Dexterity", from.RawDex, from.Dex, from);
+            AddStat(3, "Intelligence", from.RawInt, from.Int, from);
+            AddRow(x, 4, "Base stats", WithCap(from.RawStr + from.RawDex + from.RawInt, from.StatCap, ""),
+                "Combined base Strength, Dexterity and Intelligence against this character's training cap. Gear is excluded.");
+            AddRow(x, 5, "Hits", WithCap(from.Hits, from.HitsMax, ""), "Current health against your current maximum hit points.");
+            AddRow(x, 6, "Stamina", WithCap(from.Stam, from.StamMax, ""), "Current stamina against your current maximum stamina.");
+            AddRow(x, 7, "Mana", WithCap(from.Mana, from.ManaMax, ""), "Current mana against your current maximum mana.");
+            AddRow(x, 8, "Fame", WithCap(from.Fame, Titles.MaxFame, ""), "Fame awards range from 0 to 15,000.");
+            AddRow(x, 9, "Karma", WithCap(from.Karma, from.Karma < 0 ? Titles.MinKarma : Titles.MaxKarma, ""),
+                "Karma awards range from -15,000 to +15,000. The limit shown follows your current alignment.");
+            AddRow(x, 10, "Tithing", from.TithingPoints.ToString("N0"), "Your tithing balance. Altars accept offerings up to a balance of 100,000.");
+            AddRow(x, 11, "Murders", from.Kills.ToString(), "Your current long-term murder count.");
+        }
+
+        private void AddRecoveryRows(Mobile from)
+        {
+            const int x = 243;
+            AddGearRow(from, x, 0, "Hits regen", AosAttribute.RegenHits, 18, "",
+                "Equipped points. The human bonus shares the 18-point limit. Certain forms add regeneration afterward.");
+            AddGearRow(from, x, 1, "Stamina regen", AosAttribute.RegenStam, 24, "",
+                "Equipped points. Some forms share the 24-point limit. Focus contributes separately.");
+            AddGearRow(from, x, 2, "Mana regen", AosAttribute.RegenMana, MyServerSettings.PlayerLevelMod(36, from), "",
+                "Equipped points. Lich and Vampire forms share this limit. Focus and Meditation contribute separately.");
+            AddGearRow(from, x, 3, "Reagent saving", AosAttribute.LowerRegCost, 100, "%",
+                "Equipped chance to skip ordinary spell reagents. At 100% every qualifying roll succeeds.");
+            AddGearRow(from, x, 4, "Mana saving", AosAttribute.LowerManaCost, 40, "%",
+                "Equipped mana cost reduction. Up to 40% applies to the base spell or ability cost. Other modifiers may also apply.");
+            int gear = AosAttributes.GetValue(from, AosAttribute.EnhancePotions);
+            int potionTotal = BasePotion.EnhancePotions(from);
+            int potionGear = Math.Min(gear, BasePotion.EnhancePotionsEquipmentCap);
+            AddGearRow(from, x, 5, "Potion gear", AosAttribute.EnhancePotions, BasePotion.EnhancePotionsEquipmentCap, "%",
+                "Equipped Enhance Potions before its cap. Up to 50% from gear counts toward the potion total.");
+            AddRow(x, 6, "Potion total", potionTotal + "%",
+                String.Format("Effective enhancement on qualifying potions: {0}% from gear + {1}% from Alchemy. Only gear is capped at 50%.",
+                    potionGear, potionTotal - potionGear));
+            AddRow(x, 7, "Self bandage", BandageContext.GetSelfHealSeconds(from.Dex).ToString("0.##") + "s",
+                "Time to bandage yourself at your current Dexterity. Healing another person or a pet uses different timing.");
+            AddRow(x, 8, "Hunger", WithCap(from.Hunger, 20, ""), "Fullness. At 20 you are full and ordinary food will be refused.");
+            AddRow(x, 9, "Thirst", WithCap(from.Thirst, 20, ""), "Hydration. At 20 you are fully quenched.");
+            AddRow(x, 10, "Bank gold", Banker.GetBalance(from).ToString("N0"), "Gold available in your bank.");
+            AddRow(x, 11, "Resurrect cost", GetPlayerInfo.GetResurrectCost(from).ToString("N0"),
+                "Your resurrection tribute. The healer can take payment from your bank gold or tithing.");
+        }
+
+        private void AddCombatRows(Mobile from)
+        {
+            const int x = 474;
+            AddGearRow(from, x, 0, "Hit chance", AosAttribute.AttackChance, 45, "%",
+                "Equipped hit chance increase. Weapon accuracy and combat effects share the 45% bonus limit. Your combat skills also affect the chance to hit.");
+            AddGearRow(from, x, 1, "Defend chance", AosAttribute.DefendChance, 45, "%",
+                "Equipped defense chance increase. Combat effects share the 45% modifier limit.");
+            AddGearRow(from, x, 2, "Swing bonus", AosAttribute.WeaponSpeed, 60, "%",
+                "Equipped swing speed increase. The usual weapon timing formula caps the combined bonus from gear and effects at 60%.");
+            BaseWeapon weapon = from.Weapon as BaseWeapon;
+            AddRow(x, 3, "Swing delay", weapon == null ? "N/A" : weapon.GetDelay(from).TotalSeconds.ToString("0.##") + "s",
+                "Time between swings for your current weapon and stamina. Standard weapons have a 1.25 second minimum.");
+            AddGearRow(from, x, 4, "Weapon damage", AosAttribute.WeaponDamage, 100, "%",
+                "Equipped damage increase. The combined gear and combat modifier is capped at 100%. Skills and weapon quality contribute separately.");
+            AddRow(x, 5, "Reflect physical", AosAttributes.GetValue(from, AosAttribute.ReflectPhysical) + "%",
+                "Equipped percentage of eligible incoming physical damage returned to the attacker.");
+            AddRow(x, 6, "Faster casting", AosAttributes.GetValue(from, AosAttribute.CastSpeed) + CapSuffix("2 or 4"),
+                "Equipped points. The usual cap is 4. Magery, Elementalism, Necromancy and Knightship with 70+ Magery cap at 2. Some spells use different rules.");
+            AddGearRow(from, x, 7, "Cast recovery", AosAttribute.CastRecovery, 6, "",
+                "Equipped points against the standard six-point recovery. Individual spell schools can have different recovery times and limits.");
+            int monsterCap = MyServerSettings.SpellDamageIncreaseVsMonsters();
+            int playerCap = Math.Min(monsterCap, MyServerSettings.SpellDamageIncreaseVsPlayers());
+            AddGearRow(from, x, 8, "Spell dmg PvE", AosAttribute.SpellDamage, monsterCap, "%",
+                "Equipped spell damage increase against creatures for spells using the standard damage formula. Intelligence and Inscription add separately.");
+            AddGearRow(from, x, 9, "Spell dmg PvP", AosAttribute.SpellDamage, playerCap, "%",
+                "Equipped spell damage increase against another player for spells using the standard damage formula. This matchup has its own limit.");
+            AddRow(x, 10, "Spell reflection", from.MagicDamageAbsorb.ToString(),
+                "Reflection points remaining. Eligible spells spend points according to their circle.");
+            AddRow(x, 11, "Melee ward", from.MeleeDamageAbsorb.ToString(),
+                "Stored melee protection points. Ordinary melee hits on Confictura bypass this pool.");
+        }
+
+        // The tooltip command applies to the preceding gump control. Cliloc 1114057 displays its text argument.
+        private sealed class StatusTooltip : GumpEntry
+        {
+            private static readonly byte[] Keyword = Gump.StringToBuffer("tooltip");
+            private readonly string m_Text;
+
+            public StatusTooltip(string text)
+            {
+                m_Text = text;
             }
 
-            AddHtml(
-                61,
-                406,
-                100,
-                20,
-                @"<BODY><BASEFONT Color=" + warnColor + ">" + warnMsg + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
+            public override string Compile()
+            {
+                return "{ tooltip 1114057 @" + m_Text + "@ }";
+            }
 
-            string colA = "";
-            colA = colA + "Strength<BR><BR>";
-            colA = colA + "Dexterity<BR><BR>";
-            colA = colA + "Intelligence<BR><BR>";
-            colA = colA + "Fame<BR><BR>";
-            colA = colA + "Karma<BR><BR>";
-            colA = colA + "Tithe<BR><BR>";
-            colA = colA + "Hunger<BR><BR>";
-            colA = colA + "Thirst<BR><BR>";
-            colA = colA + "Potion Enhance<BR><BR>";
-            colA = colA + "Bank Gold<BR><BR>";
-
-            string colB = "";
-            colB =
-                colB
-                + ""
-                + String.Format(" {0} + {1}", from.RawStr, from.Str - from.RawStr)
-                + "<BR><BR>";
-            colB =
-                colB
-                + ""
-                + String.Format(" {0} + {1}", from.RawDex, from.Dex - from.RawDex)
-                + "<BR><BR>";
-            colB =
-                colB
-                + ""
-                + String.Format(" {0} + {1}", from.RawInt, from.Int - from.RawInt)
-                + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}", from.Fame) + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}", from.Karma) + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}", from.TithingPoints) + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}", from.Hunger) + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}", from.Thirst) + "<BR><BR>";
-            colB = colB + "" + String.Format(" {0}%", EP) + "<BR><BR>";
-            colB = colB + "" + Banker.GetBalance(from) + "<BR> <BR><BR>";
-
-            AddHtml(
-                20,
-                45,
-                200,
-                370,
-                @"<BODY><BASEFONT Color=" + color + ">" + colA + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            AddHtml(
-                135,
-                45,
-                80,
-                370,
-                @"<BODY><BASEFONT Color="
-                    + color
-                    + "><div align=right>"
-                    + colB
-                    + "</div></BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
-            ///////////////////////////////////////////////////////////////////////////////////
-
-            string colC = "";
-            colC = colC + "Level<BR><BR>";
-            colC = colC + "Hits<BR><BR>";
-            colC = colC + "Stamina<BR><BR>";
-            colC = colC + "Mana<BR><BR>";
-            colC = colC + "Hits Regen<BR><BR>";
-            colC = colC + "Stamina Regen<BR><BR>";
-            colC = colC + "Mana Regen<BR><BR>";
-            colC = colC + "Low Reagent<BR><BR>";
-            colC = colC + "Low Mana<BR><BR>";
-            colC = colC + "Resurrect Cost<BR><BR>";
-            colC = colC + "Murders<BR><BR>";
-
-            string colD = "";
-            colD = colD + "" + String.Format(" {0}", CharacterLevel) + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(
-                    " {0} + {1}",
-                    from.Hits - AosAttributes.GetValue(from, AosAttribute.BonusHits),
-                    AosAttributes.GetValue(from, AosAttribute.BonusHits)
-                )
-                + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(
-                    " {0} + {1}",
-                    from.Stam - AosAttributes.GetValue(from, AosAttribute.BonusStam),
-                    AosAttributes.GetValue(from, AosAttribute.BonusStam)
-                )
-                + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(
-                    " {0} + {1}",
-                    from.Mana - AosAttributes.GetValue(from, AosAttribute.BonusMana),
-                    AosAttributes.GetValue(from, AosAttribute.BonusMana)
-                )
-                + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(" {0}", AosAttributes.GetValue(from, AosAttribute.RegenHits))
-                + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(" {0}", AosAttributes.GetValue(from, AosAttribute.RegenStam))
-                + "<BR><BR>";
-            colD =
-                colD
-                + ""
-                + String.Format(" {0}", AosAttributes.GetValue(from, AosAttribute.RegenMana))
-                + "<BR><BR>";
-            colD = colD + "" + String.Format(" {0}%", LRC) + "<BR><BR>";
-            colD = colD + "" + String.Format(" {0}%", LMC) + "<BR><BR>";
-            colD = colD + "" + String.Format(" {0}", HealCost) + "<BR><BR>";
-            colD = colD + "" + String.Format(" {0}", from.Kills) + "<BR><BR>";
-
-            AddHtml(
-                260,
-                45,
-                150,
-                380,
-                @"<BODY><BASEFONT Color=" + color + ">" + colC + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            AddHtml(
-                375,
-                45,
-                80,
-                380,
-                @"<BODY><BASEFONT Color="
-                    + color
-                    + "><div align=right>"
-                    + colD
-                    + "</div></BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
-            ///////////////////////////////////////////////////////////////////////////////////
-
-            string colE = "";
-            colE = colE + "Hit Chance<BR><BR>";
-            colE = colE + "Defend Chance<BR><BR>";
-            colE = colE + "Swing Speed<BR><BR>";
-            colE = colE + "Swing Speed +<BR><BR>";
-            colE = colE + "Bandage Speed<BR><BR>";
-            colE = colE + "Damage Increase<BR><BR>";
-            colE = colE + "Reflect Damage<BR><BR>";
-            colE = colE + "Fast Cast<BR><BR>";
-            colE = colE + "Cast Recovery<BR><BR>";
-            colE = colE + "Spell Damage +<BR><BR>";
-            colE = colE + "Magic/Melee Absorb<BR><BR>";
-
-            string colF = "";
-            colF = colF + "" + String.Format(" {0}%", HCI) + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}%", DCI) + "<BR><BR>";
-            colF =
-                colF
-                + ""
-                + String.Format(" {0}s", new DateTime(SwingSpeed.Ticks).ToString("s.ff"))
-                + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}%", SSI) + "<BR><BR>";
-            colF =
-                colF
-                + ""
-                + String.Format(
-                    " {0:0.0}s",
-                    new DateTime(TimeSpan.FromSeconds(BandageSpeed).Ticks).ToString("s.ff")
-                )
-                + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}%", DamageIncrease) + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}%", ReflectDamage) + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}", FC) + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}", FCR) + "<BR><BR>";
-            colF = colF + "" + String.Format(" {0}%", SDI) + "<BR><BR>";
-            colF = colF + "" + MgAb + "/" + MeAb + "<BR><BR>";
-
-            AddHtml(
-                500,
-                45,
-                150,
-                380,
-                @"<BODY><BASEFONT Color=" + color + ">" + colE + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            AddHtml(
-                615,
-                45,
-                80,
-                380,
-                @"<BODY><BASEFONT Color="
-                    + color
-                    + "><div align=right>"
-                    + colF
-                    + "</div></BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
+            public override void AppendTo(IGumpWriter writer)
+            {
+                writer.AppendLayout(Keyword);
+                writer.AppendLayout(1114057);
+                writer.AppendLayout(m_Text);
+            }
         }
 
         public override void OnResponse(NetState sender, RelayInfo info)

@@ -760,6 +760,14 @@ namespace Server.Items
             }
         }
 
+        public static double GetSelfHealSeconds(int dex)
+        {
+            if (Core.AOS)
+                return 5.0 + (0.5 * ((double)(120 - dex) / 10));
+
+            return 9.4 + (0.6 * ((double)(120 - dex) / 10));
+        }
+
         public static BandageContext BeginHeal(Mobile healer, Mobile patient)
         {
             if (healer == null || patient == null || healer.Deleted || patient.Deleted)
@@ -807,10 +815,7 @@ namespace Server.Items
 
                 if (onSelf)
                 {
-                    if (Core.AOS)
-                        seconds = 5.0 + (0.5 * ((double)(120 - dex) / 10)); // TODO: Verify algorithm
-                    else
-                        seconds = 9.4 + (0.6 * ((double)(120 - dex) / 10));
+                    seconds = GetSelfHealSeconds(dex);
                 }
                 else
                 {

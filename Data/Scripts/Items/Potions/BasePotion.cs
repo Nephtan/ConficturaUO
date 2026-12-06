@@ -277,6 +277,8 @@ namespace Server.Items
                 m.Animate(34, 5, 1, true, false, 0);
         }
 
+        public const int EnhancePotionsEquipmentCap = 50;
+
         public static int EnhancePotions(Mobile m)
         {
             int EP = AosAttributes.GetValue(m, AosAttribute.EnhancePotions);
@@ -294,8 +296,8 @@ namespace Server.Items
                 skillBonus = 10;
             }
 
-            if (EP > 50)
-                EP = 50;
+            if (EP > EnhancePotionsEquipmentCap)
+                EP = EnhancePotionsEquipmentCap;
 
             return (EP + skillBonus);
         }
