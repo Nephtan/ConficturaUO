@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Server.ContextMenus;
 using Server.Engines.Craft;
 using Server.Network;
 
@@ -158,6 +160,105 @@ namespace Server.Items
         }
 
         private static Type[] m_Ammo = new Type[] { typeof(Arrow), typeof(Bolt) };
+
+        public override void GetContextMenuEntries(Mobile from, List<ContextMenuEntry> list)
+        {
+            base.GetContextMenuEntries(from, list);
+            if (CanRefill(from))
+                list.Add(new RefillEntry(this));
+        }
+
+        private bool CanRefill(Mobile from)
+        {
+            return from != null && from.Alive && !Deleted && from.Backpack != null
+                && (Parent == from || IsChildOf(from.Backpack)) && CheckItemUse(from);
+        }
+
+        private sealed class RefillEntry : ContextMenuEntry
+        {
+            private readonly BaseQuiver m_Quiver;
+
+            public RefillEntry(BaseQuiver quiver) : base(6230) // Refill from stock
+            {
+                m_Quiver = quiver;
+            }
+
+            public override void OnClick()
+            {
+                m_Quiver.Refill(Owner.From);
+            }
+        }
+
+        private void Refill(Mobile from)
+        {
+            if (!CanRefill(from))
+                return;
+
+            Item ammo = Ammo;
+            int room = Math.Min(Capacity, 60000) - (ammo == null ? 0 : ammo.Amount);
+            if (room <= 0)
+            {
+                from.SendMessage("Your quiver is full.");
+                return;
+            }
+
+            BaseRanged bow = from.Weapon as BaseRanged;
+            Type wanted = ammo != null ? ammo.GetType() : bow == null ? null : bow.AmmoType;
+            int loaded = 0;
+            foreach (Item stack in from.Backpack.FindItemsByType(m_Ammo))
+            {
+                if (wanted != null && stack.GetType() != wanted)
+                    continue;
+                if (!stack.Movable || !stack.Stackable || !CheckType(stack) || !stack.CheckLift(from)
+                    || !from.CanSee(stack) || !stack.IsAccessibleTo(from) || IsInQuiver(stack))
+                    continue;
+                if (ammo != null && (stack.ItemID != ammo.ItemID || stack.Hue != ammo.Hue
+                    || stack.Name != ammo.Name || stack.LootType != ammo.LootType))
+                    continue;
+
+                int count = Math.Min(stack.Amount, room);
+                Item remainder = null;
+                if (count < stack.Amount)
+                {
+                    remainder = Mobile.LiftItemDupe(stack, count);
+                    if (remainder == null)
+                        continue;
+                }
+                bool moved = ammo == null ? TryDropItem(from, stack, false)
+                    : CheckHold(from, stack, false, false) && ammo.StackWith(from, stack, false);
+                if (!moved)
+                {
+                    if (remainder != null)
+                    {
+                        stack.Amount += remainder.Amount;
+                        remainder.Delete();
+                    }
+                    continue;
+                }
+                ammo = Ammo;
+                wanted = ammo.GetType();
+                loaded += count;
+                room -= count;
+                if (room == 0)
+                    break;
+            }
+            if (loaded > 0)
+            {
+                from.PlaySound(0x42);
+                from.SendMessage("Loaded {0:N0}. Quiver: {1:N0} of {2:N0} {3}.",
+                    loaded, ammo.Amount, Capacity, ammo is Bolt ? "bolts" : "arrows");
+            }
+            else
+                from.SendMessage("No matching ammunition could be loaded from your backpack.");
+        }
+
+        private static bool IsInQuiver(Item stack)
+        {
+            for (Item parent = stack.Parent as Item; parent != null; parent = parent.Parent as Item)
+                if (parent is BaseQuiver)
+                    return true;
+            return false;
+        }
 
         public bool CheckType(Item item)
         {
