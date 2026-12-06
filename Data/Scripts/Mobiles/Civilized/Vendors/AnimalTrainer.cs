@@ -200,114 +200,6 @@ namespace Server.Mobiles
 
         ///////////////////////////////////////////////////////////////////////////
 
-        private class ClaimListGump : Gump
-        {
-            private AnimalTrainer m_Trainer;
-            private Mobile m_From;
-            private List<BaseCreature> m_List;
-
-            public ClaimListGump(AnimalTrainer trainer, Mobile from, List<BaseCreature> list)
-                : base(25, 25)
-            {
-                from.SendSound(0x0EB);
-                string color = "#bfad7d";
-
-                m_Trainer = trainer;
-                m_From = from;
-                m_List = list;
-
-                from.CloseGump(typeof(ClaimListGump));
-
-                this.Closable = true;
-                this.Disposable = true;
-                this.Dragable = true;
-                this.Resizable = false;
-
-                AddPage(0);
-                AddImage(0, 0, 9590, Server.Misc.PlayerSettings.GetGumpHue(from));
-                AddHtml(
-                    12,
-                    12,
-                    376,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">PETS IN THE STABLE</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(410, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
-
-                int y = 15;
-
-                for (int i = 0; i < list.Count; ++i)
-                {
-                    BaseCreature pet = list[i] as BaseCreature;
-
-                    if (pet == null || pet.Deleted)
-                        continue;
-
-                    y = y + 30;
-
-                    AddButton(13, y, 4005, 4005, (i + 1), GumpButtonType.Reply, 0);
-                    AddHtml(
-                        50,
-                        y,
-                        349,
-                        20,
-                        @"<BODY><BASEFONT Color="
-                            + color
-                            + ">"
-                            + pet.Name
-                            + " | "
-                            + CheckBondingStatus(pet)
-                            + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                }
-            }
-
-            public string CheckBondingStatus(BaseCreature pet)
-            {
-                string BondInfo;
-                if (pet.IsBonded == true)
-                {
-                    BondInfo = "Bonded";
-                }
-                else if (pet.BondingBegin == DateTime.MinValue)
-                {
-                    BondInfo = "not bonding";
-                }
-                else
-                {
-                    DateTime today = DateTime.Now;
-                    DateTime willbebonded = pet.BondingBegin + pet.BondingDelay;
-                    TimeSpan daystobond = willbebonded - today;
-                    if (daystobond.TotalDays > 0)
-                    {
-                        BondInfo = string.Format(
-                            "{0} days, {1} hours and {2} minutes until it bonds",
-                            daystobond.Days,
-                            daystobond.Hours,
-                            daystobond.Minutes
-                        );
-                    }
-                    else
-                    {
-                        BondInfo = "Ready to bond!";
-                    }
-                }
-                return BondInfo;
-            }
-
-            public override void OnResponse(NetState sender, RelayInfo info)
-            {
-                m_From.SendSound(0x0F2);
-                int index = info.ButtonID - 1;
-
-                if (index >= 0 && index < m_List.Count)
-                    m_Trainer.EndClaimList(m_From, m_List[index]);
-            }
-        }
 
         private class ClaimAllEntry : ContextMenuEntry
         {
@@ -403,7 +295,7 @@ namespace Server.Mobiles
 
         private void CloseClaimList(Mobile from)
         {
-            from.CloseGump(typeof(ClaimListGump));
+            from.CloseGump(typeof(StableClaimGump));
         }
 
         public static void DismountPlayer(Mobile m)
@@ -627,32 +519,18 @@ namespace Server.Mobiles
 
         public void BeginClaimList(Mobile from)
         {
-            if (Deleted || !from.CheckAlive())
+            ShowClaimList(from, true);
+        }
+
+        private void ShowClaimList(Mobile from, bool showAccounts)
+        {
+            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
                 return;
-
-            List<BaseCreature> list = new List<BaseCreature>();
-
-            for (int i = 0; i < from.Stabled.Count; ++i)
-            {
-                BaseCreature pet = from.Stabled[i] as BaseCreature;
-
-                if (pet == null || pet.Deleted)
-                {
-                    if (pet != null)
-                        pet.IsStabled = false;
-                    from.Stabled.RemoveAt(i);
-                    --i;
-                    continue;
-                }
-
-                StableService.ShowAccount(from, pet);
-                list.Add(pet);
-            }
-
-            if (list.Count > 0)
-                from.SendGump(new ClaimListGump(this, from, list));
-            else
-                SayTo(from, 502671); // But I have no animals stabled with me at the moment!
+            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
+            if (pets.Count > 0)
+                from.SendGump(new StableClaimGump(from, pets, AnimalTrainer.GetMaxStabled(from), EndClaimList));
+            else if (showAccounts)
+                SayTo(from, 502671);
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
@@ -661,6 +539,8 @@ namespace Server.Mobiles
                 || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
                 return;
             StableService.TryReturn(from, pet, true);
+            if (from.Stabled.Count > 0)
+                ShowClaimList(from, false);
         }
 
         public void BeginStable(Mobile from)

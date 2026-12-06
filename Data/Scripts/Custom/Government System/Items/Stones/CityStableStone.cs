@@ -149,93 +149,21 @@ namespace Server.Items
             StableService.StableManually(from, pet, GetMaxStabled(from), m_Sign == null ? null : m_Sign.Stone);
         }
 
-        private class ClaimListGump : Gump
-        {
-            private CityStableStone m_Trainer;
-            private Mobile m_From;
-            private ArrayList m_List;
-
-            public ClaimListGump(CityStableStone trainer, Mobile from, ArrayList list)
-                : base(50, 50)
-            {
-                m_Trainer = trainer;
-                m_From = from;
-                m_List = list;
-
-                from.CloseGump(typeof(ClaimListGump));
-
-                AddPage(0);
-
-                AddBackground(0, 0, 325, 50 + (list.Count * 20), 9250);
-                AddAlphaRegion(5, 5, 315, 40 + (list.Count * 20));
-
-                AddHtml(
-                    15,
-                    15,
-                    275,
-                    20,
-                    "<BASEFONT COLOR=#FFFFFF>Select a pet to retrieve from the stables:</BASEFONT>",
-                    false,
-                    false
-                );
-
-                for (int i = 0; i < list.Count; ++i)
-                {
-                    BaseCreature pet = list[i] as BaseCreature;
-
-                    if (pet == null || pet.Deleted)
-                        continue;
-
-                    AddButton(15, 39 + (i * 20), 10006, 10006, i + 1, GumpButtonType.Reply, 0);
-                    AddHtml(
-                        32,
-                        35 + (i * 20),
-                        275,
-                        18,
-                        String.Format("<BASEFONT COLOR=#C0C0EE>{0}</BASEFONT>", pet.Name),
-                        false,
-                        false
-                    );
-                }
-            }
-
-            public override void OnResponse(NetState sender, RelayInfo info)
-            {
-                int index = info.ButtonID - 1;
-
-                if (index >= 0 && index < m_List.Count)
-                    m_Trainer.EndClaimList(m_From, m_List[index] as BaseCreature);
-            }
-        }
 
         public void BeginClaimList(Mobile from)
         {
-            if (Deleted || !from.CheckAlive())
+            ShowClaimList(from, true);
+        }
+
+        private void ShowClaimList(Mobile from, bool showAccounts)
+        {
+            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
                 return;
-
-            ArrayList list = new ArrayList();
-
-            for (int i = 0; i < from.Stabled.Count; ++i)
-            {
-                BaseCreature pet = from.Stabled[i] as BaseCreature;
-
-                if (pet == null || pet.Deleted)
-                {
-                    if (pet != null)
-                        pet.IsStabled = false;
-                    from.Stabled.RemoveAt(i);
-                    --i;
-                    continue;
-                }
-
-                StableService.ShowAccount(from, pet);
-                list.Add(pet);
-            }
-
-            if (list.Count > 0)
-                from.SendGump(new ClaimListGump(this, from, list));
-            else
-                Say(502671); // But I have no animals stabled with me at the moment!
+            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
+            if (pets.Count > 0)
+                from.SendGump(new StableClaimGump(from, pets, GetMaxStabled(from), EndClaimList));
+            else if (showAccounts)
+                Say(502671);
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
@@ -244,6 +172,8 @@ namespace Server.Items
                 || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
                 return;
             StableService.TryReturn(from, pet, true);
+            if (from.Stabled.Count > 0)
+                ShowClaimList(from, false);
         }
 
         public void Claim(Mobile from)

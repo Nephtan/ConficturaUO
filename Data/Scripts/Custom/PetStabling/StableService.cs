@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Server.Gumps;
+using Server.Network;
 using Server.Items;
 using Server.Mobiles;
 using Server.Multis;
@@ -114,6 +116,74 @@ namespace Server.Custom.Confictura.Stabling
         }
     }
 
+    internal sealed class StableClaimGump : Gump
+    {
+        private readonly List<BaseCreature> m_Pets;
+        private readonly Action<Mobile, BaseCreature> m_Claim;
+
+        public StableClaimGump(Mobile from, List<BaseCreature> list, int capacity, Action<Mobile, BaseCreature> claim)
+            : base(25, 25)
+        {
+            m_Pets = list;
+            m_Claim = claim;
+            from.CloseGump(typeof(StableClaimGump));
+            from.SendSound(0x0EB);
+            const int rows = 5;
+            int pages = (list.Count + rows - 1) / rows;
+            int footer = 77 + Math.Min(rows, list.Count) * 46;
+
+            AddPage(0);
+            AddBackground(0, 0, 454, footer + 53, 5054);
+            AddLabel(20, 12, 1153, "Claim a stabled pet");
+            AddLabel(20, 40, 53, String.Format("{0:N0} stabled   /   Normal capacity {1:N0}", list.Count, capacity));
+            AddButton(404, 13, 4017, 4017, 0, GumpButtonType.Reply, 0);
+
+            for (int page = 0; page < pages; ++page)
+            {
+                AddPage(page + 1);
+                int start = page * rows;
+                int end = Math.Min(start + rows, list.Count);
+                for (int i = start; i < end; ++i)
+                {
+                    BaseCreature pet = list[i];
+                    int y = 76 + (i - start) * 46;
+                    AddButton(20, y + 5, 4005, 4007, i + 1, GumpButtonType.Reply, 0);
+                    AddLabelCropped(61, y - 3, 366, 20, 1153, pet.Name);
+                    AddLabel(61, y + 16, 1150, CheckBondingStatus(pet));
+                }
+                if (page > 0)
+                    AddButton(20, footer + 9, 4014, 4016, 0, GumpButtonType.Page, page);
+                if (page + 1 < pages)
+                    AddButton(404, footer + 9, 4005, 4007, 0, GumpButtonType.Page, page + 2);
+                if (pages > 1)
+                    AddLabel(196, footer + 9, 1153, String.Format("{0} / {1}", page + 1, pages));
+            }
+        }
+
+        private static string CheckBondingStatus(BaseCreature pet)
+        {
+            if (pet.IsBonded)
+                return "Bonded";
+            if (pet.BondingBegin == DateTime.MinValue)
+                return "Not bonding";
+            TimeSpan remaining = pet.BondingBegin + pet.BondingDelay - DateTime.Now;
+            if (remaining <= TimeSpan.Zero)
+                return "Ready for bonding";
+            return String.Format("Bonding time remaining: {0}d {1}h {2}m", remaining.Days, remaining.Hours, remaining.Minutes);
+        }
+
+        public override void OnResponse(NetState sender, RelayInfo info)
+        {
+            Mobile from = sender.Mobile;
+            int index = info.ButtonID - 1;
+            if (from != null && index >= 0 && index < m_Pets.Count)
+            {
+                from.SendSound(0x0F2);
+                m_Claim(from, m_Pets[index]);
+            }
+        }
+    }
+
     public static class StableService
     {
         public const string Terms = "The first seven days are free. After that, each pet costs 30 gold per real week, plus its pack cargo weight. Unpaid pets and cargo stay safe until the bill is paid.";
@@ -217,6 +287,26 @@ namespace Server.Custom.Confictura.Stabling
                     ReportFailure(owner, null, exception);
                 }
             }
+        }
+
+        public static List<BaseCreature> GetClaimList(Mobile from, bool showAccounts)
+        {
+            List<BaseCreature> pets = new List<BaseCreature>();
+            for (int i = 0; i < from.Stabled.Count; ++i)
+            {
+                BaseCreature pet = from.Stabled[i] as BaseCreature;
+                if (pet == null || pet.Deleted)
+                {
+                    if (pet != null)
+                        pet.IsStabled = false;
+                    from.Stabled.RemoveAt(i--);
+                    continue;
+                }
+                if (showAccounts)
+                    ShowAccount(from, pet);
+                pets.Add(pet);
+            }
+            return pets;
         }
 
         public static void ShowAccount(Mobile from, BaseCreature pet)

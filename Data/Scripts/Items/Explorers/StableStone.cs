@@ -142,147 +142,26 @@ namespace Server.Items
             StableService.StableManually(from, pet, AnimalTrainer.GetMaxStabled(from), null);
         }
 
-        private class ClaimListGump : Gump
-        {
-            private StableStone m_Trainer;
-            private Mobile m_From;
-            private ArrayList m_List;
-
-            public ClaimListGump(StableStone trainer, Mobile from, ArrayList list)
-                : base(50, 50)
-            {
-                from.SendSound(0x0EB);
-                string color = "#bfad7d";
-
-                m_Trainer = trainer;
-                m_From = from;
-                m_List = list;
-
-                from.CloseGump(typeof(ClaimListGump));
-
-                this.Closable = true;
-                this.Disposable = true;
-                this.Dragable = true;
-                this.Resizable = false;
-
-                AddPage(0);
-                AddImage(0, 0, 9590, Server.Misc.PlayerSettings.GetGumpHue(from));
-                AddHtml(
-                    12,
-                    12,
-                    376,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">PETS IN THE STABLE</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(410, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
-
-                int y = 15;
-
-                for (int i = 0; i < list.Count; ++i)
-                {
-                    BaseCreature pet = list[i] as BaseCreature;
-
-                    if (pet == null || pet.Deleted)
-                        continue;
-
-                    y = y + 30;
-
-                    AddButton(13, y, 4005, 4005, (i + 1), GumpButtonType.Reply, 0);
-                    AddHtml(
-                        50,
-                        y,
-                        349,
-                        20,
-                        @"<BODY><BASEFONT Color="
-                            + color
-                            + ">"
-                            + pet.Name
-                            + " | "
-                            + CheckBondingStatus(pet)
-                            + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                }
-            }
-
-            public string CheckBondingStatus(BaseCreature pet)
-            {
-                string BondInfo;
-                if (pet.IsBonded == true)
-                {
-                    BondInfo = "Bonded";
-                }
-                else if (pet.BondingBegin == DateTime.MinValue)
-                {
-                    BondInfo = "not bonding";
-                }
-                else
-                {
-                    DateTime today = DateTime.Now;
-                    DateTime willbebonded = pet.BondingBegin + pet.BondingDelay;
-                    TimeSpan daystobond = willbebonded - today;
-                    if (daystobond.TotalDays > 0)
-                    {
-                        BondInfo = string.Format(
-                            "{0} days, {1} hours and {2} minutes until it bonds",
-                            daystobond.Days,
-                            daystobond.Hours,
-                            daystobond.Minutes
-                        );
-                    }
-                    else
-                    {
-                        BondInfo = "Ready to bond!";
-                    }
-                }
-                return BondInfo;
-            }
-
-            public override void OnResponse(NetState sender, RelayInfo info)
-            {
-                m_From.SendSound(0x0F2);
-                int index = info.ButtonID - 1;
-
-                if (index >= 0 && index < m_List.Count)
-                    m_Trainer.EndClaimList(m_From, m_List[index] as BaseCreature);
-            }
-        }
 
         public void BeginClaimList(Mobile from)
         {
-            if (Deleted || !from.CheckAlive())
+            ShowClaimList(from, true);
+        }
+
+        private void ShowClaimList(Mobile from, bool showAccounts)
+        {
+            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
                 return;
-
-            ArrayList list = new ArrayList();
-
-            for (int i = 0; i < from.Stabled.Count; ++i)
+            if (Movable || from.Skills[SkillName.Camping].Base < 100)
             {
-                BaseCreature pet = from.Stabled[i] as BaseCreature;
-
-                if (pet == null || pet.Deleted)
-                {
-                    if (pet != null)
-                        pet.IsStabled = false;
-                    from.Stabled.RemoveAt(i);
-                    --i;
-                    continue;
-                }
-
-                StableService.ShowAccount(from, pet);
-                list.Add(pet);
+                from.SendMessage(Movable ? "This must be locked down in a house to use!" : "Only grandmasters in camping may stable pets at home!");
+                return;
             }
-
-            if (this.Movable)
-                from.SendMessage("This must be locked down in a house to use!");
-            else if (from.Skills[SkillName.Camping].Base < 100)
-                from.SendMessage("Only grandmasters in camping may stable pets at home!");
-            else if (list.Count > 0)
-                from.SendGump(new ClaimListGump(this, from, list));
-            else
-                from.SendMessage("But I have no animals stabled with me at the moment!");
+            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
+            if (pets.Count > 0)
+                from.SendGump(new StableClaimGump(from, pets, AnimalTrainer.GetMaxStabled(from), EndClaimList));
+            else if (showAccounts)
+                from.SendMessage("You have no pets here to claim.");
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
@@ -290,7 +169,14 @@ namespace Server.Items
             if (Deleted || from == null || pet == null || pet.Deleted || !from.CheckAlive()
                 || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
                 return;
+            if (Movable || from.Skills[SkillName.Camping].Base < 100)
+            {
+                from.SendMessage(Movable ? "This must be locked down in a house to use!" : "Only grandmasters in camping may stable pets at home!");
+                return;
+            }
             StableService.TryReturn(from, pet, true);
+            if (from.Stabled.Count > 0)
+                ShowClaimList(from, false);
         }
 
         public override bool HandlesOnSpeech
