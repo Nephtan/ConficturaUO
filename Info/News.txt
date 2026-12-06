@@ -1,3 +1,33 @@
+[*]December 6th, 2026
+Nephtan
+Announcements:
+
+This is the first round of a larger project to study our Ruins & Riches cousin shards, document their best ideas, and adapt the ones that fit Confictura.
+
+Character and feedback
+
+- [Status shows the bonuses that actually apply, current caps, and gear that exceeds a cap. Hover over a label or value for details. The window updates while open, with refreshes spread across the game loop.
+- Failed targets explain range, line of sight, or access above your character. Opening the bank now reports occupied slots, your slot limit, and total weight.
+- Open [SkillGuide or Help > Library for eight beginner paths, with skill pairings and training milestones.
+
+Artifacts, resurrection, pets, and archery
+
+- The Artifact Encyclopedia names your artifact before you spend the book on a search page. Choose Keep browsing to return to the same spread. If your backpack is full, the book stays intact.
+- Eligible ghosts get their return offer again when they log back in. Illustrated return and healer offers say when accepting can cost stats or skills.
+- The illustrated Pets in Stable roster shows capacity and bonding. After a claim, it refreshes while more pets remain.
+- Use Refill from stock to top up a quiver from your backpack. The quiver remembers arrows or bolts after the last shot.
+
+Sorting, crafting, and selling
+
+- [Organize previews eligible stacks in your backpack or a carried bag, then sorts them into reusable category bags when you confirm.
+- [Bags lets each character choose separate destinations for autoloot, harvesting, and crafting. A profession's crafting output choice can still override its default.
+- Drop a carried bag onto a merchant to review quantities and prices, choose what to keep, and confirm the sale. Help > Settings > Bag sales can switch back to the classic window.
+- The beginner guide, artifact confirmation, organizer, output bag picker, and merchant review use parchment styling.
+
+Thanks to Tsai and the Ultima: Memento contributors, Pop_NotSoda and Ultima: Frost and Ember, Xork and Adventurers of Akalabeth, and the Secrets of Sosaria custodians and contributors. Their work inspired this round and will inform many more to come.
+
+Good hunting!
+
 [*]November 7th, 2026
 Nephtan
 Announcements:
