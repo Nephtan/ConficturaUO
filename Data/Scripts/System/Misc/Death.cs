@@ -25,6 +25,8 @@ namespace Server.Gumps
         public ResurrectCostGump(Mobile owner, int healer)
             : base(50, 50)
         {
+            AutoRessurection.CancelOffer(owner);
+            owner.CloseGump(typeof(ResurrectNowGump));
             owner.SendSound(0x0F8);
             string color = "#b7cbda";
 
@@ -461,19 +463,11 @@ namespace Server.Gumps
             }
         }
 
-        private static void ResurrectNow(object state)
-        {
-            Mobile m = state as Mobile;
-            m.CloseGump(typeof(ResurrectNowGump));
-            if (GetPlayerInfo.GetResurrectCost(m) > 0)
-            {
-                m.SendGump(new ResurrectNowGump(m));
-            }
-        }
-
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
+            if (from == null || from.Deleted || from.Alive)
+                return;
             from.SendSound(0x0F8);
 
             from.CloseGump(typeof(ResurrectCostGump));
@@ -524,8 +518,6 @@ namespace Server.Gumps
             else
             {
                 from.SendMessage("You decide to remain in the spirit realm.");
-                Timer.DelayCall(TimeSpan.FromSeconds(5.0), ResurrectNow, from);
-                return;
             }
         }
     }
@@ -535,9 +527,13 @@ namespace Server
 {
     public class AutoRessurection
     {
+        private static readonly Dictionary<Mobile, Timer> m_Offers = new Dictionary<Mobile, Timer>();
+
         public static void Initialize()
         {
             EventSink.PlayerDeath += new PlayerDeathEventHandler(EventSink_PlayerDeath);
+            EventSink.Login += OnLogin;
+            EventSink.Disconnected += OnDisconnected;
         }
 
         private static void EventSink_PlayerDeath(PlayerDeathEventArgs e)
@@ -545,31 +541,50 @@ namespace Server
             if (e == null || e.Mobile == null || e.Mobile.Deleted)
                 return;
 
-            Mobile m = e.Mobile;
+            ScheduleOffer(e.Mobile);
+        }
 
-            if (!m.Alive && GetPlayerInfo.GetResurrectCost(m) > 0)
+        private static void OnLogin(LoginEventArgs e)
+        {
+            ScheduleOffer(e.Mobile);
+        }
+
+        private static void OnDisconnected(DisconnectedEventArgs e)
+        {
+            CancelOffer(e.Mobile);
+        }
+
+        public static void CancelOffer(Mobile m)
+        {
+            Timer timer;
+            if (m != null && m_Offers.TryGetValue(m, out timer))
             {
-                Timer.DelayCall(TimeSpan.FromSeconds(5.0), ResurrectNow, m);
+                m_Offers.Remove(m);
+                timer.Stop();
             }
         }
 
-        private static void ResurrectNow(object state)
+        private static void ScheduleOffer(Mobile m)
         {
-            Mobile m = state as Mobile;
-            if (m == null || m.Deleted)
+            CancelOffer(m);
+            if (m == null || m.Deleted || m.Alive || !m.Player || m.NetState == null || GetPlayerInfo.GetResurrectCost(m) <= 0)
                 return;
-
-            m.CloseGump(typeof(ResurrectNowGump));
-            Item orb = null;
-
-            if (m.Backpack != null)
-                orb = m.Backpack.FindItemByType(typeof(SoulOrb));
-
-            if (orb == null)
+            NetState session = m.NetState;
+            Timer timer = null;
+            timer = Timer.DelayCall(TimeSpan.FromSeconds(5), delegate
             {
+                Timer pending;
+                if (!m_Offers.TryGetValue(m, out pending) || pending != timer)
+                    return;
+                m_Offers.Remove(m);
+                if (m.Deleted || m.Alive || m.NetState != session || !session.Running || GetPlayerInfo.GetResurrectCost(m) <= 0
+                    || m.HasGump(typeof(ResurrectCostGump)) || m.HasGump(typeof(ResurrectGump)) || m.HasGump(typeof(ResurrectNowGump))
+                    || (m.Backpack != null && m.Backpack.FindItemByType(typeof(SoulOrb)) != null))
+                    return;
                 BuffInfo.RemoveBuff(m, BuffIcon.Resurrection);
                 m.SendGump(new ResurrectNowGump(m));
-            }
+            });
+            m_Offers[m] = timer;
         }
     }
 }
@@ -581,192 +596,26 @@ namespace Server.Gumps
         public ResurrectNowGump(Mobile from)
             : base(50, 50)
         {
-            int HealCost = GetPlayerInfo.GetResurrectCost(from);
-            int BankGold = Banker.GetBalance(from);
-            int TithePoints = from.TithingPoints;
-
-            string sText =
-                "Do you wish to plead to the gods for your life back now? You may also continue on in your spirit form and seek out a shrine or healer.";
-            bool ResPenalty = false;
-
-            string c1 = "5";
-            string c2 = "10";
-            string loss = "";
-
-            if (GetPlayerInfo.isFromSpace(from))
-            {
-                loss =
-                    " If you do, you will suffer a "
-                    + c2
-                    + "% loss to your fame and karma. You will also lose "
-                    + c1
-                    + "% of your statistics and skills.";
-                c1 = "10";
-                c2 = "20";
-            }
-
-            if (from.SkillsTotal > 200 && (from.RawDex + from.RawInt + from.RawStr) > 90)
-            {
-                ResPenalty = true;
-
-                if (BankGold >= HealCost)
-                    sText =
-                        "Do you wish to plead to the gods for your life back now? If you do, you will suffer a "
-                        + c2
-                        + "% loss to your fame and karma. You will also lose "
-                        + c1
-                        + "% of your statistics and skills. You have enough gold in the bank to offer the resurrection tribute, so perhaps you may want to find a shrine or healer instead of suffering the penalties.";
-                else if (TithePoints >= HealCost)
-                    sText =
-                        "Do you wish to plead to the gods for your life back now? If you do, you will suffer a "
-                        + c2
-                        + "% loss to your fame and karma. You will also lose "
-                        + c1
-                        + "% of your statistics and skills. You have enough tithe to offer the resurrection tribute, so perhaps you may want to find a shrine or healer instead of suffering the penalties.";
-                else
-                    sText =
-                        "Do you wish to plead to the gods for your life back now? If you do, you will suffer a "
-                        + c2
-                        + "% loss to your fame and karma. You will also lose "
-                        + c1
-                        + "% of your statistics and skills. You cannot afford the resurrection tribute due to the lack of gold in the bank or tithed, so perhaps you may want to do this.";
-            }
-
-            string sGrave = "YOU HAVE DIED!";
-            switch (Utility.RandomMinMax(0, 3))
-            {
-                case 0:
-                    sGrave = "YOU HAVE DIED!";
-                    break;
-                case 1:
-                    sGrave = "YOU HAVE PERISHED!";
-                    break;
-                case 2:
-                    sGrave = "YOU MET YOUR END!";
-                    break;
-                case 3:
-                    sGrave = "YOUR LIFE HAS ENDED!";
-                    break;
-            }
-
-            from.SendSound(0x0F8);
-            string color = "#da3f3f";
-
-            this.Closable = true;
-            this.Disposable = true;
-            this.Dragable = true;
-            this.Resizable = false;
+            int price = GetPlayerInfo.GetResurrectCost(from);
+            int bank = Banker.GetBalance(from);
+            bool penalty = from.SkillsTotal > 200 && from.RawDex + from.RawInt + from.RawStr > 90;
+            bool fromSpace = GetPlayerInfo.isFromSpace(from);
 
             AddPage(0);
+            AddBackground(0, 0, 448, 252, 5054);
+            AddLabel(20, 12, 1153, "Return from the spirit realm");
+            AddLabel(20, 44, 53, "Return here");
+            string terms = "Return to life here without paying tribute.";
+            if (penalty)
+                terms += String.Format(" Base stats and eligible skills fall by {0}% before rounding. Low values are protected. Positive Fame and Karma can also fall.", fromSpace ? 10 : 5);
+            AddHtml(20, 68, 407, 65, "<BASEFONT COLOR=#FFFFFF>" + terms + "</BASEFONT>", false, false);
 
-            int img = 9586;
-            if (from.Karma < 0)
-            {
-                img = 9587;
-            }
-
-            AddImage(0, 0, img, Server.Misc.PlayerSettings.GetGumpHue(from));
-
-            AddHtml(
-                10,
-                11,
-                349,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">" + sGrave + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            AddButton(368, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
-
-            AddHtml(
-                11,
-                41,
-                385,
-                141,
-                @"<BODY><BASEFONT Color=" + color + ">" + sText + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
-            AddButton(10, 225, 4023, 4023, 1, GumpButtonType.Reply, 0);
-            AddButton(367, 225, 4020, 4020, 2, GumpButtonType.Reply, 0);
-
-            if (ResPenalty)
-            {
-                AddHtml(
-                    238,
-                    193,
-                    100,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Resurrect:</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddHtml(
-                    343,
-                    194,
-                    54,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">"
-                        + String.Format("{0} Gold", HealCost)
-                        + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                if (BankGold >= HealCost)
-                {
-                    AddHtml(
-                        11,
-                        195,
-                        61,
-                        20,
-                        @"<BODY><BASEFONT Color=" + color + ">Bank:</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                    AddHtml(
-                        77,
-                        195,
-                        100,
-                        20,
-                        @"<BODY><BASEFONT Color="
-                            + color
-                            + ">"
-                            + Banker.GetBalance(from).ToString()
-                            + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                }
-                else if (TithePoints >= HealCost)
-                {
-                    AddHtml(
-                        11,
-                        195,
-                        61,
-                        20,
-                        @"<BODY><BASEFONT Color=" + color + ">Tithe:</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                    AddHtml(
-                        77,
-                        195,
-                        100,
-                        20,
-                        @"<BODY><BASEFONT Color="
-                            + color
-                            + ">"
-                            + (from.TithingPoints).ToString()
-                            + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                }
-            }
+            AddLabel(20, 139, 53, "Seek a healer or shrine");
+            AddLabel(20, 164, 1153, String.Format("Tribute {0:N0}   |   Bank {1:N0}   |   Tithing {2:N0}", price, bank, from.TithingPoints));
+            AddButton(20, 211, 4014, 4016, 2, GumpButtonType.Reply, 0);
+            AddLabel(59, 211, 1153, "Stay a ghost");
+            AddButton(232, 211, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            AddLabel(271, 211, 1153, "Return here");
         }
 
         public override void OnResponse(NetState state, RelayInfo info)
