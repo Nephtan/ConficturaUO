@@ -48,7 +48,7 @@ namespace Server.Custom.Confictura.Inventory
         }
     }
 
-    public sealed class BackpackOrganizer : Gump
+    public sealed class BackpackOrganizer : ParchmentGump
     {
         private static readonly string[] Groups = { "Arms and armor", "Clothing and jewelry", "Crafting supplies", "Reagents and scrolls", "Field supplies", "Coins" };
         private static readonly int[] Hues = { 2419, 2119, 1810, 1422, 2129, 2213 };
@@ -86,27 +86,25 @@ namespace Server.Custom.Confictura.Inventory
             foreach (int group in m_Items.Values)
                 counts[group]++;
 
-            AddPage(0);
-            AddBackground(0, 0, 470, 360, 5054);
-            AddLabel(20, 13, 1153, "Organize your pack");
-            AddButton(422, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
-            AddLabel(20, 49, 53, root == from.Backpack ? "Backpack" : PlayerOutputBags.Display(root));
-            AddButton(279, 48, 4005, 4007, 2, GumpButtonType.Reply, 0);
-            AddLabel(317, 48, 1153, "Choose another bag");
+            AddParchment(502, 412, "Organize your pack");
+            AddButton(438, 38, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddInk(36, 75, 249, Sepia, root == from.Backpack ? "Backpack" : PlayerOutputBags.Display(root));
+            AddButton(295, 74, 4005, 4007, 2, GumpButtonType.Reply, 0);
+            AddInk(333, 74, 145, Ink, "Choose another bag");
             for (int i = 0; i < Groups.Length; ++i)
             {
-                int x = i < 3 ? 20 : 242;
-                int y = 98 + (i % 3) * 30;
-                AddLabel(x, y, 1153, Groups[i]);
-                AddLabel(x + 161, y, counts[i] == 0 ? 1153 : 53, counts[i].ToString());
+                int x = i < 3 ? 36 : 258;
+                int y = 124 + (i % 3) * 30;
+                AddInk(x, y, 160, Ink, Groups[i]);
+                AddInk(x + 161, y, 48, counts[i] == 0 ? Ink : Sepia, counts[i].ToString());
             }
-            AddHtml(20, 203, 428, 73, "<BASEFONT COLOR=#FFFFFF>Counts include loose items and stacks in ordinary, unnamed bags. Named bags, output bags, special containers and protected items stay as they are.</BASEFONT>", false, false);
+            AddHtml(36, 229, 428, 73, "<BASEFONT COLOR=" + Ink + ">Counts include loose items and stacks in ordinary, unnamed bags. Named bags, output bags, special containers and protected items stay as they are.</BASEFONT>", false, false);
             if (m_Items.Count == 0)
-                AddLabel(20, 303, 53, "Everything eligible is already sorted.");
+                AddInk(36, 329, 430, Sepia, "Everything eligible is already sorted.");
             else
             {
-                AddButton(20, 300, 4005, 4007, 1, GumpButtonType.Reply, 0);
-                AddLabel(59, 300, 1153, String.Format("Sort {0} item stacks", m_Items.Count));
+                AddButton(36, 326, 4005, 4007, 1, GumpButtonType.Reply, 0);
+                AddInk(75, 326, 350, Ink, String.Format("Sort {0} item stacks", m_Items.Count));
             }
         }
 

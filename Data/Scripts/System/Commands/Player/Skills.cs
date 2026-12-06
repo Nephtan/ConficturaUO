@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura;
 using Server;
 using Server.Commands;
 using Server.Items;
@@ -248,7 +249,7 @@ namespace Server.Gumps
         }
     }
 
-    public sealed class BeginnerSkillGuide : Gump
+    public sealed class BeginnerSkillGuide : ParchmentGump
     {
         private readonly int m_Origin;
         private static readonly string[,] Paths =
@@ -300,33 +301,31 @@ namespace Server.Gumps
         private BeginnerSkillGuide(int origin) : base(20, 35)
         {
             m_Origin = origin;
-            AddPage(0);
-            AddBackground(0, 0, 596, 392, 5054);
-            AddLabel(19, 13, 1153, "Beginner skill guide");
-            AddLabel(19, 45, 53, "Choose a path");
-            AddButton(544, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddParchment(628, 444, "Beginner skill guide");
+            AddInk(35, 71, 166, Sepia, "Choose a path");
+            AddButton(560, 38, 4017, 4017, 0, GumpButtonType.Reply, 0);
             for (int i = 0; i < Paths.GetLength(0); ++i)
             {
-                int y = 76 + i * 32;
-                AddButton(18, y, 4005, 4007, 0, GumpButtonType.Page, i + 1);
-                AddLabel(55, y, 1153, Paths[i, 0]);
+                int y = 102 + i * 32;
+                AddButton(34, y, 4005, 4007, 0, GumpButtonType.Page, i + 1);
+                AddInk(71, y, 139, Ink, Paths[i, 0]);
             }
-            AddButton(19, 350, 4005, 4007, 1, GumpButtonType.Reply, 0);
-            AddLabel(57, 350, 1153, "All skill descriptions");
+            AddButton(35, 376, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            AddInk(73, 376, 310, Ink, "All skill descriptions");
             for (int i = 0; i < Paths.GetLength(0); ++i)
             {
                 AddPage(i + 1);
-                AddLabel(198, 43, 53, Paths[i, 0]);
-                AddSection(78, "Start with", Paths[i, 1]);
-                AddSection(165, "Pair it with", Paths[i, 2]);
-                AddSection(252, "Training milestones", Paths[i, 3]);
+                AddInk(214, 69, 370, Sepia, Paths[i, 0]);
+                AddSection(104, "Start with", Paths[i, 1]);
+                AddSection(191, "Pair it with", Paths[i, 2]);
+                AddSection(278, "Training milestones", Paths[i, 3]);
             }
         }
 
         private void AddSection(int y, string heading, string body)
         {
-            AddLabel(198, y, 1153, heading);
-            AddHtml(198, y + 23, 378, 72, "<BASEFONT COLOR=#FFFFFF>" + body + "</BASEFONT>", false, false);
+            AddInk(214, y, 376, Ink, heading);
+            AddHtml(214, y + 23, 378, 72, "<BASEFONT COLOR=" + Ink + ">" + body + "</BASEFONT>", false, false);
         }
 
         public override void OnResponse(NetState sender, RelayInfo info)

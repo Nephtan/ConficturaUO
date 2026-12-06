@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura;
 using System.Collections;
 using Server;
 using Server.Gumps;
@@ -503,7 +504,7 @@ namespace Server.Items
             }
         }
 
-        private sealed class ConfirmPageGump : Gump
+        private sealed class ConfirmPageGump : ParchmentGump
         {
             private readonly SearchBook m_Book;
             private readonly int m_Page, m_Artifact;
@@ -514,15 +515,13 @@ namespace Server.Items
                 m_Book = book;
                 m_Page = page;
                 m_Artifact = artifact;
-                AddPage(0);
-                AddBackground(0, 0, 415, 205, 5054);
-                AddLabel(22, 15, 1153, "Tear out this search page?");
-                AddLabel(22, 48, 53, name);
-                AddHtml(22, 83, 370, 60, "<BASEFONT COLOR=#FFFFFF>You will use up this encyclopedia and receive one search page for the selected artifact.</BASEFONT>", false, false);
-                AddButton(22, 158, 4014, 4016, 1, GumpButtonType.Reply, 0);
-                AddLabel(60, 158, 1153, "Keep browsing");
-                AddButton(218, 158, 4005, 4007, 2, GumpButtonType.Reply, 0);
-                AddLabel(256, 158, 1153, "Tear out page");
+                AddParchment(447, 257, "Tear out this search page?");
+                AddInk(38, 74, 373, Sepia, name);
+                AddHtml(38, 109, 370, 60, "<BASEFONT COLOR=" + Ink + ">You will use up this encyclopedia and receive one search page for the selected artifact.</BASEFONT>", false, false);
+                AddButton(38, 184, 4014, 4016, 1, GumpButtonType.Reply, 0);
+                AddInk(76, 184, 144, Ink, "Keep browsing");
+                AddButton(234, 184, 4005, 4007, 2, GumpButtonType.Reply, 0);
+                AddInk(272, 184, 143, Ink, "Tear out page");
             }
 
             public override void OnResponse(NetState state, RelayInfo info)

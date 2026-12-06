@@ -10,7 +10,7 @@ using Server.Network;
 
 namespace Server.Custom.Confictura.Inventory
 {
-    public sealed class VendorBagSale : Gump
+    public sealed class VendorBagSale : ParchmentGump
     {
         private const int PageSize = 6;
         private readonly BaseVendor m_Vendor;
@@ -152,15 +152,13 @@ namespace Server.Custom.Confictura.Inventory
             m_Bag = bag;
             m_Offers = offers;
             m_Page = page;
-            AddPage(0);
-            AddBackground(0, 0, 550, 393, 5054);
-            AddLabel(20, 12, 1153, "Review bag sale");
-            AddButton(502, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
-            AddLabelCropped(20, 44, 505, 22, 53, PlayerOutputBags.Display(bag) + "   /   " + vendor.Name);
-            AddLabel(59, 76, 53, "Item");
-            AddLabel(300, 76, 53, "Qty");
-            AddLabel(368, 76, 53, "Each");
-            AddLabel(443, 76, 53, "Gold");
+            AddParchment(582, 445, "Review bag sale");
+            AddButton(518, 38, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddInk(36, 70, 505, Sepia, PlayerOutputBags.Display(bag) + "   /   " + vendor.Name);
+            AddInk(75, 102, 230, Sepia, "Item");
+            AddInk(316, 102, 64, Sepia, "Qty");
+            AddInk(384, 102, 71, Sepia, "Each");
+            AddInk(459, 102, 100, Sepia, "Gold");
             long total = 0;
             int selected = 0;
             for (int i = 0; i < offers.Count; ++i)
@@ -175,30 +173,30 @@ namespace Server.Custom.Confictura.Inventory
                 int slot = i - page * PageSize;
                 if (slot < 0 || slot >= PageSize)
                     continue;
-                int y = 105 + slot * 26;
+                int y = 131 + slot * 26;
                 int art = row.Selected ? 4018 : 3609;
-                AddButton(20, y, art, art, 10 + slot, GumpButtonType.Reply, 0);
+                AddButton(36, y, art, art, 10 + slot, GumpButtonType.Reply, 0);
                 int number;
                 if (row.State.Item.Name == null && Int32.TryParse(row.State.Name, out number))
-                    AddHtmlLocalized(59, y, 230, 22, number, 0x7FFF, false, false);
+                    AddHtmlLocalized(75, y, 230, 22, number, LocalizedInk, false, false);
                 else
-                    AddLabelCropped(59, y, 230, 22, 1153, row.State.Name);
-                AddLabel(300, y, 1153, row.Amount.ToString("N0"));
-                AddLabel(368, y, 1153, row.State.Price.ToString("N0"));
-                AddLabel(443, y, 1153, value.ToString("N0"));
+                    AddInk(75, y, 230, Ink, row.State.Name);
+                AddInk(316, y, 64, Ink, row.Amount.ToString("N0"));
+                AddInk(384, y, 71, Ink, row.State.Price.ToString("N0"));
+                AddInk(459, y, 103, Ink, value.ToString("N0"));
             }
             if (page > 0)
-                AddButton(20, 267, 4014, 4016, 2, GumpButtonType.Reply, 0);
-            AddLabel(59, 267, 1153, String.Format("Page {0} of {1}", page + 1, (offers.Count + PageSize - 1) / PageSize));
+                AddButton(36, 293, 4014, 4016, 2, GumpButtonType.Reply, 0);
+            AddInk(75, 293, 125, Ink, String.Format("Page {0} of {1}", page + 1, (offers.Count + PageSize - 1) / PageSize));
             if ((page + 1) * PageSize < offers.Count)
-                AddButton(188, 267, 4005, 4007, 3, GumpButtonType.Reply, 0);
-            AddLabel(20, 304, 53, String.Format("{0} selected   |   Estimated gold {1:N0}", selected, total));
-            AddButton(20, 346, 4014, 4016, 0, GumpButtonType.Reply, 0);
-            AddLabel(59, 346, 1153, "Cancel");
+                AddButton(204, 293, 4005, 4007, 3, GumpButtonType.Reply, 0);
+            AddInk(36, 330, 505, Sepia, String.Format("{0} selected   |   Estimated gold {1:N0}", selected, total));
+            AddButton(36, 372, 4014, 4016, 0, GumpButtonType.Reply, 0);
+            AddInk(75, 372, 145, Ink, "Cancel");
             if (selected > 0)
             {
-                AddButton(308, 346, 4005, 4007, 1, GumpButtonType.Reply, 0);
-                AddLabel(347, 346, 1153, "Sell selected items");
+                AddButton(324, 372, 4005, 4007, 1, GumpButtonType.Reply, 0);
+                AddInk(363, 372, 181, Ink, "Sell selected items");
             }
         }
 

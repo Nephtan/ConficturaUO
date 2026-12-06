@@ -106,25 +106,23 @@ namespace Server.Custom.Confictura.Inventory
             return name.Length <= 24 ? name : name.Substring(0, 21) + "...";
         }
 
-        private sealed class OutputBagGump : Gump
+        private sealed class OutputBagGump : ParchmentGump
         {
             public OutputBagGump(Mobile from) : base(30, 40)
             {
-                AddPage(0);
-                AddBackground(0, 0, 480, 322, 5054);
-                AddLabel(20, 13, 1153, "Where items go");
-                AddButton(431, 12, 4017, 4017, 0, GumpButtonType.Reply, 0);
-                AddLabel(20, 48, 53, "Activity");
-                AddLabel(167, 48, 53, "Current bag");
+                AddParchment(512, 374, "Where items go");
+                AddButton(447, 38, 4017, 4017, 0, GumpButtonType.Reply, 0);
+                AddInk(36, 74, 137, Sepia, "Activity");
+                AddInk(183, 74, 179, Sepia, "Current bag");
                 for (int i = 0; i < Labels.Length; ++i)
                 {
-                    int y = 82 + i * 46;
-                    AddLabel(20, y, 1153, Labels[i]);
-                    AddLabelCropped(167, y, 179, 22, 1153, Display(Get(from, (OutputKind)i)));
-                    AddButton(350, y, 4005, 4007, 1 + i, GumpButtonType.Reply, 0);
-                    AddLabel(387, y, 1153, "Choose");
+                    int y = 108 + i * 46;
+                    AddInk(36, y, 137, Ink, Labels[i]);
+                    AddInk(183, y, 179, Ink, Display(Get(from, (OutputKind)i)));
+                    AddButton(366, y, 4005, 4007, 1 + i, GumpButtonType.Reply, 0);
+                    AddInk(403, y, 77, Ink, "Choose");
                 }
-                AddHtml(20, 224, 435, 85, "<BASEFONT COLOR=#FFFFFF>Choose a regular bag inside your backpack, or target your backpack to reset. Full or unavailable bags use the usual delivery rules. A crafting menu's output selection takes priority.</BASEFONT>", false, false);
+                AddHtml(36, 250, 435, 85, "<BASEFONT COLOR=" + Ink + ">Choose a regular bag inside your backpack, or target your backpack to reset. Full or unavailable bags use the usual delivery rules. A crafting menu's output selection takes priority.</BASEFONT>", false, false);
             }
 
             public override void OnResponse(NetState sender, RelayInfo info)

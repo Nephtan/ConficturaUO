@@ -149,6 +149,7 @@
     <Compile Include="Custom\ChangeSeason\ChangeSeason.cs" />
     <Compile Include="Custom\Character Swap\CharacterSwap.cs" />
     <Compile Include="Custom\ClearDeckCommand\ClearDeckCommand.cs" />
+    <Compile Include="Custom\Interface\ParchmentGump.cs" />
     <Compile Include="Custom\Inventory\BackpackOrganizer.cs" />
     <Compile Include="Custom\Inventory\PlayerOutputBags.cs" />
     <Compile Include="Custom\Inventory\VendorBagSale.cs" />
