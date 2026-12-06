@@ -1472,7 +1472,7 @@ namespace Server.Gumps
         public int m_Origin;
 
         private readonly StatusValues m_Values;
-        private RefreshTimer m_Refresh;
+        private RefreshSession m_Refresh;
 
         public static void Initialize()
         {
@@ -1506,8 +1506,7 @@ namespace Server.Gumps
             // Inspecting someone else with a book or spell grants a one-time view.
             if (viewer == subject && viewer.NetState != null)
             {
-                m_Refresh = new RefreshTimer(viewer.NetState, this);
-                m_Refresh.Start();
+                m_Refresh = new RefreshSession(viewer.NetState, this);
             }
         }
 
@@ -1587,18 +1586,87 @@ namespace Server.Gumps
 
         private sealed class RefreshTimer : Timer
         {
-            private readonly NetState m_State;
-            private StatsGump m_Current;
-            private int m_Ticks;
+            public static readonly RefreshTimer Instance = new RefreshTimer();
 
-            public RefreshTimer(NetState state, StatsGump current)
-                : base(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1))
+            // A full rotation takes 896 ms, leaving room for timer and transport latency.
+            private const int GroupCount = 16;
+            private const int GroupIntervalMs = 56;
+            private readonly List<RefreshSession>[] m_Groups = new List<RefreshSession>[GroupCount];
+            private readonly System.Diagnostics.Stopwatch m_Clock = System.Diagnostics.Stopwatch.StartNew();
+            private int m_Count, m_NextGroup, m_NextAssignment;
+            private long m_NextDue;
+
+            private RefreshTimer()
+                : base(TimeSpan.Zero, TimeSpan.FromMilliseconds(25))
             {
-                m_State = state;
-                m_Current = current;
+                for (int i = 0; i < m_Groups.Length; ++i)
+                    m_Groups[i] = new List<RefreshSession>();
+            }
+
+            public List<RefreshSession> Register(RefreshSession session)
+            {
+                int group = m_NextAssignment;
+                for (int i = 1; i < GroupCount && m_Groups[group].Count > 0; ++i)
+                {
+                    int other = (m_NextAssignment + i) % GroupCount;
+                    if (m_Groups[other].Count < m_Groups[group].Count)
+                        group = other;
+                }
+
+                m_NextAssignment = (group + 1) % GroupCount;
+                m_Groups[group].Add(session);
+                if (++m_Count == 1)
+                {
+                    m_NextGroup = group;
+                    m_NextDue = m_Clock.ElapsedMilliseconds + GroupIntervalMs;
+                    Start();
+                }
+                return m_Groups[group];
+            }
+
+            public void Remove(RefreshSession session, List<RefreshSession> group)
+            {
+                if (group.Remove(session) && --m_Count == 0)
+                    Stop();
             }
 
             protected override void OnTick()
+            {
+                long now = m_Clock.ElapsedMilliseconds;
+                if (m_Count == 0 || now < m_NextDue)
+                    return;
+
+                // After a delayed server slice, resume one group at a time.
+                if (now - m_NextDue >= GroupIntervalMs)
+                    m_NextDue = now;
+                m_NextDue += GroupIntervalMs;
+                List<RefreshSession> group = m_Groups[m_NextGroup];
+                m_NextGroup = (m_NextGroup + 1) % GroupCount;
+                for (int i = group.Count - 1; i >= 0; --i)
+                    group[i].Refresh();
+            }
+        }
+
+        private sealed class RefreshSession
+        {
+            private readonly NetState m_State;
+            private readonly List<RefreshSession> m_Group;
+            private StatsGump m_Current;
+            private int m_Checks;
+
+            public RefreshSession(NetState state, StatsGump current)
+            {
+                m_State = state;
+                m_Current = current;
+                m_Group = RefreshTimer.Instance.Register(this);
+            }
+
+            public void Stop()
+            {
+                RefreshTimer.Instance.Remove(this, m_Group);
+            }
+
+            public void Refresh()
             {
                 Mobile viewer = m_State.Mobile;
                 if (!m_State.Running || viewer == null || viewer.Deleted || viewer.NetState != m_State
@@ -1609,9 +1677,9 @@ namespace Server.Gumps
                 }
 
                 // Title, level and bank balance can traverse skills or nested inventory.
-                bool checkInventory = ++m_Ticks == 5;
+                bool checkInventory = ++m_Checks == 6;
                 if (checkInventory)
-                    m_Ticks = 0;
+                    m_Checks = 0;
                 if (!m_Current.m_Values.Update(viewer, viewer, checkInventory))
                     return;
 
