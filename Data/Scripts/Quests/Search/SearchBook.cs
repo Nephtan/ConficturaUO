@@ -44,25 +44,30 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || from.Deleted || Deleted)
+            if (!CanRead(from))
                 return;
 
+            from.SendSound(0x55);
+            from.CloseGump(typeof(ConfirmPageGump));
+            from.CloseGump(typeof(SearchBookGump));
+            from.SendGump(new SearchBookGump(from, this, 0));
+        }
+
+        private bool CanRead(Mobile from)
+        {
+            if (from == null || from.Deleted || Deleted)
+                return false;
             if (from.Backpack == null || !IsChildOf(from.Backpack))
             {
                 from.SendMessage("This must be in your backpack to read.");
-                return;
+                return false;
             }
             else if (this.owner != from)
             {
                 from.SendMessage("This is not your book.");
-                return;
+                return false;
             }
-            else
-            {
-                from.SendSound(0x55);
-                from.CloseGump(typeof(SearchBookGump));
-                from.SendGump(new SearchBookGump(from, this, 0));
-            }
+            return true;
         }
 
         public override void AddNameProperties(ObjectPropertyList list)
@@ -80,17 +85,18 @@ namespace Server.Items
         public class SearchBookGump : Gump
         {
             private SearchBook m_Book;
+            private readonly int m_Page;
+            private const int LastPage = (347 - 1) / 16;
 
             public SearchBookGump(Mobile from, SearchBook wikipedia, int page)
                 : base(100, 100)
             {
                 m_Book = wikipedia;
+                m_Page = page;
                 string color = "#d6c382";
                 SearchBook pedia = (SearchBook)wikipedia;
 
-                int NumberOfArtifacts = 347; // SEE LISTING BELOW AND MAKE SURE IT MATCHES THE AMOUNT
-                decimal PageCount = NumberOfArtifacts / 16;
-                int TotalBookPages = (100000) + ((int)Math.Ceiling(PageCount));
+                int TotalBookPages = 100000 + LastPage;
 
                 this.Closable = true;
                 this.Disposable = true;
@@ -144,7 +150,7 @@ namespace Server.Items
                     20,
                     @"<BODY><BASEFONT Color="
                         + color
-                        + "><CENTER>DEATH MAGIC</CENTER></BASEFONT></BODY>",
+                        + "><CENTER>ARTIFACT ENCYCLOPEDIA</CENTER></BASEFONT></BODY>",
                     (bool)false,
                     (bool)false
                 );
@@ -475,24 +481,69 @@ namespace Server.Items
             public override void OnResponse(NetState state, RelayInfo info)
             {
                 Mobile from = state.Mobile;
-
+                if (info.ButtonID == 0 || !m_Book.CanRead(from))
+                    return;
                 from.SendSound(0x55);
 
                 if (info.ButtonID >= 100000)
                 {
                     int page = info.ButtonID - 100000;
-                    from.SendGump(new SearchBookGump(from, m_Book, page));
+                    if (page >= 0 && page <= LastPage)
+                        from.SendGump(new SearchBookGump(from, m_Book, page));
                 }
-                else
+                else if (info.ButtonID > m_Page * 16 && info.ButtonID <= (m_Page + 1) * 16)
                 {
-                    string sType = GetArtifactListForBook(info.ButtonID, 2);
                     string sName = GetArtifactListForBook(info.ButtonID, 1);
                     if (sName != "")
                     {
-                        from.AddToBackpack(new SearchPage(from, m_Book.LegendLore, sType, sName));
-                        from.SendMessage("You tear the page out of the book.");
-                        m_Book.Delete();
+                        from.CloseGump(typeof(ConfirmPageGump));
+                        from.SendGump(new ConfirmPageGump(m_Book, m_Page, info.ButtonID, sName));
                     }
+                }
+            }
+        }
+
+        private sealed class ConfirmPageGump : Gump
+        {
+            private readonly SearchBook m_Book;
+            private readonly int m_Page, m_Artifact;
+
+            public ConfirmPageGump(SearchBook book, int page, int artifact, string name)
+                : base(135, 115)
+            {
+                m_Book = book;
+                m_Page = page;
+                m_Artifact = artifact;
+                AddPage(0);
+                AddBackground(0, 0, 415, 205, 5054);
+                AddLabel(22, 15, 1153, "Tear out this search page?");
+                AddLabel(22, 48, 53, name);
+                AddHtml(22, 83, 370, 60, "<BASEFONT COLOR=#FFFFFF>You will use up this encyclopedia and receive one search page for the selected artifact.</BASEFONT>", false, false);
+                AddButton(22, 158, 4014, 4016, 1, GumpButtonType.Reply, 0);
+                AddLabel(60, 158, 1153, "Keep browsing");
+                AddButton(218, 158, 4005, 4007, 2, GumpButtonType.Reply, 0);
+                AddLabel(256, 158, 1153, "Tear out page");
+            }
+
+            public override void OnResponse(NetState state, RelayInfo info)
+            {
+                Mobile from = state.Mobile;
+                if (info.ButtonID == 0 || !m_Book.CanRead(from))
+                    return;
+                if (info.ButtonID == 1)
+                    from.SendGump(new SearchBookGump(from, m_Book, m_Page));
+                else if (info.ButtonID == 2)
+                {
+                    SearchPage page = new SearchPage(from, m_Book.LegendLore, GetArtifactListForBook(m_Artifact, 2), GetArtifactListForBook(m_Artifact, 1));
+                    if (!from.PlaceInBackpack(page))
+                    {
+                        page.Delete();
+                        from.SendMessage("Make room in your backpack for the search page. Your encyclopedia is intact.");
+                        return;
+                    }
+                    m_Book.Delete();
+                    from.SendSound(0x55);
+                    from.SendMessage("You tear out the search page for {0}.", page.SearchItem);
                 }
             }
         }
