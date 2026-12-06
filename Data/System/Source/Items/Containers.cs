@@ -57,19 +57,12 @@ namespace Server.Items
 
             if (m_Owner != null)
             {
-                m_Owner.PrivateOverheadMessage(
-                    MessageType.Regular,
-                    0x3B2,
-                    true,
-                    String.Format(
-                        "Your bank storage has {0} items, {1} stones",
-                        (TotalItems),
-                        (TotalWeight)
-                    ),
-                    m_Owner.NetState
-                );
                 m_Owner.Send(new EquipUpdate(this));
                 DisplayTo(m_Owner);
+                m_Owner.SendMessage(0x3B2,
+                    MaxItems == 0 ? "Bank: {0:N0} slots used (unlimited), {2:N0} stones."
+                                  : "Bank: {0:N0} of {1:N0} slots used, {2:N0} stones.",
+                    TotalItems, MaxItems, TotalWeight);
             }
         }
 
