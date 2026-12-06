@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -1200,6 +1201,8 @@ namespace Server.Engines.Help
             r = r + e;
             if (page == 12)
             {
+                AddButton(325, 10, 4005, 4007, 509, GumpButtonType.Reply, 0);
+                AddLabel(365, 12, 1153, VendorBagSale.IsClassic(from) ? "Bag sales: classic window" : "Bag sales: review window");
                 int g = 70;
                 int j = 30;
                 int setB = 3609;
@@ -2895,6 +2898,12 @@ namespace Server.Engines.Help
                     {
                         from.CloseGump(typeof(SetupBarsElement2));
                         from.SendGump(new SetupBarsElement2(from, 1));
+                        break;
+                    }
+                    case 509:
+                    {
+                        VendorBagSale.ToggleClassic(from);
+                        from.SendGump(new HelpGump(from, 12));
                         break;
                     }
                     case 500:

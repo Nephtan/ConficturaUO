@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server.ContextMenus;
+using Server.Custom.Confictura.Inventory;
 using Server.Engines.BulkOrders;
 using Server.Factions;
 using Server.Items;
@@ -1208,6 +1209,17 @@ namespace Server.Mobiles
             from.Send(new EquipUpdate(pack));
         }
 
+        internal int SaleBarter(Mobile seller, out bool begging)
+        {
+            int barter = (int)seller.Skills[SkillName.Mercantile].Value;
+            PlayerMobile player = seller as PlayerMobile;
+            bool guildPrice = barter < 100 && player != null && NpcGuild != NpcGuild.None && NpcGuild == player.NpcGuild;
+            begging = !guildPrice && BeggingPose(seller) > 0;
+            if (begging)
+                return (int)seller.Skills[SkillName.Begging].Value;
+            return guildPrice ? 100 : barter;
+        }
+
         public virtual void VendorSell(Mobile from)
         {
             if (BeggingPose(from) > 0) // LET US SEE IF THEY ARE BEGGING
@@ -1262,23 +1274,9 @@ namespace Server.Mobiles
 
                         if (item.IsStandardLoot() && item.Movable && ssi.IsSellable(item))
                         {
-                            PlayerMobile pm = (PlayerMobile)from;
-
-                            int barter = (int)from.Skills[SkillName.Mercantile].Value;
-
-                            int GuildMember = 0;
-
-                            if (
-                                barter < 100
-                                && this.NpcGuild != NpcGuild.None
-                                && this.NpcGuild == pm.NpcGuild
-                            )
-                            {
-                                barter = 100;
-                                GuildMember = 1;
-                            } // FOR GUILD MEMBERS
-
-                            if (BeggingPose(from) > 0 && GuildMember == 0) // LET US SEE IF THEY ARE BEGGING
+                            bool begging;
+                            int barter = SaleBarter(from, out begging);
+                            if (begging)
                             {
                                 Titles.AwardKarma(from, -BeggingKarma(from), true);
                                 barter = (int)from.Skills[SkillName.Begging].Value;
@@ -2503,6 +2501,9 @@ namespace Server.Mobiles
                 }
             }
 
+            if (VendorBagSale.TryDrop(from, this, dropped as Container))
+                return false;
+
             return base.OnDragDrop(from, dropped);
         }
 
@@ -3052,9 +3053,6 @@ namespace Server.Mobiles
                     Titles.AwardKarma(seller, -BeggingKarma(seller), true);
                 }
 
-                PlayerMobile pm = (PlayerMobile)seller;
-                int GuildMember = 0;
-
                 foreach (IShopSellInfo ssi in info)
                 {
                     if (ssi.IsSellable(resp.Item))
@@ -3116,18 +3114,9 @@ namespace Server.Mobiles
                                 resp.Item.Delete();
                         }
 
-                        int barter = (int)seller.Skills[SkillName.Mercantile].Value;
-                        if (
-                            barter < 100
-                            && this.NpcGuild != NpcGuild.None
-                            && this.NpcGuild == pm.NpcGuild
-                        )
-                        {
-                            barter = 100;
-                            GuildMember = 1;
-                        } // FOR GUILD MEMBERS
-
-                        if (BeggingPose(seller) > 0 && GuildMember == 0) // LET US SEE IF THEY ARE BEGGING
+                        bool begging;
+                        int barter = SaleBarter(seller, out begging);
+                        if (begging)
                         {
                             seller.CheckSkill(SkillName.Begging, 0, 125);
                             barter = (int)seller.Skills[SkillName.Begging].Value;
@@ -3141,6 +3130,7 @@ namespace Server.Mobiles
 
             if (GiveGold > 0)
             {
+                int payout = GiveGold;
                 while (GiveGold > 60000)
                 {
                     seller.AddToBackpack(new Gold(60000));
@@ -3148,6 +3138,7 @@ namespace Server.Mobiles
                 }
 
                 seller.AddToBackpack(new Gold(GiveGold));
+                seller.SendMessage("{0} paid you {1:N0} gold.", Name, payout);
 
                 seller.PlaySound(0x0037); //Gold dropping sound
 
