@@ -87,14 +87,14 @@ namespace Server.Engines.Craft
 
             AddPage(0);
 
-            AddBackground(0, 0, 530, 437, 5054);
+            AddBackground(0, 0, 530, 467, 5054);
             AddImageTiled(10, 10, 510, 22, 2624);
             AddImageTiled(10, 292, 150, 45, 2624);
             AddImageTiled(165, 292, 355, 45, 2624);
-            AddImageTiled(10, 342, 510, 85, 2624);
+            AddImageTiled(10, 342, 510, 115, 2624);
             AddImageTiled(10, 37, 200, 250, 2624);
             AddImageTiled(215, 37, 305, 250, 2624);
-            AddAlphaRegion(10, 10, 510, 417);
+            AddAlphaRegion(10, 10, 510, 447);
 
             if (craftSystem.GumpTitleNumber > 0)
                 AddHtmlLocalized(
@@ -333,8 +333,8 @@ namespace Server.Engines.Craft
         private void AddCraftContainerControls(CraftContext context)
         {
             AddButton(
-                ContainerButtonX,
-                342,
+                15,
+                432,
                 4005,
                 4007,
                 GetButtonID(6, SourceContainerButtonIndex),
@@ -342,14 +342,15 @@ namespace Server.Engines.Craft
                 0
             );
             AddCraftContainerLabel(
-                ContainerLabelX,
-                345,
-                String.Format("SRC: {0}", CraftContainerUtility.GetSourceDisplayName(m_From, context))
+                50,
+                435,
+                String.Format("Source: {0}", CraftContainerUtility.GetSourceDisplayName(m_From, context)),
+                210
             );
 
             AddButton(
-                ContainerButtonX,
-                362,
+                270,
+                432,
                 4005,
                 4007,
                 GetButtonID(6, DestinationContainerButtonIndex),
@@ -357,9 +358,10 @@ namespace Server.Engines.Craft
                 0
             );
             AddCraftContainerLabel(
-                ContainerLabelX,
-                365,
-                String.Format("OUT: {0}", CraftContainerUtility.GetDestinationDisplayName(m_From, context))
+                305,
+                435,
+                String.Format("Output: {0}", CraftContainerUtility.GetDestinationDisplayName(m_From, context)),
+                210
             );
 
             AddButton(
@@ -385,12 +387,12 @@ namespace Server.Engines.Craft
             AddCraftContainerLabel(ContainerLabelX, 405, "QUEUE");
         }
 
-        private void AddCraftContainerLabel(int x, int y, string text)
+        private void AddCraftContainerLabel(int x, int y, string text, int width = ContainerLabelWidth)
         {
             AddHtml(
                 x,
                 y,
-                ContainerLabelWidth,
+                width,
                 18,
                 String.Format("<BASEFONT COLOR=#{0:X6}>{1}</BASEFONT>", FontColor, Utility.FixHtml(text)),
                 false,
@@ -835,7 +837,7 @@ namespace Server.Engines.Craft
                 {
                     context.ResetCraftContainers();
                     m_From.SendGump(
-                        new CraftGump(m_From, system, m_Tool, "Crafting containers reset to your backpack.", m_Page)
+                        new CraftGump(m_From, system, m_Tool, "Source reset to your backpack. Output reset to your default from [Bags.", m_Page)
                     );
                     break;
                 }

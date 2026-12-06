@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
+using Server.Custom.Confictura.Inventory;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -942,7 +943,7 @@ namespace Server.Engines.Harvest
             if (m == null || item == null)
                 return false;
 
-            if (m.PlaceInBackpack(item))
+            if (PlayerOutputBags.TryPlace(m, OutputKind.Harvest, item) || m.PlaceInBackpack(item))
                 return true;
 
             if (!placeAtFeet)

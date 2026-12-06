@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Server;
 using Server.Commands;
 using Server.Commands.Generic;
+using Server.Custom.Confictura.Inventory;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -16,8 +17,6 @@ namespace Server.Misc
 {
     class LootChoiceUpdates
     {
-        private static Container lootbag = null;
-
         public static void UpdateLootChoice(Mobile m, int nChange)
         {
             LootChoiceUpdates.InitializeLootChoice(m);
@@ -58,50 +57,6 @@ namespace Server.Misc
             }
         }
 
-        public static void ClearAutoLootBag()
-        {
-            lootbag = null;
-        }
-
-        public static void SelectLootBag(Mobile from)
-        {
-            from.BeginTarget(
-                -1,
-                false,
-                TargetFlags.None,
-                new TargetCallback(OnAutoLootBagSelected)
-            );
-            from.SendMessage("Target the container for autoloot items: ");
-        }
-
-        public static Container GetAutoLootBag()
-        {
-            return lootbag;
-        }
-
-        private static void SetAutoLootBag(Container container)
-        {
-            lootbag = container;
-        }
-
-        private static void OnAutoLootBagSelected(Mobile from, object targeted)
-        {
-            if (targeted is Container)
-            {
-                SetAutoLootBag((Container)targeted);
-                from.SendMessage("The autoloot bag is successfully set.");
-            }
-            else
-            {
-                from.BeginTarget(
-                    -1,
-                    false,
-                    TargetFlags.None,
-                    new TargetCallback(OnAutoLootBagSelected)
-                );
-                from.SendMessage("That is not a container. Try again.");
-            }
-        }
     }
 }
 
@@ -161,14 +116,13 @@ namespace Server.Gumps
                 (bool)false
             );
 
-            // Modify this inside the LootChoices constructor, perhaps near the beginning after AddPage(0);
             AddButton(60, 12, 4005, 4005, 100, GumpButtonType.Reply, 0);
             AddHtml(
                 96,
                 12,
                 150,
                 20,
-                @"<BODY><BASEFONT Color=" + color + ">Select Bag</BASEFONT></BODY>",
+                @"<BODY><BASEFONT Color=" + color + ">Output bags</BASEFONT></BODY>",
                 (bool)false,
                 (bool)false
             );
@@ -526,7 +480,8 @@ namespace Server.Gumps
 
             if (info.ButtonID == 100)
             {
-                LootChoiceUpdates.SelectLootBag(from);
+                PlayerOutputBags.Open(from);
+                return;
             }
 
             if (info.ButtonID == 99)

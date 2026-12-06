@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Server.Custom.Confictura.Inventory;
 using Server.Items;
 using Server.Multis;
 
@@ -1028,9 +1029,12 @@ namespace Server.Engines.Craft
             Container backpack = GetBackpack(from);
 
             if (context == null)
-                return backpack;
+                return source ? backpack : (PlayerOutputBags.Get(from, OutputKind.Craft) ?? backpack);
 
             Container selected = source ? context.SourceContainer : context.DestinationContainer;
+
+            if (selected == null && !source)
+                return PlayerOutputBags.Get(from, OutputKind.Craft) ?? backpack;
 
             if (selected == null || selected == backpack)
                 return backpack;
@@ -1050,10 +1054,10 @@ namespace Server.Engines.Craft
                 if (source)
                     from.SendMessage("The selected source container is no longer available; using your backpack.");
                 else
-                    from.SendMessage("The selected output bag is no longer available; using your backpack.");
+                    from.SendMessage("The selected output bag is no longer available; using your default output bag.");
             }
 
-            return backpack;
+            return source ? backpack : (PlayerOutputBags.Get(from, OutputKind.Craft) ?? backpack);
         }
 
         private static bool TrySetContainer(
@@ -1091,7 +1095,7 @@ namespace Server.Engines.Craft
 
                 message = source
                     ? "Crafting source reset to your backpack."
-                    : "Crafting output reset to your backpack.";
+                    : "Crafting output reset to your default from [Bags.";
                 return true;
             }
 

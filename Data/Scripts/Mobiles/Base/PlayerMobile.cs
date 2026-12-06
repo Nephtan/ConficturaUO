@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using Server.Custom.Confictura.Stabling;
 using System;
 using System.Collections;
@@ -6738,42 +6739,14 @@ namespace Server.Mobiles
 
         // Taking care of the autoloot bag
 
-        private Container m_AutoLootBag;
-
         public Container AutoLootBag
         {
-            get
-            {
-                if (m_AutoLootBag == null)
-                {
-                    m_AutoLootBag = LootChoiceUpdates.GetAutoLootBag();
-                }
-
-                if (
-                    m_AutoLootBag != null
-                    && (m_AutoLootBag.Deleted || m_AutoLootBag.Parent != Backpack)
-                )
-                {
-                    LootChoiceUpdates.ClearAutoLootBag();
-                    m_AutoLootBag = null;
-                    return null;
-                }
-
-                return m_AutoLootBag;
-            }
+            get { return PlayerOutputBags.Get(this, OutputKind.Loot); }
         }
 
         public bool AddToAutoLootBag(Item item)
         {
-            Container pack = AutoLootBag;
-
-            if (item.Deleted || pack == null)
-            {
-                return false;
-            }
-
-            pack.TryDropItem(this, item, false);
-            return true;
+            return PlayerOutputBags.TryPlace(this, OutputKind.Loot, item);
         }
     }
 }
