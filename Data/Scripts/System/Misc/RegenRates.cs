@@ -50,7 +50,7 @@ namespace Server.Misc
             return AnimalForm.UnderTransformation(m, type);
         }
 
-        private static TimeSpan Mobile_HitsRegenRate(Mobile from)
+        public static int GetHitsRegenPool(Mobile from, out int? limit)
         {
             int points = AosAttributes.GetValue(from, AosAttribute.RegenHits);
 
@@ -60,14 +60,19 @@ namespace Server.Misc
             if ((from is BaseCreature && ((BaseCreature)from).IsParagon) || from is Leviathan)
                 points += 40;
 
-            if (Core.ML && from.Race == Race.Human) //Is this affected by the cap?
+            if (Core.ML && from.Race == Race.Human)
                 points += 2;
 
-            if (points < 0)
-                points = 0;
+            limit = Core.ML && from is PlayerMobile ? 18 : (int?)null;
+            return points;
+        }
 
-            if (Core.ML && from is PlayerMobile) //does racial bonus go before/after?
-                points = Math.Min(points, 18);
+        private static TimeSpan Mobile_HitsRegenRate(Mobile from)
+        {
+            int? limit;
+            int points = Math.Max(0, GetHitsRegenPool(from, out limit));
+            if (limit.HasValue)
+                points = Math.Min(points, limit.Value);
 
             if (CheckTransform(from, typeof(HorrificBeastSpell)))
                 points += 20;
@@ -76,6 +81,20 @@ namespace Server.Misc
                 points += from.Skills[SkillName.Ninjitsu].Fixed / 30;
 
             return TimeSpan.FromSeconds(1.0 / (0.1 * (1 + points)));
+        }
+
+        public static int GetStamRegenPool(Mobile from, out int? limit)
+        {
+            int points = AosAttributes.GetValue(from, AosAttribute.RegenStam);
+
+            if (CheckTransform(from, typeof(VampiricEmbraceSpell)))
+                points += 15;
+
+            if (CheckAnimal(from, typeof(Kirin)))
+                points += 20;
+
+            limit = Core.ML && from is PlayerMobile ? 24 : (int?)null;
+            return points;
         }
 
         private static TimeSpan Mobile_StamRegenRate(Mobile from)
@@ -90,23 +109,27 @@ namespace Server.Misc
             if ((from is BaseCreature && ((BaseCreature)from).IsParagon) || from is Leviathan)
                 points += 40;
 
-            int cappedPoints = AosAttributes.GetValue(from, AosAttribute.RegenStam);
-
-            if (CheckTransform(from, typeof(VampiricEmbraceSpell)))
-                cappedPoints += 15;
-
-            if (CheckAnimal(from, typeof(Kirin)))
-                cappedPoints += 20;
-
-            if (Core.ML && from is PlayerMobile)
-                cappedPoints = Math.Min(cappedPoints, 24);
-
-            points += cappedPoints;
+            int? limit;
+            int pool = GetStamRegenPool(from, out limit);
+            points += limit.HasValue ? Math.Min(pool, limit.Value) : pool;
 
             if (points < -1)
                 points = -1;
 
             return TimeSpan.FromSeconds(1.0 / (0.1 * (2 + points)));
+        }
+
+        public static int GetManaRegenPool(Mobile from, out int? limit)
+        {
+            int points = AosAttributes.GetValue(from, AosAttribute.RegenMana);
+
+            if (CheckTransform(from, typeof(VampiricEmbraceSpell)))
+                points += MyServerSettings.PlayerLevelMod(6, from);
+            else if (CheckTransform(from, typeof(LichFormSpell)))
+                points += MyServerSettings.PlayerLevelMod(26, from);
+
+            limit = Core.ML && from is PlayerMobile ? MyServerSettings.PlayerLevelMod(36, from) : (int?)null;
+            return points;
         }
 
         private static TimeSpan Mobile_ManaRegenRate(Mobile from)
@@ -141,20 +164,9 @@ namespace Server.Misc
                 if ((from is BaseCreature && ((BaseCreature)from).IsParagon) || from is Leviathan)
                     totalPoints += 40;
 
-                int cappedPoints = AosAttributes.GetValue(from, AosAttribute.RegenMana);
-
-                if (CheckTransform(from, typeof(VampiricEmbraceSpell)))
-                    cappedPoints += Server.Misc.MyServerSettings.PlayerLevelMod(6, from); // cappedPoints += 3;
-                else if (CheckTransform(from, typeof(LichFormSpell)))
-                    cappedPoints += Server.Misc.MyServerSettings.PlayerLevelMod(26, from); // cappedPoints += 13;
-
-                if (Core.ML && from is PlayerMobile)
-                    cappedPoints = Math.Min(
-                        cappedPoints,
-                        Server.Misc.MyServerSettings.PlayerLevelMod(36, from)
-                    ); // 18
-
-                totalPoints += cappedPoints;
+                int? limit;
+                int pool = GetManaRegenPool(from, out limit);
+                totalPoints += limit.HasValue ? Math.Min(pool, limit.Value) : pool;
 
                 if (totalPoints < -1)
                     totalPoints = -1;

@@ -1537,7 +1537,7 @@ namespace Server.Gumps
             AddButton(20, 402, 4011, 4011, 666, GumpButtonType.Reply, 0);
             bool wanted = GetPlayerInfo.IsWanted(from);
             AddStatusText(60, 406, 106, wanted ? "#FFA899" : "#ADDFBA", wanted ? "Guilty" : "Innocent");
-            AddStatusText(185, 406, 500, "#F3EADB", "Current / cap. Hover a name or value for details.");
+            AddStatusText(185, 406, 500, "#F3EADB", "Hover a name or value for its limits and bonuses.");
         }
 
         private const int PanelWidth = 222;
@@ -1589,12 +1589,38 @@ namespace Server.Gumps
             AddRow(x, index, label, value, help);
         }
 
+        private void AddPoolRow(int x, int index, string label, int applied, int raw, int? cap, string unit, string help)
+        {
+            string value = cap.HasValue ? WithCap(applied, cap.Value, unit) : applied + unit;
+            if (cap.HasValue && raw > cap.Value)
+            {
+                value = "<BASEFONT COLOR=#FFD08B>" + value + "</BASEFONT>";
+                help += String.Format(" Total {0}{2}. {1}{2} above the current limit.", raw, raw - cap.Value, unit);
+            }
+            AddRow(x, index, label, value, help);
+        }
+
+        private void AddRegenRow(Mobile from, int index, string label, AosAttribute attribute,
+            int raw, int? cap, string help)
+        {
+            int gear = AosAttributes.GetValue(from, attribute);
+            int applied = cap.HasValue ? Math.Min(raw, cap.Value) : raw;
+            if (attribute == AosAttribute.RegenHits)
+                applied = Math.Max(0, applied);
+            string sources = String.Format("{0} gear and {1} racial or form points in this pool. ", gear, raw - gear);
+            AddPoolRow(243, index, label, applied, raw, cap, "", sources + help);
+        }
+
         private void AddStat(int index, string label, int raw, int current, Mobile from)
         {
             bool capped = Core.ML && from is PlayerMobile && from.AccessLevel == AccessLevel.Player;
             string help = String.Format("Base {0}, current {1} after modifiers.", raw, current);
             if (capped)
+            {
                 help += " The 150 ceiling applies to the effective stat.";
+                if (from.StatCap > 250)
+                    help += " Skill training can raise the base stat to 175.";
+            }
             AddRow(12, index, label, capped ? WithCap(current, 150, "") : current.ToString(), help);
         }
 
@@ -1602,7 +1628,7 @@ namespace Server.Gumps
         {
             const int x = 12;
             AddRow(x, 0, "Level", WithCap(GetPlayerInfo.GetPlayerLevel(from), 100, ""),
-                "Overall adventure level. Your skills and achievements determine your progress toward level 100.");
+                "Your strongest adventure specialty, overall skill progress, base stats, Fame and the magnitude of your Karma determine this level.");
             AddStat(1, "Strength", from.RawStr, from.Str, from);
             AddStat(2, "Dexterity", from.RawDex, from.Dex, from);
             AddStat(3, "Intelligence", from.RawInt, from.Int, from);
@@ -1611,9 +1637,10 @@ namespace Server.Gumps
             AddRow(x, 5, "Hits", WithCap(from.Hits, from.HitsMax, ""), "Current health against your current maximum hit points.");
             AddRow(x, 6, "Stamina", WithCap(from.Stam, from.StamMax, ""), "Current stamina against your current maximum stamina.");
             AddRow(x, 7, "Mana", WithCap(from.Mana, from.ManaMax, ""), "Current mana against your current maximum mana.");
-            AddRow(x, 8, "Fame", WithCap(from.Fame, Titles.MaxFame, ""), "Fame awards range from 0 to 15,000.");
-            AddRow(x, 9, "Karma", WithCap(from.Karma, from.Karma < 0 ? Titles.MinKarma : Titles.MaxKarma, ""),
-                "Karma awards range from -15,000 to +15,000. The limit shown follows your current alignment.");
+            AddRow(x, 8, "Fame", from.Fame.ToString("N0"),
+                "Ordinary Fame awards stop at 0 and 15,000. Direct rewards can change your balance beyond those bounds.");
+            AddRow(x, 9, "Karma", from.Karma.ToString("N0"),
+                "Ordinary Karma awards stop at -15,000 and +15,000. Direct effects can go further, including the Karma cost of Ghost Phase.");
             AddRow(x, 10, "Tithing", from.TithingPoints.ToString("N0"), "Your tithing balance. Altars accept offerings up to a balance of 100,000.");
             AddRow(x, 11, "Murders", from.Kills.ToString(), "Your current long-term murder count.");
         }
@@ -1621,16 +1648,20 @@ namespace Server.Gumps
         private void AddRecoveryRows(Mobile from)
         {
             const int x = 243;
-            AddGearRow(from, x, 0, "Hits regen", AosAttribute.RegenHits, 18, "",
-                "Equipped points. The human bonus shares the 18-point limit. Certain forms add regeneration afterward.");
-            AddGearRow(from, x, 1, "Stamina regen", AosAttribute.RegenStam, 24, "",
-                "Equipped points. Some forms share the 24-point limit. Focus contributes separately.");
-            AddGearRow(from, x, 2, "Mana regen", AosAttribute.RegenMana, MyServerSettings.PlayerLevelMod(36, from), "",
-                "Equipped points. Lich and Vampire forms share this limit. Focus and Meditation contribute separately.");
+            int? cap;
+            int pool = RegenRates.GetHitsRegenPool(from, out cap);
+            AddRegenRow(from, 0, "Hits regen", AosAttribute.RegenHits, pool, cap,
+                "Human +2 shares the limit. Horrific Beast, Dog and Cat add regeneration afterward.");
+            pool = RegenRates.GetStamRegenPool(from, out cap);
+            AddRegenRow(from, 1, "Stamina regen", AosAttribute.RegenStam, pool, cap,
+                "Vampiric Embrace and Kirin Form share the limit with gear. Focus contributes separately.");
+            pool = RegenRates.GetManaRegenPool(from, out cap);
+            AddRegenRow(from, 2, "Mana regen", AosAttribute.RegenMana, pool, cap,
+                "Lich Form and Vampiric Embrace share the limit with gear. Focus and eligible Meditation contribute separately.");
             AddGearRow(from, x, 3, "Reagent saving", AosAttribute.LowerRegCost, 100, "%",
-                "Equipped chance to skip ordinary spell reagents. At 100% every qualifying roll succeeds.");
+                "Chance to skip ordinary spell reagents. At 100% every qualifying roll succeeds. Elementalism uses this attribute for stamina instead.");
             AddGearRow(from, x, 4, "Mana saving", AosAttribute.LowerManaCost, 40, "%",
-                "Equipped mana cost reduction. Up to 40% applies to the base spell or ability cost. Other modifiers may also apply.");
+                "Up to 40% from gear applies per cost calculation. Ordinary Magery applies it once. Research spells apply it twice, rounding down each time.");
             int gear = AosAttributes.GetValue(from, AosAttribute.EnhancePotions);
             int potionTotal = BasePotion.EnhancePotions(from);
             int potionGear = Math.Min(gear, BasePotion.EnhancePotionsEquipmentCap);
@@ -1640,43 +1671,59 @@ namespace Server.Gumps
                 String.Format("Effective enhancement on qualifying potions: {0}% from gear + {1}% from Alchemy. Only gear is capped at 50%.",
                     potionGear, potionTotal - potionGear));
             AddRow(x, 7, "Self bandage", BandageContext.GetSelfHealSeconds(from.Dex).ToString("0.##") + "s",
-                "Time to bandage yourself at your current Dexterity. Healing another person or a pet uses different timing.");
-            AddRow(x, 8, "Hunger", WithCap(from.Hunger, 20, ""), "Fullness. At 20 you are full and ordinary food will be refused.");
-            AddRow(x, 9, "Thirst", WithCap(from.Thirst, 20, ""), "Hydration. At 20 you are fully quenched.");
-            AddRow(x, 10, "Bank gold", Banker.GetBalance(from).ToString("N0"), "Gold available in your bank.");
+                "Application time for a bandage on yourself at this Dexterity. A new bandage replaces the first. Turn-based encounters can pause the timer.");
+            AddRow(x, 8, "Hunger", from.Hunger.ToString(), "Ordinary food fills you to 20. Some foods can take you past 20.");
+            AddRow(x, 9, "Thirst", from.Thirst.ToString(), "Ordinary drinks quench thirst at 20. Some drinks can take you past 20.");
+            AddRow(x, 10, "Bank gold", Banker.GetBalance(from).ToString("N0"), "Gold and bank checks in this character's bank, including nested containers.");
             AddRow(x, 11, "Resurrect cost", GetPlayerInfo.GetResurrectCost(from).ToString("N0"),
-                "Your resurrection tribute. The healer can take payment from your bank gold or tithing.");
+                "Standard healer or shrine tribute. Bank gold is used first, then tithing if it covers the fee. Other resurrection routes have their own terms.");
         }
 
         private void AddCombatRows(Mobile from)
         {
             const int x = 474;
-            AddGearRow(from, x, 0, "Hit chance", AosAttribute.AttackChance, 45, "%",
-                "Equipped hit chance increase. Weapon accuracy and combat effects share the 45% bonus limit. Your combat skills also affect the chance to hit.");
-            AddGearRow(from, x, 1, "Defend chance", AosAttribute.DefendChance, 45, "%",
-                "Equipped defense chance increase. Combat effects share the 45% modifier limit.");
-            AddGearRow(from, x, 2, "Swing bonus", AosAttribute.WeaponSpeed, 60, "%",
-                "Equipped swing speed increase. The usual weapon timing formula caps the combined bonus from gear and effects at 60%.");
             BaseWeapon weapon = from.Weapon as BaseWeapon;
+            int raw;
+            int applied;
+            if (weapon == null)
+                AddRow(x, 0, "Hit bonus", "N/A", "This attack uses its own accuracy rules.");
+            else
+            {
+                applied = weapon.GetHitChanceModifier(from, out raw);
+                AddPoolRow(x, 0, "Hit bonus", applied, raw, BaseWeapon.HitChanceCap, "%",
+                    String.Format("Hit modifier from {0}% gear, {1}% weapon accuracy and current effects. Combat skills also determine the chance to hit.",
+                        AosAttributes.GetValue(from, AosAttribute.AttackChance), weapon.GetHitChanceBonus()));
+            }
+            applied = BaseWeapon.GetDefenseChanceModifier(from, from.Combatant, out raw);
+            AddPoolRow(x, 1, "Defend bonus", applied, raw, BaseWeapon.DefenseChanceCap, "%",
+                from.Combatant == null ? "Defense modifier from gear and effects. An attacker's Discordance can change it."
+                    : "Defense modifier including effects against your current opponent. A different attacker can change it.");
+            applied = BaseWeapon.GetSwingSpeedModifier(from, out raw);
+            AddPoolRow(x, 2, "Swing bonus", applied, raw, BaseWeapon.SwingSpeedCap, "%",
+                "Swing speed modifier after gear, combat effects and penalties. Your stamina and weapon determine the swing delay.");
             AddRow(x, 3, "Swing delay", weapon == null ? "N/A" : weapon.GetDelay(from).TotalSeconds.ToString("0.##") + "s",
-                "Time between swings for your current weapon and stamina. Standard weapons have a 1.25 second minimum.");
-            AddGearRow(from, x, 4, "Weapon damage", AosAttribute.WeaponDamage, 100, "%",
-                "Equipped damage increase. The combined gear and combat modifier is capped at 100%. Skills and weapon quality contribute separately.");
-            AddRow(x, 5, "Reflect physical", AosAttributes.GetValue(from, AosAttribute.ReflectPhysical) + "%",
+                "Standard weapon recovery at your current stamina, with a 1.25s minimum. Special attacks, movement and turn-based timing can change the interval.");
+            applied = BaseWeapon.GetDamageIncreaseModifier(from, out raw);
+            AddPoolRow(x, 4, "Damage bonus", applied, raw, BaseWeapon.DamageIncreaseCap, "%",
+                "Gear and combat effects share this damage limit. Weapon bonus and skill bonuses are added separately.");
+            AddRow(x, 5, "Weapon bonus", weapon == null ? "N/A" : weapon.GetDamageBonus() + "%",
+                "Damage from the weapon's quality, damage tier and innate bonus. This is added after the capped damage bonus above.");
+            AddRow(x, 6, "Reflect physical", AosAttributes.GetValue(from, AosAttribute.ReflectPhysical) + "%",
                 "Equipped percentage of eligible incoming physical damage returned to the attacker.");
-            AddRow(x, 6, "Faster casting", AosAttributes.GetValue(from, AosAttribute.CastSpeed) + CapSuffix("2 or 4"),
-                "Equipped points. The usual cap is 4. Magery, Elementalism, Necromancy and Knightship with 70+ Magery cap at 2. Some spells use different rules.");
-            AddGearRow(from, x, 7, "Cast recovery", AosAttribute.CastRecovery, 6, "",
-                "Equipped points against the standard six-point recovery. Individual spell schools can have different recovery times and limits.");
+            int knightCap = from.Skills.Magery.Value >= 70.0 ? 2 : 4;
+            string casting = String.Format("Equipped casting points. Magery, Elementalism and Necromancy cap at 2. Your Knightship cap is {0}. Protection subtracts 2 after the cap. Some schools ignore faster casting.", knightCap);
+            AddRow(x, 7, "Faster casting", AosAttributes.GetValue(from, AosAttribute.CastSpeed) + " pts", casting);
+            AddRow(x, 8, "Cast recovery", AosAttributes.GetValue(from, AosAttribute.CastRecovery) + " pts",
+                "Each point removes 0.25s of standard recovery. Useful points vary by spell: 1 for Research, 6 for ordinary Magery, 7 for Knightship and 10 for Animal Form.");
             int monsterCap = MyServerSettings.SpellDamageIncreaseVsMonsters();
             int playerCap = Math.Min(monsterCap, MyServerSettings.SpellDamageIncreaseVsPlayers());
-            AddGearRow(from, x, 8, "Spell dmg PvE", AosAttribute.SpellDamage, monsterCap, "%",
-                "Equipped spell damage increase against creatures for spells using the standard damage formula. Intelligence and Inscription add separately.");
-            AddGearRow(from, x, 9, "Spell dmg PvP", AosAttribute.SpellDamage, playerCap, "%",
-                "Equipped spell damage increase against another player for spells using the standard damage formula. This matchup has its own limit.");
-            AddRow(x, 10, "Spell reflection", from.MagicDamageAbsorb.ToString(),
+            AddGearRow(from, x, 9, "Std spell PvE", AosAttribute.SpellDamage, monsterCap, "%",
+                "Gear versus the standard creature damage limit. Chain Lightning and Meteor Swarm use the PvP limit for the whole cast if a player target is included.");
+            AddGearRow(from, x, 10, "Std spell PvP", AosAttribute.SpellDamage, playerCap, "%",
+                "Gear versus the standard player damage limit. Wither caps at 15% in PvP. Poison Strike and weapon spell effects use separate formulas.");
+            AddRow(x, 11, "Spell reflection", from.MagicDamageAbsorb.ToString(),
                 "Reflection points remaining. Eligible spells spend points according to their circle.");
-            AddRow(x, 11, "Melee ward", from.MeleeDamageAbsorb.ToString(),
+            AddRow(x, 12, "Melee ward", from.MeleeDamageAbsorb.ToString(),
                 "Stored melee protection points. Ordinary melee hits on Confictura bypass this pool.");
         }
 

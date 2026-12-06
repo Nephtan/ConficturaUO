@@ -1525,6 +1525,140 @@ namespace Server.Items
             return AnimalForm.UnderTransformation(m, type);
         }
 
+        public const int HitChanceCap = 45;
+        public const int DefenseChanceCap = 45;
+        public const int SwingSpeedCap = 60;
+        public const int DamageIncreaseCap = 100;
+
+        public int GetHitChanceModifier(Mobile attacker, out int uncapped)
+        {
+            return GetHitChanceModifier(attacker, false, out uncapped);
+        }
+
+        private int GetHitChanceModifier(Mobile attacker, bool duringHit, out int uncapped)
+        {
+            uncapped = GetHitChanceBonus();
+            uncapped += AosAttributes.GetValue(attacker, AosAttribute.AttackChance);
+
+            if (Spells.Chivalry.DivineFurySpell.UnderEffect(attacker))
+                uncapped += 10; // attacker gets 10% bonus when they're under divine fury
+
+            if (
+                CheckAnimal(attacker, typeof(GreyWolf))
+                || CheckAnimal(attacker, typeof(MysticalFox))
+            )
+                uncapped += 20; // attacker gets 20% bonus when under Wolf or Bake Kitsune form
+
+            if (HitLower.IsUnderAttackEffect(attacker))
+                uncapped -= 25; // Under Hit Lower Attack effect -> 25% malus
+
+            // A status lookup must not validate or clear a queued attack.
+            WeaponAbility ability;
+            if (duringHit)
+                ability = WeaponAbility.GetCurrentAbility(attacker);
+            else
+            {
+                ability = WeaponAbility.Table[attacker] as WeaponAbility;
+                if (ability != null && (ability.ValidatesDuringHit || !WeaponAbility.IsWeaponAbility(attacker, ability)))
+                    ability = null;
+            }
+
+            if (ability != null)
+                uncapped += ability.AccuracyBonus;
+
+            SpecialMove move = null;
+            if (duringHit)
+                move = SpecialMove.GetCurrentMove(attacker);
+            else if (Core.SE && SpecialMove.Table.TryGetValue(attacker, out move) && move.ValidatesDuringHit)
+                move = null;
+
+            if (move != null)
+                uncapped += move.GetAccuracyBonus(attacker);
+
+            return Math.Min(uncapped, HitChanceCap);
+        }
+
+        public static int GetDefenseChanceModifier(Mobile defender, Mobile attacker, out int uncapped)
+        {
+            uncapped = AosAttributes.GetValue(defender, AosAttribute.DefendChance);
+
+            if (Spells.Chivalry.DivineFurySpell.UnderEffect(defender))
+                uncapped -= 20; // defender loses 20% bonus when they're under divine fury
+
+            if (HitLower.IsUnderDefenseEffect(defender))
+                uncapped -= 25; // Under Hit Lower Defense effect -> 25% malus
+
+            int blockBonus = 0;
+
+            if (Block.GetBonus(defender, ref blockBonus))
+                uncapped += blockBonus;
+
+            int surpriseMalus = 0;
+
+            if (SurpriseAttack.GetMalus(defender, ref surpriseMalus))
+                uncapped -= surpriseMalus;
+
+            int discordanceEffect = 0;
+
+            // This modifier uses the attacker's Discordance. Status has no incoming attacker.
+            if (attacker != null && SkillHandlers.Discordance.GetEffect(attacker, ref discordanceEffect))
+                uncapped -= discordanceEffect;
+
+            return Math.Min(uncapped, DefenseChanceCap);
+        }
+
+        public static int GetSwingSpeedModifier(Mobile m, out int uncapped)
+        {
+            uncapped = AosAttributes.GetValue(m, AosAttribute.WeaponSpeed);
+
+            if (Spells.Chivalry.DivineFurySpell.UnderEffect(m))
+                uncapped += 10;
+
+            // Bonus granted by successful use of Honorable Execution.
+            uncapped += HonorableExecution.GetSwingBonus(m);
+
+            if (DualWield.Registry.Contains(m))
+                uncapped += ((DualWield.DualWieldTimer)DualWield.Registry[m]).BonusSwingSpeed;
+
+            if (Feint.Registry.Contains(m))
+                uncapped -= ((Feint.FeintTimer)Feint.Registry[m]).SwingSpeedReduction;
+
+            int discordanceEffect = 0;
+
+            // Discordance gives a malus of -0/-28% to swing speed.
+            if (SkillHandlers.Discordance.GetEffect(m, ref discordanceEffect))
+                uncapped -= discordanceEffect;
+
+            return Math.Min(uncapped, SwingSpeedCap);
+        }
+
+        public static int GetDamageIncreaseModifier(Mobile attacker, out int uncapped)
+        {
+            uncapped = AosAttributes.GetValue(attacker, AosAttribute.WeaponDamage);
+
+            // Horrific Beast transformation gives a +25% bonus to damage.
+            if (TransformationSpellHelper.UnderTransformation(attacker, typeof(HorrificBeastSpell)))
+                uncapped += 25;
+
+            // Divine Fury gives a +10% bonus to damage.
+            if (Spells.Chivalry.DivineFurySpell.UnderEffect(attacker))
+                uncapped += 10;
+
+            int defenseMasteryMalus = 0;
+
+            // Defense Mastery gives a -50%/-80% malus to damage.
+            if (Server.Items.DefenseMastery.GetMalus(attacker, ref defenseMasteryMalus))
+                uncapped -= defenseMasteryMalus;
+
+            int discordanceEffect = 0;
+
+            // Discordance gives a -2%/-48% malus to damage.
+            if (SkillHandlers.Discordance.GetEffect(attacker, ref discordanceEffect))
+                uncapped -= discordanceEffect * 2;
+
+            return Math.Min(uncapped, DamageIncreaseCap);
+        }
+
         public virtual bool CheckHit(Mobile attacker, Mobile defender)
         {
             BaseWeapon atkWeapon = attacker.Weapon as BaseWeapon;
@@ -1539,7 +1673,7 @@ namespace Server.Items
             double ourValue,
                 theirValue;
 
-            int bonus = GetHitChanceBonus();
+            int bonus = 0;
 
             if (Core.AOS)
             {
@@ -1549,70 +1683,17 @@ namespace Server.Items
                 if (defValue <= -20.0)
                     defValue = -19.9;
 
-                bonus += AosAttributes.GetValue(attacker, AosAttribute.AttackChance);
+                int uncapped;
+                int attackBonus = GetHitChanceModifier(attacker, true, out uncapped);
+                ourValue = (atkValue + 20.0) * (100 + attackBonus);
 
-                if (Spells.Chivalry.DivineFurySpell.UnderEffect(attacker))
-                    bonus += 10; // attacker gets 10% bonus when they're under divine fury
-
-                if (
-                    CheckAnimal(attacker, typeof(GreyWolf))
-                    || CheckAnimal(attacker, typeof(MysticalFox))
-                )
-                    bonus += 20; // attacker gets 20% bonus when under Wolf or Bake Kitsune form
-
-                if (HitLower.IsUnderAttackEffect(attacker))
-                    bonus -= 25; // Under Hit Lower Attack effect -> 25% malus
-
-                WeaponAbility ability = WeaponAbility.GetCurrentAbility(attacker);
-
-                if (ability != null)
-                    bonus += ability.AccuracyBonus;
-
-                SpecialMove move = SpecialMove.GetCurrentMove(attacker);
-
-                if (move != null)
-                    bonus += move.GetAccuracyBonus(attacker);
-
-                // Max Hit Chance Increase = 45%
-                if (bonus > 45)
-                    bonus = 45;
-
-                ourValue = (atkValue + 20.0) * (100 + bonus);
-
-                bonus = AosAttributes.GetValue(defender, AosAttribute.DefendChance);
-
-                if (Spells.Chivalry.DivineFurySpell.UnderEffect(defender))
-                    bonus -= 20; // defender loses 20% bonus when they're under divine fury
-
-                if (HitLower.IsUnderDefenseEffect(defender))
-                    bonus -= 25; // Under Hit Lower Defense effect -> 25% malus
-
-                int blockBonus = 0;
-
-                if (Block.GetBonus(defender, ref blockBonus))
-                    bonus += blockBonus;
-
-                int surpriseMalus = 0;
-
-                if (SurpriseAttack.GetMalus(defender, ref surpriseMalus))
-                    bonus -= surpriseMalus;
-
-                int discordanceEffect = 0;
-
-                // Defender loses -0/-28% if under the effect of Discordance.
-                if (SkillHandlers.Discordance.GetEffect(attacker, ref discordanceEffect))
-                    bonus -= discordanceEffect;
-
-                // Defense Chance Increase = 45%
-                if (bonus > 45)
-                    bonus = 45;
-
-                theirValue = (defValue + 20.0) * (100 + bonus);
-
-                bonus = 0;
+                int defenseBonus = GetDefenseChanceModifier(defender, attacker, out uncapped);
+                theirValue = (defValue + 20.0) * (100 + defenseBonus);
             }
             else
             {
+                bonus = GetHitChanceBonus();
+
                 if (atkValue <= -50.0)
                     atkValue = -49.9;
 
@@ -1650,30 +1731,8 @@ namespace Server.Items
                  * The old formula left in for AOS for legacy & because we aren't quite 100%
                  * Sure that AOS has THIS formula
                  */
-                int bonus = AosAttributes.GetValue(m, AosAttribute.WeaponSpeed);
-
-                if (Spells.Chivalry.DivineFurySpell.UnderEffect(m))
-                    bonus += 10;
-
-                // Bonus granted by successful use of Honorable Execution.
-                bonus += HonorableExecution.GetSwingBonus(m);
-
-                if (DualWield.Registry.Contains(m))
-                    bonus += ((DualWield.DualWieldTimer)DualWield.Registry[m]).BonusSwingSpeed;
-
-                if (Feint.Registry.Contains(m))
-                    bonus -= ((Feint.FeintTimer)Feint.Registry[m]).SwingSpeedReduction;
-
-                TransformContext context = TransformationSpellHelper.GetContext(m);
-
-                int discordanceEffect = 0;
-
-                // Discordance gives a malus of -0/-28% to swing speed.
-                if (SkillHandlers.Discordance.GetEffect(m, ref discordanceEffect))
-                    bonus -= discordanceEffect;
-
-                if (bonus > 60)
-                    bonus = 60;
+                int uncappedSwing;
+                int bonus = GetSwingSpeedModifier(m, out uncappedSwing);
 
                 double ticks;
 
@@ -3566,36 +3625,8 @@ namespace Server.Items
 
             #endregion
 
-            #region Modifiers
-            /*
-             * The following are damage modifiers whose effect shows on the status bar.
-             * Capped at 100% total.
-             */
-            int damageBonus = AosAttributes.GetValue(attacker, AosAttribute.WeaponDamage);
-
-            // Horrific Beast transformation gives a +25% bonus to damage.
-            if (TransformationSpellHelper.UnderTransformation(attacker, typeof(HorrificBeastSpell)))
-                damageBonus += 25;
-
-            // Divine Fury gives a +10% bonus to damage.
-            if (Spells.Chivalry.DivineFurySpell.UnderEffect(attacker))
-                damageBonus += 10;
-
-            int defenseMasteryMalus = 0;
-
-            // Defense Mastery gives a -50%/-80% malus to damage.
-            if (Server.Items.DefenseMastery.GetMalus(attacker, ref defenseMasteryMalus))
-                damageBonus -= defenseMasteryMalus;
-
-            int discordanceEffect = 0;
-
-            // Discordance gives a -2%/-48% malus to damage.
-            if (SkillHandlers.Discordance.GetEffect(attacker, ref discordanceEffect))
-                damageBonus -= discordanceEffect * 2;
-
-            if (damageBonus > 100)
-                damageBonus = 100;
-            #endregion
+            int uncappedDamage;
+            int damageBonus = GetDamageIncreaseModifier(attacker, out uncappedDamage);
 
             double totalBonus =
                 strengthBonus
