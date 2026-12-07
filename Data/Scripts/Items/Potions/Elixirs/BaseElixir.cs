@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using System.Text;
+using System.Collections.Generic;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -78,211 +78,107 @@ namespace Server.Items
 
         public override void Drink(Mobile m) { }
 
+        private sealed class ActiveElixir
+        {
+            public Type Type;
+            public SkillMod Mod;
+            public Hashtable Effects;
+            public BuffIcon Icon;
+            public Timer Expiry;
+        }
+
+        private static readonly Dictionary<Mobile, ActiveElixir[]> m_Active =
+            new Dictionary<Mobile, ActiveElixir[]>();
+
         public static bool DrankTooMuch(Mobile m)
         {
-            int elix = 0;
+            ActiveElixir[] slots;
+            return !m_Active.TryGetValue(m, out slots) || slots[0] == null || slots[1] == null;
+        }
 
-            if (!m.CanBeginAction(typeof(ElixirAlchemy)))
+        protected void DrinkSkill(Mobile m, SkillName skill, int level, Type type, Hashtable effects)
+        {
+            ActiveElixir[] slots;
+            if (!m_Active.TryGetValue(m, out slots))
+                slots = new ActiveElixir[2];
+
+            int slot = Array.FindIndex(slots, delegate(ActiveElixir e) { return e != null && e.Type == type; });
+            bool renewal = slot >= 0;
+            if (!renewal)
+                slot = Array.IndexOf(slots, null);
+
+            if (slot < 0)
             {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirAnatomy)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirAnimalLore)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirAnimalTaming)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirArchery)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirArmsLore)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirBegging)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirBlacksmith)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirCamping)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirCarpentry)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirCartography)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirCooking)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirDetectHidden)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirDiscordance)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirEvalInt)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirFencing)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirFishing)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirFletching)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirFocus)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirForensics)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirHealing)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirHerding)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirHiding)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirInscribe)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirItemID)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirLockpicking)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirLumberjacking)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirMacing)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirMagicResist)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirMeditation)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirMining)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirMusicianship)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirParry)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirPeacemaking)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirPoisoning)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirProvocation)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirRemoveTrap)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirSnooping)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirSpiritSpeak)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirStealing)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirStealth)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirSwords)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirTactics)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirTailoring)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirTasteID)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirTinkering)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirTracking)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirVeterinary)))
-            {
-                elix++;
-            }
-            if (!m.CanBeginAction(typeof(ElixirWrestling)))
-            {
-                elix++;
+                m.SendMessage("You already have two different skill elixirs active. Wait for one to wear off.");
+                return;
             }
 
-            if (elix >= 2)
-                return false;
+            if (!renewal && !m.BeginAction(type))
+                return;
 
-            return true;
+            if (renewal)
+            {
+                // Calculate the new dose without using its own previous skill bonus.
+                ActiveElixir old = slots[slot];
+                old.Expiry.Stop();
+                m.RemoveSkillMod(old.Mod);
+                BuffInfo.RemoveBuff(m, old.Icon);
+            }
+
+            TimeSpan duration = TimeSpan.FromMinutes(Buff(m, "time", level, skill));
+            int bonus = Buff(m, "strength", level, skill);
+            ActiveElixir dose = new ActiveElixir();
+            dose.Type = type;
+            dose.Effects = effects;
+            dose.Mod = new DefaultSkillMod(skill, true, bonus);
+            dose.Icon = slot == 0 ? BuffIcon.SkillElixirOne : BuffIcon.SkillElixirTwo;
+            slots[slot] = dose;
+            m_Active[m] = slots;
+            effects[m] = new object[] { dose.Mod };
+            m.AddSkillMod(dose.Mod);
+
+            // The same one-shot expiry removes the skill and the icon, even after a renewal.
+            BuffInfo icon = new BuffInfo(dose.Icon, 1115030, 1042971, duration, m,
+                m.Skills[skill].Name + " elixir: +" + bonus, true);
+            icon.Timer.Stop();
+            BuffInfo.AddBuff(m, icon);
+            dose.Expiry = Timer.DelayCall(duration, delegate
+            {
+                if (slots[slot] == dose)
+                    EndSkill(m, type);
+            });
+
+            dose.Expiry.Priority = TimerPriority.TwoFiftyMS;
+
+            BasePotion.PlayDrinkEffect(m);
+            Consume();
+            if (renewal)
+                m.SendMessage("You renew your {0} elixir.", m.Skills[skill].Name);
+        }
+
+        protected static void EndSkill(Mobile m, Type type)
+        {
+            ActiveElixir[] slots;
+            if (!m_Active.TryGetValue(m, out slots))
+                return;
+
+            for (int slot = 0; slot < slots.Length; slot++)
+            {
+                ActiveElixir dose = slots[slot];
+                if (dose == null || dose.Type != type)
+                    continue;
+
+                dose.Expiry.Stop();
+                dose.Effects.Remove(m);
+                m.RemoveSkillMod(dose.Mod);
+                m.EndAction(type);
+                BuffInfo.RemoveBuff(m, dose.Icon);
+                m.Hidden = false;
+                slots[slot] = null;
+                if (slots[0] == null && slots[1] == null)
+                    m_Active.Remove(m);
+                break;
+            }
         }
     }
 }
