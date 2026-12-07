@@ -94,63 +94,123 @@ namespace Server.Engines.Craft
             m_Recipe = new Recipe(id, system, this);
         }
 
-        private static Dictionary<Type, int> _itemIds = new Dictionary<Type, int>();
+        private sealed class PreviewArt
+        {
+            public int ItemID;
+            public string Purpose;
+        }
+
+        private static readonly Dictionary<Type, PreviewArt> m_PreviewArt = new Dictionary<Type, PreviewArt>();
 
         public static int ItemIDOf(Type type)
         {
-            int itemId;
+            return PreviewArtOf(type).ItemID;
+        }
 
-            if (!_itemIds.TryGetValue(type, out itemId))
+        internal static string PreviewPurposeOf(Type type)
+        {
+            return PreviewArtOf(type).Purpose;
+        }
+
+        private static PreviewArt PreviewArtOf(Type type)
+        {
+            PreviewArt art;
+            if (m_PreviewArt.TryGetValue(type, out art))
+                return art;
+            art = new PreviewArt();
+
+            if (type == typeof(FactionExplosionTrap))
+                art.ItemID = 14034;
+            else if (type == typeof(FactionGasTrap))
+                art.ItemID = 4523;
+            else if (type == typeof(FactionSawTrap))
+                art.ItemID = 4359;
+            else if (type == typeof(FactionSpikeTrap))
+                art.ItemID = 4517;
+            else
             {
-                if (type == typeof(FactionExplosionTrap))
-                {
-                    itemId = 14034;
-                }
-                else if (type == typeof(FactionGasTrap))
-                {
-                    itemId = 4523;
-                }
-                else if (type == typeof(FactionSawTrap))
-                {
-                    itemId = 4359;
-                }
-                else if (type == typeof(FactionSpikeTrap))
-                {
-                    itemId = 4517;
-                }
-
-                if (itemId == 0)
-                {
-                    object[] attrs = type.GetCustomAttributes(typeof(CraftItemIDAttribute), false);
-
-                    if (attrs.Length > 0)
-                    {
-                        CraftItemIDAttribute craftItemID = (CraftItemIDAttribute)attrs[0];
-                        itemId = craftItemID.ItemID;
-                    }
-                }
-
-                if (itemId == 0)
-                {
-                    Item item = null;
-
-                    try
-                    {
-                        item = Activator.CreateInstance(type) as Item;
-                    }
-                    catch { }
-
-                    if (item != null)
-                    {
-                        itemId = item.ItemID;
-                        item.Delete();
-                    }
-                }
-
-                _itemIds[type] = itemId;
+                CraftItemIDAttribute id = (CraftItemIDAttribute)Attribute.GetCustomAttribute(type, typeof(CraftItemIDAttribute));
+                if (id != null)
+                    art.ItemID = id.ItemID;
             }
 
-            return itemId;
+            // Reuse the sample the artwork lookup already needed; no live item is kept for a preview.
+            Item sample = null;
+            if (art.ItemID == 0)
+            {
+                try { sample = Activator.CreateInstance(type) as Item; }
+                catch { }
+            }
+
+            try
+            {
+                if (sample != null)
+                    art.ItemID = sample.ItemID;
+                DescriptionAttribute text = (DescriptionAttribute)Attribute.GetCustomAttribute(type, typeof(DescriptionAttribute));
+                art.Purpose = text != null && !String.IsNullOrEmpty(text.Description)
+                    ? text.Description : DescribeItem(type, sample);
+            }
+            finally
+            {
+                if (sample != null)
+                    sample.Delete();
+            }
+            m_PreviewArt[type] = art;
+            return art;
+        }
+
+        private static string DescribeItem(Type type, Item sample)
+        {
+            if (typeof(BaseQuiver).IsAssignableFrom(type))
+                return "Keeps ammunition together and can be refilled from your stock.";
+            if (typeof(BaseAddonDeed).IsAssignableFrom(type))
+                return "Use the deed to choose where to place the finished furnishing.";
+            if (typeof(SpellScroll).IsAssignableFrom(type))
+                return "A scroll for casting the inscribed spell.";
+            if (typeof(BaseInstrument).IsAssignableFrom(type))
+                return "A musical instrument for performances and bard skills.";
+            if (typeof(BaseTool).IsAssignableFrom(type))
+                return "Carry this tool to open its crafting menu.";
+            if (typeof(BaseShield).IsAssignableFrom(type))
+                return "Equip this shield in your off hand.";
+            if (sample is BaseWeapon)
+            {
+                BaseWeapon weapon = (BaseWeapon)sample;
+                BaseRanged ranged = weapon as BaseRanged;
+                if (ranged != null && ranged.AmmoType != null)
+                    return "Ranged weapon. Ammunition: " + MorphingItem.AddSpacesToSentence(ranged.AmmoType.Name) + ".";
+                if ((int)weapon.Skill < 0 || (int)weapon.Skill >= SkillInfo.Table.Length)
+                    return "A weapon for use in combat.";
+                return (weapon.Layer == Layer.TwoHanded ? "A two-handed weapon" : "A weapon")
+                    + " with " + SkillInfo.Table[(int)weapon.Skill].Name + " as its base weapon skill.";
+            }
+            if (sample is BaseClothing || sample is BaseArmor || sample is BaseJewel)
+            {
+                switch (sample.Layer)
+                {
+                    case Layer.Helm: return "Headwear that occupies the same slot as a hat or helmet.";
+                    case Layer.MiddleTorso: return "Worn over a shirt, beneath outer garments such as robes.";
+                    case Layer.OuterTorso: return "An outer garment worn over the torso.";
+                    case Layer.InnerTorso: return "Equips on the inner torso beneath outer garments.";
+                    case Layer.Shirt: return "Worn in the shirt slot beneath vests and doublets.";
+                    case Layer.Cloak: return "Worn on the back in the cloak slot.";
+                    case Layer.Pants: return "Worn on the legs underneath outer legwear.";
+                    case Layer.OuterLegs: return "Fits over pants in the outer legwear slot.";
+                    case Layer.Shoes: return "Footwear that occupies the shoe or boot slot.";
+                    default: return "Equips in the " + MorphingItem.AddSpacesToSentence(sample.Layer.ToString()).ToLowerInvariant() + " slot.";
+                }
+            }
+            if (typeof(Container).IsAssignableFrom(type))
+                return "A container for storing and organizing items.";
+            if (typeof(BaseHealPotion).IsAssignableFrom(type))
+                return "A healing potion that restores lost health when drunk.";
+            if (typeof(BaseCurePotion).IsAssignableFrom(type))
+                return "Drink this potion to attempt to cure poison.";
+            if (typeof(BaseRefreshPotion).IsAssignableFrom(type))
+                return "Drink this potion to recover stamina.";
+            if (typeof(Food).IsAssignableFrom(type))
+                return "Prepared food that can be eaten.";
+            return null;
         }
 
         public CraftItem(Type type, TextDefinition groupName, TextDefinition name)
