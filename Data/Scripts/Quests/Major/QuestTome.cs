@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -472,6 +473,8 @@ namespace Server.Items
 
         private class QuestTomeGump : Gump
         {
+            private readonly CluePlot m_Plot;
+
             private QuestTome m_Book;
 
             public QuestTomeGump(QuestTome book, Mobile from, int page)
@@ -605,6 +608,13 @@ namespace Server.Items
                         (bool)false
                     );
 
+                    bool evil = ((PlayerMobile)from).KarmaLocked;
+                    if (!String.IsNullOrEmpty(world) && !String.IsNullOrEmpty(locat) && story.Contains(locat) && story.Contains(world))
+                        m_Plot = CluePlot.Add(this, from, book, world + " " + locat,
+                            delegate { return book.QuestTomeOwner == from && ((PlayerMobile)from).KarmaLocked == evil &&
+                                (evil ? book.QuestTomeLocateEvil : book.QuestTomeLocateGood) == locat; },
+                            585, 450, CluePlot.Button, "Plot journal destination");
+
                     TextInfo cultInfo = new CultureInfo("en-US", false).TextInfo;
 
                     if (m_Book.QuestTomeGoals < 4)
@@ -684,6 +694,11 @@ namespace Server.Items
             public override void OnResponse(NetState state, RelayInfo info)
             {
                 Mobile from = state.Mobile;
+                if (info.ButtonID == CluePlot.Button)
+                {
+                    if (m_Plot != null) m_Plot.Open(from);
+                    return;
+                }
 
                 if (info.ButtonID == 1)
                 {

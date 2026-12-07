@@ -830,6 +830,13 @@ namespace Server.Mobiles
             get { return Backpack is StrongBackpack; }
         }
 
+        public override void UpdateTotal(Item sender, TotalType type, int delta)
+        {
+            base.UpdateTotal(sender, type, delta);
+            if (delta != 0 && Controlled && Core.ML && (type == TotalType.Items || type == TotalType.Weight) && DisplayWeight)
+                InvalidateProperties();
+        }
+
         #region Breath ability, like dragon fire breath
         private DateTime m_NextBreathTime;
 
@@ -9843,8 +9850,16 @@ namespace Server.Mobiles
 
             if (Core.ML)
             {
-                if (DisplayWeight && Controlled)
-                    list.Add(TotalWeight == 1 ? 1072788 : 1072789, TotalWeight.ToString()); // Weight: ~1_WEIGHT~ stones
+                if (Controlled && DisplayWeight)
+                {
+                    Container pack = Backpack;
+                    if (pack == null)
+                        list.Add(TotalWeight == 1 ? 1072788 : 1072789, TotalWeight.ToString());
+                    else
+                        list.Add(1072241, "{0}\t{1}\t{2}\t{3}", pack.TotalItems,
+                            pack.MaxItems == 0 ? "unlimited" : pack.MaxItems.ToString(), pack.TotalWeight,
+                            pack.MaxWeight == 0 ? "unlimited" : pack.MaxWeight.ToString());
+                }
 
                 if (m_ControlOrder == OrderType.Guard)
                     list.Add(1080078); // guarding

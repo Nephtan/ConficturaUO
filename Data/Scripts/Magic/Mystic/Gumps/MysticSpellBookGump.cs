@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Collections;
 using Server;
@@ -13,6 +14,7 @@ namespace Server.Gumps
     public class MysticSpellbookGump : Gump
     {
         private MysticSpellbook m_Book;
+        private readonly CluePlot m_Plot;
 
         public bool HasSpell(Mobile from, int spellID)
         {
@@ -460,6 +462,9 @@ namespace Server.Gumps
                     (bool)false
                 );
 
+                m_Plot = CluePlot.Add(this, from, book, abil_info,
+                    delegate { return !book.HasSpell(abil_spid); }, 374, 396, CluePlot.Button, "Plot location");
+
                 AddHtml(
                     370,
                     82,
@@ -530,6 +535,11 @@ namespace Server.Gumps
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
+            if (info.ButtonID == CluePlot.Button)
+            {
+                if (m_Plot != null) m_Plot.Open(from);
+                return;
+            }
 
             if (info.ButtonID < 200 && info.ButtonID > 0)
             {

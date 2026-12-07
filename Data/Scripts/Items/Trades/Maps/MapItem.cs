@@ -344,6 +344,28 @@ namespace Server.Items
             from.Send(new MapSetEditable(this, ValidateEdit(from)));
         }
 
+        // The readable clue supplies the window serial. No editable or persistent map item is created.
+        public static void DisplayClue(Mobile from, Item clue, Map facet, Rectangle2D bounds, Point2D location)
+        {
+            int span = Math.Max(bounds.Width, bounds.Height);
+            int width = Math.Max(1, 480 * bounds.Width / span);
+            int height = Math.Max(1, 480 * bounds.Height / span);
+            Point2D pin = new Point2D((location.X - bounds.X) * width / bounds.Width,
+                (location.Y - bounds.Y) * height / bounds.Height);
+            if (from.NetState.HighSeas)
+                from.Send(new NewMapDetails(clue, bounds, width, height, facet));
+            else if (facet == from.Map)
+                from.Send(new MapDetails(clue, bounds, width, height));
+            else
+            {
+                from.SendMessage("This client can only plot clues on your current facet.");
+                return;
+            }
+            from.Send(new MapDisplay(clue));
+            from.Send(new MapAddPin(clue, pin));
+            from.Send(new MapSetEditable(clue, false));
+        }
+
         public virtual void OnAddPin(Mobile from, int x, int y)
         {
             if (!ValidateEdit(from))
@@ -586,42 +608,46 @@ namespace Server.Items
 
         private sealed class MapDetails : Packet
         {
-            public MapDetails(MapItem map)
+            public MapDetails(MapItem map) : this(map, map.Bounds, map.Width, map.Height) { }
+
+            public MapDetails(Item map, Rectangle2D bounds, int width, int height)
                 : base(0x90, 19)
             {
                 m_Stream.Write((int)map.Serial);
                 m_Stream.Write((short)0x139D);
-                m_Stream.Write((short)map.Bounds.Start.X);
-                m_Stream.Write((short)map.Bounds.Start.Y);
-                m_Stream.Write((short)map.Bounds.End.X);
-                m_Stream.Write((short)map.Bounds.End.Y);
-                m_Stream.Write((short)map.Width);
-                m_Stream.Write((short)map.Height);
+                m_Stream.Write((short)bounds.Start.X);
+                m_Stream.Write((short)bounds.Start.Y);
+                m_Stream.Write((short)bounds.End.X);
+                m_Stream.Write((short)bounds.End.Y);
+                m_Stream.Write((short)width);
+                m_Stream.Write((short)height);
             }
         }
 
         #region SA
         private sealed class NewMapDetails : Packet
         {
-            public NewMapDetails(MapItem map)
+            public NewMapDetails(MapItem map) : this(map, map.Bounds, map.Width, map.Height, map.DisplayMap) { }
+
+            public NewMapDetails(Item map, Rectangle2D bounds, int width, int height, Map facet)
                 : base(0xF5, 21)
             {
                 m_Stream.Write((int)map.Serial);
                 m_Stream.Write((short)0x139D);
-                m_Stream.Write((short)map.Bounds.Start.X);
-                m_Stream.Write((short)map.Bounds.Start.Y);
-                m_Stream.Write((short)map.Bounds.End.X);
-                m_Stream.Write((short)map.Bounds.End.Y);
-                m_Stream.Write((short)map.Width);
-                m_Stream.Write((short)map.Height);
-                m_Stream.Write((short)map.DisplayMap.MapID);
+                m_Stream.Write((short)bounds.Start.X);
+                m_Stream.Write((short)bounds.Start.Y);
+                m_Stream.Write((short)bounds.End.X);
+                m_Stream.Write((short)bounds.End.Y);
+                m_Stream.Write((short)width);
+                m_Stream.Write((short)height);
+                m_Stream.Write((short)facet.MapID);
             }
         }
         #endregion
 
         private abstract class MapCommand : Packet
         {
-            public MapCommand(MapItem map, int command, int number, int x, int y)
+            public MapCommand(Item map, int command, int number, int x, int y)
                 : base(0x56, 11)
             {
                 m_Stream.Write((int)map.Serial);
@@ -634,19 +660,19 @@ namespace Server.Items
 
         private sealed class MapDisplay : MapCommand
         {
-            public MapDisplay(MapItem map)
+            public MapDisplay(Item map)
                 : base(map, 5, 0, 0, 0) { }
         }
 
         private sealed class MapAddPin : MapCommand
         {
-            public MapAddPin(MapItem map, Point2D point)
+            public MapAddPin(Item map, Point2D point)
                 : base(map, 1, 0, point.X, point.Y) { }
         }
 
         private sealed class MapSetEditable : MapCommand
         {
-            public MapSetEditable(MapItem map, bool editable)
+            public MapSetEditable(Item map, bool editable)
                 : base(map, 7, editable ? 1 : 0, 0, 0) { }
         }
 

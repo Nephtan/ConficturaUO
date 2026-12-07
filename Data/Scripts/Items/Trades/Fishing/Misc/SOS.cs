@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Server.Custom.Confictura;
+using System;
 using Server.Gumps;
 using Server.Misc;
 using Server.Network;
@@ -286,7 +287,7 @@ namespace Server.Items
             if (IsChildOf(from.Backpack))
             {
                 from.CloseGump(typeof(MessageGump));
-                from.SendGump(new MessageGump(m_TargetMap, m_TargetLocation, MapWorld, ShipStory));
+                from.SendGump(new MessageGump(from, this, m_TargetMap, m_TargetLocation, ShipStory));
                 from.PlaySound(0x249);
             }
             else
@@ -297,7 +298,9 @@ namespace Server.Items
 
         private class MessageGump : Gump
         {
-            public MessageGump(Map map, Point3D loc, string world, string story)
+            private readonly CluePlot m_Plot;
+
+            public MessageGump(Mobile from, SOS message, Map map, Point3D loc, string story)
                 : base(100, 100)
             {
                 int xLong = 0,
@@ -350,6 +353,9 @@ namespace Server.Items
                     (bool)false,
                     (bool)false
                 );
+                m_Plot = CluePlot.Add(this, from, message, story + " " + fmt,
+                    delegate { return message.ShipStory == story && message.TargetMap == map && message.TargetLocation == loc; },
+                    252, 322, CluePlot.Button, "Plot wreck");
                 AddHtml(
                     62,
                     326,
@@ -364,6 +370,11 @@ namespace Server.Items
             public override void OnResponse(NetState state, RelayInfo info)
             {
                 Mobile from = state.Mobile;
+                if (info.ButtonID == CluePlot.Button)
+                {
+                    if (m_Plot != null) m_Plot.Open(from);
+                    return;
+                }
                 from.PlaySound(0x249);
             }
         }
