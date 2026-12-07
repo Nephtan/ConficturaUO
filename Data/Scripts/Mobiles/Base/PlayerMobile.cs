@@ -1391,6 +1391,8 @@ namespace Server.Mobiles
         public override void OnDisconnected()
         {
             base.OnDisconnected();
+            TrainingQuote = null;
+            m_Learning = (SkillName)(-1);
             m_ProtectedPetLogout = GetLogoutDelay() == TimeSpan.Zero;
             if (m_ProtectedPetLogout)
                 AutoStablePets();
@@ -3344,6 +3346,7 @@ namespace Server.Mobiles
         private DateTime m_NextSmithBulkOrder;
         private DateTime m_NextTailorBulkOrder;
         private DateTime m_SavagePaintExpiration;
+        internal TrainingQuoteGump TrainingQuote;
         private SkillName m_Learning = (SkillName)(-1);
 
         public SkillName Learning

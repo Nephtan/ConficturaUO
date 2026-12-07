@@ -4946,6 +4946,7 @@
     <Compile Include="Mobiles\Animals\Rodents\WhiteRabbit.cs" />
     <Compile Include="Mobiles\Base\AnimalBuy.cs" />
     <Compile Include="Mobiles\Base\BaseCreature.cs" />
+    <Compile Include="Mobiles\Base\TrainingQuoteGump.cs" />
     <Compile Include="Mobiles\Base\BaseFamiliar.cs" />
     <Compile Include="Mobiles\Base\BaseGuildmaster.cs" />
     <Compile Include="Mobiles\Base\BaseHealer.cs" />

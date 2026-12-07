@@ -395,7 +395,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
             if (item is Gold && CheckTeachingMatch(from))
             {
-                if (Teach(m_Teaching, from, item.Amount, true))
+                if (Teach(TeachingSkillFor(from), from, item.Amount, true))
                 {
                     item.Delete();
                     return true;

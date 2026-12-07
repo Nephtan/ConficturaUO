@@ -7011,7 +7011,7 @@ namespace Server.Mobiles
         {
             if (CheckTeachingMatch(from))
             {
-                if (Teach(m_Teaching, from, dropped.Amount, true))
+                if (Teach(TeachingSkillFor(from), from, dropped.Amount, true))
                 {
                     dropped.Delete();
                     return true;
@@ -8399,8 +8399,18 @@ namespace Server.Mobiles
             return TeachResult.Success;
         }
 
+        protected SkillName TeachingSkillFor(Mobile pupil)
+        {
+            PlayerMobile player = pupil as PlayerMobile;
+            return player != null && player.TrainingQuote != null ? player.Learning : m_Teaching;
+        }
+
         public virtual bool CheckTeachingMatch(Mobile m)
         {
+            PlayerMobile pupil = m as PlayerMobile;
+            if (pupil != null && pupil.TrainingQuote != null)
+                return pupil.TrainingQuote.Matches(this, pupil.Learning);
+
             if (m_Teaching == (SkillName)(-1))
                 return false;
 
@@ -8452,8 +8462,13 @@ namespace Server.Mobiles
 
                         m_Teaching = (SkillName)(-1);
 
-                        if (m is PlayerMobile)
-                            ((PlayerMobile)m).Learning = (SkillName)(-1);
+                        PlayerMobile pupil = m as PlayerMobile;
+                        if (pupil != null)
+                        {
+                            pupil.TrainingQuote = null;
+                            pupil.Learning = (SkillName)(-1);
+                            pupil.CloseGump(typeof(TrainingQuoteGump));
+                        }
                     }
                     else
                     {
@@ -8463,8 +8478,17 @@ namespace Server.Mobiles
 
                         m_Teaching = skill;
 
-                        if (m is PlayerMobile)
-                            ((PlayerMobile)m).Learning = skill;
+                        PlayerMobile pupil = m as PlayerMobile;
+                        if (pupil != null)
+                        {
+                            pupil.Learning = skill;
+                            pupil.CloseGump(typeof(TrainingQuoteGump));
+                            if (pupil.NetState != null)
+                            {
+                                pupil.TrainingQuote = new TrainingQuoteGump(pupil, this, skill, pointsToLearn);
+                                pupil.SendGump(pupil.TrainingQuote);
+                            }
+                        }
                     }
 
                     Server.Gumps.SkillListingGump.RefreshSkillList(m);
