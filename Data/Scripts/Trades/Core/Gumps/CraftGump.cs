@@ -610,15 +610,13 @@ namespace Server.Engines.Craft
                 AddItem(529 + (width - Math.Max(40, bounds.Width)) / 2 - bounds.X,
                     114 + (artHeight - Math.Max(40, bounds.Height)) / 2 - bounds.Y, art);
 
-            List<string> lines = new List<string>();
+            List<string> skills = new List<string>();
             for (int i = 0; i < item.Skills.Count; i++)
             {
                 CraftSkill skill = item.Skills.GetAt(i);
-                lines.Add(Utility.FixHtml(m_From.Skills[skill.SkillToMake].Name) + ": " + Math.Max(0.0, skill.MinSkill).ToString("F1"));
+                skills.Add(Utility.FixHtml(m_From.Skills[skill.SkillToMake].Name) + ": " + Math.Max(0.0, skill.MinSkill).ToString("F1"));
             }
-            if (lines.Count == 0)
-                lines.Add("No skill requirement is listed.");
-            lines.Add("<BR><B>Materials</B>");
+            List<string> materials = new List<string>();
             CraftSubResCol sub = item.UseSubRes2 ? m_CraftSystem.CraftSubRes2 : m_CraftSystem.CraftSubRes;
             CraftSubRes chosen = GetSubResource(sub, item.UseSubRes2 ? context.LastResourceIndex2 : context.LastResourceIndex);
             for (int i = 0; i < item.Resources.Count; i++)
@@ -627,15 +625,23 @@ namespace Server.Engines.Craft
                 Type type = res.ItemType == sub.ResType && chosen != null ? chosen.ItemType : res.ItemType;
                 string label = type == res.ItemType ? res.NameString : chosen.NameString;
                 int number = type == res.ItemType ? res.NameNumber : chosen.GenericNameNumber;
-                lines.Add(res.Amount + " " + Utility.FixHtml(RecipeFinderGump.DisplayName(label, number, type)));
+                materials.Add(res.Amount + " " + Utility.FixHtml(RecipeFinderGump.DisplayName(label, number, type)));
             }
-            if (item.Resources.Count == 0)
-                lines.Add("No ingredients are listed.");
-            string description = String.Format("Use {0} to make {1}.",
-                Utility.FixHtml(m_From.Skills[m_CraftSystem.MainSkill].Name), Utility.FixHtml(RecipeFinderGump.Name(item)));
-            AddHtml(556, 125 + artHeight, width - 58, 111,
-                "<BASEFONT COLOR=#35251B>" + description + "<BR><BR><B>Skills</B><BR>"
-                    + String.Join("<BR>", lines.ToArray()) + "</BASEFONT>", false, true);
+
+            string purpose = Server.Engines.Craft.CraftItem.PreviewPurposeOf(item.ItemType);
+            string costs = materials.Count == 0 ? "No ingredients are listed." : String.Join(", ", materials.ToArray());
+            string requirements = skills.Count == 0 ? "No skill requirement is listed." : String.Join("<BR>", skills.ToArray());
+            string description = String.IsNullOrEmpty(purpose)
+                ? (materials.Count == 0 ? costs : "This pattern calls for " + costs + ".")
+                : Utility.FixHtml(purpose) + "<BR><BR><B>Materials</B><BR>" + costs;
+            if (item.NeedOven)
+                description += "<BR>Requires an oven.";
+            else if (item.NeedHeat)
+                description += "<BR>Requires a heat source.";
+            if (item.NeedMill)
+                description += "<BR>Requires a flour mill.";
+            AddHtml(556, 125 + artHeight, width - 58, 125, "<BASEFONT COLOR=#35251B>"
+                + description + "<BR><BR><B>Skills</B><BR>" + requirements + "</BASEFONT>", false, true);
             this.AddCraftButton(556, 255 + artHeight, 4011, 4012, GetButtonID(6, PreviewDetailsIndex), GumpButtonType.Reply, 0,
                 "Open the full recipe with its chances, materials and queue controls.");
             AddHtml(593, 255 + artHeight, width - 100, 24, "<BASEFONT COLOR=#63331D>Full details</BASEFONT>", false, false);
