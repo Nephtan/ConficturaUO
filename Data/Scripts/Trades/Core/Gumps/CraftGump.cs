@@ -41,6 +41,16 @@ namespace Server.Engines.Craft
         private const int ResetContainersButtonIndex = 11;
         private const int QueueButtonIndex = 12;
         private const int RecipeFinderIndex = 13;
+        private const int PreviewButtonIndex = 14;
+        private const int PreviewDetailsIndex = 15;
+        private const int PreviousCategoryIndex = 16;
+        private const int NextCategoryIndex = 17;
+        private const int PreviousRecipeIndex = 18;
+        private const int NextRecipeIndex = 19;
+        private const int CategoriesPerPage = 9;
+        private const int RecipesPerPage = 10;
+        private readonly Dictionary<int, CraftItem> m_Displayed = new Dictionary<int, CraftItem>();
+        private CraftItem m_DisplayedPreview;
         private const int ContainerButtonX = 395;
         private const int ContainerLabelX = 430;
         private const int ContainerLabelWidth = 85;
@@ -299,6 +309,15 @@ namespace Server.Engines.Craft
                     );
             }
             // ****************************************
+
+            if (context != null && page == CraftPage.None)
+            {
+                this.AddCraftButton(270, 456, 4005, 4007, GetButtonID(6, PreviewButtonIndex), GumpButtonType.Reply, 0,
+                    "Show or hide recipe previews beside the list.");
+                AddCraftContainerLabel(305, 459, context.ShowRecipePreview ? "HIDE PREVIEW" : "SHOW PREVIEW", 175);
+                if (context.ShowRecipePreview)
+                    AddRecipePreview(context);
+            }
 
             CreateGroupList();
 
@@ -568,202 +587,127 @@ namespace Server.Engines.Craft
             }
         }
 
+        private void AddRecipePreview(CraftContext context)
+        {
+            CraftItem item = m_DisplayedPreview = context.PreviewRecipe;
+            int art = item == null ? 0 : Server.Engines.Craft.CraftItem.ItemIDOf(item.ItemType);
+            Rectangle2D bounds = art > 0 && art < ItemBounds.Table.Length ? ItemBounds.Table[art] : new Rectangle2D();
+            int width = Math.Max(240, bounds.Width + 76);
+            int artHeight = Math.Max(80, bounds.Height);
+            AddBackground(529, 0, width, 337 + artHeight, 9380);
+            AddHtml(556, 34, width - 54, 25, "<BASEFONT COLOR=#582D1D><B>Recipe preview</B></BASEFONT>", false, false);
+            if (item == null)
+            {
+                AddHtml(556, 84, width - 60, 85, "<BASEFONT COLOR=#35251B>Select the information button beside a recipe to see it here.</BASEFONT>", false, false);
+                return;
+            }
+
+            if (item.NameNumber > 0)
+                AddHtmlLocalized(556, 65, width - 56, 47, item.NameNumber, 0x1883, false, false);
+            else
+                AddHtml(556, 65, width - 56, 47, "<BASEFONT COLOR=#35251B>" + Utility.FixHtml(item.NameString) + "</BASEFONT>", false, false);
+            if (art > 0)
+                AddItem(529 + (width - Math.Max(40, bounds.Width)) / 2 - bounds.X,
+                    114 + (artHeight - Math.Max(40, bounds.Height)) / 2 - bounds.Y, art);
+
+            List<string> lines = new List<string>();
+            for (int i = 0; i < item.Skills.Count; i++)
+            {
+                CraftSkill skill = item.Skills.GetAt(i);
+                lines.Add(Utility.FixHtml(m_From.Skills[skill.SkillToMake].Name) + ": " + Math.Max(0.0, skill.MinSkill).ToString("F1"));
+            }
+            lines.Add("<BR><B>Materials</B>");
+            CraftSubResCol sub = item.UseSubRes2 ? m_CraftSystem.CraftSubRes2 : m_CraftSystem.CraftSubRes;
+            CraftSubRes chosen = GetSubResource(sub, item.UseSubRes2 ? context.LastResourceIndex2 : context.LastResourceIndex);
+            for (int i = 0; i < item.Resources.Count; i++)
+            {
+                CraftRes res = item.Resources.GetAt(i);
+                Type type = res.ItemType == sub.ResType && chosen != null ? chosen.ItemType : res.ItemType;
+                string label = type == res.ItemType ? res.NameString : chosen.NameString;
+                if (String.IsNullOrEmpty(label))
+                    label = Server.Misc.MorphingItem.AddSpacesToSentence(type.Name);
+                lines.Add(res.Amount + " " + Utility.FixHtml(label));
+            }
+            AddHtml(556, 125 + artHeight, width - 58, 111,
+                "<BASEFONT COLOR=#35251B><B>Skills</B><BR>" + String.Join("<BR>", lines.ToArray()) + "</BASEFONT>", false, true);
+            this.AddCraftButton(556, 255 + artHeight, 4011, 4012, GetButtonID(6, PreviewDetailsIndex), GumpButtonType.Reply, 0,
+                "Open the full recipe with its chances, materials and queue controls.");
+            AddHtml(593, 255 + artHeight, width - 100, 24, "<BASEFONT COLOR=#63331D>Full details</BASEFONT>", false, false);
+        }
+
         public void CreateMakeLastList()
         {
-            CraftContext context = m_CraftSystem.GetContext(m_From);
-
-            if (context == null)
-                return;
-
-            List<CraftItem> items = context.Items;
-
-            if (items.Count > 0)
-            {
-                for (int i = 0; i < items.Count; ++i)
-                {
-                    int index = i % 10;
-
-                    CraftItem craftItem = items[i];
-
-                    if (index == 0)
-                    {
-                        if (i > 0)
-                        {
-                            this.AddCraftButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1, "Next page.");
-                            AddHtmlLocalized(405, 263, 100, 18, 1044045, LabelColor, false, false); // NEXT PAGE
-                        }
-
-                        AddPage((i / 10) + 1);
-
-                        if (i > 0)
-                        {
-                            this.AddCraftButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10, "Previous page.");
-                            AddHtmlLocalized(255, 263, 100, 18, 1044044, LabelColor, false, false); // PREV PAGE
-                        }
-                    }
-
-                    this.AddCraftButton(
-                        220,
-                        60 + (index * 20),
-                        4005,
-                        4007,
-                        GetButtonID(3, i),
-                        GumpButtonType.Reply,
-                        0,
-                        "Craft this recipe using the entered amount."
-                    );
-
-                    if (craftItem.NameNumber > 0)
-                        AddHtmlLocalized(
-                            255,
-                            63 + (index * 20),
-                            220,
-                            18,
-                            craftItem.NameNumber,
-                            LabelColor,
-                            false,
-                            false
-                        );
-                    else
-                        AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
-                    RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
-
-                    this.AddCraftButton(
-                        480,
-                        60 + (index * 20),
-                        4011,
-                        4012,
-                        GetButtonID(4, i),
-                        GumpButtonType.Reply,
-                        0,
-                        "View skills, materials and other information for this recipe."
-                    );
-                }
-            }
-            else
-            {
-                // NOTE: This is not as OSI; it is an intentional difference
-
-                AddHtmlLocalized(230, 62, 200, 22, 1044165, LabelColor, false, false); // You haven't made anything yet.
-            }
+            CreateItemList(LastTenGroupIndex);
         }
 
         public void CreateItemList(int selectedGroup)
         {
-            if (selectedGroup == LastTenGroupIndex)
-            {
-                CreateMakeLastList();
+            CraftContext context = m_CraftSystem.GetContext(m_From);
+            bool recent = selectedGroup == LastTenGroupIndex;
+            if (context == null || (!recent && (selectedGroup < 0 || selectedGroup >= m_CraftSystem.CraftGroups.Count)))
                 return;
-            }
-
-            CraftGroupCol craftGroupCol = m_CraftSystem.CraftGroups;
-
-            if (selectedGroup < 0 || selectedGroup >= craftGroupCol.Count)
-                return;
-
-            CraftGroup craftGroup = craftGroupCol.GetAt(selectedGroup);
-            CraftItemCol craftItemCol = craftGroup.CraftItems;
-
-            for (int i = 0; i < craftItemCol.Count; ++i)
+            CraftItemCol recipes = recent ? null : m_CraftSystem.CraftGroups.GetAt(selectedGroup).CraftItems;
+            int count = recent ? context.Items.Count : recipes.Count;
+            context.RecipePage = Math.Max(0, Math.Min(context.RecipePage, (count - 1) / RecipesPerPage));
+            int start = context.RecipePage * RecipesPerPage;
+            if (recent && count == 0)
+                AddHtmlLocalized(230, 62, 258, 36, 1044165, LabelColor, false, false);
+            for (int i = start; i < Math.Min(count, start + RecipesPerPage); i++)
             {
-                int index = i % 10;
-
-                CraftItem craftItem = craftItemCol.GetAt(i);
-
-                if (index == 0)
-                {
-                    if (i > 0)
-                    {
-                        this.AddCraftButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1, "Next page.");
-                        AddHtmlLocalized(405, 263, 100, 18, 1044045, LabelColor, false, false); // NEXT PAGE
-                    }
-
-                    AddPage((i / 10) + 1);
-
-                    if (i > 0)
-                    {
-                        this.AddCraftButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10, "Previous page.");
-                        AddHtmlLocalized(255, 263, 100, 18, 1044044, LabelColor, false, false); // PREV PAGE
-                    }
-                }
-
-                this.AddCraftButton(
-                    220,
-                    60 + (index * 20),
-                    4005,
-                    4007,
-                    GetButtonID(1, i),
-                    GumpButtonType.Reply,
-                    0,
-                    "Craft this recipe using the entered amount."
-                );
-
-                if (craftItem.NameNumber > 0)
-                    AddHtmlLocalized(
-                        255,
-                        63 + (index * 20),
-                        220,
-                        18,
-                        craftItem.NameNumber,
-                        LabelColor,
-                        false,
-                        false
-                    );
+                int y = 60 + (i - start) * 20;
+                CraftItem item = recent ? context.Items[i] : recipes.GetAt(i);
+                int make = GetButtonID(recent ? 3 : 1, i);
+                int info = GetButtonID(recent ? 4 : 2, i);
+                m_Displayed[make] = m_Displayed[info] = item;
+                this.AddCraftButton(220, y, 4005, 4007, make, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
+                if (item.NameNumber > 0)
+                    AddHtmlLocalized(255, y + 2, 222, 18, item.NameNumber, LabelColor, false, false);
                 else
-                    AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
-                RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
-
-                this.AddCraftButton(
-                    480,
-                    60 + (index * 20),
-                    4011,
-                    4012,
-                    GetButtonID(2, i),
-                    GumpButtonType.Reply,
-                    0,
-                    "View skills, materials and other information for this recipe."
-                );
+                    AddHtml(255, y + 2, 222, 18, "<BASEFONT COLOR=#FFFFFF>" + Utility.FixHtml(item.NameString) + "</BASEFONT>", false, false);
+                RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, item);
+                this.AddCraftButton(480, y, 4011, 4012, info, GumpButtonType.Reply, 0,
+                    context.ShowRecipePreview ? "View this recipe in the side panel." : "View skills, materials and other information for this recipe.");
+            }
+            if (count > RecipesPerPage)
+            {
+                if (start > 0)
+                    this.AddCraftButton(220, 260, 4014, 4015, GetButtonID(6, PreviousRecipeIndex), GumpButtonType.Reply, 0, "Previous recipe page.");
+                AddCraftContainerLabel(305, 261, String.Format("Page {0} / {1}", context.RecipePage + 1, (count + RecipesPerPage - 1) / RecipesPerPage), 130);
+                if (start + RecipesPerPage < count)
+                    this.AddCraftButton(480, 260, 4005, 4007, GetButtonID(6, NextRecipeIndex), GumpButtonType.Reply, 0, "Next recipe page.");
             }
         }
 
         public int CreateGroupList()
         {
-            CraftGroupCol craftGroupCol = m_CraftSystem.CraftGroups;
-
-            this.AddCraftButton(15, 60, 4005, 4007, GetButtonID(6, 3), GumpButtonType.Reply, 0, "Browse your ten most recently attempted recipes.");
-            AddHtmlLocalized(50, 63, 150, 18, 1044014, LabelColor, false, false); // LAST TEN
-
-            for (int i = 0; i < craftGroupCol.Count; i++)
+            CraftGroupCol groups = m_CraftSystem.CraftGroups;
+            CraftContext context = m_CraftSystem.GetContext(m_From);
+            if (context == null)
+                return 0;
+            this.AddCraftButton(15, 59, 4005, 4007, GetButtonID(6, 3), GumpButtonType.Reply, 0, "Browse your ten most recently attempted recipes.");
+            AddHtmlLocalized(50, 62, 150, 18, 1044014, context.LastGroupIndex == LastTenGroupIndex ? 0x7FE0 : LabelColor, false, false);
+            context.CategoryPage = Math.Max(0, Math.Min(context.CategoryPage, (groups.Count - 1) / CategoriesPerPage));
+            int start = context.CategoryPage * CategoriesPerPage;
+            for (int i = start; i < Math.Min(groups.Count, start + CategoriesPerPage); i++)
             {
-                CraftGroup craftGroup = craftGroupCol.GetAt(i);
-
-                this.AddCraftButton(
-                    15,
-                    80 + (i * 20),
-                    4005,
-                    4007,
-                    GetButtonID(0, i),
-                    GumpButtonType.Reply,
-                    0,
-                    "Browse the recipes in this category."
-                );
-
-                if (craftGroup.NameNumber > 0)
-                    AddHtmlLocalized(
-                        50,
-                        83 + (i * 20),
-                        150,
-                        18,
-                        craftGroup.NameNumber,
-                        LabelColor,
-                        false,
-                        false
-                    );
+                CraftGroup group = groups.GetAt(i);
+                bool selected = context.LastGroupIndex == i;
+                int y = 81 + (i - start) * 20;
+                this.AddCraftButton(15, y, selected ? 4006 : 4005, 4007, GetButtonID(0, i), GumpButtonType.Reply, 0, "Browse the recipes in this category.");
+                if (group.NameNumber > 0)
+                    AddHtmlLocalized(50, y + 2, 155, 18, group.NameNumber, selected ? 0x7FE0 : LabelColor, false, false);
                 else
-                    AddLabel(50, 80 + (i * 20), LabelHue, craftGroup.NameString);
+                    AddHtml(50, y + 2, 155, 18, (selected ? "<BASEFONT COLOR=#FFFF80>" : "<BASEFONT COLOR=#FFFFFF>") + Utility.FixHtml(group.NameString) + "</BASEFONT>", false, false);
             }
-
-            return craftGroupCol.Count;
+            if (groups.Count > CategoriesPerPage)
+            {
+                if (start > 0)
+                    this.AddCraftButton(15, 262, 4014, 4015, GetButtonID(6, PreviousCategoryIndex), GumpButtonType.Reply, 0, "Previous categories.");
+                AddCraftContainerLabel(62, 263, String.Format("{0} / {1}", context.CategoryPage + 1, (groups.Count + CategoriesPerPage - 1) / CategoriesPerPage), 91);
+                if (start + CategoriesPerPage < groups.Count)
+                    this.AddCraftButton(166, 262, 4005, 4007, GetButtonID(6, NextCategoryIndex), GumpButtonType.Reply, 0, "Next categories.");
+            }
+            return groups.Count;
         }
 
         public static int GetButtonID(int type, int index)
@@ -918,6 +862,8 @@ namespace Server.Engines.Craft
 
                     if (index >= 0 && index < groups.Count)
                     {
+                        context.RecipePage = 0;
+                        context.PreviewRecipe = null;
                         context.LastGroupIndex = index;
                         m_From.SendGump(new CraftGump(m_From, system, m_Tool, null));
                     }
@@ -925,68 +871,22 @@ namespace Server.Engines.Craft
                     break;
                 }
                 case 1: // Create item
-                {
-                    if (context == null)
-                        break;
-
-                    int groupIndex = context.LastGroupIndex;
-
-                    if (groupIndex >= 0 && groupIndex < groups.Count)
-                    {
-                        CraftGroup group = groups.GetAt(groupIndex);
-
-                        if (index >= 0 && index < group.CraftItems.Count)
-                            CraftItem(group.CraftItems.GetAt(index), makeAmount);
-                    }
-
-                    break;
-                }
                 case 2: // Item details
+                case 3: // Create recent item
+                case 4: // Recent item details
                 {
-                    if (context == null)
+                    CraftItem item;
+                    if (context == null || !m_Displayed.TryGetValue(info.ButtonID, out item))
                         break;
-
-                    int groupIndex = context.LastGroupIndex;
-
-                    if (groupIndex >= 0 && groupIndex < groups.Count)
+                    if (type == 1 || type == 3)
+                        CraftItem(item, makeAmount);
+                    else if (context.ShowRecipePreview)
                     {
-                        CraftGroup group = groups.GetAt(groupIndex);
-
-                        if (index >= 0 && index < group.CraftItems.Count)
-                            m_From.SendGump(
-                                new CraftGumpItem(
-                                    m_From,
-                                    system,
-                                    group.CraftItems.GetAt(index),
-                                    m_Tool
-                                )
-                            );
+                        context.PreviewRecipe = item;
+                        m_From.SendGump(new CraftGump(m_From, system, m_Tool, null));
                     }
-
-                    break;
-                }
-                case 3: // Create item (last 10)
-                {
-                    if (context == null)
-                        break;
-
-                    List<CraftItem> lastTen = context.Items;
-
-                    if (index >= 0 && index < lastTen.Count)
-                        CraftItem(lastTen[index], makeAmount);
-
-                    break;
-                }
-                case 4: // Item details (last 10)
-                {
-                    if (context == null)
-                        break;
-
-                    List<CraftItem> lastTen = context.Items;
-
-                    if (index >= 0 && index < lastTen.Count)
-                        m_From.SendGump(new CraftGumpItem(m_From, system, lastTen[index], m_Tool));
-
+                    else
+                        m_From.SendGump(new CraftGumpItem(m_From, system, item, m_Tool));
                     break;
                 }
                 case 5: // Resource selected
@@ -1085,6 +985,8 @@ namespace Server.Engines.Craft
                             if (context == null)
                                 break;
 
+                            context.RecipePage = 0;
+                            context.PreviewRecipe = null;
                             context.LastGroupIndex = LastTenGroupIndex;
                             m_From.SendGump(new CraftGump(m_From, system, m_Tool, null));
 
@@ -1154,6 +1056,29 @@ namespace Server.Engines.Craft
                             if (system.CanEnhance)
                                 Enhance.BeginTarget(m_From, system, m_Tool);
 
+                            break;
+                        }
+                        case PreviewDetailsIndex:
+                        {
+                            if (m_DisplayedPreview != null)
+                                m_From.SendGump(new CraftGumpItem(m_From, system, m_DisplayedPreview, m_Tool));
+                            break;
+                        }
+                        case PreviewButtonIndex:
+                        case PreviousCategoryIndex:
+                        case NextCategoryIndex:
+                        case PreviousRecipeIndex:
+                        case NextRecipeIndex:
+                        {
+                            if (context == null)
+                                break;
+                            if (index == PreviewButtonIndex)
+                                context.ShowRecipePreview = !context.ShowRecipePreview;
+                            else if (index == PreviousCategoryIndex || index == NextCategoryIndex)
+                                context.CategoryPage += index == NextCategoryIndex ? 1 : -1;
+                            else
+                                context.RecipePage += index == NextRecipeIndex ? 1 : -1;
+                            m_From.SendGump(new CraftGump(m_From, system, m_Tool, null, m_Page));
                             break;
                         }
                         case QueueButtonIndex:

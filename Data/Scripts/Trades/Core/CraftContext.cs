@@ -193,6 +193,10 @@ namespace Server.Engines.Craft
         private int m_LastResourceIndex;
         private int m_LastResourceIndex2;
         private int m_LastGroupIndex;
+        internal int CategoryPage;
+        internal int RecipePage;
+        internal bool ShowRecipePreview;
+        internal CraftItem PreviewRecipe;
         private bool m_DoNotColor;
         private CraftMarkOption m_MarkOption;
         private int m_MakeAmount;
