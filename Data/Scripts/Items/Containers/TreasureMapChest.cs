@@ -29,7 +29,11 @@ namespace Server.Items
         public int Level
         {
             get { return m_Level; }
-            set { m_Level = value; }
+            set
+            {
+                m_Level = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -167,6 +171,57 @@ namespace Server.Items
                 DropItem(relic);
                 giveRelics--;
             }
+        }
+
+        // Freshly dug chests store map tier + 4. Earlier saves can contain unshifted novice levels.
+        private bool IsNoviceLock
+        {
+            get { return m_Level == 0 || m_Level == 1 || m_Level == 4 || m_Level == 5; }
+        }
+
+        private int MagicalRequirement
+        {
+            get { return m_Level == 5 && RequiredSkill == 51 ? 50 : RequiredSkill; }
+        }
+
+        public override void AddNameProperties(ObjectPropertyList list)
+        {
+            base.AddNameProperties(list);
+            if (Locked)
+            {
+                if (LockLevel == 0)
+                    list.Add("This lock cannot be picked or opened with Unlock.");
+                else if (IsNoviceLock && MagicalRequirement <= 50)
+                    list.Add("Novice treasure lock: Unlock, Espionage or lockpicks.");
+                else
+                    list.Add("Treasure lock: use lockpicks.");
+            }
+        }
+
+        internal void AttemptMagicalUnlock(Mobile from, SkillName skill)
+        {
+            if (m_Temporary || !CheckLoot(from, false))
+                return;
+            if (!IsNoviceLock || MagicalRequirement > 50)
+            {
+                from.SendMessage("This treasure lock resists magic. Use lockpicks.");
+                return;
+            }
+            if ((m_Level == 0 || m_Level == 4) && m_Guardians.Exists(delegate(Mobile guardian)
+                { return guardian != null && !guardian.Deleted && guardian.Alive; }))
+            {
+                from.SendLocalizedMessage(1046448); // You must first kill the guardians before you may open this chest.
+                return;
+            }
+            if (Math.Min(50, (int)from.Skills[skill].Value + 20) < MagicalRequirement)
+            {
+                from.SendMessage("This novice lock is beyond your skill. You can also try lockpicks.");
+                return;
+            }
+            Locked = false;
+            if (LockLevel == -255)
+                LockLevel = RequiredSkill - 10;
+            from.SendMessage("The novice treasure lock opens.");
         }
 
         public override bool CheckLocked(Mobile from)

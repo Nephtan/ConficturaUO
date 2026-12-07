@@ -110,12 +110,8 @@ namespace Server.Spells.Third
                             from.LocalOverheadMessage(MessageType.Regular, 0x3B2, 503101); // That did not need to be unlocked.
                         else if (cont.LockLevel == 0)
                             from.SendLocalizedMessage(501666); // You can't unlock that!
-                        else if ((this.GetType()).IsAssignableFrom(typeof(TreasureMapChest)))
-                        {
-                            from.SendMessage(
-                                "A magical aura on this long lost treasure seems to negate your spell."
-                            );
-                        }
+                        else if (cont is TreasureMapChest)
+                            ((TreasureMapChest)cont).AttemptMagicalUnlock(from, SkillName.Magery);
                         else if ((this.GetType()).IsAssignableFrom(typeof(ParagonChest)))
                         {
                             from.SendMessage(
@@ -137,10 +133,7 @@ namespace Server.Spells.Third
                                 level = 50;
                             }
 
-                            if (
-                                level >= cont.RequiredSkill
-                                && !(cont is TreasureMapChest && ((TreasureMapChest)cont).Level > 2)
-                            )
+                            if (level >= cont.RequiredSkill)
                             {
                                 cont.Locked = false;
 

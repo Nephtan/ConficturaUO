@@ -183,13 +183,15 @@ namespace Server.Items
                 private Mobile m_From;
                 private ILockpickable m_Item;
                 private Lockpick m_Lockpick;
+                private object m_PickOwner;
 
                 public InternalTimer(Mobile from, ILockpickable item, Lockpick lockpick)
-                    : base(TimeSpan.FromSeconds(3.0))
+                    : base(TimeSpan.FromSeconds(1.0))
                 {
                     m_From = from;
                     m_Item = item;
                     m_Lockpick = lockpick;
+                    m_PickOwner = lockpick.RootParent;
                     Priority = TimerPriority.TwoFiftyMS;
                 }
 
@@ -241,7 +243,11 @@ namespace Server.Items
 
                     Item item = m_Item as Item;
 
-                    if (item == null || item.Deleted)
+                    if (item == null || item.Deleted || !m_Item.Locked || !m_From.Alive
+                        || item.Map != m_From.Map || !m_From.InRange(item.GetWorldLocation(), 1)
+                        || m_Lockpick.RootParent != m_PickOwner || m_Lockpick.Map != m_From.Map
+                        || !m_From.InRange(m_Lockpick.GetWorldLocation(), 2)
+                        || !m_Lockpick.IsAccessibleTo(m_From) || !m_Lockpick.CheckItemUse(m_From))
                         return;
 
                     if (m_From.Skills[SkillName.Lockpicking].Base < 1)
@@ -254,9 +260,6 @@ namespace Server.Items
                             m_From.CheckTargetSkill(SkillName.Lockpicking, m_Item, 0, 10);
                         }
                     }
-
-                    if (!m_From.InRange(item.GetWorldLocation(), 1))
-                        return;
 
                     if (m_Item.LockLevel == 0 || m_Item.LockLevel == -255)
                     {
@@ -378,7 +381,7 @@ namespace Server.Items
                         }
 
                         // ==== Random Item Disintergration upon Failure ====
-                        if (m_Item is TreasureMapChest)
+                        if (m_Item is TreasureMapChest && ((TreasureMapChest)m_Item).Items.Count > 0)
                         {
                             int i_Num = 0;
                             Item i_Destroy = null;

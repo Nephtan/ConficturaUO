@@ -20,7 +20,7 @@ namespace Server.SkillHandlers
 
             m.SendLocalizedMessage(502368); // Which trap will you attempt to disarm?
 
-            return TimeSpan.FromSeconds(5.0); // 5 second delay before being able to re-use a skill
+            return TimeSpan.FromSeconds(1.0);
         }
 
         private class InternalTarget : Target

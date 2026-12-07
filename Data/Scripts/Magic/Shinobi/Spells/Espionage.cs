@@ -116,12 +116,8 @@ namespace Server.Spells.Shinobi
                             from.LocalOverheadMessage(MessageType.Regular, 0x3B2, 503101); // That did not need to be unlocked.
                         else if (cont.LockLevel == 0)
                             from.SendLocalizedMessage(501666); // You can't unlock that!
-                        else if ((this.GetType()).IsAssignableFrom(typeof(TreasureMapChest)))
-                        {
-                            from.SendMessage(
-                                "A magical aura on this long lost treasure will always be too much for your abilities."
-                            );
-                        }
+                        else if (cont is TreasureMapChest)
+                            ((TreasureMapChest)cont).AttemptMagicalUnlock(from, SkillName.Ninjitsu);
                         else if ((this.GetType()).IsAssignableFrom(typeof(ParagonChest)))
                         {
                             from.SendMessage(
@@ -143,10 +139,7 @@ namespace Server.Spells.Shinobi
                                 level = 50;
                             }
 
-                            if (
-                                level >= cont.RequiredSkill
-                                && !(cont is TreasureMapChest && ((TreasureMapChest)cont).Level > 2)
-                            )
+                            if (level >= cont.RequiredSkill)
                             {
                                 cont.Locked = false;
 
