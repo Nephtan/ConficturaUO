@@ -1,3 +1,32 @@
+[*]December 6th, 2026 (second update)
+Nephtan
+Announcements:
+
+Both of today's quality-of-life updates will go live when I restart the shard on Monday morning, December 7. This is the second round of our project to study the best features from our Ruins & Riches cousin shards and adapt them for Confictura. I'll have more updates when I have time.
+
+Travel and healing
+
+- If runebook travel fails, the book reopens on the same rune and points you to the Journal for the reason. A blocked landing leaves the book charge available.
+- Use Select to browse runes and Cast to travel. You can set a preferred travel method across your books and rename or reorder runes in place.
+- Bandage refusals appear privately above the healer. If treatment cannot start, the bandage stays in your pack.
+
+At the workshop
+
+- Smelt Item can preview the ingots from eligible gear in a carried bag. Unmark anything you want to keep, then confirm to smelt the marked gear.
+- Repair Item lists eligible worn and carried gear and shows the risk to maximum durability. Repair contracts work in ordinary towns within six tiles of a matching craft NPC.
+- Find Recipes searches across the tool's categories. Filter for possible skill gains or hover over a locked recipe to read its skill and study requirements.
+
+Skills and treasure
+
+- Type [skill for Inscription's Magery damage bonus and Meditation's mana recovery guidance.
+- Use Arms Lore, Mercantile, or Tasting on a carried bag to review eligible items. Confirm to make their usual checks. Exceptional relics still need individual appraisal.
+- Hover over a power scroll to see the shrine it needs, or whether you can use it without visiting one.
+- Lockpicking takes about one second. Remove Trap resolves on targeting. Unlock and Espionage can open novice map locks at tiers 0 and 1. Advanced map locks need picks, and magic leaves the trap active.
+
+Thanks to Tsai and the Ultima: Memento contributors, Pop_NotSoda and the Ultima: Frost and Ember contributors, and the Secrets of Sosaria custodians and contributors. Their work inspired this round and will inform more updates to come.
+
+Good hunting!
+
 [*]December 6th, 2026
 Nephtan
 Announcements:
