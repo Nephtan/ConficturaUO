@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -166,6 +167,8 @@ namespace Server.Items
 
         public class SearchGump : Gump
         {
+            private readonly CluePlot m_Destination, m_Return;
+
             public SearchGump(Mobile from, Item parchment)
                 : base(100, 100)
             {
@@ -191,6 +194,14 @@ namespace Server.Items
                 AddPage(0);
                 AddImage(0, 0, 10901, 2786);
                 AddImage(0, 0, 10899, 2117);
+                string oldMessage = scroll.SearchMessage;
+                string[] legs = (oldMessage ?? "").Split(new string[] { "<br><br>When you find it, bring this message back to me." }, StringSplitOptions.None);
+                if (legs.Length == 2)
+                {
+                    Func<bool> current = delegate { return scroll.SearchMessage == oldMessage; };
+                    m_Destination = CluePlot.Add(this, from, scroll, legs[0], current, 58, 309, CluePlot.Button, "Plot destination");
+                    m_Return = CluePlot.Add(this, from, scroll, legs[1], current, 255, 309, CluePlot.Button + 1, "Plot return");
+                }
                 AddHtml(
                     45,
                     78,
@@ -200,6 +211,14 @@ namespace Server.Items
                     (bool)false,
                     (bool)true
                 );
+            }
+
+            public override void OnResponse(NetState state, RelayInfo info)
+            {
+                if (info.ButtonID == CluePlot.Button && m_Destination != null)
+                    m_Destination.Open(state.Mobile);
+                else if (info.ButtonID == CluePlot.Button + 1 && m_Return != null)
+                    m_Return.Open(state.Mobile);
             }
         }
 

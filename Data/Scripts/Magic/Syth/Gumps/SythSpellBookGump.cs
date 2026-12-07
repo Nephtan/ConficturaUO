@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Collections;
 using System.Globalization;
@@ -16,6 +17,7 @@ namespace Server.Gumps
         private const int CastButtonOffset = 100;
         private const int SwordCost = 10000;
         private readonly SythSpellbook m_Book;
+        private readonly CluePlot m_Plot;
 
         private enum Button
         {
@@ -795,6 +797,10 @@ namespace Server.Gumps
                             land
                         );
 
+                    m_Plot = CluePlot.Add(this, from, book, hidden,
+                        delegate { return book.IsUsableByOwner(from) && !book.HasSpell(page); },
+                        57, 571, CluePlot.Button, "Plot entrance");
+
                     AddHtml(
                         57,
                         480,
@@ -985,6 +991,11 @@ namespace Server.Gumps
                 return;
             }
 
+            if (info.ButtonID == CluePlot.Button)
+            {
+                if (m_Plot != null) m_Plot.Open(from);
+                return;
+            }
             int firstSpell = m_Book.BookOffset;
             int endSpell = firstSpell + SythSpellbook.PowerCount;
             if (buttonID >= firstSpell && buttonID < endSpell)

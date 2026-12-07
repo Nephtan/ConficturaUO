@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Text;
 using Server;
@@ -1228,6 +1229,8 @@ namespace Server.Items
 
         public class ClueGump : Gump
         {
+            private readonly CluePlot m_Plot;
+
             public ClueGump(Mobile from, Item parchment)
                 : base(100, 100)
             {
@@ -1244,6 +1247,8 @@ namespace Server.Items
 
                 AddImage(0, 0, 10901, 2786);
                 AddImage(0, 0, 10899, 2117);
+                m_Plot = CluePlot.Add(this, from, scroll, sText,
+                    delegate { return scroll.ScrollIntelligence < 1 && scroll.ScrollText == sText; }, 59, 309, CluePlot.Button, "Plot coordinates");
                 AddHtml(
                     45,
                     78,
@@ -1258,6 +1263,11 @@ namespace Server.Items
             public override void OnResponse(NetState state, RelayInfo info)
             {
                 Mobile from = state.Mobile;
+                if (info.ButtonID == CluePlot.Button)
+                {
+                    if (m_Plot != null) m_Plot.Open(from);
+                    return;
+                }
                 from.PlaySound(0x249);
             }
         }

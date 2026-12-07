@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using System;
 using System.Collections;
 using Server;
@@ -13,6 +14,7 @@ namespace Server.Gumps
     public class DeathKnightSpellbookGump : Gump
     {
         private DeathKnightSpellbook m_Book;
+        private readonly CluePlot m_LeftPlot, m_RightPlot;
 
         public bool HasSpell(Mobile from, int spellID)
         {
@@ -512,6 +514,12 @@ namespace Server.Gumps
                     icon2 = 0x2E;
                 }
 
+                int firstSpell = 750 + (page - 2) * 2;
+                m_LeftPlot = CluePlot.Add(this, from, book, text1, delegate { return !book.HasSpell(firstSpell); },
+                    80, 395, CluePlot.Button, "Plot entrance");
+                m_RightPlot = CluePlot.Add(this, from, book, text2, delegate { return !book.HasSpell(firstSpell + 1); },
+                    375, 395, CluePlot.Button + 1, "Plot entrance");
+
                 AddImage(73, 78, 7052);
                 AddImage(75, 80, icon1, 2405);
                 AddHtml(
@@ -667,6 +675,16 @@ namespace Server.Gumps
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
+            if (info.ButtonID == CluePlot.Button)
+            {
+                if (m_LeftPlot != null) m_LeftPlot.Open(from);
+                return;
+            }
+            if (info.ButtonID == CluePlot.Button + 1)
+            {
+                if (m_RightPlot != null) m_RightPlot.Open(from);
+                return;
+            }
 
             if (info.ButtonID < 700 && info.ButtonID > 0)
             {
