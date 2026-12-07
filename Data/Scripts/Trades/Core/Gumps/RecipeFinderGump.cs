@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace Server.Engines.Craft
+{
+    internal sealed class RecipeFinderGump : CraftReviewGump
+    {
+        private static readonly Dictionary<int, int> m_NameOffsets = new Dictionary<int, int>();
+        private static byte[] m_Cliloc;
+        private readonly string m_Search;
+        private readonly bool m_Training;
+        private readonly List<Match> m_Rows;
+
+        // Index the shard's English client labels once at startup. Browsing performs no file I/O.
+        public static void Initialize()
+        {
+            string path = Core.DataDirectories.Count == 0 ? null : Core.FindDataFile("cliloc.enu");
+            if (path == null)
+                return;
+            byte[] labels = File.ReadAllBytes(path);
+            m_NameOffsets.Clear();
+            for (int pos = 6; pos <= labels.Length - 7; )
+            {
+                int size = BitConverter.ToUInt16(labels, pos + 5);
+                if (size > labels.Length - pos - 7)
+                    break;
+                m_NameOffsets[BitConverter.ToInt32(labels, pos)] = pos + 5;
+                pos += 7 + size;
+            }
+            m_Cliloc = labels;
+        }
+
+        private sealed class Match
+        {
+            public CraftItem Item;
+            public string Label;
+            public string Hint;
+        }
+
+        private static string Name(CraftItem item)
+        {
+            if (!String.IsNullOrEmpty(item.NameString))
+                return item.NameString;
+            int offset;
+            if (m_Cliloc != null && m_NameOffsets.TryGetValue(item.NameNumber, out offset))
+                return Encoding.UTF8.GetString(m_Cliloc, offset + 2, BitConverter.ToUInt16(m_Cliloc, offset));
+            return Server.Misc.MorphingItem.AddSpacesToSentence(item.ItemType.Name);
+        }
+
+        public static bool IsStudyGate(int code)
+        {
+            return code == 1044633 || code == 1044634;
+        }
+
+        private static string StudyHint(Mobile from, CraftSystem system)
+        {
+            PlayerMobile player = from as PlayerMobile;
+            if (system is DefMasonry && (player == null || !player.Masonry || from.Skills[SkillName.Carpentry].Base < 100.0))
+                return "Reach 100.0 base Carpentry and read Making Valuables With Stonecrafting.";
+            if (system is DefGlassblowing && (player == null || !player.Glassblowing || from.Skills[SkillName.Alchemy].Base < 100.0))
+                return "Reach 100.0 base Alchemy and read Crafting Glass With Glassblowing.";
+            return null;
+        }
+
+        internal static string UnlockHint(Mobile from, CraftSystem system, CraftItem item)
+        {
+            List<string> hints = new List<string>();
+            string study = StudyHint(from, system);
+            if (study != null)
+                hints.Add(study);
+            if (item.RequiredExpansion != Expansion.None && (from.NetState == null || !from.NetState.SupportsExpansion(item.RequiredExpansion)))
+                hints.Add("Requires a client supporting " + ExpansionInfo.GetInfo(item.RequiredExpansion).Name + ".");
+            PlayerMobile player = from as PlayerMobile;
+            if (item.Recipe != null && player != null && !player.HasRecipe(item.Recipe))
+                hints.Add("Learn this item from its matching recipe scroll.");
+            for (int i = 0; i < item.Skills.Count; i++)
+            {
+                CraftSkill requirement = item.Skills.GetAt(i);
+                Skill skill = from.Skills[requirement.SkillToMake];
+                if (skill.Value < requirement.MinSkill)
+                    hints.Add(String.Format("Train {0} to {1:F1}.", skill.Info.Name, requirement.MinSkill));
+            }
+            return String.Join(" ", hints.ToArray());
+        }
+
+        // CraftItem.GetSuccessChance invokes CheckSkill for each registered skill only after all minimums are met.
+        // Mobile_SkillCheckLocation grants no gain roll at or above the maximum. A study lock may be lifted later.
+        internal static bool InTrainingRange(Mobile from, CraftItem item, HashSet<SkillName> trainableSkills)
+        {
+            bool inRange = false;
+            for (int i = 0; i < item.Skills.Count; i++)
+            {
+                CraftSkill requirement = item.Skills.GetAt(i);
+                Skill skill = from.Skills[requirement.SkillToMake];
+                if (skill.Value < requirement.MinSkill)
+                    return false;
+                if (skill.Value < requirement.MaxSkill && trainableSkills.Contains(requirement.SkillToMake))
+                    inRange = true;
+            }
+            return inRange;
+        }
+
+        private static HashSet<SkillName> TrainableSkills(Mobile from)
+        {
+            HashSet<SkillName> result = new HashSet<SkillName>();
+            int total = from.Skills.GetBaseTotal();
+            int room = from.Skills.Cap - total;
+            if (room < 0 || from.Skills.Cap <= 0)
+                return result;
+            int largestDonor = 0;
+            for (int i = 0; i < from.Skills.Length; i++)
+            {
+                Skill skill = from.Skills[i];
+                if (skill.Lock == SkillLock.Down)
+                    largestDonor = Math.Max(largestDonor, skill.BaseFixedPoint);
+            }
+            PlayerMobile player = from as PlayerMobile;
+            for (int i = 0; i < from.Skills.Length; i++)
+            {
+                Skill skill = from.Skills[i];
+                if (skill.Lock != SkillLock.Up || skill.BaseFixedPoint >= skill.CapFixedPoint)
+                    continue;
+                int minimum = player != null && player.AcceleratedSkill == skill.SkillName && player.AcceleratedStart > DateTime.Now ? 2 : 1;
+                minimum = Math.Min(minimum, skill.CapFixedPoint - skill.BaseFixedPoint);
+                if (room >= minimum || largestDonor >= minimum)
+                    result.Add(skill.SkillName);
+            }
+            return result;
+        }
+
+        public static void Open(Mobile from, CraftSystem system, BaseTool tool, string search, bool training)
+        {
+            HashSet<SkillName> trainable = training ? TrainableSkills(from) : null;
+            List<Match> rows = new List<Match>();
+            foreach (CraftItem item in system.CraftItems)
+            {
+                if (training && !InTrainingRange(from, item, trainable))
+                    continue;
+                string label = Name(item);
+                if (label.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                rows.Add(new Match { Item = item, Label = label, Hint = UnlockHint(from, system, item) });
+            }
+            from.SendGump(new RecipeFinderGump(from, system, tool, search, training, rows, 0));
+        }
+
+        private RecipeFinderGump(Mobile from, CraftSystem system, BaseTool tool, string search, bool training, List<Match> rows, int page)
+            : base(from, system, tool, page, rows.Count, "Find a recipe")
+        {
+            m_Rows = rows;
+            m_Search = search;
+            m_Training = training;
+            AddInk(38, 73, 78, Sepia, "Search");
+            AddImageTiled(111, 70, 258, 24, 2624);
+            AddTextEntry(116, 70, 245, 24, 1153, 0, search, 50);
+            AddButton(383, 70, 4005, 4007, 4, GumpButtonType.Reply, 0);
+            AddInk(420, 72, 117, Sepia, "Search");
+            int mark = training ? 4018 : 3609;
+            AddButton(38, 102, mark, mark, 5, GumpButtonType.Reply, 0);
+            AddInk(76, 103, 288, Ink, "Only recipes in skill-gain range");
+            AddInk(381, 103, 165, Ink, rows.Count + " found");
+            if (rows.Count == 0)
+                AddInk(38, 147, 505, Ink, "No recipes match these settings.");
+            for (int n = Page * PageSize; n < Math.Min(rows.Count, (Page + 1) * PageSize); n++)
+            {
+                int slot = n - Page * PageSize;
+                int y = 142 + 28 * slot;
+                Match row = rows[n];
+                AddButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0);
+                if (row.Hint.Length > 0)
+                    Add(new RecipeHint(row.Hint));
+                AddInk(77, y, 355, Ink, row.Label);
+                if (row.Hint.Length > 0)
+                {
+                    Add(new RecipeHint(row.Hint));
+                    AddInk(434, y, 109, Sepia, "Locked");
+                    Add(new RecipeHint(row.Hint));
+                }
+            }
+            AddNavigation(rows.Count);
+            AddInk(263, 337, 275, Ink, "Hover over a locked entry for help.");
+        }
+
+        public override void OnResponse(NetState sender, RelayInfo info)
+        {
+            if (!CanReply(sender) || info.ButtonID == 0)
+                return;
+            bool studying = StudyHint(Owner, System) != null;
+            if (info.ButtonID == 1)
+            {
+                if (!studying)
+                    Owner.SendGump(new CraftGump(Owner, System, Tool, null));
+                return;
+            }
+            if (info.ButtonID == 2 || info.ButtonID == 3)
+                Owner.SendGump(new RecipeFinderGump(Owner, System, Tool, m_Search, m_Training, m_Rows, Page + (info.ButtonID == 3 ? 1 : -1)));
+            else if (info.ButtonID == 4 || info.ButtonID == 5)
+            {
+                TextRelay entry = info.GetTextEntry(0);
+                string search = entry == null ? m_Search : (entry.Text ?? "").Trim();
+                if (search.Length > 50)
+                    search = search.Substring(0, 50);
+                Open(Owner, System, Tool, search, info.ButtonID == 5 ? !m_Training : m_Training);
+            }
+            else
+            {
+                int index = Page * PageSize + info.ButtonID - 10;
+                if (info.ButtonID < 10 || info.ButtonID >= 10 + PageSize || index >= m_Rows.Count)
+                    return;
+                CraftItem item = m_Rows[index].Item;
+                string hint = UnlockHint(Owner, System, item);
+                if (hint.Length > 0)
+                    Owner.SendMessage(hint);
+                if (studying)
+                    Owner.SendGump(new RecipeFinderGump(Owner, System, Tool, m_Search, m_Training, m_Rows, Page));
+                else
+                    Owner.SendGump(new CraftGumpItem(Owner, System, item, Tool));
+            }
+        }
+
+        public static void AddUnlockHint(Gump gump, Mobile from, CraftSystem system, CraftItem item)
+        {
+            string hint = UnlockHint(from, system, item);
+            if (hint.Length > 0)
+                gump.Add(new RecipeHint(hint));
+        }
+
+        private sealed class RecipeHint : GumpEntry
+        {
+            private static readonly byte[] Keyword = Gump.StringToBuffer("tooltip");
+            private readonly string m_Text;
+
+            public RecipeHint(string text)
+            {
+                m_Text = text;
+            }
+
+            public override string Compile()
+            {
+                return "{ tooltip 1114057 @" + m_Text + "@ }";
+            }
+
+            public override void AppendTo(IGumpWriter writer)
+            {
+                writer.AppendLayout(Keyword);
+                writer.AppendLayout(1114057);
+                writer.AppendLayout(m_Text);
+            }
+        }
+    }
+}

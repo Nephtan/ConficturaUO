@@ -157,6 +157,12 @@ namespace Server.Items
                 CraftSystem system = this.CraftSystem;
 
                 int num = system.CanCraft(from, this, null);
+                if (RecipeFinderGump.IsStudyGate(num))
+                {
+                    from.SendLocalizedMessage(num);
+                    RecipeFinderGump.Open(from, system, this, "", false);
+                    return;
+                }
 
                 if (num > 0 && (num != 1044267 || !Core.SE)) // Blacksmithing shows the gump regardless of proximity of an anvil and forge after SE
                 {
@@ -195,6 +201,12 @@ namespace Server.Items
                 CraftSystem system = tool.CraftSystem;
 
                 int num = system.CanCraft(from, tool, null);
+                if (RecipeFinderGump.IsStudyGate(num))
+                {
+                    from.SendLocalizedMessage(num);
+                    RecipeFinderGump.Open(from, system, tool, "", false);
+                    return;
+                }
 
                 if (num > 0 && (num != 1044267 || !Core.SE)) // Blacksmithing shows the gump regardless of proximity of an anvil and forge after SE
                 {

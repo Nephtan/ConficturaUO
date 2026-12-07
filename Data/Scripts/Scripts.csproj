@@ -151,6 +151,7 @@
     <Compile Include="Custom\ClearDeckCommand\ClearDeckCommand.cs" />
     <Compile Include="Custom\Interface\ParchmentGump.cs" />
     <Compile Include="Custom\Inventory\BackpackOrganizer.cs" />
+    <Compile Include="Custom\Inventory\ContainerAppraisal.cs" />
     <Compile Include="Custom\Inventory\PlayerOutputBags.cs" />
     <Compile Include="Custom\Inventory\VendorBagSale.cs" />
     <Compile Include="Custom\PetStabling\StableService.cs" />
@@ -6554,6 +6555,7 @@
     <Compile Include="Trades\Core\Gumps\CraftGump.cs" />
     <Compile Include="Trades\Core\Gumps\CraftGumpItem.cs" />
     <Compile Include="Trades\Core\Gumps\CraftReviewGump.cs" />
+    <Compile Include="Trades\Core\Gumps\RecipeFinderGump.cs" />
     <Compile Include="Trades\Core\Gumps\CraftQueueGump.cs" />
     <Compile Include="Trades\Core\CraftItem.cs" />
     <Compile Include="Trades\Core\CraftItemCol.cs" />

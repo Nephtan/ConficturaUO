@@ -40,6 +40,7 @@ namespace Server.Engines.Craft
         private const int DestinationContainerButtonIndex = 10;
         private const int ResetContainersButtonIndex = 11;
         private const int QueueButtonIndex = 12;
+        private const int RecipeFinderIndex = 13;
         private const int ContainerButtonX = 395;
         private const int ContainerLabelX = 430;
         private const int ContainerLabelWidth = 85;
@@ -87,14 +88,14 @@ namespace Server.Engines.Craft
 
             AddPage(0);
 
-            AddBackground(0, 0, 530, 467, 5054);
+            AddBackground(0, 0, 530, 493, 5054);
             AddImageTiled(10, 10, 510, 22, 2624);
             AddImageTiled(10, 292, 150, 45, 2624);
             AddImageTiled(165, 292, 355, 45, 2624);
-            AddImageTiled(10, 342, 510, 115, 2624);
+            AddImageTiled(10, 342, 510, 141, 2624);
             AddImageTiled(10, 37, 200, 250, 2624);
             AddImageTiled(215, 37, 305, 250, 2624);
-            AddAlphaRegion(10, 10, 510, 447);
+            AddAlphaRegion(10, 10, 510, 473);
 
             if (craftSystem.GumpTitleNumber > 0)
                 AddHtmlLocalized(
@@ -120,6 +121,8 @@ namespace Server.Engines.Craft
             AddButton(270, 402, 4005, 4007, GetButtonID(6, 2), GumpButtonType.Reply, 0);
             AddHtmlLocalized(305, 405, 150, 18, 1044013, LabelColor, false, false); // MAKE LAST
 
+            AddButton(15, 456, 4005, 4007, GetButtonID(6, RecipeFinderIndex), GumpButtonType.Reply, 0);
+            AddCraftContainerLabel(50, 459, "FIND RECIPES", 160);
             AddCraftContainerControls(context);
             AddMakeAmountField(context, 145, 400);
 
@@ -617,6 +620,7 @@ namespace Server.Engines.Craft
                         );
                     else
                         AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
+                    RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
 
                     AddButton(
                         480,
@@ -699,6 +703,7 @@ namespace Server.Engines.Craft
                     );
                 else
                     AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
+                RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
 
                 AddButton(
                     480,
@@ -873,6 +878,14 @@ namespace Server.Engines.Craft
             )
             {
                 HandleCraftContainerResponse(system, context, index);
+                return;
+            }
+
+            if (type == 6 && index == RecipeFinderIndex)
+            {
+                if (m_From.Alive && m_Tool != null && !m_Tool.Deleted && m_Tool.UsesRemaining >= 0
+                    && (m_Tool.Parent == m_From || (m_From.Backpack != null && m_Tool.IsChildOf(m_From.Backpack))))
+                    RecipeFinderGump.Open(m_From, system, m_Tool, "", false);
                 return;
             }
 

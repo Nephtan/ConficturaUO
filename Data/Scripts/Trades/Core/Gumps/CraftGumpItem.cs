@@ -321,6 +321,7 @@ namespace Server.Engines.Craft
                 AddHtmlLocalized(330, 40, 180, 18, m_CraftItem.NameNumber, LabelColor, false, false);
             else
                 AddLabel(330, 40, LabelHue, m_CraftItem.NameString);
+            RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, m_CraftItem);
 
             AddContainerStatus(context);
 
