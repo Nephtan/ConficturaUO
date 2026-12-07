@@ -91,7 +91,7 @@ namespace Server.Engines.Craft
 
         // CraftItem.GetSuccessChance invokes CheckSkill for each registered skill only after all minimums are met.
         // Mobile_SkillCheckLocation grants no gain roll at or above the maximum. A study lock may be lifted later.
-        internal static bool InTrainingRange(Mobile from, CraftItem item, HashSet<SkillName> trainableSkills)
+        internal static bool InTrainingRange(Mobile from, CraftItem item, bool[] trainableSkills)
         {
             bool inRange = false;
             for (int i = 0; i < item.Skills.Count; i++)
@@ -100,15 +100,15 @@ namespace Server.Engines.Craft
                 Skill skill = from.Skills[requirement.SkillToMake];
                 if (skill.Value < requirement.MinSkill)
                     return false;
-                if (skill.Value < requirement.MaxSkill && trainableSkills.Contains(requirement.SkillToMake))
+                if (skill.Value < requirement.MaxSkill && trainableSkills[(int)requirement.SkillToMake])
                     inRange = true;
             }
             return inRange;
         }
 
-        private static HashSet<SkillName> TrainableSkills(Mobile from)
+        private static bool[] TrainableSkills(Mobile from)
         {
-            HashSet<SkillName> result = new HashSet<SkillName>();
+            bool[] result = new bool[from.Skills.Length];
             int total = from.Skills.GetBaseTotal();
             int room = from.Skills.Cap - total;
             if (room < 0 || from.Skills.Cap <= 0)
@@ -129,14 +129,14 @@ namespace Server.Engines.Craft
                 int minimum = player != null && player.AcceleratedSkill == skill.SkillName && player.AcceleratedStart > DateTime.Now ? 2 : 1;
                 minimum = Math.Min(minimum, skill.CapFixedPoint - skill.BaseFixedPoint);
                 if (room >= minimum || largestDonor >= minimum)
-                    result.Add(skill.SkillName);
+                    result[skill.SkillID] = true;
             }
             return result;
         }
 
         public static void Open(Mobile from, CraftSystem system, BaseTool tool, string search, bool training)
         {
-            HashSet<SkillName> trainable = training ? TrainableSkills(from) : null;
+            bool[] trainable = training ? TrainableSkills(from) : null;
             List<Match> rows = new List<Match>();
             foreach (CraftItem item in system.CraftItems)
             {

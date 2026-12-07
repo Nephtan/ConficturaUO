@@ -168,7 +168,7 @@ namespace Server.Engines.Craft
                         AddButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0);
                         AddItemName(77, y, 208, row.Item);
                         AddInk(290, y, 90, Ink, row.Hits + "/" + row.Maximum);
-                        AddInk(389, y, 154, Ink, row.Chance + "% of " + row.Loss + (row.Loss == 1 ? " point" : " points"));
+                        AddInk(389, y, 154, Ink, row.Chance == 0 ? "None" : row.Chance + "% to lose " + row.Loss);
                     }
                     AddNavigation(quotes.Count);
                     AddButton(248, 335, 4005, 4007, 4, GumpButtonType.Reply, 0);
