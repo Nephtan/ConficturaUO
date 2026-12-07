@@ -215,6 +215,9 @@ namespace Server.Mobiles
         private int m_GuildMessageHue,
             m_AllianceMessageHue;
 
+        public RunebookTravelMethod PreferredRunebookMethod { get; set; }
+        internal int RunebookViewGeneration { get; set; }
+
         private bool m_ProtectedPetLogout;
         private List<StableAccount> m_StableAccounts;
         public List<StableAccount> StableAccounts
@@ -4561,6 +4564,13 @@ namespace Server.Mobiles
             // every dependent system.
             switch (version)
             {
+                case 39:
+                    {
+                        byte method = reader.ReadByte();
+                        if (method <= (byte)RunebookTravelMethod.BlackGate)
+                            PreferredRunebookMethod = (RunebookTravelMethod)method;
+                        goto case 38;
+                    }
                 case 38:
                     {
                         m_ProtectedPetLogout = reader.ReadBool();
@@ -4996,7 +5006,8 @@ namespace Server.Mobiles
 
             base.Serialize(writer);
 
-            writer.Write((int)38); // version
+            writer.Write((int)39); // version
+            writer.Write((byte)PreferredRunebookMethod);
 
             // Version 38 prefixes the unchanged version-37 payload.
             writer.Write(m_ProtectedPetLogout);

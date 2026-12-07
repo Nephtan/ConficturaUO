@@ -515,6 +515,7 @@ namespace Server.Spells
                 m_Caster.Spell = null;
 
                 OnDisturb(type, true);
+                EndRunebookAttempt();
 
                 if (m_CastTimer != null)
                     m_CastTimer.Stop();
@@ -541,6 +542,7 @@ namespace Server.Spells
                 m_Caster.Spell = null;
 
                 OnDisturb(type, false);
+                EndRunebookAttempt();
 
                 Targeting.Target.Cancel(m_Caster);
 
@@ -611,6 +613,28 @@ namespace Server.Spells
         public virtual bool CheckNextSpellTime
         {
             get { return true; }
+        }
+
+        // All direct runebook travel methods enter their effect only after CheckSequence succeeds.
+        // Keep recovery on the individual cast so ordinary spellbook use never reopens a book.
+        private TimerCallback m_RunebookFailure;
+        private Func<bool> m_RunebookAccessible;
+
+        internal void CastFromRunebook(Func<bool> accessible, TimerCallback onFailure)
+        {
+            m_RunebookAccessible = accessible;
+            m_RunebookFailure = onFailure;
+            if (!Cast())
+                EndRunebookAttempt();
+        }
+
+        private void EndRunebookAttempt()
+        {
+            TimerCallback failure = m_RunebookFailure;
+            m_RunebookAccessible = null;
+            m_RunebookFailure = null;
+            if (failure != null)
+                Timer.DelayCall(TimeSpan.Zero, failure);
         }
 
         public bool Cast()
@@ -1079,6 +1103,7 @@ namespace Server.Spells
 
         public virtual void FinishSequence()
         {
+            EndRunebookAttempt();
             m_State = SpellState.None;
 
             if (m_Caster.Spell == this)
@@ -1094,6 +1119,12 @@ namespace Server.Spells
 
         public virtual bool CheckSequence()
         {
+            if (m_RunebookAccessible != null && !m_RunebookAccessible())
+            {
+                m_Caster.SendLocalizedMessage(502402); // That is inaccessible.
+                return false;
+            }
+
             int mana = ScaleMana(GetMana());
 
             if (
@@ -1229,6 +1260,8 @@ namespace Server.Spells
                     }
                 }
 
+                m_RunebookFailure = null;
+                m_RunebookAccessible = null;
                 return true;
             }
             else

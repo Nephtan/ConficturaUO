@@ -1,6 +1,4 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -21,39 +19,456 @@ namespace Server.Gumps
 {
     public class RunebookGump : Gump
     {
-        private int m_Page;
-        private Runebook m_Book;
-        private string fonts = "#d6c382";
+        private const int PageSize = 8;
+        // Row replies use the slot in the immutable snapshot. An entry may move or be removed
+        // by another reader between rendering the book and receiving a reply.
+        private const int SelectBase = 100;
+        private const int QuickBase = 200;
+        private const int CastBase = 300;
+        private const int PreferBase = 400;
+        private const string Ink = "#d6c382";
+        private const string Highlight = "#fff4a6";
 
-        public Runebook Book
+        private enum Button
         {
-            get { return m_Book; }
+            RenameBook = 1, Help, Back, Previous, Next, RenameRune, Up, Down, Default, Remove
+        }
+
+        private static readonly string[] MethodNames =
+        {
+            "Book charge", "Recall", "Gate", "Sacred Journey", "Astral Travel", "Ethereal Travel",
+            "Elemental Void", "Elemental Gate", "Nature Passage", "Mushroom Gateway", "Demonic Fire", "Black Gate"
+        };
+
+        private readonly Runebook m_Book;
+        private readonly RunebookEntry[] m_Entries;
+        private readonly RunebookEntry m_Selected;
+        private readonly int m_Page;
+        private readonly int m_Generation;
+        private readonly RunebookTravelMethod m_Preferred;
+
+        public Runebook Book { get { return m_Book; } }
+
+        public string GetName(string name)
+        {
+            return String.IsNullOrWhiteSpace(name) ? "Marked Location" : Utility.FixHtml(name.Trim());
         }
 
         public string GetEntryHue(Map map)
         {
-            if (map == Map.Sosaria)
-                return "#dddddd";
-            else if (map == Map.Lodor)
-                return "#f7a6fa";
-            else if (map == Map.Underworld)
-                return "#7083aa";
-            else if (map == Map.SerpentIsland)
-                return "#ed6060";
-            else if (map == Map.IslesDread)
-                return "#eabd6f";
-            else if (map == Map.SavagedEmpire)
-                return "#81db9f";
-
-            return "" + fonts + "";
+            if (map == Map.Sosaria) return "#dddddd";
+            if (map == Map.Lodor) return "#f7a6fa";
+            if (map == Map.Underworld) return "#a4bce6";
+            if (map == Map.SerpentIsland) return "#ed8080";
+            if (map == Map.IslesDread) return "#eabd6f";
+            if (map == Map.SavagedEmpire) return "#81db9f";
+            return Ink;
         }
 
-        public string GetName(string name)
+        private void Text(int x, int y, int width, string value, string color)
         {
-            if (name == null || (name = name.Trim()).Length <= 0)
-                return "Marked Location";
+            AddHtml(x, y, width, 22, "<BASEFONT COLOR=" + color + ">" + value + "</BASEFONT>", false, false);
+        }
 
-            return name;
+        private void Action(int x, int y, int width, string label, Button button)
+        {
+            AddButton(x, y, 4005, 4007, (int)button, GumpButtonType.Reply, 0);
+            Text(x + 36, y, width - 36, label, Ink);
+        }
+
+        private static string Clip(string value, int length)
+        {
+            return value.Length <= length ? value : value.Substring(0, length - 3) + "...";
+        }
+
+        private static string Coordinates(RunebookEntry entry)
+        {
+            int lon = 0, lat = 0, lonMinutes = 0, latMinutes = 0;
+            bool east = false, south = false;
+            if (Sextant.Format(entry.Location, entry.Map, ref lon, ref lat, ref lonMinutes, ref latMinutes, ref east, ref south))
+                return String.Format("{0}° {1}'{2}, {3}° {4}'{5}", lat, latMinutes, south ? "S" : "N",
+                    lon, lonMinutes, east ? "E" : "W");
+            return String.Empty;
+        }
+
+        public RunebookGump(Mobile from, Runebook book)
+            : this(from, book, null, 0, false) { }
+
+        private RunebookGump(Mobile from, Runebook book, RunebookEntry selected, int page, bool help)
+            : base(50, 50)
+        {
+            from.CloseGump(typeof(RunebookGump));
+            m_Book = book;
+            m_Entries = book.Entries.ToArray();
+            m_Page = Math.Max(0, Math.Min(page, Math.Max(0, m_Entries.Length - 1) / PageSize));
+            m_Selected = selected != null && book.Entries.Contains(selected) ? selected :
+                (m_Entries.Length == 0 ? null : m_Entries[m_Page * PageSize]);
+            PlayerMobile player = from as PlayerMobile;
+            if (player != null)
+            {
+                m_Generation = ++player.RunebookViewGeneration;
+                m_Preferred = player.PreferredRunebookMethod;
+            }
+
+            if (!book.Openers.Contains(from))
+                book.Openers.Add(from);
+
+            AddBackground(book);
+            if (help)
+                AddHelp();
+            else
+            {
+                bool[] available = new bool[MethodNames.Length];
+                for (int i = 0; i < available.Length; i++)
+                    available[i] = Available(from, (RunebookTravelMethod)i);
+                DrawIndex(from, available);
+                DrawDetails(from, available);
+            }
+        }
+
+        private void DrawIndex(Mobile from, bool[] available)
+        {
+            Text(120, 72, 145, "RUNEBOOK", Highlight);
+            Text(270, 72, 220, "Charges " + m_Book.CurCharges + " / " + m_Book.MaxCharges, Ink);
+            Text(118, 110, 80, "Select", Ink);
+            Text(184, 110, 54, "Cast", Ink);
+            Text(240, 110, 252, "Preferred: " + MethodNames[(int)m_Preferred], Ink);
+            int start = m_Page * PageSize;
+            int end = Math.Min(start + PageSize, m_Entries.Length);
+            for (int i = start; i < end; i++)
+            {
+                RunebookEntry entry = m_Entries[i];
+                int y = 143 + (i - start) * 49;
+                int marker = entry == m_Selected ? 4017 : 3609;
+                AddButton(124, y, marker, marker, SelectBase + i, GumpButtonType.Reply, 0);
+                if (available[(int)m_Preferred])
+                    AddButton(182, y, 4005, 4007, QuickBase + i, GumpButtonType.Reply, 0);
+                Text(224, y, 270, Clip(GetName(entry.Description), 28), GetEntryHue(entry.Map));
+                Text(224, y + 20, 270, Server.Misc.Worlds.GetMyWorld(entry.Map, entry.Location,
+                    entry.Location.X, entry.Location.Y), Ink);
+            }
+            if (m_Entries.Length == 0)
+                Text(118, 155, 390, "Close the book and drop a marked rune onto it.", Ink);
+            if (m_Page > 0) Action(120, 548, 125, "Previous", Button.Previous);
+            Text(260, 548, 90, "Page " + (m_Page + 1), Ink);
+            if (end < m_Entries.Length) Action(370, 548, 125, "Next", Button.Next);
+            Action(120, 588, 160, "Book guide", Button.Help);
+            if (CanEdit(from)) Action(318, 588, 180, "Rename book", Button.RenameBook);
+        }
+
+        private void DrawDetails(Mobile from, bool[] available)
+        {
+            string title = String.IsNullOrWhiteSpace(m_Book.Description) ? "Destinations" : GetName(m_Book.Description);
+            Text(556, 72, 380, Clip(title, 39), Highlight);
+            if (m_Selected == null)
+                return;
+
+            string name = GetName(m_Selected.Description);
+            AddHtml(556, 109, 378, 49, "<BASEFONT COLOR=" + GetEntryHue(m_Selected.Map) + ">" +
+                Clip(name, 66) + "</BASEFONT>", false, false);
+            Text(556, 157, 380, Coordinates(m_Selected), Ink);
+            if (m_Selected != m_Book.Default)
+                Action(556, 190, 332, "Set as default destination", Button.Default);
+            else
+                Text(556, 190, 365, "Default destination", Highlight);
+            Text(550, 230, 55, "Cast", Ink);
+            Text(613, 230, 60, "Prefer", Ink);
+            Text(682, 230, 220, "Travel method", Ink);
+            int y = 255;
+            for (int i = 0; i < available.Length; i++)
+            {
+                if (!available[i]) continue;
+                bool preferred = i == (int)m_Preferred;
+                AddButton(556, y, 4005, 4007, CastBase + i, GumpButtonType.Reply, 0);
+                int marker = preferred ? 4017 : 3609;
+                AddButton(620, y, marker, marker, PreferBase + i, GumpButtonType.Reply, 0);
+                Text(682, y, 230, MethodNames[i], preferred ? Highlight : Ink);
+                y += 23;
+            }
+            if (y == 255)
+                Text(556, y, 370, "No travel methods available.", Ink);
+            if (!available[(int)m_Preferred])
+                Text(556, Math.Max(y, 288), 380, "Your preferred method is unavailable.", Ink);
+            if (CanEdit(from))
+            {
+                Action(556, 548, 175, "Rename rune", Button.RenameRune);
+                Action(746, 548, 180, "Remove rune", Button.Remove);
+                int index = Array.IndexOf(m_Entries, m_Selected);
+                if (index > 0) Action(556, 588, 175, "Move up", Button.Up);
+                if (index + 1 < m_Entries.Length) Action(746, 588, 180, "Move down", Button.Down);
+            }
+        }
+
+        private void AddHelp()
+        {
+            Text(120, 73, 350, "Using your runebook", Highlight);
+            Text(556, 73, 350, "Travel and charges", Highlight);
+            AddHtml(120, 125, 370, 410, "<BASEFONT COLOR=" + Ink +
+                ">Drop marked runes onto a closed book to store up to sixteen destinations.<BR><BR>" +
+                "Select a rune on the left to see its details. The arrow next to it casts your preferred travel method immediately.<BR><BR>" +
+                "The right page lets you cast an available method once or make it your preference for all runebooks on this character.<BR><BR>" +
+                "Choose Rename rune or Move up and Move down to organize a book. Locked-down library books protect their contents.</BASEFONT>", false, false);
+            AddHtml(556, 125, 368, 410, "<BASEFONT COLOR=" + Ink +
+                ">The default destination belongs to the book. Targeting the book with a travel spell uses that destination.<BR><BR>" +
+                "Book charge recalls using a charge. Known spells, prepared Research and carried travel potions provide other methods. Each keeps its usual requirements.<BR><BR>" +
+                "Recharge by dropping travel scrolls or potions onto the book. A scribe or librarian can change its appearance.<BR><BR>" +
+                "If a cast fails, your selected rune reopens while you can still reach the book. The book still needs time to recharge between casts.</BASEFONT>", false, false);
+            Action(120, 588, 180, "Back to runes", Button.Back);
+        }
+
+        public static bool HasSpell(Mobile from, int spellID)
+        {
+            Spellbook book = Spellbook.Find(from, spellID);
+            return book != null && book.HasSpell(spellID);
+        }
+
+        private static Type ReagentType(RunebookTravelMethod method)
+        {
+            switch (method)
+            {
+                case RunebookTravelMethod.NaturePassage: return typeof(NaturesPassagePotion);
+                case RunebookTravelMethod.MushroomGateway: return typeof(MushroomGatewayPotion);
+                case RunebookTravelMethod.DemonicFire: return typeof(HellsGateScroll);
+                case RunebookTravelMethod.BlackGate: return typeof(GraveyardGatewayScroll);
+                default: return null;
+            }
+        }
+
+        private bool Available(Mobile from, RunebookTravelMethod method)
+        {
+            switch (method)
+            {
+                case RunebookTravelMethod.Charge: return m_Book.CurCharges > 0;
+                case RunebookTravelMethod.Recall: return HasSpell(from, 31);
+                case RunebookTravelMethod.Gate: return HasSpell(from, 51);
+                case RunebookTravelMethod.SacredJourney: return Core.AOS && HasSpell(from, 209);
+                case RunebookTravelMethod.AstralTravel: return HasSpell(from, 251);
+                case RunebookTravelMethod.ElementalVoid: return HasSpell(from, 315);
+                case RunebookTravelMethod.ElementalGate: return HasSpell(from, 326);
+                case RunebookTravelMethod.EtherealTravel:
+                    return Server.Misc.ResearchSettings.BookCaster(from) ||
+                        (from.Backpack != null && ResearchSpell.SpellPrepared(from, ResearchEtherealTravel.spellID));
+                default:
+                    Type ingredient = ReagentType(method);
+                    return ingredient != null && from.Backpack != null && from.Backpack.FindItemByType(ingredient) != null;
+            }
+        }
+
+        private Spell TravelSpellFor(Mobile from, RunebookEntry e, RunebookTravelMethod method)
+        {
+            switch (method)
+            {
+                case RunebookTravelMethod.Charge: return new TravelSpell(from, m_Book, e, m_Book);
+                case RunebookTravelMethod.Recall: return new RecallSpell(from, null, e, null);
+                case RunebookTravelMethod.Gate: return new GateTravelSpell(from, null, e);
+                case RunebookTravelMethod.SacredJourney: return new SacredJourneySpell(from, null, e, null);
+                case RunebookTravelMethod.AstralTravel: return new AstralTravel(from, null, e, null);
+                case RunebookTravelMethod.EtherealTravel: return new ResearchEtherealTravel(from, null, e, null);
+                case RunebookTravelMethod.ElementalVoid: return new Elemental_Void_Spell(from, null, e, null);
+                case RunebookTravelMethod.ElementalGate: return new Elemental_Gate_Spell(from, null, e);
+                case RunebookTravelMethod.NaturePassage: return new NaturesPassageSpell(from, null, e, null);
+                case RunebookTravelMethod.MushroomGateway: return new MushroomGatewaySpell(from, null, e);
+                case RunebookTravelMethod.DemonicFire: return new HellsGateSpell(from, null, e, null);
+                case RunebookTravelMethod.BlackGate: return new UndeadGraveyardGatewaySpell(from, null, e);
+                default: throw new ArgumentOutOfRangeException("method");
+            }
+        }
+
+        private bool CanEdit(Mobile from)
+        {
+            return !m_Book.IsLockedDown || from.AccessLevel >= AccessLevel.GameMaster;
+        }
+
+        private void Show(Mobile from, RunebookEntry entry)
+        {
+            int index = entry == null ? -1 : m_Book.Entries.IndexOf(entry);
+            from.SendGump(new RunebookGump(from, m_Book, entry, index < 0 ? m_Page : index / PageSize, false));
+        }
+
+        private void Cast(Mobile from, RunebookEntry entry, RunebookTravelMethod method)
+        {
+            if (DateTime.Now < m_Book.NextUse)
+            {
+                from.SendLocalizedMessage(502406);
+                Show(from, entry);
+                return;
+            }
+            if (!Available(from, method))
+            {
+                if (method == RunebookTravelMethod.Charge) from.SendLocalizedMessage(502412);
+                else from.SendMessage("That travel method is no longer available.");
+                Show(from, entry);
+                return;
+            }
+
+            string coordinates = Coordinates(entry);
+            if (coordinates.Length > 0) from.SendMessage(coordinates);
+            PlayerMobile player = from as PlayerMobile;
+            NetState connection = from.NetState;
+            Type ingredient = ReagentType(method);
+            Item brew = ingredient == null ? null : from.Backpack.FindItemByType(ingredient);
+            m_Book.OnTravel();
+            Spell spell = TravelSpellFor(from, entry, method);
+            spell.CastFromRunebook(
+                delegate { return from.NetState == connection && m_Book.CanView(from) && m_Book.Entries.Contains(entry); },
+                delegate
+                {
+                    if (connection != null && from.NetState == connection && m_Book.CanView(from)
+                        && (player == null || player.RunebookViewGeneration == m_Generation)
+                        && !from.HasGump(typeof(RunebookGump)))
+                        Show(from, entry);
+                });
+
+            // Runebook brews have always consumed one and returned a jar at invocation.
+            if (brew != null)
+            {
+                brew.Consume();
+                from.AddToBackpack(new Jar());
+            }
+        }
+
+        private sealed class RenamePrompt : Prompt
+        {
+            private readonly RunebookGump m_View;
+            private readonly RunebookEntry m_Entry;
+
+            public RenamePrompt(RunebookGump view, RunebookEntry entry)
+            {
+                m_View = view;
+                m_Entry = entry;
+            }
+
+            private bool Current(Mobile from)
+            {
+                PlayerMobile player = from as PlayerMobile;
+                return (player == null || player.RunebookViewGeneration == m_View.m_Generation)
+                    && m_View.m_Book.CanView(from);
+            }
+
+            public override void OnResponse(Mobile from, string text)
+            {
+                if (!Current(from)) return;
+                if (!m_View.CanEdit(from))
+                    from.SendLocalizedMessage(502413, null, 0x35);
+                else if (m_Entry != null && !m_View.m_Book.Entries.Contains(m_Entry))
+                    from.SendMessage("That rune is no longer in the book.");
+                else
+                {
+                    string name = Utility.FixHtml((text ?? String.Empty).Trim());
+                    if (name.Length > 60) name = name.Substring(0, 60);
+                    if (m_Entry == null)
+                        m_View.m_Book.Description = name;
+                    else
+                    {
+                        m_Entry.Description = name;
+                        RunebookLogging.Log(from, m_View.m_Book, "RENAME", m_Entry);
+                    }
+                    from.SendMessage(m_Entry == null ? "The book's title has been changed." : "The rune has been renamed.");
+                }
+                m_View.Show(from, m_Entry ?? m_View.m_Selected);
+            }
+
+            public override void OnCancel(Mobile from)
+            {
+                from.SendLocalizedMessage(502415);
+                if (Current(from)) m_View.Show(from, m_Entry ?? m_View.m_Selected);
+            }
+        }
+
+        public override void OnServerClose(NetState state)
+        {
+            if (state != null && state.Mobile != null) m_Book.Openers.Remove(state.Mobile);
+        }
+
+        public override void OnResponse(NetState state, RelayInfo info)
+        {
+            Mobile from = state.Mobile;
+            if (from == null) return;
+            m_Book.Openers.Remove(from);
+            int id = info.ButtonID;
+            if (id <= 0 || !m_Book.CanView(from)) return;
+
+            switch ((Button)id)
+            {
+                case Button.Help:
+                    from.SendGump(new RunebookGump(from, m_Book, m_Selected, m_Page, true));
+                    return;
+                case Button.Back:
+                    Show(from, m_Selected);
+                    return;
+                case Button.Previous:
+                case Button.Next:
+                    from.SendGump(new RunebookGump(from, m_Book, null, m_Page + (id == (int)Button.Next ? 1 : -1), false));
+                    return;
+                case Button.RenameBook:
+                    if (CanEdit(from))
+                    {
+                        from.SendLocalizedMessage(502414);
+                        from.Prompt = new RenamePrompt(this, null);
+                    }
+                    else from.SendLocalizedMessage(502413, null, 0x35);
+                    return;
+            }
+
+            RunebookEntry entry = m_Selected;
+            bool select = id >= SelectBase && id < SelectBase + m_Entries.Length;
+            bool quick = id >= QuickBase && id < QuickBase + m_Entries.Length;
+            if (select || quick) entry = m_Entries[id - (select ? SelectBase : QuickBase)];
+            int index = entry == null ? -1 : m_Book.Entries.IndexOf(entry);
+            if (index < 0)
+            {
+                from.SendMessage("That rune is no longer in the book.");
+                Show(from, null);
+                return;
+            }
+
+            if (select) { Show(from, entry); return; }
+            if (quick) { Cast(from, entry, m_Preferred); return; }
+            if (id >= CastBase && id < CastBase + MethodNames.Length)
+            {
+                Cast(from, entry, (RunebookTravelMethod)(id - CastBase));
+                return;
+            }
+            if (id >= PreferBase && id < PreferBase + MethodNames.Length)
+            {
+                RunebookTravelMethod method = (RunebookTravelMethod)(id - PreferBase);
+                PlayerMobile player = from as PlayerMobile;
+                if (player != null && Available(from, method)) player.PreferredRunebookMethod = method;
+                else from.SendMessage("That travel method is no longer available.");
+                Show(from, entry);
+                return;
+            }
+            if (id == (int)Button.Default)
+            {
+                m_Book.Default = entry;
+                from.SendLocalizedMessage(502417);
+            }
+            else if (!CanEdit(from))
+                from.SendLocalizedMessage(502413, null, 0x35);
+            else if (id == (int)Button.RenameRune)
+            {
+                from.SendMessage("Enter a name for this rune.");
+                from.Prompt = new RenamePrompt(this, entry);
+                return;
+            }
+            else if (id == (int)Button.Remove)
+            {
+                m_Book.DropRune(from, entry, index);
+                if (!m_Book.Entries.Contains(entry)) entry = null;
+            }
+            else if (id == (int)Button.Up || id == (int)Button.Down)
+            {
+                int other = index + (id == (int)Button.Up ? -1 : 1);
+                if (other >= 0 && other < m_Book.Entries.Count)
+                {
+                    RunebookEntry destination = m_Book.Default;
+                    m_Book.Entries[index] = m_Book.Entries[other];
+                    m_Book.Entries[other] = entry;
+                    m_Book.Default = destination;
+                    RunebookLogging.Log(from, m_Book, "MOVE", entry);
+                }
+            }
+            Show(from, entry);
         }
 
         private void AddBackground(Runebook book)
@@ -92,1319 +507,11 @@ namespace Server.Gumps
 
             AddPage(0);
 
-            // Background image
+            // Keep the shard artwork and item-specific cover hue.
             AddImage(0, 0, 7010, color);
             AddImage(0, 0, 7011);
             AddImage(0, 0, 7025, 2736);
 
-            // Charges
-            AddHtml(
-                251,
-                71,
-                200,
-                20,
-                @"<BODY><BASEFONT Color="
-                    + fonts
-                    + ">CHARGES: "
-                    + m_Book.CurCharges.ToString()
-                    + "/"
-                    + m_Book.MaxCharges.ToString()
-                    + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-        }
-
-        private void AddNavigation()
-        {
-            // Page Buttons
-            int btn0 = 3609;
-            if (m_Page == 1)
-            {
-                btn0 = 4017;
-            }
-            int btn1 = 3609;
-            if (m_Page == 2)
-            {
-                btn1 = 4017;
-            }
-            int btn2 = 3609;
-            if (m_Page == 3)
-            {
-                btn2 = 4017;
-            }
-            int btn3 = 3609;
-            if (m_Page == 4)
-            {
-                btn3 = 4017;
-            }
-            int btn4 = 3609;
-            if (m_Page == 5)
-            {
-                btn4 = 4017;
-            }
-            int btn5 = 3609;
-            if (m_Page == 6)
-            {
-                btn5 = 4017;
-            }
-            int btn6 = 3609;
-            if (m_Page == 7)
-            {
-                btn6 = 4017;
-            }
-            int btn7 = 3609;
-            if (m_Page == 8)
-            {
-                btn7 = 4017;
-            }
-            int btn8 = 3609;
-            if (m_Page == 9)
-            {
-                btn8 = 4017;
-            }
-            int btn9 = 3609;
-            if (m_Page == 10)
-            {
-                btn9 = 4017;
-            }
-
-            int g = 120;
-            AddButton(48, g, btn0, btn0, 0, GumpButtonType.Page, 1);
-            g = g + 45;
-            AddButton(48, g, btn1, btn1, 0, GumpButtonType.Page, 2);
-            g = g + 45;
-            AddButton(48, g, btn2, btn2, 0, GumpButtonType.Page, 3);
-            g = g + 45;
-            AddButton(48, g, btn3, btn3, 0, GumpButtonType.Page, 4);
-            g = g + 45;
-            AddButton(48, g, btn4, btn4, 0, GumpButtonType.Page, 5);
-            g = g + 45;
-            AddButton(48, g, btn5, btn5, 0, GumpButtonType.Page, 6);
-            g = g + 45;
-            AddButton(48, g, btn6, btn6, 0, GumpButtonType.Page, 7);
-            g = g + 45;
-            AddButton(48, g, btn7, btn7, 0, GumpButtonType.Page, 8);
-            g = g + 45;
-            AddButton(48, g, btn8, btn8, 0, GumpButtonType.Page, 9);
-            g = g + 45;
-            AddButton(48, g, btn9, btn9, 0, GumpButtonType.Page, 10);
-            g = g + 45;
-        }
-
-        private void AddIndex()
-        {
-            // Index
-            AddPage(1);
-            m_Page = 1;
-            AddNavigation();
-
-            // Rename button
-            AddHtml(
-                637,
-                74,
-                137,
-                20,
-                @"<BODY><BASEFONT Color=" + fonts + ">RENAME BOOK</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            AddButton(614, 79, 2447, 2447, 1, GumpButtonType.Reply, 0);
-
-            // List of entries
-            List<RunebookEntry> entries = m_Book.Entries;
-
-            int c = 0;
-            int x1 = 123;
-            int y1 = 78;
-            int x4 = 570;
-            int y3 = 57;
-            int x2 = 0;
-            int x3 = 0;
-            int y2 = 0;
-
-            for (int i = 0; i < 16; ++i)
-            {
-                c++;
-
-                if (c == 9)
-                {
-                    x1 = x4;
-                    y1 = 78;
-                }
-
-                y1 = y1 + y3;
-                x2 = x1 + 40;
-                x3 = x1 + 75;
-                y2 = y1 + 23;
-
-                string desc;
-                string hue;
-                string world;
-
-                if (i < entries.Count)
-                {
-                    desc = GetName(entries[i].Description);
-                    hue = GetEntryHue(entries[i].Map);
-                    world = Server.Misc.Worlds.GetMyWorld(
-                        entries[i].Map,
-                        entries[i].Location,
-                        entries[i].Location.X,
-                        entries[i].Location.Y
-                    );
-
-                    AddButton(x1, y1, 4005, 4005, (2 + (i * 6) + 0), GumpButtonType.Reply, 0);
-                    AddHtml(
-                        x2,
-                        y1,
-                        313,
-                        20,
-                        @"<BODY><BASEFONT Color=" + hue + ">" + desc + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                    AddHtml(
-                        x3,
-                        y2,
-                        268,
-                        20,
-                        @"<BODY><BASEFONT Color=" + hue + ">" + world + "</BASEFONT></BODY>",
-                        (bool)false,
-                        (bool)false
-                    );
-                }
-            }
-
-            // Turn page button
-            AddButton(905, 72, 4005, 4005, 0, GumpButtonType.Page, 2);
-        }
-
-        private void AddInstructions()
-        {
-            string title = "RUNEBOOK";
-            if (m_Book.Description != null && m_Book.Description != "")
-            {
-                title = m_Book.Description;
-            }
-            AddHtml(
-                593,
-                75,
-                302,
-                20,
-                @"<BODY><BASEFONT Color=" + fonts + ">" + title + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
-            AddHtml(
-                116,
-                110,
-                377,
-                487,
-                @"<BODY><BASEFONT Color="
-                    + fonts
-                    + ">Rune Books are designed to help reduce the total number of carried runes and to assist rune libraries.<br><br>General Features:<br><br>- A rune book can hold a total of 16 locations.<br><br>- One of these locations can be set as the 'default' location.<br><br>- Casting the recall, gate, ethereal travel, or sacred journey spell on the rune book will treat the book like a rune marked with the default location.<br><br>- using the astral travel skill on the rune book will treat the book like a rune marked with the default location.<br><br>- using potions of nature fury, mushroom gateway, demonic fire, and black gate on the rune book will treat the book like a rune marked with the default location.<br><br>- Books can have charges that will allow you to recall to locations in the book without using spells, skills, or potions.<br><br>- Rune Books can be recharged with recall, gate, or astral travel scrolls. They can also be recharged with potions of nature fury, mushroom gateway, demonic fire, and black gate. Dragging such items onto the book will add one charge (up to its maximum).<br><br>- Books cannot be recharged while open.<br><br>- Dragging a rune onto a book will add that location to the book.<br><br>- You can name the rune book by opening the book and selecting 'Rename Book'. After selecting that, simply type in the name of the book and hit enter.<br><br>- You can change the appearance of this book by giving it to a local scribe or librarian.</BASEFONT></BODY>",
-                (bool)false,
-                (bool)true
-            );
-
-            AddHtml(
-                555,
-                113,
-                377,
-                487,
-                @"<BODY><BASEFONT Color="
-                    + fonts
-                    + ">Using Rune Books:<br><br>- On the top right of the first index page is an option to rename the book.<br><br>- Casting recall, ethereal travel, or sacred journey directly on the rune book will transport you to the location set as the 'default'.<br><br>- using the astral travel skill directly on the rune book will transport you to the location set as the 'default'.<br><br>- using potions of nature fury and demonic fire directly on the rune book will transport you to the location set as the 'default'.<br><br>- Casting gate directly on the rune book will open a gate with the destination to the 'default' location of the book.<br><br>- using potions of mushroom gateway and black gate directly on the rune book will open a gate with the destination to the 'default' location of the book.<br><br>- To access the non-default locations, you will be able to open the book by double clicking on it.<br><br>- When open, the book will display two index pages with 8 locations on each page.<br><br>- Each page will have the current number of charges listed on the top left side.<br><br>- Each location entry will have a button that will use a charge and transport you to that location. If the book has no charges left, you will not be able to do this.<br><br>- The index pages will display the first 18 characters from the marked rune�s name.<br><br>- The side of the book has book markers. Clicking these numbers will bring you to that page.<br><br>- After each use (success or failure) the rune book needs a few seconds to recharge.<br><br>Rune Book Pages:<br><br>Each rune page will contain buttons that...<br><br>- will use a charge and recall to that location.<br><br>- will set that location as the book's default location.<br><br>- will remove the rune from the book.<br><br>- will use the astral travel ability if you know it.<br><br>- will use a black gate potion if you have one.<br><br>- will use a demonic fire potion if you have one.<br><br>- will cast the elemental gate spell if you have one.<br><br>- will cast the elemental void spell if you have one.<br><br>- will use the etheral travel spell if prepared.<br><br>- will cast the gate travel spell if you know it.<br><br>- will use a mushroom gateway potion if you have one.<br><br>- will use a nature passage potion if you have one.<br><br>- will cast the recall spell if you know it.<br><br>- will cast the sacred journey spell if you know it.</BASEFONT></BODY>",
-                (bool)false,
-                (bool)true
-            );
-        }
-
-        private void AddDetails(int index, int half)
-        {
-            string title = "RUNEBOOK";
-            if (m_Book.Description != null && m_Book.Description != "")
-            {
-                title = m_Book.Description;
-            }
-            AddHtml(
-                593,
-                75,
-                302,
-                20,
-                @"<BODY><BASEFONT Color=" + fonts + ">" + title + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-
-            string desc;
-            string hue;
-            string world = "";
-            int filled = 0;
-            string Sextants = "";
-            int defButtonID = 0;
-
-            if (index < m_Book.Entries.Count)
-            {
-                RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                desc = GetName(e.Description);
-                hue = GetEntryHue(e.Map);
-                filled = 1;
-
-                // Location labels
-                int xLong = 0,
-                    yLat = 0;
-                int xMins = 0,
-                    yMins = 0;
-                bool xEast = false,
-                    ySouth = false;
-
-                if (
-                    Sextant.Format(
-                        e.Location,
-                        e.Map,
-                        ref xLong,
-                        ref yLat,
-                        ref xMins,
-                        ref yMins,
-                        ref xEast,
-                        ref ySouth
-                    )
-                )
-                {
-                    Sextants = String.Format(
-                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                        yLat,
-                        yMins,
-                        ySouth ? "S" : "N",
-                        xLong,
-                        xMins,
-                        xEast ? "E" : "W"
-                    );
-                }
-
-                // Set as default button
-                defButtonID = e != m_Book.Default ? 3609 : 4017;
-
-                world = Server.Misc.Worlds.GetMyWorld(
-                    e.Map,
-                    e.Location,
-                    e.Location.X,
-                    e.Location.Y
-                );
-            }
-            else
-            {
-                desc = "Empty";
-                hue = fonts;
-                filled = 0;
-            }
-
-            int v = 0;
-            if (half == 1)
-            {
-                v = 437;
-            }
-
-            AddHtml(
-                150 + v,
-                120,
-                339,
-                20,
-                @"<BODY><BASEFONT Color=" + hue + ">" + desc + "</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            if (filled > 0)
-            {
-                AddButton(115 + v, 120, 4011, 4011, 2 + (index * 6) + 0, GumpButtonType.Reply, 0);
-
-                AddHtml(
-                    150 + v,
-                    150,
-                    339,
-                    20,
-                    @"<BODY><BASEFONT Color=" + hue + ">" + Sextants + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddHtml(
-                    150 + v,
-                    180,
-                    339,
-                    20,
-                    @"<BODY><BASEFONT Color=" + hue + ">" + world + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                AddButton(
-                    155 + v,
-                    210,
-                    defButtonID,
-                    defButtonID,
-                    2 + (index * 6) + 2,
-                    GumpButtonType.Reply,
-                    0
-                );
-                AddHtml(
-                    190 + v,
-                    210,
-                    151,
-                    20,
-                    @"<BODY><BASEFONT Color=" + hue + ">Set As Default</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                AddButton(160 + v, 240, 11156, 248, 2 + (index * 6) + 1, GumpButtonType.Reply, 0);
-                AddHtml(
-                    190 + v,
-                    240,
-                    151,
-                    20,
-                    @"<BODY><BASEFONT Color=" + hue + ">Remove Rune</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                int d = 28;
-                int s = 280;
-
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Astral Travel</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 602 + (index * 6) + 5, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    165 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + fonts
-                        + "><RIGHT>Black Gate</RIGHT></BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(465 + v, s, 4014, 4014, 602 + (index * 6) + 4, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Demonic Fire</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 602 + (index * 6) + 3, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    165 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + fonts
-                        + "><RIGHT>Elemental Gate</RIGHT></BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(465 + v, s, 4014, 4014, 902 + (index * 6) + 1, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Elemental Void</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 802 + (index * 6) + 1, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    165 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + fonts
-                        + "><RIGHT>Ethereal Travel</RIGHT></BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(465 + v, s, 4014, 4014, 702 + (index * 6) + 1, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Gate</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 2 + (index * 6) + 4, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    165 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + fonts
-                        + "><RIGHT>Mushroom Gateway</RIGHT></BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(465 + v, s, 4014, 4014, 602 + (index * 6) + 2, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Nature Passage</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 602 + (index * 6) + 1, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    165 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + "><RIGHT>Recall</RIGHT></BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(465 + v, s, 4014, 4014, 2 + (index * 6) + 3, GumpButtonType.Reply, 0);
-                s = s + d;
-                AddHtml(
-                    159 + v,
-                    s,
-                    291,
-                    20,
-                    @"<BODY><BASEFONT Color=" + fonts + ">Sacred Journey</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(115 + v, s, 4005, 4005, 2 + (index * 6) + 5, GumpButtonType.Reply, 0);
-            }
-        }
-
-        public RunebookGump(Mobile from, Runebook book)
-            : base(50, 50)
-        {
-            from.SendSound(0x55);
-            m_Book = book;
-
-            AddBackground(book);
-            AddIndex();
-
-            for (int page = 0; page < 9; ++page)
-            {
-                AddPage(2 + page);
-                m_Page = 2 + page;
-                AddNavigation();
-
-                AddButton(111, 70, 4014, 4014, 0, GumpButtonType.Page, 1 + page);
-
-                if (page < 8)
-                    AddButton(905, 72, 4005, 4005, 0, GumpButtonType.Page, 3 + page);
-
-                if (page < 8)
-                {
-                    for (int half = 0; half < 2; ++half)
-                        AddDetails((page * 2) + half, half);
-                }
-                else if (page > 7)
-                {
-                    AddInstructions();
-                }
-            }
-        }
-
-        public static bool HasSpell(Mobile from, int spellID)
-        {
-            Spellbook book = Spellbook.Find(from, spellID);
-
-            return (book != null && book.HasSpell(spellID));
-        }
-
-        private class InternalPrompt : Prompt
-        {
-            private Runebook m_Book;
-
-            public InternalPrompt(Runebook book)
-            {
-                m_Book = book;
-            }
-
-            public override void OnResponse(Mobile from, string text)
-            {
-                if (m_Book.Deleted || !from.InRange(m_Book.GetWorldLocation(), (Core.ML ? 3 : 1)))
-                    return;
-
-                if (m_Book.CheckAccess(from))
-                {
-                    m_Book.Description = Utility.FixHtml(text.Trim());
-
-                    from.CloseGump(typeof(RunebookGump));
-                    from.SendGump(new RunebookGump(from, m_Book));
-
-                    from.SendMessage("The book's title has been changed.");
-                }
-                else
-                {
-                    m_Book.Openers.Remove(from);
-
-                    from.SendLocalizedMessage(502416); // That cannot be done while the book is locked down.
-                }
-            }
-
-            public override void OnCancel(Mobile from)
-            {
-                from.SendLocalizedMessage(502415); // Request cancelled.
-
-                if (!m_Book.Deleted && from.InRange(m_Book.GetWorldLocation(), (Core.ML ? 3 : 1)))
-                {
-                    from.CloseGump(typeof(RunebookGump));
-                    from.SendGump(new RunebookGump(from, m_Book));
-                }
-            }
-        }
-
-        public override void OnResponse(NetState state, RelayInfo info)
-        {
-            Mobile from = state.Mobile;
-            from.SendSound(0x55);
-
-            if (
-                m_Book.Deleted
-                || !from.InRange(m_Book.GetWorldLocation(), (Core.ML ? 3 : 1))
-                || !Multis.DesignContext.Check(from)
-            )
-            {
-                m_Book.Openers.Remove(from);
-                return;
-            }
-
-            int buttonID = info.ButtonID;
-
-            if (buttonID == 1) // Rename book
-            {
-                if (!m_Book.IsLockedDown || from.AccessLevel >= AccessLevel.GameMaster)
-                {
-                    from.SendLocalizedMessage(502414); // Please enter a title for the runebook:
-                    from.Prompt = new InternalPrompt(m_Book);
-                }
-                else
-                {
-                    m_Book.Openers.Remove(from);
-
-                    from.SendLocalizedMessage(502413, null, 0x35); // That cannot be done while the book is locked down.
-                }
-            }
-            else if (buttonID > 600 && buttonID < 700)
-            {
-                buttonID -= 602;
-
-                int index = buttonID / 6;
-                int type = buttonID % 6;
-
-                if (index >= 0 && index < m_Book.Entries.Count)
-                {
-                    RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                    switch (type)
-                    {
-                        case 1: // Nature Passage
-                        {
-                            if (from.Backpack.FindItemByType(typeof(NaturesPassagePotion)) == null)
-                            {
-                                from.SendMessage("You do not have that potion!");
-                            }
-                            else
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new NaturesPassageSpell(from, null, e, null).Cast();
-                                from.SendMessage("You empty a jar in the attempt.");
-                                from.AddToBackpack(new Jar());
-                                (
-                                    from.Backpack.FindItemByType(typeof(NaturesPassagePotion))
-                                ).Consume();
-                            }
-                            break;
-                        }
-                        case 2: // Mushroom Gateway
-                        {
-                            if (from.Backpack.FindItemByType(typeof(MushroomGatewayPotion)) == null)
-                            {
-                                from.SendMessage("You do not have that potion!");
-                            }
-                            else
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new MushroomGatewaySpell(from, null, e).Cast();
-                                from.SendMessage("You empty a jar in the attempt.");
-                                from.AddToBackpack(new Jar());
-                                (
-                                    from.Backpack.FindItemByType(typeof(MushroomGatewayPotion))
-                                ).Consume();
-                            }
-                            break;
-                        }
-                        case 3: // Demonic Fire
-                        {
-                            if (from.Backpack.FindItemByType(typeof(HellsGateScroll)) == null)
-                            {
-                                from.SendMessage("You do not have that potion!");
-                            }
-                            else
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new HellsGateSpell(from, null, e, null).Cast();
-                                from.SendMessage("You empty a jar in the attempt.");
-                                from.AddToBackpack(new Jar());
-                                (from.Backpack.FindItemByType(typeof(HellsGateScroll))).Consume();
-                            }
-                            break;
-                        }
-                        case 4: // Black Gate
-                        {
-                            if (
-                                from.Backpack.FindItemByType(typeof(GraveyardGatewayScroll)) == null
-                            )
-                            {
-                                from.SendMessage("You do not have that potion!");
-                            }
-                            else
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new UndeadGraveyardGatewaySpell(from, null, e).Cast();
-                                from.SendMessage("You empty a jar in the attempt.");
-                                from.AddToBackpack(new Jar());
-                                (
-                                    from.Backpack.FindItemByType(typeof(GraveyardGatewayScroll))
-                                ).Consume();
-                            }
-                            break;
-                        }
-                        case 5: // Astral Travel
-                        {
-                            if (HasSpell(from, 251))
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new AstralTravel(from, null, e, null).Cast();
-                            }
-                            else
-                            {
-                                from.SendMessage("You do not have that skill!");
-                            }
-
-                            m_Book.Openers.Remove(from);
-
-                            break;
-                        }
-                    }
-                }
-            }
-            else if (buttonID > 700 && buttonID < 800)
-            {
-                buttonID -= 702;
-
-                int index = buttonID / 6;
-                int type = buttonID % 6;
-
-                if (index >= 0 && index < m_Book.Entries.Count)
-                {
-                    RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                    switch (type)
-                    {
-                        case 1: // Ethereal Travel
-                        {
-                            int xLong = 0,
-                                yLat = 0;
-                            int xMins = 0,
-                                yMins = 0;
-                            bool xEast = false,
-                                ySouth = false;
-
-                            if (
-                                Sextant.Format(
-                                    e.Location,
-                                    e.Map,
-                                    ref xLong,
-                                    ref yLat,
-                                    ref xMins,
-                                    ref yMins,
-                                    ref xEast,
-                                    ref ySouth
-                                )
-                            )
-                            {
-                                string location = String.Format(
-                                    "{0}� {1}'{2}, {3}� {4}'{5}",
-                                    yLat,
-                                    yMins,
-                                    ySouth ? "S" : "N",
-                                    xLong,
-                                    xMins,
-                                    xEast ? "E" : "W"
-                                );
-                                from.SendMessage(location);
-                            }
-
-                            m_Book.OnTravel();
-                            new ResearchEtherealTravel(from, null, e, null).Cast();
-
-                            m_Book.Openers.Remove(from);
-
-                            break;
-                        }
-                    }
-                }
-                else
-                    m_Book.Openers.Remove(from);
-            }
-            else if (buttonID > 800 && buttonID < 900) // Elemental Void
-            {
-                buttonID -= 802;
-
-                int index = buttonID / 6;
-                int type = buttonID % 6;
-
-                if (index >= 0 && index < m_Book.Entries.Count)
-                {
-                    RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                    if (HasSpell(from, 315))
-                    {
-                        int xLong = 0,
-                            yLat = 0;
-                        int xMins = 0,
-                            yMins = 0;
-                        bool xEast = false,
-                            ySouth = false;
-
-                        if (
-                            Sextant.Format(
-                                e.Location,
-                                e.Map,
-                                ref xLong,
-                                ref yLat,
-                                ref xMins,
-                                ref yMins,
-                                ref xEast,
-                                ref ySouth
-                            )
-                        )
-                        {
-                            string location = String.Format(
-                                "{0}� {1}'{2}, {3}� {4}'{5}",
-                                yLat,
-                                yMins,
-                                ySouth ? "S" : "N",
-                                xLong,
-                                xMins,
-                                xEast ? "E" : "W"
-                            );
-                            from.SendMessage(location);
-                        }
-
-                        m_Book.OnTravel();
-                        new Elemental_Void_Spell(from, null, e, null).Cast();
-                    }
-                    else
-                    {
-                        from.SendLocalizedMessage(500015); // You do not have that spell!
-                    }
-
-                    m_Book.Openers.Remove(from);
-                }
-                else
-                    m_Book.Openers.Remove(from);
-            }
-            else if (buttonID > 900 && buttonID < 1000) // Elemental Gate
-            {
-                buttonID -= 902;
-
-                int index = buttonID / 6;
-                int type = buttonID % 6;
-
-                if (index >= 0 && index < m_Book.Entries.Count)
-                {
-                    RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                    if (HasSpell(from, 326))
-                    {
-                        int xLong = 0,
-                            yLat = 0;
-                        int xMins = 0,
-                            yMins = 0;
-                        bool xEast = false,
-                            ySouth = false;
-
-                        if (
-                            Sextant.Format(
-                                e.Location,
-                                e.Map,
-                                ref xLong,
-                                ref yLat,
-                                ref xMins,
-                                ref yMins,
-                                ref xEast,
-                                ref ySouth
-                            )
-                        )
-                        {
-                            string location = String.Format(
-                                "{0}� {1}'{2}, {3}� {4}'{5}",
-                                yLat,
-                                yMins,
-                                ySouth ? "S" : "N",
-                                xLong,
-                                xMins,
-                                xEast ? "E" : "W"
-                            );
-                            from.SendMessage(location);
-                        }
-
-                        m_Book.OnTravel();
-                        new Elemental_Gate_Spell(from, null, e).Cast();
-                    }
-                    else
-                    {
-                        from.SendLocalizedMessage(500015); // You do not have that spell!
-                    }
-
-                    m_Book.Openers.Remove(from);
-                }
-                else
-                    m_Book.Openers.Remove(from);
-            }
-            else
-            {
-                buttonID -= 2;
-
-                int index = buttonID / 6;
-                int type = buttonID % 6;
-
-                if (index >= 0 && index < m_Book.Entries.Count)
-                {
-                    RunebookEntry e = (RunebookEntry)m_Book.Entries[index];
-
-                    switch (type)
-                    {
-                        case 0: // Use charges
-                        {
-                            if (m_Book.CurCharges <= 0)
-                            {
-                                from.CloseGump(typeof(RunebookGump));
-                                from.SendGump(new RunebookGump(from, m_Book));
-
-                                from.SendLocalizedMessage(502412); // There are no charges left on that item.
-                            }
-                            else
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new TravelSpell(from, m_Book, e, m_Book).Cast();
-
-                                m_Book.Openers.Remove(from);
-                            }
-
-                            break;
-                        }
-                        case 1: // Drop rune
-                        {
-                            if (!m_Book.IsLockedDown || from.AccessLevel >= AccessLevel.GameMaster)
-                            {
-                                m_Book.DropRune(from, e, index);
-
-                                from.CloseGump(typeof(RunebookGump));
-                                if (!Core.ML)
-                                    from.SendGump(new RunebookGump(from, m_Book));
-                            }
-                            else
-                            {
-                                m_Book.Openers.Remove(from);
-
-                                from.SendLocalizedMessage(502413, null, 0x35); // That cannot be done while the book is locked down.
-                            }
-
-                            break;
-                        }
-                        case 2: // Set default
-                        {
-                            if (m_Book.CheckAccess(from))
-                            {
-                                m_Book.Default = e;
-
-                                from.CloseGump(typeof(RunebookGump));
-                                from.SendGump(new RunebookGump(from, m_Book));
-
-                                from.SendLocalizedMessage(502417); // New default location set.
-                            }
-
-                            break;
-                        }
-                        case 3: // Recall
-                        {
-                            if (HasSpell(from, 31))
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new RecallSpell(from, null, e, null).Cast();
-                            }
-                            else
-                            {
-                                from.SendLocalizedMessage(500015); // You do not have that spell!
-                            }
-
-                            m_Book.Openers.Remove(from);
-
-                            break;
-                        }
-                        case 4: // Gate
-                        {
-                            if (HasSpell(from, 51))
-                            {
-                                int xLong = 0,
-                                    yLat = 0;
-                                int xMins = 0,
-                                    yMins = 0;
-                                bool xEast = false,
-                                    ySouth = false;
-
-                                if (
-                                    Sextant.Format(
-                                        e.Location,
-                                        e.Map,
-                                        ref xLong,
-                                        ref yLat,
-                                        ref xMins,
-                                        ref yMins,
-                                        ref xEast,
-                                        ref ySouth
-                                    )
-                                )
-                                {
-                                    string location = String.Format(
-                                        "{0}� {1}'{2}, {3}� {4}'{5}",
-                                        yLat,
-                                        yMins,
-                                        ySouth ? "S" : "N",
-                                        xLong,
-                                        xMins,
-                                        xEast ? "E" : "W"
-                                    );
-                                    from.SendMessage(location);
-                                }
-
-                                m_Book.OnTravel();
-                                new GateTravelSpell(from, null, e).Cast();
-                            }
-                            else
-                            {
-                                from.SendLocalizedMessage(500015); // You do not have that spell!
-                            }
-
-                            m_Book.Openers.Remove(from);
-
-                            break;
-                        }
-                        case 5: // Sacred Journey
-                        {
-                            if (Core.AOS)
-                            {
-                                if (HasSpell(from, 209))
-                                {
-                                    int xLong = 0,
-                                        yLat = 0;
-                                    int xMins = 0,
-                                        yMins = 0;
-                                    bool xEast = false,
-                                        ySouth = false;
-
-                                    if (
-                                        Sextant.Format(
-                                            e.Location,
-                                            e.Map,
-                                            ref xLong,
-                                            ref yLat,
-                                            ref xMins,
-                                            ref yMins,
-                                            ref xEast,
-                                            ref ySouth
-                                        )
-                                    )
-                                    {
-                                        string location = String.Format(
-                                            "{0}� {1}'{2}, {3}� {4}'{5}",
-                                            yLat,
-                                            yMins,
-                                            ySouth ? "S" : "N",
-                                            xLong,
-                                            xMins,
-                                            xEast ? "E" : "W"
-                                        );
-                                        from.SendMessage(location);
-                                    }
-
-                                    m_Book.OnTravel();
-                                    new SacredJourneySpell(from, null, e, null).Cast();
-                                }
-                                else
-                                {
-                                    from.SendLocalizedMessage(500015); // You do not have that spell!
-                                }
-                            }
-
-                            m_Book.Openers.Remove(from);
-
-                            break;
-                        }
-                    }
-                }
-                else
-                    m_Book.Openers.Remove(from);
-            }
         }
     }
 }

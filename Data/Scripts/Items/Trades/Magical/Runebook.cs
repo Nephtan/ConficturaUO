@@ -11,6 +11,12 @@ using Server.Network;
 
 namespace Server.Items
 {
+    public enum RunebookTravelMethod : byte
+    {
+        Charge, Recall, Gate, SacredJourney, AstralTravel, EtherealTravel,
+        ElementalVoid, ElementalGate, NaturePassage, MushroomGateway, DemonicFire, BlackGate
+    }
+
     public class Runebook : Item, ISecurable, ICraftable
     {
         public static readonly TimeSpan UseDelay = TimeSpan.FromSeconds(7.0);
@@ -210,15 +216,6 @@ namespace Server.Items
 
         public void DropRune(Mobile from, RunebookEntry e, int index)
         {
-            if (m_DefaultIndex > index)
-                m_DefaultIndex -= 1;
-            else if (m_DefaultIndex == index)
-                m_DefaultIndex = -1;
-
-            m_Entries.RemoveAt(index);
-
-            RunebookLogging.Log(from, this, "REMOVE", e);
-
             RecallRune rune = new RecallRune();
 
             rune.Target = e.Location;
@@ -227,7 +224,20 @@ namespace Server.Items
             rune.House = e.House;
             rune.Marked = true;
 
-            from.AddToBackpack(rune);
+            if (from.Backpack == null || !from.Backpack.TryDropItem(from, rune, true))
+            {
+                rune.Delete();
+                return;
+            }
+
+            if (m_DefaultIndex > index)
+                m_DefaultIndex -= 1;
+            else if (m_DefaultIndex == index)
+                m_DefaultIndex = -1;
+
+            m_Entries.RemoveAt(index);
+
+            RunebookLogging.Log(from, this, "REMOVE", e);
 
             from.SendLocalizedMessage(502421); // You have removed the rune.
         }
@@ -276,7 +286,7 @@ namespace Server.Items
                 return false;
             }
 
-            foreach (Mobile m in m_Openers)
+            foreach (Mobile m in m_Openers.ToArray())
                 if (IsOpen(m))
                 {
                     m.CloseGump(typeof(RunebookGump));
@@ -301,26 +311,30 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from.InRange(GetWorldLocation(), (Core.ML ? 3 : 1)) && CheckAccess(from))
+            if (!CanView(from))
             {
-                if (RootParent is BaseCreature)
-                {
-                    from.SendLocalizedMessage(502402); // That is inaccessible.
-                    return;
-                }
-
-                if (DateTime.Now < NextUse)
-                {
-                    from.SendLocalizedMessage(502406); // This book needs time to recharge.
-                    return;
-                }
-
-                from.CloseGump(typeof(RunebookGump));
-                from.SendGump(new RunebookGump(from, this));
-
-                m_Openers.Add(from);
-                from.SendSound(0x55);
+                from.SendLocalizedMessage(502402); // That is inaccessible.
+                return;
             }
+
+            if (DateTime.Now < NextUse)
+            {
+                from.SendLocalizedMessage(502406); // This book needs time to recharge.
+                return;
+            }
+
+            from.SendGump(new RunebookGump(from, this));
+            from.SendSound(0x55);
+        }
+
+        public bool CanView(Mobile from)
+        {
+            Mobile holder = RootParent as Mobile;
+            return from != null && !from.Deleted && from.Alive && !Deleted
+                && (holder == null || holder == from) && Map == from.Map
+                && from.InRange(GetWorldLocation(), Core.ML ? 3 : 1)
+                && from.CanSee(this) && !InSecureTrade && IsAccessibleTo(from) && CheckItemUse(from) && CheckAccess(from)
+                && Multis.DesignContext.Check(from);
         }
 
         public virtual void OnTravel()
@@ -528,6 +542,7 @@ namespace Server.Items
         public string Description
         {
             get { return m_Description; }
+            internal set { m_Description = value; }
         }
 
         public BaseHouse House
