@@ -43,14 +43,28 @@ namespace Server.Items
         public SkillName Skill
         {
             get { return m_Skill; }
-            set { m_Skill = value; }
+            set
+            {
+                if (m_Skill == value)
+                    return;
+
+                m_Skill = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public double Value
         {
             get { return m_Value; }
-            set { m_Value = value; }
+            set
+            {
+                if (m_Value == value)
+                    return;
+
+                m_Value = value;
+                InvalidateProperties();
+            }
         }
 
         public static SkillName ScrollSkill(int skill)

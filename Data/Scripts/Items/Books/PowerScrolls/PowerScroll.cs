@@ -176,6 +176,75 @@ namespace Server.Items
                 list.Add(1070722, "125 Skill");
                 list.Add(1049644, "Power Scroll");
             }
+
+            string shrine = RequiredShrine;
+            list.Add(shrine == null ? "No shrine required" : "Required shrine: " + shrine);
+        }
+
+        private string RequiredShrine
+        {
+            get
+            {
+                switch (Skill)
+                {
+                    case SkillName.FistFighting:
+                    case SkillName.Bushido:
+                    case SkillName.Swords:
+                    case SkillName.Lumberjacking:
+                    case SkillName.Mining:
+                    case SkillName.Blacksmith:
+                    case SkillName.Carpentry:
+                    case SkillName.Bowcraft:
+                    case SkillName.Bludgeoning:
+                    case SkillName.Tactics:
+                    case SkillName.Parry:
+                    case SkillName.Fencing:
+                        return "Shrine of Strength";
+                    case SkillName.Magery:
+                    case SkillName.Elementalism:
+                    case SkillName.MagicResist:
+                    case SkillName.Meditation:
+                    case SkillName.Necromancy:
+                    case SkillName.ArmsLore:
+                    case SkillName.Cartography:
+                    case SkillName.Cooking:
+                    case SkillName.Psychology:
+                    case SkillName.Anatomy:
+                    case SkillName.Alchemy:
+                    case SkillName.Tailoring:
+                    case SkillName.Tinkering:
+                    case SkillName.Inscribe:
+                        return "Shrine of Intelligence";
+                    case SkillName.Discordance:
+                    case SkillName.Provocation:
+                    case SkillName.Musicianship:
+                    case SkillName.Marksmanship:
+                    case SkillName.Hiding:
+                    case SkillName.Stealing:
+                    case SkillName.Stealth:
+                    case SkillName.RemoveTrap:
+                    case SkillName.Snooping:
+                    case SkillName.Searching:
+                    case SkillName.Ninjitsu:
+                    case SkillName.Lockpicking:
+                        return "Shrine of Dexterity";
+                    case SkillName.Spiritualism:
+                    case SkillName.Knightship:
+                    case SkillName.Peacemaking:
+                    case SkillName.Tracking:
+                    case SkillName.Veterinary:
+                    case SkillName.Druidism:
+                    case SkillName.Herding:
+                    case SkillName.Taming:
+                    case SkillName.Poisoning:
+                    case SkillName.Focus:
+                    case SkillName.Seafaring:
+                    case SkillName.Healing:
+                        return "Shrine of Wisdom";
+                    default:
+                        return null;
+                }
+            }
         }
 
         public override bool CanUse(Mobile from)
@@ -194,89 +263,10 @@ namespace Server.Items
                 return false;
             }
 
-            if (
-                (
-                    (Skill == SkillName.FistFighting)
-                    || (Skill == SkillName.Bushido)
-                    || (Skill == SkillName.Swords)
-                    || (Skill == SkillName.Lumberjacking)
-                    || (Skill == SkillName.Mining)
-                    || (Skill == SkillName.Blacksmith)
-                    || (Skill == SkillName.Carpentry)
-                    || (Skill == SkillName.Bowcraft)
-                    || (Skill == SkillName.Bludgeoning)
-                    || (Skill == SkillName.Tactics)
-                    || (Skill == SkillName.Parry)
-                    || (Skill == SkillName.Fencing)
-                ) && (!from.Region.IsPartOf("Shrine of Strength"))
-            )
+            string shrine = RequiredShrine;
+            if (shrine != null && !from.Region.IsPartOf(shrine))
             {
-                from.SendMessage("This magic can only be unleashed at the Shrine of Strength.");
-                return false;
-            }
-
-            if (
-                (
-                    (Skill == SkillName.Magery)
-                    || (Skill == SkillName.Elementalism)
-                    || (Skill == SkillName.MagicResist)
-                    || (Skill == SkillName.Meditation)
-                    || (Skill == SkillName.Necromancy)
-                    || (Skill == SkillName.ArmsLore)
-                    || (Skill == SkillName.Cartography)
-                    || (Skill == SkillName.Cooking)
-                    || (Skill == SkillName.Psychology)
-                    || (Skill == SkillName.Anatomy)
-                    || (Skill == SkillName.Alchemy)
-                    || (Skill == SkillName.Tailoring)
-                    || (Skill == SkillName.Tinkering)
-                    || (Skill == SkillName.Inscribe)
-                ) && (!from.Region.IsPartOf("Shrine of Intelligence"))
-            )
-            {
-                from.SendMessage("This magic can only be unleashed at the Shrine of Intelligence.");
-                return false;
-            }
-
-            if (
-                (
-                    (Skill == SkillName.Discordance)
-                    || (Skill == SkillName.Provocation)
-                    || (Skill == SkillName.Musicianship)
-                    || (Skill == SkillName.Marksmanship)
-                    || (Skill == SkillName.Hiding)
-                    || (Skill == SkillName.Stealing)
-                    || (Skill == SkillName.Stealth)
-                    || (Skill == SkillName.RemoveTrap)
-                    || (Skill == SkillName.Snooping)
-                    || (Skill == SkillName.Searching)
-                    || (Skill == SkillName.Ninjitsu)
-                    || (Skill == SkillName.Lockpicking)
-                ) && (!from.Region.IsPartOf("Shrine of Dexterity"))
-            )
-            {
-                from.SendMessage("This magic can only be unleashed at the Shrine of Dexterity.");
-                return false;
-            }
-
-            if (
-                (
-                    (Skill == SkillName.Spiritualism)
-                    || (Skill == SkillName.Knightship)
-                    || (Skill == SkillName.Peacemaking)
-                    || (Skill == SkillName.Tracking)
-                    || (Skill == SkillName.Veterinary)
-                    || (Skill == SkillName.Druidism)
-                    || (Skill == SkillName.Herding)
-                    || (Skill == SkillName.Taming)
-                    || (Skill == SkillName.Poisoning)
-                    || (Skill == SkillName.Focus)
-                    || (Skill == SkillName.Seafaring)
-                    || (Skill == SkillName.Healing)
-                ) && (!from.Region.IsPartOf("Shrine of Wisdom"))
-            )
-            {
-                from.SendMessage("This magic can only be unleashed at the Shrine of Wisdom.");
+                from.SendMessage("This magic can only be unleashed at the " + shrine + ".");
                 return false;
             }
 
