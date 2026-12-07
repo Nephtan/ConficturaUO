@@ -298,7 +298,8 @@ namespace Server.Items
                             myAttack = "Double Shot";
                             myMana = 30;
                             myDescribe1 =
-                                "Send two arrows flying at your opponent if you're mounted.";
+                                "Fire a second shot at the same opponent, even if the first shot misses.";
+                            myDescribe2 = "You can use Double Shot on foot or mounted.";
                             break;
                         case 17:
                             myIcon = 0x17;
