@@ -118,6 +118,15 @@ namespace Server.Engines.Help
             return false;
         }
 
+        private const int LoginBarButton = 2000;
+        private const int CloseAllBarsButton = 2030;
+        private const int ClearLoginBarsButton = 2031;
+
+        private void BarLabel(int x, int y, int width, string text)
+        {
+            AddHtml(x, y, width, 22, "<BASEFONT COLOR=#ddbc4b>" + text + "</BASEFONT>", false, false);
+        }
+
         public HelpGump(Mobile from, int page)
             : base(50, 50)
         {
@@ -355,722 +364,30 @@ namespace Server.Engines.Help
             r = r + e;
             if (page == 7)
             {
-                int barS = 40;
-                int barM = 30;
-
+                PlayerMobile player = from as PlayerMobile;
                 AddButton(904, 10, 3610, 3610, 95, GumpButtonType.Reply, 0);
-
-                AddButton(245, barS, 4005, 4005, 1081, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Ancient Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 384, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 385, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 1082, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Ancient Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 386, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 387, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 1083, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Ancient Spell Bar III</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 388, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 389, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 1084, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Ancient Spell Bar IV</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 390, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 391, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 66, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Bard Songs Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 266, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 366, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 67, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Bard Songs Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 267, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 367, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 68, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Knight Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 268, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 368, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 69, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Knight Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 269, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 369, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 70, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">Death Knight Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 270, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 370, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 71, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">Death Knight Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 271, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 371, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 978, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Elemental Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 282, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 382, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 979, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Elemental Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 283, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 383, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 72, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Magery Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 272, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 372, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 73, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Magery Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 273, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 373, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 74, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Magery Spell Bar III</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 274, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 374, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 75, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Magery Spell Bar IV</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 275, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 375, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 980, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Monk Ability Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 280, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 380, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 981, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Monk Ability Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 281, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 381, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 76, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">Necromancer Spell Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 276, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 376, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 77, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">Necromancer Spell Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 277, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 377, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 78, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Priest Prayer Bar I</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 278, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 378, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
-
-                AddButton(245, barS, 4005, 4005, 79, GumpButtonType.Reply, 0);
-                AddHtml(
-                    280,
-                    barS,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Priest Prayer Bar II</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(605, barS, 4005, 4005, 279, GumpButtonType.Reply, 0);
-                AddHtml(
-                    640,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Open Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                AddButton(800, barS, 4020, 4020, 379, GumpButtonType.Reply, 0);
-                AddHtml(
-                    835,
-                    barS,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Close Toolbar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                barS = barS + barM;
+                BarLabel(245, 15, 275, "Spell bar");
+                BarLabel(595, 15, 60, "Edit");
+                BarLabel(664, 15, 60, "Open");
+                BarLabel(739, 15, 60, "Close");
+                BarLabel(815, 15, 90, "At login");
+                for (int i = 0; i < SpellBarEditor.Bars.Length; ++i)
+                {
+                    SpellBarEditor.Bar bar = SpellBarEditor.Bars[i];
+                    int y = 42 + 24 * i;
+                    BarLabel(245, y, 345, bar.Title);
+                    AddButton(595, y, 4005, 4005, bar.EditButton, GumpButtonType.Reply, 0);
+                    AddButton(664, y, 4005, 4005, bar.OpenButton, GumpButtonType.Reply, 0);
+                    AddButton(739, y, 4020, 4020, bar.CloseButton, GumpButtonType.Reply, 0);
+                    bool selected = player != null && (player.SpellBarLoginMask & (1 << i)) != 0;
+                    int art = selected ? 4018 : 3609;
+                    AddButton(815, y, art, art, LoginBarButton + i, GumpButtonType.Reply, 0);
+                }
+                BarLabel(245, 584, 65, "All");
+                AddButton(325, 584, 4020, 4020, CloseAllBarsButton, GumpButtonType.Reply, 0);
+                BarLabel(360, 584, 225, "Close all spell bars");
+                AddButton(590, 584, 4020, 4020, ClearLoginBarsButton, GumpButtonType.Reply, 0);
+                BarLabel(625, 584, 280, "Clear login selections");
             }
 
             /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -2169,6 +1486,26 @@ namespace Server.Engines.Help
             from.SendSound(0x4A);
 
             from.CloseGump(typeof(Server.Engines.Help.HelpGump));
+
+            int barIndex = info.ButtonID - LoginBarButton;
+            if ((barIndex >= 0 && barIndex < SpellBarEditor.Bars.Length)
+                || info.ButtonID == CloseAllBarsButton || info.ButtonID == ClearLoginBarsButton)
+            {
+                PlayerMobile player = from as PlayerMobile;
+                if (player == null)
+                    return;
+                if (info.ButtonID == CloseAllBarsButton)
+                {
+                    foreach (SpellBarEditor.Bar bar in SpellBarEditor.Bars)
+                        bar.Close(player);
+                }
+                else if (info.ButtonID == ClearLoginBarsButton)
+                    player.SpellBarLoginMask = 0;
+                else
+                    player.SpellBarLoginMask ^= 1 << barIndex;
+                from.SendGump(new HelpGump(from, 7));
+                return;
+            }
 
             if (info.ButtonID > 81 && info.ButtonID < 200) // SMALL INFO HELP WINDOWS
             {
@@ -3805,7 +3142,7 @@ namespace Server.Gumps
                 m_Origin = 7;
                 title = "Magic Toolbars";
                 info =
-                    "These toolbars can be configured for all areas of magical-style spells in the game. Each school of magic has two separate toolbars that you can customize, except for magery, which has four available. The large number of spells for magery benefits from the extra two toolbars. These toolbars allow you to select spells that you like to cast often and set whether the bar will appear vertically or horizontally. If you choose to have the toolbar appear vertically, you have the additional option of showing the spell names next to the icons. These toolbars can be moved around, and you only need to single-click the appropriate icon to cast the spell. If you have spells selected for a toolbar but lack the spell in your spellbook, the icon will not appear when you open the toolbar. These toolbars cannot be closed by normal means to avoid the chance of accidentally closing them during combat. You can either use the command button available in the 'Help' section or the appropriate typed keyboard command.";
+                    "Choose Edit to select spells and set the bar's orientation. Vertical bars can display spell names. Open and Close control the bar now. At login selects which spell bars open when this character returns. Close all spell bars closes your windows. Clear login selections clears your choices for your next login. A bar displays only selected spells you can cast from the appropriate book.";
             }
             else if (page == 96)
             {

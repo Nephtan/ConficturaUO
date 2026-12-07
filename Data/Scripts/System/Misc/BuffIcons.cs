@@ -473,7 +473,10 @@ namespace Server
         Charm,
         Fear,
         FishDex,
-        FishInt
+        FishInt,
+        // Both reserved IDs have artwork in Confictura's ClassicUO client.
+        SkillElixirOne = Skip,
+        SkillElixirTwo = NotUsed2
     }
 
     public sealed class AddBuffPacket : Packet
