@@ -62,9 +62,13 @@ namespace Server.Engines.Craft
         {
             PlayerMobile player = from as PlayerMobile;
             if (system is DefMasonry && (player == null || !player.Masonry || from.Skills[SkillName.Carpentry].Base < 100.0))
-                return "Reach 100.0 base Carpentry and read Making Valuables With Stonecrafting.";
+                return player != null && player.Masonry
+                    ? "Using stonecraft requires 100.0 base Carpentry."
+                    : "To learn stonecraft, reach 100.0 base Carpentry and read Making Valuables With Stonecrafting.";
             if (system is DefGlassblowing && (player == null || !player.Glassblowing || from.Skills[SkillName.Alchemy].Base < 100.0))
-                return "Reach 100.0 base Alchemy and read Crafting Glass With Glassblowing.";
+                return player != null && player.Glassblowing
+                    ? "Using glassblowing requires 100.0 base Alchemy."
+                    : "To learn glassblowing, reach 100.0 base Alchemy and read Crafting Glass With Glassblowing.";
             return null;
         }
 
@@ -84,7 +88,7 @@ namespace Server.Engines.Craft
                 CraftSkill requirement = item.Skills.GetAt(i);
                 Skill skill = from.Skills[requirement.SkillToMake];
                 if (skill.Value < requirement.MinSkill)
-                    hints.Add(String.Format("Train {0} to {1:F1}.", skill.Info.Name, requirement.MinSkill));
+                    hints.Add(String.Format("This recipe requires {1:F1} effective {0}.", skill.Info.Name, requirement.MinSkill));
             }
             return String.Join(" ", hints.ToArray());
         }
