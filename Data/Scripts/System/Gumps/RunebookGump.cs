@@ -94,7 +94,7 @@ namespace Server.Gumps
         public RunebookGump(Mobile from, Runebook book)
             : this(from, book, null, 0, false) { }
 
-        private RunebookGump(Mobile from, Runebook book, RunebookEntry selected, int page, bool help)
+        private RunebookGump(Mobile from, Runebook book, RunebookEntry selected, int page, bool help, string travelNotice = null)
             : base(50, 50)
         {
             from.CloseGump(typeof(RunebookGump));
@@ -122,7 +122,7 @@ namespace Server.Gumps
                 for (int i = 0; i < available.Length; i++)
                     available[i] = Available(from, (RunebookTravelMethod)i);
                 DrawIndex(from, available);
-                DrawDetails(from, available);
+                DrawDetails(from, available, travelNotice);
             }
         }
 
@@ -156,10 +156,13 @@ namespace Server.Gumps
             if (CanEdit(from)) Action(318, 588, 180, "Rename book", Button.RenameBook);
         }
 
-        private void DrawDetails(Mobile from, bool[] available)
+        private void DrawDetails(Mobile from, bool[] available, string travelNotice)
         {
             string title = String.IsNullOrWhiteSpace(m_Book.Description) ? "Destinations" : GetName(m_Book.Description);
-            Text(556, 72, 380, Clip(title, 39), Highlight);
+            if (String.IsNullOrEmpty(travelNotice))
+                Text(556, 72, 380, Clip(title, 39), Highlight);
+            else
+                Text(556, 72, 380, travelNotice, "#ffb994");
             if (m_Selected == null)
                 return;
 
@@ -279,10 +282,10 @@ namespace Server.Gumps
             return !m_Book.IsLockedDown || from.AccessLevel >= AccessLevel.GameMaster;
         }
 
-        private void Show(Mobile from, RunebookEntry entry)
+        private void Show(Mobile from, RunebookEntry entry, string travelNotice = null)
         {
             int index = entry == null ? -1 : m_Book.Entries.IndexOf(entry);
-            from.SendGump(new RunebookGump(from, m_Book, entry, index < 0 ? m_Page : index / PageSize, false));
+            from.SendGump(new RunebookGump(from, m_Book, entry, index < 0 ? m_Page : index / PageSize, false, travelNotice));
         }
 
         private void Cast(Mobile from, RunebookEntry entry, RunebookTravelMethod method)
@@ -290,14 +293,14 @@ namespace Server.Gumps
             if (DateTime.Now < m_Book.NextUse)
             {
                 from.SendLocalizedMessage(502406);
-                Show(from, entry);
+                Show(from, entry, "The book needs time to recharge.");
                 return;
             }
             if (!Available(from, method))
             {
                 if (method == RunebookTravelMethod.Charge) from.SendLocalizedMessage(502412);
                 else from.SendMessage("That travel method is no longer available.");
-                Show(from, entry);
+                Show(from, entry, method == RunebookTravelMethod.Charge ? "No charges left." : "That method is no longer available.");
                 return;
             }
 
@@ -316,7 +319,7 @@ namespace Server.Gumps
                     if (connection != null && from.NetState == connection && m_Book.CanView(from)
                         && (player == null || player.RunebookViewGeneration == m_Generation)
                         && !from.HasGump(typeof(RunebookGump)))
-                        Show(from, entry);
+                        Show(from, entry, "Travel failed. Check your journal.");
                 });
 
             // Runebook brews have always consumed one and returned a jar at invocation.
