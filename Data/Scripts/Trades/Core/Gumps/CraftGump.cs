@@ -115,13 +115,13 @@ namespace Server.Engines.Craft
             AddHtmlLocalized(215, 37, 305, 22, 1044011, LabelColor, false, false); // <CENTER>SELECTIONS</CENTER>
             AddHtmlLocalized(10, 302, 150, 25, 1044012, LabelColor, false, false); // <CENTER>NOTICES</CENTER>
 
-            AddButton(15, 402, 4017, 4019, 0, GumpButtonType.Reply, 0);
+            this.AddCraftButton(15, 402, 4017, 4019, 0, GumpButtonType.Reply, 0, "Close the crafting menu.");
             AddHtmlLocalized(50, 405, 90, 18, 1011441, LabelColor, false, false); // EXIT
 
-            AddButton(270, 402, 4005, 4007, GetButtonID(6, 2), GumpButtonType.Reply, 0);
+            this.AddCraftButton(270, 402, 4005, 4007, GetButtonID(6, 2), GumpButtonType.Reply, 0, "Craft your last recipe using the entered amount.");
             AddHtmlLocalized(305, 405, 150, 18, 1044013, LabelColor, false, false); // MAKE LAST
 
-            AddButton(15, 456, 4005, 4007, GetButtonID(6, RecipeFinderIndex), GumpButtonType.Reply, 0);
+            this.AddCraftButton(15, 456, 4005, 4007, GetButtonID(6, RecipeFinderIndex), GumpButtonType.Reply, 0, "Search recipes by name or skill-gain range.");
             AddCraftContainerLabel(50, 459, "FIND RECIPES", 160);
             AddCraftContainerControls(context);
             AddMakeAmountField(context, 145, 400);
@@ -129,7 +129,7 @@ namespace Server.Engines.Craft
             // Mark option
             if (craftSystem.MarkOption)
             {
-                AddButton(270, 362, 4005, 4007, GetButtonID(6, 6), GumpButtonType.Reply, 0);
+                this.AddCraftButton(270, 362, 4005, 4007, GetButtonID(6, 6), GumpButtonType.Reply, 0, "Cycle the maker's mark setting for exceptional items.");
                 AddHtmlLocalized(
                     305,
                     365,
@@ -146,7 +146,7 @@ namespace Server.Engines.Craft
             // Resmelt option
             if (craftSystem.Resmelt)
             {
-                AddButton(15, 342, 4005, 4007, GetButtonID(6, 1), GumpButtonType.Reply, 0);
+                this.AddCraftButton(15, 342, 4005, 4007, GetButtonID(6, 1), GumpButtonType.Reply, 0, "Target an item to smelt.");
                 AddHtmlLocalized(50, 345, 150, 18, 1044259, LabelColor, false, false); // SMELT ITEM
             }
             // ****************************************
@@ -154,7 +154,7 @@ namespace Server.Engines.Craft
             // Repair option
             if (craftSystem.Repair)
             {
-                AddButton(270, 342, 4005, 4007, GetButtonID(6, 5), GumpButtonType.Reply, 0);
+                this.AddCraftButton(270, 342, 4005, 4007, GetButtonID(6, 5), GumpButtonType.Reply, 0, "Target an item to repair.");
                 AddHtmlLocalized(305, 345, 150, 18, 1044260, LabelColor, false, false); // REPAIR ITEM
             }
             // ****************************************
@@ -162,7 +162,7 @@ namespace Server.Engines.Craft
             // Enhance option
             if (craftSystem.CanEnhance)
             {
-                AddButton(270, 382, 4005, 4007, GetButtonID(6, 8), GumpButtonType.Reply, 0);
+                this.AddCraftButton(270, 382, 4005, 4007, GetButtonID(6, 8), GumpButtonType.Reply, 0, "Target an item to enhance.");
                 AddHtmlLocalized(305, 385, 150, 18, 1061001, LabelColor, false, false); // ENHANCE ITEM
             }
             // ****************************************
@@ -209,7 +209,7 @@ namespace Server.Engines.Craft
                         resourceCount += items[i].Amount;
                 }
 
-                AddButton(15, 362, 4005, 4007, GetButtonID(6, 0), GumpButtonType.Reply, 0);
+                this.AddCraftButton(15, 362, 4005, 4007, GetButtonID(6, 0), GumpButtonType.Reply, 0, "Choose the primary crafting material.");
 
                 if (nameNumber > 0)
                     AddHtmlLocalized(
@@ -269,7 +269,7 @@ namespace Server.Engines.Craft
                         resourceCount += items[i].Amount;
                 }
 
-                AddButton(15, 382, 4005, 4007, GetButtonID(6, 7), GumpButtonType.Reply, 0);
+                this.AddCraftButton(15, 382, 4005, 4007, GetButtonID(6, 7), GumpButtonType.Reply, 0, "Choose the secondary crafting material.");
 
                 if (nameNumber > 0)
                     AddHtmlLocalized(
@@ -335,14 +335,15 @@ namespace Server.Engines.Craft
 
         private void AddCraftContainerControls(CraftContext context)
         {
-            AddButton(
+            this.AddCraftButton(
                 15,
                 432,
                 4005,
                 4007,
                 GetButtonID(6, SourceContainerButtonIndex),
                 GumpButtonType.Reply,
-                0
+                0,
+                "Choose the container that supplies your materials."
             );
             AddCraftContainerLabel(
                 50,
@@ -351,14 +352,15 @@ namespace Server.Engines.Craft
                 210
             );
 
-            AddButton(
+            this.AddCraftButton(
                 270,
                 432,
                 4005,
                 4007,
                 GetButtonID(6, DestinationContainerButtonIndex),
                 GumpButtonType.Reply,
-                0
+                0,
+                "Choose the container that receives finished items."
             );
             AddCraftContainerLabel(
                 305,
@@ -367,25 +369,27 @@ namespace Server.Engines.Craft
                 210
             );
 
-            AddButton(
+            this.AddCraftButton(
                 ContainerButtonX,
                 382,
                 4017,
                 4019,
                 GetButtonID(6, ResetContainersButtonIndex),
                 GumpButtonType.Reply,
-                0
+                0,
+                "Restore your default source and output containers."
             );
             AddCraftContainerLabel(ContainerLabelX, 385, "RESET BAGS");
 
-            AddButton(
+            this.AddCraftButton(
                 ContainerButtonX,
                 402,
                 4005,
                 4007,
                 GetButtonID(6, QueueButtonIndex),
                 GumpButtonType.Reply,
-                0
+                0,
+                "Review and manage your crafting queue."
             );
             AddCraftContainerLabel(ContainerLabelX, 405, "QUEUE");
         }
@@ -499,16 +503,16 @@ namespace Server.Engines.Craft
                 if (index == 0)
                 {
                     if (i > 0)
-                        AddButton(485, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1);
+                        this.AddCraftButton(485, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1, "Next page.");
 
                     AddPage((i / 10) + 1);
 
                     if (i > 0)
-                        AddButton(455, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10);
+                        this.AddCraftButton(455, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10, "Previous page.");
 
                     CraftContext context = m_CraftSystem.GetContext(m_From);
 
-                    AddButton(220, 260, 4005, 4007, GetButtonID(6, 4), GumpButtonType.Reply, 0);
+                    this.AddCraftButton(220, 260, 4005, 4007, GetButtonID(6, 4), GumpButtonType.Reply, 0, "Choose whether crafted items take the material color.");
                     AddHtmlLocalized(
                         255,
                         263,
@@ -531,14 +535,15 @@ namespace Server.Engines.Craft
                         resourceCount += items[j].Amount;
                 }
 
-                AddButton(
+                this.AddCraftButton(
                     220,
                     60 + (index * 20),
                     4005,
                     4007,
                     GetButtonID(5, i),
                     GumpButtonType.Reply,
-                    0
+                    0,
+                    "Use this material for crafting."
                 );
 
                 if (subResource.NameNumber > 0)
@@ -584,7 +589,7 @@ namespace Server.Engines.Craft
                     {
                         if (i > 0)
                         {
-                            AddButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1);
+                            this.AddCraftButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1, "Next page.");
                             AddHtmlLocalized(405, 263, 100, 18, 1044045, LabelColor, false, false); // NEXT PAGE
                         }
 
@@ -592,19 +597,20 @@ namespace Server.Engines.Craft
 
                         if (i > 0)
                         {
-                            AddButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10);
+                            this.AddCraftButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10, "Previous page.");
                             AddHtmlLocalized(255, 263, 100, 18, 1044044, LabelColor, false, false); // PREV PAGE
                         }
                     }
 
-                    AddButton(
+                    this.AddCraftButton(
                         220,
                         60 + (index * 20),
                         4005,
                         4007,
                         GetButtonID(3, i),
                         GumpButtonType.Reply,
-                        0
+                        0,
+                        "Craft this recipe using the entered amount."
                     );
 
                     if (craftItem.NameNumber > 0)
@@ -622,14 +628,15 @@ namespace Server.Engines.Craft
                         AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
                     RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
 
-                    AddButton(
+                    this.AddCraftButton(
                         480,
                         60 + (index * 20),
                         4011,
                         4012,
                         GetButtonID(4, i),
                         GumpButtonType.Reply,
-                        0
+                        0,
+                        "View skills, materials and other information for this recipe."
                     );
                 }
             }
@@ -667,7 +674,7 @@ namespace Server.Engines.Craft
                 {
                     if (i > 0)
                     {
-                        AddButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1);
+                        this.AddCraftButton(370, 260, 4005, 4007, 0, GumpButtonType.Page, (i / 10) + 1, "Next page.");
                         AddHtmlLocalized(405, 263, 100, 18, 1044045, LabelColor, false, false); // NEXT PAGE
                     }
 
@@ -675,19 +682,20 @@ namespace Server.Engines.Craft
 
                     if (i > 0)
                     {
-                        AddButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10);
+                        this.AddCraftButton(220, 260, 4014, 4015, 0, GumpButtonType.Page, i / 10, "Previous page.");
                         AddHtmlLocalized(255, 263, 100, 18, 1044044, LabelColor, false, false); // PREV PAGE
                     }
                 }
 
-                AddButton(
+                this.AddCraftButton(
                     220,
                     60 + (index * 20),
                     4005,
                     4007,
                     GetButtonID(1, i),
                     GumpButtonType.Reply,
-                    0
+                    0,
+                    "Craft this recipe using the entered amount."
                 );
 
                 if (craftItem.NameNumber > 0)
@@ -705,14 +713,15 @@ namespace Server.Engines.Craft
                     AddLabel(255, 60 + (index * 20), LabelHue, craftItem.NameString);
                 RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, craftItem);
 
-                AddButton(
+                this.AddCraftButton(
                     480,
                     60 + (index * 20),
                     4011,
                     4012,
                     GetButtonID(2, i),
                     GumpButtonType.Reply,
-                    0
+                    0,
+                    "View skills, materials and other information for this recipe."
                 );
             }
         }
@@ -721,21 +730,22 @@ namespace Server.Engines.Craft
         {
             CraftGroupCol craftGroupCol = m_CraftSystem.CraftGroups;
 
-            AddButton(15, 60, 4005, 4007, GetButtonID(6, 3), GumpButtonType.Reply, 0);
+            this.AddCraftButton(15, 60, 4005, 4007, GetButtonID(6, 3), GumpButtonType.Reply, 0, "Browse your ten most recently attempted recipes.");
             AddHtmlLocalized(50, 63, 150, 18, 1044014, LabelColor, false, false); // LAST TEN
 
             for (int i = 0; i < craftGroupCol.Count; i++)
             {
                 CraftGroup craftGroup = craftGroupCol.GetAt(i);
 
-                AddButton(
+                this.AddCraftButton(
                     15,
                     80 + (i * 20),
                     4005,
                     4007,
                     GetButtonID(0, i),
                     GumpButtonType.Reply,
-                    0
+                    0,
+                    "Browse the recipes in this category."
                 );
 
                 if (craftGroup.NameNumber > 0)

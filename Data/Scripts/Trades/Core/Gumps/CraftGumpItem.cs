@@ -270,10 +270,10 @@ namespace Server.Engines.Craft
             if (totalPages > 1)
             {
                 if (pageIndex > 0)
-                    AddButton(170, 277, 4014, 4016, 0, GumpButtonType.Page, pageIndex);
+                    this.AddCraftButton(170, 277, 4014, 4016, 0, GumpButtonType.Page, pageIndex, "Previous materials page.");
 
                 if (pageIndex < totalPages - 1)
-                    AddButton(480, 277, 4005, 4007, 0, GumpButtonType.Page, pageIndex + 2);
+                    this.AddCraftButton(480, 277, 4005, 4007, 0, GumpButtonType.Page, pageIndex + 2, "Next materials page.");
 
                 // Let crafters know which materials page they are viewing.
                 AddLabel(
@@ -298,22 +298,22 @@ namespace Server.Engines.Craft
             else
                 AddHtml(10, 12, 510, 20, m_CraftSystem.GumpTitleString, false, false);
 
-            AddButton(15, 387, 4014, 4016, 0, GumpButtonType.Reply, 0);
+            this.AddCraftButton(15, 387, 4014, 4016, 0, GumpButtonType.Reply, 0, "Return to the recipe list.");
             AddHtmlLocalized(50, 390, 90, 18, 1044150, LabelColor, false, false); // BACK
 
             AddMakeAmountField(145, 387);
 
             if (needsRecipe)
             {
-                AddButton(270, 387, 4005, 4007, 0, GumpButtonType.Page, pageIndex + 1);
+                this.AddCraftButton(270, 387, 4005, 4007, 0, GumpButtonType.Page, pageIndex + 1, "You must learn this recipe before making it.");
                 AddHtmlLocalized(305, 390, 150, 18, 1044151, GreyLabelColor, false, false); // MAKE NOW
             }
             else
             {
-                AddButton(270, 387, 4005, 4007, 1, GumpButtonType.Reply, 0);
+                this.AddCraftButton(270, 387, 4005, 4007, 1, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
                 AddHtmlLocalized(305, 390, 150, 18, 1044151, LabelColor, false, false); // MAKE NOW
 
-                AddButton(395, 387, 4005, 4007, AddQueueButtonID, GumpButtonType.Reply, 0);
+                this.AddCraftButton(395, 387, 4005, 4007, AddQueueButtonID, GumpButtonType.Reply, 0, "Add the entered number of attempts to your queue.");
                 AddHtml(430, 390, 80, 18, String.Format("<BASEFONT COLOR=#{0:X6}>QUEUE</BASEFONT>", FontColor), false, false);
             }
 

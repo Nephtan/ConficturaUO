@@ -235,7 +235,7 @@ namespace Server.Engines.Craft
                 gump.Add(new RecipeHint(hint));
         }
 
-        private sealed class RecipeHint : GumpEntry
+        internal sealed class RecipeHint : GumpEntry
         {
             private static readonly byte[] Keyword = Gump.StringToBuffer("tooltip");
             private readonly string m_Text;
@@ -256,6 +256,15 @@ namespace Server.Engines.Craft
                 writer.AppendLayout(1114057);
                 writer.AppendLayout(m_Text);
             }
+        }
+    }
+    internal static class CraftGumpHelp
+    {
+        internal static void AddCraftButton(this Gump gump, int x, int y, int normal, int pressed,
+            int button, GumpButtonType type, int page, string hint)
+        {
+            gump.AddButton(x, y, normal, pressed, button, type, page);
+            gump.Add(new RecipeFinderGump.RecipeHint(hint));
         }
     }
 }
