@@ -515,9 +515,9 @@ namespace Server.Gumps
                 }
 
                 int firstSpell = 750 + (page - 2) * 2;
-                m_LeftPlot = CluePlot.Add(this, from, book, text1, delegate { return !book.HasSpell(firstSpell); },
+                m_LeftPlot = CluePlot.Add(this, from, book, text1, delegate { return book.Owner == from && !book.HasSpell(firstSpell); },
                     80, 395, CluePlot.Button, "Plot entrance");
-                m_RightPlot = CluePlot.Add(this, from, book, text2, delegate { return !book.HasSpell(firstSpell + 1); },
+                m_RightPlot = CluePlot.Add(this, from, book, text2, delegate { return book.Owner == from && !book.HasSpell(firstSpell + 1); },
                     375, 395, CluePlot.Button + 1, "Plot entrance");
 
                 AddImage(73, 78, 7052);

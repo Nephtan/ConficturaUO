@@ -43,7 +43,8 @@ namespace Server.Custom.Confictura
         private static bool CanPlot(Mobile from, Item clue)
         {
             return from != null && !from.Deleted && clue != null && !clue.Deleted && from.Backpack != null &&
-                (clue.Parent == from || clue.IsChildOf(from.Backpack)) && from.CanSee(clue) &&
+                (clue.Parent == from || clue.IsChildOf(from.Backpack)) &&
+                (!(clue is Spellbook) || clue.Parent == from || clue.Parent == from.Backpack) && from.CanSee(clue) &&
                 from.Backpack.FindItemByType(typeof(Sextant)) != null;
         }
 
@@ -53,7 +54,7 @@ namespace Server.Custom.Confictura
             Map facet;
             Rectangle2D bounds;
             Point2D pin;
-            if (!CanPlot(from, clue) || !TryRead(text, out facet, out bounds, out pin))
+            if (!CanPlot(from, clue) || !current() || !TryRead(text, out facet, out bounds, out pin))
                 return null;
             gump.AddButton(x, y, 4005, 4007, button, GumpButtonType.Reply, 0);
             gump.AddLabel(x + 34, y + 1, 1153, label);
@@ -62,8 +63,14 @@ namespace Server.Custom.Confictura
 
         public void Open(Mobile from)
         {
-            if (CanPlot(from, m_Clue) && from.NetState != null && m_Current())
-                MapItem.DisplayClue(from, m_Clue, m_Facet, m_Bounds, m_Pin);
+            if (from == null || from.Deleted || from.NetState == null)
+                return;
+            if (!CanPlot(from, m_Clue) || !m_Current())
+            {
+                from.SendMessage("Open the clue again with a sextant in your backpack to plot its current coordinates.");
+                return;
+            }
+            MapItem.DisplayClue(from, m_Clue, m_Facet, m_Bounds, m_Pin);
         }
 
         public static bool TryRead(string text, out Map facet, out Rectangle2D bounds, out Point2D pin)
@@ -106,18 +113,29 @@ namespace Server.Custom.Confictura
 
             int x = cx + (east ? 1 : -1) * (int)Math.Round((lon + lonMin / 60.0) * w / 360.0);
             int y = cy + (south ? 1 : -1) * (int)Math.Round((lat + latMin / 60.0) * h / 360.0);
-            Point3D location = new Point3D(x, y, 0);
-            int checkLon = 0, checkLat = 0, checkLonMin = 0, checkLatMin = 0;
-            bool checkEast = false, checkSouth = false;
-            // A readable clue may have old, ambiguous or malformed data. Show only a tile that round-trips.
-            if ((x == 0 && y == 0) || Worlds.GetMyWorld(facet, location, x, y) != world ||
-                !Sextant.Format(location, facet, ref checkLon, ref checkLat, ref checkLonMin, ref checkLatMin, ref checkEast, ref checkSouth) ||
-                checkLon != lon || checkLat != lat || checkLonMin != lonMin || checkLatMin != latMin || checkEast != east || checkSouth != south)
-                return false;
             bounds = new Rectangle2D(cx - w / 2, cy - h / 2,
                 Math.Min(facet.Width - (cx - w / 2), w + 1), Math.Min(facet.Height - (cy - h / 2), h + 1));
-            pin = new Point2D(x, y);
-            return bounds.Contains(location);
+            bool found = false;
+            // On an odd-sized chart the last row or column can wrap onto the first bearing.
+            // Only plot a reading when exactly one in-world tile produces it.
+            for (int px = x; px < bounds.End.X; px += w)
+            {
+                for (int py = y; py < bounds.End.Y; py += h)
+                {
+                    Point3D location = new Point3D(px, py, 0);
+                    int checkLon = 0, checkLat = 0, checkLonMin = 0, checkLatMin = 0;
+                    bool checkEast = false, checkSouth = false;
+                    if (!bounds.Contains(location) || Worlds.GetMyWorld(facet, location, px, py) != world ||
+                        !Sextant.Format(location, facet, ref checkLon, ref checkLat, ref checkLonMin, ref checkLatMin, ref checkEast, ref checkSouth) ||
+                        checkLon != lon || checkLat != lat || checkLonMin != lonMin || checkLatMin != latMin || checkEast != east || checkSouth != south)
+                        continue;
+                    if (found || (px == 0 && py == 0))
+                        return false;
+                    pin = new Point2D(px, py);
+                    found = true;
+                }
+            }
+            return found;
         }
     }
 }

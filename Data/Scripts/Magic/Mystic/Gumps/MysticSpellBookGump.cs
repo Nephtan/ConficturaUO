@@ -463,7 +463,7 @@ namespace Server.Gumps
                 );
 
                 m_Plot = CluePlot.Add(this, from, book, abil_info,
-                    delegate { return !book.HasSpell(abil_spid); }, 374, 396, CluePlot.Button, "Plot location");
+                    delegate { return book.Owner == from && !book.HasSpell(abil_spid); }, 374, 396, CluePlot.Button, "Plot location");
 
                 AddHtml(
                     370,
