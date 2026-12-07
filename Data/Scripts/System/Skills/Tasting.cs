@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.Inventory;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
@@ -22,6 +23,27 @@ namespace Server.SkillHandlers
             return TimeSpan.FromSeconds(1.0);
         }
 
+        internal static void TasteFood(Mobile from, Food food)
+        {
+            if (from.CheckTargetSkill(SkillName.Tasting, food, 0, 125))
+            {
+                if (food.Poison != null)
+                {
+                    food.SendLocalizedMessageTo(from, 1038284); // It appears to have poison smeared on it.
+                }
+                else
+                {
+                    // No poison on the food
+                    food.SendLocalizedMessageTo(from, 1010600); // You detect nothing unusual about this substance.
+                }
+            }
+            else
+            {
+                // Skill check failed
+                food.SendLocalizedMessageTo(from, 502823); // You cannot discern anything about this substance.
+            }
+        }
+
         [PlayerVendorTarget]
         private class InternalTarget : Target
         {
@@ -33,31 +55,16 @@ namespace Server.SkillHandlers
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                if (ContainerAppraisal.TryBegin(from, targeted, SkillName.Tasting))
+                    return;
+
                 if (targeted is Mobile)
                 {
                     from.SendLocalizedMessage(502816); // You feel that such an action would be inappropriate.
                 }
                 else if (targeted is Food)
                 {
-                    Food food = (Food)targeted;
-
-                    if (from.CheckTargetSkill(SkillName.Tasting, food, 0, 125))
-                    {
-                        if (food.Poison != null)
-                        {
-                            food.SendLocalizedMessageTo(from, 1038284); // It appears to have poison smeared on it.
-                        }
-                        else
-                        {
-                            // No poison on the food
-                            food.SendLocalizedMessageTo(from, 1010600); // You detect nothing unusual about this substance.
-                        }
-                    }
-                    else
-                    {
-                        // Skill check failed
-                        food.SendLocalizedMessageTo(from, 502823); // You cannot discern anything about this substance.
-                    }
+                    TasteFood(from, (Food)targeted);
                 }
                 else if (targeted is BasePotion)
                 {

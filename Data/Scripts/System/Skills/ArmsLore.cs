@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
+using Server.Custom.Confictura.Inventory;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -37,6 +38,9 @@ namespace Server.SkillHandlers
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                if (ContainerAppraisal.TryBegin(from, targeted, SkillName.ArmsLore))
+                    return;
+
                 if (targeted is Item)
                 {
                     Item examine = (Item)targeted;
