@@ -167,6 +167,7 @@ namespace Server.SkillHandlers
                                 //from.DoHarmful( m_Creature );
                                 //from.DoHarmful( creature );
 
+                                bool tooDifficult = from.Skills[SkillName.Provocation].Value < diff - 25.0;
                                 if (
                                     !from.CheckTargetSkill(
                                         SkillName.Provocation,
@@ -177,7 +178,10 @@ namespace Server.SkillHandlers
                                 )
                                 {
                                     from.NextSkillTime = TurnBasedCombatBridge.GetTime(from) + TimeSpan.FromSeconds(5.0);
-                                    from.SendLocalizedMessage(501599); // Your music fails to incite enough anger.
+                                    if (tooDifficult)
+                                        from.SendMessage("Your Provocation skill is too low to provoke those creatures.");
+                                    else
+                                        from.SendLocalizedMessage(501599); // Your music fails to incite enough anger.
                                     m_Instrument.PlayInstrumentBadly(from);
                                     m_Instrument.ConsumeUse(from);
                                 }

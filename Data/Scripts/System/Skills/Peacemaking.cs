@@ -186,6 +186,7 @@ namespace Server.SkillHandlers
                             else if (seconds < 10)
                                 seconds = 10;
 
+                            bool tooDifficult = from.Skills[SkillName.Peacemaking].Value < diff - 25.0;
                             if (
                                 !from.CheckTargetSkill(
                                     SkillName.Peacemaking,
@@ -195,7 +196,10 @@ namespace Server.SkillHandlers
                                 )
                             )
                             {
-                                from.SendLocalizedMessage(1049531); // You attempt to calm your target, but fail.
+                                if (tooDifficult)
+                                    from.SendMessage("Your Peacemaking skill is too low to calm that target.");
+                                else
+                                    from.SendLocalizedMessage(1049531); // You attempt to calm your target, but fail.
                                 m_Instrument.PlayInstrumentBadly(from);
                                 m_Instrument.ConsumeUse(from);
                             }
