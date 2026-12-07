@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using Server.Gumps;
+using Server.Network;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -12,8 +15,8 @@ namespace Server.Engines.Craft
 
         public static void Do(Mobile from, CraftSystem craftSystem, BaseTool tool)
         {
-            from.Target = new InternalTarget(craftSystem, tool);
-            from.SendLocalizedMessage(1044276); // Target an item to repair.
+            InternalTarget action = new InternalTarget(craftSystem, tool);
+            action.ShowList(from, 0);
         }
 
         public static void Do(Mobile from, CraftSystem craftSystem, RepairDeed deed)
@@ -47,50 +50,162 @@ namespace Server.Engines.Craft
                 ((Mobile)state).EndAction(typeof(Golem));
             }
 
-            private int GetWeakenChance(Mobile mob, SkillName skill, int curHits, int maxHits)
+            private int WeakenAmount(Mobile from)
             {
-                // 40% - (1% per hp lost) - (1% per 10 craft skill)
-                return (40 + (maxHits - curHits))
-                    - (int)(((m_Deed != null) ? m_Deed.SkillLevel : mob.Skills[skill].Value) / 10);
+                if (Core.AOS)
+                    return 1;
+                if (m_CraftSystem.MainSkill == SkillName.Tailoring)
+                    return 0;
+                double skill = m_Deed == null ? from.Skills[m_CraftSystem.MainSkill].Base : m_Deed.SkillLevel;
+                return skill >= 90.0 ? 1 : skill >= 70.0 ? 2 : 3;
             }
 
-            private bool CheckWeaken(Mobile mob, SkillName skill, int curHits, int maxHits)
+            private int WeakenChance(Mobile from, IDurability gear)
             {
-                return (GetWeakenChance(mob, skill, curHits, maxHits) > Utility.Random(100));
+                if (WeakenAmount(from) == 0)
+                    return 0;
+                double skill = m_Deed == null ? from.Skills[m_CraftSystem.MainSkill].Value : m_Deed.SkillLevel;
+                return Math.Max(0, Math.Min(100, 40 + gear.MaxHitPoints - gear.HitPoints - (int)(skill / 10)));
             }
 
-            private int GetRepairDifficulty(int curHits, int maxHits)
+            private bool MatchesCraft(Item item)
             {
-                return (((maxHits - curHits) * 1250) / Math.Max(maxHits, 1)) - 250;
+                if (!(item is BaseWeapon || item is BaseArmor || item is BaseClothing))
+                    return false;
+                if (m_CraftSystem.CraftItems.SearchForSubclass(item.GetType()) != null)
+                    return true;
+                if (item is BaseWeapon)
+                    return IsSpecialWeapon((BaseWeapon)item);
+                if (item is BaseArmor)
+                    return IsSpecialArmor((BaseArmor)item);
+                return IsSpecialClothing((BaseClothing)item) || item is TribalMask || item is HornedTribalMask;
             }
 
-            private bool CheckRepairDifficulty(
-                Mobile mob,
-                SkillName skill,
-                int curHits,
-                int maxHits
-            )
+            private int CheckEquipment(Mobile from, Item item)
             {
-                double difficulty = GetRepairDifficulty(curHits, maxHits) * 0.1;
+                if (item.Deleted || !MatchesCraft(item))
+                    return m_Deed == null ? 1044277 : 1061136;
+                if (item.Parent != from && !CraftReviewGump.CanReadBag(from, item.Parent as Container))
+                    return 1044275;
+                if (!item.Visible || !item.IsAccessibleTo(from))
+                    return 1044275;
+                IDurability gear = (IDurability)item;
+                if (gear.MaxHitPoints <= 0 || gear.HitPoints >= gear.MaxHitPoints)
+                    return 1044281;
+                if (gear.MaxHitPoints <= WeakenAmount(from))
+                    return 1044278;
+                return 0;
+            }
 
-                if (m_Deed != null)
+            private sealed class Quote
+            {
+                public Item Item;
+                public int Hits;
+                public int Maximum;
+                public int Loss;
+                public int Chance;
+            }
+
+            private void AddQuote(Mobile from, Item item, List<Quote> quotes)
+            {
+                if (CheckEquipment(from, item) != 0)
+                    return;
+                IDurability gear = (IDurability)item;
+                quotes.Add(new Quote { Item = item, Hits = gear.HitPoints, Maximum = gear.MaxHitPoints,
+                    Loss = WeakenAmount(from), Chance = WeakenChance(from, gear) });
+            }
+
+            public void ShowList(Mobile from, int page)
+            {
+                if (from == null || from.Deleted || !from.Alive || from.Backpack == null)
+                    return;
+                int error = m_CraftSystem.CanCraft(from, m_Tool, null);
+                if (error != 0)
                 {
-                    double value = m_Deed.SkillLevel;
-                    double minSkill = difficulty - 25.0;
-                    double maxSkill = difficulty + 25;
-
-                    if (value < minSkill)
-                        return false; // Too difficult
-                    else if (value >= maxSkill)
-                        return true; // No challenge
-
-                    double chance = (value - minSkill) / (maxSkill - minSkill);
-
-                    return (chance >= Utility.RandomDouble());
+                    from.SendLocalizedMessage(error == 1044267 ? 1044282 : error);
+                    return;
                 }
-                else
+                List<Quote> quotes = new List<Quote>();
+                foreach (Item item in from.Items)
+                    AddQuote(from, item, quotes);
+                Stack<Container> bags = new Stack<Container>();
+                bags.Push(from.Backpack);
+                while (bags.Count > 0)
                 {
-                    return mob.CheckSkill(skill, difficulty - 25.0, difficulty + 25.0);
+                    foreach (Item item in bags.Pop().Items)
+                    {
+                        Container bag = item as Container;
+                        if (bag != null && CraftReviewGump.CanReadBag(from, bag))
+                            bags.Push(bag);
+                        else
+                            AddQuote(from, item, quotes);
+                    }
+                }
+                from.SendGump(new RepairReview(from, this, quotes, page));
+            }
+
+            private sealed class RepairReview : CraftReviewGump
+            {
+                private readonly InternalTarget m_Action;
+                private readonly List<Quote> m_Quotes;
+
+                public RepairReview(Mobile from, InternalTarget action, List<Quote> quotes, int page)
+                    : base(from, action.m_CraftSystem, action.m_Tool, page, quotes.Count, "Repair your equipment")
+                {
+                    m_Action = action;
+                    m_Quotes = quotes;
+                    AddInk(38, 70, 498, Ink, "Choose an item to repair it to its remaining maximum.");
+                    AddInk(77, 105, 202, Sepia, "Item");
+                    AddInk(290, 105, 80, Sepia, "Condition");
+                    AddInk(389, 105, 155, Sepia, "Maximum loss");
+                    if (quotes.Count == 0)
+                        AddInk(38, 140, 500, Ink, "No damaged equipment for this craft.");
+                    for (int n = Page * PageSize; n < Math.Min(quotes.Count, (Page + 1) * PageSize); n++)
+                    {
+                        int slot = n - Page * PageSize;
+                        int y = 135 + 28 * slot;
+                        Quote row = quotes[n];
+                        AddButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0);
+                        AddItemName(77, y, 208, row.Item);
+                        AddInk(290, y, 90, Ink, row.Hits + "/" + row.Maximum);
+                        AddInk(389, y, 154, Ink, row.Chance + "% of " + row.Loss + (row.Loss == 1 ? " point" : " points"));
+                    }
+                    AddNavigation(quotes.Count);
+                    AddButton(248, 335, 4005, 4007, 4, GumpButtonType.Reply, 0);
+                    AddInk(286, 337, 245, Sepia, "Choose an item yourself");
+                    AddInk(248, 362, 288, Ink, "Target equipment or a blank scroll.");
+                }
+
+                public override void OnResponse(NetState sender, RelayInfo info)
+                {
+                    if (!CanReply(sender) || info.ButtonID == 0)
+                        return;
+                    if (info.ButtonID == 1)
+                        Owner.SendGump(new CraftGump(Owner, System, Tool, null));
+                    else if (info.ButtonID == 2 || info.ButtonID == 3)
+                        m_Action.ShowList(Owner, Page + (info.ButtonID == 3 ? 1 : -1));
+                    else if (info.ButtonID == 4)
+                    {
+                        Owner.Target = m_Action;
+                        Owner.SendLocalizedMessage(1044276);
+                    }
+                    else
+                    {
+                        int index = Page * PageSize + info.ButtonID - 10;
+                        if (info.ButtonID < 10 || info.ButtonID >= 10 + PageSize || index >= m_Quotes.Count)
+                            return;
+                        Quote row = m_Quotes[index];
+                        IDurability gear = (IDurability)row.Item;
+                        if (m_Action.CheckEquipment(Owner, row.Item) != 0 || gear.HitPoints != row.Hits
+                            || gear.MaxHitPoints != row.Maximum || m_Action.WeakenAmount(Owner) != row.Loss
+                            || m_Action.WeakenChance(Owner, gear) != row.Chance)
+                        {
+                            Owner.SendMessage("That repair has changed. Review the current list.");
+                            m_Action.ShowList(Owner, Page);
+                            return;
+                        }
+                        m_Action.OnTarget(Owner, row.Item);
+                    }
                 }
             }
 
@@ -215,7 +330,20 @@ namespace Server.Engines.Craft
                 bool usingDeed = (m_Deed != null);
                 bool toDelete = false;
 
-                //TODO: Make a IRepairable
+                if (!from.Alive || from.Backpack == null)
+                    return;
+                if (!usingDeed)
+                {
+                    if (m_Tool == null || m_Tool.Deleted || m_Tool.CraftSystem != m_CraftSystem
+                        || (m_Tool.Parent != from && !m_Tool.IsChildOf(from.Backpack)))
+                        return;
+                    int craftError = m_CraftSystem.CanCraft(from, m_Tool, targeted.GetType());
+                    if (craftError != 0)
+                    {
+                        from.SendLocalizedMessage(craftError == 1044267 ? 1044282 : craftError);
+                        return;
+                    }
+                }
 
                 if (targeted == null)
                 {
@@ -295,216 +423,29 @@ namespace Server.Engines.Craft
                         }
                     }
                 }
-                else if (targeted is BaseWeapon)
+                else if (targeted is BaseWeapon || targeted is BaseArmor || targeted is BaseClothing)
                 {
-                    BaseWeapon weapon = (BaseWeapon)targeted;
-                    SkillName skill = m_CraftSystem.MainSkill;
-                    int toWeaken = 0;
-
-                    if (Core.AOS)
+                    Item item = (Item)targeted;
+                    number = CheckEquipment(from, item);
+                    if (number == 0)
                     {
-                        toWeaken = 1;
-                    }
-                    else if (skill != SkillName.Tailoring)
-                    {
-                        double skillLevel =
-                            (usingDeed) ? m_Deed.SkillLevel : from.Skills[skill].Base;
-
-                        if (skillLevel >= 90.0)
-                            toWeaken = 1;
-                        else if (skillLevel >= 70.0)
-                            toWeaken = 2;
-                        else
-                            toWeaken = 3;
-                    }
-
-                    if (
-                        m_CraftSystem.CraftItems.SearchForSubclass(weapon.GetType()) == null
-                        && !IsSpecialWeapon(weapon)
-                    )
-                    {
-                        number = (usingDeed) ? 1061136 : 1044277; // That item cannot be repaired. // You cannot repair that item with this type of repair contract.
-                    }
-                    else if (!weapon.IsChildOf(from.Backpack))
-                    {
-                        number = 1044275; // The item must be in your backpack to repair it.
-                    }
-                    else if (weapon.MaxHitPoints <= 0 || weapon.HitPoints == weapon.MaxHitPoints)
-                    {
-                        number = 1044281; // That item is in full repair
-                    }
-                    else if (weapon.MaxHitPoints <= toWeaken)
-                    {
-                        number = 1044278; // That item has been repaired many times, and will break if repairs are attempted again.
-                    }
-                    else
-                    {
-                        if (CheckWeaken(from, skill, weapon.HitPoints, weapon.MaxHitPoints))
+                        IDurability gear = (IDurability)item;
+                        int loss = WeakenAmount(from);
+                        if (loss > 0 && Utility.Random(100) < WeakenChance(from, gear))
                         {
-                            weapon.MaxHitPoints -= toWeaken;
-                            weapon.HitPoints = Math.Max(0, weapon.HitPoints - toWeaken);
+                            gear.MaxHitPoints -= loss;
+                            gear.HitPoints = Math.Max(0, gear.HitPoints - loss);
                         }
-
-                        if (
-                            CheckRepairDifficulty(
-                                from,
-                                skill,
-                                weapon.HitPoints,
-                                weapon.MaxHitPoints
-                            )
-                        )
+                        // Maintain the original skill-gain opportunity on tool repairs.
+                        if (!usingDeed)
                         {
-                            number = 1044279; // You repair the item.
-                            m_CraftSystem.PlayCraftEffect(from);
-                            weapon.HitPoints = weapon.MaxHitPoints;
+                            double difficulty = (((gear.MaxHitPoints - gear.HitPoints) * 1250)
+                                / Math.Max(gear.MaxHitPoints, 1) - 250) * 0.1;
+                            from.CheckSkill(m_CraftSystem.MainSkill, difficulty - 25.0, difficulty + 25.0);
                         }
-                        else
-                        {
-                            number = (usingDeed) ? 1061137 : 1044280; // You fail to repair the item. [And the contract is destroyed]
-                            m_CraftSystem.PlayCraftEffect(from);
-                        }
-
-                        toDelete = true;
-                    }
-                }
-                else if (targeted is BaseArmor)
-                {
-                    BaseArmor armor = (BaseArmor)targeted;
-                    SkillName skill = m_CraftSystem.MainSkill;
-                    int toWeaken = 0;
-
-                    if (Core.AOS)
-                    {
-                        toWeaken = 1;
-                    }
-                    else if (skill != SkillName.Tailoring)
-                    {
-                        double skillLevel =
-                            (usingDeed) ? m_Deed.SkillLevel : from.Skills[skill].Base;
-
-                        if (skillLevel >= 90.0)
-                            toWeaken = 1;
-                        else if (skillLevel >= 70.0)
-                            toWeaken = 2;
-                        else
-                            toWeaken = 3;
-                    }
-
-                    if (
-                        m_CraftSystem.CraftItems.SearchForSubclass(armor.GetType()) == null
-                        && !IsSpecialArmor(armor)
-                    )
-                    {
-                        number = (usingDeed) ? 1061136 : 1044277; // That item cannot be repaired. // You cannot repair that item with this type of repair contract.
-                    }
-                    else if (!armor.IsChildOf(from.Backpack))
-                    {
-                        number = 1044275; // The item must be in your backpack to repair it.
-                    }
-                    else if (armor.MaxHitPoints <= 0 || armor.HitPoints == armor.MaxHitPoints)
-                    {
-                        number = 1044281; // That item is in full repair
-                    }
-                    else if (armor.MaxHitPoints <= toWeaken)
-                    {
-                        number = 1044278; // That item has been repaired many times, and will break if repairs are attempted again.
-                    }
-                    else
-                    {
-                        if (CheckWeaken(from, skill, armor.HitPoints, armor.MaxHitPoints))
-                        {
-                            armor.MaxHitPoints -= toWeaken;
-                            armor.HitPoints = Math.Max(0, armor.HitPoints - toWeaken);
-                        }
-
-                        if (CheckRepairDifficulty(from, skill, armor.HitPoints, armor.MaxHitPoints))
-                        {
-                            number = 1044279; // You repair the item.
-                            m_CraftSystem.PlayCraftEffect(from);
-                            armor.HitPoints = armor.MaxHitPoints;
-                        }
-                        else
-                        {
-                            number = (usingDeed) ? 1061137 : 1044280; // You fail to repair the item. [And the contract is destroyed]
-                            m_CraftSystem.PlayCraftEffect(from);
-                        }
-
-                        toDelete = true;
-                    }
-                }
-                else if (targeted is BaseClothing)
-                {
-                    BaseClothing clothing = (BaseClothing)targeted;
-                    SkillName skill = m_CraftSystem.MainSkill;
-                    int toWeaken = 0;
-
-                    if (Core.AOS)
-                    {
-                        toWeaken = 1;
-                    }
-                    else if (skill != SkillName.Tailoring)
-                    {
-                        double skillLevel =
-                            (usingDeed) ? m_Deed.SkillLevel : from.Skills[skill].Base;
-
-                        if (skillLevel >= 90.0)
-                            toWeaken = 1;
-                        else if (skillLevel >= 70.0)
-                            toWeaken = 2;
-                        else
-                            toWeaken = 3;
-                    }
-
-                    if (
-                        m_CraftSystem.CraftItems.SearchForSubclass(clothing.GetType()) == null
-                        && !IsSpecialClothing(clothing)
-                        && !((targeted is TribalMask) || (targeted is HornedTribalMask))
-                    )
-                    {
-                        number = (usingDeed) ? 1061136 : 1044277; // That item cannot be repaired. // You cannot repair that item with this type of repair contract.
-                    }
-                    else if (!clothing.IsChildOf(from.Backpack))
-                    {
-                        number = 1044275; // The item must be in your backpack to repair it.
-                    }
-                    else if (
-                        clothing.MaxHitPoints <= 0
-                        || clothing.HitPoints == clothing.MaxHitPoints
-                    )
-                    {
-                        number = 1044281; // That item is in full repair
-                    }
-                    else if (clothing.MaxHitPoints <= toWeaken)
-                    {
-                        number = 1044278; // That item has been repaired many times, and will break if repairs are attempted again.
-                    }
-                    else
-                    {
-                        if (CheckWeaken(from, skill, clothing.HitPoints, clothing.MaxHitPoints))
-                        {
-                            clothing.MaxHitPoints -= toWeaken;
-                            clothing.HitPoints = Math.Max(0, clothing.HitPoints - toWeaken);
-                        }
-
-                        if (
-                            CheckRepairDifficulty(
-                                from,
-                                skill,
-                                clothing.HitPoints,
-                                clothing.MaxHitPoints
-                            )
-                        )
-                        {
-                            number = 1044279; // You repair the item.
-                            m_CraftSystem.PlayCraftEffect(from);
-                            clothing.HitPoints = clothing.MaxHitPoints;
-                        }
-                        else
-                        {
-                            number = (usingDeed) ? 1061137 : 1044280; // You fail to repair the item. [And the contract is destroyed]
-                            m_CraftSystem.PlayCraftEffect(from);
-                        }
-
+                        gear.HitPoints = gear.MaxHitPoints;
+                        m_CraftSystem.PlayCraftEffect(from);
+                        number = 1044279;
                         toDelete = true;
                     }
                 }
@@ -512,7 +453,10 @@ namespace Server.Engines.Craft
                 {
                     SkillName skill = m_CraftSystem.MainSkill;
 
-                    if (from.Skills[skill].Value >= 50.0)
+                    Item scroll = (Item)targeted;
+                    if (scroll.Deleted || !CraftReviewGump.CanReadBag(from, scroll.Parent as Container))
+                        number = 1044275;
+                    else if (from.Skills[skill].Value >= 50.0)
                     {
                         ((BlankScroll)targeted).Consume(1);
                         RepairDeed deed = new RepairDeed(
@@ -544,10 +488,11 @@ namespace Server.Engines.Craft
                     CraftContext context = m_CraftSystem.GetContext(from);
                     from.SendGump(new CraftGump(from, m_CraftSystem, m_Tool, number));
                 }
-                else if (toDelete)
+                else
                 {
                     from.SendLocalizedMessage(number);
-                    m_Deed.Delete();
+                    if (toDelete)
+                        m_Deed.Delete();
                 }
             }
         }
