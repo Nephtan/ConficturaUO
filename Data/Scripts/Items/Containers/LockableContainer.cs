@@ -38,14 +38,28 @@ namespace Server.Items
         public int LockLevel
         {
             get { return m_LockLevel; }
-            set { m_LockLevel = value; }
+            set
+            {
+                if (m_LockLevel != value)
+                {
+                    m_LockLevel = value;
+                    InvalidateProperties();
+                }
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public int RequiredSkill
         {
             get { return m_RequiredSkill; }
-            set { m_RequiredSkill = value; }
+            set
+            {
+                if (m_RequiredSkill != value)
+                {
+                    m_RequiredSkill = value;
+                    InvalidateProperties();
+                }
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

@@ -190,7 +190,14 @@ namespace Server.Items
             if (Locked)
             {
                 if (LockLevel == 0)
-                    list.Add("This lock cannot be picked or opened with Unlock.");
+                    list.Add("Lockpicks, Unlock and Espionage cannot open this lock.");
+                else if (LockLevel == -255)
+                {
+                    if (IsNoviceLock && MagicalRequirement <= 50)
+                        list.Add("Magic seal: use Unlock or Espionage.");
+                    else
+                        list.Add("This seal resists Unlock, Espionage and ordinary lockpicks.");
+                }
                 else if (IsNoviceLock && MagicalRequirement <= 50)
                     list.Add("Novice treasure lock: Unlock, Espionage or lockpicks.");
                 else
@@ -200,11 +207,18 @@ namespace Server.Items
 
         internal void AttemptMagicalUnlock(Mobile from, SkillName skill)
         {
-            if (m_Temporary || !CheckLoot(from, false))
+            if (m_Temporary)
+            {
+                from.SendMessage("Wait until the treasure chest is fully unearthed.");
+                return;
+            }
+            if (!CheckLoot(from, false))
                 return;
             if (!IsNoviceLock || MagicalRequirement > 50)
             {
-                from.SendMessage("This treasure lock resists magic. Use lockpicks.");
+                from.SendMessage(LockLevel == -255
+                    ? "This seal resists this spell and ordinary lockpicks."
+                    : "This treasure lock resists magic. Use lockpicks.");
                 return;
             }
             if ((m_Level == 0 || m_Level == 4) && m_Guardians.Exists(delegate(Mobile guardian)
@@ -215,7 +229,9 @@ namespace Server.Items
             }
             if (Math.Min(50, (int)from.Skills[skill].Value + 20) < MagicalRequirement)
             {
-                from.SendMessage("This novice lock is beyond your skill. You can also try lockpicks.");
+                from.SendMessage(LockLevel == -255
+                    ? "This novice seal is beyond your skill."
+                    : "This novice lock is beyond your skill. You can also try lockpicks.");
                 return;
             }
             Locked = false;

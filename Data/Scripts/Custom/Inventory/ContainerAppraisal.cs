@@ -64,6 +64,7 @@ namespace Server.Custom.Confictura.Inventory
             {
                 if (part == null || !(PlayerOutputBags.IsOrdinary(part) || part is SortingBag)
                     || !part.Movable || !part.Visible || part.IsLockedDown || part.IsSecure
+                    || part.Nontransferable || part.QuestItem || !part.IsStandardLoot()
                     || !part.IsAccessibleTo(from) || !part.CheckContentDisplay(from))
                     return false;
 
@@ -77,6 +78,7 @@ namespace Server.Custom.Confictura.Inventory
         private static bool Eligible(Mobile from, Item item, SkillName skill)
         {
             if (item.Deleted || !item.Visible || !item.Movable || item.IsSecure || item.IsLockedDown
+                || item.Nontransferable || item.QuestItem || !item.IsStandardLoot()
                 || !item.IsAccessibleTo(from) || Server.Misc.RelicItems.IsRelicItem(item))
                 return false;
 
