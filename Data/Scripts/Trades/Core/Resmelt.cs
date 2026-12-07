@@ -237,7 +237,8 @@ namespace Server.Engines.Craft
                         int art = row.Selected ? 4018 : 3609;
                         AddButton(38, y, art, art, 10 + slot, GumpButtonType.Reply, 0);
                         AddItemName(78, y, 255, row.Item);
-                        AddInk(347, y, 195, Ink, row.Amount + " " + row.Ingot.Name.Replace("Ingot", " ingots"));
+                        string metal = CraftResources.GetName(CraftResources.GetFromType(row.Ingot));
+                        AddInk(347, y, 195, Ink, row.Amount + " " + metal + (row.Amount == 1 ? " ingot" : " ingots"));
                     }
                     AddNavigation(offers.Count);
                     if (offers.Exists(delegate(Offer row) { return row.Selected; }))
