@@ -4,6 +4,7 @@ using Server;
 using Server.Commands;
 using Server.Items;
 using Server.Mobiles;
+using Server.Network;
 
 namespace Server.Scripts.Commands
 {
@@ -36,7 +37,7 @@ namespace Server.Scripts.Commands
             }
             else
             {
-                pm.SendMessage("You have no bandages left to use!");
+                pm.LocalOverheadMessage(MessageType.Regular, 1150, false, "You have no bandages left to use!");
             }
         }
     }
@@ -70,7 +71,7 @@ namespace Server.Scripts.Commands
             }
             else
             {
-                pm.SendMessage("You have no bandages left to use!");
+                pm.LocalOverheadMessage(MessageType.Regular, 1150, false, "You have no bandages left to use!");
             }
         }
     }

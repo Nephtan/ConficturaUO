@@ -68,7 +68,7 @@ namespace Server.Items
         {
             if (from.Blessed)
             {
-                from.SendMessage("You cannot use bandages while in this state.");
+                from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You cannot use bandages while in this state.");
                 return;
             }
 
@@ -84,7 +84,7 @@ namespace Server.Items
         {
             if (from.Blessed)
             {
-                from.SendMessage("You cannot use bandages while in this state.");
+                from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You cannot use bandages while in this state.");
                 return;
             }
 
@@ -97,7 +97,7 @@ namespace Server.Items
         {
             if (from.Blessed)
             {
-                from.SendMessage("You cannot use bandages while in this state.");
+                from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You cannot use bandages while in this state.");
                 TurnBasedCombatBridge.RefundPendingAction(from, this);
                 return;
             }
@@ -110,7 +110,7 @@ namespace Server.Items
             }
             else
             {
-                from.SendLocalizedMessage(500295); // You are too far away to do that.
+                from.LocalOverheadMessage(MessageType.Regular, 1150, 500295); // You are too far away to do that.
                 TurnBasedCombatBridge.RefundPendingAction(from, this);
             }
         }
@@ -130,7 +130,12 @@ namespace Server.Items
             );
 
             if (!String.IsNullOrEmpty(decision.Message))
-                from.SendMessage(decision.Message);
+            {
+                if (decision.Allowed)
+                    from.SendMessage(decision.Message);
+                else
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, false, decision.Message);
+            }
 
             if (!decision.Allowed)
                 return;
@@ -154,7 +159,12 @@ namespace Server.Items
             );
 
             if (!String.IsNullOrEmpty(decision.Message))
-                from.SendMessage(decision.Message);
+            {
+                if (decision.Allowed)
+                    from.SendMessage(decision.Message);
+                else
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, false, decision.Message);
+            }
 
             if (!decision.Allowed)
                 return false;
@@ -210,7 +220,7 @@ namespace Server.Items
                     }
                     else
                     {
-                        from.SendLocalizedMessage(500295); // You are too far away to do that.
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 500295); // You are too far away to do that.
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
@@ -231,7 +241,7 @@ namespace Server.Items
                     }
                     else
                     {
-                        from.SendMessage("They are not dead.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "They are not dead.");
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
@@ -252,7 +262,7 @@ namespace Server.Items
                     }
                     else
                     {
-                        from.SendMessage("They are not dead.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "They are not dead.");
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
@@ -273,7 +283,7 @@ namespace Server.Items
                     }
                     else
                     {
-                        from.SendMessage("They are not dead.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "They are not dead.");
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
@@ -294,13 +304,13 @@ namespace Server.Items
                     }
                     else
                     {
-                        from.SendMessage("They are not dead.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "They are not dead.");
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
                 else
                 {
-                    from.SendLocalizedMessage(500970); // Bandages can not be used on that.
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, 500970); // Bandages can not be used on that.
                     TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                 }
             }
@@ -728,7 +738,7 @@ namespace Server.Items
             if (patientNumber != -1)
             {
                 m_Patient.SendLocalizedMessage(patientNumber);
-                m_Healer.LocalOverheadMessage(MessageType.Regular, 1150, patientNumber);
+                m_Patient.LocalOverheadMessage(MessageType.Regular, 1150, patientNumber);
             }
 
             if (playSound)
@@ -777,15 +787,15 @@ namespace Server.Items
 
             if (patient.Hunger < 6 && patient is PlayerMobile && patient.Alive)
             {
-                healer.SendMessage("You cannot heal those that are extremely hungry.");
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, false, "You cannot heal those that are extremely hungry.");
             }
             else if (patient is Golem || patient is Robot)
             {
-                healer.SendLocalizedMessage(500970); // Bandages cannot be used on that.
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, 500970); // Bandages cannot be used on that.
             }
             else if (patient is BaseCreature && ((BaseCreature)patient).IsAnimatedDead)
             {
-                healer.SendLocalizedMessage(500951); // You cannot heal that.
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, 500951); // You cannot heal that.
             }
             else if (
                 !patient.Poisoned
@@ -794,16 +804,16 @@ namespace Server.Items
                 && !isDeadPet
             )
             {
-                healer.SendLocalizedMessage(500955); // That being is not damaged!
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, 500955); // That being is not damaged!
             }
             else if (
                 !patient.Alive
                 && (patient.Map == null || !patient.Map.CanFit(patient.Location, 16, false, false))
             )
             {
-                healer.SendLocalizedMessage(501042); // Target cannot be resurrected at that location.
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, 501042); // Target cannot be resurrected at that location.
             }
-            else if (healer.CanBeBeneficial(patient, true, true))
+            else if (healer.CanBeBeneficial(patient, false, true))
             {
                 healer.DoBeneficial(patient);
 
@@ -877,6 +887,10 @@ namespace Server.Items
                 );
 
                 return context;
+            }
+            else
+            {
+                healer.LocalOverheadMessage(MessageType.Regular, 1150, 1001017);
             }
 
             return null;

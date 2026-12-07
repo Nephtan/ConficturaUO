@@ -54,12 +54,12 @@ namespace Server.Network
                         }
                         else
                         {
-                            from.SendLocalizedMessage(500295); // You are too far away to do that.
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 500295); // You are too far away to do that.
                         }
                     }
                     else
                     {
-                        from.SendLocalizedMessage(500970); // Bandages can not be used on that.
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 500970); // Bandages can not be used on that.
                     }
                 }
             }
