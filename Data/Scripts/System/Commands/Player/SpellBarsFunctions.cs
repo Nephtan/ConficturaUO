@@ -249,28 +249,17 @@ namespace Server.Misc
                 }
             }
 
-            string[] eachSetting = ToolBarSetting.Split('#');
-            int nLine = 1;
-            string newSettings = "";
-
-            foreach (string eachSettings in eachSetting)
+            // Older ancient bars store just 64 spell flags. Missing layout flags default off.
+            string[] stored = ToolBarSetting.Split('#');
+            string[] settings = new string[nTotal];
+            for (int i = 0; i < settings.Length; ++i)
             {
-                if (nLine == nChange)
-                {
-                    string sChange = "0";
-                    if (eachSettings == "0")
-                    {
-                        sChange = "1";
-                    }
-                    newSettings = newSettings + sChange + "#";
-                }
-                else if (nLine > nTotal) { }
-                else
-                {
-                    newSettings = newSettings + eachSettings + "#";
-                }
-                nLine++;
+                bool enabled = i < stored.Length && stored[i] == "1";
+                if (i + 1 == nChange)
+                    enabled = !enabled;
+                settings[i] = enabled ? "1" : "0";
             }
+            string newSettings = String.Join("#", settings) + "#";
 
             if (ToolBar == "SetupBarsArch1")
             {

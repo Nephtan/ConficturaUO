@@ -1059,8 +1059,12 @@ namespace Server.Mobiles
                 return;
             }
 
-            if (from is PlayerMobile)
-                ((PlayerMobile)from).ClaimAutoStabledPets();
+            PlayerMobile player = from as PlayerMobile;
+            if (player != null)
+            {
+                player.ClaimAutoStabledPets();
+                SpellBarEditor.OpenLoginBars(player);
+            }
         }
 
         private bool m_NoDeltaRecursion;
@@ -4098,6 +4102,7 @@ namespace Server.Mobiles
             }
         }
 
+        internal int SpellBarLoginMask;
         public string SpellBarsMage1;
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -4564,6 +4569,9 @@ namespace Server.Mobiles
             // every dependent system.
             switch (version)
             {
+                case 40:
+                    SpellBarLoginMask = reader.ReadInt();
+                    goto case 39;
                 case 39:
                     {
                         byte method = reader.ReadByte();
@@ -5006,7 +5014,8 @@ namespace Server.Mobiles
 
             base.Serialize(writer);
 
-            writer.Write((int)39); // version
+            writer.Write((int)40); // version
+            writer.Write(SpellBarLoginMask);
             writer.Write((byte)PreferredRunebookMethod);
 
             // Version 38 prefixes the unchanged version-37 payload.
