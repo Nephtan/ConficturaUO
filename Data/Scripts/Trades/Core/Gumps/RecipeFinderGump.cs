@@ -43,14 +43,28 @@ namespace Server.Engines.Craft
             public string Hint;
         }
 
-        private static string Name(CraftItem item)
+        internal static bool HasLabel(int number)
         {
-            if (!String.IsNullOrEmpty(item.NameString))
-                return item.NameString;
+            return m_NameOffsets.ContainsKey(number);
+        }
+
+        internal static string DisplayName(string literal, int number, Type fallbackType)
+        {
+            if (!String.IsNullOrEmpty(literal))
+                return literal;
             int offset;
-            if (m_Cliloc != null && m_NameOffsets.TryGetValue(item.NameNumber, out offset))
-                return Encoding.UTF8.GetString(m_Cliloc, offset + 2, BitConverter.ToUInt16(m_Cliloc, offset));
-            return Server.Misc.MorphingItem.AddSpacesToSentence(item.ItemType.Name);
+            if (m_Cliloc != null && m_NameOffsets.TryGetValue(number, out offset))
+            {
+                string label = Encoding.UTF8.GetString(m_Cliloc, offset + 2, BitConverter.ToUInt16(m_Cliloc, offset));
+                if (!String.IsNullOrEmpty(label) && label.IndexOf('~') < 0)
+                    return label;
+            }
+            return Server.Misc.MorphingItem.AddSpacesToSentence(fallbackType.Name);
+        }
+
+        internal static string Name(CraftItem item)
+        {
+            return DisplayName(item.NameString, item.NameNumber, item.ItemType);
         }
 
         public static bool IsStudyGate(int code)

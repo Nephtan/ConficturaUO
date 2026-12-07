@@ -602,10 +602,10 @@ namespace Server.Engines.Craft
                 return;
             }
 
-            if (item.NameNumber > 0)
+            if (RecipeFinderGump.HasLabel(item.NameNumber))
                 AddHtmlLocalized(556, 65, width - 56, 47, item.NameNumber, 0x1883, false, false);
             else
-                AddHtml(556, 65, width - 56, 47, "<BASEFONT COLOR=#35251B>" + Utility.FixHtml(item.NameString) + "</BASEFONT>", false, false);
+                AddHtml(556, 65, width - 56, 47, "<BASEFONT COLOR=#35251B>" + Utility.FixHtml(RecipeFinderGump.Name(item)) + "</BASEFONT>", false, false);
             if (art > 0)
                 AddItem(529 + (width - Math.Max(40, bounds.Width)) / 2 - bounds.X,
                     114 + (artHeight - Math.Max(40, bounds.Height)) / 2 - bounds.Y, art);
@@ -616,6 +616,8 @@ namespace Server.Engines.Craft
                 CraftSkill skill = item.Skills.GetAt(i);
                 lines.Add(Utility.FixHtml(m_From.Skills[skill.SkillToMake].Name) + ": " + Math.Max(0.0, skill.MinSkill).ToString("F1"));
             }
+            if (lines.Count == 0)
+                lines.Add("No skill requirement is listed.");
             lines.Add("<BR><B>Materials</B>");
             CraftSubResCol sub = item.UseSubRes2 ? m_CraftSystem.CraftSubRes2 : m_CraftSystem.CraftSubRes;
             CraftSubRes chosen = GetSubResource(sub, item.UseSubRes2 ? context.LastResourceIndex2 : context.LastResourceIndex);
@@ -624,12 +626,16 @@ namespace Server.Engines.Craft
                 CraftRes res = item.Resources.GetAt(i);
                 Type type = res.ItemType == sub.ResType && chosen != null ? chosen.ItemType : res.ItemType;
                 string label = type == res.ItemType ? res.NameString : chosen.NameString;
-                if (String.IsNullOrEmpty(label))
-                    label = Server.Misc.MorphingItem.AddSpacesToSentence(type.Name);
-                lines.Add(res.Amount + " " + Utility.FixHtml(label));
+                int number = type == res.ItemType ? res.NameNumber : chosen.GenericNameNumber;
+                lines.Add(res.Amount + " " + Utility.FixHtml(RecipeFinderGump.DisplayName(label, number, type)));
             }
+            if (item.Resources.Count == 0)
+                lines.Add("No ingredients are listed.");
+            string description = String.Format("Use {0} to make {1}.",
+                Utility.FixHtml(m_From.Skills[m_CraftSystem.MainSkill].Name), Utility.FixHtml(RecipeFinderGump.Name(item)));
             AddHtml(556, 125 + artHeight, width - 58, 111,
-                "<BASEFONT COLOR=#35251B><B>Skills</B><BR>" + String.Join("<BR>", lines.ToArray()) + "</BASEFONT>", false, true);
+                "<BASEFONT COLOR=#35251B>" + description + "<BR><BR><B>Skills</B><BR>"
+                    + String.Join("<BR>", lines.ToArray()) + "</BASEFONT>", false, true);
             this.AddCraftButton(556, 255 + artHeight, 4011, 4012, GetButtonID(6, PreviewDetailsIndex), GumpButtonType.Reply, 0,
                 "Open the full recipe with its chances, materials and queue controls.");
             AddHtml(593, 255 + artHeight, width - 100, 24, "<BASEFONT COLOR=#63331D>Full details</BASEFONT>", false, false);
@@ -660,10 +666,10 @@ namespace Server.Engines.Craft
                 int info = GetButtonID(recent ? 4 : 2, i);
                 m_Displayed[make] = m_Displayed[info] = item;
                 this.AddCraftButton(220, y, 4005, 4007, make, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
-                if (item.NameNumber > 0)
+                if (RecipeFinderGump.HasLabel(item.NameNumber))
                     AddHtmlLocalized(255, y + 2, 222, 18, item.NameNumber, LabelColor, false, false);
                 else
-                    AddHtml(255, y + 2, 222, 18, "<BASEFONT COLOR=#FFFFFF>" + Utility.FixHtml(item.NameString) + "</BASEFONT>", false, false);
+                    AddHtml(255, y + 2, 222, 18, "<BASEFONT COLOR=#FFFFFF>" + Utility.FixHtml(RecipeFinderGump.Name(item)) + "</BASEFONT>", false, false);
                 RecipeFinderGump.AddUnlockHint(this, m_From, m_CraftSystem, item);
                 this.AddCraftButton(480, y, 4011, 4012, info, GumpButtonType.Reply, 0,
                     context.ShowRecipePreview ? "View this recipe in the side panel." : "View skills, materials and other information for this recipe.");
@@ -694,10 +700,10 @@ namespace Server.Engines.Craft
                 bool selected = context.LastGroupIndex == i;
                 int y = 81 + (i - start) * 20;
                 this.AddCraftButton(15, y, selected ? 4006 : 4005, 4007, GetButtonID(0, i), GumpButtonType.Reply, 0, "Browse the recipes in this category.");
-                if (group.NameNumber > 0)
+                if (RecipeFinderGump.HasLabel(group.NameNumber))
                     AddHtmlLocalized(50, y + 2, 155, 18, group.NameNumber, selected ? 0x7FE0 : LabelColor, false, false);
                 else
-                    AddHtml(50, y + 2, 155, 18, (selected ? "<BASEFONT COLOR=#FFFF80>" : "<BASEFONT COLOR=#FFFFFF>") + Utility.FixHtml(group.NameString) + "</BASEFONT>", false, false);
+                    AddHtml(50, y + 2, 155, 18, (selected ? "<BASEFONT COLOR=#FFFF80>" : "<BASEFONT COLOR=#FFFFFF>") + Utility.FixHtml(group.NameString ?? ("Category " + (i + 1))) + "</BASEFONT>", false, false);
             }
             if (groups.Count > CategoriesPerPage)
             {
