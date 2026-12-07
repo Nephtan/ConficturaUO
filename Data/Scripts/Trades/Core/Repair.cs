@@ -458,14 +458,18 @@ namespace Server.Engines.Craft
                         number = 1044275;
                     else if (from.Skills[skill].Value >= 50.0)
                     {
-                        ((BlankScroll)targeted).Consume(1);
                         RepairDeed deed = new RepairDeed(
                             RepairDeed.GetTypeFor(m_CraftSystem),
                             from.Skills[skill].Value,
                             from
                         );
-                        from.AddToBackpack(deed);
-
+                        if (!from.Backpack.TryDropItem(from, deed, true))
+                        {
+                            deed.Delete();
+                            from.SendMessage("Make room in your backpack to create a repair contract.");
+                            return;
+                        }
+                        scroll.Consume(1);
                         number = 500442; // You create the item and put it in your backpack.
                     }
                     else
