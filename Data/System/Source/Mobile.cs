@@ -3009,6 +3009,9 @@ namespace Server
             }
         }
 
+        // Called after the item contributes its entries, including items with their own menu.
+        public virtual void GetItemContextMenuEntries(Item item, List<ContextMenuEntry> entries) { }
+
         public virtual bool CheckContextMenuDisplay(IEntity target)
         {
             return true;

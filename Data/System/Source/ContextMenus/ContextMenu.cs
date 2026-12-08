@@ -82,7 +82,9 @@ namespace Server.ContextMenus
             }
             else if (target is Item)
             {
-                ((Item)target).GetContextMenuEntries(from, list);
+                Item item = (Item)target;
+                item.GetContextMenuEntries(from, list);
+                from.GetItemContextMenuEntries(item, list);
             }
 
             //m_Entries = (ContextMenuEntry[])list.ToArray( typeof( ContextMenuEntry ) );
