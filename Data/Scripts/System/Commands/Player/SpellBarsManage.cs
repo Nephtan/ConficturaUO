@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Server.Commands;
 using Server.Items;
 using Server.Misc;
@@ -21,8 +22,7 @@ namespace Server.Gumps
 
             public void Open(Mobile from)
             {
-                from.CloseGump(ToolbarType);
-                from.SendGump(Toolbar(from));
+                SpellBarPosition.Open(from, Toolbar(from));
             }
 
             public void Close(Mobile from)
@@ -157,6 +157,13 @@ namespace Server.Gumps
         private static readonly int[] PriestIcons = { 0x965, 0x966, 0x967, 0x968, 0x969, 0x96A, 0x96B, 0x96C, 0x96E, 0x96D, 0x96F, 0x970, 0x971, 0x972 };
         private static readonly int[] MonkIcons = { 0x500E, 0x410, 0x15, 0x971, 0x4B2, 0x5DC2, 0x1A, 0x96D, 0x5001, 0x19 };
 
+        private const int SavePositionButton = 92;
+        private const int DefaultPositionButton = 93;
+        private const int XEntry = 0;
+        private const int YEntry = 1;
+
+        private readonly PlayerMobile m_Owner;
+        private readonly int m_BarIndex;
         private readonly Bar m_Bar;
         private readonly School m_School;
         private readonly int m_Count;
@@ -165,6 +172,8 @@ namespace Server.Gumps
         internal SpellBarEditor(Mobile from, int origin, int index, School school, int count)
             : base(12, 50)
         {
+            m_Owner = from as PlayerMobile;
+            m_BarIndex = index;
             m_Bar = Bars[index];
             m_Origin = origin;
             m_School = school;
@@ -178,6 +187,16 @@ namespace Server.Gumps
             AddImage(38, 0, 9578, PlayerSettings.GetGumpHue(from));
             AddButton(897, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
             Label(52, 14, 450, m_Bar.Title.ToUpperInvariant());
+            Point2D position = SpellBarPosition.Get(player, index);
+            Label(82, 43, 475, "Bar position in pixels from the top left of the game window");
+            Label(82, 76, 20, "X");
+            AddCoordinateEntry(105, XEntry, position.X);
+            Label(177, 76, 20, "Y");
+            AddCoordinateEntry(200, YEntry, position.Y);
+            AddButton(275, 77, 4005, 4007, SavePositionButton, GumpButtonType.Reply, 0);
+            Label(310, 76, 101, "Save position");
+            AddButton(427, 77, 4005, 4007, DefaultPositionButton, GumpButtonType.Reply, 0);
+            Label(462, 76, 72, "Default");
             ToolBarUpdates.InitializeToolBar(from, m_Bar.Key);
             string[] settings = (m_Bar.Settings(player) ?? "").Split('#');
             AddOption(582, 82, 90, EnabledSetting(settings, count), "Show Spell Names When Vertical");
@@ -234,6 +253,18 @@ namespace Server.Gumps
             AddHtml(x, y, width, 21, "<BASEFONT COLOR=#d05f5a>" + value + "</BASEFONT>", false, false);
         }
 
+        private void AddCoordinateEntry(int x, int id, int coordinate)
+        {
+            AddImageTiled(x, 75, 59, 23, 0xBBC);
+            AddTextEntry(x + 3, 75, 53, 22, 1152, id, coordinate.ToString(CultureInfo.InvariantCulture), 10);
+        }
+
+        private static bool ReadCoordinate(TextRelay entry, out int coordinate)
+        {
+            coordinate = 0;
+            return entry != null && Int32.TryParse(entry.Text, NumberStyles.None, CultureInfo.InvariantCulture, out coordinate);
+        }
+
         private void AddOption(int x, int y, int id, bool selected, string text)
         {
             int art = selected ? 4018 : 3609;
@@ -244,7 +275,7 @@ namespace Server.Gumps
         public override void OnResponse(NetState sender, RelayInfo info)
         {
             PlayerMobile player = sender.Mobile as PlayerMobile;
-            if (player == null || player.Deleted)
+            if (player == null || player.Deleted || player != m_Owner)
                 return;
 
             int id = info.ButtonID;
@@ -261,6 +292,24 @@ namespace Server.Gumps
                 }
                 else if (m_Origin > 0)
                     player.SendGump(new Server.Engines.Help.HelpGump(player, 7));
+                return;
+            }
+
+            if (id == SavePositionButton || id == DefaultPositionButton)
+            {
+                int x = SpellBarPosition.DefaultX;
+                int y = SpellBarPosition.DefaultY;
+                bool parsed = id == DefaultPositionButton || (ReadCoordinate(info.GetTextEntry(XEntry), out x)
+                    && ReadCoordinate(info.GetTextEntry(YEntry), out y));
+                if (parsed && SpellBarPosition.Set(player, m_BarIndex, x, y))
+                {
+                    m_Bar.Open(player);
+                    player.SendMessage("{0} will open at X {1}, Y {2}.", m_Bar.Title, x, y);
+                    player.SendSound(0x4A);
+                }
+                else
+                    player.SendMessage("Enter a whole number from 0 to {0} for both X and Y.", SpellBarPosition.MaxCoordinate);
+                player.SendGump(m_Bar.Editor(player, m_Origin));
                 return;
             }
 
