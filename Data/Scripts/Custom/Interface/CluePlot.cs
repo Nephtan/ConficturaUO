@@ -40,7 +40,7 @@ namespace Server.Custom.Confictura
             m_Current = current;
         }
 
-        private static bool CanPlot(Mobile from, Item clue)
+        internal static bool CanPlot(Mobile from, Item clue)
         {
             return from != null && !from.Deleted && clue != null && !clue.Deleted && from.Backpack != null &&
                 (clue.Parent == from || clue.IsChildOf(from.Backpack)) &&

@@ -28,11 +28,14 @@ namespace Server.Engines.Craft
         protected void AddNavigation(int count)
         {
             if (Page > 0)
-                AddButton(38, 335, 4014, 4015, 2, GumpButtonType.Reply, 0);
+                this.AddCraftButton(38, 335, 4014, 4015, 2, GumpButtonType.Reply, 0,
+                    "Show the previous page.");
             AddInk(82, 337, 106, Ink, String.Format("Page {0} of {1}", Page + 1, Math.Max(1, (count + PageSize - 1) / PageSize)));
             if ((Page + 1) * PageSize < count)
-                AddButton(168, 335, 4005, 4007, 3, GumpButtonType.Reply, 0);
-            AddButton(38, 360, 4017, 4019, 1, GumpButtonType.Reply, 0);
+                this.AddCraftButton(168, 335, 4005, 4007, 3, GumpButtonType.Reply, 0,
+                    "Show the next page.");
+            this.AddCraftButton(38, 360, 4017, 4019, 1, GumpButtonType.Reply, 0,
+                "Return to the crafting menu.");
             AddInk(78, 361, 200, Sepia, "Back to crafting");
         }
 
@@ -57,7 +60,8 @@ namespace Server.Engines.Craft
                 return false;
             for (Container part = bag; part != from.Backpack; part = part.Parent as Container)
             {
-                if (part == null || part.Deleted || !part.Visible || !part.Movable || !part.IsAccessibleTo(from))
+                if (part == null || part.Deleted || !part.Visible || !part.Movable
+                    || !part.IsAccessibleTo(from) || !Server.Custom.Confictura.Inventory.PlayerOutputBags.CanReviewContents(from, part))
                     return false;
                 LockableContainer chest = part as LockableContainer;
                 TrapableContainer trapped = part as TrapableContainer;

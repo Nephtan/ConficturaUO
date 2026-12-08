@@ -1,3 +1,4 @@
+using Server.Custom.Confictura;
 using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
@@ -67,6 +68,11 @@ namespace Server.Engines.Help
 
     public class HelpGump : Gump
     {
+        private const string SosariaPillarBearing = "86° 41'S, 124° 39'E";
+        private const string LodoriaPillarBearing = "35° 36'S, 65° 2'E";
+        private readonly CluePlot m_SosariaPillar;
+        private readonly CluePlot m_LodoriaPillar;
+
         public static void Initialize()
         {
             EventSink.HelpRequest += new HelpRequestEventHandler(EventSink_HelpRequest);
@@ -435,11 +441,20 @@ namespace Server.Engines.Help
             if (page == 10)
             {
                 button = 4006;
+                if (from.Backpack != null && PlayerSettings.GetKeys(from, "SerpentPillars"))
+                {
+                    Item sextant = from.Backpack.FindItemByType(typeof(Sextant));
+                    Func<bool> discovered = delegate { return PlayerSettings.GetKeys(from, "SerpentPillars"); };
+                    m_SosariaPillar = CluePlot.Add(this, from, sextant, "Land of Sosaria " + SosariaPillarBearing,
+                        discovered, 252, 658, CluePlot.Button, "Plot Sosaria pillar");
+                    m_LodoriaPillar = CluePlot.Add(this, from, sextant, "Land of Lodoria " + LodoriaPillarBearing,
+                        discovered, 550, 658, CluePlot.Button + 1, "Plot Lodoria pillar");
+                }
                 AddHtml(
                     252,
                     71,
                     739,
-                    630,
+                    m_SosariaPillar != null || m_LodoriaPillar != null ? 565 : 630,
                     @"<BODY><BASEFONT Color="
                         + color
                         + ">Throughout your journey, you may come across particular events that appear in your quest log. They may be a simple achievement of finding a strange land, or they may reference an item you must find. Quests are handled in a 'virtual' manner. What this means is that any achievements are real, but any references to items found are not. If your quest log states that you found an ebony key, you will not have an ebony key in your backpack...but you will 'virtually' have the item. The quest will keep track of this fact for you. Because of this, you will never lose that ebony key and it remains unique to your character's questing. The quest knows you found it and have it. You may be tasked to find an item in a dungeon. When there is an indication you found it, it will be 'virtually' in your possession. You will often hear a sound of victory when a quest event is reached, along with a message about it. You still may miss it, however. So check your quest log from time to time. One way to get quests is to visit taverns or inns. If you see a bulletin board called 'Seeking Brave Adventurers', single click on it to begin your life questing for fame and fortune.<BR><BR>"
@@ -1487,6 +1502,14 @@ namespace Server.Engines.Help
 
             from.CloseGump(typeof(Server.Engines.Help.HelpGump));
 
+            if (info.ButtonID == CluePlot.Button || info.ButtonID == CluePlot.Button + 1)
+            {
+                CluePlot plot = info.ButtonID == CluePlot.Button ? m_SosariaPillar : m_LodoriaPillar;
+                if (plot != null)
+                    plot.Open(from);
+                return;
+            }
+
             int barIndex = info.ButtonID - LoginBarButton;
             if ((barIndex >= 0 && barIndex < SpellBarEditor.Bars.Length)
                 || info.ButtonID == CloseAllBarsButton || info.ButtonID == ClearLoginBarsButton)
@@ -2407,7 +2430,8 @@ namespace Server.Engines.Help
             {
                 sQuests =
                     sQuests
-                    + "-Discovered the secret of the Serpent Pillars.<br>   Sosaria: 86° 41'S, 124° 39'E<br>   Lodoria: 35° 36'S, 65° 2'E<br><br>";
+                    + "-Discovered the secret of the Serpent Pillars.<br>   Sosaria: " + SosariaPillarBearing
+                    + "<br>   Lodoria: " + LodoriaPillarBearing + "<br><br>";
             }
             if (PlayerSettings.GetKeys(from, "RangerOutpost"))
             {

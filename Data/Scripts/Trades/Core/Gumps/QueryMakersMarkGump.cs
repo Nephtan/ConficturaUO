@@ -41,10 +41,12 @@ namespace Server.Engines.Craft
             AddHtmlLocalized(20, 20, 180, 80, 1018317, false, false); // Do you wish to place your maker's mark on this item?
 
             AddHtmlLocalized(55, 100, 140, 25, 1011011, false, false); // CONTINUE
-            AddButton(20, 100, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            this.AddCraftButton(20, 100, 4005, 4007, 1, GumpButtonType.Reply, 0,
+                "Finish the item with your maker's mark.");
 
             AddHtmlLocalized(55, 125, 140, 25, 1011012, false, false); // CANCEL
-            AddButton(20, 125, 4005, 4007, 0, GumpButtonType.Reply, 0);
+            this.AddCraftButton(20, 125, 4005, 4007, 0, GumpButtonType.Reply, 0,
+                "Finish the item without a maker's mark.");
         }
 
         public override void OnResponse(Server.Network.NetState sender, RelayInfo info)

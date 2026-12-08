@@ -1265,107 +1265,117 @@ namespace Server.Misc
             return my_location;
         }
 
+        internal sealed class DungeonGuideEntry
+        {
+            internal readonly string Name;
+            internal readonly string World;
+            internal readonly string Chart;
+            internal readonly string Bearing;
+
+            internal DungeonGuideEntry(string name, Map entranceMap, string world, string chart)
+            {
+                Name = name;
+                World = world;
+                Chart = chart;
+                Bearing = GetAreaEntrance(name, entranceMap);
+            }
+        }
+
+        internal static IEnumerable<DungeonGuideEntry> ReadDungeonGuide()
+        {
+            yield return new DungeonGuideEntry("Dardin's Pit", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("Dungeon Clues", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("Dungeon Doom", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("Dungeon Exodus", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Pirate Cave", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Ancient Pyramid", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Cave of Banished Mages", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Caverns of Poseidon", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Dungeon of Time Awaits", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Fires of Hell", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Forgotten Halls", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Mines of Morinia", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Perinian Depths", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Ratmen Lair", Map.Sosaria, "Sosaria", "Land of Sosaria");
+            yield return new DungeonGuideEntry("the Cave of the Zuluu", Map.Sosaria, "Ambrosia", "Land of Ambrosia");
+            yield return new DungeonGuideEntry("the City of the Dead", Map.Sosaria, "Ambrosia", "Land of Ambrosia");
+            yield return new DungeonGuideEntry("the Dragon's Maw", Map.Sosaria, "Ambrosia", "Land of Ambrosia");
+            yield return new DungeonGuideEntry("the Mausoleum", Map.Sosaria, "Umber Veil", "Island of Umber Veil");
+            yield return new DungeonGuideEntry("the Tower of Brass", Map.Sosaria, "Umber Veil", "Island of Umber Veil");
+            yield return new DungeonGuideEntry("Dungeon Covetous", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Deceit", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Despise", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Destard", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Hythloth", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Shame", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Wrong", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Stonegate Castle", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Terathan Keep", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Ancient Elven Mine", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Castle of Dracula", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the City of Embers", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Crypts of Dracula", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Frozen Hells", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Halls of Undermountain", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Ice Fiend Lair", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Lodoria Catacombs", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Undersea Pass", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("the Volcanic Cave", Map.Lodor, "Lodoria", "Land of Lodoria");
+            yield return new DungeonGuideEntry("Dungeon Ankh", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Bane", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Hate", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Scorn", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Torment", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Vile", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Wicked", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("Dungeon Wrath", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Ancient Prison", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Cave of Fire", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Cave of Souls", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Flooded Temple", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Gargoyle Crypts", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Serpent Sanctum", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Tomb of the Fallen Wizard", Map.SerpentIsland, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Vault of the Black Knight", Map.Lodor, "Serpent Island", "Serpent Island");
+            yield return new DungeonGuideEntry("the Blood Temple", Map.SavagedEmpire, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("the Glacial Scar", Map.Underworld, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("the Ice Queen Fortress", Map.SavagedEmpire, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("the Sanctum of Saltmarsh", Map.Lodor, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("the Scurvy Reef", Map.SavagedEmpire, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("the Temple of Osirus", Map.Lodor, "Isles of Dread", "Isles of Dread");
+            yield return new DungeonGuideEntry("Dungeon of the Lich King", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("Dungeon of the Mad Archmage", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("Dungeon Rock", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Azure Castle", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Catacombs of Azerok", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Corrupt Pass", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Halls of Ogrimar", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Ratmen Mines", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Storm Giant Lair", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Tomb of Kazibal", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Tombs", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Undersea Castle", Map.SavagedEmpire, "Savaged Empire", "Savaged Empire");
+            yield return new DungeonGuideEntry("the Crypts of Kuldar", Map.Sosaria, "Kuldar", "Bottle World of Kuldar");
+            yield return new DungeonGuideEntry("the Kuldara Sewers", Map.Sosaria, "Kuldar", "Bottle World of Kuldar");
+            yield return new DungeonGuideEntry("the Valley of Dark Druids", Map.Sosaria, "Kuldar", "Bottle World of Kuldar");
+            yield return new DungeonGuideEntry("Vordo's Castle", Map.Sosaria, "Kuldar", "Bottle World of Kuldar");
+            yield return new DungeonGuideEntry("Vordo's Dungeon", Map.Sosaria, "Kuldar", "Bottle World of Kuldar");
+            yield return new DungeonGuideEntry("Argentrock Castle", Map.Lodor, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Ancient Sky Ship", Map.SavagedEmpire, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("Morgaelin's Inferno", Map.Lodor, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Daemon's Crag", Map.Lodor, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Depths of Carthax Lake", Map.Lodor, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Hall of the Mountain King", Map.Lodor, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Stygian Abyss", Map.Underworld, "Underworld", "Underworld");
+            yield return new DungeonGuideEntry("the Zealan Tombs", Map.Lodor, "Underworld", "Underworld");
+        }
+
         public static string GetDungeonListing()
         {
-            // THIS RETURNS AN ALPHABETICAL LIST (BY WORLD) OF DUNGEONS & LOCATIONS
-
-            int i = 0;
-            string dungeon = "";
-            string listing = "";
-            string location = "";
-
-            while (i < 85)
-            {
-                i++;
-
-                if (i == 1) { dungeon = "Dardin's Pit"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 2) { dungeon = "Dungeon Clues"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 3) { dungeon = "Dungeon Doom"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 4) { dungeon = "Dungeon Exodus"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 5) { dungeon = "the Pirate Cave"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 6) { dungeon = "the Ancient Pyramid"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 7) { dungeon = "the Cave of Banished Mages"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 8) { dungeon = "the Caverns of Poseidon"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 9) { dungeon = "the Dungeon of Time Awaits"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 10) { dungeon = "the Fires of Hell"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 11) { dungeon = "the Forgotten Halls"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 12) { dungeon = "the Mines of Morinia"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 13) { dungeon = "the Perinian Depths"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 14) { dungeon = "the Ratmen Lair"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Sosaria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 15) { dungeon = "the Cave of the Zuluu"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Ambrosia<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 16) { dungeon = "the City of the Dead"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Ambrosia<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 17) { dungeon = "the Dragon's Maw"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Ambrosia<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 18) { dungeon = "the Mausoleum"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Umber Veil<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 19) { dungeon = "the Tower of Brass"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Umber Veil<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 20) { dungeon = "Dungeon Covetous"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 21) { dungeon = "Dungeon Deceit"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 22) { dungeon = "Dungeon Despise"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 23) { dungeon = "Dungeon Destard"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 24) { dungeon = "Dungeon Hythloth"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 25) { dungeon = "Dungeon Shame"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 26) { dungeon = "Dungeon Wrong"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 27) { dungeon = "Stonegate Castle"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 28) { dungeon = "Terathan Keep"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 29) { dungeon = "the Ancient Elven Mine"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 30) { dungeon = "the Castle of Dracula"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 31) { dungeon = "the City of Embers"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 32) { dungeon = "the Crypts of Dracula"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 33) { dungeon = "the Frozen Hells"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 34) { dungeon = "the Halls of Undermountain"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 35) { dungeon = "the Ice Fiend Lair"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 36) { dungeon = "the Lodoria Catacombs"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 37) { dungeon = "the Undersea Pass"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 38) { dungeon = "the Volcanic Cave"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Lodoria<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 39) { dungeon = "Dungeon Ankh"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 40) { dungeon = "Dungeon Bane"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 41) { dungeon = "Dungeon Hate"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 42) { dungeon = "Dungeon Scorn"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 43) { dungeon = "Dungeon Torment"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 44) { dungeon = "Dungeon Vile"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 45) { dungeon = "Dungeon Wicked"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 46) { dungeon = "Dungeon Wrath"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 47) { dungeon = "the Ancient Prison"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 48) { dungeon = "the Cave of Fire"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 49) { dungeon = "the Cave of Souls"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 50) { dungeon = "the Flooded Temple"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 51) { dungeon = "the Gargoyle Crypts"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 52) { dungeon = "the Serpent Sanctum"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 53) { dungeon = "the Tomb of the Fallen Wizard"; location = GetAreaEntrance(dungeon, Map.SerpentIsland); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 54) { dungeon = "the Vault of the Black Knight"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Serpent Island<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 55) { dungeon = "the Blood Temple"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 56) { dungeon = "the Glacial Scar"; location = GetAreaEntrance(dungeon, Map.Underworld); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 57) { dungeon = "the Ice Queen Fortress"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 58) { dungeon = "the Sanctum of Saltmarsh"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 59) { dungeon = "the Scurvy Reef"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 60) { dungeon = "the Temple of Osirus"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Isles of Dread<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 61) { dungeon = "Dungeon of the Lich King"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 62) { dungeon = "Dungeon of the Mad Archmage"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 63) { dungeon = "Dungeon Rock"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 64) { dungeon = "the Azure Castle"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 65) { dungeon = "the Catacombs of Azerok"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 66) { dungeon = "the Corrupt Pass"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 67) { dungeon = "the Halls of Ogrimar"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 68) { dungeon = "the Ratmen Mines"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 69) { dungeon = "the Storm Giant Lair"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 70) { dungeon = "the Tomb of Kazibal"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 71) { dungeon = "the Tombs"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 72) { dungeon = "the Undersea Castle"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Savaged Empire<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 73) { dungeon = "the Crypts of Kuldar"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Kuldar<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 74) { dungeon = "the Kuldara Sewers"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Kuldar<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 75) { dungeon = "the Valley of Dark Druids"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Kuldar<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 76) { dungeon = "Vordo's Castle"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Kuldar<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 77) { dungeon = "Vordo's Dungeon"; location = GetAreaEntrance(dungeon, Map.Sosaria); listing = listing + "Kuldar<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 78) { dungeon = "Argentrock Castle"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 79) { dungeon = "the Ancient Sky Ship"; location = GetAreaEntrance(dungeon, Map.SavagedEmpire); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 80) { dungeon = "Morgaelin's Inferno"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 81) { dungeon = "the Daemon's Crag"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 82) { dungeon = "the Depths of Carthax Lake"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 83) { dungeon = "the Hall of the Mountain King"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 84) { dungeon = "the Stygian Abyss"; location = GetAreaEntrance(dungeon, Map.Underworld); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-                else if (i == 85) { dungeon = "the Zealan Tombs"; location = GetAreaEntrance(dungeon, Map.Lodor); listing = listing + "Underworld<br>" + dungeon + "<br>" + location + "<br><br>"; }
-            }
-
-            return listing;
+            System.Text.StringBuilder listing = new System.Text.StringBuilder();
+            foreach (DungeonGuideEntry entry in ReadDungeonGuide())
+                listing.Append(entry.World).Append("<br>").Append(entry.Name).Append("<br>").Append(entry.Bearing).Append("<br><br>");
+            return listing.ToString();
         }
 
         public static Point3D GetRandomLocation(string world, string scape)

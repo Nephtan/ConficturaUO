@@ -102,7 +102,8 @@ namespace Server.Engines.Craft
                 }
                 else
                 {
-                    AddButton(20, 141, 4017, 4019, StopButtonID, GumpButtonType.Reply, 0);
+                    this.AddCraftButton(20, 141, 4017, 4019, StopButtonID, GumpButtonType.Reply, 0,
+                        "Stop after the current crafting attempt finishes.");
                     AddHtml(
                         55,
                         144,

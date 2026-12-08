@@ -179,7 +179,8 @@ namespace Server.Engines.Craft
                 int y = 112 + (visibleIndex * 24);
                 bool selected = context.SelectedCraftQueueRowId == row.RowId;
 
-                AddButton(20, y, selected ? 4006 : 4005, 4007, SelectRowButtonBase + row.RowId, GumpButtonType.Reply, 0);
+                this.AddCraftButton(20, y, selected ? 4006 : 4005, 4007, SelectRowButtonBase + row.RowId, GumpButtonType.Reply, 0,
+                    "Select this recipe to edit its number of attempts.");
                 AddHtml(55, y + 2, 155, 18, FormatValue(Crop(row.DisplayName, 24)), false, false);
                 AddHtml(
                     220,
@@ -199,18 +200,22 @@ namespace Server.Engines.Craft
                     false,
                     false
                 );
-                AddButton(
+                this.AddCraftButton(
                     375,
                     y,
                     row.Enabled ? 4005 : 4017,
                     row.Enabled ? 4007 : 4019,
                     ToggleRowButtonBase + row.RowId,
                     GumpButtonType.Reply,
-                    0
+                    0,
+                    row.Enabled ? "Skip this recipe when running the queue." : "Include this recipe when running the queue."
                 );
-                AddButton(420, y, 4014, 4016, MoveUpRowButtonBase + row.RowId, GumpButtonType.Reply, 0);
-                AddButton(445, y, 4005, 4007, MoveDownRowButtonBase + row.RowId, GumpButtonType.Reply, 0);
-                AddButton(480, y, 4017, 4019, RemoveRowButtonBase + row.RowId, GumpButtonType.Reply, 0);
+                this.AddCraftButton(420, y, 4014, 4016, MoveUpRowButtonBase + row.RowId, GumpButtonType.Reply, 0,
+                    "Move this recipe one place earlier in the queue.");
+                this.AddCraftButton(445, y, 4005, 4007, MoveDownRowButtonBase + row.RowId, GumpButtonType.Reply, 0,
+                    "Move this recipe one place later in the queue.");
+                this.AddCraftButton(480, y, 4017, 4019, RemoveRowButtonBase + row.RowId, GumpButtonType.Reply, 0,
+                    "Remove this recipe from the queue.");
 
                 AddHtml(55, y + 14, 315, 12, FormatSmall(Crop(GetRowState(row), 52)), false, false);
             }
@@ -241,9 +246,11 @@ namespace Server.Engines.Craft
             AddImageTiled(90, 354, 58, 22, TextEntryFrame);
             AddImageTiled(92, 356, 54, 18, TextEntryBackground);
             AddTextEntry(98, 356, 44, 18, TextEntryHue, TargetTextEntryID, row.TargetAttempts.ToString());
-            AddButton(155, 354, 4005, 4007, ApplyTargetButtonID, GumpButtonType.Reply, 0);
+            this.AddCraftButton(155, 354, 4005, 4007, ApplyTargetButtonID, GumpButtonType.Reply, 0,
+                "Apply the number of attempts entered for the selected recipe.");
             AddHtml(190, 357, 65, 18, FormatValue("APPLY"), false, false);
-            AddButton(270, 354, 4017, 4019, ResetSelectedButtonID, GumpButtonType.Reply, 0);
+            this.AddCraftButton(270, 354, 4017, 4019, ResetSelectedButtonID, GumpButtonType.Reply, 0,
+                "Reset the selected recipe's attempt, success and failure counts.");
             AddHtml(305, 357, 80, 18, FormatValue("RESET"), false, false);
         }
 
@@ -252,7 +259,8 @@ namespace Server.Engines.Craft
             bool running = context != null && context.CraftQueueRunning;
             bool stopRequested = context != null && context.CraftQueueStopRequested;
 
-            AddButton(20, 394, 4014, 4016, BackButtonID, GumpButtonType.Reply, 0);
+            this.AddCraftButton(20, 394, 4014, 4016, BackButtonID, GumpButtonType.Reply, 0,
+                "Return to the crafting menu.");
             AddHtml(55, 397, 60, 18, FormatValue("BACK"), false, false);
 
             if (running)
@@ -263,27 +271,33 @@ namespace Server.Engines.Craft
                 }
                 else
                 {
-                    AddButton(130, 394, 4017, 4019, StopButtonID, GumpButtonType.Reply, 0);
+                    this.AddCraftButton(130, 394, 4017, 4019, StopButtonID, GumpButtonType.Reply, 0,
+                        "Stop the queue after the current attempt.");
                     AddHtml(165, 397, 120, 18, FormatValue("STOP"), false, false);
                 }
             }
             else
             {
-                AddButton(130, 394, 4005, 4007, StartButtonID, GumpButtonType.Reply, 0);
+                this.AddCraftButton(130, 394, 4005, 4007, StartButtonID, GumpButtonType.Reply, 0,
+                    "Start crafting the enabled recipes in order.");
                 AddHtml(165, 397, 90, 18, FormatValue("START"), false, false);
             }
 
-            AddButton(250, 394, 4017, 4019, ClearButtonID, GumpButtonType.Reply, 0);
+            this.AddCraftButton(250, 394, 4017, 4019, ClearButtonID, GumpButtonType.Reply, 0,
+                "Remove all recipes from the stopped queue.");
             AddHtml(285, 397, 70, 18, FormatValue("CLEAR"), false, false);
 
-            AddButton(365, 394, 4017, 4019, ClearCompleteButtonID, GumpButtonType.Reply, 0);
+            this.AddCraftButton(365, 394, 4017, 4019, ClearCompleteButtonID, GumpButtonType.Reply, 0,
+                "Remove completed recipes from the stopped queue.");
             AddHtml(400, 397, 105, 18, FormatValue("CLEAR DONE"), false, false);
 
             if (m_Page > 0)
-                AddButton(365, 302, 4014, 4016, PreviousPageButtonID, GumpButtonType.Reply, 0);
+                this.AddCraftButton(365, 302, 4014, 4016, PreviousPageButtonID, GumpButtonType.Reply, 0,
+                    "Show the previous page of queued recipes.");
 
             if (m_Page < GetTotalPages(context) - 1)
-                AddButton(480, 302, 4005, 4007, NextPageButtonID, GumpButtonType.Reply, 0);
+                this.AddCraftButton(480, 302, 4005, 4007, NextPageButtonID, GumpButtonType.Reply, 0,
+                    "Show the next page of queued recipes.");
         }
 
         public override void OnResponse(NetState sender, RelayInfo info)

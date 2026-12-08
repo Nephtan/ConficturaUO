@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura;
 using Server.Gumps;
 using Server.Misc;
 using Server.Mobiles;
@@ -425,6 +426,7 @@ namespace Server.Items
         private class RuneBoxGump : Gump
         {
             private RuneBox m_Box;
+            private readonly CluePlot m_Chamber;
 
             public RuneBoxGump(RuneBox box, Mobile from)
                 : base(50, 50)
@@ -498,6 +500,11 @@ namespace Server.Items
                     (bool)true
                 );
 
+                bool corrupt = ((PlayerMobile)from).KarmaLocked;
+                m_Chamber = CluePlot.Add(this, from, box, map + " " + coor,
+                    delegate { return box.RuneBoxOwner == from && ((PlayerMobile)from).KarmaLocked == corrupt; },
+                    676, 395, CluePlot.Button, "Plot chamber");
+
                 // RUNES
                 if (m_Box.HasCompassion > 0)
                 {
@@ -535,7 +542,11 @@ namespace Server.Items
 
             public override void OnResponse(NetState state, RelayInfo info)
             {
+                if (state == null || state.Mobile == null || info == null)
+                    return;
                 Mobile from = state.Mobile;
+                if (info.ButtonID == CluePlot.Button && m_Chamber != null)
+                    m_Chamber.Open(from);
                 from.SendSound(0x5AA);
             }
         }

@@ -1,7 +1,6 @@
 using System;
-using System.Collections;
-using System.Text;
 using Server;
+using Server.Custom.Confictura;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -29,15 +28,29 @@ namespace Server.Items
         public override void OnDoubleClick(Mobile e)
         {
             e.CloseGump(typeof(DMGuideGump));
-            e.SendGump(new DMGuideGump(e));
+            e.SendGump(new DMGuideGump(e, this, 0));
             e.SendSound(0x55);
         }
 
         public class DMGuideGump : Gump
         {
-            public DMGuideGump(Mobile from)
+            private const int Rows = 6;
+            private const int Previous = 1;
+            private const int Next = 2;
+            private readonly DungeonMastersGuide m_Guide;
+            private readonly Mobile m_Reader;
+            private readonly int m_Page;
+            private readonly CluePlot[] m_Plots = new CluePlot[Rows];
+            private bool m_HasNext;
+
+            public DMGuideGump(Mobile from) : this(from, null, 0) { }
+
+            internal DMGuideGump(Mobile from, DungeonMastersGuide guide, int page)
                 : base(50, 50)
             {
+                m_Guide = guide;
+                m_Reader = from;
+                m_Page = page;
                 this.Closable = true;
                 this.Disposable = true;
                 this.Dragable = true;
@@ -78,6 +91,36 @@ namespace Server.Items
                     (bool)false,
                     (bool)false
                 );
+                if (CluePlot.CanPlot(from, guide))
+                    AddEntranceIndex(from);
+            }
+
+            private void AddEntranceIndex(Mobile from)
+            {
+                AddLabel(345, 80, 1153, "Plot a listed dungeon entrance");
+                int index = 0;
+                foreach (Worlds.DungeonGuideEntry entry in Worlds.ReadDungeonGuide())
+                {
+                    int slot = index++ - m_Page * Rows;
+                    if (slot < 0)
+                        continue;
+                    if (slot == Rows)
+                    {
+                        m_HasNext = true;
+                        break;
+                    }
+                    int y = 108 + slot * 43;
+                    m_Plots[slot] = CluePlot.Add(this, from, m_Guide, entry.Chart + " " + entry.Bearing,
+                        delegate { return true; }, 345, y, CluePlot.Button + slot, entry.Name);
+                    if (m_Plots[slot] == null)
+                        AddLabelCropped(379, y + 1, 280, 20, 1153, entry.Name);
+                    AddLabelCropped(379, y + 19, 285, 18, 1153, entry.World + "  " + entry.Bearing);
+                }
+                if (m_Page > 0)
+                    AddButton(345, 382, 4014, 4016, Previous, GumpButtonType.Reply, 0);
+                AddLabel(385, 383, 1153, "Page " + (m_Page + 1));
+                if (m_HasNext)
+                    AddButton(473, 382, 4005, 4007, Next, GumpButtonType.Reply, 0);
             }
 
             public override void OnResponse(NetState state, RelayInfo info)
@@ -87,6 +130,15 @@ namespace Server.Items
 
                 Mobile from = state.Mobile;
                 from.SendSound(0x55);
+                if (from != m_Reader || !CluePlot.CanPlot(from, m_Guide))
+                    return;
+                int slot = info.ButtonID - CluePlot.Button;
+                if (slot >= 0 && slot < Rows && m_Plots[slot] != null)
+                    m_Plots[slot].Open(from);
+                else if (info.ButtonID == Previous && m_Page > 0)
+                    from.SendGump(new DMGuideGump(from, m_Guide, m_Page - 1));
+                else if (info.ButtonID == Next && m_HasNext)
+                    from.SendGump(new DMGuideGump(from, m_Guide, m_Page + 1));
             }
         }
 
