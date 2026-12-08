@@ -207,7 +207,7 @@ namespace Server.Items
 
             BaseRanged bow = from.Weapon as BaseRanged;
             Type wanted = ammo != null ? ammo.GetType() : m_LastAmmoType;
-            if (wanted == null && bow != null)
+            if (wanted == null && bow != null && Array.IndexOf(m_Ammo, bow.AmmoType) >= 0)
                 wanted = bow.AmmoType;
             int loaded = 0;
             foreach (Item stack in from.Backpack.FindItemsByType(m_Ammo))
@@ -215,7 +215,7 @@ namespace Server.Items
                 if (wanted != null && stack.GetType() != wanted)
                     continue;
                 if (!stack.Movable || !stack.Stackable || !CheckType(stack) || !stack.CheckLift(from)
-                    || !from.CanSee(stack) || !stack.IsAccessibleTo(from) || IsInQuiver(stack))
+                    || !from.CanSee(stack) || !stack.IsAccessibleTo(from) || !CanUseStock(from, stack))
                     continue;
                 if (ammo != null && (stack.ItemID != ammo.ItemID || stack.Hue != ammo.Hue
                     || stack.Name != ammo.Name || stack.LootType != ammo.LootType))
@@ -257,12 +257,17 @@ namespace Server.Items
                 from.SendMessage("No matching ammunition could be loaded from your backpack.");
         }
 
-        private static bool IsInQuiver(Item stack)
+        private static bool CanUseStock(Mobile from, Item stack)
         {
-            for (Item parent = stack.Parent as Item; parent != null; parent = parent.Parent as Item)
-                if (parent is BaseQuiver)
-                    return true;
-            return false;
+            for (Container parent = stack.Parent as Container; parent != from.Backpack; parent = parent.Parent as Container)
+            {
+                if (parent == null || parent is BaseQuiver || !parent.CheckContentDisplay(from))
+                    return false;
+                TrapableContainer trap = parent as TrapableContainer;
+                if (trap != null && trap.TrapType != TrapType.None)
+                    return false;
+            }
+            return true;
         }
 
         public bool CheckType(Item item)

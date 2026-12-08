@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Network;
 using Server.Targeting;
@@ -39,7 +40,7 @@ namespace Server.Items.Crops
                         from.SendMessage("You pull the plant up by the root.");
                         this.Delete();
 
-                        from.AddToBackpack(new NightshadeUprooted());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new NightshadeUprooted());
                     }
                     else
                         from.SendMessage("The plant is hard to pull up.");

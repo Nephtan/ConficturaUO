@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -464,7 +465,7 @@ namespace Server.Items
                                         + Server.Misc.GetPlayerInfo.GetSkillTitle(c.m_Killer);
                                     trophy.AnimalKiller = "Slain by " + trophyKiller;
                                 }
-                                from.AddToBackpack(trophy);
+                                PlayerOutputBags.AddToPack(from, OutputKind.Craft, trophy);
                                 from.SendMessage("You mount the corpse.");
                                 c.VisitedByTaxidermist = true;
                                 m_Trophy.Delete();

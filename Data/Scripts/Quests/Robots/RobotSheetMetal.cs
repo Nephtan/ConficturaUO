@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Misc;
@@ -43,7 +44,7 @@ namespace Server.Items
             {
                 Item ingot = new IronIngot();
                 ingot.Amount = this.Amount * 3;
-                from.AddToBackpack(ingot);
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 from.PlaySound(0x208);
                 from.SendMessage("You smelt this into usable iron ingots.");
                 this.Delete();

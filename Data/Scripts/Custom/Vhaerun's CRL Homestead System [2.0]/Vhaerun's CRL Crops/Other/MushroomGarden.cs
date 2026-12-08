@@ -1,5 +1,6 @@
 // by Alari
 // modified watertrough script
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 
@@ -119,7 +120,7 @@ namespace Server.Items
                 {
                     if (from.Skills[SkillName.Tasting].Base < 50)
                     {
-                        from.AddToBackpack(new Mushrooms(this.ItemID));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new Mushrooms(this.ItemID));
                         from.SendMessage("You find some edible mushrooms!");
                     }
                     else if (from.Skills[SkillName.Tasting].Base >= 50)
@@ -127,7 +128,7 @@ namespace Server.Items
                         //	switch (Utility.Random(3))
                         //	{
                         //	 	case 0:
-                        from.AddToBackpack(new Mushrooms(this.ItemID));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new Mushrooms(this.ItemID));
                         from.SendMessage("You find some edible mushrooms!");
                         //		break;
                         //	 	case 1:

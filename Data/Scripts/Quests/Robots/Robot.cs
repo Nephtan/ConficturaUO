@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -204,7 +205,7 @@ namespace Server.Mobiles
                         BaseWoodBoard wood = m_Log.GetLog();
                         m_Log.Delete();
                         wood.Amount = amount;
-                        from.AddToBackpack(wood);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, wood);
                         from.PlaySound(0x21C);
                         from.SendMessage(
                             "The robot cuts the logs and you put some boards in your backpack."

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Engines.Apiculture;
@@ -363,7 +364,7 @@ namespace Server.Items
                         wax = new RawBeeswax(m_pot.RawBeeswax);
                     }
 
-                    if (!from.PlaceInBackpack(wax))
+                    if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Craft, wax))
                     {
                         wax.Delete();
                         from.PrivateOverheadMessage(
@@ -456,7 +457,7 @@ namespace Server.Items
                     { //give slumgum
                         Item gum = new Slumgum(Math.Max(1, waste));
 
-                        if (!from.PlaceInBackpack(gum))
+                        if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Craft, gum))
                             gum.Delete();
                     }
 

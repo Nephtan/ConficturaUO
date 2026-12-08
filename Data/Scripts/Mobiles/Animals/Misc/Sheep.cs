@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Items;
@@ -40,7 +41,7 @@ namespace Server.Mobiles
             {
                 amount = amount + (int)(amount / 2) + Utility.RandomMinMax(1, 5);
             }
-            from.AddToBackpack(new Wool(amount));
+            PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new Wool(amount));
 
             NextWoolTime = DateTime.Now + TimeSpan.FromHours(3.0); // TODO: Proper time delay
         }

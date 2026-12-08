@@ -18698,7 +18698,7 @@ namespace Server
 
             protected override void OnTargetOutOfRange(Mobile from, object targeted)
             {
-                from.SendLocalizedMessage(1063232); // You are too far away to honor your opponent
+                from.LocalOverheadMessage(Server.Network.MessageType.Regular, 0x3B2, 1063232); // You are too far away to honor your opponent
             }
         }
 

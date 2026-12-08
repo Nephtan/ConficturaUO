@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -486,7 +487,7 @@ namespace Server.Engines.Harvest
                                     }
                                     if (shelf != null)
                                     {
-                                        from.AddToBackpack(shelf);
+                                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, shelf);
                                         from.SendMessage("you found " + name + "!");
                                     }
                                 }

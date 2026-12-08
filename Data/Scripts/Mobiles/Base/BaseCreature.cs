@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -6041,7 +6042,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                from.AddToBackpack(piece);
+                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, piece);
             }
 
             if (
@@ -6251,7 +6252,7 @@ namespace Server.Mobiles
 
                         if (leather != null)
                         {
-                            if (!from.PlaceInBackpack(leather))
+                            if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, leather))
                             {
                                 corpse.DropItem(leather);
                                 from.SendLocalizedMessage(500471); // You skin it, and the hides are now in the corpse.

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -127,7 +128,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new CakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new CakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CakeMix());
                     m_Item.Consume();
                     ((BowlFlour)targeted).Use(from);
                 }
@@ -138,7 +139,7 @@ namespace Server.Items
                     if( m_Item.Parent == null )
                         new CakeMix().MoveToWorld( m_Item.Location, m_Item.Map );
                     else
-                        from.AddToBackpack( new CakeMix() );
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CakeMix() );
                     m_Item.Consume();
                     ((SackFlourOpen)targeted).Use( from );
                 }*/
@@ -150,7 +151,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new CookieMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new CookieMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CookieMix());
                     m_Item.Consume();
                     ((JarHoney)targeted).Consume();
                 }
@@ -224,7 +225,7 @@ namespace Server.Items
 
                     if (m_From.CheckSkill(SkillName.Cooking, Min, Max))
                     {
-                        if (m_From.AddToBackpack(m_CookedFood))
+                        if (PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, m_CookedFood))
                             m_From.PlaySound(0x57);
                     }
                     else

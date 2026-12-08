@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -162,11 +163,11 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedQuiche());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedQuiche());
                     if (m_Item.Parent == null)
                         new Eggshells(m_Item.Hue).MoveToWorld(m_Item.Location, (m_Item.Map));
                     else
-                        from.AddToBackpack(new Eggshells(m_Item.Hue));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new Eggshells(m_Item.Hue));
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an unbaked quiche");
@@ -181,7 +182,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UncookedPizza("cheese"));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedPizza("cheese"));
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an uncooked cheese pizza");
@@ -196,7 +197,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new SweetDough());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new SweetDough());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made a sweet dough");
@@ -211,7 +212,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedChickenPotPie());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedChickenPotPie());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made a chicken pot pie");
@@ -226,7 +227,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedApplePie());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedApplePie());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an unbaked apple pie");
@@ -241,7 +242,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedPeachCobbler());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedPeachCobbler());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an unbaked peach cobbler");
@@ -256,7 +257,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedPumpkinPie());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedPumpkinPie());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an unbaked pumpkin pie");
@@ -271,7 +272,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UnbakedKeyLimePie());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UnbakedKeyLimePie());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You made an unbaked key lime pie");
@@ -286,7 +287,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UncookedFrenchBread());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedFrenchBread());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage("You ... add some more dough onto the dough");
@@ -301,7 +302,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new UncookedDonuts());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedDonuts());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                     from.SendMessage(
@@ -321,7 +322,7 @@ namespace Server.Items
                                 ((Item)targeted).Map
                             );
                         else
-                            from.AddToBackpack(new UncookedPizza("cheese"));
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedPizza("cheese"));
                         m_Item.Consume();
                         ((Item)targeted).Consume();
                         from.SendMessage("You made an uncooked cheese pizza");
@@ -336,7 +337,7 @@ namespace Server.Items
                                 ((Item)targeted).Map
                             );
                         else
-                            from.AddToBackpack(new UncookedPizza("sheep cheese"));
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedPizza("sheep cheese"));
                         m_Item.Consume();
                         ((Item)targeted).Consume();
                         from.SendMessage("You made an uncooked sheep cheese pizza");
@@ -351,7 +352,7 @@ namespace Server.Items
                                 ((Item)targeted).Map
                             );
                         else
-                            from.AddToBackpack(new UncookedPizza("goat cheese"));
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new UncookedPizza("goat cheese"));
                         m_Item.Consume();
                         ((Item)targeted).Consume();
                         from.SendMessage("You made an uncooked goat cheese pizza");
@@ -399,7 +400,7 @@ namespace Server.Items
                     {
                         Food cookedFood = m_CookableFood.Cook();
 
-                        if (m_From.AddToBackpack(cookedFood))
+                        if (PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, cookedFood))
                             m_From.PlaySound(0x57);
                     }
                     else

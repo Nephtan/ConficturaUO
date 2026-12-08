@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Gumps;
@@ -241,7 +242,7 @@ namespace Server.Engines.Plants
                     {
                         Item resource = resInfo.CreateResource();
 
-                        if (from.PlaceInBackpack(resource))
+                        if (PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, resource))
                         {
                             system.AvailableResources--;
                             m_Plant.LabelTo(from, 1053059); // You gather resources from the plant.
@@ -273,7 +274,7 @@ namespace Server.Engines.Plants
                     {
                         Seed seed = new Seed(system.SeedType, system.SeedHue, true);
 
-                        if (from.PlaceInBackpack(seed))
+                        if (PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, seed))
                         {
                             system.AvailableSeeds--;
                             m_Plant.LabelTo(from, 1053063); // You gather seeds from the plant.

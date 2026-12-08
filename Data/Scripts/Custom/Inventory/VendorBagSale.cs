@@ -81,7 +81,9 @@ namespace Server.Custom.Confictura.Inventory
                 return false;
             for (Container part = bag; part != from.Backpack; part = part.Parent as Container)
             {
-                if (part == null || !(PlayerOutputBags.IsOrdinary(part) || part is SortingBag) || !part.IsAccessibleTo(from))
+                if (part == null || !(PlayerOutputBags.IsOrdinary(part) || part is SortingBag)
+                    || !part.Movable || !part.Visible || part.IsSecure || part.IsLockedDown || part.QuestItem
+                    || part.Nontransferable || !part.IsAccessibleTo(from) || !part.CheckContentDisplay(from))
                     return false;
                 LockableContainer chest = part as LockableContainer;
                 TrapableContainer trap = part as TrapableContainer;
@@ -94,7 +96,7 @@ namespace Server.Custom.Confictura.Inventory
         private static SellItemState Quote(Item item, IShopSellInfo[] buyers, int barter)
         {
             if (item.Deleted || item is Container || !item.Visible || !item.Movable || item.Nontransferable
-                || !item.IsStandardLoot() || item.Amount <= 0)
+                || item.QuestItem || item.IsSecure || item.IsLockedDown || !item.IsStandardLoot() || item.Amount <= 0)
                 return null;
             foreach (IShopSellInfo buyer in buyers)
             {

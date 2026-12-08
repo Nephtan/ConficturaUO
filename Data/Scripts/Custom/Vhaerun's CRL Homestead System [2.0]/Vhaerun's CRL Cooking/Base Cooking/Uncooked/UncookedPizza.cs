@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -490,7 +491,7 @@ namespace Server.Items
                     from.SendMessage("You add an easter egg to the pizza!");
                     m_Item.Desc += ", surprise!";
                     m_Item.Hue = ((Item)targeted).Hue;
-                    from.AddToBackpack(new Eggshells(m_Item.Hue)); // !
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new Eggshells(m_Item.Hue)); // !
                     ((Item)targeted).Consume();
                 }
                 else if (targeted is Eggs)
@@ -499,7 +500,7 @@ namespace Server.Items
                         return;
                     from.SendMessage("You add egg to the pizza.");
                     m_Item.Desc += ", egg";
-                    from.AddToBackpack(new Eggshells(m_Item.Hue));
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new Eggshells(m_Item.Hue));
                     ((Item)targeted).Consume();
                 }
                 else if (targeted is FriedEggs)
@@ -645,7 +646,7 @@ namespace Server.Items
 
                     if (m_From.CheckSkill(SkillName.Cooking, Min, Max))
                     {
-                        if (m_From.AddToBackpack(m_CookedFood))
+                        if (PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, m_CookedFood))
                             m_From.PlaySound(0x57);
                     }
                     else

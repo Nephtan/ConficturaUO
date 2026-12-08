@@ -13,6 +13,7 @@
 *                   http://invisionfree.com/forums/Hyel_dev/index.php                        **
 **********************************************************************************************/
 
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Gumps;
@@ -240,7 +241,7 @@ namespace Server.Items
                         + m_varsaut.m_laitage.ToString()
                         + "/50 liters of cow milk.";
                     from.PlaySound(0X240);
-                    from.AddToBackpack(new BottleCowMilk());
+                    PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new BottleCowMilk());
                 }
                 else if (m_varsaut.m_bestiole == 2)
                 {
@@ -251,7 +252,7 @@ namespace Server.Items
                         "Milk Bucket: "
                         + m_varsaut.m_laitage.ToString()
                         + "/50 liters of goat milk.";
-                    from.AddToBackpack(new BottleGoatMilk());
+                    PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new BottleGoatMilk());
                 }
                 else if (m_varsaut.m_bestiole == 1)
                 {
@@ -262,7 +263,7 @@ namespace Server.Items
                         + m_varsaut.m_laitage.ToString()
                         + "/50 liters of sheep milk.";
                     from.PlaySound(0X240);
-                    from.AddToBackpack(new BottleSheepMilk());
+                    PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new BottleSheepMilk());
                 }
                 else
                 {

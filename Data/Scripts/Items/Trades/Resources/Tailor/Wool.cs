@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Targeting;
@@ -70,7 +71,7 @@ namespace Server.Items
                 item.Hue = yarn.Hue;
                 yarn.Delete();
 
-                from.AddToBackpack(item);
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, item);
                 from.SendLocalizedMessage(1010576); // You put the balls of yarn in your backpack.
             }
         }
@@ -163,7 +164,7 @@ namespace Server.Items
                 item.Hue = yarn.Hue;
                 yarn.Delete();
 
-                from.AddToBackpack(item);
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, item);
                 from.SendLocalizedMessage(1010574); // You put a ball of yarn in your backpack.
             }
         }

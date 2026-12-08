@@ -47,6 +47,7 @@ m_stoptimer indicates whether the hive should stop "buzzing" even after it's ful
 **               http://invisionfree.com/forums/Hyel_dev/index.php                         **
 ********************************************************************************************/
 
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Items;
@@ -233,7 +234,7 @@ namespace Server.Items
                     {
                         Beeswax wax = new Beeswax(m_wax);
 
-                        if (!from.AddToBackpack(wax))
+                        if (!PlayerOutputBags.AddToPack(from, OutputKind.Harvest, wax))
                         {
                             wax.Delete();
                         }
@@ -245,7 +246,7 @@ namespace Server.Items
                     {
                         JarHoney honey = new JarHoney(m_honey);
 
-                        if (!from.AddToBackpack(honey))
+                        if (!PlayerOutputBags.AddToPack(from, OutputKind.Harvest, honey))
                         {
                             honey.Delete();
                         }

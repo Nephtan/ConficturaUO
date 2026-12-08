@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server;
@@ -181,181 +182,181 @@ namespace Server.Items
                 {
                     Item ingot = new DullCopperIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "shadow iron scales")
                 {
                     Item ingot = new ShadowIronIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "copper scales")
                 {
                     Item ingot = new CopperIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "bronze scales")
                 {
                     Item ingot = new BronzeIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "gold scales")
                 {
                     Item ingot = new GoldIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "agapite scales")
                 {
                     Item ingot = new AgapiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "verite scales")
                 {
                     Item ingot = new VeriteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "valorite scales")
                 {
                     Item ingot = new ValoriteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "caddellite scales")
                 {
                     Item ingot = new CaddelliteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "onyx scales")
                 {
                     Item ingot = new OnyxIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "quartz scales")
                 {
                     Item ingot = new QuartzIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "ruby scales")
                 {
                     Item ingot = new RubyIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "sapphire scales")
                 {
                     Item ingot = new SapphireIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "spinel scales")
                 {
                     Item ingot = new SpinelIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "topaz scales")
                 {
                     Item ingot = new TopazIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "amethyst scales")
                 {
                     Item ingot = new AmethystIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "emerald scales")
                 {
                     Item ingot = new EmeraldIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "garnet scales")
                 {
                     Item ingot = new GarnetIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "silver scales")
                 {
                     Item ingot = new ShinySilverIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "star ruby scales")
                 {
                     Item ingot = new StarRubyIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "marble scales")
                 {
                     Item ingot = new MarbleIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "jade scales")
                 {
                     Item ingot = new JadeIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "ice scales")
                 {
                     Item ingot = new IceIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "obsidian scales")
                 {
                     Item ingot = new ObsidianIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "nepturite scales")
                 {
                     Item ingot = new NepturiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "steel scales")
                 {
                     Item ingot = new SteelIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "brass scales")
                 {
                     Item ingot = new BrassIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "mithril scales")
                 {
                     Item ingot = new MithrilIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "xormite scales")
                 {
                     Item ingot = new XormiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else
                 {
                     Item ingot = new IronIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
 
                 from.PlaySound(0x208);

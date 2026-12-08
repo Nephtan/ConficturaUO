@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Targeting;
@@ -121,7 +122,7 @@ namespace Server.Items
                         {
                             Item create = new BoltOfCloth(amount);
                             create.Hue = m_Material.Hue;
-                            from.AddToBackpack(create);
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, create);
 
                             from.SendLocalizedMessage(500368); // You create some cloth and put it in your backpack.
                             if (loom.Phase > 0)

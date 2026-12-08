@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server.Items;
@@ -267,7 +268,7 @@ namespace Server.Items.Crops
                         //PublicOverheadMessage( MessageType.Regular, 0x3BD, false, string.Format( "{0}", m_yield ));
 
                         BlackRaspberry crop = new BlackRaspberry(pick);
-                        from.AddToBackpack(crop);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, crop);
 
                         if (!regrowTimer.Running)
                         {
@@ -342,11 +343,11 @@ namespace Server.Items.Crops
                         BlackRaspberry fruit = new BlackRaspberry(
                             (int)Utility.Random(13) + m_yield
                         );
-                        from.AddToBackpack(fruit);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, fruit);
 
                         int cnt = Utility.Random((int)(lumberValue * 10) + 1);
                         Log logs = new Log(cnt); // Fruitwood Logs ??
-                        from.AddToBackpack(logs);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, logs);
 
                         FruitTreeStump i_stump = new FruitTreeStump(typeof(BlackRaspberryTree));
                         Timer poof = new StumpTimer(this, i_stump, from);

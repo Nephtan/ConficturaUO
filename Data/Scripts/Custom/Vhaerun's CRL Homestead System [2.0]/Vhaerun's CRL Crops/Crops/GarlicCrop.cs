@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server.Gumps;
@@ -356,7 +357,7 @@ namespace Server.Items.Crops
                             ((Item)this).ItemID = pickedGraphic;
 
                             Garlic crop = new Garlic(pickmage);
-                            from.AddToBackpack(crop);
+                            PlayerOutputBags.AddToPack(from, OutputKind.Harvest, crop);
                         }
                         else
                         {
@@ -371,7 +372,7 @@ namespace Server.Items.Crops
                             ((Item)this).ItemID = pickedGraphic;
 
                             Garlic crop = new Garlic(pickmage);
-                            from.AddToBackpack(crop);
+                            PlayerOutputBags.AddToPack(from, OutputKind.Harvest, crop);
                         }
 
                         if (

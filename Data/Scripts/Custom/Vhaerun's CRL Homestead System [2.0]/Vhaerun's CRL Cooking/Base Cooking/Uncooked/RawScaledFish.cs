@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Network;
 using Server.Targeting;
@@ -12,7 +13,7 @@ namespace Server.Items
                 return;
 
             base.ScissorHelper(from, new RawHeadlessFish(), 1);
-            from.AddToBackpack(new FishHeads(item.Amount));
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FishHeads(item.Amount));
         }
 
         [Constructable]

@@ -5,6 +5,7 @@
 //** Updated for winecrafting by dracana **//
 //*****************************************//
 
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server.Items;
@@ -192,73 +193,73 @@ namespace Server.Items.Crops
                 case GrapeVariety.CabernetSauvignon:
                 {
                     CabernetSauvignonGrapes cscrop = new CabernetSauvignonGrapes(pick);
-                    m.AddToBackpack(cscrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, cscrop);
                     break;
                 }
                 case GrapeVariety.Chardonnay:
                 {
                     ChardonnayGrapes ccrop = new ChardonnayGrapes(pick);
-                    m.AddToBackpack(ccrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, ccrop);
                     break;
                 }
                 case GrapeVariety.CheninBlanc:
                 {
                     CheninBlancGrapes cbcrop = new CheninBlancGrapes(pick);
-                    m.AddToBackpack(cbcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, cbcrop);
                     break;
                 }
                 case GrapeVariety.Merlot:
                 {
                     MerlotGrapes mcrop = new MerlotGrapes(pick);
-                    m.AddToBackpack(mcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, mcrop);
                     break;
                 }
                 case GrapeVariety.PinotNoir:
                 {
                     PinotNoirGrapes pncrop = new PinotNoirGrapes(pick);
-                    m.AddToBackpack(pncrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, pncrop);
                     break;
                 }
                 case GrapeVariety.Riesling:
                 {
                     RieslingGrapes rcrop = new RieslingGrapes(pick);
-                    m.AddToBackpack(rcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, rcrop);
                     break; //Riesling
                 }
                 case GrapeVariety.Sangiovese:
                 {
                     SangioveseGrapes scrop = new SangioveseGrapes(pick);
-                    m.AddToBackpack(scrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, scrop);
                     break; //Sangiovese
                 }
                 case GrapeVariety.SauvignonBlanc:
                 {
                     SauvignonBlancGrapes sbcrop = new SauvignonBlancGrapes(pick);
-                    m.AddToBackpack(sbcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, sbcrop);
                     break; //Sauvignon Blanc
                 }
                 case GrapeVariety.Shiraz:
                 {
                     ShirazGrapes shcrop = new ShirazGrapes(pick);
-                    m.AddToBackpack(shcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, shcrop);
                     break; //Shiraz
                 }
                 case GrapeVariety.Viognier:
                 {
                     ViognierGrapes vcrop = new ViognierGrapes(pick);
-                    m.AddToBackpack(vcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, vcrop);
                     break; //Viognier
                 }
                 case GrapeVariety.Zinfandel:
                 {
                     ZinfandelGrapes zcrop = new ZinfandelGrapes(pick);
-                    m.AddToBackpack(zcrop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, zcrop);
                     break; //Zinfandel
                 }
                 default:
                 {
                     Grapes crop = new Grapes(pick);
-                    m.AddToBackpack(crop);
+                    PlayerOutputBags.AddToPack(m, OutputKind.Harvest, crop);
                     break;
                 }
             }

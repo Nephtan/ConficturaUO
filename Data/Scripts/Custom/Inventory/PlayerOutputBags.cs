@@ -50,18 +50,61 @@ namespace Server.Custom.Confictura.Inventory
             return IsCarriedBag(from, bag) ? bag : null;
         }
 
+        // Restrict traversal to known storage. Subclasses may handle drops or access differently.
+        private static readonly Type[] StorageTypes =
+        {
+            typeof(Bag), typeof(Backpack), typeof(Pouch), typeof(LargeBag),
+            typeof(BigBag), typeof(GiantBag), typeof(EnormousBag), typeof(LargeSack),
+            typeof(RuggedBackpack), typeof(LargeBackpack), typeof(Basket), typeof(PicnicBasket),
+            typeof(Barrel), typeof(WoodenBox), typeof(MetalBox), typeof(SmallCrate),
+            typeof(MediumCrate), typeof(LargeCrate), typeof(WoodenChest), typeof(MetalChest),
+            typeof(MetalGoldenChest), typeof(BoneContainer), typeof(Keg), typeof(OrientBasket1),
+            typeof(OrientBasket2), typeof(OrientBasket3), typeof(OrientBasket4), typeof(OrientBasket5),
+            typeof(MetalSafe), typeof(IronSafe), typeof(MetalVault), typeof(ArmsBarrel),
+            typeof(NecromancerBarrel), typeof(StoneCoffer), typeof(VirtueStoneChest), typeof(GildedStoneChest),
+            typeof(FancyStoneChest), typeof(StoneStrongbox), typeof(StoneChest), typeof(SilverChest),
+            typeof(RustyChest), typeof(BronzeChest), typeof(IronChest), typeof(SpaceChest),
+            typeof(SpaceCrate), typeof(HazardCrate), typeof(PlainWoodenChest), typeof(OrnateWoodenChest),
+            typeof(GildedWoodenChest), typeof(WoodenFootLocker), typeof(WoodenCoffin), typeof(WoodenCasket),
+            typeof(StoneCoffin), typeof(StoneCasket), typeof(RockUrn), typeof(RockVase),
+            typeof(StoneOrnateUrn), typeof(StoneOrnateTallVase), typeof(FinishedWoodenChest), typeof(HugeCrate),
+            typeof(StableCrate), typeof(FletcherCrate), typeof(ButcherCrate), typeof(CarpenterCrate),
+            typeof(JewelerCrate), typeof(WizardryCrate), typeof(BlacksmithCrate), typeof(ProvisionerCrate),
+            typeof(TailorCrate), typeof(TinkerCrate), typeof(AlchemyCrate), typeof(BakerCrate),
+            typeof(TreasureCrate), typeof(MusicianCrate), typeof(BeekeeperCrate), typeof(LibrarianCrate),
+            typeof(BowyerCrate), typeof(HealerCrate), typeof(TavernCrate), typeof(NecromancerCrate),
+            typeof(AdventurerCrate), typeof(SailorCrate), typeof(SupplyCrate), typeof(ArmsCrate)
+        };
+
         internal static bool IsOrdinary(Container bag)
+        {
+            return bag != null && Array.IndexOf(StorageTypes, bag.GetType()) >= 0;
+        }
+
+        internal static bool IsManualStorage(Container bag)
         {
             if (bag == null)
                 return false;
             Type type = bag.GetType();
-            return type == typeof(Bag) || type == typeof(Backpack) || type == typeof(Pouch)
-                || type == typeof(LargeBag) || type == typeof(BigBag) || type == typeof(GiantBag)
-                || type == typeof(EnormousBag) || type == typeof(LargeSack) || type == typeof(RuggedBackpack)
-                || type == typeof(LargeBackpack) || type == typeof(Basket) || type == typeof(PicnicBasket)
-                || type == typeof(Barrel) || type == typeof(WoodenBox) || type == typeof(MetalBox)
-                || type == typeof(SmallCrate) || type == typeof(MediumCrate) || type == typeof(LargeCrate)
-                || type == typeof(WoodenChest) || type == typeof(MetalChest) || type == typeof(MetalGoldenChest);
+            return IsOrdinary(bag) || bag is SortingBag || type == typeof(SalvageBag)
+                || type == typeof(BagOfHolding) || type == typeof(SackOfHolding) || type == typeof(SmallHollowBook)
+                || type == typeof(LargeHollowBook) || type == typeof(MysticPack);
+        }
+
+        internal static bool CanReviewContents(Mobile from, Container bag)
+        {
+            if (from == null || bag == null || from.Deleted || bag.Deleted)
+                return false;
+            Type type = bag.GetType();
+            // These types have their own access conditions or deliberately hide their tooltip totals.
+            if (type == typeof(SackOfHolding))
+                return ((SackOfHolding)bag).SackOwner == from;
+            if (type == typeof(SmallHollowBook) || type == typeof(LargeHollowBook))
+                return from.Backpack != null && bag.IsChildOf(from.Backpack);
+            if (type == typeof(MysticPack))
+                return ((MysticPack)bag).Owner == from && from.Skills[SkillName.FistFighting].Value >= 100
+                    && Server.Misc.GetPlayerInfo.isMonk(from);
+            return bag.CheckContentDisplay(from);
         }
 
         internal static bool IsCarriedBag(Mobile from, Container bag)
@@ -70,7 +113,8 @@ namespace Server.Custom.Confictura.Inventory
                 return false;
             for (Container current = bag; current != from.Backpack; current = current.Parent as Container)
             {
-                if (!IsOrdinary(current) || !current.Movable || !current.IsAccessibleTo(from))
+                if (!IsOrdinary(current) || !current.Movable || !current.Visible
+                    || !current.IsAccessibleTo(from) || !current.CheckContentDisplay(from))
                     return false;
                 LockableContainer chest = current as LockableContainer;
                 TrapableContainer trapped = current as TrapableContainer;
@@ -85,6 +129,17 @@ namespace Server.Custom.Confictura.Inventory
             Container bag = Get(from, kind);
             return bag != null && item != null && !item.Deleted && bag != item && !bag.IsChildOf(item)
                 && bag.TryDropItem(from, item, false);
+        }
+
+        // Preserve the caller's original full-pack behavior (ground delivery or a rejected harvest).
+        public static bool AddToPack(Mobile from, OutputKind kind, Item item)
+        {
+            return TryPlace(from, kind, item) || from.AddToBackpack(item);
+        }
+
+        public static bool PlaceInPack(Mobile from, OutputKind kind, Item item)
+        {
+            return TryPlace(from, kind, item) || from.PlaceInBackpack(item);
         }
 
         private static void Set(Mobile from, OutputKind kind, Container bag)

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Targeting;
@@ -400,10 +401,10 @@ namespace Server.Items
                     if (boneCount > 0 || skullCount > 0)
                     {
                         if (boneCount > 0)
-                            from.AddToBackpack(new PolishedBone(boneCount));
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new PolishedBone(boneCount));
 
                         if (skullCount > 0)
-                            from.AddToBackpack(new PolishedSkull(skullCount));
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new PolishedSkull(skullCount));
 
                         from.SendMessage("You polish the bones so they can be used for crafting.");
                         from.RevealingAction();

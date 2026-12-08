@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -96,7 +97,7 @@ namespace Server.Items
                     Item trophy = new MountedTrophyHead();
                     trophy.Name = "mounted fish";
                     trophy.ItemID = 0x1E69;
-                    from.AddToBackpack(trophy);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, trophy);
                     from.SendMessage("You mount the fish on the base.");
                     fish.Delete();
                     m_Trophy.Delete();
@@ -108,7 +109,7 @@ namespace Server.Items
                     trophy.Hue = fish.Hue;
                     trophy.Name = "mounted " + fish.Name;
                     trophy.ItemID = 0x44E8;
-                    from.AddToBackpack(trophy);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, trophy);
                     from.SendMessage("You mount the fish on the base.");
                     fish.Delete();
                     m_Trophy.Delete();
@@ -961,7 +962,7 @@ namespace Server.Items
                                         + Server.Misc.GetPlayerInfo.GetSkillTitle(c.m_Killer);
                                     trophy.AnimalKiller = "Slain by " + trophyKiller;
                                 }
-                                from.AddToBackpack(trophy);
+                                PlayerOutputBags.AddToPack(from, OutputKind.Craft, trophy);
                                 from.SendMessage("You mount the head on the base.");
                                 c.VisitedByTaxidermist = true;
                                 m_Trophy.Delete();

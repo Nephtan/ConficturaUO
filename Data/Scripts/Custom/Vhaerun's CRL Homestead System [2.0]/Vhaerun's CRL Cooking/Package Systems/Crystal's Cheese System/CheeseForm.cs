@@ -5,6 +5,7 @@
 **               http://invisionfree.com/forums/Hyel_dev/index.php                         **
 ********************************************************************************************/
 
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Gumps;
@@ -153,7 +154,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful Roquefort from the form."
                             );
-                            from.AddToBackpack(new FromageDeBrebisMagic());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeBrebisMagic());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;
@@ -166,7 +167,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful crottin de Chavignol from the form."
                             );
-                            from.AddToBackpack(new FromageDeChevreMagic());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeChevreMagic());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;
@@ -179,7 +180,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful Maroille from the form."
                             );
-                            from.AddToBackpack(new FromageDeVacheMagic());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeVacheMagic());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;
@@ -195,7 +196,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful sheep cheese from the form."
                             );
-                            from.AddToBackpack(new FromageDeBrebis());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeBrebis());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;
@@ -208,7 +209,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful goat cheese from the form."
                             );
-                            from.AddToBackpack(new FromageDeChevre());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeChevre());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;
@@ -221,7 +222,7 @@ namespace Server.Items
                                 0x84C,
                                 "You obtain a wonderful cow cheese from the form."
                             );
-                            from.AddToBackpack(new FromageDeVache());
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeVache());
                             m_ContientUnFromton = false;
                             m_MoulePlein = false;
                             m_FromageQual = 0;

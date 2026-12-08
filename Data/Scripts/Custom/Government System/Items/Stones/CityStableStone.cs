@@ -138,6 +138,7 @@ namespace Server.Items
         {
             if (Deleted || from == null || !from.CheckAlive())
                 return;
+            from.SendMessage("You are using {0} of {1} normal stable slots.", from.Stabled.Count, GetMaxStabled(from));
             from.SendMessage(StableService.Terms);
             from.Target = new StableTarget(this);
         }

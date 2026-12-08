@@ -55,6 +55,7 @@ namespace Server.Gumps
         )
             : base(50, 50)
         {
+            AutoRessurection.BeginHealerOffer(owner);
             owner.SendSound(0x0F8);
             string color = "#b7cbda";
 
@@ -108,6 +109,7 @@ namespace Server.Gumps
         public ResurrectGump(Mobile owner, Mobile healer, int price)
             : base(25, 25)
         {
+            AutoRessurection.BeginHealerOffer(owner);
             m_Healer = healer;
             m_Price = price;
             m_Bank = Banker.GetBalance(owner);

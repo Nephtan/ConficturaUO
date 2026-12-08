@@ -97,7 +97,7 @@ namespace Server.SkillHandlers
                         {
                             if (from.CheckTargetSkill(SkillName.Tasting, targeted, 0, 100))
                             {
-                                from.AddToBackpack(new Mushrooms(targ.ItemID));
+                                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new Mushrooms(targ.ItemID));
                                 from.SendMessage("You find some edible mushrooms!");
                             }
                             else
@@ -121,7 +121,7 @@ namespace Server.SkillHandlers
                         {
                             if (from.CheckTargetSkill(SkillName.Tasting, targeted, 0, 100))
                             {
-                                from.AddToBackpack(new Mushrooms(targ.ItemID));
+                                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new Mushrooms(targ.ItemID));
                                 from.SendMessage("You find some edible mushrooms!");
                             }
                             else
@@ -145,7 +145,7 @@ namespace Server.SkillHandlers
 
             protected override void OnTargetOutOfRange(Mobile from, object targeted)
             {
-                from.SendLocalizedMessage(502815); // You are too far away to taste that.
+                from.LocalOverheadMessage(Server.Network.MessageType.Regular, 0x3B2, 502815); // You are too far away to taste that.
             }
         }
     }

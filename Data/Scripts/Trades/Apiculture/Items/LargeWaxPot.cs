@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Engines.Apiculture;
@@ -205,7 +206,7 @@ namespace Server.Items
                     {
                         Item wax = new Beeswax(MeltedBeeswax);
 
-                        if (!from.PlaceInBackpack(wax))
+                        if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Craft, wax))
                         {
                             wax.Delete();
                             from.PrivateOverheadMessage(

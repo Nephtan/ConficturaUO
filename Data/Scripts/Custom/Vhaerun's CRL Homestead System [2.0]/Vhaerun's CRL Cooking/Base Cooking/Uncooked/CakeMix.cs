@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -198,7 +199,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new BananaCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new BananaCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new BananaCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -210,7 +211,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new CantaloupeCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new CantaloupeCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CantaloupeCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -222,7 +223,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new CarrotCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new CarrotCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CarrotCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -234,7 +235,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new CoconutCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new CoconutCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CoconutCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -246,7 +247,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new GrapeCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new GrapeCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new GrapeCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -258,7 +259,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new HoneydewMelonCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new HoneydewMelonCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new HoneydewMelonCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -270,7 +271,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new LemonCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new LemonCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new LemonCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -282,7 +283,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new KeyLimeCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new KeyLimeCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new KeyLimeCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -294,7 +295,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new PeachCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new PeachCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new PeachCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -306,7 +307,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new PumpkinCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new PumpkinCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new PumpkinCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -318,7 +319,7 @@ namespace Server.Items
                     if (m_Item.Parent == null)
                         new WatermelonCakeMix().MoveToWorld(m_Item.Location, m_Item.Map);
                     else
-                        from.AddToBackpack(new WatermelonCakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new WatermelonCakeMix());
                     m_Item.Consume();
                     ((Item)targeted).Consume();
                 }
@@ -369,7 +370,7 @@ namespace Server.Items
 
                     if (m_From.CheckSkill(SkillName.Cooking, Min, Max))
                     {
-                        if (m_From.AddToBackpack(m_CookedFood))
+                        if (PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, m_CookedFood))
                             m_From.PlaySound(0x57);
                     }
                     else

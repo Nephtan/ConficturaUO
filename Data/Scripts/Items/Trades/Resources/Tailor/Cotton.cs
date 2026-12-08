@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Engines.Craft;
 using Server.Items;
@@ -94,7 +95,7 @@ namespace Server.Items
                 item.Hue = yarn.Hue;
                 yarn.Delete();
 
-                from.AddToBackpack(item);
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, item);
                 from.SendLocalizedMessage(1010577); // You put the spools of thread in your backpack.
             }
         }

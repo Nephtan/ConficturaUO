@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -145,7 +146,7 @@ namespace Server.Items
                             ((Item)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new BowlFlour());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new BowlFlour());
                     ((WoodenBowl)targeted).Consume();
                     m_Item.Use(from);
                 }
@@ -164,7 +165,7 @@ namespace Server.Items
                     )
                     {
                         Effects.PlaySound(from.Location, from.Map, 0x240);
-                        from.AddToBackpack(new Dough());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new Dough());
                         from.SendMessage("You made some dough and put it them in your backpack");
                         m_Item.Use(from);
                     }
@@ -190,7 +191,7 @@ namespace Server.Items
                             ((SweetDough)targeted).Map
                         );
                     else
-                        from.AddToBackpack(new CakeMix());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CakeMix());
                     ((SweetDough)targeted).Consume();
                     m_Item.Use(from);
                 }
@@ -205,7 +206,7 @@ namespace Server.Items
                         m_Item.Use(from);
                         ((TribalBerry)targeted).Delete();
 
-                        from.AddToBackpack(new TribalPaint());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TribalPaint());
 
                         from.SendLocalizedMessage(1042002); // You combine the berry and the flour into the tribal paint worn by the savages.
                     }

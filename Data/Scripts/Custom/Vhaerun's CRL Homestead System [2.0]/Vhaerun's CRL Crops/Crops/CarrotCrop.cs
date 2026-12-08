@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server.Gumps;
@@ -334,7 +335,7 @@ namespace Server.Items.Crops
                         ((Item)this).ItemID = pickedGraphic;
 
                         Carrot crop = new Carrot(pick);
-                        from.AddToBackpack(crop);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, crop);
 
                         if (
                             SowerPickTime != TimeSpan.Zero

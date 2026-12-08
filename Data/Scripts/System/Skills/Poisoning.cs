@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Mobiles;
@@ -204,7 +205,7 @@ namespace Server.SkillHandlers
                                 TaintFood.Poisoner = m_From;
                                 TaintFood.Poison = FoodPoisonLevel;
 
-                                m_From.AddToBackpack(TaintFood);
+                                PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, TaintFood);
 
                                 if (m_Target.Amount > 1)
                                 {
@@ -243,7 +244,7 @@ namespace Server.SkillHandlers
                                 TaintDrink.Poisoner = m_From;
                                 TaintDrink.Poison = DrinkPoisonLevel;
 
-                                m_From.AddToBackpack(TaintDrink);
+                                PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, TaintDrink);
 
                                 if (m_Target.Amount > 1)
                                 {

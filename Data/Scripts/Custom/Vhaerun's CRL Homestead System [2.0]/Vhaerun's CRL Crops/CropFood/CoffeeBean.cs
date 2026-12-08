@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.IO;
@@ -69,7 +70,7 @@ namespace Server.Items
                     {
                         m_Item.Consume(30);
                         from.SendMessage("You made a bag of coffee.");
-                        from.AddToBackpack(new BagOfCoffee());
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new BagOfCoffee());
                     }
                     else
                         from.SendMessage("You don't have enough coffee beans.");

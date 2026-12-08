@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -165,7 +166,7 @@ namespace Server.Items
 
                         m_Item.Consume();
 
-                        from.AddToBackpack(new Eggshells(m_Item.Hue)); // !
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new Eggshells(m_Item.Hue)); // !
 
                         InternalTimer t = new InternalTimer(
                             from,
@@ -229,7 +230,7 @@ namespace Server.Items
 
                     if (m_From.CheckSkill(SkillName.Cooking, Min, Max))
                     {
-                        if (m_From.AddToBackpack(m_CookedFood))
+                        if (PlayerOutputBags.AddToPack(m_From, OutputKind.Craft, m_CookedFood))
                             m_From.PlaySound(0x57);
                     }
                     else

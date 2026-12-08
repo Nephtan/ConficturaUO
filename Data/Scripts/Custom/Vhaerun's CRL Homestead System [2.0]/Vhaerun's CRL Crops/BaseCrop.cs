@@ -1,4 +1,5 @@
 // by Korbas
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Items;
@@ -241,7 +242,7 @@ namespace Server.Items
 
                 if (m_Crop.Stackable)
                 {
-                    from.AddToBackpack(m_Crop);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Harvest, m_Crop);
                 }
                 else
                 {
@@ -251,7 +252,7 @@ namespace Server.Items
                     for (i = 0; i < HarvestCount; i++)
                     {
                         m_Crop = this.FinalItem(1);
-                        from.AddToBackpack(m_Crop);
+                        PlayerOutputBags.AddToPack(from, OutputKind.Harvest, m_Crop);
                     }
                 }
 

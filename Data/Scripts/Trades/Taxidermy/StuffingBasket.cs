@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -348,11 +349,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new TigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new TigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugSouthDeed());
                                 }
                             }
                             else if (typeof(SabretoothTigerRiding) == c.Owner.GetType())
@@ -360,11 +361,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new TigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new TigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugSouthDeed());
                                 }
                             }
                             else if (typeof(Tiger) == c.Owner.GetType())
@@ -372,11 +373,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new TigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new TigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugSouthDeed());
                                 }
                             }
                             else if (typeof(SabretoothTiger) == c.Owner.GetType())
@@ -384,11 +385,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new TigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new TigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new TigerRugSouthDeed());
                                 }
                             }
                             else if (typeof(WhiteTigerRiding) == c.Owner.GetType())
@@ -396,11 +397,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new WhiteTigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new WhiteTigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new WhiteTigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new WhiteTigerRugSouthDeed());
                                 }
                             }
                             else if (typeof(WhiteTiger) == c.Owner.GetType())
@@ -408,11 +409,11 @@ namespace Server.Items
                                 stuffed = 1;
                                 if (Utility.RandomBool())
                                 {
-                                    from.AddToBackpack(new WhiteTigerRugEastDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new WhiteTigerRugEastDeed());
                                 }
                                 else
                                 {
-                                    from.AddToBackpack(new WhiteTigerRugSouthDeed());
+                                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, new WhiteTigerRugSouthDeed());
                                 }
                             }
 
@@ -440,7 +441,7 @@ namespace Server.Items
                                         + Server.Misc.GetPlayerInfo.GetSkillTitle(c.m_Killer);
                                     trophy.AnimalKiller = "Slain by " + trophyKiller;
                                 }
-                                from.AddToBackpack(trophy);
+                                PlayerOutputBags.AddToPack(from, OutputKind.Craft, trophy);
                                 from.SendMessage("You stuff the corpse.");
                                 c.VisitedByTaxidermist = true;
                                 m_Trophy.Delete();

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server;
@@ -547,7 +548,7 @@ namespace Server.Items
 
                         from.RevealingAction();
                         from.PlaySound(0x243);
-                        from.AddToBackpack(new MageEye(amount));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new MageEye(amount));
                         from.SendMessage("You transmorph the gems into mage eyes.");
                         iGem.Delete();
                     }

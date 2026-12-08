@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -389,7 +390,7 @@ namespace Server.Items
                 vial.Name = name;
                 vial.Hue = color;
                 vial.vialHue = color;
-                from.AddToBackpack(vial);
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, vial);
             }
 
             return machineWorked;

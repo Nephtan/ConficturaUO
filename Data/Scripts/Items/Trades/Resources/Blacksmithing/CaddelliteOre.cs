@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Regions;
@@ -46,7 +47,7 @@ namespace Server.Items
                 from.PlaySound(0x208);
                 from.Animate(11, 5, 1, true, false, 0);
                 from.SendMessage("The heat is able to form the caddellite into something useable!");
-                from.AddToBackpack(new CaddelliteIngot(this.Amount));
+                PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CaddelliteIngot(this.Amount));
                 this.Delete();
             }
             else

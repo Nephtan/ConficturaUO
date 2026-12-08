@@ -21,12 +21,13 @@ namespace Server.Gumps
         private int m_Bank;
         private int m_Tithe;
         private int m_ResurrectType;
+        private readonly bool m_FromSpace;
+        private readonly bool m_WarnOfLoss;
 
         public ResurrectCostGump(Mobile owner, int healer)
             : base(50, 50)
         {
-            AutoRessurection.CancelOffer(owner);
-            owner.CloseGump(typeof(ResurrectNowGump));
+            AutoRessurection.BeginHealerOffer(owner);
             owner.SendSound(0x0F8);
             string color = "#b7cbda";
 
@@ -42,7 +43,8 @@ namespace Server.Gumps
             string c2 = "10";
             string loss = "";
 
-            if (GetPlayerInfo.isFromSpace(owner))
+            m_FromSpace = GetPlayerInfo.isFromSpace(owner);
+            if (m_FromSpace)
             {
                 loss =
                     " If you do, you will suffer a "
@@ -354,9 +356,9 @@ namespace Server.Gumps
 
             AddPage(0);
 
-            bool warnOfLoss = (m_ResurrectType == 1 && Death.HasImmediatePenalty(owner))
-                || (m_ResurrectType == 2 && GetPlayerInfo.isFromSpace(owner));
-            if (warnOfLoss)
+            m_WarnOfLoss = (m_ResurrectType == 1 && Death.HasImmediatePenalty(owner))
+                || (m_ResurrectType == 2 && m_FromSpace);
+            if (m_WarnOfLoss)
             {
                 sGrave = "RESURRECTION WITH LOSS";
                 color = "#FFD3B8";
@@ -364,7 +366,7 @@ namespace Server.Gumps
             else if (m_ResurrectType == 1)
                 sText = "You cannot afford the tribute. You may return to life here without losing stats, skills, fame or karma.";
 
-            ResurrectNowGump.AddOfferArt(this, owner, warnOfLoss);
+            ResurrectNowGump.AddOfferArt(this, owner, m_WarnOfLoss);
             AddHtml(
                 10,
                 11,
@@ -484,9 +486,23 @@ namespace Server.Gumps
                     return;
                 }
 
-                if (m_ResurrectType == 2 && m_Bank >= m_Price)
+                // The player accepted a particular price, payment source and loss warning.
+                int bank = Banker.GetBalance(from);
+                bool bankOffer = m_ResurrectType == 2 && m_Bank >= m_Price;
+                bool changed = m_Price != GetPlayerInfo.GetResurrectCost(from)
+                    || m_FromSpace != GetPlayerInfo.isFromSpace(from)
+                    || (m_ResurrectType == 1 && (bank >= m_Price || from.TithingPoints >= m_Price
+                        || m_WarnOfLoss != Death.HasImmediatePenalty(from)))
+                    || (m_ResurrectType == 2 && !bankOffer && from.TithingPoints < m_Price);
+                if (changed || (bankOffer && !Banker.Withdraw(from, m_Price)))
                 {
-                    Banker.Withdraw(from, m_Price);
+                    from.SendMessage("The terms have changed. Review the new resurrection offer.");
+                    from.SendGump(new ResurrectCostGump(from, m_Healer));
+                    return;
+                }
+
+                if (bankOffer)
+                {
                     from.SendLocalizedMessage(1060398, m_Price.ToString()); // ~1_AMOUNT~ gold has been withdrawn from your bank box.
                     from.SendLocalizedMessage(1060022, Banker.GetBalance(from).ToString()); // You have ~1_AMOUNT~ gold in cash remaining in your bank box.
                     Server.Misc.Death.Penalty(from, false);
@@ -555,6 +571,12 @@ namespace Server
         private static void OnDisconnected(DisconnectedEventArgs e)
         {
             CancelOffer(e.Mobile);
+        }
+
+        internal static void BeginHealerOffer(Mobile owner)
+        {
+            CancelOffer(owner);
+            owner.CloseGump(typeof(ResurrectNowGump));
         }
 
         public static void CancelOffer(Mobile m)

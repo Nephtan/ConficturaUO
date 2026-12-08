@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Misc;
@@ -76,7 +77,7 @@ namespace Server.Items
 
             if (spawn != null)
             {
-                if (from.PlaceInBackpack(spawn))
+                if (PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, spawn))
                 {
                     from.SendMessage("You put it in your backpack.");
                 }

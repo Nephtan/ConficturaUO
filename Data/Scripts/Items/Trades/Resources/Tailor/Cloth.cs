@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Items;
 using Server.Network;
@@ -71,7 +72,7 @@ namespace Server.Items
 
             Item cloth = new UncutCloth(Amount);
             cloth.Hue = Hue;
-            from.AddToBackpack(cloth);
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, cloth);
             from.SendMessage("You fold up the cloth.");
             Delete();
         }

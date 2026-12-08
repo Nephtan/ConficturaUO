@@ -121,7 +121,7 @@ namespace Server.Spells.Undead
 
             protected override void OnTargetOutOfLOS(Mobile from, object o)
             {
-                from.SendLocalizedMessage(501943); // Target cannot be seen. Try again.
+                from.LocalOverheadMessage(Server.Network.MessageType.Regular, 0x3B2, 501943); // Target cannot be seen. Try again.
                 from.Target = new InternalTarget(m_Owner);
                 from.Target.BeginTimeout(from, TimeoutTime - DateTime.Now);
                 m_Owner = null;

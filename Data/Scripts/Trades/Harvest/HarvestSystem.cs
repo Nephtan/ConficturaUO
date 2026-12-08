@@ -715,9 +715,8 @@ namespace Server.Engines.Harvest
                                     > Utility.RandomMinMax(1, 500)
                             )
                             {
-                                Container pack = from.Backpack;
                                 DugUpCoal coal = new DugUpCoal(Utility.RandomMinMax(1, 2));
-                                from.AddToBackpack(coal);
+                                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, coal);
                                 from.SendMessage("You dig up some coal.");
                             }
                             else if (
@@ -728,9 +727,8 @@ namespace Server.Engines.Harvest
                                     > Utility.RandomMinMax(1, 500)
                             )
                             {
-                                Container pack = from.Backpack;
                                 DugUpZinc zinc = new DugUpZinc(Utility.RandomMinMax(1, 2));
-                                from.AddToBackpack(zinc);
+                                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, zinc);
                                 from.SendMessage("You dig up some zinc.");
                             }
 
@@ -943,7 +941,7 @@ namespace Server.Engines.Harvest
             if (m == null || item == null)
                 return false;
 
-            if (PlayerOutputBags.TryPlace(m, OutputKind.Harvest, item) || m.PlaceInBackpack(item))
+            if (PlayerOutputBags.PlaceInPack(m, OutputKind.Harvest, item))
                 return true;
 
             if (!placeAtFeet)

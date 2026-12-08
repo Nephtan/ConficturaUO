@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Multis;
@@ -83,7 +84,7 @@ namespace Server.Items
                         if (fruit == null)
                             return;
 
-                        if (!from.PlaceInBackpack(fruit))
+                        if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, fruit))
                         {
                             fruit.Delete();
                             from.SendLocalizedMessage(501015); // There is no room in your backpack for the fruit.

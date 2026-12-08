@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server.Network;
@@ -20,7 +21,7 @@ namespace Server.Items
             base.ScissorHelper(from, new CheeseWedge(), 3);
             // base.ScissorHelper( from, new CheeseWedgeSmall(), 1 );  // why doesn't this work?
 
-            from.AddToBackpack(new CheeseWedgeSmall());
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new CheeseWedgeSmall());
 
             from.SendMessage("You cut a wedge out of the wheel.");
         }

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server;
 using Server.Gumps;
@@ -449,7 +450,7 @@ namespace Server.Engines.Apiculture
                     {
                         JarHoney honey = new JarHoney();
 
-                        if (!from.PlaceInBackpack(honey))
+                        if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, honey))
                         {
                             honey.Delete();
                             from.PlaceInBackpack(new Bottle()); //add the consumed bottle
@@ -525,7 +526,7 @@ namespace Server.Engines.Apiculture
                         wax = new RawBeeswax(m_hive.Wax);
                     }
 
-                    if (!from.PlaceInBackpack(wax))
+                    if (!PlayerOutputBags.PlaceInPack(from, OutputKind.Harvest, wax))
                     {
                         wax.Delete();
 

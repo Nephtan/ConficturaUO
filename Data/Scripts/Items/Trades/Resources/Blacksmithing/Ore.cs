@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using Server.Engines.Craft;
 using Server.Items;
@@ -324,7 +325,7 @@ namespace Server.Items
                             }
 
                             ingot.Amount = amount;
-                            from.AddToBackpack(ingot);
+                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                             from.PlaySound(0x208);
 
                             from.SendLocalizedMessage(501988); // You smelt the ore removing the impurities and put the metal in your backpack.

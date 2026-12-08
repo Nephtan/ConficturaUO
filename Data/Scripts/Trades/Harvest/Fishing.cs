@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -470,7 +471,7 @@ namespace Server.Engines.Harvest
             if (nChance > Utility.Random(100))
             {
                 Item preLoot = Server.Items.DungeonLoot.RandomSpaceCrash();
-                from.AddToBackpack(preLoot);
+                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, preLoot);
                 from.SendMessage("You fish up something from the wreckage below.");
             }
         }
@@ -617,7 +618,7 @@ namespace Server.Engines.Harvest
                     break;
             }
 
-            from.AddToBackpack(preLoot);
+            PlayerOutputBags.AddToPack(from, OutputKind.Harvest, preLoot);
             from.SendMessage("You fish up something from the ruins below.");
         }
 
@@ -943,7 +944,7 @@ namespace Server.Engines.Harvest
                 }
             }
 
-            from.AddToBackpack(preLoot);
+            PlayerOutputBags.AddToPack(from, OutputKind.Harvest, preLoot);
             from.SendMessage("You fish up something from the wreckage below.");
         }
 

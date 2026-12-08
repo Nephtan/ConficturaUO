@@ -132,7 +132,7 @@ namespace Server.Custom.Confictura.Inventory
             {
                 foreach (Item item in pending.Pop().Items)
                 {
-                    if (!item.Movable || item.Deleted || item.Nontransferable || item.IsLockedDown || item.IsSecure
+                    if (!item.Movable || item.Deleted || item.Nontransferable || item.QuestItem || item.IsLockedDown || item.IsSecure
                         || !item.IsStandardLoot() || !item.Visible)
                         continue;
                     Container child = item as Container;

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 
 namespace Server.Items
@@ -264,7 +265,7 @@ namespace Server.Items
 
             base.ScissorHelper(from, new FromageDeVacheWedge(), 1);
 
-            from.AddToBackpack(new FromageDeVacheWedgeSmall());
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeVacheWedgeSmall());
 
             from.SendMessage("You cut a wedge out of the wheel.");
         }
@@ -395,7 +396,7 @@ namespace Server.Items
 
             base.ScissorHelper(from, new FromageDeBrebisWedge(), 1);
 
-            from.AddToBackpack(new FromageDeBrebisWedgeSmall());
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeBrebisWedgeSmall());
 
             from.SendMessage("You cut a wedge out of the wheel.");
         }
@@ -526,7 +527,7 @@ namespace Server.Items
 
             base.ScissorHelper(from, new FromageDeChevreWedge(), 1);
 
-            from.AddToBackpack(new FromageDeChevreWedgeSmall());
+            PlayerOutputBags.AddToPack(from, OutputKind.Craft, new FromageDeChevreWedgeSmall());
 
             from.SendMessage("You cut a wedge out of the wheel.");
         }

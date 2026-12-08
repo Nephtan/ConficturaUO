@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.Inventory;
 using System;
 using System.Collections;
 using Server;
@@ -160,157 +161,157 @@ namespace Server.Items
                 {
                     Item ingot = new OnyxIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "quartz stones")
                 {
                     Item ingot = new QuartzIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "ruby stones")
                 {
                     Item ingot = new RubyIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "sapphire stones")
                 {
                     Item ingot = new SapphireIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "spinel stones")
                 {
                     Item ingot = new SpinelIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "topaz stones")
                 {
                     Item ingot = new TopazIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "amethyst stones")
                 {
                     Item ingot = new AmethystIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "emerald stones")
                 {
                     Item ingot = new EmeraldIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (this.Name == "garnet stones")
                 {
                     Item ingot = new GarnetIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "star ruby stones")
                 {
                     Item ingot = new StarRubyIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "gargish marble stones")
                 {
                     Item ingot = new MarbleIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "jade stones")
                 {
                     Item ingot = new JadeIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "mystical ice stones")
                 {
                     Item ingot = new IceIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "silver stones")
                 {
                     Item ingot = new ShinySilverIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "copper stones")
                 {
                     Item ingot = new CopperIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "verite stones")
                 {
                     Item ingot = new VeriteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "valorite stones")
                 {
                     Item ingot = new ValoriteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "agapite stones")
                 {
                     Item ingot = new AgapiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "bronze stones")
                 {
                     Item ingot = new BronzeIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "dull copper stones")
                 {
                     Item ingot = new DullCopperIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "gold stones")
                 {
                     Item ingot = new GoldIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "shadow iron stones")
                 {
                     Item ingot = new ShadowIronIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "mithril stones")
                 {
                     Item ingot = new MithrilIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "xormite stones")
                 {
                     Item ingot = new XormiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "obsidian stones")
                 {
                     Item ingot = new ObsidianIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
                 else if (Name == "nepturite stones")
                 {
                     Item ingot = new NepturiteIngot();
                     ingot.Amount = this.Amount;
-                    from.AddToBackpack(ingot);
+                    PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                 }
 
                 from.PlaySound(0x208);
