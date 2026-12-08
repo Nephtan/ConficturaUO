@@ -2,8 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
-using Server.ContextMenus;
-using Server.Custom.Confictura;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
@@ -139,13 +137,6 @@ namespace Server.Items
                 BuffInfo.RemoveBuff(owner, BuffIcon.Resurrection);
                 arp.Delete();
             }
-        }
-
-        public override void GetContextMenuEntries(Mobile from, List<ContextMenuEntry> list)
-        {
-            base.GetContextMenuEntries(from, list);
-            ItemExamineEntry.Add(from, this, list,
-                "This summoned charm restores its owner after their next death. It works automatically after a short delay and is consumed when it revives them. Characters from space still suffer resurrection loss. The charm vanishes when the shard restarts.");
         }
 
         public override void AddNameProperties(ObjectPropertyList list)

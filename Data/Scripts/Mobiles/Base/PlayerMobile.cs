@@ -1549,6 +1549,11 @@ namespace Server.Mobiles
             return base.CanBeBeneficial(target, message, allowDead);
         }
 
+        public override void GetItemContextMenuEntries(Item item, List<ContextMenuEntry> entries)
+        {
+            Server.Custom.Confictura.ItemExamineEntry.AddToMenu(this, item, entries);
+        }
+
         public override bool CheckContextMenuDisplay(IEntity target)
         {
             return (m_DesignContext == null);

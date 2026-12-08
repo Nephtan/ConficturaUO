@@ -154,6 +154,12 @@
     <Compile Include="Custom\Inventory\BackpackOrganizer.cs" />
     <Compile Include="Custom\Inventory\ContainerAppraisal.cs" />
     <Compile Include="Custom\Inventory\ItemExamineEntry.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.Gardens.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.TradeItems.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.Equipment.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.Progression.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.WorldItems.cs" />
     <Compile Include="Custom\Inventory\PlayerOutputBags.cs" />
     <Compile Include="Custom\Inventory\VendorBagSale.cs" />
     <Compile Include="Custom\PetStabling\StableService.cs" />

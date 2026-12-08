@@ -2,8 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
-using Server.ContextMenus;
-using Server.Custom.Confictura;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -53,13 +51,6 @@ namespace Server.Items
             ItemID = Utility.RandomList(0xEA9, 0xF05);
             Charges = Utility.RandomMinMax(5, 25);
             Weight = 1.0;
-        }
-
-        public override void GetContextMenuEntries(Mobile from, List<ContextMenuEntry> list)
-        {
-            base.GetContextMenuEntries(from, list);
-            ItemExamineEntry.Add(from, this, list,
-                "Keep the encyclopedia in your backpack. Double-click it, then choose an unidentified item in your pack to research, such as an unknown reagent, wand, or artifact. Each successful identification uses one charge.");
         }
 
         public override void AddNameProperties(ObjectPropertyList list)

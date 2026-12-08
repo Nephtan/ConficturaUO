@@ -148,7 +148,11 @@ namespace Server.Engines.Craft
                     art.ItemID = sample.ItemID;
                 DescriptionAttribute text = (DescriptionAttribute)Attribute.GetCustomAttribute(type, typeof(DescriptionAttribute));
                 art.Purpose = text != null && !String.IsNullOrEmpty(text.Description)
-                    ? text.Description : DescribeItem(type, sample);
+                    ? text.Description : null;
+                if (String.IsNullOrEmpty(art.Purpose) && sample != null)
+                    art.Purpose = Server.Custom.Confictura.ItemPurpose.Describe(sample);
+                if (String.IsNullOrEmpty(art.Purpose))
+                    art.Purpose = DescribeItem(type, sample);
             }
             finally
             {
@@ -159,7 +163,7 @@ namespace Server.Engines.Craft
             return art;
         }
 
-        private static string DescribeItem(Type type, Item sample)
+        internal static string DescribeItem(Type type, Item sample)
         {
             if (typeof(BaseQuiver).IsAssignableFrom(type))
                 return "Keeps ammunition together and can be refilled from your stock.";
