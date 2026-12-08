@@ -155,6 +155,10 @@
     <Compile Include="Custom\Inventory\ContainerAppraisal.cs" />
     <Compile Include="Custom\Inventory\ItemExamineEntry.cs" />
     <Compile Include="Custom\Inventory\ItemPurpose.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.CivicTravel.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.Homestead.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.AdditionalUses.cs" />
+    <Compile Include="Custom\Inventory\ItemPurpose.Resident.cs" />
     <Compile Include="Custom\Inventory\ItemPurpose.Gardens.cs" />
     <Compile Include="Custom\Inventory\ItemPurpose.TradeItems.cs" />
     <Compile Include="Custom\Inventory\ItemPurpose.Equipment.cs" />

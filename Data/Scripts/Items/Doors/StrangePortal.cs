@@ -647,6 +647,16 @@ namespace Server.Items
             get { return m_Entrance != null && m_Entrance.OwnsReturn(this); }
         }
 
+        internal bool CanUseReturn
+        {
+            get
+            {
+                if (m_Entrance != null)
+                    return HasActiveEntrance;
+                return GateLocation_M != null && GateLocation_M != Map.Internal && FindActiveReturn(Map, Location) == null;
+            }
+        }
+
         internal static Strange_Portal FindActiveReturn(Map map, Point3D point)
         {
             IPooledEnumerable nearby = map.GetItemsInRange(point, 0);

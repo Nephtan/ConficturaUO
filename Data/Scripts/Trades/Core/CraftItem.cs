@@ -149,10 +149,17 @@ namespace Server.Engines.Craft
                 DescriptionAttribute text = (DescriptionAttribute)Attribute.GetCustomAttribute(type, typeof(DescriptionAttribute));
                 art.Purpose = text != null && !String.IsNullOrEmpty(text.Description)
                     ? text.Description : null;
+                // A recipe describes its completed result. The blank map sample has no region yet.
+                if (String.IsNullOrEmpty(art.Purpose) && type == typeof(MapWorld))
+                    art.Purpose = "Draw a world map of the area where you craft it. Outside a charted area the map contains only scribbles.";
+                if (String.IsNullOrEmpty(art.Purpose) && typeof(TrapCraft).IsAssignableFrom(type))
+                    art.Purpose = "Choose a nearby, movable chest with a keyed lock. It must be unlocked and have no existing trap. The finished trap can trigger during lockpicking.";
                 if (String.IsNullOrEmpty(art.Purpose) && sample != null)
                     art.Purpose = Server.Custom.Confictura.ItemPurpose.Describe(sample);
                 if (String.IsNullOrEmpty(art.Purpose))
                     art.Purpose = DescribeItem(type, sample);
+                if (String.IsNullOrEmpty(art.Purpose))
+                    art.Purpose = Server.Custom.Confictura.ItemPurpose.CraftedDecorationPurpose(type);
             }
             finally
             {

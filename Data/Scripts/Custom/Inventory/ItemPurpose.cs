@@ -121,6 +121,10 @@ namespace Server.Custom.Confictura
             RegisterEquipmentItems(Guidance);
             RegisterTradeItems(Guidance);
             RegisterGardenItems(Guidance);
+            RegisterHomesteadItems(Guidance);
+            RegisterResidentItems(Guidance);
+            RegisterAdditionalUses();
+            RegisterCivicTravel();
             RegisterFamily("Double-click to view the illustrated map for this world.", typeof(MapWorld),
                 typeof(WorldMapLodor), typeof(WorldMapSosaria), typeof(WorldMapBottle), typeof(WorldMapSerpent),
                 typeof(WorldMapUmber), typeof(WorldMapAmbrosia), typeof(WorldMapIslesOfDread),

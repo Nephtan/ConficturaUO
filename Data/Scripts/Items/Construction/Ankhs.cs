@@ -25,6 +25,7 @@ namespace Server.Items
 
             list.Add(new ResurrectEntry(from, item));
             list.Add(new TitheEntry(from));
+            Server.Custom.Confictura.ItemExamineEntry.AddShrineToMenu(from, item, list);
         }
 
         public static void Resurrect(Mobile m, Item item)
