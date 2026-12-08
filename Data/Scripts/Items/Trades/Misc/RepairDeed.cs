@@ -214,7 +214,7 @@ namespace Server.Items
         {
             for (int i = 0; i < RepairSkillInfo.Table.Length; i++)
             {
-                if (RepairSkillInfo.Table[i].System == s)
+                if (s != null && RepairSkillInfo.Table[i].System.MainSkill == s.MainSkill)
                     return (RepairSkillType)i;
             }
 

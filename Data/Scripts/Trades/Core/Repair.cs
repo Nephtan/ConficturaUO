@@ -68,11 +68,17 @@ namespace Server.Engines.Craft
                 return Math.Max(0, Math.Min(100, 40 + gear.MaxHitPoints - gear.HitPoints - (int)(skill / 10)));
             }
 
+            // The furniture tool is a Carpentry tool with a separate recipe menu.
+            private CraftSystem EquipmentCraftSystem
+            {
+                get { return m_CraftSystem is DefShelves ? DefCarpentry.CraftSystem : m_CraftSystem; }
+            }
+
             private bool MatchesCraft(Item item)
             {
                 if (!(item is BaseWeapon || item is BaseArmor || item is BaseClothing))
                     return false;
-                if (m_CraftSystem.CraftItems.SearchForSubclass(item.GetType()) != null)
+                if (EquipmentCraftSystem.CraftItems.SearchForSubclass(item.GetType()) != null)
                     return true;
                 if (item is BaseWeapon)
                     return IsSpecialWeapon((BaseWeapon)item);
@@ -165,13 +171,13 @@ namespace Server.Engines.Craft
                         int slot = n - Page * PageSize;
                         int y = 135 + 28 * slot;
                         Quote row = quotes[n];
-                        AddButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0);
+                        this.AddCraftButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0, "Repair this item with the displayed chance of maximum durability loss.");
                         AddItemName(77, y, 208, row.Item);
                         AddInk(290, y, 90, Ink, row.Hits + "/" + row.Maximum);
                         AddInk(389, y, 154, Ink, row.Chance == 0 ? "None" : row.Chance + "% to lose " + row.Loss);
                     }
                     AddNavigation(quotes.Count);
-                    AddButton(248, 335, 4005, 4007, 4, GumpButtonType.Reply, 0);
+                    this.AddCraftButton(248, 335, 4005, 4007, 4, GumpButtonType.Reply, 0, "Choose equipment to repair or a blank scroll to write a repair contract.");
                     AddInk(286, 337, 245, Sepia, "Choose an item yourself");
                     AddInk(248, 362, 288, Ink, "Target equipment or a blank scroll.");
                 }
@@ -235,7 +241,7 @@ namespace Server.Engines.Craft
             {
                 // Armor repairable but not craftable
 
-                if (m_CraftSystem is DefCarpentry)
+                if (EquipmentCraftSystem is DefCarpentry)
                 {
                     if (Server.Misc.MaterialInfo.IsAnyKindOfWoodItem(((Item)armor)))
                         return true;
@@ -264,9 +270,15 @@ namespace Server.Engines.Craft
                         || (weapon is Pickaxe)
                         || (weapon is AssassinSpike)
                         || (weapon is ButcherKnife)
-                        || (weapon is SkinningKnife);
+                        || (weapon is SkinningKnife)
+                        || (weapon is BaseGiftStave)
+                        || (weapon is BaseWizardStaff)
+                        || (weapon is KilrathiHeavyGun)
+                        || (weapon is KilrathiGun)
+                        || (weapon is LightSword)
+                        || (weapon is DoubleLaserSword);
                 }
-                else if (m_CraftSystem is DefCarpentry)
+                else if (EquipmentCraftSystem is DefCarpentry)
                 {
                     if (
                         Server.Misc.MaterialInfo.IsAnyKindOfWoodItem(((Item)weapon))
@@ -279,18 +291,6 @@ namespace Server.Engines.Craft
                     if (
                         Server.Misc.MaterialInfo.IsAnyKindOfWoodItem(((Item)weapon))
                         && (weapon is BaseRanged)
-                    )
-                        return true;
-                }
-                else if (m_CraftSystem is DefTinkering)
-                {
-                    if (
-                        weapon is BaseGiftStave
-                        || weapon is BaseWizardStaff
-                        || weapon is KilrathiHeavyGun
-                        || weapon is KilrathiGun
-                        || weapon is LightSword
-                        || weapon is DoubleLaserSword
                     )
                         return true;
                 }

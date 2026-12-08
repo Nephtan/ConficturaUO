@@ -10,26 +10,6 @@ namespace Server.Custom.Confictura.Inventory
     public sealed class ContainerAppraisal : ParchmentGump
     {
         private const int PageSize = 6;
-        // Only exact plain storage types may expose their contents. Subclasses can supply different access rules.
-        private static readonly Type[] AdditionalStorage =
-        {
-            typeof(SalvageBag), typeof(Keg), typeof(OrientBasket1), typeof(OrientBasket2), typeof(OrientBasket3),
-            typeof(OrientBasket4), typeof(OrientBasket5), typeof(MetalSafe), typeof(IronSafe), typeof(MetalVault),
-            typeof(ArmsBarrel), typeof(NecromancerBarrel), typeof(StoneCoffer), typeof(VirtueStoneChest),
-            typeof(GildedStoneChest), typeof(FancyStoneChest), typeof(StoneStrongbox), typeof(StoneChest),
-            typeof(SilverChest), typeof(RustyChest), typeof(BronzeChest), typeof(IronChest), typeof(SpaceChest),
-            typeof(SpaceCrate), typeof(HazardCrate), typeof(PlainWoodenChest), typeof(OrnateWoodenChest),
-            typeof(GildedWoodenChest), typeof(WoodenFootLocker), typeof(WoodenCoffin), typeof(WoodenCasket),
-            typeof(StoneCoffin), typeof(StoneCasket), typeof(RockUrn), typeof(RockVase), typeof(StoneOrnateUrn),
-            typeof(StoneOrnateTallVase), typeof(FinishedWoodenChest), typeof(HugeCrate), typeof(StableCrate),
-            typeof(FletcherCrate), typeof(ButcherCrate), typeof(CarpenterCrate), typeof(JewelerCrate),
-            typeof(WizardryCrate), typeof(BlacksmithCrate), typeof(ProvisionerCrate), typeof(TailorCrate),
-            typeof(TinkerCrate), typeof(AlchemyCrate), typeof(BakerCrate), typeof(TreasureCrate),
-            typeof(MusicianCrate), typeof(BeekeeperCrate), typeof(LibrarianCrate), typeof(BowyerCrate),
-            typeof(HealerCrate), typeof(TavernCrate), typeof(NecromancerCrate), typeof(AdventurerCrate),
-            typeof(SailorCrate), typeof(SupplyCrate), typeof(ArmsCrate)
-        };
-
         private readonly Container m_Root;
         private readonly SkillName m_Skill;
         private readonly List<Item> m_Items;
@@ -82,14 +62,15 @@ namespace Server.Custom.Confictura.Inventory
 
             for (Container part = bag; part != from.Backpack; part = part.Parent as Container)
             {
-                if (part == null || !(PlayerOutputBags.IsOrdinary(part) || part is SortingBag
-                    || Array.IndexOf(AdditionalStorage, part.GetType()) >= 0) || !part.Movable || !part.Visible || part.IsLockedDown || part.IsSecure
-                    || part.Nontransferable || part.QuestItem || !part.IsStandardLoot()
-                    || !part.IsAccessibleTo(from) || !part.CheckContentDisplay(from))
+                if (part == null || !PlayerOutputBags.IsManualStorage(part) || !part.Movable
+                    || !part.Visible || part.IsLockedDown || part.IsSecure
+                    || part.Insured || part.Nontransferable || part.QuestItem || !part.IsStandardLoot()
+                    || !part.IsAccessibleTo(from) || !PlayerOutputBags.CanReviewContents(from, part))
                     return false;
 
+                LockableContainer chest = part as LockableContainer;
                 TrapableContainer trapped = part as TrapableContainer;
-                if (trapped != null && trapped.TrapType != TrapType.None)
+                if ((chest != null && chest.Locked) || (trapped != null && trapped.TrapType != TrapType.None))
                     return false;
             }
             return true;
@@ -98,7 +79,7 @@ namespace Server.Custom.Confictura.Inventory
         private static bool Eligible(Mobile from, Item item, SkillName skill)
         {
             if (item.Deleted || !item.Visible || !item.Movable || item.IsSecure || item.IsLockedDown
-                || item.Nontransferable || item.QuestItem || !item.IsStandardLoot()
+                || item.Insured || item.Nontransferable || item.QuestItem || !item.IsStandardLoot()
                 || !item.IsAccessibleTo(from) || Server.Misc.RelicItems.IsRelicItem(item))
                 return false;
 

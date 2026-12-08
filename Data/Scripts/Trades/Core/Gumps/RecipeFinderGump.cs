@@ -177,10 +177,10 @@ namespace Server.Engines.Craft
             AddInk(38, 73, 78, Sepia, "Search");
             AddImageTiled(111, 70, 258, 24, 2624);
             AddTextEntry(116, 70, 245, 24, 1153, 0, search, 50);
-            AddButton(383, 70, 4005, 4007, 4, GumpButtonType.Reply, 0);
+            this.AddCraftButton(383, 70, 4005, 4007, 4, GumpButtonType.Reply, 0, "Search this craft by the recipe name you entered.");
             AddInk(420, 72, 117, Sepia, "Search");
             int mark = training ? 4018 : 3609;
-            AddButton(38, 102, mark, mark, 5, GumpButtonType.Reply, 0);
+            this.AddCraftButton(38, 102, mark, mark, 5, GumpButtonType.Reply, 0, training ? "Show recipes at every skill level." : "Limit results to recipes in skill-gain range.");
             AddInk(76, 103, 288, Ink, "Only recipes in skill-gain range");
             AddInk(381, 103, 165, Ink, rows.Count + " found");
             if (rows.Count == 0)
@@ -190,9 +190,8 @@ namespace Server.Engines.Craft
                 int slot = n - Page * PageSize;
                 int y = 142 + 28 * slot;
                 Match row = rows[n];
-                AddButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0);
-                if (row.Hint.Length > 0)
-                    Add(new RecipeHint(row.Hint));
+                this.AddCraftButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0,
+                    row.Hint.Length > 0 ? row.Hint : "Read the required materials and skills for this recipe.");
                 AddInk(77, y, 355, Ink, row.Label);
                 if (row.Hint.Length > 0)
                 {

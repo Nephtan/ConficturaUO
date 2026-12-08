@@ -158,8 +158,7 @@ namespace Server.Engines.Craft
                     return false;
                 for (Container part = bag; part != from.Backpack; part = part.Parent as Container)
                 {
-                    if (!(Server.Custom.Confictura.Inventory.PlayerOutputBags.IsOrdinary(part)
-                          || part is Server.Custom.Confictura.Inventory.SortingBag || part is SalvageBag)
+                    if (!Server.Custom.Confictura.Inventory.PlayerOutputBags.IsManualStorage(part)
                         || part.QuestItem || part.Insured || part.Nontransferable || !part.IsStandardLoot())
                         return false;
                 }
@@ -235,7 +234,7 @@ namespace Server.Engines.Craft
                         int slot = n - Page * PageSize;
                         int y = 134 + 28 * slot;
                         int art = row.Selected ? 4018 : 3609;
-                        AddButton(38, y, art, art, 10 + slot, GumpButtonType.Reply, 0);
+                        this.AddCraftButton(38, y, art, art, 10 + slot, GumpButtonType.Reply, 0, row.Selected ? "Keep this item out of the smelt." : "Mark this item to smelt for the displayed yield.");
                         AddItemName(78, y, 255, row.Item);
                         string metal = CraftResources.GetName(CraftResources.GetFromType(row.Ingot));
                         AddInk(347, y, 195, Ink, row.Amount + " " + metal + (row.Amount == 1 ? " ingot" : " ingots"));
@@ -243,7 +242,7 @@ namespace Server.Engines.Craft
                     AddNavigation(offers.Count);
                     if (offers.Exists(delegate(Offer row) { return row.Selected; }))
                     {
-                        AddButton(306, 335, 4005, 4007, 4, GumpButtonType.Reply, 0);
+                        this.AddCraftButton(306, 335, 4005, 4007, 4, GumpButtonType.Reply, 0, "Consume the marked items and return their metal to your backpack.");
                         AddInk(350, 337, 188, Sepia, "Smelt marked items");
                     }
                 }
