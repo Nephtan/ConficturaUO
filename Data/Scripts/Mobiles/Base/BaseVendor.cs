@@ -1646,7 +1646,7 @@ namespace Server.Mobiles
                     {
                         sMessage = "Let's turn this into bars of steel you can use.";
                         Server.Items.DugUpCoal.CheckForDugUpCoal(from, dropped.Amount, true);
-                        from.AddToBackpack(new SteelIngot(dropped.Amount));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new SteelIngot(dropped.Amount));
                         dropped.Delete();
                         from.PlaySound(0x208);
                         this.PrivateOverheadMessage(
@@ -1686,7 +1686,7 @@ namespace Server.Mobiles
                     {
                         sMessage = "Let's turn this into bars of brass you can use.";
                         Server.Items.DugUpZinc.CheckForDugUpZinc(from, dropped.Amount, true);
-                        from.AddToBackpack(new BrassIngot(dropped.Amount));
+                        PlayerOutputBags.AddToPack(from, OutputKind.Craft, new BrassIngot(dropped.Amount));
                         dropped.Delete();
                         from.PlaySound(0x208);
                         this.PrivateOverheadMessage(

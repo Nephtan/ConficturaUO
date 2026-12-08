@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.ContextMenus;
+using Server.Custom.Confictura.Inventory;
 using Server.Gumps;
 using Server.Multis;
 using Server.Network;
@@ -132,7 +133,7 @@ namespace Server.Items
             }
             else if (Petals > 0)
             {
-                from.AddToBackpack(new RoseOfMoonPetal(Petals));
+                PlayerOutputBags.AddToPack(from, OutputKind.Harvest, new RoseOfMoonPetal(Petals));
                 Petals = 0;
             }
         }
