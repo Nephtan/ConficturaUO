@@ -4106,7 +4106,6 @@ namespace Server.Mobiles
         }
 
         internal int SpellBarLoginMask;
-        internal Dictionary<int, Point2D> SpellBarPositions;
         public string SpellBarsMage1;
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -4573,17 +4572,6 @@ namespace Server.Mobiles
             // every dependent system.
             switch (version)
             {
-                case 41:
-                    {
-                        int count = reader.ReadByte();
-                        for (int i = 0; i < count; ++i)
-                        {
-                            int barIndex = reader.ReadByte();
-                            Point2D position = reader.ReadPoint2D();
-                            SpellBarPosition.Set(this, barIndex, position.X, position.Y);
-                        }
-                        goto case 40;
-                    }
                 case 40:
                     SpellBarLoginMask = reader.ReadInt();
                     goto case 39;
@@ -5029,16 +5017,7 @@ namespace Server.Mobiles
 
             base.Serialize(writer);
 
-            writer.Write((int)41); // version
-            writer.Write((byte)(SpellBarPositions == null ? 0 : SpellBarPositions.Count));
-            if (SpellBarPositions != null)
-            {
-                foreach (KeyValuePair<int, Point2D> entry in SpellBarPositions)
-                {
-                    writer.Write((byte)entry.Key);
-                    writer.Write(entry.Value);
-                }
-            }
+            writer.Write((int)40); // version
             writer.Write(SpellBarLoginMask);
             writer.Write((byte)PreferredRunebookMethod);
 

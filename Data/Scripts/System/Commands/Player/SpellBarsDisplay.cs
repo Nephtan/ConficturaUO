@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using Server;
 using Server.Commands;
 using Server.Commands.Generic;
@@ -30,89 +29,6 @@ using Server.Spells.Third;
 
 namespace Server.Gumps
 {
-    internal static class SpellBarPosition
-    {
-        internal const int DefaultX = 50, DefaultY = 50, MaxCoordinate = 8191;
-        private static readonly Point2D DefaultPosition = new Point2D(DefaultX, DefaultY);
-        private static readonly string[] NoText = new string[0];
-
-        internal static Point2D Get(Mobile from, int barIndex)
-        {
-            PlayerMobile player = from as PlayerMobile;
-            Point2D position;
-            if (player != null && player.SpellBarPositions != null
-                && player.SpellBarPositions.TryGetValue(barIndex, out position))
-                return position;
-
-            return DefaultPosition;
-        }
-
-        internal static bool Set(Mobile from, int barIndex, int x, int y)
-        {
-            PlayerMobile player = from as PlayerMobile;
-            if (player == null || barIndex < 0 || barIndex >= SpellBarEditor.Bars.Length
-                || x < 0 || y < 0 || x > MaxCoordinate || y > MaxCoordinate)
-                return false;
-
-            Point2D position = new Point2D(x, y);
-            if (position == DefaultPosition)
-            {
-                if (player.SpellBarPositions != null)
-                {
-                    player.SpellBarPositions.Remove(barIndex);
-                    if (player.SpellBarPositions.Count == 0)
-                        player.SpellBarPositions = null;
-                }
-            }
-            else
-            {
-                if (player.SpellBarPositions == null)
-                    player.SpellBarPositions = new Dictionary<int, Point2D>();
-                player.SpellBarPositions[barIndex] = position;
-            }
-            return true;
-        }
-
-        internal static void Apply(Mobile from, Gump toolbar)
-        {
-            PlayerMobile player = from as PlayerMobile;
-            if (player == null || player.SpellBarPositions == null)
-                return;
-
-            Type type = toolbar.GetType();
-            for (int i = 0; i < SpellBarEditor.Bars.Length; ++i)
-            {
-                if (SpellBarEditor.Bars[i].ToolbarType == type)
-                {
-                    Point2D position = Get(player, i);
-                    toolbar.X = position.X;
-                    toolbar.Y = position.Y;
-                    return;
-                }
-            }
-        }
-
-        internal static void Open(Mobile from, Gump toolbar)
-        {
-            NetState state = from.NetState;
-            if (state == null)
-                return;
-
-            // ClassicUO restores its own per-type cache even after character changes.
-            // Closing a non-movable layout clears that cache. Reuse an open bar's
-            // serial so the client updates it in place before processing the close.
-            Type type = toolbar.GetType();
-            Gump existing = from.FindGump(type);
-            state.Send(new DisplayGump(existing ?? toolbar, "{ nomove }{ page 0 }", NoText));
-            if (existing != null)
-                from.CloseGump(type);
-            else
-                state.Send(new CloseGump(toolbar.TypeID, 0));
-
-            from.SendGump(toolbar);
-        }
-    }
-
     public class SpellBarsArch1 : Gump
     {
         public static bool HasSpell(Mobile from, int spellID)
@@ -140,13 +56,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsArch1(from));
+            from.CloseGump(typeof(SpellBarsArch1));
+            from.SendGump(new SpellBarsArch1(from));
         }
 
         public SpellBarsArch1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -3560,13 +3476,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsArch2(from));
+            from.CloseGump(typeof(SpellBarsArch2));
+            from.SendGump(new SpellBarsArch2(from));
         }
 
         public SpellBarsArch2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -6979,13 +6895,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsArch3(from));
+            from.CloseGump(typeof(SpellBarsArch3));
+            from.SendGump(new SpellBarsArch3(from));
         }
 
         public SpellBarsArch3(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -10398,13 +10314,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsArch4(from));
+            from.CloseGump(typeof(SpellBarsArch4));
+            from.SendGump(new SpellBarsArch4(from));
         }
 
         public SpellBarsArch4(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -13817,13 +13733,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMage1(from));
+            from.CloseGump(typeof(SpellBarsMage1));
+            from.SendGump(new SpellBarsMage1(from));
         }
 
         public SpellBarsMage1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -15753,13 +15669,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMage2(from));
+            from.CloseGump(typeof(SpellBarsMage2));
+            from.SendGump(new SpellBarsMage2(from));
         }
 
         public SpellBarsMage2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -17689,13 +17605,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMage3(from));
+            from.CloseGump(typeof(SpellBarsMage3));
+            from.SendGump(new SpellBarsMage3(from));
         }
 
         public SpellBarsMage3(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -19625,13 +19541,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMage4(from));
+            from.CloseGump(typeof(SpellBarsMage4));
+            from.SendGump(new SpellBarsMage4(from));
         }
 
         public SpellBarsMage4(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -21561,13 +21477,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsElement1(from));
+            from.CloseGump(typeof(SpellBarsElement1));
+            from.SendGump(new SpellBarsElement1(from));
         }
 
         public SpellBarsElement1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             int elly = 11141;
             int book = 0x6421;
             int spel = ((PlayerMobile)from).CharacterElement;
@@ -23326,13 +23242,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsElement2(from));
+            from.CloseGump(typeof(SpellBarsElement2));
+            from.SendGump(new SpellBarsElement2(from));
         }
 
         public SpellBarsElement2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             int elly = 11141;
             int book = 0x6421;
             int spel = ((PlayerMobile)from).CharacterElement;
@@ -25091,13 +25007,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsNecro1(from));
+            from.CloseGump(typeof(SpellBarsNecro1));
+            from.SendGump(new SpellBarsNecro1(from));
         }
 
         public SpellBarsNecro1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -25665,13 +25581,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsNecro2(from));
+            from.CloseGump(typeof(SpellBarsNecro2));
+            from.SendGump(new SpellBarsNecro2(from));
         }
 
         public SpellBarsNecro2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -26239,13 +26155,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsKnight1(from));
+            from.CloseGump(typeof(SpellBarsKnight1));
+            from.SendGump(new SpellBarsKnight1(from));
         }
 
         public SpellBarsKnight1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -26610,13 +26526,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsKnight2(from));
+            from.CloseGump(typeof(SpellBarsKnight2));
+            from.SendGump(new SpellBarsKnight2(from));
         }
 
         public SpellBarsKnight2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -26981,13 +26897,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsBard1(from));
+            from.CloseGump(typeof(SpellBarsBard1));
+            from.SendGump(new SpellBarsBard1(from));
         }
 
         public SpellBarsBard1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -27526,13 +27442,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsBard2(from));
+            from.CloseGump(typeof(SpellBarsBard2));
+            from.SendGump(new SpellBarsBard2(from));
         }
 
         public SpellBarsBard2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -28080,13 +27996,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsDeath1(from));
+            from.CloseGump(typeof(SpellBarsDeath1));
+            from.SendGump(new SpellBarsDeath1(from));
         }
 
         public SpellBarsDeath1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -28605,13 +28521,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsDeath2(from));
+            from.CloseGump(typeof(SpellBarsDeath2));
+            from.SendGump(new SpellBarsDeath2(from));
         }
 
         public SpellBarsDeath2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -29130,13 +29046,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsPriest1(from));
+            from.CloseGump(typeof(SpellBarsPriest1));
+            from.SendGump(new SpellBarsPriest1(from));
         }
 
         public SpellBarsPriest1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -29655,13 +29571,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsPriest2(from));
+            from.CloseGump(typeof(SpellBarsPriest2));
+            from.SendGump(new SpellBarsPriest2(from));
         }
 
         public SpellBarsPriest2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -30171,13 +30087,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMonk1(from));
+            from.CloseGump(typeof(SpellBarsMonk1));
+            from.SendGump(new SpellBarsMonk1(from));
         }
 
         public SpellBarsMonk1(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
@@ -30562,13 +30478,13 @@ namespace Server.Gumps
         public static void ToolBars_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            SpellBarPosition.Open(from, new SpellBarsMonk2(from));
+            from.CloseGump(typeof(SpellBarsMonk2));
+            from.SendGump(new SpellBarsMonk2(from));
         }
 
         public SpellBarsMonk2(Mobile from)
-            : base(SpellBarPosition.DefaultX, SpellBarPosition.DefaultY)
+            : base(50, 50)
         {
-            SpellBarPosition.Apply(from, this);
             this.Closable = false;
             this.Disposable = true;
             this.Dragable = true;
