@@ -54,60 +54,64 @@ namespace Server.Items
 
         public virtual void CraftInit(Mobile from)
         {
-            Map map = from.Map;
+            WorldMap = IllustrationAt(from.Map, from.X, from.Y);
+        }
+
+        internal static int IllustrationAt(Map map, int x, int y)
+        {
 
             if (
                 map == Map.Sosaria
-                && from.X > 5124
-                && from.Y > 3041
-                && from.X < 6147
-                && from.Y < 4092
+                && x > 5124
+                && y > 3041
+                && x < 6147
+                && y < 4092
             )
-                WorldMap = 7; // AMBROSIA
+                return 7; // AMBROSIA
             else if (
                 map == Map.Sosaria
-                && from.X > 859
-                && from.Y > 3181
-                && from.X < 2133
-                && from.Y < 4092
+                && x > 859
+                && y > 3181
+                && x < 2133
+                && y < 4092
             )
-                WorldMap = 8; // UMBER VEIL
-            else if (map == Map.SerpentIsland && from.X < 1870)
-                WorldMap = 4; // SERPENT ISLAND
+                return 8; // UMBER VEIL
+            else if (map == Map.SerpentIsland && x < 1870)
+                return 4; // SERPENT ISLAND
             else if (map == Map.IslesDread)
-                WorldMap = 5; // ISLES OF DREAD
+                return 5; // ISLES OF DREAD
             else if (
                 map == Map.SavagedEmpire
-                && from.X > 132
-                && from.Y > 4
-                && from.X < 1165
-                && from.Y < 1798
+                && x > 132
+                && y > 4
+                && x < 1165
+                && y < 1798
             )
-                WorldMap = 6; // SAVAGE EMPIRE
+                return 6; // SAVAGE EMPIRE
             else if (
                 map == Map.Sosaria
-                && from.X > 6125
-                && from.Y > 824
-                && from.X < 7175
-                && from.Y < 2746
+                && x > 6125
+                && y > 824
+                && x < 7175
+                && y < 2746
             )
-                WorldMap = 9; // BOTTLE
-            else if (map == Map.Sosaria && from.X < 5121 && from.Y < 3128)
-                WorldMap = 1; // SOSARIA
+                return 9; // BOTTLE
+            else if (map == Map.Sosaria && x < 5121 && y < 3128)
+                return 1; // SOSARIA
             else if (
                 map == Map.Lodor
-                && from.X > 6442
-                && from.Y > 3051
-                && from.X < 7007
-                && from.Y < 3478
+                && x > 6442
+                && y > 3051
+                && x < 7007
+                && y < 3478
             )
-                WorldMap = 2; // LODORIA
-            else if (map == Map.Lodor && from.X < 5420 && from.Y < 4096)
-                WorldMap = 2; // LODORIA
-            else if (map == Map.Underworld && from.X < 1581 && from.Y < 1599)
-                WorldMap = 10; // Underworld
+                return 2; // LODORIA
+            else if (map == Map.Lodor && x < 5420 && y < 4096)
+                return 2; // LODORIA
+            else if (map == Map.Underworld && x < 1581 && y < 1599)
+                return 10; // Underworld
             else
-                WorldMap = 11;
+                return 11;
         }
 
         public class MapAmbrosiaGump : Gump
@@ -480,34 +484,30 @@ namespace Server.Items
             }
         }
 
+        internal static string IllustrationName(int illustration)
+        {
+            switch (illustration)
+            {
+                case 1: return "Sosaria";
+                case 2: return "Lodoria";
+                case 4: return "the Serpent Island";
+                case 5: return "the Isles of Dread";
+                case 6: return "the Savaged Empire";
+                case 7: return "Ambrosia";
+                case 8: return "Umber Veil";
+                case 9: return "Kuldar";
+                case 10: return "the Underworld";
+                default: return null;
+            }
+        }
+
         public MapWorld(Serial serial)
             : base(serial) { }
 
         public override void GetProperties(ObjectPropertyList list)
         {
             base.GetProperties(list);
-            string mDesc = "";
-
-            if (WorldMap == 1)
-                mDesc = "for Sosaria";
-            else if (WorldMap == 2)
-                mDesc = "for Lodoria";
-            else if (WorldMap == 4)
-                mDesc = "for the Serpent Island";
-            else if (WorldMap == 5)
-                mDesc = "for the Isles of Dread";
-            else if (WorldMap == 6)
-                mDesc = "for the Savaged Empire";
-            else if (WorldMap == 7)
-                mDesc = "for Ambrosia";
-            else if (WorldMap == 8)
-                mDesc = "for Umber Veil";
-            else if (WorldMap == 9)
-                mDesc = "for Kuldar";
-            else if (WorldMap == 10)
-                mDesc = "for the Underworld";
-            else
-                mDesc = "for Nowhere Particular";
+            string mDesc = "for " + (IllustrationName(WorldMap) ?? "Nowhere Particular");
 
             list.Add(
                 1053099,

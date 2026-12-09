@@ -4,6 +4,7 @@ using Server.Misc;
 
 namespace Server.Items
 {
+    [Flipable(0x14ED, 0x14EE)]
     public class SeaChart : MapItem
     {
         public string MapWorld;
@@ -22,7 +23,8 @@ namespace Server.Items
         [Constructable]
         public SeaChart()
         {
-            SetDisplay(0, 0, 5119, 4095, 400, 400);
+            ItemID = 0x14ED; // rolled chart
+            SetDisplay(0, 0, 5119, 4095, 300, 300);
         }
 
         public override void CraftInit(Mobile from)
@@ -92,8 +94,8 @@ namespace Server.Items
 
             if (size < 200)
                 size = 200;
-            else if (size > 400)
-                size = 400;
+            else if (size > 300)
+                size = 300;
 
             SetDisplay(
                 from.X - dist,
@@ -106,6 +108,12 @@ namespace Server.Items
                 from.X,
                 from.Y
             );
+        }
+
+        public override void DisplayTo(Mobile from)
+        {
+            base.DisplayTo(from);
+            from.SendMessage("Sea chart: plot a course and give the chart to your tillerman aboard ship.");
         }
 
         public override int LabelNumber

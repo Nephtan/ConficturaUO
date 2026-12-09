@@ -84,14 +84,13 @@ namespace Server.Items
             {
                 dist = 64 + (int)(skillValue * 15);
                 size = 24 + (int)(skillValue * 3.3);
-                MapWorld = "the Land of Sosaria";
             }
 
             if (dist < 200)
                 dist = 200;
 
-            if (size < 200)
-                size = 200;
+            if (size < 350)
+                size = 350;
             else if (size > 400)
                 size = 400;
 
@@ -106,6 +105,12 @@ namespace Server.Items
                 from.X,
                 from.Y
             );
+        }
+
+        public override void DisplayTo(Mobile from)
+        {
+            base.DisplayTo(from);
+            from.SendMessage("Huge map: use Plot Course to mark places on this regional map.");
         }
 
         public override int LabelNumber

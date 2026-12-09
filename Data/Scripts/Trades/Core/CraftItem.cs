@@ -107,8 +107,25 @@ namespace Server.Engines.Craft
             return PreviewArtOf(type).ItemID;
         }
 
-        internal static string PreviewPurposeOf(Type type)
+        internal static string PreviewPurposeOf(Type type, Mobile crafter = null)
         {
+            if (type == typeof(MapWorld))
+            {
+                if (crafter == null)
+                    return "Draw a complete illustrated world map. The illustration depends on where you craft it.";
+                string world = MapWorld.IllustrationName(MapWorld.IllustrationAt(crafter.Map, crafter.X, crafter.Y));
+                return world == null
+                    ? "There is no world illustration for this location. A map drawn here will be unreadable."
+                    : "Crafted here, this opens a full illustrated map of " + world + ".";
+            }
+            if (type == typeof(SeaChart) || type == typeof(WorldMap))
+            {
+                if (crafter != null && !Worlds.IsPlayerInTheLand(crafter.Map, crafter.Location, crafter.X, crafter.Y))
+                    return "This location cannot be charted. The result here will be an indecipherable map.";
+                return type == typeof(SeaChart)
+                    ? "Draw a compact sailing chart. Plot a course, then give the chart to your tillerman aboard ship."
+                    : "Draw a large regional map with room to place pins. Your location and Cartography determine the area shown.";
+            }
             return PreviewArtOf(type).Purpose;
         }
 
@@ -149,9 +166,6 @@ namespace Server.Engines.Craft
                 DescriptionAttribute text = (DescriptionAttribute)Attribute.GetCustomAttribute(type, typeof(DescriptionAttribute));
                 art.Purpose = text != null && !String.IsNullOrEmpty(text.Description)
                     ? text.Description : null;
-                // A recipe describes its completed result. The blank map sample has no region yet.
-                if (String.IsNullOrEmpty(art.Purpose) && type == typeof(MapWorld))
-                    art.Purpose = "Draw a world map of the area where you craft it. Outside a charted area the map contains only scribbles.";
                 if (String.IsNullOrEmpty(art.Purpose) && typeof(TrapCraft).IsAssignableFrom(type))
                     art.Purpose = "Choose a nearby, movable chest with a keyed lock. It must be unlocked and have no existing trap. The finished trap can trigger during lockpicking.";
                 if (String.IsNullOrEmpty(art.Purpose) && sample != null)

@@ -213,8 +213,16 @@ namespace Server.Custom.Confictura
             if (orb != null && (orb.Owner == null || orb.Owner.Deleted))
                 return "A summoned charm can restore the soul of its bound owner after death. This charm is unbound.";
             MapWorld chart = item as MapWorld;
-            if (chart != null && (chart.WorldMap < 1 || chart.WorldMap == 3 || chart.WorldMap > 10))
-                return "This chart contains scribbles. It has no readable map.";
+            if (chart != null)
+            {
+                string world = MapWorld.IllustrationName(chart.WorldMap);
+                return world == null ? "This chart contains scribbles. It has no readable map."
+                    : "Double-click to view the full illustrated map of " + world + ".";
+            }
+            if (item is SeaChart)
+                return "Plot a course on this chart. A tillerman can follow the pins when you give him the chart aboard ship.";
+            if (item is WorldMap)
+                return "Open this regional map and use Plot Course to place pins.";
             if (!String.IsNullOrEmpty(purpose))
                 return purpose;
             Key key = item as Key;

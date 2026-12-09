@@ -628,7 +628,7 @@ namespace Server.Engines.Craft
                 materials.Add(res.Amount + " " + Utility.FixHtml(RecipeFinderGump.DisplayName(label, number, type)));
             }
 
-            string purpose = Server.Engines.Craft.CraftItem.PreviewPurposeOf(item.ItemType);
+            string purpose = Server.Engines.Craft.CraftItem.PreviewPurposeOf(item.ItemType, m_From);
             string costs = materials.Count == 0 ? "No ingredients are listed." : String.Join(", ", materials.ToArray());
             string requirements = skills.Count == 0 ? "No skill requirement is listed." : String.Join("<BR>", skills.ToArray());
             string description = String.IsNullOrEmpty(purpose)
