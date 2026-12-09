@@ -13,7 +13,7 @@ using Server.Targeting;
 
 namespace Server.Items
 {
-    public class StableStone : Item
+    public class StableStone : Item, IStableRoster
     {
         [Constructable]
         public StableStone()
@@ -139,44 +139,19 @@ namespace Server.Items
                 return;
             if (Movable || from.Skills[SkillName.Camping].Base < 100)
                 return;
-            StableService.StableManually(from, pet, AnimalTrainer.GetMaxStabled(from), null);
+            if (StableService.StableManually(from, pet, AnimalTrainer.GetMaxStabled(from), null))
+                StableClaimGump.AfterBoarding(from, this, pet);
         }
 
 
         public void BeginClaimList(Mobile from)
         {
-            ShowClaimList(from, true);
-        }
-
-        private void ShowClaimList(Mobile from, bool showAccounts)
-        {
-            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
-                return;
-            if (Movable || from.Skills[SkillName.Camping].Base < 100)
-            {
-                from.SendMessage(Movable ? "This must be locked down in a house to use!" : "Only grandmasters in camping may stable pets at home!");
-                return;
-            }
-            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
-            if (pets.Count > 0)
-                from.SendGump(new StableClaimGump(from, pets, AnimalTrainer.GetMaxStabled(from), EndClaimList));
-            else if (showAccounts)
-                from.SendMessage("You have no pets here to claim.");
+            StableClaimGump.Open(from, this, true);
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
         {
-            if (Deleted || from == null || pet == null || pet.Deleted || !from.CheckAlive()
-                || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
-                return;
-            if (Movable || from.Skills[SkillName.Camping].Base < 100)
-            {
-                from.SendMessage(Movable ? "This must be locked down in a house to use!" : "Only grandmasters in camping may stable pets at home!");
-                return;
-            }
-            StableService.TryReturn(from, pet, true);
-            if (from.Stabled.Count > 0)
-                ShowClaimList(from, false);
+            StableClaimGump.Claim(from, this, pet);
         }
 
         public override bool HandlesOnSpeech

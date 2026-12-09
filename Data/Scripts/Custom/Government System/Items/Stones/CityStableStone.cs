@@ -13,7 +13,7 @@ using Server.Targeting;
 
 namespace Server.Items
 {
-    public class CityStableStone : Item
+    public class CityStableStone : Item, IStableRoster
     {
         private CivicSign m_Sign;
 
@@ -147,34 +147,19 @@ namespace Server.Items
         {
             if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
                 return;
-            StableService.StableManually(from, pet, GetMaxStabled(from), m_Sign == null ? null : m_Sign.Stone);
+            if (StableService.StableManually(from, pet, GetMaxStabled(from), m_Sign == null ? null : m_Sign.Stone))
+                StableClaimGump.AfterBoarding(from, this, pet);
         }
 
 
         public void BeginClaimList(Mobile from)
         {
-            ShowClaimList(from, true);
-        }
-
-        private void ShowClaimList(Mobile from, bool showAccounts)
-        {
-            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
-                return;
-            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
-            if (pets.Count > 0)
-                from.SendGump(new StableClaimGump(from, pets, GetMaxStabled(from), EndClaimList));
-            else if (showAccounts)
-                Say(502671);
+            StableClaimGump.Open(from, this, true);
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
         {
-            if (Deleted || from == null || pet == null || pet.Deleted || !from.CheckAlive()
-                || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
-                return;
-            StableService.TryReturn(from, pet, true);
-            if (from.Stabled.Count > 0)
-                ShowClaimList(from, false);
+            StableClaimGump.Claim(from, this, pet);
         }
 
         public void Claim(Mobile from)

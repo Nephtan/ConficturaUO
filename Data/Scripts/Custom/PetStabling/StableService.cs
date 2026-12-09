@@ -116,46 +116,132 @@ namespace Server.Custom.Confictura.Stabling
         }
     }
 
+    internal interface IStableRoster : IEntity
+    {
+        bool Deleted { get; }
+        void BeginStable(Mobile from);
+    }
+
     internal sealed class StableClaimGump : Gump
     {
-        private readonly List<BaseCreature> m_Pets;
-        private readonly Action<Mobile, BaseCreature> m_Claim;
+        private const int Rows = 5;
+        private const int StableButton = 1;
+        private const int PreviousButton = 2;
+        private const int NextButton = 3;
+        private const int FirstPetButton = 4;
 
-        public StableClaimGump(Mobile from, List<BaseCreature> list, int capacity, Action<Mobile, BaseCreature> claim)
+        private readonly Mobile m_Owner;
+        private readonly IStableRoster m_Stable;
+        private readonly List<BaseCreature> m_Pets;
+        private readonly int m_Page;
+        private readonly BaseCreature m_Selected;
+
+        private StableClaimGump(Mobile from, IStableRoster stable, List<BaseCreature> pets, int page, BaseCreature selected)
             : base(25, 25)
         {
-            m_Pets = list;
-            m_Claim = claim;
-            from.CloseGump(typeof(StableClaimGump));
-            from.SendSound(0x0EB);
-            const int rows = 5;
-            int pages = (list.Count + rows - 1) / rows;
+            m_Owner = from;
+            m_Stable = stable;
+            m_Pets = pets;
+            int pages = Math.Max(1, (pets.Count + Rows - 1) / Rows);
+            m_Page = Math.Max(0, Math.Min(page, pages - 1));
+            int start = m_Page * Rows;
+            int end = Math.Min(start + Rows, pets.Count);
+            int selectedIndex = pets.IndexOf(selected);
+            if (selectedIndex >= start && selectedIndex < end)
+                m_Selected = selected;
+            else if (start < end)
+                m_Selected = pets[start];
+
             AddPage(0);
             AddImage(0, 0, 9590, Server.Misc.PlayerSettings.GetGumpHue(from));
-            AddHtml(16, 13, 380, 26, "<BASEFONT COLOR=#F5DCA9>PETS IN THE STABLE</BASEFONT>", false, false);
-            AddHtml(16, 51, 410, 25, String.Format("<BASEFONT COLOR=#E8D8B7>{0:N0} stabled   /   Normal capacity {1:N0}</BASEFONT>", list.Count, capacity), false, false);
+            AddHtml(16, 13, 373, 26, "<BASEFONT COLOR=#F5DCA9>PETS IN THE STABLE</BASEFONT>", false, false);
+            int capacity = stable is CityStableStone ? CityStableStone.GetMaxStabled(from) : AnimalTrainer.GetMaxStabled(from);
+            AddHtml(16, 49, 410, 25, String.Format("<BASEFONT COLOR=#E8D8B7>{0:N0} stabled   /   Normal capacity {1:N0}</BASEFONT>", pets.Count, capacity), false, false);
             AddButton(410, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
-
-            for (int page = 0; page < pages; ++page)
+            AddLabel(16, 85, 1153, "Pet");
+            AddLabel(148, 85, 1153, "Preview");
+            AddLabel(207, 85, 1153, "Claim");
+            for (int i = start; i < end; ++i)
             {
-                AddPage(page + 1);
-                int start = page * rows;
-                int end = Math.Min(start + rows, list.Count);
-                for (int i = start; i < end; ++i)
-                {
-                    BaseCreature pet = list[i];
-                    int y = 98 + (i - start) * 67;
-                    AddButton(20, y + 5, 4005, 4007, i + 1, GumpButtonType.Reply, 0);
-                    AddLabelCropped(61, y - 3, 363, 22, 1153, pet.Name);
-                    AddHtml(61, y + 21, 363, 28, "<BASEFONT COLOR=#E8D8B7>" + CheckBondingStatus(pet) + "</BASEFONT>", false, false);
-                }
-                if (page > 0)
-                    AddButton(20, 501, 4014, 4016, 0, GumpButtonType.Page, page);
-                if (page + 1 < pages)
-                    AddButton(404, 501, 4005, 4007, 0, GumpButtonType.Page, page + 2);
-                if (pages > 1)
-                    AddHtml(145, 501, 160, 24, String.Format("<CENTER><BASEFONT COLOR=#F5DCA9>Page {0} of {1}</BASEFONT></CENTER>", page + 1, pages), false, false);
+                BaseCreature pet = pets[i];
+                int y = 118 + (i - start) * 64;
+                AddLabelCropped(16, y, 127, 24, pet == m_Selected ? 53 : 1153, pet.Name);
+                AddHtml(16, y + 25, 235, 36, "<BASEFONT COLOR=#E8D8B7>" + CheckBondingStatus(pet) + "</BASEFONT>", false, false);
+                int claim = FirstPetButton + 2 * i;
+                AddButton(159, y + 2, pet == m_Selected ? 2104 : 2103, 2104, claim + 1, GumpButtonType.Reply, 0);
+                AddButton(210, y + 2, 4005, 4007, claim, GumpButtonType.Reply, 0);
             }
+            if (m_Selected != null)
+                AddPreview(m_Selected);
+            else
+                AddHtml(16, 126, 235, 45, "<BASEFONT COLOR=#E8D8B7>No pets stabled.</BASEFONT>", false, false);
+
+            AddButton(20, 451, 4005, 4007, StableButton, GumpButtonType.Reply, 0);
+            AddLabel(60, 449, 1153, "Stable pet");
+            if (m_Page > 0)
+                AddButton(20, 501, 4014, 4016, PreviousButton, GumpButtonType.Reply, 0);
+            if (m_Page + 1 < pages)
+                AddButton(404, 501, 4005, 4007, NextButton, GumpButtonType.Reply, 0);
+            if (pages > 1)
+                AddHtml(145, 501, 160, 24, String.Format("<CENTER><BASEFONT COLOR=#F5DCA9>Page {0} of {1}</BASEFONT></CENTER>", m_Page + 1, pages), false, false);
+        }
+
+        private void AddPreview(BaseCreature pet)
+        {
+            AddHtml(259, 85, 175, 28, "<CENTER><BASEFONT COLOR=#F5DCA9>Pet preview</BASEFONT></CENTER>", false, false);
+            int art = ShrinkTable.Lookup(pet, -1);
+            if (art > 0 && art < ItemBounds.Table.Length)
+            {
+                Rectangle2D bounds = ItemBounds.Table[art];
+                AddItem(347 - bounds.Width / 2 - bounds.X, 175 - bounds.Height / 2 - bounds.Y, art, pet.Hue & 0x0FFF);
+            }
+            else
+                AddHtml(260, 159, 174, 58, "<CENTER><BASEFONT COLOR=#E8D8B7>No portrait available</BASEFONT></CENTER>", false, false);
+
+            AddLabelCropped(265, 246, 165, 24, 53, pet.Name);
+            AddLabelCropped(265, 274, 165, 24, 1153, Server.Misc.MorphingItem.AddSpacesToSentence(pet.GetType().Name));
+            AddLabel(265, 303, 1153, String.Format("Follower slots: {0}", pet.ControlSlots));
+        }
+
+        private static bool CanUse(Mobile from, IStableRoster stable)
+        {
+            if (from == null || from.Deleted || stable == null || stable.Deleted || !from.CheckAlive()
+                || from.Map == Map.Internal || from.Map != stable.Map || !from.InRange(stable, 14))
+                return false;
+            StableStone post = stable as StableStone;
+            if (post != null && (post.Movable || from.Skills[SkillName.Camping].Base < 100))
+            {
+                from.SendMessage(post.Movable ? "This must be locked down in a house to use!" : "Only grandmasters in camping may stable pets at home!");
+                return false;
+            }
+            return true;
+        }
+
+        internal static void Open(Mobile from, IStableRoster stable, bool showAccounts, int page = 0, BaseCreature selected = null)
+        {
+            if (!CanUse(from, stable))
+                return;
+            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
+            from.CloseGump(typeof(StableClaimGump));
+            if (showAccounts)
+                from.SendSound(0x0EB);
+            from.SendGump(new StableClaimGump(from, stable, pets, page, selected));
+        }
+
+        internal static void Claim(Mobile from, IStableRoster stable, BaseCreature pet, int page = 0)
+        {
+            if (!CanUse(from, stable))
+                return;
+            if (pet != null && !pet.Deleted && from.Stabled.Contains(pet))
+                StableService.TryReturn(from, pet, true);
+            Open(from, stable, false, page);
+        }
+
+        internal static void AfterBoarding(Mobile from, IStableRoster stable, BaseCreature pet)
+        {
+            StableClaimGump roster = from.FindGump(typeof(StableClaimGump)) as StableClaimGump;
+            if (roster != null && roster.m_Stable == stable)
+                Open(from, stable, false, from.Stabled.IndexOf(pet) / Rows, pet);
         }
 
         private static string CheckBondingStatus(BaseCreature pet)
@@ -173,12 +259,38 @@ namespace Server.Custom.Confictura.Stabling
         public override void OnResponse(NetState sender, RelayInfo info)
         {
             Mobile from = sender.Mobile;
-            int index = info.ButtonID - 1;
-            if (from != null && index >= 0 && index < m_Pets.Count)
+            int button = info.ButtonID;
+            if (button <= 0 || from != m_Owner || !CanUse(from, m_Stable))
+                return;
+
+            switch (button)
+            {
+                case StableButton:
+                    Open(from, m_Stable, false, m_Page, m_Selected);
+                    if (from.InRange(m_Stable, m_Stable is StableStone ? 2 : 12))
+                        m_Stable.BeginStable(from);
+                    else
+                        from.SendMessage("Move closer to stable your pet.");
+                    return;
+                case PreviousButton:
+                    Open(from, m_Stable, false, m_Page - 1);
+                    return;
+                case NextButton:
+                    Open(from, m_Stable, false, m_Page + 1);
+                    return;
+            }
+
+            int row = (button - FirstPetButton) / 2;
+            if (row < m_Page * Rows || row >= m_Pets.Count || row >= (m_Page + 1) * Rows)
+                return;
+            BaseCreature pet = m_Pets[row];
+            if ((button - FirstPetButton) % 2 == 0)
             {
                 from.SendSound(0x0F2);
-                m_Claim(from, m_Pets[index]);
+                Claim(from, m_Stable, pet, m_Page);
             }
+            else
+                Open(from, m_Stable, false, m_Page, pet);
         }
     }
 
@@ -300,6 +412,8 @@ namespace Server.Custom.Confictura.Stabling
                     from.Stabled.RemoveAt(i--);
                     continue;
                 }
+                if (!pet.IsStabled || (pet.ControlMaster != null && pet.ControlMaster != from))
+                    continue;
                 if (showAccounts)
                     ShowAccount(from, pet);
                 pets.Add(pet);

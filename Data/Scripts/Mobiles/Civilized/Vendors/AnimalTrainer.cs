@@ -16,7 +16,7 @@ using Server.Targeting;
 
 namespace Server.Mobiles
 {
-    public class AnimalTrainer : BaseVendor
+    public class AnimalTrainer : BaseVendor, IStableRoster
     {
         private List<SBInfo> m_SBInfos = new List<SBInfo>();
         protected override List<SBInfo> SBInfos
@@ -519,28 +519,12 @@ namespace Server.Mobiles
 
         public void BeginClaimList(Mobile from)
         {
-            ShowClaimList(from, true);
-        }
-
-        private void ShowClaimList(Mobile from, bool showAccounts)
-        {
-            if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
-                return;
-            List<BaseCreature> pets = StableService.GetClaimList(from, showAccounts);
-            if (pets.Count > 0)
-                from.SendGump(new StableClaimGump(from, pets, AnimalTrainer.GetMaxStabled(from), EndClaimList));
-            else if (showAccounts)
-                SayTo(from, 502671);
+            StableClaimGump.Open(from, this, true);
         }
 
         public void EndClaimList(Mobile from, BaseCreature pet)
         {
-            if (Deleted || from == null || pet == null || pet.Deleted || !from.CheckAlive()
-                || from.Map != Map || !from.InRange(this, 14) || !from.Stabled.Contains(pet))
-                return;
-            StableService.TryReturn(from, pet, true);
-            if (from.Stabled.Count > 0)
-                ShowClaimList(from, false);
+            StableClaimGump.Claim(from, this, pet);
         }
 
         public void BeginStable(Mobile from)
@@ -556,7 +540,8 @@ namespace Server.Mobiles
         {
             if (Deleted || from == null || !from.CheckAlive() || from.Map != Map || !from.InRange(this, 14))
                 return;
-            StableService.StableManually(from, pet, GetMaxStabled(from), null);
+            if (StableService.StableManually(from, pet, GetMaxStabled(from), null))
+                StableClaimGump.AfterBoarding(from, this, pet);
         }
 
         public void Claim(Mobile from)
