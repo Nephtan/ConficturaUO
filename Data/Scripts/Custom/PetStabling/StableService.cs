@@ -259,7 +259,7 @@ namespace Server.Custom.Confictura.Stabling
             TimeSpan remaining = pet.BondingBegin + pet.BondingDelay - DateTime.Now;
             if (remaining <= TimeSpan.Zero)
                 return "Ready for bonding";
-            return String.Format("Bonding time remaining: {0}d {1}h {2}m", remaining.Days, remaining.Hours, remaining.Minutes);
+            return String.Format("Bonding time left<BR>{0}d {1}h {2}m", remaining.Days, remaining.Hours, remaining.Minutes);
         }
 
         public override void OnResponse(NetState sender, RelayInfo info)
