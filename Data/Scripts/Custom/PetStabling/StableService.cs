@@ -156,23 +156,25 @@ namespace Server.Custom.Confictura.Stabling
             AddImage(0, 0, 9590, Server.Misc.PlayerSettings.GetGumpHue(from));
             AddHtml(16, 13, 373, 26, "<BASEFONT COLOR=#F5DCA9>PETS IN THE STABLE</BASEFONT>", false, false);
             int capacity = stable is CityStableStone ? CityStableStone.GetMaxStabled(from) : AnimalTrainer.GetMaxStabled(from);
-            AddHtml(16, 49, 410, 25, String.Format("<BASEFONT COLOR=#E8D8B7>{0:N0} stabled   /   Normal capacity {1:N0}</BASEFONT>", pets.Count, capacity), false, false);
+            AddHtml(16, 51, 410, 25, String.Format("<BASEFONT COLOR=#E8D8B7>{0:N0} stabled   /   Normal capacity {1:N0}</BASEFONT>", pets.Count, capacity), false, false);
             AddButton(410, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
-            AddLabel(16, 85, 1153, "Pet");
-            AddLabel(148, 85, 1153, "Preview");
-            AddLabel(207, 85, 1153, "Claim");
             for (int i = start; i < end; ++i)
             {
                 BaseCreature pet = pets[i];
-                int y = 118 + (i - start) * 64;
-                AddLabelCropped(16, y, 127, 24, pet == m_Selected ? 53 : 1153, pet.Name);
-                AddHtml(16, y + 25, 235, 36, "<BASEFONT COLOR=#E8D8B7>" + CheckBondingStatus(pet) + "</BASEFONT>", false, false);
+                int y = 98 + (i - start) * 67;
                 int claim = FirstPetButton + 2 * i;
-                AddButton(159, y + 2, pet == m_Selected ? 2104 : 2103, 2104, claim + 1, GumpButtonType.Reply, 0);
-                AddButton(210, y + 2, 4005, 4007, claim, GumpButtonType.Reply, 0);
+                AddButton(20, y - 3, pet == m_Selected ? 4012 : 4011, 4013, claim + 1, GumpButtonType.Reply, 0);
+                AddTooltip(1011444); // Statistics
+                AddButton(20, y + 20, 4005, 4007, claim, GumpButtonType.Reply, 0);
+                AddTooltip(3006128); // Claim
+                AddLabelCropped(61, y - 3, 132, 22, pet == m_Selected ? 53 : 1153, pet.Name);
+                AddHtml(61, y + 21, 132, 40, "<BASEFONT COLOR=#E8D8B7>" + CheckBondingStatus(pet) + "</BASEFONT>", false, false);
             }
             if (m_Selected != null)
-                AddPreview(m_Selected);
+            {
+                AddPetDetails(m_Selected);
+                AddHtml(20, 428, 400, 24, "<BASEFONT COLOR=#E8D8B7>Scroll shows details. Arrow claims the pet.</BASEFONT>", false, false);
+            }
             else
                 AddHtml(16, 126, 235, 45, "<BASEFONT COLOR=#E8D8B7>No pets stabled.</BASEFONT>", false, false);
 
@@ -186,21 +188,25 @@ namespace Server.Custom.Confictura.Stabling
                 AddHtml(145, 501, 160, 24, String.Format("<CENTER><BASEFONT COLOR=#F5DCA9>Page {0} of {1}</BASEFONT></CENTER>", m_Page + 1, pages), false, false);
         }
 
-        private void AddPreview(BaseCreature pet)
+        private void AddPetDetails(BaseCreature pet)
         {
-            AddHtml(259, 85, 175, 28, "<CENTER><BASEFONT COLOR=#F5DCA9>Pet preview</BASEFONT></CENTER>", false, false);
-            int art = ShrinkTable.Lookup(pet, -1);
-            if (art > 0 && art < ItemBounds.Table.Length)
-            {
-                Rectangle2D bounds = ItemBounds.Table[art];
-                AddItem(347 - bounds.Width / 2 - bounds.X, 175 - bounds.Height / 2 - bounds.Y, art, pet.Hue & 0x0FFF);
-            }
-            else
-                AddHtml(260, 159, 174, 58, "<CENTER><BASEFONT COLOR=#E8D8B7>No portrait available</BASEFONT></CENTER>", false, false);
+            AddHtml(214, 78, 218, 24, "<BASEFONT COLOR=#F5DCA9>Pet details</BASEFONT>", false, false);
+            AddLabelCropped(214, 105, 218, 24, 53, pet.Name);
+            AddLabelCropped(214, 128, 218, 24, 1153, Server.Misc.MorphingItem.AddSpacesToSentence(pet.GetType().Name));
 
-            AddLabelCropped(265, 246, 165, 24, 53, pet.Name);
-            AddLabelCropped(265, 274, 165, 24, 1153, Server.Misc.MorphingItem.AddSpacesToSentence(pet.GetType().Name));
-            AddLabel(265, 303, 1153, String.Format("Follower slots: {0}", pet.ControlSlots));
+            AddStat(168, "Hits", String.Format("{0} / {1}", pet.Hits, pet.HitsMax));
+            AddStat(193, "Stamina", String.Format("{0} / {1}", pet.Stam, pet.StamMax));
+            AddStat(218, "Mana", String.Format("{0} / {1}", pet.Mana, pet.ManaMax));
+            AddStat(257, "Strength", pet.Str.ToString());
+            AddStat(282, "Dexterity", pet.Dex.ToString());
+            AddStat(307, "Intelligence", pet.Int.ToString());
+            AddStat(346, "Follower slots", pet.ControlSlots.ToString());
+        }
+
+        private void AddStat(int y, string label, string value)
+        {
+            AddLabel(214, y, 1153, label);
+            AddLabelCropped(333, y, 109, 24, 1153, value);
         }
 
         private static bool CanUse(Mobile from, IStableRoster stable)
