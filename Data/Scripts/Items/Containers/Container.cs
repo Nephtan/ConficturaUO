@@ -22,6 +22,16 @@ namespace Server.Items
 
         public BaseContainer(int itemID) : base(itemID)
         {
+            ArtifactAlerts.OnCreate(this);
+        }
+
+        public override bool OnDroppedToWorld(Mobile from, Point3D p)
+        {
+            if (!base.OnDroppedToWorld(from, p))
+                return false;
+            if (from.Player)
+                ArtifactAlerts.OnPlayerDrop(this);
+            return true;
         }
 
         public override bool IsAccessibleTo(Mobile m)
@@ -146,6 +156,7 @@ namespace Server.Items
         {
             if (from.AccessLevel > AccessLevel.Player || from.InRange(this.GetWorldLocation(), 2) || this.RootParent is PlayerVendor)
             {
+                ArtifactAlerts.BeforeOpen(this);
                 Open(from);
 
                 if (this is SmallHollowBook || this is LargeHollowBook)
@@ -163,6 +174,13 @@ namespace Server.Items
         public virtual void Open(Mobile from)
         {
             DisplayTo(from);
+        }
+
+        public override void DisplayTo(Mobile from)
+        {
+            base.DisplayTo(from);
+            if (from.NetState != null)
+                ArtifactAlerts.Notify(from, this);
         }
 
         public BaseContainer(Serial serial) : base(serial)

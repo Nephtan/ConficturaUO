@@ -136,6 +136,8 @@ namespace Server.Misc
 
                 if (AddBonuses == 1)
                 {
+                    // The special rolls use ordinary equipment classes; retain their origin for loot inspection.
+                    artifact.SetSavedFlag(ArtifactAlerts.GeneratedArtifact, true);
                     if (artifact is BaseWeapon)
                     {
                         PowerArtifactWeapon(artifact, arty);

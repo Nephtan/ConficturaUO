@@ -1089,6 +1089,18 @@ namespace Server.Items
             return true;
         }
 
+        internal bool IsCreatureRemains
+        {
+            get { return m_Owner != null ? !m_Owner.Player : GetFlag(CorpseFlag.NoBones) && !IsBones; }
+        }
+
+        public override void DisplayTo(Mobile from)
+        {
+            base.DisplayTo(from);
+            if (from.NetState != null)
+                ArtifactAlerts.Notify(from, this);
+        }
+
         public virtual void Open(Mobile from, bool checkSelfLoot)
         {
             if (from.AccessLevel > AccessLevel.Player || from.InRange(this.GetWorldLocation(), 2))
