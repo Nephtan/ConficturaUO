@@ -207,6 +207,7 @@ namespace Server.Spells.Chivalry
             else
             {
                 caster.PlaySound(0x1DF);
+                caster.SendMessage("You could not lift the curse. The item is still cursed.");
             }
 
             FinishSequence();
