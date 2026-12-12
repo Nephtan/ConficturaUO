@@ -300,6 +300,8 @@ namespace Server.Items
             }
             else if (ability == 20754 || ability == (20754 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(265);
                 if (type == "name")
                 {
                     str = "Jump Around";
@@ -320,6 +322,8 @@ namespace Server.Items
             }
             else if (ability == 20746 || ability == (20746 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(266);
                 if (type == "name")
                 {
                     str = "Popping Balloon";
@@ -340,6 +344,8 @@ namespace Server.Items
             }
             else if (ability == 20753 || ability == (20753 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(267);
                 if (type == "name")
                 {
                     str = "Rabbit in a Hat";
@@ -360,6 +366,8 @@ namespace Server.Items
             }
             else if (ability == 20755 || ability == (20755 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(268);
                 if (type == "name")
                 {
                     str = "Seltzer Bottle";
@@ -380,6 +388,8 @@ namespace Server.Items
             }
             else if (ability == 20752 || ability == (20752 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(269);
                 if (type == "name")
                 {
                     str = "Surprise Gift";
