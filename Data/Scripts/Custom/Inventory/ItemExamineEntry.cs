@@ -79,6 +79,9 @@ namespace Server.Custom.Confictura
 
         private static bool CanReadPlacedItem(Mobile from, Item item)
         {
+            if (item is IPracticeStation)
+                return !item.Movable;
+
             Safe safe = item as Safe;
             if (safe != null)
                 return !safe.Movable && safe.CheckAccess(from);

@@ -11,7 +11,7 @@ namespace Server.Items
         ,
         0x100B /*South*/
     )]
-    public class ArcheryButte : AddonComponent
+    public class ArcheryButte : AddonComponent, IPracticeStation
     {
         private double m_MinSkill;
         private double m_MaxSkill;
@@ -20,6 +20,11 @@ namespace Server.Items
             m_Bolts;
 
         private DateTime m_LastUse;
+
+        public string PracticeDescription
+        {
+            get { return String.Format("Practice your ranged weapon skill from five or six tiles directly in front. Training limit: {0:0.0###}.", m_MaxSkill); }
+        }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public double MinSkill
@@ -32,7 +37,11 @@ namespace Server.Items
         public double MaxSkill
         {
             get { return m_MaxSkill; }
-            set { m_MaxSkill = value; }
+            set
+            {
+                m_MaxSkill = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

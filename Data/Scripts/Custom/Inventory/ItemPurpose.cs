@@ -191,6 +191,9 @@ namespace Server.Custom.Confictura
         {
             if (item == null || item.Deleted)
                 return null;
+            IPracticeStation station = item as IPracticeStation;
+            if (station != null)
+                return station.PracticeDescription;
             Type type = item.GetType();
             string purpose;
             if (!TypeText.TryGetValue(type, out purpose))

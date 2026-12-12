@@ -4,12 +4,17 @@ using Server;
 namespace Server.Items
 {
     [Flipable(0x1EC0, 0x1EC3)]
-    public class PickpocketDip : AddonComponent
+    public class PickpocketDip : AddonComponent, IPracticeStation
     {
         private double m_MinSkill;
         private double m_MaxSkill;
 
         private Timer m_Timer;
+
+        public string PracticeDescription
+        {
+            get { return String.Format("Practice Stealing on foot next to the dip. Training limit: {0:0.0###}.", m_MaxSkill); }
+        }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public double MinSkill
@@ -22,7 +27,11 @@ namespace Server.Items
         public double MaxSkill
         {
             get { return m_MaxSkill; }
-            set { m_MaxSkill = value; }
+            set
+            {
+                m_MaxSkill = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

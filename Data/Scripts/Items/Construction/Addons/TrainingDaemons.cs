@@ -5,12 +5,17 @@ using Server.Mobiles;
 namespace Server.Items
 {
     [Flipable(0x56B1, 0x56AB)]
-    public class TrainingDaemon : AddonComponent
+    public class TrainingDaemon : AddonComponent, IPracticeStation
     {
         private double m_MinSkill;
         private double m_MaxSkill;
 
         private Timer m_Timer;
+
+        public string PracticeDescription
+        {
+            get { return String.Format("Practice your melee weapon skill on foot. Training limit: {0:0.0###}.", m_MaxSkill); }
+        }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public double MinSkill
@@ -23,7 +28,11 @@ namespace Server.Items
         public double MaxSkill
         {
             get { return m_MaxSkill; }
-            set { m_MaxSkill = value; }
+            set
+            {
+                m_MaxSkill = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

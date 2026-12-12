@@ -109,6 +109,11 @@ namespace Server.Items
         }
     }
 
+    public interface IPracticeStation
+    {
+        string PracticeDescription { get; }
+    }
+
     public class AddonComponent : Item, IChopable
     {
         private Point3D m_Offset;
@@ -139,6 +144,14 @@ namespace Server.Items
                 if (m_Addon != null && m_Addon.ShareHue)
                     m_Addon.Hue = value;
             }
+        }
+
+        public override void AddNameProperties(ObjectPropertyList list)
+        {
+            base.AddNameProperties(list);
+            IPracticeStation station = this as IPracticeStation;
+            if (station != null)
+                list.Add(station.PracticeDescription);
         }
 
         public virtual bool NeedsWall
