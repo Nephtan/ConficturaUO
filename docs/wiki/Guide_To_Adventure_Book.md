@@ -86,6 +86,12 @@ After opening a book gump, `DynamicBook.OnDoubleClick()` calls `Server.Gumps.MyL
 | `DEATH` | Resurrection options, penalties, healing/magic/potion resurrection, healer/shrine recovery, bank/tithe cost dependency, and free resurrection threshold for low-stat/low-skill characters. |
 | `FINALLY` | Exploration, sages, resource/skill instruction scrolls, dungeon looting, trap evasion, reagents, food, and drink. |
 
+### Inspect a practice station
+
+Hover over the placed training dummy, training daemon, archery butte or pickpocket dip to see its activity and limit. Within two tiles, you can also single-click it and choose **Examine**. The butte still accepts shots for score after you reach its training limit. At settings of 100 or higher it uses a skill-check ceiling of 126.0. When the ceiling differs from the station setting, the description shows both values. Your own skill cap still applies.
+
+`AddonComponent.DescribePracticeLimit` supplies the readout. `TrainingDummy.OnDoubleClick`, `TrainingDaemon.OnDoubleClick` and `PickpocketDip.OnDoubleClick` also compare base skill against the station setting. `ArcheryButte.Fire` uses the range passed to `Mobile.CheckSkill` for its shot. The nearby **Examine** action reads the same `IPracticeStation.PracticeDescription` as the tooltip.
+
 ## Acquisition
 
 ### Gypsy Shelf
