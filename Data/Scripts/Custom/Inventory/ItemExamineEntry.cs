@@ -139,13 +139,17 @@ namespace Server.Custom.Confictura
             {
                 AddParchment(425, 264, "Examine");
                 AddButton(358, 35, 4017, 4019, 0, GumpButtonType.Reply, 0);
+                // Placed practice equipment uses tall world art. Keep its full silhouette beside the text.
+                bool station = item is IPracticeStation;
+                int nameX = station ? 153 : 97;
+                int textX = station ? 153 : 43;
                 AddItem(42, 81, item.ItemID, item.Hue);
                 if (string.IsNullOrEmpty(item.Name))
-                    AddHtmlLocalized(97, 81, 276, 40, item.LabelNumber, LocalizedInk, false, false);
+                    AddHtmlLocalized(nameX, 81, 373 - nameX, 40, item.LabelNumber, LocalizedInk, false, false);
                 else
-                    AddHtml(97, 81, 276, 40, "<BASEFONT COLOR=" + Sepia + ">" +
+                    AddHtml(nameX, 81, 373 - nameX, 40, "<BASEFONT COLOR=" + Sepia + ">" +
                         Utility.FixHtml(item.Name) + "</BASEFONT>", false, false);
-                AddHtml(43, 125, 340, 105, "<BASEFONT COLOR=" + Ink + ">" +
+                AddHtml(textX, 125, 383 - textX, 105, "<BASEFONT COLOR=" + Ink + ">" +
                     Utility.FixHtml(description) + "</BASEFONT>", false, true);
             }
         }
