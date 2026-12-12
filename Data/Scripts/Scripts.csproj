@@ -3839,6 +3839,7 @@
     <Compile Include="Items\Trades\Misc\FireHorn.cs" />
     <Compile Include="Items\Trades\Misc\RecipeScroll.cs" />
     <Compile Include="Items\Trades\Misc\RepairDeed.cs" />
+    <Compile Include="Items\Trades\Misc\VeterinarySupplies.cs" />
     <Compile Include="Items\Trades\Musical Instruments\BambooFlute.cs" />
     <Compile Include="Items\Trades\Musical Instruments\BaseInstrument.cs" />
     <Compile Include="Items\Trades\Musical Instruments\Drums.cs" />
