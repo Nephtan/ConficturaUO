@@ -1123,9 +1123,35 @@ namespace Server
             return int.MaxValue;
         }
 
+        // A viewer-specific list must advertise the same revision on movement and on query.
+        // A null list means this viewer has elected to hide the tooltip.
+        public virtual ObjectPropertyList GetPropertyListFor(Mobile viewer)
+        {
+            return PropertyList;
+        }
+
+        public void SendPropertyInfoTo(NetState state)
+        {
+            ObjectPropertyList list = GetPropertyListFor(state.Mobile);
+            if (list == null)
+                state.Send(new OPLInfo(Serial, ObjectPropertyList.EmptyHash));
+            else if (list == m_PropertyList)
+                state.Send(OPLPacket);
+            else
+                state.Send(new OPLInfo(list));
+        }
+
         public virtual void SendPropertiesTo(Mobile from)
         {
-            from.Send(PropertyList);
+            ObjectPropertyList list = GetPropertyListFor(from);
+            if (list == null)
+            {
+                // Replace an already cached tooltip when the preference changes in view.
+                list = new ObjectPropertyList(this);
+                list.Terminate();
+            }
+
+            from.Send(list);
         }
 
         public virtual void OnAosSingleClick(Mobile from)
@@ -8653,7 +8679,7 @@ namespace Server
 
                             if (ObjectPropertyList.Enabled)
                             {
-                                ns.Send(m.OPLPacket);
+                                m.SendPropertyInfoTo(ns);
 
                                 //foreach ( Item item in m.m_Items )
                                 //	ns.Send( item.OPLPacket );
@@ -9777,7 +9803,7 @@ namespace Server
 
                                 if (ObjectPropertyList.Enabled)
                                 {
-                                    state.Send(OPLPacket);
+                                    SendPropertyInfoTo(state);
 
                                     //foreach ( Item item in m_Items )
                                     //	state.Send( item.OPLPacket );
@@ -10920,7 +10946,7 @@ namespace Server
 
                                     if (ObjectPropertyList.Enabled)
                                     {
-                                        m.m_NetState.Send(OPLPacket);
+                                        SendPropertyInfoTo(m.m_NetState);
 
                                         //foreach ( Item item in m_Items )
                                         //	m.m_NetState.Send( item.OPLPacket );
@@ -10949,7 +10975,7 @@ namespace Server
 
                                     if (ObjectPropertyList.Enabled)
                                     {
-                                        ourState.Send(m.OPLPacket);
+                                        m.SendPropertyInfoTo(ourState);
 
                                         //foreach ( Item item in m.m_Items )
                                         //	ourState.Send( item.OPLPacket );
@@ -10994,7 +11020,7 @@ namespace Server
 
                                 if (ObjectPropertyList.Enabled)
                                 {
-                                    ns.Send(OPLPacket);
+                                    SendPropertyInfoTo(ns);
 
                                     //foreach ( Item item in m_Items )
                                     //	ns.Send( item.OPLPacket );
@@ -11805,7 +11831,7 @@ namespace Server
 
                         if (ObjectPropertyList.Enabled)
                         {
-                            state.Send(OPLPacket);
+                            SendPropertyInfoTo(state);
 
                             //foreach ( Item item in m_Items )
                             //	state.Send( item.OPLPacket );
@@ -12511,7 +12537,7 @@ namespace Server
                 }
 
                 if (sendOPLUpdate)
-                    ourState.Send(OPLPacket);
+                    SendPropertyInfoTo(ourState);
             }
 
             sendMoving = sendMoving || sendNonlocalMoving;
@@ -12678,7 +12704,7 @@ namespace Server
                         }
 
                         if (sendOPLUpdate)
-                            state.Send(OPLPacket);
+                            SendPropertyInfoTo(state);
                     }
                 }
 

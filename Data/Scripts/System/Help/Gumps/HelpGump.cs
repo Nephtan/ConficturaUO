@@ -75,8 +75,43 @@ namespace Server.Engines.Help
 
         public static void Initialize()
         {
+            CommandSystem.Register("SuppressTooltips", AccessLevel.Player, SuppressTooltips_OnCommand);
             CommandSystem.Register("SuppressSystemMessages", AccessLevel.Player, SuppressSystemMessages_OnCommand);
             EventSink.HelpRequest += new HelpRequestEventHandler(EventSink_HelpRequest);
+        }
+
+        [Usage("SuppressTooltips")]
+        [Description("Toggle vendor tooltips for this character and show the preference.")]
+        private static void SuppressTooltips_OnCommand(CommandEventArgs e)
+        {
+            PlayerMobile player = e.Mobile as PlayerMobile;
+            if (player != null)
+                ToggleVendorTooltips(player);
+        }
+
+        private static void ToggleVendorTooltips(PlayerMobile player)
+        {
+            player.SetFlag(PlayerFlag.HideVendorTooltips, !player.GetFlag(PlayerFlag.HideVendorTooltips));
+            if (ObjectPropertyList.Enabled)
+            {
+                IPooledEnumerable nearby = player.GetMobilesInRange(Core.GlobalMaxUpdateRange);
+                try
+                {
+                    foreach (Mobile mobile in nearby)
+                    {
+                        if ((mobile is BaseVendor || mobile is PlayerVendor)
+                            && Utility.InUpdateRange(player, mobile) && player.CanSee(mobile))
+                            mobile.SendPropertiesTo(player);
+                    }
+                }
+                finally
+                {
+                    nearby.Free();
+                }
+            }
+
+            player.CloseGump(typeof(HelpGump));
+            player.SendGump(new HelpGump(player, PreferencesPage));
         }
 
         [Usage("SuppressSystemMessages")]
@@ -156,6 +191,7 @@ namespace Server.Engines.Help
         private const int ArtifactAlert = 3012;
         private const int CommandList = 3013;
         private const int OrganizePack = 3014;
+        private const int VendorTooltips = 3015;
         private readonly int m_Page;
 
         private void Choice(int x, int y, int id, string label, int art = 4005, int help = 0)
@@ -316,6 +352,7 @@ namespace Server.Engines.Help
             {
                 BarLabel(245, 20, 640, "Personal preferences");
                 Choice(245, 58, ArtifactAlert, "Artifact alerts", CheckArt(ArtifactAlerts.IsEnabled(from)));
+                Choice(610, 58, VendorTooltips, "Hide vendor tooltips", CheckArt(player.GetFlag(PlayerFlag.HideVendorTooltips)));
                 Choice(245, 96, CompactMessages, "Replace system messages with !", CheckArt(player.CompactSystemMessages));
                 BarLabel(245, 132, 710, "Compact messages also shorten system warnings. Speech stays readable.");
                 int g = 185;
@@ -1292,6 +1329,9 @@ namespace Server.Engines.Help
                         break;
                     case CommandList:
                         InvokeCommand("Help commands", from);
+                        break;
+                    case VendorTooltips:
+                        ToggleVendorTooltips(from);
                         break;
                     case CompactMessages:
                         from.SetFlag(PlayerFlag.CompactSystemMessages, !from.CompactSystemMessages);

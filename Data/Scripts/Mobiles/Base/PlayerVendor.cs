@@ -313,6 +313,15 @@ namespace Server.Mobiles
 
     public class PlayerVendor : Mobile
     {
+        public override ObjectPropertyList GetPropertyListFor(Mobile viewer)
+        {
+            PlayerMobile player = viewer as PlayerMobile;
+            if (player != null && player.GetFlag(PlayerFlag.HideVendorTooltips))
+                return null;
+
+            return base.GetPropertyListFor(viewer);
+        }
+
         private Hashtable m_SellItems;
 
         private Mobile m_Owner;

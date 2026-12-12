@@ -25,6 +25,15 @@ namespace Server.Mobiles
 
     public abstract class BaseVendor : BaseCreature, IVendor
     {
+        public override ObjectPropertyList GetPropertyListFor(Mobile viewer)
+        {
+            PlayerMobile player = viewer as PlayerMobile;
+            if (player != null && player.GetFlag(PlayerFlag.HideVendorTooltips))
+                return null;
+
+            return base.GetPropertyListFor(viewer);
+        }
+
         public DateTime m_NextAction;
         public DateTime NextAction
         {

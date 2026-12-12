@@ -51,7 +51,8 @@ namespace Server.Mobiles
         DisplayChampionTitle = 0x00001000,
         HasStatReward = 0x00002000,
         SuppressArtifactAlerts = 0x00010000,
-        CompactSystemMessages = 0x00020000
+        CompactSystemMessages = 0x00020000,
+        HideVendorTooltips = 0x00040000
     }
 
     //#############ADDED FOR NONPK##########################

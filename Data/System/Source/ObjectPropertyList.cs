@@ -27,6 +27,7 @@ namespace Server
 {
     public sealed class ObjectPropertyList : Packet
     {
+        public const int EmptyHash = 0x40000000;
         private IEntity m_Entity;
         private int m_Hash;
         private int m_Header;
@@ -39,7 +40,7 @@ namespace Server
         }
         public int Hash
         {
-            get { return 0x40000000 + m_Hash; }
+            get { return EmptyHash + m_Hash; }
         }
 
         public int Header
@@ -205,10 +206,15 @@ namespace Server
         }*/
 
         public OPLInfo(ObjectPropertyList list)
+            : this(list.Entity.Serial, list.Hash)
+        {
+        }
+
+        internal OPLInfo(Serial serial, int hash)
             : base(0xDC, 9)
         {
-            m_Stream.Write((int)list.Entity.Serial);
-            m_Stream.Write((int)list.Hash);
+            m_Stream.Write((int)serial);
+            m_Stream.Write(hash);
         }
     }
 }

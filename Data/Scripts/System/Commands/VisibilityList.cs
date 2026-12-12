@@ -159,7 +159,7 @@ namespace Server.Commands
 
                                     if (ObjectPropertyList.Enabled)
                                     {
-                                        ns.Send(from.OPLPacket);
+                                        from.SendPropertyInfoTo(ns);
 
                                         foreach (Item item in from.Items)
                                             ns.Send(item.OPLPacket);
