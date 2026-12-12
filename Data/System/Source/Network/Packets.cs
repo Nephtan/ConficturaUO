@@ -23,6 +23,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Threading;
 using Server.Accounting;
 using Server.ContextMenus;
 using Server.Diagnostics;
@@ -2326,7 +2327,40 @@ namespace Server.Network
 
     public abstract class TextMessagePacket : Packet
     {
+        private const int CompactHueSlots = 256;
+        private static readonly AsciiMessage[] m_CompactMessages = new AsciiMessage[2 * CompactHueSlots];
         internal readonly int SystemMessageHue;
+
+        internal AsciiMessage GetCompactMessage(bool compressed, bool cacheable)
+        {
+            if (!cacheable)
+                return CreateCompactMessage();
+
+            // A compiled packet retains its first wire format. Keep separate slots for each format.
+            int slot = (SystemMessageHue & (CompactHueSlots - 1)) + (compressed ? CompactHueSlots : 0);
+            AsciiMessage marker = Volatile.Read(ref m_CompactMessages[slot]);
+            if (marker != null && marker.SystemMessageHue == SystemMessageHue)
+                return marker;
+
+            lock (m_CompactMessages)
+            {
+                marker = m_CompactMessages[slot];
+                if (marker == null || marker.SystemMessageHue != SystemMessageHue)
+                {
+                    marker = CreateCompactMessage();
+                    marker.SetStatic();
+                    int length;
+                    marker.Compile(compressed, out length);
+                    Volatile.Write(ref m_CompactMessages[slot], marker);
+                }
+                return marker;
+            }
+        }
+
+        private AsciiMessage CreateCompactMessage()
+        {
+            return new AsciiMessage(Serial.MinusOne, -1, MessageType.Regular, SystemMessageHue, 3, "System", "!");
+        }
 
         protected TextMessagePacket(int id, Serial speaker, int graphic, string name, int hue) : base(id)
         {

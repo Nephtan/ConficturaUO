@@ -13190,7 +13190,8 @@ namespace Server
 
         public void SendLocalizedMessage(int number, bool append, string affix, string args)
         {
-            SendLocalizedMessage(number, append, affix, args);
+            int hue = RainbowMsg ? Utility.RandomMsgColor() : 0x3B2;
+            SendLocalizedMessage(number, append, affix, args, hue);
         }
 
         public void SendLocalizedMessage(

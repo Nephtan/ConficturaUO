@@ -1245,7 +1245,8 @@ namespace Server.Network
             {
                 // One broadcast packet can serve several players. Replace it only for this recipient.
                 p.OnSend();
-                p = new AsciiMessage(Serial.MinusOne, -1, MessageType.Regular, message.SystemMessageHue, 3, "System", "!");
+                // A custom encoder may modify its input buffer in place.
+                p = message.GetCompactMessage(m_CompressionEnabled, m_Encoder == null);
             }
 
             PacketSendProfile prof = PacketSendProfile.Acquire(p.GetType());
