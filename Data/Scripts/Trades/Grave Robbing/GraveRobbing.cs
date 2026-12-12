@@ -56,11 +56,13 @@ namespace Server.Engines.Harvest
             grave.EffectCounts = new int[] { 1 };
             grave.EffectDelay = TimeSpan.FromSeconds(1.6);
             grave.EffectSoundDelay = TimeSpan.FromSeconds(0.9);
-            grave.NoResourcesMessage = 501756; // Nothing worth taking..
-            grave.FailMessage = 501756; // Nothing worth taking
-            grave.OutOfRangeMessage = 500446; // That is too far away.
-            grave.PackFullMessage = 500720; // You don't have enough room in your backpack!
-            grave.ToolBrokeMessage = 1044038; // You broke your tool.
+            grave.NoResourcesMessage = "There is nothing left to take from this grave.";
+            grave.DoubleHarvestMessage = grave.NoResourcesMessage;
+            grave.FailMessage = "You dig through the grave but find nothing worth taking this time.";
+            grave.OutOfRangeMessage = "You must be closer to the grave.";
+            grave.TimedOutOfRangeMessage = "You moved too far away to continue digging.";
+            grave.PackFullMessage = "Your pack cannot hold the find. It falls at your feet.";
+            grave.ToolBrokeMessage = "Your grave shovel has worn out.";
 
             res = new HarvestResource[]
             {

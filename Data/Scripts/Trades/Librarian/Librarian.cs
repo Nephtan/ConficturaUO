@@ -59,11 +59,13 @@ namespace Server.Engines.Harvest
             library.EffectCounts = new int[] { 1 };
             library.EffectDelay = TimeSpan.FromSeconds(0.0);
             library.EffectSoundDelay = TimeSpan.FromSeconds(0.1);
-            library.NoResourcesMessage = 501756; // Nothing worth taking.
-            library.FailMessage = 501756; // Nothing worth taking.
-            library.OutOfRangeMessage = 500446; // That is too far away.
-            library.PackFullMessage = 500720; // You don't have enough room in your backpack!
-            library.ToolBrokeMessage = 1044038; // You broke your tool.
+            library.NoResourcesMessage = "There is nothing left to take from this shelf.";
+            library.DoubleHarvestMessage = library.NoResourcesMessage;
+            library.FailMessage = "You search the shelf but find nothing worth taking this time.";
+            library.OutOfRangeMessage = "You must be closer to the shelf.";
+            library.TimedOutOfRangeMessage = "You moved too far away to continue searching.";
+            library.PackFullMessage = "Your pack cannot hold the find. It falls at your feet.";
+            library.ToolBrokeMessage = "Your monocle has worn out.";
 
             res = new HarvestResource[]
             {
