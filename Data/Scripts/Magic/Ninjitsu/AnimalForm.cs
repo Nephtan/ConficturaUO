@@ -689,7 +689,8 @@ namespace Server.Spells.Ninjitsu
                             30 - b.Height / 2 - b.Y,
                             entries[i].Tooltip
                         );
-                        AddHtmlLocalized(x + 84, y, 250, 60, entries[i].Name, 0x7FFF, false, false);
+                        AddHtmlLocalized(x + 84, y, 155, 22, entries[i].Name, 0x7FFF, false, false);
+                        AddLabel(x + 84, y + 24, 0x481, "Ninjitsu: " + entries[i].ReqSkill.ToString("F1"));
 
                         current++;
                     }

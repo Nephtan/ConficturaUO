@@ -1032,6 +1032,7 @@ namespace Server.Items
                     AddHtml(98, 89, 340, 20, "<BASEFONT Color=#111111>Shortcut: "
                         + Server.Spells.SpellRegistry.GetShortcut(ability) + "</BASEFONT>", false, false);
                     AddItem(71, 205, 10126);
+                    AddTooltip(1044113);
                     AddHtml(
                         110,
                         205,
@@ -1045,6 +1046,7 @@ namespace Server.Items
                     );
 
                     AddItem(220, 208, 3822);
+                    AddTooltip(1060503);
                     AddHtml(
                         254,
                         205,
@@ -1058,6 +1060,7 @@ namespace Server.Items
                     );
 
                     AddItem(364, 204, 10231);
+                    AddTooltip(1049580);
                     AddHtml(
                         402,
                         205,
