@@ -1072,7 +1072,17 @@ namespace Server.Items
                         (bool)false,
                         (bool)false
                     );
+                    AddRequirementHover(65, 1044113);
+                    AddRequirementHover(214, 1060503);
+                    AddRequirementHover(358, 1049580);
                 }
+            }
+
+            private void AddRequirementHover(int x, int tooltip)
+            {
+                // The item art has transparent pixels. Let the whole icon and its number accept the hover.
+                AddHtml(x, 197, 96, 38, String.Empty, false, false);
+                AddTooltip(tooltip);
             }
 
             public override void OnResponse(NetState state, RelayInfo info)
