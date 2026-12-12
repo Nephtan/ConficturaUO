@@ -1143,11 +1143,17 @@ namespace Server.Commands
             }
         }
 
-        [Usage("Help")]
-        [Description("Lists all available commands.")]
+        [Usage("Help [commands]")]
+        [Description("Open Help, or list available commands with Help commands.")]
         public static void Help_OnCommand(CommandEventArgs e)
         {
             Mobile m = e.Mobile;
+
+            if (e.Length == 0)
+            {
+                EventSink.InvokeHelpRequest(new HelpRequestEventArgs(m));
+                return;
+            }
 
             List<CommandEntry> list = new List<CommandEntry>();
 

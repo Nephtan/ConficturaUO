@@ -49,7 +49,9 @@ namespace Server.Mobiles
         Young = 0x00000400,
         AcceptGuildInvites = 0x00000800,
         DisplayChampionTitle = 0x00001000,
-        HasStatReward = 0x00002000
+        HasStatReward = 0x00002000,
+        SuppressArtifactAlerts = 0x00010000,
+        CompactSystemMessages = 0x00020000
     }
 
     //#############ADDED FOR NONPK##########################
@@ -792,6 +794,8 @@ namespace Server.Mobiles
 
             return flags;
         }
+
+        public override bool CompactSystemMessages { get { return GetFlag(PlayerFlag.CompactSystemMessages); } }
 
         public bool GetFlag(PlayerFlag flag)
         {

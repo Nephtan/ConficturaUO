@@ -11118,6 +11118,8 @@ namespace Server
 
         public bool m_RainbowMsg;
 
+        public virtual bool CompactSystemMessages { get { return false; } }
+
         [CommandProperty(AccessLevel.GameMaster)]
         public bool RainbowMsg
         {

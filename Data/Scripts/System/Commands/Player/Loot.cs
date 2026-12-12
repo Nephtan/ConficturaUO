@@ -556,7 +556,7 @@ namespace Server.Gumps
             if (info.ButtonID < 1 && m_Origin > 0)
             {
                 from.SendSound(0x4A);
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, Server.Engines.Help.HelpGump.GumpsPage));
             }
             else if (info.ButtonID < 1) { }
             else

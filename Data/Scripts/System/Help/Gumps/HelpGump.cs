@@ -75,7 +75,20 @@ namespace Server.Engines.Help
 
         public static void Initialize()
         {
+            CommandSystem.Register("SuppressSystemMessages", AccessLevel.Player, SuppressSystemMessages_OnCommand);
             EventSink.HelpRequest += new HelpRequestEventHandler(EventSink_HelpRequest);
+        }
+
+        [Usage("SuppressSystemMessages")]
+        [Description("Toggle compact system messages for this character and show the setting.")]
+        private static void SuppressSystemMessages_OnCommand(CommandEventArgs e)
+        {
+            PlayerMobile player = e.Mobile as PlayerMobile;
+            if (player == null)
+                return;
+            player.SetFlag(PlayerFlag.CompactSystemMessages, !player.CompactSystemMessages);
+            player.CloseGump(typeof(HelpGump));
+            player.SendGump(new HelpGump(player, PreferencesPage));
         }
 
         private static void EventSink_HelpRequest(HelpRequestEventArgs e)
@@ -133,244 +146,120 @@ namespace Server.Engines.Help
             AddHtml(x, y, width, 22, "<BASEFONT COLOR=#ddbc4b>" + text + "</BASEFONT>", false, false);
         }
 
+        public const int ActionsPage = 3001;
+        public const int GumpsPage = 3002;
+        public const int BarsPage = 3003;
+        public const int SettingsPage = 3004;
+        public const int PreferencesPage = 12;
+        private const int OutputBags = 3010;
+        private const int CompactMessages = 3011;
+        private const int ArtifactAlert = 3012;
+        private const int CommandList = 3013;
+        private const int OrganizePack = 3014;
+        private readonly int m_Page;
+
+        private void Choice(int x, int y, int id, string label, int art = 4005, int help = 0)
+        {
+            AddButton(x, y, art, art, id, GumpButtonType.Reply, 0);
+            if (help != 0)
+                AddButton(x + 38, y, 4011, 4011, help, GumpButtonType.Reply, 0);
+            BarLabel(x + (help == 0 ? 38 : 78), y, x < 200 ? 165 : 360, label);
+        }
+
+        private static int CheckArt(bool enabled)
+        {
+            return enabled ? 4018 : 3609;
+        }
+
+        private void Category(int y, int id, string label)
+        {
+            Choice(15, y, id, label, m_Page == id ? 4006 : 4005);
+        }
+
         public HelpGump(Mobile from, int page)
             : base(50, 50)
         {
-            string HelpText = MyHelp();
+            m_Page = page;
             string color = "#ddbc4b";
-            int button = 4005;
-
             from.SendSound(0x4A);
-
-            this.Closable = true;
-            this.Disposable = true;
-            this.Dragable = true;
-            this.Resizable = false;
-
+            Closable = true;
+            Disposable = true;
+            Dragable = true;
+            Resizable = false;
             AddPage(0);
-
-            int r = 40;
-            int e = 30;
-
-            AddImage(0, 0, 9548, Server.Misc.PlayerSettings.GetGumpHue(from));
-            AddHtml(
-                12,
-                12,
-                300,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">HELP OPTIONS</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
+            AddImage(0, 0, 9548, PlayerSettings.GetGumpHue(from));
+            BarLabel(12, 12, 220, "HELP OPTIONS");
             AddButton(967, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
 
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+            Category(48, 1, "Main");
+            Category(84, ActionsPage, "Actions");
+            Category(120, GumpsPage, "Gumps");
+            Category(156, BarsPage, "Bars");
+            Category(192, SettingsPage, "Settings");
+            Category(228, PreferencesPage, "Preferences");
+            Category(286, 10, "Quests");
+            Category(322, 19, "Version");
 
-            button = 4005;
-            if (page == 1)
+            PlayerMobile player = from as PlayerMobile;
+            if (player == null)
+                return;
+            if (page == ActionsPage || page == 2 || page == 4)
             {
-                button = 4006;
-                AddHtml(
-                    252,
-                    71,
-                    739,
-                    630,
-                    @"<BODY><BASEFONT Color=" + color + ">" + HelpText + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)true
-                );
+                BarLabel(245, 20, 640, "Actions");
+                Choice(245, 68, OutputBags, "Choose loot, harvest and craft bags");
+                Choice(245, 108, OrganizePack, "Organize backpack");
+                Choice(245, 148, 2, "Away from keyboard", CheckArt(Server.Commands.AFK.m_AFK.Contains(from.Serial.Value)));
+                Choice(245, 188, 4, "Clear empty corpses");
+                Choice(245, 228, 5, "Find a corpse");
+                Choice(245, 268, 8, "Find a moongate");
+                Choice(245, 308, 6, "Emote");
+                Choice(245, 348, CommandList, "List available commands");
+                bool house = false;
+                if (from.Region is HouseRegion)
+                    if (((HouseRegion)from.Region).House.IsOwner(from))
+                        house = true;
+                if (
+                    from.Region.GetLogoutDelay(from) != TimeSpan.Zero
+                    && house == false
+                    && !(from.Region is PrisonArea)
+                    && !(from.Region is GargoyleRegion)
+                    && !(from.Region is SafeRegion)
+                )
+                    Choice(245, 388, 15, "Stuck in world");
+                if (page == 4)
+                    BarLabel(245, 440, 590, "Your empty corpses have been removed.");
             }
-            AddButton(15, r, button, button, 1, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Main</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 3609;
-            HelpText = "Your 'Away From Keyboard' Settings Are Disabled.";
-            if (Server.Commands.AFK.m_AFK.Contains(from.Serial.Value))
+            else if (page == GumpsPage)
             {
-                button = 4018;
-                HelpText = "Your 'Away From Keyboard' Settings Are Enabled.";
+                BarLabel(245, 20, 640, "Gumps");
+                Choice(245, 68, 55, "Autoloot options", 4005, 85);
+                Choice(245, 108, 509, VendorBagSale.IsClassic(from) ? "Bag sales: classic window" : "Bag sales: review window");
+                Choice(245, 148, 983, "Open skill list");
+                Choice(245, 188, 982, player.SkillDisplay == 1 ? "Skills: up and locked" : "Skills: up only", CheckArt(player.SkillDisplay == 1), 199);
+                Choice(245, 228, 3, "Chat");
+                Choice(245, 268, 18, "Conversations");
+                Choice(245, 308, 13, "Library");
+                Choice(245, 348, 9, "Message of the day");
+                Choice(245, 388, 14, "Statistics");
             }
-            if (page == 2)
+            else if (page == BarsPage)
             {
-                AddHtml(
-                    252,
-                    71,
-                    739,
-                    630,
-                    @"<BODY><BASEFONT Color=" + color + ">" + HelpText + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)true
-                );
+                BarLabel(245, 20, 640, "Bars");
+                Choice(245, 68, 7, "Spell bars");
+                Choice(245, 108, 16, "Weapon abilities");
+                Choice(245, 148, 986, "Weapon ability bar at login", CheckArt(player.WeaponBarOpen > 0), 102);
+                Choice(245, 188, 51, "Weapon ability names", CheckArt(player.CharacterWepAbNames == 1), 99);
+                Choice(245, 228, 11, "Quick bar");
+                Choice(245, 268, 62, "Reagent bar");
+                Choice(245, 308, 17, "Wealth bar");
             }
-            AddButton(15, r, button, button, 2, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">AFK</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 3)
+            else if (page == 1 || page == 19)
             {
-                button = 4006;
+                AddHtml(245, 60, 720, 545, "<BASEFONT COLOR=" + color + ">" +
+                    (page == 1 ? MyHelp() : MyServerSettings.Versions()) + "</BASEFONT>", false, true);
             }
-            AddButton(15, r, button, button, 3, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Chat</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 18)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 18, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Conversations</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 4)
-            {
-                button = 4006;
-                AddHtml(
-                    252,
-                    71,
-                    739,
-                    630,
-                    @"<BODY><BASEFONT Color="
-                        + color
-                        + ">Your empty corpses have been removed.</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)true
-                );
-            }
-            AddButton(15, r, button, button, 4, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Corpse Clear</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 5)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 5, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Corpse Search</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 6)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 6, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Emote</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 13)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 13, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Library</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
             if (page == 7)
             {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 7, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Magic Toolbars</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-            if (page == 7)
-            {
-                PlayerMobile player = from as PlayerMobile;
                 AddButton(904, 10, 3610, 3610, 95, GumpButtonType.Reply, 0);
                 BarLabel(245, 15, 275, "Spell bar");
                 BarLabel(595, 15, 60, "Edit");
@@ -395,52 +284,8 @@ namespace Server.Engines.Help
                 AddButton(590, 584, 4020, 4020, ClearLoginBarsButton, GumpButtonType.Reply, 0);
                 BarLabel(625, 584, 280, "Clear login selections");
             }
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 8)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 8, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Moongate Search</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-            button = 4005;
-            if (page == 9)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 9, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">MOTD</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
             if (page == 10)
             {
-                button = 4006;
                 if (from.Backpack != null && PlayerSettings.GetKeys(from, "SerpentPillars"))
                 {
                     Item sextant = from.Backpack.FindItemByType(typeof(Sextant));
@@ -464,85 +309,19 @@ namespace Server.Engines.Help
                     (bool)true
                 );
             }
-            AddButton(15, r, button, button, 10, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Quests</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 11)
+            if (page == PreferencesPage)
             {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 11, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Quick Bar</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            button = 4005;
-            if (page == 62)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 62, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Reagent Bar</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-            button = 4005;
-            if (page == 12)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 12, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Settings</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-            if (page == 12)
-            {
-                AddButton(325, 10, 4005, 4007, 509, GumpButtonType.Reply, 0);
-                AddLabel(365, 12, 1153, VendorBagSale.IsClassic(from) ? "Bag sales: classic window" : "Bag sales: review window");
-                int g = 70;
-                int j = 30;
+                BarLabel(245, 20, 640, "Personal preferences");
+                Choice(245, 58, ArtifactAlert, "Artifact alerts", CheckArt(ArtifactAlerts.IsEnabled(from)));
+                Choice(245, 96, CompactMessages, "Replace system messages with !", CheckArt(player.CompactSystemMessages));
+                BarLabel(245, 132, 710, "Compact messages also shorten system warnings. Speech stays readable.");
+                int g = 185;
+                int j = 38;
                 int setB = 3609;
                 int xm = 245;
-                int xo = 700;
+                int xo = 610;
                 int xr = 0;
-                int xs = 245;
-
+                int xs = xm;
                 if (!from.NoAutoAttack)
                 {
                     setB = 4018;
@@ -818,31 +597,6 @@ namespace Server.Engines.Help
                     xr = 1;
                     xs = xo;
                 }
-
-                AddButton(xs, g, 4005, 4005, 55, GumpButtonType.Reply, 0);
-                AddButton(xs + 40, g, 4011, 4011, 85, GumpButtonType.Reply, 0);
-                AddHtml(
-                    xs + 80,
-                    g,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Loot Options</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                if (xr == 1)
-                {
-                    g = g + j;
-                    xr = 0;
-                    xs = xm;
-                }
-                else
-                {
-                    xr = 1;
-                    xs = xo;
-                }
-
                 if (from.RainbowMsg)
                 {
                     setB = 4018;
@@ -986,32 +740,13 @@ namespace Server.Engines.Help
                     xr = 1;
                     xs = xo;
                 }
-
-                string skillLocks = "Skill List (Show Up)";
-                if (((PlayerMobile)from).SkillDisplay == 1)
-                {
-                    setB = 4018;
-                    skillLocks = "Skill List (Show Up and Locked)";
-                }
-                else
-                {
-                    setB = 4017;
-                }
-                AddButton(xs, g, setB, setB, 982, GumpButtonType.Reply, 0);
-                AddButton(xs + 40, g, 4011, 4011, 199, GumpButtonType.Reply, 0);
-                AddHtml(
-                    xs + 80,
-                    g,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">" + skillLocks + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-
-                g = g + j;
-                g = g + j;
-
+            }
+            if (page == SettingsPage)
+            {
+                BarLabel(245, 20, 640, "Character settings");
+                int g = 65;
+                int j = 30;
+                int setB;
                 AddHtml(
                     325,
                     g,
@@ -1282,52 +1017,7 @@ namespace Server.Engines.Help
                     (bool)false
                 );
                 AddButton(883, g, setB, setB, 507, GumpButtonType.Reply, 0);
-
                 g = g + j;
-                g = g + j;
-
-                if (((PlayerMobile)from).WeaponBarOpen > 0)
-                {
-                    setB = 4018;
-                }
-                else
-                {
-                    setB = 3609;
-                }
-                AddButton(245, g, setB, setB, 986, GumpButtonType.Reply, 0);
-                AddButton(285, g, 4011, 4011, 102, GumpButtonType.Reply, 0);
-                AddHtml(
-                    325,
-                    g,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Weapon Ability Bar</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                g = g + j;
-
-                if (((PlayerMobile)from).CharacterWepAbNames == 1)
-                {
-                    setB = 4018;
-                }
-                else
-                {
-                    setB = 3609;
-                }
-                AddButton(245, g, setB, setB, 51, GumpButtonType.Reply, 0);
-                AddButton(285, g, 4011, 4011, 99, GumpButtonType.Reply, 0);
-                AddHtml(
-                    325,
-                    g,
-                    316,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Weapon Ability Names</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                g = g + j;
-
                 g = g + j;
                 if (ResearchSettings.BookCaster(from))
                 {
@@ -1350,143 +1040,6 @@ namespace Server.Engines.Help
                 );
                 g = g + j;
             }
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 983)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 983, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Skill List</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 14)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 14, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Statistics</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            bool house = false;
-            if (from.Region is HouseRegion)
-                if (((HouseRegion)from.Region).House.IsOwner(from))
-                    house = true;
-            if (
-                from.Region.GetLogoutDelay(from) != TimeSpan.Zero
-                && house == false
-                && !(from.Region is PrisonArea)
-                && !(from.Region is GargoyleRegion)
-                && !(from.Region is SafeRegion)
-            )
-            {
-                button = 4005;
-                if (page == 15)
-                {
-                    button = 4006;
-                }
-                AddButton(15, r, button, button, 15, GumpButtonType.Reply, 0);
-                AddHtml(
-                    50,
-                    r,
-                    148,
-                    20,
-                    @"<BODY><BASEFONT Color=" + color + ">Stuck in World</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)false
-                );
-                r = r + e;
-            }
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            HelpText = Server.Misc.MyServerSettings.Versions();
-            button = 4005;
-            if (page == 19)
-            {
-                button = 4006;
-                AddHtml(
-                    252,
-                    71,
-                    739,
-                    630,
-                    @"<BODY><BASEFONT Color=" + color + ">" + HelpText + "</BASEFONT></BODY>",
-                    (bool)false,
-                    (bool)true
-                );
-            }
-            AddButton(15, r, button, button, 19, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Version</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 17)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 17, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Wealth Bar</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
-
-            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-            button = 4005;
-            if (page == 16)
-            {
-                button = 4006;
-            }
-            AddButton(15, r, button, button, 16, GumpButtonType.Reply, 0);
-            AddHtml(
-                50,
-                r,
-                148,
-                20,
-                @"<BODY><BASEFONT Color=" + color + ">Weapon Abilities</BASEFONT></BODY>",
-                (bool)false,
-                (bool)false
-            );
-            r = r + e;
         }
 
         public void InvokeCommand(string c, Mobile from)
@@ -1496,7 +1049,9 @@ namespace Server.Engines.Help
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
+            PlayerMobile from = state.Mobile as PlayerMobile;
+            if (from == null || from.Deleted)
+                return;
 
             from.SendSound(0x4A);
 
@@ -1533,7 +1088,7 @@ namespace Server.Engines.Help
             if (info.ButtonID > 81 && info.ButtonID < 200) // SMALL INFO HELP WINDOWS
             {
                 from.CloseGump(typeof(InfoHelpGump));
-                from.SendGump(new InfoHelpGump(from, info.ButtonID, 12));
+                from.SendGump(new InfoHelpGump(from, info.ButtonID, m_Page));
             }
             if (info.ButtonID >= 200 && info.ButtonID <= 400) // MAGIC BARS OPEN AND CLOSE
             {
@@ -1720,6 +1275,29 @@ namespace Server.Engines.Help
             {
                 switch (info.ButtonID)
                 {
+                    case ActionsPage:
+                    case GumpsPage:
+                    case BarsPage:
+                    case SettingsPage:
+                        from.SendGump(new HelpGump(from, info.ButtonID));
+                        break;
+                    case OutputBags:
+                        PlayerOutputBags.Open(from);
+                        break;
+                    case OrganizePack:
+                        InvokeCommand("Organize", from);
+                        break;
+                    case CommandList:
+                        InvokeCommand("Help commands", from);
+                        break;
+                    case CompactMessages:
+                        from.SetFlag(PlayerFlag.CompactSystemMessages, !from.CompactSystemMessages);
+                        from.SendGump(new HelpGump(from, PreferencesPage));
+                        break;
+                    case ArtifactAlert:
+                        ArtifactAlerts.SetEnabled(from, !ArtifactAlerts.IsEnabled(from));
+                        from.SendGump(new HelpGump(from, PreferencesPage));
+                        break;
                     case 0: // Close/Cancel
                     {
                         //from.SendLocalizedMessage( 501235, "", 0x35 ); // Help request aborted.
@@ -1871,7 +1449,7 @@ namespace Server.Engines.Help
                         {
                             ((PlayerMobile)from).CharacterWepAbNames = 0;
                         }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
                         break;
                     }
                     case 52: // Auto Sheathe
@@ -1939,7 +1517,7 @@ namespace Server.Engines.Help
                         {
                             ((PlayerMobile)from).UsingAncientBook = false;
                         }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 982: // Skill List
@@ -1952,7 +1530,7 @@ namespace Server.Engines.Help
                         {
                             ((PlayerMobile)from).SkillDisplay = 1;
                         }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, GumpsPage));
                         Server.Gumps.SkillListingGump.RefreshSkillList(from);
                         break;
                     }
@@ -1988,7 +1566,7 @@ namespace Server.Engines.Help
                         {
                             ((PlayerMobile)from).WeaponBarOpen = 1;
                         }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
                         break;
                     }
                     case 989: // Creature Magic Focus
@@ -2036,7 +1614,7 @@ namespace Server.Engines.Help
                         ((PlayerMobile)from).CharacterOriental = 0;
                         ((PlayerMobile)from).CharacterBarbaric = 0;
                         Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 58: // Evil Play
@@ -2045,7 +1623,7 @@ namespace Server.Engines.Help
                         ((PlayerMobile)from).CharacterOriental = 0;
                         ((PlayerMobile)from).CharacterBarbaric = 0;
                         Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 59: // Oriental Play
@@ -2054,7 +1632,7 @@ namespace Server.Engines.Help
                         ((PlayerMobile)from).CharacterOriental = 1;
                         ((PlayerMobile)from).CharacterBarbaric = 0;
                         Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 60: // Message Color
@@ -2101,7 +1679,7 @@ namespace Server.Engines.Help
                             ((PlayerMobile)from).CharacterBarbaric = 1;
                             Server.Items.BarbaricSatchel.GivePack(from);
                         }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 64: // Poisoning
@@ -2263,55 +1841,55 @@ namespace Server.Engines.Help
                     case 509:
                     {
                         VendorBagSale.ToggleClassic(from);
-                        from.SendGump(new HelpGump(from, 12));
+                        from.SendGump(new HelpGump(from, GumpsPage));
                         break;
                     }
                     case 500:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x47E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 501:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x94E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 502:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x48D;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 503:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x48E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 504:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x48F;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 505:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x490;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 506:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0x491;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                     case 507:
                     {
                         ((PlayerMobile)from).MagerySpellHue = 0;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
                         break;
                     }
                 }

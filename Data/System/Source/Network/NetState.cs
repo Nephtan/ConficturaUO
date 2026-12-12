@@ -1240,6 +1240,14 @@ namespace Server.Network
                 return;
             }
 
+            TextMessagePacket message = p as TextMessagePacket;
+            if (message != null && message.SystemMessageHue != 0 && m_Mobile != null && m_Mobile.CompactSystemMessages)
+            {
+                // One broadcast packet can serve several players. Replace it only for this recipient.
+                p.OnSend();
+                p = new AsciiMessage(Serial.MinusOne, -1, MessageType.Regular, message.SystemMessageHue, 3, "System", "!");
+            }
+
             PacketSendProfile prof = PacketSendProfile.Acquire(p.GetType());
 
             int length;

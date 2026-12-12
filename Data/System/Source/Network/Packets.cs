@@ -2324,7 +2324,19 @@ namespace Server.Network
         }
     }
 
-    public sealed class MessageLocalized : Packet
+    public abstract class TextMessagePacket : Packet
+    {
+        internal readonly int SystemMessageHue;
+
+        protected TextMessagePacket(int id, Serial speaker, int graphic, string name, int hue) : base(id)
+        {
+            // System text has no in-world speaker. Preserve named speech, chat and object labels.
+            if (speaker == Serial.MinusOne && graphic == -1 && String.Equals(name, "System", StringComparison.OrdinalIgnoreCase))
+                SystemMessageHue = hue == 0 ? 0x3B2 : hue;
+        }
+    }
+
+    public sealed class MessageLocalized : TextMessagePacket
     {
         private static MessageLocalized[] m_Cache_IntLoc = new MessageLocalized[15000];
         private static MessageLocalized[] m_Cache_CliLoc = new MessageLocalized[100000];
@@ -2399,7 +2411,7 @@ namespace Server.Network
             string name,
             string args
         )
-            : base(0xC1)
+            : base(0xC1, serial, graphic, name, hue)
         {
             if (name == null)
                 name = "";
@@ -3851,7 +3863,7 @@ namespace Server.Network
         }
     }
 
-    public sealed class AsciiMessage : Packet
+    public sealed class AsciiMessage : TextMessagePacket
     {
         public AsciiMessage(
             Serial serial,
@@ -3862,7 +3874,7 @@ namespace Server.Network
             string name,
             string text
         )
-            : base(0x1C)
+            : base(0x1C, serial, graphic, name, hue)
         {
             if (name == null)
                 name = "";
@@ -3885,7 +3897,7 @@ namespace Server.Network
         }
     }
 
-    public sealed class UnicodeMessage : Packet
+    public sealed class UnicodeMessage : TextMessagePacket
     {
         public UnicodeMessage(
             Serial serial,
@@ -3897,7 +3909,7 @@ namespace Server.Network
             string name,
             string text
         )
-            : base(0xAE)
+            : base(0xAE, serial, graphic, name, hue)
         {
             if (string.IsNullOrEmpty(lang))
                 lang = "ENU";
@@ -4313,7 +4325,7 @@ namespace Server.Network
         System = 0x02
     }
 
-    public sealed class MessageLocalizedAffix : Packet
+    public sealed class MessageLocalizedAffix : TextMessagePacket
     {
         public MessageLocalizedAffix(
             Serial serial,
@@ -4327,7 +4339,7 @@ namespace Server.Network
             string affix,
             string args
         )
-            : base(0xCC)
+            : base(0xCC, serial, graphic, name, hue)
         {
             if (name == null)
                 name = "";
