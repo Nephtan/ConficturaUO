@@ -73,7 +73,7 @@ Players sell a supported deed by dragging and dropping the `HouseDeed` onto the 
 | Price calculation | `ComputePriceFor(HouseDeed deed)` returns the hardcoded refund amount. |
 | Unsupported deed | A computed price of `0` makes the broker say it is not interested and return `false`. |
 | Bank deposit | `Banker.Deposit(from, price)` is called. |
-| Successful deposit | Broker announces the deposited amount, deletes the deed, and returns `true`. |
+| Successful deposit | The broker announces the deposit, deletes the deed and returns `true`. You also receive a sale receipt for one deed and its bank payout. |
 | Failed deposit | Broker says the bank box is full and returns `false`; the deed is not deleted. |
 
 ## Refund Formula

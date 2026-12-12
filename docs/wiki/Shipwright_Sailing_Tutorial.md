@@ -86,9 +86,9 @@ The `"Shipwright"` tutorial text is a single static HTML string built from the p
 | --- | --- |
 | Item type | The dropped item must be a `Key` with nonzero `KeyValue` and a `Link` that is a `BaseBoat`. |
 | Boat/key validity | The linked boat must not be deleted, and `boat.CheckKey(key.KeyValue)` must match either plank key. |
-| Cost | The caller's backpack must contain 1,000 `Gold`; `pack.ConsumeTotal(typeof(Gold), 1000)` is used. |
+| Cost | The shipwright checks for 1,000 gold across the backpack and bank box using [TownsfolkPayment](../../Data/Scripts/Custom/Economy/TownsfolkPayment.cs). On arrival, backpack coins pay first and bank coins cover the shortfall. |
 | Destination | `ReturnToBoat(boat.GetMarkedLocation(), boat.Map, from)` uses the boat's facing-adjusted `MarkOffset`. |
-| Feedback | On payment, the player receives `You pay 1,000 gold.`; otherwise the shipwright says the service costs 1,000 gold and the player receives `You do not have enough gold.` |
+| Feedback | On arrival you see `You pay 1,000 gold.` If your combined balance is short, you see `You do not have enough gold.` A blocked trip costs nothing. You keep the key in each case. |
 
 `ReturnToBoat()` applies travel and destination gates before moving the player:
 
@@ -252,7 +252,6 @@ Staff can inspect or edit exposed `[CommandProperty]` values on boats, planks, d
 | `SpeechGump.OnResponse()` reads `sender.Mobile` and calls `from.SendSound()` without null checks. | A stale or malformed gump response can null-reference in the shared speech close handler. |
 | `SpeechFunctions.SpeechText()` reads both mobile names and calls `MyChat.speechText()` before validating either `Mobile`. | Any caller that passes a null NPC or player can throw before returning tutorial text. |
 | `Shipwright.SpeechGumpEntry.OnClick()` and `DrunkenPirate.SpeechGumpEntry.OnClick()` only validate that the stored caller is a `PlayerMobile`. | Stale context-menu clicks do not re-check that the NPC still exists, is alive, is visible, or remains in range. |
-| `Shipwright.OnDragDrop()` assigns `Container pack = from.Backpack` and calls `pack.ConsumeTotal(...)` without checking for a null backpack. | Edge-case callers without a backpack can throw while using the 1,000-gold return-to-boat service. |
 | The tutorial text says abandoned boats last about 30 sunrises, but `MyServerSettings` defaults `S_BoatDecay` to `365.0` days and clamps only values below 5. | Player-facing guidance can be wrong unless shard configuration overrides the default decay setting to about 30 days. |
 | `DockSearch.NearDock()` iterates `m.GetItemsInRange(30)` without freeing the pooled enumerable. | Repeated launch/dry-dock checks can leak pooled range enumerables. |
 | `BaseBoatDeed.OnPlacement()` and `BaseDockedBoat.OnPlacement()` set `boat.Hue = hue` before checking whether `Boat` returned null. | Custom or broken deed/docked classes with a null `Boat` property can null-reference during launch. |

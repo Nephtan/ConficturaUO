@@ -71,7 +71,7 @@ The mage exposes a second context-menu action through `AddCustomContextEntries()
 Selecting that entry calls `BeginRepair()`, quotes the price, and assigns a `RepairTarget` with range `12`.
 
 The target flow accepts `BaseMagicStaff` items when the caller has a backpack and rejects `IdentifyStaff`.
-It derives the spell circle from the target's `BaseWeapon.IntRequirement`, then adds `5` charges after consuming gold from the caller's backpack.
+It derives the spell circle from the target's `BaseWeapon.IntRequirement`. A successful recharge adds five charges. The mage uses [TownsfolkPayment](../../Data/Scripts/Custom/Economy/TownsfolkPayment.cs) to take loose gold from your backpack first and any shortfall from your bank box.
 
 | `IntRequirement` | Treated circle | Eligible when `Charges <=` | Base cost |
 | ---: | ---: | ---: | ---: |

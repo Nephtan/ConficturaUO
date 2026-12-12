@@ -146,7 +146,7 @@ The client reply enters `PacketHandlers.VendorSellReply`, which checks the vendo
 | Batch cap | At most 500 sellable Items per sale. |
 | Resell path | If `IShopSellInfo.IsResellable(item)` is true, matching `IBuyItemInfo.Restock(item, amount)` can consume the Item into stock; otherwise the Item or split stack is dropped into `BuyPack`. |
 | Non-resell path | The sold amount is removed or the Item is deleted. |
-| Gold payout | Gold is added to backpack in chunks of 60,000 plus a final remainder. |
+| Gold payout | `BaseVendor.PayForSale` pays in piles of up to 60,000 gold. A pile that cannot fit in your backpack lands at your feet. The sale receipt gives the quantity actually sold, including units from stacks, and the total gold paid. |
 | Bulk order chance | If the vendor supports bulk orders, a `LargeBODAcceptGump` or `SmallBODAcceptGump` can be sent after a successful sale. |
 
 ## Selling Price Formula

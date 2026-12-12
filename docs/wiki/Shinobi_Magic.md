@@ -123,7 +123,8 @@ Espionage targets within range `2`. It plays unlock sound `0x241`, then handles 
 | Secure house container | Refuses. |
 | Unlocked `LockableContainer` | Reports no unlock needed. |
 | `LockLevel == 0` | Sends localized "You can't unlock that!" |
-| Other `LockableContainer` | Computes `level = min(50, (int)Ninjitsu.Value + 20)`. If `level >= RequiredSkill` and the target is not a `TreasureMapChest` above level 2, unlocks the container and resets `LockLevel` from `-255` to `RequiredSkill - 10`. Otherwise it says the ability has no effect. |
+| Buried treasure chest | Maps of tiers 0–1 produce novice chests. Once fully unearthed, an eligible looter with sufficient Ninjitsu can open one with Espionage. Clear any living guardians first on tier 0. For tiers 2 and higher, bring lockpicks or a magic or master skeleton key. The unfinished map shows the lock advice. [TreasureMapChest.AttemptMagicalUnlock](../../Data/Scripts/Items/Containers/TreasureMapChest.cs) |
+| Other `LockableContainer` | Computes `level = min(50, (int)Ninjitsu.Value + 20)`. If `level >= RequiredSkill`, unlocks the container and resets `LockLevel` from `-255` to `RequiredSkill - 10`. Otherwise it says the ability has no effect. |
 
 ### Ferret Flee
 Ferret Flee only tries to work while the caster is paralyzed or frozen. It uses `CheckBSequence(Caster)`, then rolls:
@@ -161,7 +162,7 @@ Tiger Strength first runs the shared cast gate, then refuses casts where `Caster
 | `ShinobiScroll.OnDragDrop()` does not verify that `from` is the scroll owner before setting learned flags. | A reachable scroll can be modified by a non-owner dropping a matching `SummonItems` item. |
 | `ShinobiScroll.Deserialize()` reads the version but always consumes the current version-1 field layout. | Any older save layout with fewer or different fields would not be handled safely. |
 | `CheetahPaws` starts a new timer on each successful cast but does not store or stop old timers. | Recasting before the old timer expires can let the old timer remove the refreshed speed effect early. |
-| `Espionage.InternalTarget` checks `this.GetType()` against `TreasureMapChest`, `ParagonChest`, and `PirateChest` instead of checking the targeted container. | The explicit Paragon/Pirate/Treasure branch messages are unreachable; only the later high-level treasure-map chest check still applies. |
+| `Espionage.InternalTarget` uses `this.GetType()` in the `ParagonChest` and `PirateChest` checks. | Their special messages are unreachable. Those two targets use the general lock check. |
 | `Deception.CheckCast()` and `MonkeyLeap.CheckCast()` do not call `base.CheckCast()`. | Those abilities can enter targeting/cast delay without the shared Shinobi pre-checks; the later sequence still performs shared spending and failure checks. |
 | Eagle Eye's failure text says "Your don't notice anything." | Player-facing typo. |
 
