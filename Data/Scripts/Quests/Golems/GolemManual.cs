@@ -627,6 +627,7 @@ namespace Server.Items
                 Server.Misc.Worlds.GetRegionName(tinker.Map, tinker.Location) != book.TinkerLocation
             )
             {
+                tinker.SayTo(m, "Take this to the tinker in {0}.", book.TinkerLocation);
                 return false;
             }
 
@@ -642,39 +643,25 @@ namespace Server.Items
                 GoldReturn = (int)(book.NeedGold * (tinkerSkill * 0.005));
             }
 
-            int HaveIngredients = 0;
+            List<string> missing = new List<string>();
+            if (book.HaveClocks < book.NeedClocks)
+                missing.Add("clockwork assemblies");
+            if (book.HaveCrystals < book.NeedCrystals)
+                missing.Add("power crystals");
+            if (book.HaveGears < book.NeedGears)
+                missing.Add("gears");
+            if (book.HaveGems < book.NeedGems)
+                missing.Add("arcane gems");
+            if (book.HaveGold < book.NeedGold)
+                missing.Add("gold");
+            if (book.HaveOil < book.NeedOil)
+                missing.Add("technomancer oil");
+            if (book.HaveMetalQty < book.NeedMetalQty)
+                missing.Add(book.NeedMetalType);
 
-            if (book.HaveClocks >= book.NeedClocks)
+            if (missing.Count != 0)
             {
-                HaveIngredients++;
-            }
-            if (book.HaveCrystals >= book.NeedCrystals)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveGears >= book.NeedGears)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveGems >= book.NeedGems)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveGold >= book.NeedGold)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveOil >= book.NeedOil)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveMetalQty >= book.NeedMetalQty)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 7)
-            {
+                tinker.SayTo(m, "I still need {0}.", String.Join(", ", missing.ToArray()));
                 return false;
             }
 

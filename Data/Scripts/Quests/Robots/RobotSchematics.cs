@@ -290,6 +290,7 @@ namespace Server.Items
                 Server.Misc.Worlds.GetRegionName(tinker.Map, tinker.Location) != book.TinkerLocation
             )
             {
+                tinker.SayTo(m, "Take this to the tinker in {0}.", book.TinkerLocation);
                 return false;
             }
 
@@ -305,43 +306,27 @@ namespace Server.Items
                 XormiteReturn = (int)(book.NeedXormite * (tinkerSkill * 0.005));
             }
 
-            int HaveIngredients = 0;
+            List<string> missing = new List<string>();
+            if (book.HaveEngineParts < book.NeedEngineParts)
+                missing.Add("engine parts");
+            if (book.HaveCircuitBoard < book.NeedCircuitBoard)
+                missing.Add("circuit boards");
+            if (book.HaveGears < book.NeedGears)
+                missing.Add("gears");
+            if (book.HaveTransistors < book.NeedTransistors)
+                missing.Add("transistors");
+            if (book.HaveXormite < book.NeedXormite)
+                missing.Add("xormite");
+            if (book.HaveOil < book.NeedOil)
+                missing.Add("oil");
+            if (book.HaveMetalQty < book.NeedMetalQty)
+                missing.Add("sheet metal");
+            if (book.HaveBolts < book.NeedBolts)
+                missing.Add("bolts");
 
-            if (book.HaveEngineParts >= book.NeedEngineParts)
+            if (missing.Count != 0)
             {
-                HaveIngredients++;
-            }
-            if (book.HaveCircuitBoard >= book.NeedCircuitBoard)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveGears >= book.NeedGears)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveTransistors >= book.NeedTransistors)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveXormite >= book.NeedXormite)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveOil >= book.NeedOil)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveMetalQty >= book.NeedMetalQty)
-            {
-                HaveIngredients++;
-            }
-            if (book.HaveBolts >= book.NeedBolts)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 8)
-            {
+                tinker.SayTo(m, "I still need {0}.", String.Join(", ", missing.ToArray()));
                 return false;
             }
 
