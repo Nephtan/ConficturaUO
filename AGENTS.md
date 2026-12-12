@@ -15,6 +15,15 @@ Common work includes:
 - analyzing runtime behavior, project inclusion, serialization, hooks, documentation, and system boundaries;
 - maintaining the audit artifacts that explain what the shard does and how it is safely changed.
 
+## Full integration before completion
+
+Across all categories and systems, a change is complete only when its intended behavior works through every applicable path on Confictura. This applies to Catalog entries and work requested directly.
+
+- State what the player should experience, or the observable result for staff or internal systems. Treat named items, NPCs, recipes and gumps as examples to investigate. Use an explicit owner instruction or a source-backed gameplay rule to establish a narrower scope.
+- Trace the behavior from its entry points through shared code, overrides, custom implementations and data registrations. Where a registry defines the population, account for every entry. Record why each path or family is applicable or exempt and cite the code or rule that supports that decision.
+- Link each applicable path to a passing check on the candidate revision. One representative test can cover a family when the source shows its members use the same behavior. Give custom paths their own checks. Exercise each distinct player-facing interaction through its normal entry point in ClassicUO on a local shard copy.
+- An applicable path with missing implementation or evidence keeps the change open. If extending the behavior would alter an intentional gameplay rule, bring the specific decision to the owner. Only the owner may defer applicable work.
+
 ## Repository Operating Rules
 
 - Work on the current checked-out branch. Do not create a new branch for the audit or for normal tasks unless the user explicitly asks for one.
