@@ -869,7 +869,10 @@ namespace Server.Engines.Harvest
                 }
             }
 
-            if (type == null)
+            bool failed = type == null;
+            bool report = !def.SuppressRepeatedFailures
+                || HarvestLoopController.ShouldReportOutcome(from, tool, this, toHarvest, failed);
+            if (failed && report)
                 def.SendMessageTo(from, def.FailMessage);
 
             OnHarvestFinished(from, tool, def, vein, bank, resource, toHarvest);

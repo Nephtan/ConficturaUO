@@ -58,6 +58,7 @@ namespace Server.Engines.Harvest
             grave.EffectSoundDelay = TimeSpan.FromSeconds(0.9);
             grave.NoResourcesMessage = "There is nothing left to take from this grave.";
             grave.DoubleHarvestMessage = grave.NoResourcesMessage;
+            grave.SuppressRepeatedFailures = true;
             grave.FailMessage = "You dig through the grave but find nothing worth taking this time.";
             grave.OutOfRangeMessage = "You must be closer to the grave.";
             grave.TimedOutOfRangeMessage = "You moved too far away to continue digging.";

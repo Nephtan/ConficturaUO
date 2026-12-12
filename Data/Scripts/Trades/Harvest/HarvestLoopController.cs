@@ -20,6 +20,7 @@ namespace Server.Engines.Harvest
             public Point3D StartLocation;
             public int Generation;
             public bool WaitingForCaptcha;
+            public bool LastAttemptFailed;
         }
 
         private sealed class HarvestLoopCaptchaState
@@ -96,6 +97,19 @@ namespace Server.Engines.Harvest
         public static void StopLoop(Mobile from)
         {
             Cancel(from);
+        }
+
+        internal static bool ShouldReportOutcome(
+            Mobile from, Item tool, HarvestSystem system, object target, bool failed
+        )
+        {
+            HarvestLoopState state;
+            if (!TryGetMatchingState(from, tool, system, target, out state))
+                return true;
+
+            bool report = !failed || !state.LastAttemptFailed;
+            state.LastAttemptFailed = failed;
+            return report;
         }
 
         public static void OnHarvestFinished(

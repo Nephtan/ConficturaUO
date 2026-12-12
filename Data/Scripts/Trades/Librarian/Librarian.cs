@@ -61,6 +61,7 @@ namespace Server.Engines.Harvest
             library.EffectSoundDelay = TimeSpan.FromSeconds(0.1);
             library.NoResourcesMessage = "There is nothing left to take from this shelf.";
             library.DoubleHarvestMessage = library.NoResourcesMessage;
+            library.SuppressRepeatedFailures = true;
             library.FailMessage = "You search the shelf but find nothing worth taking this time.";
             library.OutOfRangeMessage = "You must be closer to the shelf.";
             library.TimedOutOfRangeMessage = "You moved too far away to continue searching.";

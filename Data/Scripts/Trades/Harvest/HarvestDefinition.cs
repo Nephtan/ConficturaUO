@@ -146,6 +146,8 @@ namespace Server.Engines.Harvest
             get { return m_DoubleHarvestMessage; }
             set { m_DoubleHarvestMessage = value; }
         }
+        public bool SuppressRepeatedFailures { get; set; }
+
         public object FailMessage
         {
             get { return m_FailMessage; }
