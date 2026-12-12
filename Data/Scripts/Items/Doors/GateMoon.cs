@@ -117,42 +117,23 @@ namespace Server.Items
 
                 /////////////////////////////////////////////////////////////////////////////
 
-                int GateAmount = 30; // THE AMOUNT OF MOONGATES IN THE GAME - MAX 30
-                int GateNumber = 0;
-                string sPlace = "";
-                int counter = 0;
-
-                while (GateAmount > 0)
+                for (int gate = 1; gate <= 30; ++gate)
                 {
-                    GateAmount--;
-                    GateNumber++;
+                    int x = gate <= 15 ? 12 : 373;
+                    int y = 35 + 23 * ((gate - 1) % 15);
+                    string place = GetGateName(gate, from);
+                    bool available = place.Length != 0;
+                    if (available)
+                        AddButton(x, y, 4005, 4005, gate, GumpButtonType.Reply, 0);
+                    else
+                        AddImage(x + 9, y + 2, 2103);
 
-                    sPlace = GetGateName(GateNumber, from);
-
-                    if (sPlace != "")
-                    {
-                        counter++;
-
-                        int x = 373;
-                        int y = 35 + (23 * (counter - 16));
-
-                        if (counter < 16)
-                        {
-                            x = 12;
-                            y = 35 + (23 * (counter - 1));
-                        }
-
-                        AddHtml(
-                            x + 50,
-                            y,
-                            180,
-                            20,
-                            @"<BODY><BASEFONT Color=" + color + ">" + sPlace + "</BASEFONT></BODY>",
-                            (bool)false,
-                            (bool)false
-                        );
-                        AddButton(x, y, 4005, 4005, GateNumber, GumpButtonType.Reply, 0);
-                    }
+                    string label = available ? place : "Undiscovered";
+                    if (!available && gate == 30)
+                        label = "Unavailable";
+                    AddHtml(x + 50, y, 180, 20,
+                        "<BASEFONT COLOR=" + (available ? color : "#a6a6a6") + ">" + label + "</BASEFONT>",
+                        false, false);
                 }
             }
 
@@ -180,10 +161,13 @@ namespace Server.Items
             public override void OnResponse(NetState state, RelayInfo info)
             {
                 Mobile from = state.Mobile;
+                if (!(from is PlayerMobile) || from.Deleted)
+                    return;
 
                 from.CloseGump(typeof(MoonGateGump));
 
-                if (info.ButtonID > 0 && NearGate(from))
+                if (info.ButtonID >= 1 && info.ButtonID <= 30 && NearGate(from)
+                    && GetGateName(info.ButtonID, from).Length != 0)
                 {
                     bool gate1 = info.ButtonID == 1;
                     bool gate2 = info.ButtonID == 2;
