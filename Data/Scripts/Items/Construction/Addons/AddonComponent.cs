@@ -116,6 +116,16 @@ namespace Server.Items
 
     public class AddonComponent : Item, IChopable
     {
+        protected static string DescribePracticeLimit(double setting, bool stopsAtSetting)
+        {
+            // Mobile.CheckSkill replaces any maximum of 100 or higher with 126. Only the butte
+            // allows practice without first checking the player's base skill against the setting.
+            double limit = setting >= 100.0 ? (stopsAtSetting ? Math.Min(setting, 126.0) : 126.0) : setting;
+            if (limit != setting)
+                return String.Format("Skill-check ceiling: {0:0.0###}. Station setting: {1:0.0###}.", limit, setting);
+            return String.Format("Training limit: {0:0.0###}.", setting);
+        }
+
         private Point3D m_Offset;
         private BaseAddon m_Addon;
 

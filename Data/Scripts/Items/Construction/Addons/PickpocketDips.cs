@@ -13,7 +13,7 @@ namespace Server.Items
 
         public string PracticeDescription
         {
-            get { return String.Format("Practice Stealing on foot next to the dip. Training limit: {0:0.0###}.", m_MaxSkill); }
+            get { return "Practice Stealing on foot next to the dip. " + DescribePracticeLimit(m_MaxSkill, stopsAtSetting: true); }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

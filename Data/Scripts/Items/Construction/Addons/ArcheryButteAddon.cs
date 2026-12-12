@@ -23,7 +23,7 @@ namespace Server.Items
 
         public string PracticeDescription
         {
-            get { return String.Format("Practice your ranged weapon skill from five or six tiles directly in front. Training limit: {0:0.0###}.", m_MaxSkill); }
+            get { return "Practice your ranged weapon skill from five or six tiles directly in front. " + DescribePracticeLimit(m_MaxSkill, stopsAtSetting: false); }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

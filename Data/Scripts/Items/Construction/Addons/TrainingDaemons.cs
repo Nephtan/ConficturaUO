@@ -14,7 +14,7 @@ namespace Server.Items
 
         public string PracticeDescription
         {
-            get { return String.Format("Practice your melee weapon skill on foot. Training limit: {0:0.0###}.", m_MaxSkill); }
+            get { return "Practice your melee weapon skill on foot. " + DescribePracticeLimit(m_MaxSkill, stopsAtSetting: true); }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
