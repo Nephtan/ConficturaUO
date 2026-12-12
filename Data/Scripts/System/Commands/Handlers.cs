@@ -1206,12 +1206,21 @@ namespace Server.Commands
         [Description("Broadcasts a message to everyone online.")]
         public static void BroadcastMessage_OnCommand(CommandEventArgs e)
         {
-            BroadcastMessage(
-                AccessLevel.Player,
-                0x482,
-                String.Format("Staff message from {0}:", e.Mobile.Name)
-            );
-            BroadcastMessage(AccessLevel.Player, 0x482, e.ArgString);
+            const int hue = 0x482;
+            string heading = String.Format("Staff message from {0}:", e.Mobile.Name);
+            string message = e.ArgString;
+
+            foreach (NetState state in NetState.Instances)
+            {
+                Mobile recipient = state.Mobile;
+                if (recipient == null)
+                    continue;
+
+                recipient.SendMessage(hue, heading);
+                recipient.SendMessage(hue, message);
+                if (!String.IsNullOrEmpty(message))
+                    recipient.PrivateOverheadMessage(MessageType.Regular, hue, false, message, state);
+            }
         }
 
         public static void BroadcastMessage(AccessLevel ac, int hue, string message)
