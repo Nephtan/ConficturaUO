@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using System.Linq;
+using System.Collections.Generic;
 using System.Text;
 using System.Net;
 using Server;
@@ -50,15 +50,29 @@ namespace Server.Items
             {
                 from.SendSound(0x59);
                 StringBuilder directory = new StringBuilder();
-                foreach (IGrouping<string, BaseGuildmaster> guild in World.Mobiles.Values
-                    .OfType<BaseGuildmaster>()
-                    .Where(master => !master.Deleted && master.Map != null && master.Map != Map.Internal)
-                    .GroupBy(master => GetPlayerInfo.GetNPCGuild(master))
-                    .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+                SortedDictionary<string, List<BaseGuildmaster>> guilds =
+                    new SortedDictionary<string, List<BaseGuildmaster>>(StringComparer.OrdinalIgnoreCase);
+                foreach (Mobile mobile in World.Mobiles.Values)
+                {
+                    BaseGuildmaster master = mobile as BaseGuildmaster;
+                    if (master == null || master.Deleted || master.Map == null || master.Map == Map.Internal)
+                        continue;
+
+                    string name = GetPlayerInfo.GetNPCGuild(master);
+                    List<BaseGuildmaster> members;
+                    if (!guilds.TryGetValue(name, out members))
+                    {
+                        members = new List<BaseGuildmaster>();
+                        guilds.Add(name, members);
+                    }
+                    members.Add(master);
+                }
+
+                foreach (KeyValuePair<string, List<BaseGuildmaster>> guild in guilds)
                 {
                     directory.Append("<B>").Append(Utility.FixHtml(guild.Key)).Append("</B><BR>");
-                    foreach (BaseGuildmaster master in guild.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-                        .ThenBy(m => m.Title, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Serial.Value))
+                    guild.Value.Sort(CompareMasters);
+                    foreach (BaseGuildmaster master in guild.Value)
                     {
                         directory.Append(Utility.FixHtml(master.Name)).Append(" ")
                             .Append(Utility.FixHtml(master.Title)).Append("<BR>")
@@ -121,6 +135,16 @@ namespace Server.Items
                     (bool)true
                 );
                 AddButton(609, 8, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            }
+
+            private static int CompareMasters(BaseGuildmaster a, BaseGuildmaster b)
+            {
+                int order = StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
+                if (order == 0)
+                    order = StringComparer.OrdinalIgnoreCase.Compare(a.Title, b.Title);
+                if (order == 0)
+                    order = a.Serial.CompareTo(b.Serial);
+                return order;
             }
 
             public override void OnResponse(NetState state, RelayInfo info)
