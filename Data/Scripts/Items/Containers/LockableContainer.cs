@@ -400,9 +400,16 @@ namespace Server.Items
             }
         }
 
+        internal virtual bool HasPendingTreasure
+        {
+            get { return false; }
+        }
+
         public override void AddNameProperties(ObjectPropertyList list)
         {
             base.AddNameProperties(list);
+            if (HasPendingTreasure)
+                list.Add("Unsearched treasure: open to discover its contents.");
 
             if (m_IsShipwreckedItem)
                 list.Add(1041645); // recovered from a shipwreck

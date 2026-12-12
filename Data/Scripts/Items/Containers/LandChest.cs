@@ -52,9 +52,14 @@ namespace Server.Items
             }
         }
 
+        internal override bool HasPendingTreasure
+        {
+            get { return Weight > 20; }
+        }
+
         public override void Open(Mobile from)
         {
-            if (this.Weight > 20)
+            if (HasPendingTreasure)
             {
                 int FillMeUpLevel = Utility.RandomList(5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1);
 

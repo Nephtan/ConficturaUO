@@ -101,9 +101,14 @@ namespace Server.Items
             Weight = 11.0 + (double)level;
         }
 
+        internal override bool HasPendingTreasure
+        {
+            get { return Weight > 10; }
+        }
+
         public override void Open(Mobile from)
         {
-            if (this.Weight > 10)
+            if (HasPendingTreasure)
             {
                 Movable = true;
                 int FillMeUpLevel = (int)(this.Weight - 11);
@@ -127,7 +132,7 @@ namespace Server.Items
                 return false;
             }
 
-            if (this.Weight > 10)
+            if (HasPendingTreasure)
             {
                 Movable = true;
                 int FillMeUpLevel = (int)(this.Weight - 11);

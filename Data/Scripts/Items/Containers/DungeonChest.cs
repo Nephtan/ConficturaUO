@@ -517,6 +517,11 @@ namespace Server.Items
                 Timer.DelayCall(TimeSpan.FromMinutes(15.0), new TimerCallback(RemoveDungeonChest));
         }
 
+        internal override bool HasPendingTreasure
+        {
+            get { return ContainerTouched != 1; }
+        }
+
         public override void Open(Mobile from)
         {
             if (from.Blessed)
@@ -537,7 +542,7 @@ namespace Server.Items
                 return;
 
             if ( /* from.AccessLevel == AccessLevel.Player && */
-                ContainerTouched != 1
+                HasPendingTreasure
                 && !from.Blessed
             )
             {
@@ -556,7 +561,7 @@ namespace Server.Items
 
                 LoggingFunctions.LogLoot(from, this.Name, "box");
                 StandardQuestFunctions.CheckTarget(from, null, this);
-                ContainerTouched = 1;
+                Container_Touched = 1;
                 RemoveBox();
                 Server.Misc.PlayerSettings.LootContainer(from, this);
             }

@@ -54,9 +54,14 @@ namespace Server.Items
             GumpID = 0x4B;
         }
 
+        internal override bool HasPendingTreasure
+        {
+            get { return Weight > 10.0; }
+        }
+
         public override void Open(Mobile from)
         {
-            if (this.Weight > 10.0)
+            if (HasPendingTreasure)
             {
                 int nStolen = Utility.RandomMinMax(1, 3);
 
