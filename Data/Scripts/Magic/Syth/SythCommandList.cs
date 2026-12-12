@@ -16,49 +16,55 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                270,
                 "Psychokinesis",
                 AccessLevel.Player,
                 new CommandEventHandler(Psychokinesis_OnCommand)
             );
 
-            Register("DeathGrip", AccessLevel.Player, new CommandEventHandler(DeathGrip_OnCommand));
+            SpellRegistry.RegisterShortcut(271, "DeathGrip", AccessLevel.Player, new CommandEventHandler(DeathGrip_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                272,
                 "Projection",
                 AccessLevel.Player,
                 new CommandEventHandler(Projection_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                273,
                 "ThrowSword",
                 AccessLevel.Player,
                 new CommandEventHandler(ThrowSword_OnCommand)
             );
 
-            Register("SythSpeed", AccessLevel.Player, new CommandEventHandler(SythSpeed_OnCommand));
+            SpellRegistry.RegisterShortcut(274, "SythSpeed", AccessLevel.Player, new CommandEventHandler(SythSpeed_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                275,
                 "SythLightning",
                 AccessLevel.Player,
                 new CommandEventHandler(SythLightning_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                276,
                 "Absorption",
                 AccessLevel.Player,
                 new CommandEventHandler(Absorption_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                277,
                 "PsychicBlast",
                 AccessLevel.Player,
                 new CommandEventHandler(PsychicBlast_OnCommand)
             );
 
-            Register("DrainLife", AccessLevel.Player, new CommandEventHandler(DrainLife_OnCommand));
+            SpellRegistry.RegisterShortcut(278, "DrainLife", AccessLevel.Player, new CommandEventHandler(DrainLife_OnCommand));
 
-            Register("CloneBody", AccessLevel.Player, new CommandEventHandler(Clone_OnCommand));
+            SpellRegistry.RegisterShortcut(279, "CloneBody", AccessLevel.Player, new CommandEventHandler(Clone_OnCommand));
         }
 
         public static void Register(string command, AccessLevel access, CommandEventHandler handler)

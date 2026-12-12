@@ -16,37 +16,42 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                290,
                 "CheetahPaws",
                 AccessLevel.Player,
                 new CommandEventHandler(CheetahPaws_OnCommand)
             );
 
-            Register("Deception", AccessLevel.Player, new CommandEventHandler(Deception_OnCommand));
+            SpellRegistry.RegisterShortcut(291, "Deception", AccessLevel.Player, new CommandEventHandler(Deception_OnCommand));
 
-            Register("EagleEye", AccessLevel.Player, new CommandEventHandler(EagleEye_OnCommand));
+            SpellRegistry.RegisterShortcut(292, "EagleEye", AccessLevel.Player, new CommandEventHandler(EagleEye_OnCommand));
 
-            Register("Espionage", AccessLevel.Player, new CommandEventHandler(Espionage_OnCommand));
+            SpellRegistry.RegisterShortcut(293, "Espionage", AccessLevel.Player, new CommandEventHandler(Espionage_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                294,
                 "FerretFlee",
                 AccessLevel.Player,
                 new CommandEventHandler(FerretFlee_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                295,
                 "MonkeyLeap",
                 AccessLevel.Player,
                 new CommandEventHandler(MonkeyLeap_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                296,
                 "MysticShuriken",
                 AccessLevel.Player,
                 new CommandEventHandler(MysticShuriken_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                297,
                 "TigerStrength",
                 AccessLevel.Player,
                 new CommandEventHandler(TigerStrength_OnCommand)

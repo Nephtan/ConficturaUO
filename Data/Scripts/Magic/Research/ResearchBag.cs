@@ -4570,7 +4570,9 @@ namespace Server.Items
                             + color
                             + ">"
                             + Research.SpellInformation(spell, 3)
-                            + " School of Magic<br><br>"
+                            + " School of Magic. Shortcut: "
+                            + Server.Spells.SpellRegistry.GetShortcut(Int32.Parse(Research.SpellInformation(spell, 12)))
+                            + "<br><br>"
                             + Research.SpellInformation(spell, 6)
                             + "</BASEFONT></BODY>",
                         (bool)false,

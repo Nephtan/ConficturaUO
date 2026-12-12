@@ -15,58 +15,63 @@ namespace Server.Scripts.Commands
         public static void Initialize()
         {
             Properties.Initialize();
-            Register("EArmor", AccessLevel.Player, new CommandEventHandler(EArmor_OnCommand));
-            Register("EBolt", AccessLevel.Player, new CommandEventHandler(EBolt_OnCommand));
-            Register("EMend", AccessLevel.Player, new CommandEventHandler(EMend_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(300, "EArmor", AccessLevel.Player, new CommandEventHandler(EArmor_OnCommand));
+            SpellRegistry.RegisterShortcut(301, "EBolt", AccessLevel.Player, new CommandEventHandler(EBolt_OnCommand));
+            SpellRegistry.RegisterShortcut(302, "EMend", AccessLevel.Player, new CommandEventHandler(EMend_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                303,
                 "ESanctuary",
                 AccessLevel.Player,
                 new CommandEventHandler(ESanctuary_OnCommand)
             );
-            Register("EPain", AccessLevel.Player, new CommandEventHandler(EPain_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(304, "EPain", AccessLevel.Player, new CommandEventHandler(EPain_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                305,
                 "EProtection",
                 AccessLevel.Player,
                 new CommandEventHandler(EProtection_OnCommand)
             );
-            Register("EPurge", AccessLevel.Player, new CommandEventHandler(EPurge_OnCommand));
-            Register("ESteed", AccessLevel.Player, new CommandEventHandler(ESteed_OnCommand));
-            Register("ECall", AccessLevel.Player, new CommandEventHandler(ECall_OnCommand));
-            Register("EForce", AccessLevel.Player, new CommandEventHandler(EForce_OnCommand));
-            Register("EWall", AccessLevel.Player, new CommandEventHandler(EWall_OnCommand));
-            Register("EWarp", AccessLevel.Player, new CommandEventHandler(EWarp_OnCommand));
-            Register("EField", AccessLevel.Player, new CommandEventHandler(EField_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(306, "EPurge", AccessLevel.Player, new CommandEventHandler(EPurge_OnCommand));
+            SpellRegistry.RegisterShortcut(307, "ESteed", AccessLevel.Player, new CommandEventHandler(ESteed_OnCommand));
+            SpellRegistry.RegisterShortcut(308, "ECall", AccessLevel.Player, new CommandEventHandler(ECall_OnCommand));
+            SpellRegistry.RegisterShortcut(309, "EForce", AccessLevel.Player, new CommandEventHandler(EForce_OnCommand));
+            SpellRegistry.RegisterShortcut(310, "EWall", AccessLevel.Player, new CommandEventHandler(EWall_OnCommand));
+            SpellRegistry.RegisterShortcut(311, "EWarp", AccessLevel.Player, new CommandEventHandler(EWarp_OnCommand));
+            SpellRegistry.RegisterShortcut(312, "EField", AccessLevel.Player, new CommandEventHandler(EField_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                313,
                 "ERestoration",
                 AccessLevel.Player,
                 new CommandEventHandler(ERestoration_OnCommand)
             );
-            Register("EStrike", AccessLevel.Player, new CommandEventHandler(EStrike_OnCommand));
-            Register("EVoid", AccessLevel.Player, new CommandEventHandler(EVoid_OnCommand));
-            Register("EBlast", AccessLevel.Player, new CommandEventHandler(EBlast_OnCommand));
-            Register("EEcho", AccessLevel.Player, new CommandEventHandler(EEcho_OnCommand));
-            Register("EFiend", AccessLevel.Player, new CommandEventHandler(EFiend_OnCommand));
-            Register("EHold", AccessLevel.Player, new CommandEventHandler(EHold_OnCommand));
-            Register("EBarrage", AccessLevel.Player, new CommandEventHandler(EBarrage_OnCommand));
-            Register("ERune", AccessLevel.Player, new CommandEventHandler(ERune_OnCommand));
-            Register("EStorm", AccessLevel.Player, new CommandEventHandler(EStorm_OnCommand));
-            Register("ESummon", AccessLevel.Player, new CommandEventHandler(ESummon_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(314, "EStrike", AccessLevel.Player, new CommandEventHandler(EStrike_OnCommand));
+            SpellRegistry.RegisterShortcut(315, "EVoid", AccessLevel.Player, new CommandEventHandler(EVoid_OnCommand));
+            SpellRegistry.RegisterShortcut(316, "EBlast", AccessLevel.Player, new CommandEventHandler(EBlast_OnCommand));
+            SpellRegistry.RegisterShortcut(317, "EEcho", AccessLevel.Player, new CommandEventHandler(EEcho_OnCommand));
+            SpellRegistry.RegisterShortcut(318, "EFiend", AccessLevel.Player, new CommandEventHandler(EFiend_OnCommand));
+            SpellRegistry.RegisterShortcut(319, "EHold", AccessLevel.Player, new CommandEventHandler(EHold_OnCommand));
+            SpellRegistry.RegisterShortcut(320, "EBarrage", AccessLevel.Player, new CommandEventHandler(EBarrage_OnCommand));
+            SpellRegistry.RegisterShortcut(321, "ERune", AccessLevel.Player, new CommandEventHandler(ERune_OnCommand));
+            SpellRegistry.RegisterShortcut(322, "EStorm", AccessLevel.Player, new CommandEventHandler(EStorm_OnCommand));
+            SpellRegistry.RegisterShortcut(323, "ESummon", AccessLevel.Player, new CommandEventHandler(ESummon_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                324,
                 "EDevastation",
                 AccessLevel.Player,
                 new CommandEventHandler(EDevastation_OnCommand)
             );
-            Register("EFall", AccessLevel.Player, new CommandEventHandler(EFall_OnCommand));
-            Register("EGate", AccessLevel.Player, new CommandEventHandler(EGate_OnCommand));
-            Register("EHavoc", AccessLevel.Player, new CommandEventHandler(EHavoc_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(325, "EFall", AccessLevel.Player, new CommandEventHandler(EFall_OnCommand));
+            SpellRegistry.RegisterShortcut(326, "EGate", AccessLevel.Player, new CommandEventHandler(EGate_OnCommand));
+            SpellRegistry.RegisterShortcut(327, "EHavoc", AccessLevel.Player, new CommandEventHandler(EHavoc_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                328,
                 "EApocalypse",
                 AccessLevel.Player,
                 new CommandEventHandler(EApocalypse_OnCommand)
             );
-            Register("ELord", AccessLevel.Player, new CommandEventHandler(ELord_OnCommand));
-            Register("ESoul", AccessLevel.Player, new CommandEventHandler(ESoul_OnCommand));
-            Register("ESpirit", AccessLevel.Player, new CommandEventHandler(ESpirit_OnCommand));
+            SpellRegistry.RegisterShortcut(329, "ELord", AccessLevel.Player, new CommandEventHandler(ELord_OnCommand));
+            SpellRegistry.RegisterShortcut(330, "ESoul", AccessLevel.Player, new CommandEventHandler(ESoul_OnCommand));
+            SpellRegistry.RegisterShortcut(331, "ESpirit", AccessLevel.Player, new CommandEventHandler(ESpirit_OnCommand));
         }
 
         public static void Register(string command, AccessLevel access, CommandEventHandler handler)

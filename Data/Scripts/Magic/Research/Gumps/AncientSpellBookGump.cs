@@ -239,7 +239,6 @@ namespace Server.Gumps
 
                 int spellName = spellSection(page);
                 string description = "";
-                bool spellNav = bool.Parse(Research.SpellInformation(spellName, 13));
 
                 // --------------------------------------------------------------------------------
 
@@ -355,14 +354,17 @@ namespace Server.Gumps
                         "spell is powerful enough that it will always consume the reagents when cast"
                     );
 
+                AddHtml(78, 221, 250, 20, "<BASEFONT Color=" + color + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(Int32.Parse(Research.SpellInformation(spellName, 12)))
+                    + "</BASEFONT>", false, false);
                 AddHtml(
                     78,
-                    210,
+                    243,
                     250,
-                    185,
+                    152,
                     @"<BODY><BASEFONT Color=" + color + ">" + description + "</BASEFONT></BODY>",
                     (bool)false,
-                    spellNav
+                    true
                 );
 
                 AddButton(75, 421, 2094, 2094, spellTofC(page), GumpButtonType.Reply, 0);
@@ -370,7 +372,6 @@ namespace Server.Gumps
                 // --------------------------------------------------------------------------------
 
                 spellName = spellName + 8;
-                spellNav = bool.Parse(Research.SpellInformation(spellName, 13));
 
                 // --------------------------------------------------------------------------------
 
@@ -486,14 +487,17 @@ namespace Server.Gumps
                         "spell is powerful enough that it will always consume the reagents when cast"
                     );
 
+                AddHtml(366, 221, 250, 20, "<BASEFONT Color=" + color + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(Int32.Parse(Research.SpellInformation(spellName, 12)))
+                    + "</BASEFONT>", false, false);
                 AddHtml(
                     366,
-                    210,
+                    243,
                     250,
-                    185,
+                    152,
                     @"<BODY><BASEFONT Color=" + color + ">" + description + "</BASEFONT></BODY>",
                     (bool)false,
-                    spellNav
+                    true
                 );
 
                 // --------------------------------------------------------------------------------

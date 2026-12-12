@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Server.Commands;
 using Server.Items;
 using Server.Spells.Bushido;
 using Server.Spells.Chivalry;
@@ -51,6 +52,20 @@ namespace Server.Spells
         public static Dictionary<Int32, SpecialMove> SpecialMoves
         {
             get { return m_SpecialMoves; }
+        }
+
+        private static readonly Dictionary<int, string> m_PlayerShortcuts = new Dictionary<int, string>();
+
+        public static void RegisterShortcut(int spellID, string command, AccessLevel access, CommandEventHandler handler)
+        {
+            CommandSystem.Register(command, access, handler);
+            m_PlayerShortcuts[spellID] = command;
+        }
+
+        public static string GetShortcut(int spellID)
+        {
+            string command;
+            return m_PlayerShortcuts.TryGetValue(spellID, out command) ? CommandSystem.Prefix + command : String.Empty;
         }
 
         public static int GetRegistryNumber(ISpell s)

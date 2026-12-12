@@ -654,6 +654,9 @@ namespace Server.Gumps
                     (bool)false
                 );
 
+                AddHtml(57, 262, 652, 21, "<BASEFONT Color=#00FF06>Shortcut: "
+                    + SpellRegistry.GetShortcut(page) + "</BASEFONT>", false, false);
+
                 int prev = page - 1;
                 if (prev < 280)
                 {

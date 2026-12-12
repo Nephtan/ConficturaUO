@@ -462,6 +462,9 @@ namespace Server.Gumps
                     (bool)false
                 );
 
+                AddHtml(112, 320, 215, 22, "<BASEFONT Color=" + color + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(abil_spid) + "</BASEFONT>", false, false);
+
                 m_Plot = CluePlot.Add(this, from, book, abil_info,
                     delegate { return book.Owner == from && !book.HasSpell(abil_spid); }, 374, 396, CluePlot.Button, "Plot location");
 

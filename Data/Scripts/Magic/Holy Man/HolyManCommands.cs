@@ -16,44 +16,51 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register("HMBanish", AccessLevel.Player, new CommandEventHandler(HMBanish_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(770, "HMBanish", AccessLevel.Player, new CommandEventHandler(HMBanish_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                771,
                 "HMDampenSpirit",
                 AccessLevel.Player,
                 new CommandEventHandler(HMDampenSpirit_OnCommand)
             );
-            Register("HMEnchant", AccessLevel.Player, new CommandEventHandler(HMEnchant_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(772, "HMEnchant", AccessLevel.Player, new CommandEventHandler(HMEnchant_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                773,
                 "HMHammerFaith",
                 AccessLevel.Player,
                 new CommandEventHandler(HMHammerFaith_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                774,
                 "HMHeavenlyLight",
                 AccessLevel.Player,
                 new CommandEventHandler(HMHeavenlyLight_OnCommand)
             );
-            Register("HMNourish", AccessLevel.Player, new CommandEventHandler(HMNourish_OnCommand));
-            Register("HMPurge", AccessLevel.Player, new CommandEventHandler(HMPurge_OnCommand));
-            Register("HMRebirth", AccessLevel.Player, new CommandEventHandler(HMRebirth_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(775, "HMNourish", AccessLevel.Player, new CommandEventHandler(HMNourish_OnCommand));
+            SpellRegistry.RegisterShortcut(776, "HMPurge", AccessLevel.Player, new CommandEventHandler(HMPurge_OnCommand));
+            SpellRegistry.RegisterShortcut(777, "HMRebirth", AccessLevel.Player, new CommandEventHandler(HMRebirth_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                778,
                 "HMSacredBoon",
                 AccessLevel.Player,
                 new CommandEventHandler(HMSacredBoon_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                779,
                 "HMSanctify",
                 AccessLevel.Player,
                 new CommandEventHandler(HMSanctify_OnCommand)
             );
-            Register("HMSeance", AccessLevel.Player, new CommandEventHandler(HMSeance_OnCommand));
-            Register("HMSmite", AccessLevel.Player, new CommandEventHandler(HMSmite_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(780, "HMSeance", AccessLevel.Player, new CommandEventHandler(HMSeance_OnCommand));
+            SpellRegistry.RegisterShortcut(781, "HMSmite", AccessLevel.Player, new CommandEventHandler(HMSmite_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                782,
                 "HMTouchLife",
                 AccessLevel.Player,
                 new CommandEventHandler(HMTouchLife_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                783,
                 "HMTrialFire",
                 AccessLevel.Player,
                 new CommandEventHandler(HMTrialFire_OnCommand)

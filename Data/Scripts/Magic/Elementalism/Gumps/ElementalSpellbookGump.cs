@@ -408,6 +408,8 @@ namespace Server.Gumps
                 string power = ElementalSpell.GetPower(circle - 1).ToString();
 
                 AddImage(74, 86, ElementalSpell.SpellIcon(book.ItemID, spell));
+                AddHtml(27, 141, 151, 22, "<CENTER><BASEFONT Color=" + fnt + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(spell) + "</BASEFONT></CENTER>", false, false);
                 AddHtml(
                     34,
                     13,

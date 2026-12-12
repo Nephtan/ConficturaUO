@@ -16,49 +16,56 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                260,
                 "CanOfSnakes",
                 AccessLevel.Player,
                 new CommandEventHandler(CanOfSnakes_OnCommand)
             );
 
-            Register("Clowns", AccessLevel.Player, new CommandEventHandler(Clowns_OnCommand));
+            SpellRegistry.RegisterShortcut(261, "Clowns", AccessLevel.Player, new CommandEventHandler(Clowns_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                262,
                 "FlowerPower",
                 AccessLevel.Player,
                 new CommandEventHandler(FlowerPower_OnCommand)
             );
 
-            Register("Hilarity", AccessLevel.Player, new CommandEventHandler(Hilarity_OnCommand));
+            SpellRegistry.RegisterShortcut(263, "Hilarity", AccessLevel.Player, new CommandEventHandler(Hilarity_OnCommand));
 
-            Register("Insult", AccessLevel.Player, new CommandEventHandler(Insult_OnCommand));
+            SpellRegistry.RegisterShortcut(264, "Insult", AccessLevel.Player, new CommandEventHandler(Insult_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                265,
                 "JumpAround",
                 AccessLevel.Player,
                 new CommandEventHandler(JumpAround_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                266,
                 "PoppingBalloon",
                 AccessLevel.Player,
                 new CommandEventHandler(PoppingBalloon_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                267,
                 "RabbitInAHat",
                 AccessLevel.Player,
                 new CommandEventHandler(RabbitInAHat_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                268,
                 "SeltzerBottle",
                 AccessLevel.Player,
                 new CommandEventHandler(SeltzerBottle_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                269,
                 "SurpriseGift",
                 AccessLevel.Player,
                 new CommandEventHandler(SurpriseGift_OnCommand)

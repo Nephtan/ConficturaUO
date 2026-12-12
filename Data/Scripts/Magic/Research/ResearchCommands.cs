@@ -17,302 +17,361 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                610,
                 "CastConjure",
                 AccessLevel.Player,
                 new CommandEventHandler(CastConjure_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                614,
                 "CastDeathSpeak",
                 AccessLevel.Player,
                 new CommandEventHandler(CastDeathSpeak_OnCommand)
             );
-            Register("CastSneak", AccessLevel.Player, new CommandEventHandler(CastSneak_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(648, "CastSneak", AccessLevel.Player, new CommandEventHandler(CastSneak_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                611,
                 "CastCreateFire",
                 AccessLevel.Player,
                 new CommandEventHandler(CastCreateFire_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                655,
                 "CastElectricalElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastElectricalElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                609,
                 "CastConfusionBlast",
                 AccessLevel.Player,
                 new CommandEventHandler(CastConfusionBlast_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                645,
                 "CastSeeTruth",
                 AccessLevel.Player,
                 new CommandEventHandler(CastSeeTruth_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                632,
                 "CastIcicle",
                 AccessLevel.Player,
                 new CommandEventHandler(CastIcicle_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                624,
                 "CastExtinguish",
                 AccessLevel.Player,
                 new CommandEventHandler(CastExtinguish_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                644,
                 "CastRockFlesh",
                 AccessLevel.Player,
                 new CommandEventHandler(CastRockFlesh_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                638,
                 "CastMassMight",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMassMight_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                619,
                 "CastEndureCold",
                 AccessLevel.Player,
                 new CommandEventHandler(CastEndureCold_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                660,
                 "CastWeedElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastWeedElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                652,
                 "CastSpawnCreature",
                 AccessLevel.Player,
                 new CommandEventHandler(CastSpawnCreature_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                631,
                 "CastHealingTouch",
                 AccessLevel.Player,
                 new CommandEventHandler(CastHealingTouch_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                649,
                 "CastSnowBall",
                 AccessLevel.Player,
                 new CommandEventHandler(CastSnowBall_OnCommand)
             );
-            Register("CastClone", AccessLevel.Player, new CommandEventHandler(CastClone_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(607, "CastClone", AccessLevel.Player, new CommandEventHandler(CastClone_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                629,
                 "CastGrantPeace",
                 AccessLevel.Player,
                 new CommandEventHandler(CastGrantPeace_OnCommand)
             );
-            Register("CastSleep", AccessLevel.Player, new CommandEventHandler(CastSleep_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(646, "CastSleep", AccessLevel.Player, new CommandEventHandler(CastSleep_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                620,
                 "CastEndureHeat",
                 AccessLevel.Player,
                 new CommandEventHandler(CastEndureHeat_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                657,
                 "CastIceElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastIceElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                622,
                 "CastEtherealTravel",
                 AccessLevel.Player,
                 new CommandEventHandler(CastEtherealTravel_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                663,
                 "CastWizardEye",
                 AccessLevel.Player,
                 new CommandEventHandler(CastWizardEye_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                627,
                 "CastFrostField",
                 AccessLevel.Player,
                 new CommandEventHandler(CastFrostField_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                612,
                 "CastCreateGold",
                 AccessLevel.Player,
                 new CommandEventHandler(CastCreateGold_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                653,
                 "CastAnimateBones",
                 AccessLevel.Player,
                 new CommandEventHandler(CastAnimateBones_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                605,
                 "CastCauseFear",
                 AccessLevel.Player,
                 new CommandEventHandler(CastCauseFear_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                633,
                 "CastIgnite",
                 AccessLevel.Player,
                 new CommandEventHandler(CastIgnite_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                658,
                 "CastMudElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMudElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                603,
                 "CastBanishDaemon",
                 AccessLevel.Player,
                 new CommandEventHandler(CastBanishDaemon_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                625,
                 "CastFadefromSight",
                 AccessLevel.Player,
                 new CommandEventHandler(CastFadefromSight_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                621,
                 "CastGasCloud",
                 AccessLevel.Player,
                 new CommandEventHandler(CastGasCloud_OnCommand)
             );
-            Register("CastSwarm", AccessLevel.Player, new CommandEventHandler(CastSwarm_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(661, "CastSwarm", AccessLevel.Player, new CommandEventHandler(CastSwarm_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                636,
                 "CastMaskofDeath",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMaskofDeath_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                618,
                 "CastEnchant",
                 AccessLevel.Player,
                 new CommandEventHandler(CastEnchant_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                626,
                 "CastFlameBolt",
                 AccessLevel.Player,
                 new CommandEventHandler(CastFlameBolt_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                659,
                 "CastPoisonElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastPoisonElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                604,
                 "CastCallDestruction",
                 AccessLevel.Player,
                 new CommandEventHandler(CastCallDestruction_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                617,
                 "CastDivination",
                 AccessLevel.Player,
                 new CommandEventHandler(CastDivination_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                628,
                 "CastFrostStrike",
                 AccessLevel.Player,
                 new CommandEventHandler(CastFrostStrike_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                635,
                 "CastMagicSteed",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMagicSteed_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                613,
                 "CastCreateGolem",
                 AccessLevel.Player,
                 new CommandEventHandler(CastCreateGolem_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                647,
                 "CastSleepField",
                 AccessLevel.Player,
                 new CommandEventHandler(CastSleepField_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                608,
                 "CastConflagration",
                 AccessLevel.Player,
                 new CommandEventHandler(CastConflagration_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                656,
                 "CastGemElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastGemElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                640,
                 "CastMeteorShower",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMeteorShower_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                634,
                 "CastIntervention",
                 AccessLevel.Player,
                 new CommandEventHandler(CastIntervention_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                630,
                 "CastHailStorm",
                 AccessLevel.Player,
                 new CommandEventHandler(CastHailStorm_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                600,
                 "CastAerialServant",
                 AccessLevel.Player,
                 new CommandEventHandler(CastAerialServant_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                641,
                 "CastOpenGround",
                 AccessLevel.Player,
                 new CommandEventHandler(CastOpenGround_OnCommand)
             );
-            Register("CastCharm", AccessLevel.Player, new CommandEventHandler(CastCharm_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(606, "CastCharm", AccessLevel.Player, new CommandEventHandler(CastCharm_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                623,
                 "CastExplosion",
                 AccessLevel.Player,
                 new CommandEventHandler(CastExplosion_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                650,
                 "CastAcidElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastAcidElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                654,
                 "CastInvokeDevil",
                 AccessLevel.Player,
                 new CommandEventHandler(CastInvokeDevil_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                601,
                 "CastAirWalk",
                 AccessLevel.Player,
                 new CommandEventHandler(CastAirWalk_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                602,
                 "CastAvalanche",
                 AccessLevel.Player,
                 new CommandEventHandler(CastAvalanche_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                615,
                 "CastDeathVortex",
                 AccessLevel.Player,
                 new CommandEventHandler(CastDeathVortex_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                662,
                 "CastWithstandDeath",
                 AccessLevel.Player,
                 new CommandEventHandler(CastWithstandDeath_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                639,
                 "CastMassSleep",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMassSleep_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                643,
                 "CastRingofFire",
                 AccessLevel.Player,
                 new CommandEventHandler(CastRingofFire_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                651,
                 "CastBloodElemental",
                 AccessLevel.Player,
                 new CommandEventHandler(CastBloodElemental_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                616,
                 "CastDevastation",
                 AccessLevel.Player,
                 new CommandEventHandler(CastDevastation_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                642,
                 "CastRestoration",
                 AccessLevel.Player,
                 new CommandEventHandler(CastRestoration_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                637,
                 "CastMassDeath",
                 AccessLevel.Player,
                 new CommandEventHandler(CastMassDeath_OnCommand)

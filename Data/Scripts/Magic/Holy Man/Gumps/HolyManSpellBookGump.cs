@@ -521,6 +521,8 @@ namespace Server.Gumps
                     (bool)false,
                     (bool)false
                 );
+                AddHtml(129, 111, 200, 19, "<BASEFONT Color=" + color + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(770 + (page - 2) * 2) + "</BASEFONT>", false, false);
                 AddHtml(
                     78,
                     z1,
@@ -595,6 +597,8 @@ namespace Server.Gumps
                     (bool)false,
                     (bool)false
                 );
+                AddHtml(417, 111, 200, 19, "<BASEFONT Color=" + color + ">Shortcut: "
+                    + SpellRegistry.GetShortcut(771 + (page - 2) * 2) + "</BASEFONT>", false, false);
                 AddHtml(
                     366,
                     z2,

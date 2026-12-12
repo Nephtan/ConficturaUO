@@ -16,57 +16,66 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                250,
                 "AstralProjection",
                 AccessLevel.Player,
                 new CommandEventHandler(AstralProjection_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                251,
                 "AstralTravel",
                 AccessLevel.Player,
                 new CommandEventHandler(AstralTravel_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                252,
                 "CreateRobe",
                 AccessLevel.Player,
                 new CommandEventHandler(CreateRobe_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                253,
                 "GentleTouch",
                 AccessLevel.Player,
                 new CommandEventHandler(GentleTouch_OnCommand)
             );
 
-            Register("Leap", AccessLevel.Player, new CommandEventHandler(Leap_OnCommand));
+            SpellRegistry.RegisterShortcut(254, "Leap", AccessLevel.Player, new CommandEventHandler(Leap_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                255,
                 "PsionicBlast",
                 AccessLevel.Player,
                 new CommandEventHandler(PsionicBlast_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                256,
                 "PsychicWall",
                 AccessLevel.Player,
                 new CommandEventHandler(PsychicWall_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                257,
                 "PurityOfBody",
                 AccessLevel.Player,
                 new CommandEventHandler(PurityOfBody_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                258,
                 "QuiveringPalm",
                 AccessLevel.Player,
                 new CommandEventHandler(QuiveringPalm_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                259,
                 "WindRunner",
                 AccessLevel.Player,
                 new CommandEventHandler(WindRunner_OnCommand)

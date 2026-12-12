@@ -16,45 +16,50 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register("ForceGrip", AccessLevel.Player, new CommandEventHandler(ForceGrip_OnCommand));
+            SpellRegistry.RegisterShortcut(280, "ForceGrip", AccessLevel.Player, new CommandEventHandler(ForceGrip_OnCommand));
 
-            Register("MindsEye", AccessLevel.Player, new CommandEventHandler(MindsEye_OnCommand));
+            SpellRegistry.RegisterShortcut(281, "MindsEye", AccessLevel.Player, new CommandEventHandler(MindsEye_OnCommand));
 
-            Register("Mirage", AccessLevel.Player, new CommandEventHandler(Mirage_OnCommand));
+            SpellRegistry.RegisterShortcut(282, "Mirage", AccessLevel.Player, new CommandEventHandler(Mirage_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                283,
                 "ThrowSabre",
                 AccessLevel.Player,
                 new CommandEventHandler(ThrowSabre_OnCommand)
             );
 
-            Register("Celerity", AccessLevel.Player, new CommandEventHandler(Celerity_OnCommand));
+            SpellRegistry.RegisterShortcut(284, "Celerity", AccessLevel.Player, new CommandEventHandler(Celerity_OnCommand));
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                285,
                 "PsychicAura",
                 AccessLevel.Player,
                 new CommandEventHandler(PsychicAura_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                286,
                 "Deflection",
                 AccessLevel.Player,
                 new CommandEventHandler(Deflection_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                287,
                 "SoothingTouch",
                 AccessLevel.Player,
                 new CommandEventHandler(SoothingTouch_OnCommand)
             );
 
-            Register(
+            SpellRegistry.RegisterShortcut(
+                288,
                 "StasisField",
                 AccessLevel.Player,
                 new CommandEventHandler(StasisField_OnCommand)
             );
 
-            Register("Replicate", AccessLevel.Player, new CommandEventHandler(Clone_OnCommand));
+            SpellRegistry.RegisterShortcut(289, "Replicate", AccessLevel.Player, new CommandEventHandler(Clone_OnCommand));
         }
 
         public static void Register(string command, AccessLevel access, CommandEventHandler handler)

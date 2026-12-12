@@ -16,60 +16,70 @@ namespace Server.Scripts.Commands
         {
             Properties.Initialize();
 
-            Register("DKBanish", AccessLevel.Player, new CommandEventHandler(DKBanish_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(750, "DKBanish", AccessLevel.Player, new CommandEventHandler(DKBanish_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                751,
                 "DKDemonicTouch",
                 AccessLevel.Player,
                 new CommandEventHandler(DKDemonicTouch_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                752,
                 "DKDevilPact",
                 AccessLevel.Player,
                 new CommandEventHandler(DKDevilPact_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                753,
                 "DKGrimReaper",
                 AccessLevel.Player,
                 new CommandEventHandler(DKGrimReaper_OnCommand)
             );
-            Register("DKHagHand", AccessLevel.Player, new CommandEventHandler(DKHagHand_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(754, "DKHagHand", AccessLevel.Player, new CommandEventHandler(DKHagHand_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                755,
                 "DKHellfire",
                 AccessLevel.Player,
                 new CommandEventHandler(DKHellfire_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                756,
                 "DKLucifersBolt",
                 AccessLevel.Player,
                 new CommandEventHandler(DKLucifersBolt_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                757,
                 "DKOrbOrcus",
                 AccessLevel.Player,
                 new CommandEventHandler(DKOrbOrcus_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                758,
                 "DKShieldHate",
                 AccessLevel.Player,
                 new CommandEventHandler(DKShieldHate_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                759,
                 "DKSoulReaper",
                 AccessLevel.Player,
                 new CommandEventHandler(DKSoulReaper_OnCommand)
             );
-            Register(
+            SpellRegistry.RegisterShortcut(
+                760,
                 "DKStrengthSteel",
                 AccessLevel.Player,
                 new CommandEventHandler(DKStrengthSteel_OnCommand)
             );
-            Register("DKStrike", AccessLevel.Player, new CommandEventHandler(DKStrike_OnCommand));
-            Register(
+            SpellRegistry.RegisterShortcut(761, "DKStrike", AccessLevel.Player, new CommandEventHandler(DKStrike_OnCommand));
+            SpellRegistry.RegisterShortcut(
+                762,
                 "DKSuccubusSkin",
                 AccessLevel.Player,
                 new CommandEventHandler(DKSuccubusSkin_OnCommand)
             );
-            Register("DKWrath", AccessLevel.Player, new CommandEventHandler(DKWrath_OnCommand));
+            SpellRegistry.RegisterShortcut(763, "DKWrath", AccessLevel.Player, new CommandEventHandler(DKWrath_OnCommand));
         }
 
         public static void Register(string command, AccessLevel access, CommandEventHandler handler)

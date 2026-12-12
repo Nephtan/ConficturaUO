@@ -1029,6 +1029,8 @@ namespace Server.Items
                         (bool)false
                     );
 
+                    AddHtml(98, 89, 340, 20, "<BASEFONT Color=#111111>Shortcut: "
+                        + Server.Spells.SpellRegistry.GetShortcut(ability) + "</BASEFONT>", false, false);
                     AddItem(71, 205, 10126);
                     AddHtml(
                         110,

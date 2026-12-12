@@ -190,6 +190,8 @@ namespace Server.Items
 
             if (ability == 20749 || ability == (20749 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(260);
                 if (type == "name")
                 {
                     str = "Can of Snakes";
@@ -210,6 +212,8 @@ namespace Server.Items
             }
             else if (ability == 20751 || ability == (20751 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(261);
                 if (type == "name")
                 {
                     str = "Clowns";
@@ -230,6 +234,8 @@ namespace Server.Items
             }
             else if (ability == 20748 || ability == (20748 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(262);
                 if (type == "name")
                 {
                     str = "Flower Power";
@@ -250,6 +256,8 @@ namespace Server.Items
             }
             else if (ability == 20750 || ability == (20750 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(263);
                 if (type == "name")
                 {
                     str = "Hilarity";
@@ -270,6 +278,8 @@ namespace Server.Items
             }
             else if (ability == 20747 || ability == (20747 + 10))
             {
+                if (type == "shortcut")
+                    return Server.Spells.SpellRegistry.GetShortcut(264);
                 if (type == "name")
                 {
                     str = "Insult";
@@ -987,7 +997,7 @@ namespace Server.Gumps
                 12,
                 46,
                 294,
-                214,
+                199,
                 @"<BODY><BASEFONT Color="
                     + color
                     + ">"
@@ -996,6 +1006,8 @@ namespace Server.Gumps
                 (bool)false,
                 (bool)false
             );
+            AddHtml(12, 251, 294, 20, "<BASEFONT Color=" + color + ">Shortcut: "
+                + Server.Items.BagOfTricks.JokeInfo(i, "shortcut") + "</BASEFONT>", false, false);
             AddHtml(
                 12,
                 274,
