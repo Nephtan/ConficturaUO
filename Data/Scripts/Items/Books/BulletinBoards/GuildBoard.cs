@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Linq;
+using System.Text;
 using System.Net;
 using Server;
 using Server.Accounting;
@@ -47,19 +49,25 @@ namespace Server.Items
                 : base(100, 100)
             {
                 from.SendSound(0x59);
-                string guildMasters = "<br><br>";
-                foreach (Mobile target in World.Mobiles.Values)
-                    if (target is BaseGuildmaster)
+                StringBuilder directory = new StringBuilder();
+                foreach (IGrouping<string, BaseGuildmaster> guild in World.Mobiles.Values
+                    .OfType<BaseGuildmaster>()
+                    .Where(master => !master.Deleted && master.Map != null && master.Map != Map.Internal)
+                    .GroupBy(master => GetPlayerInfo.GetNPCGuild(master))
+                    .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+                {
+                    directory.Append("<B>").Append(Utility.FixHtml(guild.Key)).Append("</B><BR>");
+                    foreach (BaseGuildmaster master in guild.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(m => m.Title, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Serial.Value))
                     {
-                        guildMasters =
-                            guildMasters
-                            + target.Name
-                            + "<br>"
-                            + target.Title
-                            + "<br>"
-                            + Server.Misc.Worlds.GetRegionName(target.Map, target.Location)
-                            + "<br><br>";
+                        directory.Append(Utility.FixHtml(master.Name)).Append(" ")
+                            .Append(Utility.FixHtml(master.Title)).Append("<BR>")
+                            .Append(Utility.FixHtml(Worlds.GetRegionName(master.Map, master.Location))).Append("<BR>");
                     }
+                    directory.Append("<BR>");
+                }
+                if (directory.Length == 0)
+                    directory.Append("No local guildmasters are listed at present.<BR><BR>");
 
                 this.Closable = true;
                 this.Disposable = true;
@@ -98,8 +106,16 @@ namespace Server.Items
                     44,
                     623,
                     349,
-                    @"<BODY><BASEFONT Color=#b6d593>There are numerous groups in the land that have established guild houses and are frequently seeking new members. These guilds are distinct from the various adventurer guilds that may exist independently, as they focus on a specific group of individuals with a particular skillset and trade. Below is a list of guild houses currently seeking members:<br><br>- Alchemists Guild<br>- Archers Guild<br>- Assassins Guild<br>- Bard Guild<br>- Blacksmith Guild<br>- Carpenters Guild<br>- Cartographers Guild<br>- Culinary Guild<br>- Druids Guild<br>- Elemental Guild<br>- Healer Guild<br>- Jesters Guild<br>- Librarians Guild<br>- Mage Guild<br>- Mariners Guild<br>- Merchant Guild<br>- Miner Guild<br>- Necromancers Guild<br>- Ranger Guild<br>- Tailor Guild<br>- Thief Guild<br>- Tinker Guild<br>- Warrior Guild<br><br>To join any of these guilds (provided you are not already a member of another local guild), you must pay the guildmaster 2,000 gold as an entry fee. To join a guild, locate the appropriate guildmaster and single-click them to select 'Join'. They will then ask you for the required amount of gold if you meet the qualifications. Simply drop the exact amount of gold on them to join. If you wish to resign from a guild, return to your guildmaster, single-click them, and select 'Resign' (alternatively, you can use this board to resign). After resigning, you can join another guild. However, please note that each guild you join will have double the fee of the previous one. For example, if you join a guild for 2,000 gold, the next guild you join will require 4,000 gold. The guild after that will cost 8,000 gold. One of the benefits of joining a local guild is the ability to receive more gold for goods sold to other guild members. Additionally, upon joining, you will receive a guild membership ring that is exclusive to you and provides assistance with skills related to the guild. If you happen to lose your ring, you can obtain a replacement from a guildmaster for 400 gold. The ring also accelerates the acquisition of skills associated with the guild. Lastly, as a member of a guild, you will have the opportunity to purchase items from guildmasters, as they offer additional items exclusively to guild members.<br><br>Please note that in order to engage in theft against other players, membership in the Thieves Guild is required."
-                        + guildMasters
+                    @"<BODY><BASEFONT Color=#b6d593>"
+                        + directory
+                        + "<B>About local guilds</B><BR>These local trade guilds are separate from adventurer guilds. "
+                        + "You can belong to one local guild at a time. To join, select Join on a guildmaster to hear their terms. "
+                        + "Your current entry fee is " + BaseGuildmaster.JoiningFee(from).ToString("N0")
+                        + " gold. Give the guildmaster the exact amount in gold or a bank check.<BR><BR>"
+                        + "To resign, use this board or choose Resign on your guildmaster. The fee increases when you join another guild.<BR><BR>"
+                        + "Guild membership grants access to additional goods, improved prices when selling to fellow members, "
+                        + "and a personal ring that helps you train guild skills. A guildmaster can replace a lost ring for 400 gold. "
+                        + "Membership in the Thieves Guild is required to steal from other players."
                         + "</BASEFONT></BODY>",
                     (bool)false,
                     (bool)true

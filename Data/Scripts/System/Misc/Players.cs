@@ -776,7 +776,7 @@ namespace Server.Misc
                 }
                 else if (pm.NpcGuild == NpcGuild.JestersGuild)
                 {
-                    GuildTitle = " of the Jesters Guild";
+                    GuildTitle = "Jesters Guild";
                 }
             }
             return GuildTitle;
