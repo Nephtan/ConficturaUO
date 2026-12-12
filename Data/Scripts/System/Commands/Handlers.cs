@@ -1209,6 +1209,7 @@ namespace Server.Commands
             const int hue = 0x482;
             string heading = String.Format("Staff message from {0}:", e.Mobile.Name);
             string message = e.ArgString;
+            string overhead = String.Format("{0}: {1}", e.Mobile.Name, message);
 
             foreach (NetState state in NetState.Instances)
             {
@@ -1219,7 +1220,7 @@ namespace Server.Commands
                 recipient.SendMessage(hue, heading);
                 recipient.SendMessage(hue, message);
                 if (!String.IsNullOrEmpty(message))
-                    recipient.PrivateOverheadMessage(MessageType.Regular, hue, false, message, state);
+                    recipient.PrivateOverheadMessage(MessageType.Regular, hue, false, overhead, state);
             }
         }
 
