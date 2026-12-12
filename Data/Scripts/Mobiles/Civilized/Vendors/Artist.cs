@@ -299,8 +299,7 @@ namespace Server.Mobiles
                     }
                     gBonus = gBonus + RelicValue;
                     from.SendSound(0x3D);
-                    from.AddToBackpack(new Gold(gBonus));
-                    BaseVendor.SendSaleReceipt(from, dropped.Amount, gBonus);
+                    BaseVendor.PayForSale(from, dropped.Amount, gBonus);
                     string sMessage = "";
                     switch (Utility.RandomMinMax(0, 9))
                     {
