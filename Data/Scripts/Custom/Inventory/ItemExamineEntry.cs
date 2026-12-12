@@ -137,19 +137,20 @@ namespace Server.Custom.Confictura
         {
             public ExamineGump(Item item, string description) : base(100, 80)
             {
-                AddParchment(425, 264, "Examine");
-                AddButton(358, 35, 4017, 4019, 0, GumpButtonType.Reply, 0);
-                // Placed practice equipment uses tall world art. Keep its full silhouette beside the text.
+                // The training daemon's 208-pixel frames need a wider art column in both orientations.
+                int extraWidth = item is TrainingDaemon ? 112 : 0;
+                AddParchment(425 + extraWidth, 264, "Examine");
+                AddButton(358 + extraWidth, 35, 4017, 4019, 0, GumpButtonType.Reply, 0);
                 bool station = item is IPracticeStation;
-                int nameX = station ? 153 : 97;
-                int textX = station ? 153 : 43;
+                int nameX = station ? 153 + extraWidth : 97;
+                int textX = station ? 153 + extraWidth : 43;
                 AddItem(42, 81, item.ItemID, item.Hue);
                 if (string.IsNullOrEmpty(item.Name))
-                    AddHtmlLocalized(nameX, 81, 373 - nameX, 40, item.LabelNumber, LocalizedInk, false, false);
+                    AddHtmlLocalized(nameX, 81, 373 + extraWidth - nameX, 40, item.LabelNumber, LocalizedInk, false, false);
                 else
-                    AddHtml(nameX, 81, 373 - nameX, 40, "<BASEFONT COLOR=" + Sepia + ">" +
+                    AddHtml(nameX, 81, 373 + extraWidth - nameX, 40, "<BASEFONT COLOR=" + Sepia + ">" +
                         Utility.FixHtml(item.Name) + "</BASEFONT>", false, false);
-                AddHtml(textX, 125, 383 - textX, 105, "<BASEFONT COLOR=" + Ink + ">" +
+                AddHtml(textX, 125, 383 + extraWidth - textX, 105, "<BASEFONT COLOR=" + Ink + ">" +
                     Utility.FixHtml(description) + "</BASEFONT>", false, true);
             }
         }
