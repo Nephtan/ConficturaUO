@@ -15780,6 +15780,7 @@ namespace Server.Mobiles
         {
             public InternalBuyInfo()
             {
+                Add(new GenericBuyInfo("veterinary supplies", typeof(VeterinarySupplies), 100, 60, 0x1E21, 0x3A));
                 if (MyServerSettings.SellChance())
                 {
                     Add(new GenericBuyInfo(typeof(Cabbage), 5, Utility.Random(1, 15), 0xC7B, 0));
@@ -28649,6 +28650,7 @@ namespace Server.Mobiles
         {
             public InternalBuyInfo()
             {
+                Add(new GenericBuyInfo("veterinary supplies", typeof(VeterinarySupplies), 100, 60, 0x1E21, 0x3A));
                 if (1 > 0)
                 {
                     Add(new GenericBuyInfo(typeof(Bandage), 2, Utility.Random(10, 150), 0xE21, 0));

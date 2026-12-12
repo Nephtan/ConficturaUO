@@ -578,12 +578,7 @@ namespace Server.Items
 
                             if (master != null && m_Healer == master)
                             {
-                                petPatient.ResurrectPet();
-
-                                for (int i = 0; i < petPatient.Skills.Length; ++i)
-                                {
-                                    petPatient.Skills[i].Base -= 0.1;
-                                }
+                                ResurrectOwnedPet(petPatient);
                             }
                             else if (master != null && master.InRange(petPatient, 3))
                             {
@@ -778,10 +773,23 @@ namespace Server.Items
             return 9.4 + (0.6 * ((double)(120 - dex) / 10));
         }
 
+        internal static void ResurrectOwnedPet(BaseCreature pet)
+        {
+            pet.ResurrectPet();
+            for (int i = 0; i < pet.Skills.Length; ++i)
+                pet.Skills[i].Base -= 0.1;
+        }
+
         public static BandageContext BeginHeal(Mobile healer, Mobile patient)
         {
             if (healer == null || patient == null || healer.Deleted || patient.Deleted)
                 return null;
+
+            if (!healer.CanBeginAction(typeof(VeterinarySupplies)))
+            {
+                healer.SendMessage("Wait until you finish tending your pets before applying bandages.");
+                return null;
+            }
 
             bool isDeadPet = (patient is BaseCreature && ((BaseCreature)patient).IsDeadPet);
 
