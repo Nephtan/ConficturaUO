@@ -1,7 +1,6 @@
 using System;
 using Server.Custom.Confictura;
 using Server.Gumps;
-using Server.Items;
 using Server.Network;
 
 namespace Server.Mobiles
@@ -62,12 +61,8 @@ namespace Server.Mobiles
                 return;
             }
 
-            // Resolve both sources before granting. Teaching and debit run together on the game thread.
-            Item[] pack = GoldIn(m_Student.Backpack);
-            Item[] bank = GoldIn(m_Student.FindBankNoCreate());
-            int packAmount = Math.Min(m_Price, CoinCount(pack));
-            int bankAmount = m_Price - packAmount;
-            if (CoinCount(bank) < bankAmount)
+            TownsfolkPayment payment = TownsfolkPayment.Prepare(m_Student, m_Price);
+            if (payment == null)
             {
                 m_Student.SendMessage("You lack the gold for the full lesson. You can still hand the trainer a smaller amount.");
                 return;
@@ -75,34 +70,8 @@ namespace Server.Mobiles
 
             if (m_Trainer.Teach(m_Skill, m_Student, m_Price, true))
             {
-                TakeCoins(pack, packAmount);
-                TakeCoins(bank, bankAmount);
-                m_Student.SendMessage("Training paid: {0} gold from your pack and {1} from your bank.", packAmount, bankAmount);
-            }
-        }
-
-        private static Item[] GoldIn(Container container)
-        {
-            return container == null ? new Item[0] : container.FindItemsByType(typeof(Gold), true);
-        }
-
-        private static int CoinCount(Item[] piles)
-        {
-            long total = 0;
-            foreach (Item pile in piles)
-                total += pile.Amount;
-            return (int)Math.Min(total, Int32.MaxValue);
-        }
-
-        private static void TakeCoins(Item[] piles, int amount)
-        {
-            foreach (Item pile in piles)
-            {
-                if (amount == 0)
-                    break;
-                int spend = Math.Min(amount, pile.Amount);
-                pile.Consume(spend);
-                amount -= spend;
+                payment.Collect();
+                m_Student.SendMessage("Training paid: {0} gold from your pack and {1} from your bank.", payment.PackAmount, payment.BankAmount);
             }
         }
     }

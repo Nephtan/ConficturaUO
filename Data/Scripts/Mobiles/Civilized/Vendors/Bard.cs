@@ -165,7 +165,6 @@ namespace Server.Mobiles
             {
                 if (targeted is UnidentifiedItem)
                 {
-                    Container packs = from.Backpack;
                     int nCost = 200;
                     UnidentifiedItem WhatIsIt = (UnidentifiedItem)targeted;
 
@@ -184,7 +183,7 @@ namespace Server.Mobiles
                     {
                         m_Bard.SayTo(from, "Sorry, I cannot tell what that is.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string MyItemName = "item";
                         Container pack = (Container)targeted;

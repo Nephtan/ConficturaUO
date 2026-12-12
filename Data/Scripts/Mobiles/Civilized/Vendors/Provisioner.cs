@@ -201,7 +201,6 @@ namespace Server.Mobiles
 
                     if (Server.Misc.RelicItems.IsRelicItem(examine))
                     {
-                        Container packs = from.Backpack;
                         int nCost = 25;
 
                         if (BeggingPose(from) > 0) // LET US SEE IF THEY ARE BEGGING
@@ -216,7 +215,7 @@ namespace Server.Mobiles
                         }
                         int toConsume = nCost;
 
-                        if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                        if (TownsfolkPayment.TryPay(from, toConsume))
                         {
                             string toSay = Server.Misc.RelicItems.IdentifyRelicValue(
                                 m_Provisioner,

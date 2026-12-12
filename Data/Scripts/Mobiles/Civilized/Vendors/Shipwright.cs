@@ -59,14 +59,17 @@ namespace Server.Mobiles
             if (o is Key && ((Key)o).KeyValue != 0 && ((Key)o).Link is BaseBoat)
             {
                 BaseBoat boat = ((Key)o).Link as BaseBoat;
-                Container pack = from.Backpack;
 
                 if (!boat.Deleted && boat.CheckKey(((Key)o).KeyValue))
                 {
-                    if (pack.ConsumeTotal(typeof(Gold), 1000))
+                    TownsfolkPayment payment = TownsfolkPayment.Prepare(from, 1000);
+                    if (payment != null)
                     {
-                        ReturnToBoat(boat.GetMarkedLocation(), boat.Map, from);
-                        from.SendMessage(String.Format("You pay 1,000 gold."));
+                        if (ReturnToBoat(boat.GetMarkedLocation(), boat.Map, from))
+                        {
+                            payment.Collect();
+                            from.SendMessage("You pay 1,000 gold.");
+                        }
                     }
                     else
                     {
@@ -86,7 +89,7 @@ namespace Server.Mobiles
             return base.OnDragDrop(from, o);
         }
 
-        public void ReturnToBoat(Point3D loc, Map map, Mobile from)
+        public bool ReturnToBoat(Point3D loc, Map map, Mobile from)
         {
             if (!SpellHelper.CheckTravel(from, TravelCheckType.RecallFrom)) { }
             else if (Worlds.AllowEscape(from, from.Map, from.Location, from.X, from.Y) == false)
@@ -136,7 +139,9 @@ namespace Server.Mobiles
                     5024,
                     0
                 );
+                return from.Map == map && from.Location == loc;
             }
+            return false;
         }
 
         ///////////////////////////////////////////////////////////////////////////

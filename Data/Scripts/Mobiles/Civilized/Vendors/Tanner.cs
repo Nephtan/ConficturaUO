@@ -178,7 +178,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 if (targeted is UnidentifiedItem)
                 {
-                    Container packs = from.Backpack;
                     int nCost = 200;
                     UnidentifiedItem WhatIsIt = (UnidentifiedItem)targeted;
 
@@ -197,7 +196,7 @@ namespace Server.Mobiles
                     {
                         m_Tanner.SayTo(from, "Sorry, I cannot tell what that is.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string MyItemName = "item";
                         Container pack = (Container)targeted;
@@ -233,7 +232,6 @@ namespace Server.Mobiles
                 else if (targeted is BaseArmor && from.Backpack != null)
                 {
                     BaseArmor ba = targeted as BaseArmor;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (
@@ -277,7 +275,7 @@ namespace Server.Mobiles
                         return;
                     }
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -302,7 +300,6 @@ namespace Server.Mobiles
                 else if (targeted is BearMask && from.Backpack != null)
                 {
                     BearMask ba = targeted as BearMask;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.HitPoints < ba.MaxHitPoints)
@@ -324,7 +321,7 @@ namespace Server.Mobiles
                         return;
                     }
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -349,7 +346,6 @@ namespace Server.Mobiles
                 else if (targeted is DeerMask && from.Backpack != null)
                 {
                     DeerMask ba = targeted as DeerMask;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.HitPoints < ba.MaxHitPoints)
@@ -371,7 +367,7 @@ namespace Server.Mobiles
                         return;
                     }
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -409,7 +405,6 @@ namespace Server.Mobiles
                 )
                 {
                     BaseWeapon ba = targeted as BaseWeapon;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.HitPoints < ba.MaxHitPoints)
@@ -427,7 +422,7 @@ namespace Server.Mobiles
                         return;
                     }
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

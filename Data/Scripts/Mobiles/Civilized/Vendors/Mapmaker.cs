@@ -168,7 +168,6 @@ namespace Server.Mobiles
                 if (targeted is TreasureMap && from.Backpack != null)
                 {
                     TreasureMap tmap = targeted as TreasureMap;
-                    Container pack = from.Backpack;
                     int toConsume = tmap.Level * money;
 
                     if (BeggingPose(from) > 0) // LET US SEE IF THEY ARE BEGGING
@@ -185,7 +184,7 @@ namespace Server.Mobiles
                     {
                         m_Mapmaker.SayTo(from, "That map has already been deciphered.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

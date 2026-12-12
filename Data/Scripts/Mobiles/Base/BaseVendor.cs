@@ -1434,6 +1434,7 @@ namespace Server.Mobiles
                     gBonus = gBonus + RelicValue;
                     from.SendSound(0x3D);
                     from.AddToBackpack(new Gold(gBonus));
+                    SendSaleReceipt(from, dropped.Amount, gBonus);
                     string sMessage = "";
                     switch (Utility.RandomMinMax(0, 9))
                     {
@@ -1765,6 +1766,7 @@ namespace Server.Mobiles
 
                     string sMessage = "Here is " + nGold.ToString() + " gold for you.";
                     from.AddToBackpack(new Gold(nGold));
+                    SendSaleReceipt(from, dropped.Amount, nGold);
 
                     this.PrivateOverheadMessage(
                         MessageType.Regular,
@@ -1783,6 +1785,7 @@ namespace Server.Mobiles
 
                     string sMessage = "Here is " + nGold.ToString() + " gold for you.";
                     from.AddToBackpack(new Gold(nGold));
+                    SendSaleReceipt(from, dropped.Amount, nGold);
 
                     this.PrivateOverheadMessage(
                         MessageType.Regular,
@@ -1801,6 +1804,7 @@ namespace Server.Mobiles
 
                     string sMessage = "Here is " + nGold.ToString() + " gold for you.";
                     from.AddToBackpack(new Gold(nGold));
+                    SendSaleReceipt(from, dropped.Amount, nGold);
 
                     this.PrivateOverheadMessage(
                         MessageType.Regular,
@@ -1819,6 +1823,7 @@ namespace Server.Mobiles
 
                     string sMessage = "Here is " + nGold.ToString() + " gold for you.";
                     from.AddToBackpack(new Gold(nGold));
+                    SendSaleReceipt(from, dropped.Amount, nGold);
 
                     this.PrivateOverheadMessage(
                         MessageType.Regular,
@@ -1837,6 +1842,7 @@ namespace Server.Mobiles
 
                     string sMessage = "Here is " + nGold.ToString() + " gold for you.";
                     from.AddToBackpack(new Gold(nGold));
+                    SendSaleReceipt(from, dropped.Amount, nGold);
 
                     this.PrivateOverheadMessage(
                         MessageType.Regular,
@@ -1921,6 +1927,7 @@ namespace Server.Mobiles
                     }
 
                     from.AddToBackpack(new Gold(TombRaid));
+                    SendSaleReceipt(from, dropped.Amount, TombRaid);
                     string sMessage = "";
                     switch (Utility.RandomMinMax(0, 9))
                     {
@@ -2031,6 +2038,7 @@ namespace Server.Mobiles
                         }
                         gBonus = gBonus + 500;
                         from.AddToBackpack(new Gold(gBonus));
+                        SendSaleReceipt(from, dropped.Amount, gBonus);
                         string sMessage = "";
                         switch (Utility.RandomMinMax(0, 9))
                         {
@@ -2132,6 +2140,7 @@ namespace Server.Mobiles
                         }
                         gBonus = gBonus + vRipoff;
                         from.AddToBackpack(new Gold(gBonus));
+                        SendSaleReceipt(from, dropped.Amount, gBonus);
                         string sMessage = "";
                         switch (Utility.RandomMinMax(0, 9))
                         {
@@ -2983,6 +2992,11 @@ namespace Server.Mobiles
             return true;
         }
 
+        internal static void SendSaleReceipt(Mobile seller, long quantity, long payout)
+        {
+            seller.SendMessage("You sold {0:N0} {1} for {2:N0} gold.", quantity, quantity == 1 ? "item" : "items", payout);
+        }
+
         public virtual bool OnSellItems(Mobile seller, List<SellItemResponse> list)
         {
             if (!IsActiveBuyer)
@@ -3002,7 +3016,8 @@ namespace Server.Mobiles
 
             IShopSellInfo[] info = GetSellInfo();
             IBuyItemInfo[] buyInfo = this.GetBuyInfo();
-            int GiveGold = 0;
+            long payout = 0;
+            long soldQuantity = 0;
             int Sold = 0;
             Container cont;
 
@@ -3094,10 +3109,7 @@ namespace Server.Mobiles
                                         cont.DropItem(item);
                                     }
                                     else
-                                    {
-                                        resp.Item.SetLastMoved();
-                                        cont.DropItem(resp.Item);
-                                    }
+                                        break;
                                 }
                                 else
                                 {
@@ -3122,23 +3134,23 @@ namespace Server.Mobiles
                             barter = (int)seller.Skills[SkillName.Begging].Value;
                         }
 
-                        GiveGold += ssi.GetSellPriceFor(resp.Item, barter) * amount;
+                        soldQuantity += amount;
+                        payout += (long)ssi.GetSellPriceFor(resp.Item, barter) * amount;
                         break;
                     }
                 }
             }
 
-            if (GiveGold > 0)
+            if (payout > 0)
             {
-                int payout = GiveGold;
-                while (GiveGold > 60000)
+                long remaining = payout;
+                while (remaining > 60000)
                 {
                     seller.AddToBackpack(new Gold(60000));
-                    GiveGold -= 60000;
+                    remaining -= 60000;
                 }
 
-                seller.AddToBackpack(new Gold(GiveGold));
-                seller.SendMessage("{0} paid you {1:N0} gold.", Name, payout);
+                seller.AddToBackpack(new Gold((int)remaining));
 
                 seller.PlaySound(0x0037); //Gold dropping sound
 
@@ -3152,6 +3164,9 @@ namespace Server.Mobiles
                         seller.SendGump(new SmallBODAcceptGump(seller, (SmallBOD)bulkOrder));
                 }
             }
+
+            if (soldQuantity > 0)
+                SendSaleReceipt(seller, soldQuantity, payout);
 
             return true;
         }

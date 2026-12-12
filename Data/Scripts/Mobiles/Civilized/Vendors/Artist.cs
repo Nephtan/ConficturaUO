@@ -162,7 +162,6 @@ namespace Server.Mobiles
         {
             if (dropped is PaintCanvas)
             {
-                Container pack = from.Backpack;
                 int paintPrice = 5000;
 
                 if (Server.Mobiles.BaseVendor.BeggingPose(from) > 0) // LET US SEE IF THEY ARE BEGGING
@@ -176,7 +175,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                if (pack.ConsumeTotal(typeof(Gold), paintPrice))
+                if (TownsfolkPayment.TryPay(from, paintPrice))
                 {
                     if (Server.Mobiles.BaseVendor.BeggingPose(from) > 0)
                     {
@@ -301,6 +300,7 @@ namespace Server.Mobiles
                     gBonus = gBonus + RelicValue;
                     from.SendSound(0x3D);
                     from.AddToBackpack(new Gold(gBonus));
+                    BaseVendor.SendSaleReceipt(from, dropped.Amount, gBonus);
                     string sMessage = "";
                     switch (Utility.RandomMinMax(0, 9))
                     {

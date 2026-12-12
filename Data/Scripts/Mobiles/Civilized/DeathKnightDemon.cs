@@ -104,10 +104,9 @@ namespace Server.Mobiles
                     && dropped.ItemID != 0x317B
                 )
                 {
-                    Container pack = from.Backpack;
                     int cost = 35000 + from.Karma;
 
-                    if (pack.ConsumeTotal(typeof(Gold), cost))
+                    if (TownsfolkPayment.TryPay(from, cost))
                     {
                         from.SendMessage(String.Format("You pay {0} gold.", cost));
                         dropped.ItemID = Utility.RandomList(0x2FC5, 0x317B);

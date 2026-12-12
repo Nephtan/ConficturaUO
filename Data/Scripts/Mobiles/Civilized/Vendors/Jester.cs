@@ -230,7 +230,6 @@ namespace Server.Mobiles
                 )
                 {
                     Item ba = targeted as Item;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.ItemID == 0x4C27)
@@ -257,7 +256,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

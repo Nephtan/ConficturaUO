@@ -167,7 +167,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

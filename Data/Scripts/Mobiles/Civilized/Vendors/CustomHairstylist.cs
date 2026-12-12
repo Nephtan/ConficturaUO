@@ -242,7 +242,7 @@ namespace Server.Mobiles
 
             bool isFemale = (from.Female || from.Body.IsFemale);
 
-            int balance = from.TotalGold;
+            int balance = TownsfolkPayment.Balance(from);
             int canAfford = 0;
 
             for (int i = 0; i < sellList.Length; ++i)
@@ -297,7 +297,7 @@ namespace Server.Mobiles
             {
                 HairstylistBuyInfo buyInfo = m_SellList[index];
 
-                int balance = m_From.TotalGold;
+                int balance = TownsfolkPayment.Balance(m_From);
 
                 bool isFemale = (m_From.Female || m_From.Body.IsFemale);
 
@@ -500,8 +500,7 @@ namespace Server.Mobiles
                                 || m_FacialHair && m_From.FacialHairItemID > 0
                             )
                             {
-                                Container pack = m_From.Backpack;
-                                if (!pack.ConsumeTotal(typeof(Gold), m_Price))
+                                if (!TownsfolkPayment.TryPay(m_From, m_Price))
                                 {
                                     m_Vendor.PrivateOverheadMessage(
                                         MessageType.Regular,
@@ -789,8 +788,7 @@ namespace Server.Mobiles
                             if (m_FacialHair ? (facialHairID == 0) : (hairID == 0))
                                 return;
 
-                            Container pack = m_From.Backpack;
-                            if (pack.ConsumeTotal(typeof(Gold), m_Price))
+                            if (TownsfolkPayment.TryPay(m_From, m_Price))
                             {
                                 m_From.PlaySound(0x248);
                                 if (m_FacialHair)
@@ -825,8 +823,7 @@ namespace Server.Mobiles
                                     return;
                             }
 
-                            Container pack = m_From.Backpack;
-                            if (pack.ConsumeTotal(typeof(Gold), m_Price))
+                            if (TownsfolkPayment.TryPay(m_From, m_Price))
                             {
                                 m_From.PlaySound(0x248);
                                 if (m_FacialHair)

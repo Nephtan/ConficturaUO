@@ -222,7 +222,6 @@ namespace Server.Mobiles
                     )
                     {
                         BaseWeapon bw = targeted as BaseWeapon;
-                        Container pack = from.Backpack;
                         int toConsume = 0;
 
                         if (bw.HitPoints < bw.MaxHitPoints)
@@ -253,7 +252,7 @@ namespace Server.Mobiles
                         if (toConsume == 0)
                             return;
 
-                        if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                        if (TownsfolkPayment.TryPay(from, toConsume))
                         {
                             if (BeggingPose(from) > 0)
                             {
@@ -278,7 +277,6 @@ namespace Server.Mobiles
                     else if (targeted is BaseArmor && from.Backpack != null)
                     {
                         BaseArmor ba = targeted as BaseArmor;
-                        Container pack = from.Backpack;
                         int toConsume = 0;
 
                         if (
@@ -319,7 +317,7 @@ namespace Server.Mobiles
                         if (toConsume == 0)
                             return;
 
-                        if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                        if (TownsfolkPayment.TryPay(from, toConsume))
                         {
                             if (BeggingPose(from) > 0)
                             {

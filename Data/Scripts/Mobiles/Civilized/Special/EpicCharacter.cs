@@ -365,7 +365,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                if (m_Mobile.TotalGold < 5000 && m_Pay)
+                if (TownsfolkPayment.Balance(m_Mobile) < 5000 && m_Pay)
                 {
                     m_Mobile.SendMessage(
                         m_Giver.Name + " needs at least 5,000 gold to construct the item for you."
@@ -1542,6 +1542,7 @@ namespace Server.Mobiles
                 Mobile from = state.Mobile;
 
                 bool passTest = false;
+                bool canPay = !m_Pay || TownsfolkPayment.Balance(from) >= 5000;
 
                 string merit = "bravery";
                 if (tribute.MyAlignment == "good")
@@ -1558,7 +1559,7 @@ namespace Server.Mobiles
                     && m_Pay
                     && info.ButtonID > 0
                     && info.ButtonID < 300
-                    && from.TotalGold >= 5000
+                    && canPay
                     && HaveSpecialItemRequirement(from)
                 )
                 {
@@ -1574,7 +1575,7 @@ namespace Server.Mobiles
                     && m_Pay
                     && info.ButtonID > 0
                     && info.ButtonID < 300
-                    && from.TotalGold >= 5000
+                    && canPay
                     && HaveSpecialItemRequirement(from)
                 )
                 {
@@ -1590,7 +1591,7 @@ namespace Server.Mobiles
                     && m_Pay
                     && info.ButtonID > 0
                     && info.ButtonID < 300
-                    && from.TotalGold >= 5000
+                    && canPay
                     && HaveSpecialItemRequirement(from)
                 )
                 {
@@ -1602,14 +1603,13 @@ namespace Server.Mobiles
                 }
 
                 from.SendSound(0x55);
-                Container pack = from.Backpack;
 
                 if (info.ButtonID >= 100000)
                 {
                     int page = info.ButtonID - 100000;
                     from.SendGump(new EpicBookGump(from, m_Giver, page, m_Pay));
                 }
-                else if (from.TotalGold < 5000 && m_Pay)
+                else if (!canPay)
                 {
                     from.SendMessage(
                         m_Giver.Name + " needs at least 5,000 gold to construct the item for you."
@@ -1626,7 +1626,7 @@ namespace Server.Mobiles
                             + ")."
                     );
                 }
-                else if ((passTest == true && pack.ConsumeTotal(typeof(Gold), 5000)) || !m_Pay)
+                else if ((passTest == true && TownsfolkPayment.TryPay(from, 5000)) || !m_Pay)
                 {
                     ClearSpecialItemRequirement(from);
 

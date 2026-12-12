@@ -247,7 +247,6 @@ namespace Server.Mobiles
                 if (targeted is HenchmanFamiliarItem && from.Backpack != null)
                 {
                     HenchmanFamiliarItem ball = targeted as HenchmanFamiliarItem;
-                    Container pack = from.Backpack;
 
                     int toConsume = 0;
 
@@ -273,7 +272,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

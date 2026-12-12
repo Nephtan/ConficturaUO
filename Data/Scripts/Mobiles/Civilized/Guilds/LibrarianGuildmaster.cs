@@ -293,7 +293,6 @@ namespace Server.Mobiles
 
             protected override void OnTarget(Mobile from, object targeted)
             {
-                Container pack = from.Backpack;
 
                 int nCost = 500;
                 int nCost2 = 5000;
@@ -309,7 +308,7 @@ namespace Server.Mobiles
                 {
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         from.SendMessage(String.Format("You pay {0} gold.", toConsume));
 
@@ -356,7 +355,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 else if (targeted is UnidentifiedArtifact)
                 {
-                    Container packs = from.Backpack;
                     nCost2 = 5000;
                     UnidentifiedArtifact WhatIsIt = (UnidentifiedArtifact)targeted;
 
@@ -371,7 +369,7 @@ namespace Server.Mobiles
                     }
                     int toConsume = nCost2;
 
-                    if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         Container bpack = (Container)targeted;
                         List<Item> items = new List<Item>();
@@ -400,7 +398,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 else if (targeted is UnidentifiedItem)
                 {
-                    Container packs = from.Backpack;
                     nCost = 200;
                     UnidentifiedItem WhatIsIt = (UnidentifiedItem)targeted;
 
@@ -419,7 +416,7 @@ namespace Server.Mobiles
                     {
                         m_Sage.SayTo(from, "Sorry, I cannot tell what that is.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         Container bpack = (Container)targeted;
                         List<Item> items = new List<Item>();
@@ -448,7 +445,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 else if (targeted is ScrollClue)
                 {
-                    Container packs = from.Backpack;
                     nCost = 100;
                     ScrollClue WhatIsIt = (ScrollClue)targeted;
 
@@ -467,7 +463,7 @@ namespace Server.Mobiles
                     {
                         m_Sage.SayTo(from, "That was already deciphered by someone.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (WhatIsIt.ScrollIntelligence >= 80)
                         {

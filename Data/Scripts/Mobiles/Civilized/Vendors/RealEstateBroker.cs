@@ -106,6 +106,7 @@ namespace Server.Mobiles
                         );
 
                         deed.Delete();
+                        SendSaleReceipt(from, 1, price);
                         return true;
                     }
                     else

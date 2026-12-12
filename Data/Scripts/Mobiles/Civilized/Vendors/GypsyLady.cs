@@ -336,7 +336,6 @@ namespace Server.Mobiles
 
             protected override void OnTarget(Mobile from, object targeted)
             {
-                Container pack = from.Backpack;
 
                 if (targeted is ScrollClue)
                 {
@@ -356,7 +355,7 @@ namespace Server.Mobiles
                     {
                         m_GypsyLady.SayTo(from, "That parchment hasn't been deciphered yet.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string WillSay = "";
 
@@ -407,7 +406,7 @@ namespace Server.Mobiles
 
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string WillSay = "";
 
@@ -458,7 +457,7 @@ namespace Server.Mobiles
 
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string WillSay = "";
 
@@ -509,7 +508,7 @@ namespace Server.Mobiles
 
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string WillSay = "";
 
@@ -558,7 +557,7 @@ namespace Server.Mobiles
 
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string WillSay = "";
 

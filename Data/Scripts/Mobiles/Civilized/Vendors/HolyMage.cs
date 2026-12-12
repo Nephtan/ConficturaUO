@@ -193,7 +193,6 @@ namespace Server.Mobiles
                 {
                     BaseMagicStaff ba = targeted as BaseMagicStaff;
                     BaseWeapon bw = targeted as BaseWeapon;
-                    Container pack = from.Backpack;
 
                     int toConsume = 0;
                     int spellCircle = 0;
@@ -263,7 +262,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

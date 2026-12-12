@@ -200,7 +200,6 @@ namespace Server.Mobiles
                 else if (targeted is LockableContainer && from.Backpack != null)
                 {
                     LockableContainer box = (LockableContainer)targeted;
-                    Container pack = from.Backpack;
 
                     int toConsume = 1000;
                     if (BeggingPose(from) > 0) // LET US SEE IF THEY ARE BEGGING
@@ -213,7 +212,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

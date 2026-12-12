@@ -132,8 +132,6 @@ namespace Server.Mobiles
             {
                 cost = (int)(cost / 2);
             }
-            Container packs = from.Backpack;
-            bool paid = false;
 
             if (pm.Profession == 1)
             {
@@ -141,14 +139,12 @@ namespace Server.Mobiles
                     from,
                     "You are a bit too famous in the land to pursuade the guards to forget your crimes."
                 );
-                paid = true;
             }
             else if (from.Kills < 1)
             {
                 SayTo(from, "You are not guilty of any murders.");
-                paid = true;
             }
-            else if (packs.ConsumeTotal(typeof(Gold), cost))
+            else if (TownsfolkPayment.TryPay(from, cost))
             {
                 SayTo(
                     from,
@@ -158,26 +154,8 @@ namespace Server.Mobiles
                 );
                 from.SendMessage(String.Format("You pay {0} gold.", cost));
                 from.Kills = from.Kills - 1;
-                paid = true;
             }
             else
-            {
-                Container cont = from.FindBankNoCreate();
-                if (cont != null && cont.ConsumeTotal(typeof(Gold), cost))
-                {
-                    SayTo(
-                        from,
-                        "I will use  "
-                            + cost.ToString()
-                            + " gold from your bank box to pursuade the guards to look the other way."
-                    );
-                    from.SendMessage(String.Format("You pay {0} gold from your bank box.", cost));
-                    from.Kills = from.Kills - 1;
-                    paid = true;
-                }
-            }
-
-            if (!paid)
             {
                 SayTo(from, "I would require " + cost.ToString() + " gold to bribe the guards.");
             }

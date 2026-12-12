@@ -185,10 +185,9 @@ namespace Server.Mobiles
                 if (targeted is UnknownLiquid && from.Backpack != null)
                 {
                     Item brew = targeted as Item;
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -424,10 +423,9 @@ namespace Server.Mobiles
                 else if (targeted is UnknownKeg && from.Backpack != null)
                 {
                     Item brew = targeted as Item;
-                    Container pack = from.Backpack;
                     int toConsume = nCost2;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

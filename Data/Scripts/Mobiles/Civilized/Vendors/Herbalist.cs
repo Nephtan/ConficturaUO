@@ -171,10 +171,9 @@ namespace Server.Mobiles
                 if (targeted is UnknownReagent && from.Backpack != null)
                 {
                     UnknownReagent weed = targeted as UnknownReagent;
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

@@ -183,7 +183,6 @@ namespace Server.Mobiles
                 if ((targeted is MagicRobe || targeted is BaseOuterTorso) && from.Backpack != null)
                 {
                     Item ba = targeted as Item;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.ItemID != 0x1F03 && ba.ItemID != 0x1F04)
@@ -210,7 +209,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -236,7 +235,6 @@ namespace Server.Mobiles
                 else if ((targeted is MagicCloak || targeted is BaseCloak) && from.Backpack != null)
                 {
                     Item ba = targeted as Item;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.ItemID != 0x1515 && ba.ItemID != 0x1530)
@@ -263,7 +261,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -298,7 +296,6 @@ namespace Server.Mobiles
                 )
                 {
                     BaseClothing ba = targeted as BaseClothing;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (ba.HitPoints < ba.MaxHitPoints)
@@ -333,7 +330,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -358,7 +355,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 else if (targeted is UnidentifiedItem)
                 {
-                    Container packs = from.Backpack;
                     int nCost = 200;
                     UnidentifiedItem WhatIsIt = (UnidentifiedItem)targeted;
 
@@ -377,7 +373,7 @@ namespace Server.Mobiles
                     {
                         m_Tailor.SayTo(from, "Sorry, I cannot tell what that is.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string MyItemName = "item";
                         Container pack = (Container)targeted;

@@ -174,7 +174,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 if (targeted is UnidentifiedItem)
                 {
-                    Container packs = from.Backpack;
                     int nCost = 200;
                     UnidentifiedItem WhatIsIt = (UnidentifiedItem)targeted;
 
@@ -193,7 +192,7 @@ namespace Server.Mobiles
                     {
                         m_ArcherGuildmaster.SayTo(from, "Sorry, I cannot tell what that is.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         string MyItemName = "item";
                         Container pack = (Container)targeted;
@@ -231,7 +230,6 @@ namespace Server.Mobiles
                 )
                 {
                     BaseWeapon bw = targeted as BaseWeapon;
-                    Container pack = from.Backpack;
                     int toConsume = 0;
 
                     if (bw.HitPoints < bw.MaxHitPoints)
@@ -262,7 +260,7 @@ namespace Server.Mobiles
                     if (toConsume == 0)
                         return;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {

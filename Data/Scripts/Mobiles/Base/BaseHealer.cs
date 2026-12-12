@@ -249,14 +249,13 @@ namespace Server.Mobiles
                             nCost - (int)((from.Skills[SkillName.Begging].Value * 0.005) * nCost);
                     }
 
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
                     if (nCost < 1)
                     {
                         m_BaseHealer.SayTo(from, "Your friend is not dead.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         thing.Name = "fighter henchman";
                         thing.HenchDead = 0;
@@ -290,14 +289,13 @@ namespace Server.Mobiles
                             nCost - (int)((from.Skills[SkillName.Begging].Value * 0.005) * nCost);
                     }
 
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
                     if (nCost < 1)
                     {
                         m_BaseHealer.SayTo(from, "Your friend is not dead.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         thing.Name = "wizard henchman";
                         thing.HenchDead = 0;
@@ -331,14 +329,13 @@ namespace Server.Mobiles
                             nCost - (int)((from.Skills[SkillName.Begging].Value * 0.005) * nCost);
                     }
 
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
                     if (nCost < 1)
                     {
                         m_BaseHealer.SayTo(from, "Your friend is not dead.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         thing.Name = "archer henchman";
                         thing.HenchDead = 0;
@@ -372,14 +369,13 @@ namespace Server.Mobiles
                             nCost - (int)((from.Skills[SkillName.Begging].Value * 0.005) * nCost);
                     }
 
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
                     if (nCost < 1)
                     {
                         m_BaseHealer.SayTo(from, "Your friend is not dead.");
                     }
-                    else if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         thing.Name = "creature henchman";
                         thing.HenchDead = 0;

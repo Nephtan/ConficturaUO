@@ -298,10 +298,9 @@ namespace Server.Mobiles
 
                 if (targeted is UnknownScroll && from.Backpack != null)
                 {
-                    Container pack = from.Backpack;
                     int toConsume = nCost;
 
-                    if (pack.ConsumeTotal(typeof(Gold), toConsume))
+                    if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (BeggingPose(from) > 0)
                         {
@@ -335,7 +334,6 @@ namespace Server.Mobiles
                 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 else if (targeted is ScrollClue)
                 {
-                    Container packs = from.Backpack;
                     nCost = 100;
                     ScrollClue WhatIsIt = (ScrollClue)targeted;
 
@@ -354,7 +352,7 @@ namespace Server.Mobiles
                     {
                         m_Scribe.SayTo(from, "That was already deciphered by someone.");
                     }
-                    else if (packs.ConsumeTotal(typeof(Gold), toConsume))
+                    else if (TownsfolkPayment.TryPay(from, toConsume))
                     {
                         if (WhatIsIt.ScrollIntelligence >= 80)
                         {
