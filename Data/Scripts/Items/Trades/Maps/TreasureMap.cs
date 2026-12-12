@@ -1276,6 +1276,7 @@ namespace Server.Items
             }
             else
             {
+                list.Add(TreasureMapChest.LockAdviceForMap(m_Level));
                 int Age = GetAge(m_Found);
                 int TimeLeft = 30 - Age;
 
@@ -1341,6 +1342,9 @@ namespace Server.Items
                         String.Format("#{0}\t \t#{1}", 1041516 + m_Level, mDesc)
                     );
             }
+
+            if (!m_Completed && !ObjectPropertyList.Enabled)
+                LabelTo(from, TreasureMapChest.LockAdviceForMap(m_Level));
         }
 
         public override void Serialize(GenericWriter writer)

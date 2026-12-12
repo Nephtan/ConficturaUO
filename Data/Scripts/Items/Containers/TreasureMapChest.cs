@@ -68,11 +68,7 @@ namespace Server.Items
         public TreasureMapChest(Mobile owner, int level, bool temporary)
             : base(0xE40)
         {
-            level = level + 4;
-            if (level > 10)
-            {
-                level = 10;
-            }
+            level = ChestLevelForMap(level);
 
             m_Owner = owner;
             m_Level = level;
@@ -174,9 +170,26 @@ namespace Server.Items
         }
 
         // Freshly dug chests store map tier + 4. Earlier saves can contain unshifted novice levels.
+        private static int ChestLevelForMap(int mapTier)
+        {
+            return Math.Min(mapTier + 4, 10);
+        }
+
+        private static bool IsNoviceChestLevel(int level)
+        {
+            return level == 0 || level == 1 || level == 4 || level == 5;
+        }
+
+        internal static string LockAdviceForMap(int mapTier)
+        {
+            return IsNoviceChestLevel(ChestLevelForMap(mapTier))
+                ? "Novice chest: use lockpicks, Unlock or Espionage."
+                : "Bring lockpicks or a magic or master skeleton key. Unlock and Espionage cannot open this chest.";
+        }
+
         private bool IsNoviceLock
         {
-            get { return m_Level == 0 || m_Level == 1 || m_Level == 4 || m_Level == 5; }
+            get { return IsNoviceChestLevel(m_Level); }
         }
 
         private int MagicalRequirement
