@@ -21,6 +21,89 @@ namespace Server.Mobiles
 {
     public class Citizens : BaseCreature
     {
+        private static readonly TimeSpan QuestionWindow = TimeSpan.FromMinutes(15);
+        private Dictionary<Mobile, DateTime> m_QuestionedUntil;
+        private Server.Timer m_QuestionTimer;
+        private ObjectPropertyList m_QuestionedProperties;
+        private int m_QuestionBaseHash;
+
+        public override ObjectPropertyList GetPropertyListFor(Mobile viewer)
+        {
+            ObjectPropertyList normal = base.GetPropertyListFor(viewer);
+            DateTime expires;
+            if (viewer == null || m_QuestionedUntil == null
+                || !m_QuestionedUntil.TryGetValue(viewer, out expires) || expires <= DateTime.UtcNow)
+                return normal;
+
+            if (m_QuestionedProperties == null || m_QuestionBaseHash != normal.Hash)
+            {
+                Packet.Release(ref m_QuestionedProperties);
+                m_QuestionBaseHash = normal.Hash;
+                m_QuestionedProperties = new ObjectPropertyList(this);
+                GetProperties(m_QuestionedProperties);
+                m_QuestionedProperties.Add("Recently questioned");
+                m_QuestionedProperties.Terminate();
+                m_QuestionedProperties.SetStatic();
+            }
+            return m_QuestionedProperties;
+        }
+
+        private void RecordQuestion(Mobile viewer)
+        {
+            if (m_QuestionedUntil == null)
+                m_QuestionedUntil = new Dictionary<Mobile, DateTime>();
+            m_QuestionedUntil[viewer] = DateTime.UtcNow + QuestionWindow;
+            if (m_QuestionTimer == null)
+                m_QuestionTimer = Server.Timer.DelayCall(QuestionWindow, ExpireQuestions);
+            RefreshQuestionLabel(viewer);
+        }
+
+        private void RefreshQuestionLabel(Mobile viewer)
+        {
+            if (ObjectPropertyList.Enabled && viewer.NetState != null && viewer.Map == Map
+                && Utility.InUpdateRange(viewer.Location, Location) && viewer.CanSee(this))
+                SendPropertiesTo(viewer);
+        }
+
+        private void ExpireQuestions()
+        {
+            m_QuestionTimer = null;
+            if (Deleted || m_QuestionedUntil == null)
+                return;
+            DateTime now = DateTime.UtcNow;
+            DateTime next = DateTime.MaxValue;
+            List<Mobile> expired = new List<Mobile>();
+            foreach (KeyValuePair<Mobile, DateTime> entry in m_QuestionedUntil)
+            {
+                if (entry.Key.Deleted || entry.Value <= now)
+                    expired.Add(entry.Key);
+                else if (entry.Value < next)
+                    next = entry.Value;
+            }
+            foreach (Mobile viewer in expired)
+            {
+                m_QuestionedUntil.Remove(viewer);
+                RefreshQuestionLabel(viewer);
+            }
+            if (m_QuestionedUntil.Count == 0)
+            {
+                m_QuestionedUntil = null;
+                Packet.Release(ref m_QuestionedProperties);
+            }
+            else
+                m_QuestionTimer = Server.Timer.DelayCall(next - now, ExpireQuestions);
+        }
+
+        public override void OnAfterDelete()
+        {
+            if (m_QuestionTimer != null)
+                m_QuestionTimer.Stop();
+            m_QuestionTimer = null;
+            m_QuestionedUntil = null;
+            Packet.Release(ref m_QuestionedProperties);
+            base.OnAfterDelete();
+        }
+
         public override bool PlayerRangeSensitive
         {
             get { return true; }
@@ -3639,21 +3722,30 @@ namespace Server.Mobiles
                 Citizens citizen = (Citizens)m_Giver;
 
                 PlayerMobile mobile = (PlayerMobile)m_Mobile;
+                if (citizen.Deleted || mobile.Map != citizen.Map || !mobile.InRange(citizen.Location, 3)
+                    || !mobile.CanSee(citizen))
+                    return;
                 {
                     string speak = "";
 
-                    if (
-                        m_Giver.Fame == 0
-                        && m_Mobile.Backpack.FindItemByType(typeof(MuseumBook)) != null
-                        && !(m_Giver is HouseVisitor)
-                    )
+                    MuseumBook museum = mobile.Backpack == null ? null
+                        : mobile.Backpack.FindItemByType(typeof(MuseumBook)) as MuseumBook;
+                    QuestTome tome = mobile.Backpack == null ? null
+                        : mobile.Backpack.FindItemByType(typeof(QuestTome)) as QuestTome;
+                    bool askingForRumors = citizen.CitizenService == 0
+                        || (museum != null && museum.ArtOwner == mobile)
+                        || (tome != null && tome.QuestTomeOwner == mobile);
+                    if (!(citizen is HouseVisitor) && askingForRumors)
+                        citizen.RecordQuestion(mobile);
+
+                    if (m_Giver.Fame == 0 && museum != null && !(m_Giver is HouseVisitor))
                     {
                         speak = MuseumBook.TellRumor(m_Mobile, m_Giver);
                     }
                     if (
                         speak == ""
                         && m_Giver.Fame == 0
-                        && m_Mobile.Backpack.FindItemByType(typeof(QuestTome)) != null
+                        && tome != null
                         && !(m_Giver is HouseVisitor)
                     )
                     {
@@ -5097,12 +5189,21 @@ namespace Server.Mobiles
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)0); // version
+            writer.Write((int)1); // version
             writer.Write(CitizenService);
             writer.Write(CitizenType);
             writer.Write(CitizenCost);
             writer.Write(CitizenPhrase);
             writer.Write(CitizenRumor);
+            writer.Write(m_QuestionedUntil == null ? 0 : m_QuestionedUntil.Count);
+            if (m_QuestionedUntil != null)
+            {
+                foreach (KeyValuePair<Mobile, DateTime> entry in m_QuestionedUntil)
+                {
+                    writer.Write(entry.Key);
+                    writer.Write(entry.Value);
+                }
+            }
         }
 
         public override void Deserialize(GenericReader reader)
@@ -5114,6 +5215,26 @@ namespace Server.Mobiles
             CitizenCost = reader.ReadInt();
             CitizenPhrase = reader.ReadString();
             CitizenRumor = reader.ReadString();
+            if (version >= 1)
+            {
+                DateTime now = DateTime.UtcNow;
+                DateTime next = DateTime.MaxValue;
+                int count = reader.ReadInt();
+                for (int i = 0; i < count; ++i)
+                {
+                    Mobile viewer = reader.ReadMobile();
+                    DateTime expires = reader.ReadDateTime();
+                    if (viewer == null || expires <= now)
+                        continue;
+                    if (m_QuestionedUntil == null)
+                        m_QuestionedUntil = new Dictionary<Mobile, DateTime>();
+                    m_QuestionedUntil[viewer] = expires;
+                    if (expires < next)
+                        next = expires;
+                }
+                if (m_QuestionedUntil != null)
+                    m_QuestionTimer = Server.Timer.DelayCall(next - now, ExpireQuestions);
+            }
         }
 
         public override void OnAfterSpawn()
