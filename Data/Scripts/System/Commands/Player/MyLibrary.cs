@@ -120,7 +120,7 @@ namespace Server.Gumps
 
             if (m_Origin > 0)
             {
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, m_Origin));
             }
             else
             {

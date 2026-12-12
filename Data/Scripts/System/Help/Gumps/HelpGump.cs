@@ -173,7 +173,10 @@ namespace Server.Engines.Help
 
         private void Category(int y, int id, string label)
         {
-            Choice(15, y, id, label, m_Page == id ? 4006 : 4005);
+            bool selected = m_Page == id
+                || (id == ActionsPage && (m_Page == 2 || m_Page == 4))
+                || (id == BarsPage && m_Page == 7);
+            Choice(15, y, id, label, selected ? 4006 : 4005);
         }
 
         public HelpGump(Mobile from, int page)
@@ -1348,7 +1351,7 @@ namespace Server.Engines.Help
                     case 9: // MOTD
                     {
                         from.CloseGump(typeof(Joeku.MOTD.MOTD_Gump));
-                        Joeku.MOTD.MOTD_Utility.SendGump(from, false, 0, 1);
+                        Joeku.MOTD.MOTD_Utility.SendGump(from, false, 0, GumpsPage);
                         break;
                     }
                     case 10: // Quests
@@ -1377,13 +1380,13 @@ namespace Server.Engines.Help
                     {
                         from.CloseGump(typeof(MyLibrary));
                         from.SendSound(0x4A);
-                        from.SendGump(new MyLibrary(from, 1));
+                        from.SendGump(new MyLibrary(from, GumpsPage));
                         break;
                     }
                     case 14: // Statistics
                     {
                         from.CloseGump(typeof(Server.Statistics.StatisticsGump));
-                        from.SendGump(new Server.Statistics.StatisticsGump(from, 1));
+                        from.SendGump(new Server.Statistics.StatisticsGump(from, GumpsPage));
                         break;
                     }
                     case 15: // Stuck
@@ -1431,7 +1434,7 @@ namespace Server.Engines.Help
                     {
                         from.CloseGump(typeof(MyChat));
                         from.SendSound(0x4A);
-                        from.SendGump(new MyChat(from, 1));
+                        from.SendGump(new MyChat(from, GumpsPage));
                         break;
                     }
                     case 19: // Versions
