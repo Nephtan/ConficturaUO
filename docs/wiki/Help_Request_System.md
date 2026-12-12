@@ -1,7 +1,7 @@
 # Help Request System
 
 ## Overview
-The Help Request System is the RunUO help-button and staff paging framework under `Server.Engines.Help`. Client help requests enter through the core packet handler, open the custom `HelpGump`, and share queue infrastructure with the older `PagePrompt`/`PagePromptGump` page submission classes.
+The Help Request System is the RunUO help-button and staff paging framework under `Server.Engines.Help`. Paperdoll Help and `[Help` raise the same Help request. Eligible players see the custom `HelpGump` or their existing page status. Staff paging uses the queue shared with the older `PagePrompt`/`PagePromptGump` page submission classes.
 
 The live queue is memory-only. It stores `PageEntry` objects in static `PageQueue` collections, updates staff reporting through `Server.Engines.Reports.PageInfo` when reporting is loaded, and uses file-backed predefined staff responses from `Data/System/CFG/pageresponse.cfg`.
 
@@ -24,6 +24,8 @@ The live queue is memory-only. It stores `PageEntry` objects in static `PageQueu
 | Entry point | Access | Compiled behavior |
 | --- | --- | --- |
 | Client help packet `0x9B` | Connected client | Calls `EventSink.InvokeHelpRequest(new HelpRequestEventArgs(state.Mobile))`. |
+| `[Help` / `[Help commands` | `AccessLevel.Player` | Open Help, or list registered commands available to the caller. |
+| `[SuppressSystemMessages` | `AccessLevel.Player` | Toggles compact system messages for this character and opens Preferences. |
 | `HelpGump.Initialize()` | Script startup | Subscribes `EventSink_HelpRequest` to `EventSink.HelpRequest`. |
 | `[Pages]` | `AccessLevel.Counselor` | Opens the current handled page, the queue list, or sends "The page queue is empty." |
 | `[SpeechLog]` | `AccessLevel.GameMaster` | Targets a `PlayerMobile` and opens that player's speech log when access checks pass. |
@@ -103,30 +105,41 @@ The status timer sends the sender their queue position while they remain online.
 | View Speech Log | Entry has a speech log | Reopens `PageEntryGump` and opens `SpeechLogGump`. |
 
 ## Self-Service Help Buttons
-The custom `HelpGump` is not limited to staff paging. It routes many buttons to commands and other gumps:
 
-| Button ID | Label / comment | Result |
-| --- | --- | --- |
-| `1` | Main | Reopens `HelpGump` page 1. |
-| `2` | AFK | Invokes `[afk]`, then reopens the AFK page. |
-| `3` | Chat | Invokes `[c]`. |
-| `4` | Corpse Clear | Invokes `[corpseclear]`, then reopens the corpse-clear page. |
-| `5` | Corpse Search | Invokes `[corpse]`. |
-| `6` | Emote | Invokes `[emote]`. |
-| `7` | Magic Toolbars | Opens help page 7. |
-| `8` | Moongate | Invokes `[magicgate]`. |
-| `9` | MOTD | Opens `Joeku.MOTD.MOTD_Gump`. |
-| `10` | Quests | Opens help page 10. |
-| `11` | Quick Bar | Opens `QuickBar`. |
-| `62` | Reagent Bar | Opens `RegBar`. |
-| `12` | Settings | Opens help page 12. |
-| `13` | Library | Opens `MyLibrary`. |
-| `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
-| `15` | Stuck | Runs the stuck-menu checks and may open `StuckMenu`. |
-| `16` | Weapon Abilities | Invokes `[sad]`. |
-| `17` | Wealth Bar | Opens `WealthBar`. |
-| `18` | Conversations | Opens `MyChat`. |
-| `19` | Versions | Opens help page 19. |
+Open Help from the paperdoll or with `[Help`. Use `[Help commands` or **Actions → List available commands** for the commands your character can use.
+
+| Section | What you can do |
+| --- | --- |
+| Actions (`3001`) | Choose the loot, harvest and craft bags, organize your backpack, find a corpse or moongate, use emotes, list commands and reach the stuck menu when eligible. |
+| Gumps (`3002`) | Configure autoloot, choose the container-sale window, open or filter the skill list, or open Chat, Conversations, Library, Message of the Day and Statistics. Closing Library, Conversations, Message of the Day or Statistics returns to Gumps when opened here. |
+| Bars (`3003`) | Open Spell bars, Weapon abilities, Quick bar, Reagent bar and Wealth bar. Set weapon-ability names or whether the weapon bar opens at login. |
+| Settings (`3004`) | Select a play style and Magery spell color. Ancient-book options appear for characters using that book. |
+| Preferences (`12`) | Set personal choices such as auto sheathe, auto-attack, gump art, music and privacy. Artifact alerts and compact system messages each have their own toggle. Creature and custom-title choices appear when their conditions apply. |
+
+Compact system messages replace system text, including warnings, with `!`. Talking players and NPCs keep their normal speech. Main, Quests and Version have their own sidebar buttons. The table below uses the response IDs from `HelpGump.OnResponse`.
+
+| Section | Button ID | Label / comment | Result |
+| --- | --- | --- | --- |
+| Sidebar | `1` | Main | Reopens `HelpGump` page 1. |
+| Actions | `2` | Away from keyboard | Invokes `[afk` and refreshes Actions. |
+| Gumps | `3` | Chat | Invokes `[c]`. |
+| Actions | `4` | Clear empty corpses | Invokes `[corpseclear` and confirms the result in Actions. |
+| Actions | `5` | Find a corpse | Invokes `[corpse]`. |
+| Actions | `6` | Emote | Invokes `[emote]`. |
+| Bars | `7` | Spell bars | Opens help page 7. |
+| Actions | `8` | Find a moongate | Invokes `[magicgate]`. |
+| Gumps | `9` | Message of the day | Opens `Joeku.MOTD.MOTD_Gump`. |
+| Sidebar | `10` | Quests | Opens help page 10. |
+| Bars | `11` | Quick Bar | Opens `QuickBar`. |
+| Bars | `62` | Reagent Bar | Opens `RegBar`. |
+| Sidebar | `12` | Preferences | Opens personal preferences (page `12`). |
+| Gumps | `13` | Library | Opens `MyLibrary`. |
+| Gumps | `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
+| Actions | `15` | Stuck | Runs the stuck-menu checks and may open `StuckMenu`. |
+| Bars | `16` | Weapon Abilities | Invokes `[sad]`. |
+| Bars | `17` | Wealth Bar | Opens `WealthBar`. |
+| Gumps | `18` | Conversations | Opens `MyChat`. |
+| Sidebar | `19` | Versions | Opens help page 19. |
 
 ## Stuck Menu
 `HelpGump` only displays "Stuck in World" when the caller is outside immediate-logout regions, not in an owned house context, and not in prison, gargoyle, or safe regions. On response, the stuck action:
@@ -159,9 +172,7 @@ No class in `Data/Scripts/System/Help` overrides RunUO `Serialize` or `Deseriali
 ## Known Issues
 | Issue | Impact |
 | --- | --- |
-| `Scripts.csproj` references `System\Help\HelpGump.cs`, `PagePromptGump.cs`, `PageQueueGump.cs`, `PageResponseGump.cs`, and `SpeechLogGump.cs`, but those files are actually under `System\Help\Gumps\`. | The maintained Visual Studio/MSBuild workflow can miss these gump files or fail with missing source-file paths. |
 | `PagePrompt` and `PagePromptGump` enqueue pages, but no command or `HelpGump` button was found that opens either class. | The staff queue exists, but player-facing page submission appears unreachable through the traced C# help-button path. |
-| `HelpGump.EventSink_HelpRequest` assumes `e.Mobile` and `e.Mobile.NetState` are non-null before iterating `NetState.Gumps`. | A null `Mobile` or disconnected `NetState` reaching the event handler would throw. |
 | `PageQueue.Enqueue` does not reject an existing sender entry before adding to `m_List`. | Any direct invocation path can create duplicate queue rows while only the newest entry is keyed by sender. |
 | `PagePrompt.OnResponse` does not trim or validate empty text, unlike `PagePromptGump.OnResponse`. | Prompt-based pages can enter blank or whitespace-only messages if that prompt path is used. |
 | `PredefGump` shows edit controls to `GameMaster` access, but `OnResponse` immediately returns unless the user is `Administrator`. | Game Masters can see predefined-response edit controls that do nothing. |

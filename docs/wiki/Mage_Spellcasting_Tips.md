@@ -129,7 +129,7 @@ On double-click:
 
 ## Magery Spell Bars
 
-The Help Gump `Magic Toolbars` page includes four Magery rows. Each row has an editor button, an open-toolbar button, and a close-toolbar button.
+Choose **Bars → Spell bars** in Help to find the four Magery rows. Each row has Edit, Open, Close and At login controls.
 
 All Magery toolbar commands are registered at `AccessLevel.Player`.
 

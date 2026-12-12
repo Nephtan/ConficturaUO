@@ -22,7 +22,7 @@ It does not define a new `Mobile`, `Item`, packet handler, EventSink hook, XMLSp
 
 ## Player Controls
 
-The Help Gump setting row is labeled `Magery Spell Color`. Its info button opens page `96`, whose text explains that the setting changes Magery spell effect colors, offers fixed options, and points players to `[spellhue` for custom hue numbers.
+In Help → Settings, the row is labeled `Magery Spell Color`. Its info button opens page `96`, whose text explains that the setting changes Magery spell effect colors, offers fixed options, and points players to `[spellhue` for custom hue numbers.
 
 The fixed Help Gump buttons write these values directly to `PlayerMobile.MagerySpellHue`:
 
@@ -38,7 +38,7 @@ The fixed Help Gump buttons write these values directly to `PlayerMobile.MageryS
 | `507` | Default | `0` |
 
 The selected fixed option is shown with gump art ID `4018`; unselected options use gump art ID `3609`.
-After a fixed option is selected, `HelpGump.OnResponse()` sends a new `HelpGump(from, 12)`.
+After a fixed option is selected, `HelpGump.OnResponse()` redraws Settings (page `3004`).
 
 ## Command
 
@@ -96,8 +96,7 @@ During login processing, `Broadcast.World_Login()` scans online `PlayerMobile` i
 | Issue | Impact |
 | --- | --- |
 | `SpellHue.cs` declares `[Usage("spellhue [<name>]")]` but parses the first argument with `e.GetInt32(0)`. | Player-facing command metadata says `name`, while the command actually requires an integer hue. |
-| `[spellhue` and the Help Gump fixed-color handlers cast `Mobile` directly to `PlayerMobile` without a guard. | Non-`PlayerMobile` callers can throw an invalid-cast exception if these paths are invoked outside the normal player Help Gump flow. |
-| `HelpGump.OnResponse()` uses `state.Mobile` immediately and calls `from.SendSound()` before validating `state` or `from`. | Malformed or unexpected `NetState` state can null-reference before any defensive logic runs. |
+| The `[spellhue` handler casts its caller directly to `PlayerMobile`. | Staff and scripts invoking the command must supply a player character. |
 | `[spellhue` accepts any integer and stores it directly. | Negative or out-of-range hue values can be persisted and later passed into visual-effect calls. |
 | The helper only affects scripts that call `GetMySpellHue()`. | Some spell or magic-adjacent effects may keep their original colors if their scripts do not opt into this helper. |
 

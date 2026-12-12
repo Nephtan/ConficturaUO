@@ -14,7 +14,7 @@ There is no `Serialize` or `Deserialize` block for this guide.
 | `Data/Scripts/System/Commands/Player/Basics.cs` | Defines `BasicsGump`, a scrollable gump that renders `DynamicBook.BasicHelp()`. |
 | `Data/Scripts/Items/Books/DynamicBook.cs` | Stores the long-form world-basics text in `BasicHelp()` and also assigns it to `BookGuideToAdventure` and `LoreGuidetoAdventure`. |
 | `Data/Scripts/System/Commands/Player/MyLibrary.cs` | Opens built-in library help entries; button `400` opens `BasicsGump`. |
-| `Data/Scripts/System/Commands/Handlers.cs` | Registers `[Help`, which lists registered commands by access level. This command does not open `HelpGump`. |
+| `Data/Scripts/System/Commands/Handlers.cs` | Registers `[Help` for the Help window and `[Help commands` for the command list filtered by access level. |
 | `Data/System/Source/Commands.cs` | Provides `CommandSystem.Prefix`, case-insensitive command registration, command parsing, access checks, and handler dispatch. |
 | `Data/Scripts/System/Misc/World.cs` | Provides `Worlds.GetDifficultyLevel(Point3D loc, Map map)`, the hardcoded dungeon-difficulty lookup referenced by nearby gameplay systems. |
 | `Data/Scripts/Mobiles/Base/BaseCreature.cs` | Applies difficulty heat to creature stats and loot through `BeefUp()` and `BeefUpLoot()`. |
@@ -24,37 +24,39 @@ There is no `Serialize` or `Deserialize` block for this guide.
 | Entry point | Compiled behavior |
 | --- | --- |
 | Client Help request | `HelpGump.Initialize()` subscribes `EventSink.HelpRequest`. `EventSink_HelpRequest()` skips duplicate open `HelpGump` instances, checks `PageQueue.CheckAllowedToPage()`, and opens `new HelpGump(e.Mobile, 1)` when the player is not already in the page queue. |
-| Help gump page `1` | The `HelpGump(Mobile from, int page)` constructor sets `HelpText = MyHelp()`. When `page == 1`, it adds that HTML text into the main scroll area and highlights the `Main` navigation button. |
-| Help gump button replies | `OnResponse(NetState state, RelayInfo info)` takes `Mobile from = state.Mobile`, plays sound `0x4A`, closes the current `HelpGump`, and dispatches by `info.ButtonID`. |
+| Help gump page `1` | When `page == 1`, the constructor adds the HTML from `MyHelp()` into the main scroll area and highlights the `Main` navigation button. |
+| Help gump button replies | `OnResponse(NetState state, RelayInfo info)` checks that `state.Mobile` is a nondeleted `PlayerMobile`, plays sound `0x4A`, closes the current `HelpGump`, and dispatches by `info.ButtonID`. |
 | `InvokeCommand(string c, Mobile from)` | Runs `CommandSystem.Handle(from, String.Format("{0}{1}", CommandSystem.Prefix, c))`, so the current command prefix is prepended before dispatch. The default prefix is `[`. |
-| `[Help` command | Registered at player access by `Handlers`. It builds and sends a text list of registered commands available to the caller by comparing `m.AccessLevel` to each command entry. |
+| `[Help` command | With no argument, `Handlers.Help_OnCommand` raises the same Help request as the paperdoll. With `commands`, it lists the commands available at the caller’s access level. |
 | Library `Basics` entry | `MyLibrary.OnResponse()` button `400` closes `BasicsGump` and sends `new BasicsGump(from, 0)`. `BasicsGump` renders `DynamicBook.BasicHelp()`. |
 | Guide to Adventure books | `DynamicBook.SetStaticText()` assigns `BasicHelp()` to `BookGuideToAdventure` and `LoreGuidetoAdventure`. |
 
 ## HelpGump Navigation
 
-| Button ID | Label | Action |
-| ---: | --- | --- |
-| `1` | Main | Reopens page `1` and renders `MyHelp()`. |
-| `2` | AFK | Invokes `[afk`, then redraws page `2`. |
-| `3` | Chat | Invokes `[c`. |
-| `4` | Corpse Clear | Invokes `[corpseclear`, then redraws page `4`. |
-| `5` | Corpse Search | Invokes `[corpse`. |
-| `6` | Emote | Invokes `[emote`. |
-| `7` | Magic Toolbars | Opens page `7`, which contains spell-bar editor/open/close buttons. |
-| `8` | Moongate Search | Invokes `[magicgate`. |
-| `9` | MOTD | Opens the MOTD gump through `Joeku.MOTD.MOTD_Utility.SendGump()`. |
-| `10` | Quests | Opens page `10`, which includes `MyQuests(from)`. |
-| `11` | Quick Bar | Opens `QuickBar`. |
-| `62` | Reagent Bar | Opens `RegBar`. |
-| `12` | Settings | Opens the Help settings panel. |
-| `13` | Library | Opens `MyLibrary`. |
-| `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
-| `15` | Stuck in World | Moves an AOS house caller to the house ban location, or opens `StuckMenu` if region, combat, frozen, criminal, and kill-count checks allow it. |
-| `16` | Weapon Abilities | Invokes `[sad`. |
-| `17` | Wealth Bar | Opens `WealthBar`. |
-| `18` | Conversations | Opens `MyChat`. |
-| `19` | Version | Opens page `19` with `MyServerSettings.Versions()`. |
+Open Help from the paperdoll or with `[Help`. Use `[Help commands` or **Actions → List available commands** for the commands your character can use. The [Help request system](Help_Request_System.md#self-service-help-buttons) lists the controls in each section.
+
+| Section | Button ID | Label | Action |
+| --- | ---: | --- | --- |
+| Sidebar | `1` | Main | Reopens page `1` and renders `MyHelp()`. |
+| Actions | `2` | Away from keyboard | Invokes `[afk` and refreshes Actions. |
+| Gumps | `3` | Chat | Invokes `[c`. |
+| Actions | `4` | Clear empty corpses | Invokes `[corpseclear` and confirms the result in Actions. |
+| Actions | `5` | Find a corpse | Invokes `[corpse`. |
+| Actions | `6` | Emote | Invokes `[emote`. |
+| Bars | `7` | Spell bars | Opens page `7`, which contains spell-bar editor/open/close buttons. |
+| Actions | `8` | Find a moongate | Invokes `[magicgate`. |
+| Gumps | `9` | Message of the day | Opens the MOTD gump through `Joeku.MOTD.MOTD_Utility.SendGump()`. |
+| Sidebar | `10` | Quests | Opens page `10`, which includes `MyQuests(from)`. |
+| Bars | `11` | Quick Bar | Opens `QuickBar`. |
+| Bars | `62` | Reagent Bar | Opens `RegBar`. |
+| Sidebar | `12` | Preferences | Opens personal preferences (page `12`). |
+| Gumps | `13` | Library | Opens `MyLibrary`. |
+| Gumps | `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
+| Actions | `15` | Stuck in World | Moves an AOS house caller to the house ban location, or opens `StuckMenu` if region, combat, frozen, criminal, and kill-count checks allow it. |
+| Bars | `16` | Weapon Abilities | Invokes `[sad`. |
+| Bars | `17` | Wealth Bar | Opens `WealthBar`. |
+| Gumps | `18` | Conversations | Opens `MyChat`. |
+| Sidebar | `19` | Version | Opens page `19` with `MyServerSettings.Versions()`. |
 
 ## Main Guide Text
 
@@ -68,8 +70,8 @@ There is no `Serialize` or `Deserialize` block for this guide.
 | Skill title command | Static prose in `MyHelp()` | Describes `[SkillName "<skill>"]` and `"clear"` behavior; actual command logic is in `SkillName.cs`. |
 | Reagent bars | Static prose in `MyHelp()` | Lists `[regbar` and `[regclose`. |
 | Magic toolbars | Static prose in `MyHelp()` plus page `7` buttons | Lists editor, open, and close commands for Ancient, Bard, Knight, Death Knight, Elemental, Priest, Mage, Monk, and Necromancer bars. |
-| Music | Static prose in `MyHelp()` plus settings buttons | Lists `[music` and `[musical`; page `12` can open `MusicPlaylist` or toggle `PlayerMobile.CharMusical`. |
-| Evil, Oriental, and Barbaric styles | Static prose in `MyHelp()` plus settings buttons | Page `12` mutates `PlayerMobile.CharacterEvil`, `CharacterOriental`, and `CharacterBarbaric` directly. |
+| Music | Static prose in `MyHelp()` plus Preferences buttons | Lists `[music` and `[musical`; page `12` can open `MusicPlaylist` or toggle `PlayerMobile.CharMusical`. |
+| Evil, Oriental, and Barbaric styles | Static prose in `MyHelp()` plus settings buttons | Settings (page `3004`) changes `PlayerMobile.CharacterEvil`, `CharacterOriental`, and `CharacterBarbaric` directly. |
 
 ## Commands Listed By MyHelp
 
@@ -182,17 +184,14 @@ The `BasicHelp()` text covers these broad topics as static prose:
 
 ## Administrative Notes
 
-There are no required GameMaster commands for this guide. `[Help` is a player-access command that sends the registered-command list. The Help request gump is opened by client help requests rather than by `[Help`.
+Both `[Help` and `[Help commands` are available at player access.
 
 ## Known Issues
 
 | Issue | Trace |
 | --- | --- |
-| `Scripts.csproj` includes `System\Help\HelpGump.cs` and several other parent-folder Help gump paths, but the traced files are under `System\Help\Gumps\`. |
-| `EventSink_HelpRequest()` dereferences `e.Mobile.NetState.Gumps` without guarding `e`, `e.Mobile`, or `e.Mobile.NetState`. |
 | `HelpGump.OnResponse()` and `BasicsGump.OnResponse()` dereference `NetState.Mobile` before null validation. |
-| Many `HelpGump` settings and display paths cast `Mobile` directly to `PlayerMobile`, so any non-player `Mobile` reaching those pages can throw. |
-| The static main Help text advertises `[cleardeck`, but the left navigation `Corpse Clear` button invokes `[corpseclear`; those commands are different corpse-cleanup paths. |
+| The static main Help text advertises `[cleardeck`, but the Actions button **Clear empty corpses** invokes `[corpseclear`; those commands are different corpse-cleanup paths. |
 | `BasicHelp()` tells players that `[status` displays the stats window, but no registered `[Status`/`[status` command was found in the C# trace. |
 | The Help text lists seven difficulty labels, while `Worlds.GetDifficultyLevel()` documents a `0` to `5` difficulty range and traced assignments commonly stop at `4`; no direct mapping from all seven labels to returned integer heat values was found in this guide code. |
 

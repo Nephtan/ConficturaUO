@@ -207,7 +207,7 @@ After recalculating, the method deletes the temporary comparison token, reapplie
 
 ## Creature Magic Focus
 
-Some race rows use skill code `25` (`Magery`) or `49` (`Necromancy`). `BaseRace.GetMonsterMage()` returns true when either slot contains those raw codes, and the help settings can cycle `RaceMagicSchool` through:
+Some race rows use skill code `25` (`Magery`) or `49` (`Necromancy`). `BaseRace.GetMonsterMage()` returns true when either slot contains those raw codes, and Help → Preferences can cycle `RaceMagicSchool` through:
 
 | `RaceMagicSchool` | Label | Slot rewrite behavior |
 | --- | --- | --- |
@@ -216,7 +216,7 @@ Some race rows use skill code `25` (`Magery`) or `49` (`Necromancy`). `BaseRace.
 | `2` | Necromancy | A single code `25` or single code `49` slot becomes Necromancy. |
 | `3` | Elementalism | A single magic slot becomes Elementalism; if both Magery and Necromancy slots are present, slot 1 becomes Elementalism and slot 2 becomes Meditation. |
 
-The creature magic button is only rendered in help settings when the player is a creature, the region name is `the Tavern`, and `GetMonsterMage(RaceID)` is true.
+The creature magic button is only shown in Help → Preferences when the player is a creature, the region name is `the Tavern`, and `GetMonsterMage(RaceID)` is true.
 
 ## Race Sounds
 

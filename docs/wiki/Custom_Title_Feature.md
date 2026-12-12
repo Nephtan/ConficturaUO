@@ -35,7 +35,7 @@ The settings gump catalog labels this toggle as `Allow Custom Titles`, with defa
 
 There is no required player command for this feature. The compiled path is:
 
-1. Player opens Help.
+1. Open Help and choose **Preferences**.
 2. `HelpGump` draws `Custom Title` if `AllowCustomTitles()` returns `true`.
 3. Button ID `80` sends `new CustomTitleGump(from)`.
 4. `CustomTitleGump` shows explanatory text and a single `AddTextEntry` with the default text `Type here...` and max length `25`.

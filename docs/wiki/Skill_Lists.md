@@ -24,7 +24,7 @@ No `Item`, `Mobile`, XMLSpawner attachment, packet handler, loot table, spawn ti
 | Entry point | Access | Compiled behavior |
 | --- | --- | --- |
 | `[skilllist` | `AccessLevel.Player` | Calls `SkillListingGump.OpenSkillList(e.Mobile)`. |
-| Help `Settings` page | Player help gump page `12` | Button ID `982` toggles `PlayerMobile.SkillDisplay`; button ID `983` opens the Skill List. |
+| Help `Gumps` page | Player Help page `3002` | Button ID `982` toggles `PlayerMobile.SkillDisplay`; button ID `983` opens the Skill List. |
 | QuickBar button set `40` | Player quickbar selection | If the Skill List is open, closes it; otherwise invokes the `skilllist` command. |
 
 The command metadata is:
@@ -43,7 +43,7 @@ The command metadata is:
 | `0` | Show only skills whose `Skill.Lock == SkillLock.Up`. |
 | Any value greater than `0` | Show skills whose lock is `Up`, plus skills whose lock is `Locked`. |
 
-The Help `Settings` page only toggles between `0` and `1`. Values greater than `1` can still exist through direct property edits and are treated like enabled.
+The Help `Gumps` page only toggles between `0` and `1`. Values greater than `1` can still exist through direct property edits and are treated like enabled.
 
 `SkillDisplay` is persisted by `PlayerMobile.Serialize` and restored by `PlayerMobile.Deserialize`. `SkillListingGump` itself has no serialization block and holds no persistent state.
 
@@ -104,7 +104,7 @@ Compiled refresh hooks found during the trace:
 | `PlayerMobile.OnItemAdded(Item item)` | Any item addition after stat/light/play-style processing. |
 | `PlayerMobile.OnItemRemoved(Item item)` | Any item removal after stat/light processing. |
 | `BaseCreature` teaching flow | After a creature starts teaching a `Mobile` a skill. |
-| Help `Settings` button ID `982` | Immediately after toggling `SkillDisplay`. |
+| Help `Gumps` button ID `982` | Immediately after toggling `SkillDisplay`. |
 
 The in-game help text says the list does not update in real time, and the compiled code matches that: it refreshes on selected hooks, not on every skill value change.
 
@@ -112,7 +112,6 @@ The in-game help text says the list does not update in real time, and the compil
 
 * `SkillListingGump` omits `SkillName.Mysticism`, `SkillName.Imbuing`, and `SkillName.Throwing`, even though those skills exist in the core `SkillName` enum. Those skills cannot appear in the alternate list.
 * `SkillListingGump.OnResponse` assigns `Mobile from = sender.Mobile` and immediately calls `from.CloseGump(...)` without checking `sender` or `sender.Mobile` for null.
-* The Help `Settings` button handler casts `from` to `PlayerMobile` before toggling `SkillDisplay`. The main command and refresh entry points guard `from is PlayerMobile`, but this reply path depends on the Help Gump only being used by player mobiles.
 * The skill roster is duplicated manually in separate count and render blocks. This has already drifted from the core skill enum and makes future skill additions easy to miss.
 
 ## Source Trace

@@ -4,7 +4,7 @@
 
 The Creature Transformation Guide is the player-facing help and selection surface for creature race characters. It is built around the constructable `RacePotions` `Item`, the nested `RacePotionsGump`, and `CreatureHelpGump`. The guide text describes what the shelf does, while the actual transformation mechanics are executed by `BaseRace.CreateRace()` and `BaseRace.BackToHuman()`.
 
-The guide has no `[Command]` entry point. Players reach it by double-clicking the gypsy potion shelf, by pressing the shelf help button, through the built-in library entry, or through Help settings while already playing a creature.
+The guide has no `[Command]` entry point. Players reach it by double-clicking the gypsy potion shelf, by pressing the shelf help button, through the built-in library entry, or through Help → Preferences while already playing a creature.
 
 Code-Verified: 2026-05-09
 
@@ -28,9 +28,9 @@ Code-Verified: 2026-05-09
 | Double-click `RacePotions` | Caller must be within 4 tiles and `MyServerSettings.MonstersAllowed()` must be true. | Ensures `Mobile.RaceSection >= 1`, closes `GypsyTarotGump`, `WelcomeGump`, and old `RacePotionsGump`, then opens `RacePotionsGump(from, 0)`. |
 | Shelf help button | `RacePotionsGump` button ID `9999`. | Reopens the shelf gump and opens `CreatureHelpGump(from, m_Tavern)`. |
 | Built-in library | `MyLibrary` button `401`. | Opens `CreatureHelpGump(from, 0)`. |
-| Help settings: Creature Type | `RaceID > 0` and caller is in region name `the Tavern`, or in Sosaria rectangle `X 6982..6999`, `Y 694..713`. | Sets `RaceSection = 1` and opens `RacePotionsGump(from, 1)`, the tavern-limited appearance selector. |
-| Help settings: Creature Magic | `RaceID > 0`, region name `the Tavern`, and the current race has Magery or Necromancy in its raw skill slots. | Cycles `RaceMagicSchool` through Default, Magery, Necromancy, and Elementalism, then reapplies race skill bonuses. |
-| Help settings: Creature Sounds | `RaceID > 0`. | Toggles `RaceMakeSounds` and reopens the Help settings gump. |
+| Help → Preferences → Creature Type | `RaceID > 0` and caller is in region name `the Tavern`, or in Sosaria rectangle `X 6982..6999`, `Y 694..713`. | Sets `RaceSection = 1` and opens `RacePotionsGump(from, 1)`, the tavern-limited appearance selector. |
+| Help → Preferences → Creature Magic | `RaceID > 0`, region name `the Tavern`, and the current race has Magery or Necromancy in its raw skill slots. | Cycles `RaceMagicSchool` through Default, Magery, Necromancy, and Elementalism, then reapplies race skill bonuses. |
+| Help → Preferences → Creature Sounds | `RaceID > 0`. | Toggles `RaceMakeSounds` and reopens Preferences. |
 
 ## Server Setting Gates
 

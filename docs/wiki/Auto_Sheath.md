@@ -10,7 +10,7 @@ The compiled implementation is `Server.Items.AutoSheatheWeapon`, a static comman
 | Entry point | Access | Behavior |
 | :--- | :--- | :--- |
 | `[sheathe` | `AccessLevel.Player` | Toggles `PlayerMobile.CharacterSheath` between `0` and `1` when `AutoSheatheWeapon.Config.AllowPlayerToggle` is `true`. |
-| Help `Settings` Gump | Player help gump page `12` | Button ID `52` toggles `PlayerMobile.CharacterSheath` and redraws the settings page. |
+| Help `Preferences` Gump | Player help gump page `12` | Button ID `52` toggles `PlayerMobile.CharacterSheath` and redraws Preferences. |
 | `PlayerMobile.OnWarmodeChanged()` | Core player hook | Calls `AutoSheatheWeapon.From(this)` every time a player changes war mode. |
 | `EventSink.Logout` | Server event hook | Removes the player's cached last-weapon reference from the static `PlayerWeapons` dictionary. |
 
@@ -62,7 +62,7 @@ You have enabled the weapon auto-sheathe feature.
 
 ## Help Gump Flow
 
-The Help `Settings` page renders an `Auto Sheath` row. The status button uses graphic `4018` when `CharacterSheath == 1` and `3609` otherwise. Pressing the row's toggle button submits reply button ID `52`, flips `CharacterSheath` between `0` and `1`, and reopens `HelpGump(from, 12)`.
+The Help `Preferences` page renders an `Auto Sheath` row. The status button uses graphic `4018` when `CharacterSheath == 1` and `3609` otherwise. Pressing the row's toggle button submits reply button ID `52`, flips `CharacterSheath` between `0` and `1`, and reopens `HelpGump(from, 12)`.
 
 The adjacent help/info button opens page `100`, titled `Auto Sheath`, which describes automatic sheathing out of battle and automatic weapon draw when war mode is restored.
 
@@ -146,7 +146,6 @@ The static `PlayerWeapons` dictionary is not serialized. It is only an in-memory
 ## Known Issues
 
 * `[sheathe` casts `CommandEventArgs.Mobile` directly to `PlayerMobile` without a null or type guard.
-* The Help `Settings` page also casts `Mobile from` directly to `PlayerMobile` while rendering and handling the Auto Sheath button.
 * `Config.AllowPlayerToggle == false` disables command registration, but `From(Mobile m)` then ignores `CharacterSheath` entirely and auto-sheathes every `PlayerMobile` that reaches the warmode hook.
 * `DisabledPlayers` is declared but never read or written after initialization.
 * `PlayerWeapons` stores a static in-memory `Item` reference keyed only by serial. Logout removes the entry, but other item lifecycle events do not. The warmode equip path guards deleted, invisible, immovable, and non-backpack items, so stale references usually fail safely, but the cache can still retain irrelevant references until overwritten or logout.

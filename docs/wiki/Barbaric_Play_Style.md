@@ -25,7 +25,7 @@ No combat damage, resistance, stat, skill-gain, loot-drop, spawn, or XMLSpawner 
 | Entry point | Access | Compiled behavior |
 | --- | --- | --- |
 | `[barbaric` | `AccessLevel.Player` | Toggles the Barbaric play style. The command has no parameters. |
-| Help `Settings` Gump | Player help gump page `12` | The `Barbaric` row uses button ID `984`; the adjacent info button opens `InfoHelpGump` page `198`. |
+| Help `Settings` Gump | Player Help page `3004` | The `Barbaric` row uses button ID `984`; the adjacent info button opens `InfoHelpGump` page `198`. |
 | `PlayerSettings.SetSavage(Mobile)` | Internal helper | Sets Barbaric mode during the savage starter path, gives a satchel, and equips starter gear. |
 | `PlayerMobile.OnItemAdded(Item)` | Player equipment hook | Calls `BarbaricSatchel.BarbaricRobe(item, this)` whenever an item is added to the player. |
 
@@ -57,7 +57,7 @@ When `[barbaric` is used:
 | `CharacterBarbaric > 0` | Any other case | Sets `CharacterBarbaric = 0`, deletes all satchels owned by that Mobile, and sends the disabled message. |
 | `CharacterBarbaric == 0` | Any | Sets `CharacterEvil = 0`, `CharacterOriental = 0`, `CharacterBarbaric = 1`, gives a fresh `BarbaricSatchel`, and sends the enabled message. |
 
-The Help `Settings` Gump button ID `984` follows the same state transitions, but it does not send the command feedback messages; it redraws `HelpGump(from, 12)`.
+The Help `Settings` Gump button ID `984` follows the same state transitions, but it does not send the command feedback messages; it redraws `HelpGump(from, SettingsPage)`.
 
 The normal, evil, and oriental play-style buttons in the Help `Settings` Gump clear `CharacterBarbaric` and call `BarbaricSatchel.GetRidOf(from)`.
 
@@ -154,9 +154,7 @@ Because this block runs before the later Archmage, monk, Jedi, Syth, Jester, Ori
 
 ## Known Issues
 
-* `Data/Scripts/Scripts.csproj` includes `System\Help\HelpGump.cs`, but the traced source file is `Data/Scripts/System/Help/Gumps/HelpGump.cs`. Under the documented MSBuild workflow, this stale project path can keep the Help Gump out of the maintained project build.
 * `[barbaric` casts `CommandEventArgs.Mobile` directly to `PlayerMobile` without a null or type guard.
-* The Help `Settings` Gump casts `Mobile from` directly to `PlayerMobile` while rendering and handling the Barbaric play-style controls.
 * `[evil` and `[oriental` clear `CharacterBarbaric` but do not call `BarbaricSatchel.GetRidOf(m)`, so switching styles by command can leave an owned Barbaric satchel behind. The Help Gump buttons do remove it.
 * `BarbaricAlterGump.OnResponse` does not re-check whether `m_Item` still exists, still belongs to the caller, still passes the artifact gate, or still matches the item group that originally opened the Gump before calling `ChangeItem(...)`.
 * `BarbaricSatchel` writes serialization version `1`, but `Deserialize` unconditionally reads `owner` for every version value. If any version `0` satchel save exists without that field, the read order would be wrong.

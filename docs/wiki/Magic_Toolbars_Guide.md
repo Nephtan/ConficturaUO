@@ -10,7 +10,7 @@ It does not define a new `Mobile`, `Item`, packet handler, EventSink hook, or XM
 
 | Script | Role |
 | --- | --- |
-| `Data/Scripts/System/Help/Gumps/HelpGump.cs` | Adds the `Magic Toolbars` Help Gump page and maps button IDs to toolbar editor/open/close commands. |
+| `Data/Scripts/System/Help/Gumps/HelpGump.cs` | Adds the **Bars → Spell bars** Help page and maps button IDs to toolbar editor/open/close commands. |
 | `Data/Scripts/System/Commands/Player/SpellBarsManage.cs` | Defines the `SetupBars*` editor gumps and player commands that open each editor. |
 | `Data/Scripts/System/Commands/Player/SpellBarsDisplay.cs` | Defines the visible `SpellBars*` casting gumps and player commands that open each toolbar. |
 | `Data/Scripts/System/Commands/Player/SpellBarsCommands.cs` | Defines close commands and the `[ancient` book/bag toggle. |
@@ -21,13 +21,14 @@ It does not define a new `Mobile`, `Item`, packet handler, EventSink hook, or XM
 
 ## Help Gump Entry Point
 
-The Help Gump left navigation includes a `Magic Toolbars` entry. When page `7` is selected, the constructor draws one row per supported toolbar. Each row has:
+Choose **Bars → Spell bars** in Help. On page `7`, the constructor draws one row per supported toolbar. Each row has:
 
 | Button action | Result |
 | --- | --- |
-| Bar name button | Opens that bar's `SetupBars*` editor gump. |
-| `Open Toolbar` button | Invokes the bar's player command, such as `[magetool1`. |
-| `Close Toolbar` button | Invokes the close command, such as `[mageclose1`. |
+| `Edit` | Opens that bar's `SetupBars*` editor gump. |
+| `Open` | Invokes the bar's player command, such as `[magetool1`. |
+| `Close` | Invokes the close command, such as `[mageclose1`. |
+| `At login` | Selects that spell bar to open the next time this character logs in. |
 
 Open and close buttons use button IDs `200` through `400`. `HelpGump.OnResponse()` reopens Help page `7`, then calls `InvokeCommand()`, which passes the command through `CommandSystem.Handle()` using the current shard command prefix.
 

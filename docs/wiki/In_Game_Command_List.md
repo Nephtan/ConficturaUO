@@ -32,34 +32,36 @@ The guide is a `Gump` text page plus button dispatch into existing player comman
 
 The `HelpGump(Mobile from, int page)` constructor draws the left navigation and, when `page == 1`, places the complete `MyHelp()` HTML string in the main scroll area. The gump always plays sound `0x4A` when opened.
 
-`HelpGump.OnResponse(NetState state, RelayInfo info)` uses `Mobile from = state.Mobile`, plays sound `0x4A`, closes the current Help Gump, and dispatches by `info.ButtonID`. `InvokeCommand(string c, Mobile from)` runs `CommandSystem.Handle(from, String.Format("{0}{1}", CommandSystem.Prefix, c))`, so the active command prefix is prepended before command execution.
+`HelpGump.OnResponse(NetState state, RelayInfo info)` requires `state.Mobile` to be a nondeleted `PlayerMobile`, plays sound `0x4A`, closes the current Help Gump, and dispatches by `info.ButtonID`. `InvokeCommand(string c, Mobile from)` runs `CommandSystem.Handle(from, String.Format("{0}{1}", CommandSystem.Prefix, c))`, so the active command prefix is prepended before command execution.
 
 There is no persistent object state and no `Serialize` or `Deserialize` block for this guide.
 
 ## Help Navigation
 
-| Button ID | Label | Compiled action |
-| ---: | --- | --- |
-| `1` | Main | Reopens Help page `1`, which displays `MyHelp()`. |
-| `2` | AFK | Invokes `[afk`, then redraws page `2`. |
-| `3` | Chat | Invokes `[c`. |
-| `4` | Corpse Clear | Invokes `[corpseclear`, then redraws page `4`. |
-| `5` | Corpse Search | Invokes `[corpse`. |
-| `6` | Emote | Invokes `[emote`. |
-| `7` | Magic Toolbars | Opens Help page `7`; toolbar buttons then open editor gumps or invoke toolbar open/close commands. |
-| `8` | Moongate Search | Invokes `[magicgate`. |
-| `9` | MOTD | Sends the MOTD gump through `Joeku.MOTD.MOTD_Utility.SendGump()`. |
-| `10` | Quests | Opens Help page `10`, which appends `MyQuests(from)` to the quest guide text. |
-| `11` | Quick Bar | Opens `QuickBar`. |
-| `62` | Reagent Bar | Opens `RegBar`. |
-| `12` | Settings | Opens Help page `12`, a settings panel with direct toggles and info buttons. |
-| `13` | Library | Opens `MyLibrary`. |
-| `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
-| `15` | Stuck in World | Appears only in unsafe logout regions outside owner houses and excluded regions. It either moves an AOS house owner to the house ban location or opens `StuckMenu` if combat/criminal/frozen/region checks pass. |
-| `16` | Weapon Abilities | Invokes `[sad`. |
-| `17` | Wealth Bar | Opens `WealthBar`. |
-| `18` | Conversations | Opens `MyChat`. |
-| `19` | Version | Opens Help page `19` with `MyServerSettings.Versions()`. |
+Open Help from the paperdoll or with `[Help`. Use `[Help commands` or **Actions → List available commands** for the commands your character can use. The [Help request system](Help_Request_System.md#self-service-help-buttons) lists the controls in each section.
+
+| Section | Button ID | Label | Compiled action |
+| --- | ---: | --- | --- |
+| Sidebar | `1` | Main | Reopens Help page `1`, which displays `MyHelp()`. |
+| Actions | `2` | Away from keyboard | Invokes `[afk` and refreshes Actions. |
+| Gumps | `3` | Chat | Invokes `[c`. |
+| Actions | `4` | Clear empty corpses | Invokes `[corpseclear` and confirms the result in Actions. |
+| Actions | `5` | Find a corpse | Invokes `[corpse`. |
+| Actions | `6` | Emote | Invokes `[emote`. |
+| Bars | `7` | Spell bars | Opens Help page `7`; toolbar buttons then open editor gumps or invoke toolbar open/close commands. |
+| Actions | `8` | Find a moongate | Invokes `[magicgate`. |
+| Gumps | `9` | Message of the day | Sends the MOTD gump through `Joeku.MOTD.MOTD_Utility.SendGump()`. |
+| Sidebar | `10` | Quests | Opens Help page `10`, which appends `MyQuests(from)` to the quest guide text. |
+| Bars | `11` | Quick Bar | Opens `QuickBar`. |
+| Bars | `62` | Reagent Bar | Opens `RegBar`. |
+| Sidebar | `12` | Preferences | Opens personal preferences (page `12`). |
+| Gumps | `13` | Library | Opens `MyLibrary`. |
+| Gumps | `14` | Statistics | Opens `Server.Statistics.StatisticsGump`. |
+| Actions | `15` | Stuck in World | Appears only in unsafe logout regions outside owner houses and excluded regions. It either moves an AOS house owner to the house ban location or opens `StuckMenu` if combat/criminal/frozen/region checks pass. |
+| Bars | `16` | Weapon Abilities | Invokes `[sad`. |
+| Bars | `17` | Wealth Bar | Opens `WealthBar`. |
+| Gumps | `18` | Conversations | Opens `MyChat`. |
+| Sidebar | `19` | Version | Opens Help page `19` with `MyServerSettings.Versions()`. |
 
 ## Main Guide Content
 
@@ -176,8 +178,5 @@ There are no required staff or GameMaster commands for this guide. The only non-
 
 | Issue | Trace |
 | --- | --- |
-| `Scripts.csproj` points at `System\Help\HelpGump.cs`, but the discovered source file is `System\Help\Gumps\HelpGump.cs`. The maintained project file therefore does not reference the actual Help Gump path. |
-| `EventSink_HelpRequest()` dereferences `e.Mobile.NetState.Gumps` without checking `e`, `e.Mobile`, or `e.Mobile.NetState`. |
-| `OnResponse()` dereferences `state.Mobile` before any `NetState` or `Mobile` guard, then many settings cases cast `Mobile` directly to `PlayerMobile`. |
-| The Help text advertises `[cleardeck`, but the left navigation `Corpse Clear` button invokes `[corpseclear`; these are separate command paths with different behavior. |
+| The Help text advertises `[cleardeck`, but the Actions button **Clear empty corpses** invokes `[corpseclear`; these are separate command paths with different behavior. |
 | The Help text describes `[spellhue ##`, while the command metadata says `spellhue [<name>]` and the handler actually parses the first argument as an integer hue. |
