@@ -311,7 +311,8 @@ namespace Server.Engines.Help
                 Choice(245, 68, OutputBags, "Choose loot, harvest and craft bags");
                 Choice(245, 108, OrganizePack, "Organize backpack");
                 Choice(245, 148, 2, "Away from keyboard", CheckArt(Server.Commands.AFK.m_AFK.Contains(from.Serial.Value)));
-                Choice(245, 188, 4, "Clear empty corpses");
+                Choice(245, 188, 4, "Delete your corpses near boats");
+                BarLabel(283, 207, 400, "Loot them first. Items inside can be lost.");
                 Choice(245, 228, PageAction.FindCorpse, "Find a corpse");
                 Choice(245, 268, PageAction.FindGate, "Find a moongate");
                 Choice(245, 308, PageAction.Emote, "Emote");
@@ -329,7 +330,7 @@ namespace Server.Engines.Help
                 )
                     Choice(245, 388, PageAction.Stuck, "Stuck in world");
                 if (page == 4)
-                    BarLabel(245, 440, 590, "Your empty corpses have been removed.");
+                    BarLabel(245, 440, 590, "See your journal for the cleanup result.");
             }
             else if (page == GumpsPage)
             {

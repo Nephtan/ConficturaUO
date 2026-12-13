@@ -292,9 +292,9 @@ Staff repeatedly state about **24 hours**. That gives time to ask for help or ta
 
 Use `[corpse` for the corpse direction/search feature described in help. Record the facet, dungeon, floor, and coordinates for a rescuer. For overlapping bodies, a player tip is to use Ctrl+Shift labels and right-click an obstructing label to expose the one underneath. [GH589](https://discord.com/channels/1060698288011104358/1071288553516048431/1146265647681122314) [GH5104](https://discord.com/channels/1060698288011104358/1071288553516048431/1531113017968955582)
 
-### Q066. How do I remove old empty corpses?
+### Q066. How do I remove my corpses near boats?
 
-The corrected command is `[corpseclear`; `[cleardeck` is the boat-deck command. An older Help entry mixed them up. **Source check:** `CorpseSearch.cs` registers `corpseclear`. Use cleanup after recovery, not while trying to retrieve a body. [G28280](https://discord.com/channels/1060698288011104358/1060698288401154159/1199722092023775402) [C07](SOURCE_REVIEW.md#c07-command-and-help-checks).
+The corrected command is `[corpseclear`; `[cleardeck` is the boat-deck command. Loot your corpses first. The cleanup can destroy items left inside. **Source check:** `CorpseSearch.cs` registers `corpseclear`. Use cleanup after recovery, not while trying to retrieve a body. [G28280](https://discord.com/channels/1060698288011104358/1060698288401154159/1199722092023775402) [C07](SOURCE_REVIEW.md#c07-command-and-help-checks).
 
 ### Q067. I am dead deep in a dungeon and cannot leave. What now?
 

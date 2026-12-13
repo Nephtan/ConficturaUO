@@ -123,7 +123,7 @@ Compact system messages replace system text, including warnings, with `!`. Talki
 | Sidebar | `1` | Main | Reopens `HelpGump` page 1. |
 | Actions | `2` | Away from keyboard | Invokes `[afk` and refreshes Actions. |
 | Gumps | `3` | Chat | Invokes `[c]`. |
-| Actions | `4` | Clear empty corpses | Invokes `[corpseclear` and confirms the result in Actions. |
+| Actions | `4` | Delete your corpses near boats | Deletes your boat-associated corpses and reports the count in your journal. Loot them first. Items inside can be lost. |
 | Actions | `5` | Find a corpse | Invokes `[corpse]`. |
 | Actions | `6` | Emote | Invokes `[emote]`. |
 | Bars | `7` | Spell bars | Opens help page 7. |

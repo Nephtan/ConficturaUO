@@ -143,7 +143,7 @@ namespace Server.Misc
         }
 
         [Usage("corpseclear")]
-        [Description("Removes any of your corpses in the land.")]
+        [Description("Deletes your corpses near boats. Loot them first. Items inside can be lost.")]
         public static void Corpse_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
@@ -173,7 +173,10 @@ namespace Server.Misc
                 cadavers.Delete();
             }
 
-            from.SendMessage("Your corpses have been deleted.");
+            if (targets.Count == 0)
+                from.SendMessage("No corpses of yours were found near boats.");
+            else
+                from.SendMessage("Your corpses deleted near boats: {0}.", targets.Count);
         }
     }
 

@@ -223,7 +223,7 @@ Most command utilities are static handlers or `Gump` classes and do not serializ
 | `AddToBank.GiveItemToAccounts` only reliably reaches account slot `0`, or slot `1` when slot `0` is null. The later account-slot checks are chained behind repeated `else if (acct[0] == null)`, so slots after the first failed branch are not reached. |
 | `AddToBankGump` constructs any type returned by `ScriptCompiler.FindTypeByName` through `Activator.CreateInstance(type)` before verifying it is an `Item`. Non-Item default constructors can run and the constructed object is not cleaned up by this method. |
 | `CorpseSearch` and `MoonSearch` iterate `from.GetItemsInRange(1000)` without freeing the pooled enumerable. Both commands also create hidden target `Mobile` instances as arrow anchors and leave valid but non-selected anchors to expire by timer instead of deleting them immediately. |
-| `corpseclear` says it removes the caller's corpses in the land, but the deletion condition is `Worlds.ItemOnBoat(body)`, so it only deletes owned corpses that satisfy the boat check. |
+| `corpseclear` checks the caller’s ownership and `Worlds.ItemOnBoat(body)`, so a qualifying corpse can be deleted even if it still holds items. |
 | `ReplaceBankers_OnCommand` scans `m.GetItemsInRange(0)` without freeing the pooled enumerable. |
 | Several player commands and Gump constructors assume `PlayerMobile` or a non-null backpack without local guards (`bandself`, `bandother`, `quickbar`, `regbar`, and multiple play-style toggles). These are player commands in normal use, but the handlers themselves are not defensive. |
 

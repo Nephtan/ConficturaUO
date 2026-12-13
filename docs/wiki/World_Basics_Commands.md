@@ -40,7 +40,7 @@ Open Help from the paperdoll or with `[Help`. Use `[Help commands` or **Actions 
 | Sidebar | `1` | Main | Reopens page `1` and renders `MyHelp()`. |
 | Actions | `2` | Away from keyboard | Invokes `[afk` and refreshes Actions. |
 | Gumps | `3` | Chat | Invokes `[c`. |
-| Actions | `4` | Clear empty corpses | Invokes `[corpseclear` and confirms the result in Actions. |
+| Actions | `4` | Delete your corpses near boats | Deletes your boat-associated corpses and reports the count in your journal. Loot them first. Items inside can be lost. |
 | Actions | `5` | Find a corpse | Invokes `[corpse`. |
 | Actions | `6` | Emote | Invokes `[emote`. |
 | Bars | `7` | Spell bars | Opens page `7`, which contains spell-bar editor/open/close buttons. |
@@ -191,7 +191,7 @@ Both `[Help` and `[Help commands` are available at player access.
 | Issue | Trace |
 | --- | --- |
 | `HelpGump.OnResponse()` and `BasicsGump.OnResponse()` dereference `NetState.Mobile` before null validation. |
-| The static main Help text advertises `[cleardeck`, but the Actions button **Clear empty corpses** invokes `[corpseclear`; those commands are different corpse-cleanup paths. |
+| The static main Help text advertises `[cleardeck`, but the Actions button **Delete your corpses near boats** invokes `[corpseclear`; those commands are different corpse-cleanup paths. |
 | `BasicHelp()` tells players that `[status` displays the stats window, but no registered `[Status`/`[status` command was found in the C# trace. |
 | The Help text lists seven difficulty labels, while `Worlds.GetDifficultyLevel()` documents a `0` to `5` difficulty range and traced assignments commonly stop at `4`; no direct mapping from all seven labels to returned integer heat values was found in this guide code. |
 
