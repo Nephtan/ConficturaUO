@@ -80,7 +80,7 @@ namespace Server.Items
                 if (targetItem != null && targetItem.Deleted)
                     return;
 
-                if (targetItem is Container && targeted is ILockpickable && LockAndTrapGump.TryOpen(from, targetItem, m_Item))
+                if (targetItem is TrapableContainer && LockAndTrapGump.TryOpen(from, targetItem, m_Item))
                     return;
 
                 if (targeted is BaseDoor && from.Skills[SkillName.Lockpicking].Value >= 30)
