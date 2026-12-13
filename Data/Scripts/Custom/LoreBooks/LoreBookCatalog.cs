@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Text.RegularExpressions;
 using System.Xml;
 using Server;
 using Server.Commands;
@@ -27,6 +29,7 @@ namespace Server.Custom.Confictura.LoreBooks
         public readonly int LootWeight;
         public readonly int Sort;
         public readonly string Text;
+        public readonly string SearchText;
 
         public LoreBookCatalogEntry(
             string id,
@@ -61,6 +64,7 @@ namespace Server.Custom.Confictura.LoreBooks
             LootWeight = lootWeight;
             Sort = sort;
             Text = text;
+            SearchText = LoreBookCatalog.ToSearchText(title + "\n" + author + "\n" + text);
         }
 
         public string DisplayTitle
@@ -124,6 +128,14 @@ namespace Server.Custom.Confictura.LoreBooks
 
     public static class LoreBookCatalog
     {
+        private static readonly Regex SearchMarkup = new Regex("<[^>]+>");
+        private static readonly Regex SearchSpaces = new Regex(@"\s+");
+
+        internal static string ToSearchText(string text)
+        {
+            return SearchSpaces.Replace(WebUtility.HtmlDecode(SearchMarkup.Replace(text ?? "", " ")), " ").Trim();
+        }
+
         public const string CatalogFile = "Data/Scripts/Custom/LoreBooks/LoreBooks.xml";
 
         private static readonly PlayerLibraryEntry[] m_StaticLibraryEntries = new PlayerLibraryEntry[]

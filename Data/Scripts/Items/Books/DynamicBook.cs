@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using Server.Custom.Confictura.LoreBooks;
 using System.Globalization;
 using System.Text;
 using Server;
@@ -662,107 +664,190 @@ namespace Server.Items
             return text;
         }
 
+        internal sealed class LibraryEdition
+        {
+            internal readonly string Title;
+            private readonly Func<string> m_Author;
+            internal string SearchText;
+
+            internal LibraryEdition(string title, Func<string> author)
+            {
+                Title = title;
+                m_Author = author;
+            }
+
+            internal LibraryEdition(string title, string author)
+                : this(title, delegate { return author; })
+            {
+            }
+
+            internal string CreateAuthor()
+            {
+                return m_Author();
+            }
+        }
+
+        private static readonly Dictionary<Type, LibraryEdition> LibraryEditions = new Dictionary<Type, LibraryEdition>
+        {
+            { typeof(AlchemicalElixirs), new LibraryEdition("Alchemical Elixirs", "Vragan the Mixologist") },
+            { typeof(AlchemicalMixtures), new LibraryEdition("Alchemical Mixtures", "Miranda the Chemist") },
+            { typeof(BookofDeadClue), new LibraryEdition("Barge of the Dead", CreateBookofDeadClueAuthor) },
+            { typeof(BookBottleCity), new LibraryEdition("The Bottle City", RandomThings.GetRandomAuthor) },
+            { typeof(LodorBook), new LibraryEdition("Diary", RandomThings.GetRandomAuthor) },
+            { typeof(CBookElvesandOrks), new LibraryEdition("Elves and Orks", RandomThings.GetRandomAuthor) },
+            { typeof(LillyBook), new LibraryEdition("Gargoyle Secrets", RandomThings.GetRandomAuthor) },
+            { typeof(GoldenRangers), new LibraryEdition("The Golden Rangers", "Vara the Explorer") },
+            { typeof(LearnTraps), new LibraryEdition("Hidden Traps", "Girmo the Legless") },
+            { typeof(FamiliarClue), new LibraryEdition("Journal", CreateFamiliarClueAuthor) },
+            { typeof(GreyJournal), new LibraryEdition("Legend of the Sky Castle", "Ataru Callis") },
+            { typeof(CBookTheLostTribeofSosaria), new LibraryEdition("Lost Tribe of Sosaria", RandomThings.GetRandomAuthor) },
+            { typeof(RuneJournal), new LibraryEdition("Rune Magic", "Garamon the Wizard") },
+            { typeof(TendrinsJournal), new LibraryEdition("Tendrin's Journal", "Tendrin Horum") },
+            { typeof(LearnTitles), new LibraryEdition("Titles of the Skilled", "Cartwise the Librarian") },
+            { typeof(CBookTombofDurmas), new LibraryEdition("Tomb of Durmas", RandomThings.GetRandomAuthor) },
+            { typeof(BookOfPoisons), new LibraryEdition("Venom and Poisons", "Seryl the Assassin") },
+            { typeof(MagestykcClueBook), new LibraryEdition("Wizards in Exile", CreateMagestykcClueBookAuthor) },
+            { typeof(WorkShoppes), new LibraryEdition("Work Shoppes", "Zanthura of the Coin") },
+        };
+
+        protected static void SetLibraryIdentity(DynamicBook book, Type type)
+        {
+            LibraryEdition edition = LibraryEditions[type];
+            book.Name = book.BookTitle = edition.Title;
+            book.BookAuthor = edition.CreateAuthor();
+        }
+
+        internal static LibraryEdition GetLibraryEdition(Type type)
+        {
+            LibraryEdition edition;
+            if (type == null || !LibraryEditions.TryGetValue(type, out edition))
+                return null;
+            if (edition.SearchText == null)
+                edition.SearchText = LoreBookCatalog.ToSearchText(GetStaticText(type));
+            return edition;
+        }
+
+        private static string CreateBookofDeadClueAuthor()
+        {
+            switch (Utility.Random(4))
+            {
+                case 0: return NameList.RandomName("vampire") + " the Vampire";
+                case 1: return NameList.RandomName("ancient lich") + " the Lich";
+                case 2: return NameList.RandomName("evil mage") + " the Necromancer";
+                default: return NameList.RandomName("evil witch") + " the Witch";
+            }
+        }
+
+        private static string CreateFamiliarClueAuthor()
+        {
+            switch (Utility.Random(2))
+            {
+                case 0: return NameList.RandomName("male") + " the Awkward";
+                default: return NameList.RandomName("female") + " the Awkward";
+            }
+        }
+
+        private static string CreateMagestykcClueBookAuthor()
+        {
+            switch (Utility.Random(2))
+            {
+                case 0: return NameList.RandomName("evil mage") + " the Wizard";
+                default: return NameList.RandomName("evil witch") + " the Sorceress";
+            }
+        }
+
         public static void SetStaticText(DynamicBook book)
         {
-            if (book is TendrinsJournal)
+            if (book == null)
+                return;
+            string text = GetStaticText(book.GetType());
+            if (text != null)
+                book.BookText = text;
+        }
+
+        private static string GetStaticText(Type type)
+        {
+            if (typeof(TendrinsJournal).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "Entry 1 - Today is looking to be a good day for Skara Brae. All of the townsfolk are getting ready for the fall celebration. I, myself, am making sweet rolls for the grand dinner tonight. I better get to work.<br><br>Entry 2 - The celebration did not go well. Mangar was there, and he was threatening many of the council members. Apparently, there is some legend of a lost artifact in ruins below Skara Brae, and he wants permission to dig. The council is weak, but with the backing of Lord British...Mangar can do very little to force them into his demands. He eventually stormed off to his tower. I will ask the council if they want me to scout out his tower tomorrow. It is in the center of Sosaria, so it will be a far walk...but I think we need to know what he is up to.<br><br>Entry 3 - I am off with the council's blessing. It will be a long journey, but I should be there early tomorrow. I have set up camp and am ready to rest for the night.<br><br>Entry 4 - I am back in Skara Brae, as I traveled all night to get here. Matters are getting worse. Mangar was not in his tower when I got there, but I scaled the walls and searched his study. There were many scrolls and books. From what I could read, he is planning something horrific for us. His plan is to magically transport Skara Brae into the Void. If he were to accomplish this, then we would not be able to get outside help, and Mangar can do with Skara Brae as he pleases. I went over this with the council tonight, and they sent a messenger to Britain for help.<br><br>Entry 5 - Mangar arrived in Skara Brae this morning and has been in with the council since he got here. I went over to the building to eavesdrop on the conversation. He urged the council to meet his demands to dig. If they do not, he would unleash horrific magic on us and send us into the Void. When one of the council members stated that Lord British's wizards would come find us and return us from the Void...that is when Mangar said, 'No one in Sosaria will ever know we are in the Void.' What does that mean?<br><br>Entry 6 - I returned to Mangar's tower in the hope to put an end to his tyranny. He was not there yet again, and the tower seemed to be unkempt, to say the least. Searching through more scrolls, I found out what he meant the other day. His plan is to make it appear Skara Brae lies in ruins. All of Sosaria will think we perished in some type of disaster. I must return and warn the others.<br><br>Entry 7 - I am too late. Skara Brae is gone, and there is nothing but destroyed homes around me. I am sitting on the floor of what was once my home, bleeding out from a knife wound to my back. Distracted by the magical vortex earlier, Mangar crept up behind me and stabbed me. He then teleported away with a sinister laugh. It appears he has won. May the gods help all of those trapped in Skara Brae.";
+                return "Entry 1 - Today is looking to be a good day for Skara Brae. All of the townsfolk are getting ready for the fall celebration. I, myself, am making sweet rolls for the grand dinner tonight. I better get to work.<br><br>Entry 2 - The celebration did not go well. Mangar was there, and he was threatening many of the council members. Apparently, there is some legend of a lost artifact in ruins below Skara Brae, and he wants permission to dig. The council is weak, but with the backing of Lord British...Mangar can do very little to force them into his demands. He eventually stormed off to his tower. I will ask the council if they want me to scout out his tower tomorrow. It is in the center of Sosaria, so it will be a far walk...but I think we need to know what he is up to.<br><br>Entry 3 - I am off with the council's blessing. It will be a long journey, but I should be there early tomorrow. I have set up camp and am ready to rest for the night.<br><br>Entry 4 - I am back in Skara Brae, as I traveled all night to get here. Matters are getting worse. Mangar was not in his tower when I got there, but I scaled the walls and searched his study. There were many scrolls and books. From what I could read, he is planning something horrific for us. His plan is to magically transport Skara Brae into the Void. If he were to accomplish this, then we would not be able to get outside help, and Mangar can do with Skara Brae as he pleases. I went over this with the council tonight, and they sent a messenger to Britain for help.<br><br>Entry 5 - Mangar arrived in Skara Brae this morning and has been in with the council since he got here. I went over to the building to eavesdrop on the conversation. He urged the council to meet his demands to dig. If they do not, he would unleash horrific magic on us and send us into the Void. When one of the council members stated that Lord British's wizards would come find us and return us from the Void...that is when Mangar said, 'No one in Sosaria will ever know we are in the Void.' What does that mean?<br><br>Entry 6 - I returned to Mangar's tower in the hope to put an end to his tyranny. He was not there yet again, and the tower seemed to be unkempt, to say the least. Searching through more scrolls, I found out what he meant the other day. His plan is to make it appear Skara Brae lies in ruins. All of Sosaria will think we perished in some type of disaster. I must return and warn the others.<br><br>Entry 7 - I am too late. Skara Brae is gone, and there is nothing but destroyed homes around me. I am sitting on the floor of what was once my home, bleeding out from a knife wound to my back. Distracted by the magical vortex earlier, Mangar crept up behind me and stabbed me. He then teleported away with a sinister laugh. It appears he has won. May the gods help all of those trapped in Skara Brae.";
             }
-            else if (book is BookGuideToAdventure || book is LoreGuidetoAdventure)
+            else if (typeof(BookGuideToAdventure).IsAssignableFrom(type) || typeof(LoreGuidetoAdventure).IsAssignableFrom(type))
             {
-                book.BookText = BasicHelp();
+                return BasicHelp();
             }
-            else if (book is BookBottleCity)
+            else if (typeof(BookBottleCity).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "It began with just a few. An experiment conceived by the Black Knight's mind. Vordo, one of his most powerful mages, toiled for years to perfect the spell that eventually engulfed the small island of Kuldar near the Serpent Island. The gargoyles dreaded the Black Knight's might, believing the island to be obliterated. However, the truth was something far more sinister. Within the mystical bottle, the island floats, housing the life that was brought with it. The Black Knight banished some of his prisoners to the bottle, where they would live out their remaining years. Centuries passed, and these prisoners cultivated the land, erected a city, bore children, and thrived. Vordo, desiring to rule this land as the Black Knight ruled his, informed the Black Knight that the bottle was destroyed in an accident—an issue that concerned the Black Knight little as he had moved on to other matters. Vordo lowered his castle into the bottle, causing it to crash down beside the city within. Using his magic, he entered the bottle and conjured a moongate, allowing him the possibility of leaving one day. He governed with an iron fist for nearly a decade until the citizens rebelled and put an end to his tyranny. They sealed off his castle, imprisoning whatever horrors Vordo had created inside. Legends speak of his ghost haunting these halls, carrying the notes that would grant him freedom from the bottle. If I could banish his spirit to eternal rest, if only for a brief moment, I might seize his notes and employ gate or recall magic to escape this place.";
+                return "It began with just a few. An experiment conceived by the Black Knight's mind. Vordo, one of his most powerful mages, toiled for years to perfect the spell that eventually engulfed the small island of Kuldar near the Serpent Island. The gargoyles dreaded the Black Knight's might, believing the island to be obliterated. However, the truth was something far more sinister. Within the mystical bottle, the island floats, housing the life that was brought with it. The Black Knight banished some of his prisoners to the bottle, where they would live out their remaining years. Centuries passed, and these prisoners cultivated the land, erected a city, bore children, and thrived. Vordo, desiring to rule this land as the Black Knight ruled his, informed the Black Knight that the bottle was destroyed in an accident—an issue that concerned the Black Knight little as he had moved on to other matters. Vordo lowered his castle into the bottle, causing it to crash down beside the city within. Using his magic, he entered the bottle and conjured a moongate, allowing him the possibility of leaving one day. He governed with an iron fist for nearly a decade until the citizens rebelled and put an end to his tyranny. They sealed off his castle, imprisoning whatever horrors Vordo had created inside. Legends speak of his ghost haunting these halls, carrying the notes that would grant him freedom from the bottle. If I could banish his spirit to eternal rest, if only for a brief moment, I might seize his notes and employ gate or recall magic to escape this place.";
             }
-            else if (book is BookofDeadClue)
+            else if (typeof(BookofDeadClue).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "It sailed across the world, ensnaring the numerous lost souls that swam in its vicinity. The solitary captain, a necromancer, steered the vessel into treacherous waters of death and misery. Those who are alive seek out the blackened ship, in a quest for the legendary Book of the Dead. With this coveted power, a skilled necromancer can utilize the body parts of the deceased to create a formidable creature devoid of consciousness. However, the acquisition of the dark heart is essential to perform such a ritual. Legend has it that the ominous vessel frequently retreats to Ambrosia, where the sole means of boarding is to utter the fatal incantation, 'necropalyx'. Remember this word diligently, as it must be spoken to escape the clutches of the ship. In order to gain access to the deadly hold, one must locate the sinister pentagram and speak the designated word. The ship should be anchored in close proximity.";
+                return "It sailed across the world, ensnaring the numerous lost souls that swam in its vicinity. The solitary captain, a necromancer, steered the vessel into treacherous waters of death and misery. Those who are alive seek out the blackened ship, in a quest for the legendary Book of the Dead. With this coveted power, a skilled necromancer can utilize the body parts of the deceased to create a formidable creature devoid of consciousness. However, the acquisition of the dark heart is essential to perform such a ritual. Legend has it that the ominous vessel frequently retreats to Ambrosia, where the sole means of boarding is to utter the fatal incantation, 'necropalyx'. Remember this word diligently, as it must be spoken to escape the clutches of the ship. In order to gain access to the deadly hold, one must locate the sinister pentagram and speak the designated word. The ship should be anchored in close proximity.";
             }
-            else if (book is CBookTombofDurmas)
+            else if (typeof(CBookTombofDurmas).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "King Durmas IV had a high mage on his council who was seeking the magic of immortality. Although charged to do this by the King, the mage was actually seeking the power for themselves. The true success of this mage was not known until centuries later when they rose from their grave and desired to control all the dead in the world, slaughtering the living in their wake. Until we can gain control over this powerful lich, they will forever remain entombed in the crypt of the Durmas family. There is only one entrance and exit to the crypt, with a stone altar built within. Speaking the word 'xormluz' on the altar will magically transport the speaker into the sealed crypt. Uttering the words on the opposite side's altar will bring individuals back from the crypt. Research on this matter is ongoing.";
+                return "King Durmas IV had a high mage on his council who was seeking the magic of immortality. Although charged to do this by the King, the mage was actually seeking the power for themselves. The true success of this mage was not known until centuries later when they rose from their grave and desired to control all the dead in the world, slaughtering the living in their wake. Until we can gain control over this powerful lich, they will forever remain entombed in the crypt of the Durmas family. There is only one entrance and exit to the crypt, with a stone altar built within. Speaking the word 'xormluz' on the altar will magically transport the speaker into the sealed crypt. Uttering the words on the opposite side's altar will bring individuals back from the crypt. Research on this matter is ongoing.";
             }
-            else if (book is CBookElvesandOrks)
+            else if (typeof(CBookElvesandOrks).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "It is said that elves and orks exist, but their lands are worlds apart. Orks, the more civilized relatives of orcs, reside within the Savaged Empire. The elves, who possess a rich culture and rare treasures, inhabit the vast land of Lodor. The connection between the valley and Lodor is believed to be a frigid cave. The elves only venture there to explore the mountains, where it is rumored that the gods can create extraordinary and precious artifacts.";
+                return "It is said that elves and orks exist, but their lands are worlds apart. Orks, the more civilized relatives of orcs, reside within the Savaged Empire. The elves, who possess a rich culture and rare treasures, inhabit the vast land of Lodor. The connection between the valley and Lodor is believed to be a frigid cave. The elves only venture there to explore the mountains, where it is rumored that the gods can create extraordinary and precious artifacts.";
             }
-            else if (book is MagestykcClueBook)
+            else if (typeof(MagestykcClueBook).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "The Council of Mages has grown tired of the barbaric practices of the Magestykc group. Summoning demons to our realms is unacceptable and will not be tolerated. While we may not be able to find all of them, we have banished the majority to a section of the underworld where they will spend the rest of their days. There, they can summon the lords of hell and be exiled alongside them. Unfortunately, their grand wizard has managed to escape and has the ability to create a magical gate between Sosaria and the underworld prison. I fear the day will come when he activates this gate, and we must prepare for the impending apocalypse. To determine if the portal has been created, we will send some of our most skilled wizards. Since they commonly speak their group name to activate the portal, locating it should be relatively easy.";
+                return "The Council of Mages has grown tired of the barbaric practices of the Magestykc group. Summoning demons to our realms is unacceptable and will not be tolerated. While we may not be able to find all of them, we have banished the majority to a section of the underworld where they will spend the rest of their days. There, they can summon the lords of hell and be exiled alongside them. Unfortunately, their grand wizard has managed to escape and has the ability to create a magical gate between Sosaria and the underworld prison. I fear the day will come when he activates this gate, and we must prepare for the impending apocalypse. To determine if the portal has been created, we will send some of our most skilled wizards. Since they commonly speak their group name to activate the portal, locating it should be relatively easy.";
             }
-            else if (book is FamiliarClue)
+            else if (typeof(FamiliarClue).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "I have spent days in this accursed dungeon, searching for clues about the existence of the gargoyle lands. I had enough food and water to last for days, but I couldn't carry it all. I heard from other mages that the guildmasters often search for rubies, as they are apparently used for certain types of spellcasting. They happily accept donations, but if an apprentice were to offer them 20 or more, they are often given a gift. It doesn't matter if you practice magic or dark magic, as long as you have reached the apprentice level of skill in such fields. I also heard something similar from another spellcaster, that the guildmaster of black magic has a fondness for star sapphires. However, I found none of those. <BR><BR>During my last journey, I discovered 23 rubies in a metal chest and presented them to the wizard guildmaster. In return, he gave me a crystal ball that summons a familiar to serve me. While the familiar doesn provide many services, it can some of my belongings and keep me company. The crystal only had 5 charges, but I can hire the mage guildmasters to recharge it further. Initially, I was given an imp as a traveling companion, but I desired a black cat. So, I returned the crystal ball to the mage, who gave me another to examine. I continued this process until I finally obtained the cat I sought. The mage informed me that I could use colors from common dye tubs and pour them onto the crystal ball. This would allow the familiar to take on the color of the dye. He was right. Finally, I had my black cat familiar, just like other famous wizards before me. I named him Moonbeam. <BR><BR>Now, I am resting in the depths of this place. I will resume my quest in the morning. I hear something nearby, so I should investigate.";
+                return "I have spent days in this accursed dungeon, searching for clues about the existence of the gargoyle lands. I had enough food and water to last for days, but I couldn't carry it all. I heard from other mages that the guildmasters often search for rubies, as they are apparently used for certain types of spellcasting. They happily accept donations, but if an apprentice were to offer them 20 or more, they are often given a gift. It doesn't matter if you practice magic or dark magic, as long as you have reached the apprentice level of skill in such fields. I also heard something similar from another spellcaster, that the guildmaster of black magic has a fondness for star sapphires. However, I found none of those. <BR><BR>During my last journey, I discovered 23 rubies in a metal chest and presented them to the wizard guildmaster. In return, he gave me a crystal ball that summons a familiar to serve me. While the familiar doesn provide many services, it can some of my belongings and keep me company. The crystal only had 5 charges, but I can hire the mage guildmasters to recharge it further. Initially, I was given an imp as a traveling companion, but I desired a black cat. So, I returned the crystal ball to the mage, who gave me another to examine. I continued this process until I finally obtained the cat I sought. The mage informed me that I could use colors from common dye tubs and pour them onto the crystal ball. This would allow the familiar to take on the color of the dye. He was right. Finally, I had my black cat familiar, just like other famous wizards before me. I named him Moonbeam. <BR><BR>Now, I am resting in the depths of this place. I will resume my quest in the morning. I hear something nearby, so I should investigate.";
             }
-            else if (book is LodorBook)
+            else if (typeof(LodorBook).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "For years, I searched for a way to journey to the world of Lodor, also known as the land of elves. Although considered a myth by many, I have finally reached this new world. It appears to be a peaceful place with numerous cities. I discovered the City of Lodoria, where the sages taught me how to enhance my wizardry abilities. As time passes, I feel my life slipping away, but this newfound will enable me to complete the rituals required to become a lich. In death, I will wander this world, just as I did in life, from atop my dark tower, where the citizens of Montor will no longer ridicule me. I will leave the magic mirror intact, so that by gazing into it and uttering the word 'xetivat', I can magically transport myself to Lodor. Simply reversing the word in Lodor's mirror will allow me to return to Sosaria. Perhaps with my newfound power, I can conquer both worlds. Exhaustion overwhelms me, and I must rest now.";
+                return "For years, I searched for a way to journey to the world of Lodor, also known as the land of elves. Although considered a myth by many, I have finally reached this new world. It appears to be a peaceful place with numerous cities. I discovered the City of Lodoria, where the sages taught me how to enhance my wizardry abilities. As time passes, I feel my life slipping away, but this newfound will enable me to complete the rituals required to become a lich. In death, I will wander this world, just as I did in life, from atop my dark tower, where the citizens of Montor will no longer ridicule me. I will leave the magic mirror intact, so that by gazing into it and uttering the word 'xetivat', I can magically transport myself to Lodor. Simply reversing the word in Lodor's mirror will allow me to return to Sosaria. Perhaps with my newfound power, I can conquer both worlds. Exhaustion overwhelms me, and I must rest now.";
             }
-            else if (book is CBookTheLostTribeofSosaria)
+            else if (typeof(CBookTheLostTribeofSosaria).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "Those who lived long ago constructed an immense pyramid, which is now concealed beneath layers of sand and stone in the northwestern region of Sosaria. The identity of these individuals remains uncertain, yet legends recount their departure from Sosaria via a magical portal, ultimately establishing a new territory abundant in forests, animal hides, and mineral resources.";
+                return "Those who lived long ago constructed an immense pyramid, which is now concealed beneath layers of sand and stone in the northwestern region of Sosaria. The identity of these individuals remains uncertain, yet legends recount their departure from Sosaria via a magical portal, ultimately establishing a new territory abundant in forests, animal hides, and mineral resources.";
             }
-            else if (book is LillyBook)
+            else if (typeof(LillyBook).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "Centuries ago, a peaceful race of gargoyles fled the land of Sosaria to settle on Serpent Island. It was long forgotten until Archmage Zekylis came to the Mages' Guild in Fawn to boast of his discovery. He found a tunnel that leads to this world in the frozen lands but would not speak of the exact location. He told tales of a tropical land with the City of Furnace. There, he learned the art of creating stone statues and the ability to turn sand into glass for other items. What intrigues me is that I have sent agents from the Thieves' Guild to follow him and see if they can discover the tunnel's location. They believe they found it in the treacherous mountains of the frozen lands but cannot climb them. They have witnessed Zekylis magically appear on top of the tower, suggesting he has another means of reaching it. Years have passed without any new information. It was only by accident that a hunter at the Sleepy Island Inn told tales of a crazy wizard living in the nearby jungle of Umber Veil. Word reached the Thieves' Guild, and they found Zekylis' home. Apparently, he married a woman named Lilly from Renika. She died from a giant serpent bite and was buried next to their home. Her parents, who likely died from old age, are also buried there. A spy hid in the nearby shadows, observing and listening. Late one night, Zekylis came out of the house and approached Lilly's grave. The spy had to duck behind a gravestone to avoid being discovered. Zekylis stood in front of her grave and said, 'I love you, Lilly.' The spy waited for some time but did not hear Zekylis leave. Growing weary, the spy peeked around and saw that Zekylis had vanished. He never returned home, as if he had disappeared without a trace. Magic jewels were found in his home, but their effects could never be determined. How Zekylis escaped so easily from the spy remains a mystery. He also took his learned secrets with him. I fear we may never know how to access his tower.";
+                return "Centuries ago, a peaceful race of gargoyles fled the land of Sosaria to settle on Serpent Island. It was long forgotten until Archmage Zekylis came to the Mages' Guild in Fawn to boast of his discovery. He found a tunnel that leads to this world in the frozen lands but would not speak of the exact location. He told tales of a tropical land with the City of Furnace. There, he learned the art of creating stone statues and the ability to turn sand into glass for other items. What intrigues me is that I have sent agents from the Thieves' Guild to follow him and see if they can discover the tunnel's location. They believe they found it in the treacherous mountains of the frozen lands but cannot climb them. They have witnessed Zekylis magically appear on top of the tower, suggesting he has another means of reaching it. Years have passed without any new information. It was only by accident that a hunter at the Sleepy Island Inn told tales of a crazy wizard living in the nearby jungle of Umber Veil. Word reached the Thieves' Guild, and they found Zekylis' home. Apparently, he married a woman named Lilly from Renika. She died from a giant serpent bite and was buried next to their home. Her parents, who likely died from old age, are also buried there. A spy hid in the nearby shadows, observing and listening. Late one night, Zekylis came out of the house and approached Lilly's grave. The spy had to duck behind a gravestone to avoid being discovered. Zekylis stood in front of her grave and said, 'I love you, Lilly.' The spy waited for some time but did not hear Zekylis leave. Growing weary, the spy peeked around and saw that Zekylis had vanished. He never returned home, as if he had disappeared without a trace. Magic jewels were found in his home, but their effects could never be determined. How Zekylis escaped so easily from the spy remains a mystery. He also took his learned secrets with him. I fear we may never know how to access his tower.";
             }
-            else if (book is LearnTraps)
+            else if (typeof(LearnTraps).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "There is more to fear in dungeons and tombs than simply monsters and undead. Those with a good 'searching' skill can find hidden traps, which are almost always present. To disable them, one needs a good 'remove trap' skill, a ten-foot pole to trigger them, or magic that renders the trap useless. When walking over a hidden trap, there is a passive attempt to disable it. If the skill is high enough, it will be disabled. If a ten-foot pole is available, tapping it will trigger the trap before it can harm the person. If there is remove trap magic, an item in the pack will function like a ten-foot pole. All three elements will be checked if they are available for the character. Luck also plays a role, with greater luck increasing the chances of avoiding the trap. Containers can be targeted for trap removal or magic spells, but there are also passive checks for traps on containers. There are four possible traps for containers: magic, explosion, dart, or poison. Hidden traps can be found on the floors of dangerous places, and there are 27 different effects they can have. Some are merely annoyances, while others are deadly and can result in the loss of a beloved item.<BR><BR>- Reveals your location if hidden<BR>- Causes you to trip and drop your backpack<BR>- Causes you to trip and drop an item<BR>- Turns coins into lead<BR>- Ruins an equipped item<BR>- Causes a loss of 1 strength<BR>- Causes a loss of 1 dexterity<BR>- Causes a loss of 1 intelligence<BR>- Inflicts poisoning<BR>- Reduces hit points to 1<BR>- Reduces stamina to 1<BR>- Reduces mana to 1<BR>- Turns gems into stone<BR>- Ruins reagents<BR>- Places books in a magic box<BR>- Teleports you far away<BR>- Lowers your fame<BR>- Curses an equipped item<BR>- Activates a spike trap<BR>- Activates a saw blade trap<BR>- Activates a fire trap<BR>- Activates a giant spike trap<BR>- Triggers an explosion trap<BR>- Triggers an electrical trap<BR>- Breaks bolts and arrows<BR>- Ruins bandages<BR>- Breaks potion bottles<BR><BR>Some traps have avoidance checks, which test against resistances or magic resistance skills. This means that walking into a trap does not guarantee certain doom. Ten-foot poles are the least effective and also weigh quite a bit. Magic is more effective, depending on the wizard's skill in magery. The most effective method is to be skilled in the remove trap skill, but it is generally best to avoid traps altogether.";
+                return "There is more to fear in dungeons and tombs than simply monsters and undead. Those with a good 'searching' skill can find hidden traps, which are almost always present. To disable them, one needs a good 'remove trap' skill, a ten-foot pole to trigger them, or magic that renders the trap useless. When walking over a hidden trap, there is a passive attempt to disable it. If the skill is high enough, it will be disabled. If a ten-foot pole is available, tapping it will trigger the trap before it can harm the person. If there is remove trap magic, an item in the pack will function like a ten-foot pole. All three elements will be checked if they are available for the character. Luck also plays a role, with greater luck increasing the chances of avoiding the trap. Containers can be targeted for trap removal or magic spells, but there are also passive checks for traps on containers. There are four possible traps for containers: magic, explosion, dart, or poison. Hidden traps can be found on the floors of dangerous places, and there are 27 different effects they can have. Some are merely annoyances, while others are deadly and can result in the loss of a beloved item.<BR><BR>- Reveals your location if hidden<BR>- Causes you to trip and drop your backpack<BR>- Causes you to trip and drop an item<BR>- Turns coins into lead<BR>- Ruins an equipped item<BR>- Causes a loss of 1 strength<BR>- Causes a loss of 1 dexterity<BR>- Causes a loss of 1 intelligence<BR>- Inflicts poisoning<BR>- Reduces hit points to 1<BR>- Reduces stamina to 1<BR>- Reduces mana to 1<BR>- Turns gems into stone<BR>- Ruins reagents<BR>- Places books in a magic box<BR>- Teleports you far away<BR>- Lowers your fame<BR>- Curses an equipped item<BR>- Activates a spike trap<BR>- Activates a saw blade trap<BR>- Activates a fire trap<BR>- Activates a giant spike trap<BR>- Triggers an explosion trap<BR>- Triggers an electrical trap<BR>- Breaks bolts and arrows<BR>- Ruins bandages<BR>- Breaks potion bottles<BR><BR>Some traps have avoidance checks, which test against resistances or magic resistance skills. This means that walking into a trap does not guarantee certain doom. Ten-foot poles are the least effective and also weigh quite a bit. Magic is more effective, depending on the wizard's skill in magery. The most effective method is to be skilled in the remove trap skill, but it is generally best to avoid traps altogether.";
             }
-            else if (book is LearnTitles)
+            else if (typeof(LearnTitles).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "I have taught many from one end of Sosaria to the other. During this time, I am always curious about the need for people to group others by their skills and trades. My research into this matter has proven to be extensive as society has come up with many words to describe the skilled of the world. Below I document my findings. <br> <br>Alchemy <br>-- Alchemist <br>Anatomy <br>-- Biologist <br>Druidism <br>-- Naturalist <br>Arms Lore <br>-- Man-at-arms <br>Begging <br>-- Beggar <br>Blacksmithy <br>-- Blacksmith <br>Bludgeoning <br>-- Bludgeoner <br>Bowcrafting <br>-- Bowyer <br>Bushido <br>-- Samurai <br>Camping <br>-- Explorer <br>Carpentry <br>-- Carpenter <br>Cartography <br>-- Cartographer <br>Cooking <br>-- Chef <br>Discordance <br>-- Demoralizer <br>Elementalism <br>-- Elementalist <br>Fencing <br>-- Fencer <br>Fist Fighting <br>-- Brawler <br>Focus <br>-- Driven <br>Forensics <br>-- Undertaker <br>Healing <br>-- Healer or Mortician <br>Herding <br>-- Shepherd <br>Hiding <br>-- Skulker <br>Inscription <br>-- Scribe <br>Knightship <br>-- Knight <br>Lockpicking <br>-- Lockpicker <br>Lumberjacking <br>-- Lumberjack <br>Magery <br>-- Wizard or Sorceress <br>-- Archmage if there is a<br>   raw grandmaster talent<br>   in Magery and Necromancy <br>Magic Resistance <br>-- Magic Warder <br>Marksmanship <br>-- Marksman <br>Meditation <br>-- Meditator <br>Mercantile <br>-- Merchant <br>Mining <br>-- Miner <br>Musicianship <br>-- Bard <br>Necromancy <br>-- Necromancer or Witch <br>-- Archmage if there is a<br>   raw grandmaster talent<br>   in Magery and Necromancy <br>Ninjitsu <br>-- Ninja or Yakuza <br>Parrying <br>-- Duelist <br>Peacemaking <br>-- Pacifier <br>Poisoning <br>-- Assassin <br>Provocation <br>-- Rouser <br>Psychology <br>-- Scholar <br>Remove Trap <br>-- Trespasser <br>Seafaring <br>-- Sailor or Pirate <br>Searching <br>-- Scout <br>Snooping <br>-- Spy <br>Spiritualism <br>-- Spiritualist <br>Stealing <br>-- Thief <br>Stealth <br>-- Sneak <br>Swordsmanship <br>-- Swordsman <br>Tactics <br>-- Tactician <br>Tailoring <br>-- Tailor <br>Taming <br>-- Beastmaster <br>Tasting <br>-- Food Taster <br>Tinkering <br>-- Tinker <br>Tracking <br>-- Ranger <br>Veterinary <br>-- Veterinarian <br> <br>Oriental Titles <br><br>Alchemy <br>-- Waidan <br>Fencing <br>-- Yuki Ota <br>Fist Fighting <br>-- Karateka <br>Healing <br>-- Shukenja <br>Knightship <br>-- Youxia <br>Magery <br>-- Wu Jen <br>Marksmanship <br>-- Kyudo <br>Necromancy <br>-- Fangshi <br>Spiritualism <br>-- Neidan <br>Swordsmanship <br>-- Kensai <br>Tactics <br>-- Sakushi <br> <br>Evil Titles<br><br>Magery <br>-- Warlock <br>-- or <br>-- Enchantress <br> <br>Barbaric Titles<br><br>Alchemy <br>-- Herbalist <br>Bludgeoning <br>-- Barbarian (Amazon) <br>Druidism <br>-- Beastmaster <br>Camping <br>-- Wanderer <br>Fencing <br>-- Barbarian (Amazon) <br>Knightship <br>-- Chieftain (Valkyrie) <br>Herding <br>-- Beastmaster <br>Magery <br>-- Shaman <br>Marksmanship <br>-- Barbarian (Amazon) <br>Musicianship <br>-- Chronicler <br>Necromancy <br>-- Witch Doctor <br>Parrying <br>-- Defender <br>Seafaring <br>-- Atlantean <br>Swordsmanship <br>-- Barbarian (Amazon) <br>Tactics <br>-- Warlord <br>Taming <br>-- Beastmaster <br>Veterinary <br>-- Beastmaster<br><br>";
+                return "I have taught many from one end of Sosaria to the other. During this time, I am always curious about the need for people to group others by their skills and trades. My research into this matter has proven to be extensive as society has come up with many words to describe the skilled of the world. Below I document my findings. <br> <br>Alchemy <br>-- Alchemist <br>Anatomy <br>-- Biologist <br>Druidism <br>-- Naturalist <br>Arms Lore <br>-- Man-at-arms <br>Begging <br>-- Beggar <br>Blacksmithy <br>-- Blacksmith <br>Bludgeoning <br>-- Bludgeoner <br>Bowcrafting <br>-- Bowyer <br>Bushido <br>-- Samurai <br>Camping <br>-- Explorer <br>Carpentry <br>-- Carpenter <br>Cartography <br>-- Cartographer <br>Cooking <br>-- Chef <br>Discordance <br>-- Demoralizer <br>Elementalism <br>-- Elementalist <br>Fencing <br>-- Fencer <br>Fist Fighting <br>-- Brawler <br>Focus <br>-- Driven <br>Forensics <br>-- Undertaker <br>Healing <br>-- Healer or Mortician <br>Herding <br>-- Shepherd <br>Hiding <br>-- Skulker <br>Inscription <br>-- Scribe <br>Knightship <br>-- Knight <br>Lockpicking <br>-- Lockpicker <br>Lumberjacking <br>-- Lumberjack <br>Magery <br>-- Wizard or Sorceress <br>-- Archmage if there is a<br>   raw grandmaster talent<br>   in Magery and Necromancy <br>Magic Resistance <br>-- Magic Warder <br>Marksmanship <br>-- Marksman <br>Meditation <br>-- Meditator <br>Mercantile <br>-- Merchant <br>Mining <br>-- Miner <br>Musicianship <br>-- Bard <br>Necromancy <br>-- Necromancer or Witch <br>-- Archmage if there is a<br>   raw grandmaster talent<br>   in Magery and Necromancy <br>Ninjitsu <br>-- Ninja or Yakuza <br>Parrying <br>-- Duelist <br>Peacemaking <br>-- Pacifier <br>Poisoning <br>-- Assassin <br>Provocation <br>-- Rouser <br>Psychology <br>-- Scholar <br>Remove Trap <br>-- Trespasser <br>Seafaring <br>-- Sailor or Pirate <br>Searching <br>-- Scout <br>Snooping <br>-- Spy <br>Spiritualism <br>-- Spiritualist <br>Stealing <br>-- Thief <br>Stealth <br>-- Sneak <br>Swordsmanship <br>-- Swordsman <br>Tactics <br>-- Tactician <br>Tailoring <br>-- Tailor <br>Taming <br>-- Beastmaster <br>Tasting <br>-- Food Taster <br>Tinkering <br>-- Tinker <br>Tracking <br>-- Ranger <br>Veterinary <br>-- Veterinarian <br> <br>Oriental Titles <br><br>Alchemy <br>-- Waidan <br>Fencing <br>-- Yuki Ota <br>Fist Fighting <br>-- Karateka <br>Healing <br>-- Shukenja <br>Knightship <br>-- Youxia <br>Magery <br>-- Wu Jen <br>Marksmanship <br>-- Kyudo <br>Necromancy <br>-- Fangshi <br>Spiritualism <br>-- Neidan <br>Swordsmanship <br>-- Kensai <br>Tactics <br>-- Sakushi <br> <br>Evil Titles<br><br>Magery <br>-- Warlock <br>-- or <br>-- Enchantress <br> <br>Barbaric Titles<br><br>Alchemy <br>-- Herbalist <br>Bludgeoning <br>-- Barbarian (Amazon) <br>Druidism <br>-- Beastmaster <br>Camping <br>-- Wanderer <br>Fencing <br>-- Barbarian (Amazon) <br>Knightship <br>-- Chieftain (Valkyrie) <br>Herding <br>-- Beastmaster <br>Magery <br>-- Shaman <br>Marksmanship <br>-- Barbarian (Amazon) <br>Musicianship <br>-- Chronicler <br>Necromancy <br>-- Witch Doctor <br>Parrying <br>-- Defender <br>Seafaring <br>-- Atlantean <br>Swordsmanship <br>-- Barbarian (Amazon) <br>Tactics <br>-- Warlord <br>Taming <br>-- Beastmaster <br>Veterinary <br>-- Beastmaster<br><br>";
             }
-            else if (book is GoldenRangers)
+            else if (typeof(GoldenRangers).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "This guide is intended for explorers and rangers on their quest to find the elusive golden feathers. By keeping this manual with you, you may increase your chances of discovering these mythical feathers and ultimately bless an item at the Altar of Golden Rangers. To prove worthy of the golden feathers, one must hunt either a harpy or, for the more daring, a phoenix. While these creatures are rare to come across, it is believed that the goddess may be observing as you defeat them and bestow the feathers upon you. Once obtained, you can bring the feathers to the Altar of Golden Rangers. Place a single weapon or piece of armor on the altar and utter the word 'Aurum'. The item will then be transformed into gold and blessed by the goddess of rangers. It is crucial to keep this book in your possession during your hunt. Remember, only the one who slays the beast will be rewarded with the gift of the feathers, making it a privilege exclusive to master rangers or explorers. Good luck, and do not succumb to greed, as the goddess will not grant you feathers if you already possess them. Instead, she will simply bring them to you as a reminder of your past rewards.";
+                return "This guide is intended for explorers and rangers on their quest to find the elusive golden feathers. By keeping this manual with you, you may increase your chances of discovering these mythical feathers and ultimately bless an item at the Altar of Golden Rangers. To prove worthy of the golden feathers, one must hunt either a harpy or, for the more daring, a phoenix. While these creatures are rare to come across, it is believed that the goddess may be observing as you defeat them and bestow the feathers upon you. Once obtained, you can bring the feathers to the Altar of Golden Rangers. Place a single weapon or piece of armor on the altar and utter the word 'Aurum'. The item will then be transformed into gold and blessed by the goddess of rangers. It is crucial to keep this book in your possession during your hunt. Remember, only the one who slays the beast will be rewarded with the gift of the feathers, making it a privilege exclusive to master rangers or explorers. Good luck, and do not succumb to greed, as the goddess will not grant you feathers if you already possess them. Instead, she will simply bring them to you as a reminder of your past rewards.";
             }
-            else if (book is AlchemicalElixirs)
+            else if (typeof(AlchemicalElixirs).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "The magical enhancement of the mind and body is something that can be explored within the realm of alchemical elixirs. Reading this book will familiarize you with the different types of potions and allow you to start mixing your own. Like other forms of alchemy, you will need a mortar and pestle and the appropriate reagents. An empty bottle is also required. There are 49 different types of elixirs, and each one enhances specific skills for a certain period of time. The only skills that cannot be enhanced are those of a magical nature, such as magery, necromancy, ninjitsu, bushido, and knightship. All other skills can be enhanced with elixirs.<BR><BR>Elixirs have varying levels of effect, depending on a few factors. Some elixirs will last for about 1 to 6 minutes, while others will last for about 2 to 13 minutes. Each type of elixir is listed in this book, along with its potential duration.<BR><BR>The duration of an elixir is determined by three factors. 40% relies on the drinker's cooking skill, 40% relies on the drinker's tasting ability, and the remaining 20% is based on the drinker's alchemy skill, as well as any potion enhancement properties they may possess. The better these elements are, the longer the elixir will last. The strength of the elixir is also based on these same factors, with a potential increase of +10 to +60 to the skill that the elixir is meant to enhance. While a particular elixir is in effect, you cannot drink another elixir of the same type, nor can you be under the influence of more than two elixirs at a time. Below is a list of various elixirs.<br><br>- Elixir of Alchemy<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Anatomy<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Druidism<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Arms Lore<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Begging<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Blacksmithing<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Bludgeoning<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Bowcrafting<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Camping<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Carpentry<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Cartography<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Cooking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Discordance<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Fencing<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Fist Fighting<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Focus<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Forensics<br>    Lasts 2 to 13 minutes<br><br>- Elixir of the healer<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Herding<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Hiding<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Inscription<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Lockpicking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Lumberjacking<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Magic Resistance<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Marksmanship<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Meditating<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Mercantile<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Mining<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Musicianship<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Parrying<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Peacemaking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Poisoning<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Provocation<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Psychology<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Removing Trap<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Seafaring<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Searching<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Snooping<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Spiritualism<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Stealing<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Stealth<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Sword Fighting<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Tactics<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Tailoring<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Taming<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tasting<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tinkering<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tracking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Veterinary<br>    Lasts 2 to 13 minutes";
+                return "The magical enhancement of the mind and body is something that can be explored within the realm of alchemical elixirs. Reading this book will familiarize you with the different types of potions and allow you to start mixing your own. Like other forms of alchemy, you will need a mortar and pestle and the appropriate reagents. An empty bottle is also required. There are 49 different types of elixirs, and each one enhances specific skills for a certain period of time. The only skills that cannot be enhanced are those of a magical nature, such as magery, necromancy, ninjitsu, bushido, and knightship. All other skills can be enhanced with elixirs.<BR><BR>Elixirs have varying levels of effect, depending on a few factors. Some elixirs will last for about 1 to 6 minutes, while others will last for about 2 to 13 minutes. Each type of elixir is listed in this book, along with its potential duration.<BR><BR>The duration of an elixir is determined by three factors. 40% relies on the drinker's cooking skill, 40% relies on the drinker's tasting ability, and the remaining 20% is based on the drinker's alchemy skill, as well as any potion enhancement properties they may possess. The better these elements are, the longer the elixir will last. The strength of the elixir is also based on these same factors, with a potential increase of +10 to +60 to the skill that the elixir is meant to enhance. While a particular elixir is in effect, you cannot drink another elixir of the same type, nor can you be under the influence of more than two elixirs at a time. Below is a list of various elixirs.<br><br>- Elixir of Alchemy<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Anatomy<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Druidism<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Arms Lore<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Begging<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Blacksmithing<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Bludgeoning<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Bowcrafting<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Camping<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Carpentry<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Cartography<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Cooking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Discordance<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Fencing<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Fist Fighting<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Focus<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Forensics<br>    Lasts 2 to 13 minutes<br><br>- Elixir of the healer<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Herding<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Hiding<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Inscription<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Lockpicking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Lumberjacking<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Magic Resistance<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Marksmanship<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Meditating<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Mercantile<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Mining<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Musicianship<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Parrying<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Peacemaking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Poisoning<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Provocation<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Psychology<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Removing Trap<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Seafaring<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Searching<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Snooping<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Spiritualism<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Stealing<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Stealth<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Sword Fighting<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Tactics<br>    Lasts 2 to 13 minutes<br><br>- Elixir of Tailoring<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Taming<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tasting<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tinkering<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Tracking<br>    Lasts 1 to 6 minutes<br><br>- Elixir of Veterinary<br>    Lasts 2 to 13 minutes";
             }
-            else if (book is AlchemicalMixtures)
+            else if (typeof(AlchemicalMixtures).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "The mixing of ingredients with other potions allows a skilled alchemist to create mixtures with various effects when dumped on the ground. Some mixtures are spread over the ground, causing anyone who walks over the liquid to experience the effects. Others create magically sentient slimes that obey the alchemist's commands. This book familiarizes you with different types of potions, enabling you to start mixing your own. Just like other forms of alchemy, you will need a mortar and pestle, the appropriate reagents, a specific type of potion, and an empty jar.<BR><BR>The effects of the mixtures will vary based on several factors. The duration of the effects is determined by three factors. Forty percent relies on the alchemist's cooking skill, another forty percent depends on their ability to taste, and the remaining twenty percent is based on the alchemist's alchemy skill and any potion enhancement properties they possess. The better these elements are, the longer the effects of the mixture will last when dumped. The strength of the dumped mixture also depends on these same factors, with some slimes and liquids causing more damage and being more resilient. However, it's important to note that liquids can harm the alchemist as well as others, so it's advisable to maintain a safe distance.";
+                return "The mixing of ingredients with other potions allows a skilled alchemist to create mixtures with various effects when dumped on the ground. Some mixtures are spread over the ground, causing anyone who walks over the liquid to experience the effects. Others create magically sentient slimes that obey the alchemist's commands. This book familiarizes you with different types of potions, enabling you to start mixing your own. Just like other forms of alchemy, you will need a mortar and pestle, the appropriate reagents, a specific type of potion, and an empty jar.<BR><BR>The effects of the mixtures will vary based on several factors. The duration of the effects is determined by three factors. Forty percent relies on the alchemist's cooking skill, another forty percent depends on their ability to taste, and the remaining twenty percent is based on the alchemist's alchemy skill and any potion enhancement properties they possess. The better these elements are, the longer the effects of the mixture will last when dumped. The strength of the dumped mixture also depends on these same factors, with some slimes and liquids causing more damage and being more resilient. However, it's important to note that liquids can harm the alchemist as well as others, so it's advisable to maintain a safe distance.";
             }
-            else if (book is BookOfPoisons)
+            else if (typeof(BookOfPoisons).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "Poisons are commonly used by tavern keepers to rid their cellars of vermin that feast on their wares. Others, of a more nefarious nature, use poisons to meet their vile goals. Alchemists and assassins are experts when it comes to poisons. Poisons can be created in two ways: using the leaves of the nightshade to alchemically create them, or extracting venom from the venom sacks of creatures into a bottle. To master the poisoning skill, it is best to start with weaker poisons before moving on to more deadly ones.<BR><BR>The different types of po and their corresponding skill levels are follows:<BR>- Lesser Poison (0-40)<BR>- Poison (20-60)<BR> Greater Poison (40-80)<BR>- Deadly Poison (-100)<BR>- Lethal Poison (80-120)<BR><BR>Those skilled in poisoning can throw the contents of the bottle onto the ground. Anyone who walks over the spill may be poisoned, including the person who dumped it. Those who are not skilled enough may accidentally drink the contents and suffer the effects.<BR><BR>The skills needed to dump these poison bottles on the ground are as follows:<BR>- Apprentice: Lesser<BR>- Journeyman: Regular<BR>- Expert: Greater<BR>- Adept: Deadly<BR>- Master: Lethal<BR><BR>The strength of the dumped poison depends on three factors: 40% relies on one's alchemy skill, another 40% relies on one's tasting ability, and the last 20% is based on one's poisoning skill. The better these elements are, the more deadly the dumped poison will be.<BR><BR>One can also taint food with these poisons or soak their bladed weapon with it. Assassins have two methods for handling poisoned weapons. The simple method involves soaking the blade and having it poison whenever it strikes the opponent. With this method, there is little control over the dosage, but it is easier to maneuver. The tactical method, on the other hand, allows the assassin to control when the poison is administered with each hit, but only certain weapons can be poisoned. This method also allows the potential for poisoning certain arrows. The choice of methods can be switched at any time, but only one method can be in use at a given time.";
+                return "Poisons are commonly used by tavern keepers to rid their cellars of vermin that feast on their wares. Others, of a more nefarious nature, use poisons to meet their vile goals. Alchemists and assassins are experts when it comes to poisons. Poisons can be created in two ways: using the leaves of the nightshade to alchemically create them, or extracting venom from the venom sacks of creatures into a bottle. To master the poisoning skill, it is best to start with weaker poisons before moving on to more deadly ones.<BR><BR>The different types of po and their corresponding skill levels are follows:<BR>- Lesser Poison (0-40)<BR>- Poison (20-60)<BR> Greater Poison (40-80)<BR>- Deadly Poison (-100)<BR>- Lethal Poison (80-120)<BR><BR>Those skilled in poisoning can throw the contents of the bottle onto the ground. Anyone who walks over the spill may be poisoned, including the person who dumped it. Those who are not skilled enough may accidentally drink the contents and suffer the effects.<BR><BR>The skills needed to dump these poison bottles on the ground are as follows:<BR>- Apprentice: Lesser<BR>- Journeyman: Regular<BR>- Expert: Greater<BR>- Adept: Deadly<BR>- Master: Lethal<BR><BR>The strength of the dumped poison depends on three factors: 40% relies on one's alchemy skill, another 40% relies on one's tasting ability, and the last 20% is based on one's poisoning skill. The better these elements are, the more deadly the dumped poison will be.<BR><BR>One can also taint food with these poisons or soak their bladed weapon with it. Assassins have two methods for handling poisoned weapons. The simple method involves soaking the blade and having it poison whenever it strikes the opponent. With this method, there is little control over the dosage, but it is easier to maneuver. The tactical method, on the other hand, allows the assassin to control when the poison is administered with each hit, but only certain weapons can be poisoned. This method also allows the potential for poisoning certain arrows. The choice of methods can be switched at any time, but only one method can be in use at a given time.";
             }
-            else if (book is WorkShoppes)
+            else if (typeof(WorkShoppes).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "The world is filled with opportunities, where adventurers seek the help of others in order to achieve their goals. With filled coin purses, they seek experts in various crafts to acquire their skills. Some need armor repaired, maps deciphered, potions concocted, scrolls translated, clothing fixed, or many other things. The merchants in the cities and villages often cannot keep up with the demand for these requests. This provides an opportunity for those who practice a trade and have their own home from which to conduct business. Seek out a tradesman and see if they have an option for you to have them build you a Shoppe of your own. These Shoppes usually require you to part with 10,000 gold, but they can quickly pay for themselves if you are good at your craft. You may only have one type of each Shoppe at any given time. So if you are skilled in two different types of crafts, then you can have a Shoppe for each. You will be the only one to use the Shoppe, but you may give permission to others to transfer the gold out into a bank check for themselves. Shoppes need to be stocked with tools and resources, and the Shoppe will indicate what those are. Simply drop such things onto your Shoppe to amass an inventory. When you drop tools onto your Shoppe, the number of tool uses will add to the Shoppe's tool count. A Shoppe may only hold 1,000 tools and 5,000 resources. After a set period of time, customers will make requests of you which you can fulfill or refuse. Each request will display the task, who it is for, the number of tools needed, the amount of resources required, your chance to fulfill the request (based on the difficulty and your skill), and the amount of reputation your Shoppe will acquire if you are successful.<BR><BR>If you fail to perform a selected task or refuse to do it, your Shoppe's reputation will drop by the same value you would have been rewarded with. Word of mouth travels fast in the land, and you will have less prestigious work if your reputation is low. If you find yourself reaching the lows of becoming a murderer, your Shoppe will be useless as no one deals with murderers. Any gold earned will stay within the Shoppe until you single click the Shoppe and transfer the funds out of it. Your Shoppe can have no more than 500,000 gold at a time, and you will not be able to conduct any more business in it until you withdraw the funds so it can amass more. The reputation for the Shoppe cannot go below 0, and it cannot go higher than 10,000. Again, the higher the reputation, the more lucrative work you will be asked to do. If you are a member of the associated crafting guild, your reputation will have a bonus based on your crafting skill. Below are the available Shoppes, the skills required, and the merchants that will build them for you:<br><br>Alchemist Shoppe<br>- Alchemy of 50<br>-- Alchemists<br><br><br>Baker Shoppe<br>- Cooking of 50<br>-- Bakers<br>-- Cooks<br>-- Culinaries<br><br><br>Blacksmith Shoppe<br>- Blacksmithing of 50<br>-- Blacksmiths<br><br><br>Bowyer Shoppe<br>- Bowcrafting of 50<br>-- Bowyers<br>-- Archers<br><br><br>Carpenter Shoppe<br>- Carpentry of 50<br>-- Carpenters<br><br><br>Cartography Shoppe<br>- Cartography of 50<br>-- Mapmakers<br>-- Cartographers<br><br><br>Herbalist Shoppe<br>- Druidism of 50<br>-- Druids<br>-- Herbalists<br><br><br>Librarian Shoppe<br>- Inscription of 50<br>-- Sages<br>-- Scribes<br>-- Librarians<br><br><br>Tailor Shoppe<br>- Taloring of 50<br>-- Tailors<br>-- Weavers<br>-- Leather Workers<br><br><br>Tinker Shoppe<br>- Tinkering of 50<br>-- Tinkers<br><br><br>Witches Shoppe<br>- Forensic of 50<br>-- Witches<br><br>If you wish to increase your gold earnings from the comfort of your own abode, consult the nearby provisioner and inquire about the availability of merchant crates. These specialized containers enable you to create various items and store them within the crate, subsequently to be collected by the esteemed Merchants Guild after a predetermined duration. However, should you desire to retrieve any specific items from the crate, be certain to do so prior to the guild's arrival.";
+                return "The world is filled with opportunities, where adventurers seek the help of others in order to achieve their goals. With filled coin purses, they seek experts in various crafts to acquire their skills. Some need armor repaired, maps deciphered, potions concocted, scrolls translated, clothing fixed, or many other things. The merchants in the cities and villages often cannot keep up with the demand for these requests. This provides an opportunity for those who practice a trade and have their own home from which to conduct business. Seek out a tradesman and see if they have an option for you to have them build you a Shoppe of your own. These Shoppes usually require you to part with 10,000 gold, but they can quickly pay for themselves if you are good at your craft. You may only have one type of each Shoppe at any given time. So if you are skilled in two different types of crafts, then you can have a Shoppe for each. You will be the only one to use the Shoppe, but you may give permission to others to transfer the gold out into a bank check for themselves. Shoppes need to be stocked with tools and resources, and the Shoppe will indicate what those are. Simply drop such things onto your Shoppe to amass an inventory. When you drop tools onto your Shoppe, the number of tool uses will add to the Shoppe's tool count. A Shoppe may only hold 1,000 tools and 5,000 resources. After a set period of time, customers will make requests of you which you can fulfill or refuse. Each request will display the task, who it is for, the number of tools needed, the amount of resources required, your chance to fulfill the request (based on the difficulty and your skill), and the amount of reputation your Shoppe will acquire if you are successful.<BR><BR>If you fail to perform a selected task or refuse to do it, your Shoppe's reputation will drop by the same value you would have been rewarded with. Word of mouth travels fast in the land, and you will have less prestigious work if your reputation is low. If you find yourself reaching the lows of becoming a murderer, your Shoppe will be useless as no one deals with murderers. Any gold earned will stay within the Shoppe until you single click the Shoppe and transfer the funds out of it. Your Shoppe can have no more than 500,000 gold at a time, and you will not be able to conduct any more business in it until you withdraw the funds so it can amass more. The reputation for the Shoppe cannot go below 0, and it cannot go higher than 10,000. Again, the higher the reputation, the more lucrative work you will be asked to do. If you are a member of the associated crafting guild, your reputation will have a bonus based on your crafting skill. Below are the available Shoppes, the skills required, and the merchants that will build them for you:<br><br>Alchemist Shoppe<br>- Alchemy of 50<br>-- Alchemists<br><br><br>Baker Shoppe<br>- Cooking of 50<br>-- Bakers<br>-- Cooks<br>-- Culinaries<br><br><br>Blacksmith Shoppe<br>- Blacksmithing of 50<br>-- Blacksmiths<br><br><br>Bowyer Shoppe<br>- Bowcrafting of 50<br>-- Bowyers<br>-- Archers<br><br><br>Carpenter Shoppe<br>- Carpentry of 50<br>-- Carpenters<br><br><br>Cartography Shoppe<br>- Cartography of 50<br>-- Mapmakers<br>-- Cartographers<br><br><br>Herbalist Shoppe<br>- Druidism of 50<br>-- Druids<br>-- Herbalists<br><br><br>Librarian Shoppe<br>- Inscription of 50<br>-- Sages<br>-- Scribes<br>-- Librarians<br><br><br>Tailor Shoppe<br>- Taloring of 50<br>-- Tailors<br>-- Weavers<br>-- Leather Workers<br><br><br>Tinker Shoppe<br>- Tinkering of 50<br>-- Tinkers<br><br><br>Witches Shoppe<br>- Forensic of 50<br>-- Witches<br><br>If you wish to increase your gold earnings from the comfort of your own abode, consult the nearby provisioner and inquire about the availability of merchant crates. These specialized containers enable you to create various items and store them within the crate, subsequently to be collected by the esteemed Merchants Guild after a predetermined duration. However, should you desire to retrieve any specific items from the crate, be certain to do so prior to the guild's arrival.";
             }
-            else if (book is GreyJournal)
+            else if (typeof(GreyJournal).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "It has been years since we discovered the place where Weston the tinker worked on the legendary sky ship. Long before that, most had forgotten where Weston's home was built. Long since burned to the ground, managed to find the basement. Everything appeared undisturbed. The sky ship seemed to be more than just a myth; it was right before our eyes. If one were to believe the historical significance of the relic, then the valley where Devil Guard was settled had a colorful history indeed. It's amazing to think that the stranger caused the castle to fall from the sky. Even more astonishing is the fact that the castle was sent to the past before its descent. It's often hard to believe. We keep removing items from this small ship and packing them in crates. How they make the contraption work is beyond our comprehension. We decided to make this cavern a little more hospitable, perhaps spending some nights below. This would allow us to continue our work when discoveries keep us working late into the night.";
+                return "It has been years since we discovered the place where Weston the tinker worked on the legendary sky ship. Long before that, most had forgotten where Weston's home was built. Long since burned to the ground, managed to find the basement. Everything appeared undisturbed. The sky ship seemed to be more than just a myth; it was right before our eyes. If one were to believe the historical significance of the relic, then the valley where Devil Guard was settled had a colorful history indeed. It's amazing to think that the stranger caused the castle to fall from the sky. Even more astonishing is the fact that the castle was sent to the past before its descent. It's often hard to believe. We keep removing items from this small ship and packing them in crates. How they make the contraption work is beyond our comprehension. We decided to make this cavern a little more hospitable, perhaps spending some nights below. This would allow us to continue our work when discoveries keep us working late into the night.";
             }
-            else if (book is RuneJournal)
+            else if (typeof(RuneJournal).IsAssignableFrom(type))
             {
-                book.BookText =
-                    "With reagents being rare in the Abyss, I began researching alternative methods to cast magic spells. I stumbled upon ancient stone tablets that describe the use of rune stones. These stones bear symbols that correspond to the incantation needed for a spell. Once the correct runes are gathered, they are placed in a magical rune bag. The bag acts as a conduit for the spell's power. This process is not simple, as acquiring the runes can be tedious, but it serves as a viable option when resources are scarce. Interestingly, the runes and bag seem to form a bond with the caster. I thought I had lost them at one point, but they mysteriously reappeared. While I could misplace my spell book and reagents, the runes provide a means for me to continue practicing magic. <BR><BR>My personal quest has been to find a spell for summoning a daemon, and I have already obtained the necessary runes to perform this spell without relying on a rare scroll. Many mages disregard the use of runes, but to me, they have proven to be a valuable form of arcana that I cannot do without. I aim to document my findings on these ancient methods of spellcasting so that others may benefit from them in the future.<BR><BR>Below is a compilation of my research on rune magic, including the known spells and the corresponding rune symbols.<BR><BR>Rune Bags:<BR><BR>Rune bags and runes possess the power to aid casters in spellcasting without the need for reagents. To use a rune bag, place one of each required rune stone inside it. This can be done by dropping the runes onto the bag or opening the bag and selecting 'OPEN' from the menu. To cast a spell, double-click the bag, ensuring that the proper runes are contained within.<BR><BR>It is important to note that even with the runes, a mage still requires the willpower and magical prowess to successfully cast a spell.<BR><BR>Following is a complete list of all known spells and the runes needed to cast them.<BR><BR><BR>Meanings of Runes<BR><BR>An - Negate/Dispel<BR>Bet - Small<BR>Corp - Death<BR>Des - Lower/Down<BR>Ex - Freedom<BR>Flam - Flame<BR>Grav - Energy/Field<BR>Hur - Wind<BR>In - Make/Create/Cause<BR>Jux - Danger/Trap/Harm<BR>Kal - Summon/Invoke<BR>Lor - Light<BR>Mani - Life/Healing<BR>Nox - Poison<BR>Ort - Magic<BR>Por - Move/Movement<BR>Quas - Illusion<BR>Rel - Change<BR>Sanct - Protection<BR>Tym - Time<BR>Uus - Raise/Up<BR>Vas - Great<BR>Wis - Knowledge<BR>Xen - Creature<BR>Ylem - Matter<BR>Zu - Sleep<BR><BR>Runes must be used in combinations to form spells of power! The meanings are the key!<BR><BR><BR>MAGERY 1ST CIRCLE<BR><BR>Clumsy<BR>  Uus Jux<BR>Create Food<BR>  In Mani Ylem<BR>Feeblemind<BR>  Rel Wis<BR>Heal<BR>  In Mani<BR>Magic Arrow<BR>  In Por Ylem<BR>Night Sight<BR>  In Lor<BR>Reactive Armor<BR>  Flam Sanct<BR>Weaken<BR>  Des Mani<BR><BR><BR>MAGERY 2ND CIRCLE<BR><BR>Agility<BR>  Ex Uus<BR>Cunning<BR>  Uus Wis<BR>Cure<BR>  An Nox<BR>Harm<BR>  An Mani<BR>Magic Trap<BR>  In Jux<BR>Magic Untrap<BR>  An Jux<BR>Protection<BR>  Uus Sanct<BR>Strength<BR>  Uus Mani<BR><BR><BR>MAGERY 3RD CIRCLE<BR><BR>Bless<BR>  Rel Sanct<BR>Fireball<BR>  Vas Flam<BR>Magic Lock<BR>  An Por<BR>Poison<BR>  In Nox<BR>Telekinesis<BR>  Ort Por Ylem<BR>Teleport<BR>  Rel Por<BR>Unlock<BR>  Ex Por<BR>Wall of Stone<BR>  In Sanct Ylem<BR><BR><BR>MAGERY 4TH CIRCLE<BR><BR>Arch Cure<BR>  Vas An Nox<BR>Arch Protection<BR>  Vas Uus Sanct<BR>Curse<BR>  Des Sanct<BR>Fire Field<BR>  In Flam Grav<BR>Greater Heal<BR>  In Vas Mani<BR>Lightning<BR>  Por Ort Grav<BR>Mana Drain<BR>  Ort Rel<BR>Recall<BR>  Kal Ort Por<BR><BR><BR>MAGERY 5TH CIRCLE<BR><BR>Blade Spirits<BR>  In Jux Hur Ylem<BR>Dispel Field<BR>  An Grav<BR>Incognito<BR>  Kal In Ex<BR>Magic Reflection<BR>  In Jux Sanct<BR>Mind Blast<BR>  Por Corp Wis<BR>Paralyze<BR>  An Ex Por<BR>PoisonField<BR>  In Nox Grav<BR>Summon Creature<BR>  Kal Xen<BR><BR><BR>MAGERY 6TH CIRCLE<BR><BR>Dispel<BR>  An Ort<BR>Eenrgy Bolt<BR>  Corp Por<BR>Explosion<BR>  Vas Ort Flam<BR>Invisibility<BR>  An Lor Xen<BR>Mark<BR>  Kal Por Ylem<BR>Mass Curse<BR>  Vas Des Sanct<BR>Paralyze Field<BR>  In Ex Grav<BR>Reveal<BR>  Wis Quas<BR><BR><BR>MAGERY 7TH CIRCLE<BR><BR>Chain Lightning<BR>  Vas Ort Grav<BR>Energy Field<BR>  In Sanct Grav<BR>Flame Strike<BR>  Kal Vas Flam<BR>Gate Travel<BR>  Vas Rel Por<BR>Mana Vampire<BR>  Ort Sanct<BR>Mass Dispel<BR>  Vas An Ort<BR>Meteor Swarm<BR>  Flam Kal Des Ylem<BR>Polymorph<BR>  Vas Ylem Rel<BR><BR><BR>MAGERY 8TH CIRCLE<BR><BR>Earthquake<BR>  In Vas Por<BR>Energy Vortex<BR>  Vas Corp Por<BR>Resurrection<BR>  An Corp<BR>Air Elemental<BR>  Kal Vas Xen Hur<BR>Summon Daemon<BR>  Kal Vas Xen Corp<BR>Earth Elemental<BR>  Kal Vas Xen Ylem<BR>Fire Elemental<BR>  Kal Vas Xen Flam<BR>Water Elemental<BR>  Kal Vas Xen An Flam<BR><BR><BR>NECROMANCY<BR><BR>Curse Weapon<BR>  An Sanct Grav Corp<BR>Blood Oath<BR>  In Jux Mani Xen<BR>Corpse Skin<BR>  In An Corp Ylem<BR>Evil Omen<BR>  Por Tym An Sanct<BR>Pain Spike<BR>  In Sanct<BR>Wraith Form<BR>  Rel Xen Uus<BR>Mind Rot<BR>  Wis An Bet<BR>Summon Familiar<BR>  Kal Xen Bet<BR>Animate Dead<BR>  Uus Corp<BR>Horrific Beast<BR>  Rel Xen Vas Bet<BR>Poison Strike<BR>  In Vas Nox<BR>Wither<BR>  Kal Vas An Flam<BR>Strangle<BR>  In Bet Nox<BR>Lich Form<BR>  Rel Xen Corp Ort<BR>Exorcism<BR>  Ort Corp Grav<BR>Vengeful Spirit<BR>  Kal Xen Bet Bet<BR>Vampiric Embrace<BR>  Rel Xen An Sanct<BR><BR><BR><BR>";
+                return "With reagents being rare in the Abyss, I began researching alternative methods to cast magic spells. I stumbled upon ancient stone tablets that describe the use of rune stones. These stones bear symbols that correspond to the incantation needed for a spell. Once the correct runes are gathered, they are placed in a magical rune bag. The bag acts as a conduit for the spell's power. This process is not simple, as acquiring the runes can be tedious, but it serves as a viable option when resources are scarce. Interestingly, the runes and bag seem to form a bond with the caster. I thought I had lost them at one point, but they mysteriously reappeared. While I could misplace my spell book and reagents, the runes provide a means for me to continue practicing magic. <BR><BR>My personal quest has been to find a spell for summoning a daemon, and I have already obtained the necessary runes to perform this spell without relying on a rare scroll. Many mages disregard the use of runes, but to me, they have proven to be a valuable form of arcana that I cannot do without. I aim to document my findings on these ancient methods of spellcasting so that others may benefit from them in the future.<BR><BR>Below is a compilation of my research on rune magic, including the known spells and the corresponding rune symbols.<BR><BR>Rune Bags:<BR><BR>Rune bags and runes possess the power to aid casters in spellcasting without the need for reagents. To use a rune bag, place one of each required rune stone inside it. This can be done by dropping the runes onto the bag or opening the bag and selecting 'OPEN' from the menu. To cast a spell, double-click the bag, ensuring that the proper runes are contained within.<BR><BR>It is important to note that even with the runes, a mage still requires the willpower and magical prowess to successfully cast a spell.<BR><BR>Following is a complete list of all known spells and the runes needed to cast them.<BR><BR><BR>Meanings of Runes<BR><BR>An - Negate/Dispel<BR>Bet - Small<BR>Corp - Death<BR>Des - Lower/Down<BR>Ex - Freedom<BR>Flam - Flame<BR>Grav - Energy/Field<BR>Hur - Wind<BR>In - Make/Create/Cause<BR>Jux - Danger/Trap/Harm<BR>Kal - Summon/Invoke<BR>Lor - Light<BR>Mani - Life/Healing<BR>Nox - Poison<BR>Ort - Magic<BR>Por - Move/Movement<BR>Quas - Illusion<BR>Rel - Change<BR>Sanct - Protection<BR>Tym - Time<BR>Uus - Raise/Up<BR>Vas - Great<BR>Wis - Knowledge<BR>Xen - Creature<BR>Ylem - Matter<BR>Zu - Sleep<BR><BR>Runes must be used in combinations to form spells of power! The meanings are the key!<BR><BR><BR>MAGERY 1ST CIRCLE<BR><BR>Clumsy<BR>  Uus Jux<BR>Create Food<BR>  In Mani Ylem<BR>Feeblemind<BR>  Rel Wis<BR>Heal<BR>  In Mani<BR>Magic Arrow<BR>  In Por Ylem<BR>Night Sight<BR>  In Lor<BR>Reactive Armor<BR>  Flam Sanct<BR>Weaken<BR>  Des Mani<BR><BR><BR>MAGERY 2ND CIRCLE<BR><BR>Agility<BR>  Ex Uus<BR>Cunning<BR>  Uus Wis<BR>Cure<BR>  An Nox<BR>Harm<BR>  An Mani<BR>Magic Trap<BR>  In Jux<BR>Magic Untrap<BR>  An Jux<BR>Protection<BR>  Uus Sanct<BR>Strength<BR>  Uus Mani<BR><BR><BR>MAGERY 3RD CIRCLE<BR><BR>Bless<BR>  Rel Sanct<BR>Fireball<BR>  Vas Flam<BR>Magic Lock<BR>  An Por<BR>Poison<BR>  In Nox<BR>Telekinesis<BR>  Ort Por Ylem<BR>Teleport<BR>  Rel Por<BR>Unlock<BR>  Ex Por<BR>Wall of Stone<BR>  In Sanct Ylem<BR><BR><BR>MAGERY 4TH CIRCLE<BR><BR>Arch Cure<BR>  Vas An Nox<BR>Arch Protection<BR>  Vas Uus Sanct<BR>Curse<BR>  Des Sanct<BR>Fire Field<BR>  In Flam Grav<BR>Greater Heal<BR>  In Vas Mani<BR>Lightning<BR>  Por Ort Grav<BR>Mana Drain<BR>  Ort Rel<BR>Recall<BR>  Kal Ort Por<BR><BR><BR>MAGERY 5TH CIRCLE<BR><BR>Blade Spirits<BR>  In Jux Hur Ylem<BR>Dispel Field<BR>  An Grav<BR>Incognito<BR>  Kal In Ex<BR>Magic Reflection<BR>  In Jux Sanct<BR>Mind Blast<BR>  Por Corp Wis<BR>Paralyze<BR>  An Ex Por<BR>PoisonField<BR>  In Nox Grav<BR>Summon Creature<BR>  Kal Xen<BR><BR><BR>MAGERY 6TH CIRCLE<BR><BR>Dispel<BR>  An Ort<BR>Eenrgy Bolt<BR>  Corp Por<BR>Explosion<BR>  Vas Ort Flam<BR>Invisibility<BR>  An Lor Xen<BR>Mark<BR>  Kal Por Ylem<BR>Mass Curse<BR>  Vas Des Sanct<BR>Paralyze Field<BR>  In Ex Grav<BR>Reveal<BR>  Wis Quas<BR><BR><BR>MAGERY 7TH CIRCLE<BR><BR>Chain Lightning<BR>  Vas Ort Grav<BR>Energy Field<BR>  In Sanct Grav<BR>Flame Strike<BR>  Kal Vas Flam<BR>Gate Travel<BR>  Vas Rel Por<BR>Mana Vampire<BR>  Ort Sanct<BR>Mass Dispel<BR>  Vas An Ort<BR>Meteor Swarm<BR>  Flam Kal Des Ylem<BR>Polymorph<BR>  Vas Ylem Rel<BR><BR><BR>MAGERY 8TH CIRCLE<BR><BR>Earthquake<BR>  In Vas Por<BR>Energy Vortex<BR>  Vas Corp Por<BR>Resurrection<BR>  An Corp<BR>Air Elemental<BR>  Kal Vas Xen Hur<BR>Summon Daemon<BR>  Kal Vas Xen Corp<BR>Earth Elemental<BR>  Kal Vas Xen Ylem<BR>Fire Elemental<BR>  Kal Vas Xen Flam<BR>Water Elemental<BR>  Kal Vas Xen An Flam<BR><BR><BR>NECROMANCY<BR><BR>Curse Weapon<BR>  An Sanct Grav Corp<BR>Blood Oath<BR>  In Jux Mani Xen<BR>Corpse Skin<BR>  In An Corp Ylem<BR>Evil Omen<BR>  Por Tym An Sanct<BR>Pain Spike<BR>  In Sanct<BR>Wraith Form<BR>  Rel Xen Uus<BR>Mind Rot<BR>  Wis An Bet<BR>Summon Familiar<BR>  Kal Xen Bet<BR>Animate Dead<BR>  Uus Corp<BR>Horrific Beast<BR>  Rel Xen Vas Bet<BR>Poison Strike<BR>  In Vas Nox<BR>Wither<BR>  Kal Vas An Flam<BR>Strangle<BR>  In Bet Nox<BR>Lich Form<BR>  Rel Xen Corp Ort<BR>Exorcism<BR>  Ort Corp Grav<BR>Vengeful Spirit<BR>  Kal Xen Bet Bet<BR>Vampiric Embrace<BR>  Rel Xen An Sanct<BR><BR><BR><BR>";
             }
+            return null;
         }
     }
 
@@ -782,9 +867,7 @@ namespace Server.Items
 
             SetBookCover(30, this);
             SetStaticText(this);
-            BookTitle = "Tendrin's Journal";
-            Name = BookTitle;
-            BookAuthor = "Tendrin Horum";
+            SetLibraryIdentity(this, typeof(TendrinsJournal));
         }
 
         public TendrinsJournal(Serial serial)
@@ -1006,9 +1089,7 @@ namespace Server.Items
 
             SetBookCover(30, this);
             SetStaticText(this);
-            BookTitle = "The Bottle City";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(BookBottleCity));
         }
 
         public BookBottleCity(Serial serial)
@@ -1046,23 +1127,7 @@ namespace Server.Items
 
             SetBookCover(35, this);
             SetStaticText(this);
-            BookTitle = "Barge of the Dead";
-            Name = BookTitle;
-            switch (Utility.RandomMinMax(0, 3))
-            {
-                case 0:
-                    BookAuthor = NameList.RandomName("vampire") + " the Vampire";
-                    break;
-                case 1:
-                    BookAuthor = NameList.RandomName("ancient lich") + " the Lich";
-                    break;
-                case 2:
-                    BookAuthor = NameList.RandomName("evil mage") + " the Necromancer";
-                    break;
-                case 3:
-                    BookAuthor = NameList.RandomName("evil witch") + " the Witch";
-                    break;
-            }
+            SetLibraryIdentity(this, typeof(BookofDeadClue));
         }
 
         public BookofDeadClue(Serial serial)
@@ -1100,9 +1165,7 @@ namespace Server.Items
 
             SetBookCover(14, this);
             SetStaticText(this);
-            BookTitle = "Tomb of Durmas";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(CBookTombofDurmas));
         }
 
         public CBookTombofDurmas(Serial serial)
@@ -1140,9 +1203,7 @@ namespace Server.Items
 
             SetBookCover(64, this);
             SetStaticText(this);
-            BookTitle = "Elves and Orks";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(CBookElvesandOrks));
         }
 
         public CBookElvesandOrks(Serial serial)
@@ -1180,17 +1241,7 @@ namespace Server.Items
 
             SetBookCover(12, this);
             SetStaticText(this);
-            BookTitle = "Wizards in Exile";
-            Name = BookTitle;
-            switch (Utility.RandomMinMax(0, 1))
-            {
-                case 0:
-                    BookAuthor = NameList.RandomName("evil mage") + " the Wizard";
-                    break;
-                case 1:
-                    BookAuthor = NameList.RandomName("evil witch") + " the Sorceress";
-                    break;
-            }
+            SetLibraryIdentity(this, typeof(MagestykcClueBook));
         }
 
         public MagestykcClueBook(Serial serial)
@@ -1228,17 +1279,7 @@ namespace Server.Items
 
             SetBookCover(46, this);
             SetStaticText(this);
-            BookTitle = "Journal";
-            Name = BookTitle;
-            switch (Utility.RandomMinMax(0, 1))
-            {
-                case 0:
-                    BookAuthor = NameList.RandomName("male") + " the Awkward";
-                    break;
-                case 1:
-                    BookAuthor = NameList.RandomName("female") + " the Awkward";
-                    break;
-            }
+            SetLibraryIdentity(this, typeof(FamiliarClue));
         }
 
         public FamiliarClue(Serial serial)
@@ -1276,9 +1317,7 @@ namespace Server.Items
 
             SetBookCover(64, this);
             SetStaticText(this);
-            BookTitle = "Diary";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(LodorBook));
         }
 
         public LodorBook(Serial serial)
@@ -1316,9 +1355,7 @@ namespace Server.Items
 
             SetBookCover(42, this);
             SetStaticText(this);
-            BookTitle = "Lost Tribe of Sosaria";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(CBookTheLostTribeofSosaria));
         }
 
         public CBookTheLostTribeofSosaria(Serial serial)
@@ -1356,9 +1393,7 @@ namespace Server.Items
 
             SetBookCover(57, this);
             SetStaticText(this);
-            BookTitle = "Gargoyle Secrets";
-            Name = BookTitle;
-            BookAuthor = RandomThings.GetRandomAuthor();
+            SetLibraryIdentity(this, typeof(LillyBook));
         }
 
         public LillyBook(Serial serial)
@@ -1394,9 +1429,7 @@ namespace Server.Items
 
             SetBookCover(2, this);
             SetStaticText(this);
-            BookTitle = "Hidden Traps";
-            Name = BookTitle;
-            BookAuthor = "Girmo the Legless";
+            SetLibraryIdentity(this, typeof(LearnTraps));
         }
 
         public LearnTraps(Serial serial)
@@ -1432,9 +1465,7 @@ namespace Server.Items
 
             SetBookCover(17, this);
             SetStaticText(this);
-            BookTitle = "Titles of the Skilled";
-            Name = BookTitle;
-            BookAuthor = "Cartwise the Librarian";
+            SetLibraryIdentity(this, typeof(LearnTitles));
         }
 
         public LearnTitles(Serial serial)
@@ -1472,9 +1503,7 @@ namespace Server.Items
 
             SetBookCover(48, this);
             SetStaticText(this);
-            BookTitle = "The Golden Rangers";
-            Name = BookTitle;
-            BookAuthor = "Vara the Explorer";
+            SetLibraryIdentity(this, typeof(GoldenRangers));
         }
 
         public GoldenRangers(Serial serial)
@@ -1512,9 +1541,7 @@ namespace Server.Items
 
             SetBookCover(32, this);
             SetStaticText(this);
-            BookTitle = "Alchemical Elixirs";
-            Name = BookTitle;
-            BookAuthor = "Vragan the Mixologist";
+            SetLibraryIdentity(this, typeof(AlchemicalElixirs));
         }
 
         public AlchemicalElixirs(Serial serial)
@@ -1552,9 +1579,7 @@ namespace Server.Items
 
             SetBookCover(32, this);
             SetStaticText(this);
-            BookTitle = "Alchemical Mixtures";
-            Name = BookTitle;
-            BookAuthor = "Miranda the Chemist";
+            SetLibraryIdentity(this, typeof(AlchemicalMixtures));
         }
 
         public AlchemicalMixtures(Serial serial)
@@ -1592,9 +1617,7 @@ namespace Server.Items
 
             SetBookCover(72, this);
             SetStaticText(this);
-            BookTitle = "Venom and Poisons";
-            Name = BookTitle;
-            BookAuthor = "Seryl the Assassin";
+            SetLibraryIdentity(this, typeof(BookOfPoisons));
         }
 
         public BookOfPoisons(Serial serial)
@@ -1632,9 +1655,7 @@ namespace Server.Items
 
             SetBookCover(59, this);
             SetStaticText(this);
-            BookTitle = "Work Shoppes";
-            Name = BookTitle;
-            BookAuthor = "Zanthura of the Coin";
+            SetLibraryIdentity(this, typeof(WorkShoppes));
         }
 
         public WorkShoppes(Serial serial)
@@ -1670,9 +1691,7 @@ namespace Server.Items
 
             SetBookCover(71, this);
             SetStaticText(this);
-            BookTitle = "Legend of the Sky Castle";
-            Name = BookTitle;
-            BookAuthor = "Ataru Callis";
+            SetLibraryIdentity(this, typeof(GreyJournal));
             ItemID = 0x1C13;
             Hue = 0;
         }
@@ -1710,9 +1729,7 @@ namespace Server.Items
 
             SetBookCover(46, this);
             SetStaticText(this);
-            BookTitle = "Rune Magic";
-            Name = BookTitle;
-            BookAuthor = "Garamon the Wizard";
+            SetLibraryIdentity(this, typeof(RuneJournal));
             ItemID = 0x5687;
             Hue = 0xAFE;
         }

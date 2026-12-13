@@ -19,6 +19,14 @@ namespace Server.Gumps
         private const int PreviousPageButton = 9001;
         private const int NextPageButton = 9002;
 
+        private const int SearchButton = 9003;
+        private const int ClearButton = 9004;
+        private const int SearchField = 1;
+        private const int MaxQueryLength = 80;
+        private readonly string m_Query;
+        private readonly List<LibraryDisplayEntry> m_Visible = new List<LibraryDisplayEntry>();
+        private readonly Dictionary<string, string> m_Authors;
+
         public int m_Origin;
         private int m_Page;
 
@@ -28,9 +36,16 @@ namespace Server.Gumps
         }
 
         public MyLibrary(Mobile from, int source, int page)
+            : this(from, source, page, "", new Dictionary<string, string>())
+        {
+        }
+
+        private MyLibrary(Mobile from, int source, int page, string query, Dictionary<string, string> authors)
             : base(50, 50)
         {
             m_Origin = source;
+            m_Query = query;
+            m_Authors = authors;
 
             if (page < 0)
             {
@@ -54,7 +69,19 @@ namespace Server.Gumps
             AddHtml(12, 12, 200, 20, @"<BODY><BASEFONT Color=" + color + ">LIBRARY</BASEFONT></BODY>", false, false);
             AddButton(869, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
 
+            AddHtml(150, 13, 220, 25, "<BASEFONT COLOR=" + color + ">Title, author or lore text</BASEFONT>", false, false);
+            AddImageTiled(352, 12, 233, 24, 2624);
+            AddTextEntry(357, 13, 220, 22, 0x481, SearchField, m_Query, MaxQueryLength);
+            AddButton(597, 11, 4005, 4007, SearchButton, GumpButtonType.Reply, 0);
+            AddHtml(635, 13, 65, 20, "<BASEFONT COLOR=" + color + ">Search</BASEFONT>", false, false);
+            AddButton(712, 11, 4014, 4016, ClearButton, GumpButtonType.Reply, 0);
+            AddHtml(750, 13, 64, 20, "<BASEFONT COLOR=" + color + ">Clear</BASEFONT>", false, false);
+
             List<LibraryDisplayEntry> entries = GetDisplayEntries(from);
+            if (m_Query.Length > 0)
+                entries.RemoveAll(delegate(LibraryDisplayEntry entry) { return !Matches(entry); });
+            if (entries.Count == 0)
+                AddHtml(16, 52, 825, 26, "<BASEFONT COLOR=" + color + ">No matching entries in your library.</BASEFONT>", false, false);
             int totalPages = Math.Max(1, (entries.Count + EntriesPerPage - 1) / EntriesPerPage);
 
             if (page >= totalPages)
@@ -69,6 +96,7 @@ namespace Server.Gumps
 
             for (int i = start; i < end; i++)
             {
+                m_Visible.Add(entries[i]);
                 AddDisplayEntry(entries[i], i - start, color);
             }
 
@@ -87,28 +115,37 @@ namespace Server.Gumps
             from.CloseGump(typeof(MyLibrary));
             int button = info.ButtonID;
 
+            if (button == SearchButton || button == ClearButton)
+            {
+                TextRelay field = info.GetTextEntry(SearchField);
+                string query = button == SearchButton && field != null ? (field.Text ?? "").Trim() : "";
+                if (query.Length > MaxQueryLength)
+                    query = query.Substring(0, MaxQueryLength);
+                from.SendGump(new MyLibrary(from, m_Origin, 0, query, m_Authors));
+                return;
+            }
+
             if (button == PreviousPageButton)
             {
-                from.SendGump(new MyLibrary(from, m_Origin, m_Page - 1));
+                from.SendGump(new MyLibrary(from, m_Origin, m_Page - 1, m_Query, m_Authors));
                 return;
             }
 
             if (button == NextPageButton)
             {
-                from.SendGump(new MyLibrary(from, m_Origin, m_Page + 1));
+                from.SendGump(new MyLibrary(from, m_Origin, m_Page + 1, m_Query, m_Authors));
                 return;
             }
 
             if (button >= EntryButtonBase && button < EntryButtonBase + EntriesPerPage)
             {
-                List<LibraryDisplayEntry> entries = GetDisplayEntries(from);
-                int index = (m_Page * EntriesPerPage) + (button - EntryButtonBase);
+                int slot = button - EntryButtonBase;
 
-                from.SendGump(new MyLibrary(from, m_Origin, m_Page));
+                from.SendGump(new MyLibrary(from, m_Origin, m_Page, m_Query, m_Authors));
 
-                if (index >= 0 && index < entries.Count)
+                if (slot < m_Visible.Count)
                 {
-                    OpenEntry(from, entries[index]);
+                    OpenEntry(from, m_Visible[slot]);
                 }
                 else
                 {
@@ -253,15 +290,50 @@ namespace Server.Gumps
             return false;
         }
 
-        private static void OpenEntry(Mobile from, LibraryDisplayEntry entry)
+        private bool ContainsQuery(string text)
+        {
+            return text != null && text.IndexOf(m_Query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private bool Matches(LibraryDisplayEntry entry)
+        {
+            if (ContainsQuery(entry.Title))
+                return true;
+            if (entry.IsHelp)
+                return false;
+
+            PlayerLibraryEntry item = entry.LibraryEntry;
+            if (item.IsLoreBook)
+            {
+                LoreBookCatalogEntry lore = LoreBookCatalog.GetEntry(item.LoreBookId);
+                return lore != null && ContainsQuery(lore.SearchText);
+            }
+
+            DynamicBook.LibraryEdition edition = DynamicBook.GetLibraryEdition(ScriptCompiler.FindTypeByName(item.ItemTypeName));
+            if (edition == null)
+                return false;
+
+            string author;
+            if (!m_Authors.TryGetValue(item.Id, out author))
+            {
+                author = edition.CreateAuthor();
+                m_Authors[item.Id] = author;
+            }
+            return ContainsQuery(edition.Title) || ContainsQuery(author) || ContainsQuery(edition.SearchText);
+        }
+
+        private void OpenEntry(Mobile from, LibraryDisplayEntry entry)
         {
             if (entry.IsHelp)
             {
-                OpenHelpEntry(from, entry.HelpButton);
+                if (entry.HelpButton != 401 || from.RaceID > 0)
+                    OpenHelpEntry(from, entry.HelpButton);
                 return;
             }
 
-            OpenLibraryEntry(from, entry.LibraryEntry);
+            PlayerLibraryEntry current = LoreBookCatalog.GetLibraryEntry(entry.LibraryEntry.Id);
+            if (current != null && PlayerSettings.GetLibraryConfig(from, current.Id))
+                OpenLibraryEntry(from, current);
         }
 
         private static void OpenHelpEntry(Mobile from, int button)
@@ -300,7 +372,7 @@ namespace Server.Gumps
             }
         }
 
-        private static void OpenLibraryEntry(Mobile from, PlayerLibraryEntry entry)
+        private void OpenLibraryEntry(Mobile from, PlayerLibraryEntry entry)
         {
             if (entry == null)
             {
@@ -342,6 +414,15 @@ namespace Server.Gumps
                     }
                 }
 
+                DynamicBook dynamicBook = item as DynamicBook;
+                if (dynamicBook != null && !entry.IsLoreBook)
+                {
+                    string author;
+                    if (m_Authors.TryGetValue(entry.Id, out author))
+                        dynamicBook.BookAuthor = author;
+                    else
+                        m_Authors[entry.Id] = dynamicBook.BookAuthor;
+                }
                 item.OnDoubleClick(from);
             }
             catch (Exception e)
