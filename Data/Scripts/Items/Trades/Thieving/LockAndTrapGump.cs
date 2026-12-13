@@ -21,18 +21,22 @@ namespace Server.Items
         private readonly object m_TargetOwner;
         private readonly Lockpick m_Tool;
         private readonly object m_ToolOwner;
+        private readonly Target m_DisarmTarget;
+        private readonly DateTime m_SkillTime;
 
         // The normal item and skill entry points run synchronously. Supply their target once
         // when the player has already selected it, keeping their region, turn and skill gates.
         private static LockAndTrapGump m_Applying;
 
-        private LockAndTrapGump(PlayerMobile player, Item item, Lockpick tool) : base(110, 100)
+        private LockAndTrapGump(PlayerMobile player, Item item, Lockpick tool, Target disarmTarget) : base(110, 100)
         {
             m_Player = player;
             m_Target = item;
             m_TargetOwner = item.RootParent;
             m_Tool = tool;
             m_ToolOwner = tool == null ? null : tool.RootParent;
+            m_DisarmTarget = disarmTarget;
+            m_SkillTime = player.NextSkillTime;
 
             bool hasLock = item is Container && item is ILockpickable;
             AddParchment(370, hasLock ? 224 : 190, "LOCKS AND TRAPS");
@@ -52,7 +56,7 @@ namespace Server.Items
             AddInk(78, y + 1, 235, Sepia, "Disarm the trap");
         }
 
-        public static bool TryOpen(Mobile from, Item target, Lockpick tool)
+        public static bool TryOpen(Mobile from, Item target, Lockpick tool, Target disarmTarget = null)
         {
             PlayerMobile player = from as PlayerMobile;
             if (player == null || player.GetFlag(PlayerFlag.DirectLockAndTrap)
@@ -60,13 +64,17 @@ namespace Server.Items
                 || !(target is TrapableContainer || target is HiddenTrap || target is BaseFactionTrap))
                 return false;
 
+            // Opening a chooser is only a preview. Reserve the turn action when a button is used.
+            TurnBasedCombatBridge.InvalidateTargetIntent(player, target);
+            TurnBasedCombatBridge.RefundPendingAction(player, target);
             player.CloseGump(typeof(LockAndTrapGump));
             if (!player.InRange(target.GetWorldLocation(), 2) || target.Map != player.Map)
                 player.LocalOverheadMessage(MessageType.Regular, 1150, 500446);
             else if (!player.CanSee(target) || !player.InLOS(target))
                 player.LocalOverheadMessage(MessageType.Regular, 1150, 500237);
             else
-                player.SendGump(new LockAndTrapGump(player, target, tool));
+                player.SendGump(new LockAndTrapGump(player, target, tool,
+                    TurnBasedCombatBridge.IsParticipant(player) ? null : disarmTarget));
             return true;
         }
 
@@ -139,10 +147,19 @@ namespace Server.Items
                             player.Use(pick);
                         break;
                     case ActionButton.Disarm:
-                        if (!player.UseSkill(SkillName.RemoveTrap) && player.Alive
+                        // The original skill paid its delay before choosing this target. Finish that
+                        // same action unless another skill or the turn system has taken over.
+                        if (m_DisarmTarget != null && m_SkillTime == player.NextSkillTime
+                            && !TurnBasedCombatBridge.IsParticipant(player) && player.Spell == null)
+                        {
+                            if (player.Region.OnSkillUse(player, (int)SkillName.RemoveTrap)
+                                && player.AllowSkillUse(SkillName.RemoveTrap))
+                                m_DisarmTarget.Invoke(player, m_Target);
+                        }
+                        else if (!player.UseSkill(SkillName.RemoveTrap) && player.Alive
                             && player.Map == m_Target.Map && player.InRange(m_Target.GetWorldLocation(), 2)
                             && player.CanSee(m_Target))
-                            player.SendGump(new LockAndTrapGump(player, m_Target, m_Tool));
+                            player.SendGump(new LockAndTrapGump(player, m_Target, m_Tool, null));
                         break;
                 }
             }

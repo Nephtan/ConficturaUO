@@ -28,7 +28,7 @@ namespace Server.SkillHandlers
 
             protected override void OnTarget(Mobile from, object targeted)
             {
-                if (LockAndTrapGump.TryOpen(from, targeted as Item, null))
+                if (LockAndTrapGump.TryOpen(from, targeted as Item, null, this))
                     return;
 
                 if (targeted is Mobile)
