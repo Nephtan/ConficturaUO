@@ -1232,7 +1232,7 @@ namespace Server.Engines.Help
                     from.SendGump(new HelpGump(from, button));
                     break;
                 case OutputBags:
-                    PlayerOutputBags.Open(from, m_Page);
+                    PlayerOutputBags.Open(from, delegate(Mobile player) { ReturnToPage(player, m_Page); });
                     break;
                 case OrganizePack:
                     ReturnToPage(from, m_Page);

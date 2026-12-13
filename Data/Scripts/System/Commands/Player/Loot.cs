@@ -480,7 +480,11 @@ namespace Server.Gumps
 
             if (info.ButtonID == 100)
             {
-                PlayerOutputBags.Open(from);
+                PlayerOutputBags.Open(from, delegate(Mobile player)
+                {
+                    player.CloseGump(typeof(LootChoices));
+                    player.SendGump(new LootChoices(player, m_Origin));
+                });
                 return;
             }
 
