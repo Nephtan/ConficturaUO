@@ -3994,6 +3994,7 @@
     <Compile Include="Items\Trades\Tailor Items\Scissors.cs" />
     <Compile Include="Items\Trades\Thieving\DisguiseKit.cs" />
     <Compile Include="Items\Trades\Thieving\DisguisePersistance.cs" />
+    <Compile Include="Items\Trades\Thieving\LockAndTrapGump.cs" />
     <Compile Include="Items\Trades\Thieving\LockPick.cs" />
     <Compile Include="Items\Trades\Thieving\PickBox.cs" />
     <Compile Include="Items\Trades\Thieving\StolenChest.cs" />
@@ -6165,6 +6166,7 @@
     <Compile Include="System\Commands\Player\BandagePacket.cs" />
     <Compile Include="System\Commands\Player\BandSelf.cs" />
     <Compile Include="System\Commands\Player\Basics.cs" />
+    <Compile Include="System\Commands\Player\CheckSecure.cs" />
     <Compile Include="System\Commands\Player\ClassicPoisoning.cs" />
     <Compile Include="System\Commands\Player\CorpseSearch.cs" />
     <Compile Include="System\Commands\Player\CreatureHelp.cs" />
