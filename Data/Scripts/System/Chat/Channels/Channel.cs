@@ -506,42 +506,28 @@ namespace Knives.Chat3
                     if (c_Style == ChatStyle.Regional && data.Mobile.Region != m.Region)
                         continue;
 
-                    data.Mobile.SendMessage(
-                        m.AccessLevel == AccessLevel.Player
-                            ? ColorFor(data.Mobile)
-                            : Data.GetData(m).StaffC,
-                        String.Format(
-                            "<{0}{1}> {2}: {3}",
-                            NameFor(m),
-                            (
-                                c_Style == ChatStyle.Regional && m.Region != null
-                                    ? "-" + Server.Misc.Worlds.GetRegionName(m.Map, m.Location)
-                                    : ""
-                            ),
-                            m.RawName,
-                            msg
-                        )
-                    );
+                    SendChannelText(m, data, msg, false);
                 }
                 else if (
                     data.Mobile.AccessLevel >= m.AccessLevel
                     && ((data.GlobalC && !data.GIgnores.Contains(m)) || data.GListens.Contains(m))
                 )
-                    data.Mobile.SendMessage(
-                        data.GlobalCC,
-                        String.Format(
-                            "(Global) <{0}{1}> {2}: {3}",
-                            c_Name,
-                            (
-                                c_Style == ChatStyle.Regional && m.Region != null
-                                    ? "-" + Server.Misc.Worlds.GetRegionName(m.Map, m.Location)
-                                    : ""
-                            ),
-                            m.RawName,
-                            msg
-                        )
-                    );
+                {
+                    SendChannelText(m, data, msg, true);
+                }
             }
+        }
+
+        protected virtual void SendChannelText(Mobile from, Data recipient, string message, bool listening)
+        {
+            string region = c_Style == ChatStyle.Regional && from.Region != null
+                ? "-" + Server.Misc.Worlds.GetRegionName(from.Map, from.Location)
+                : "";
+            string prefix = listening ? "(Global) " : "";
+            string channel = listening ? c_Name : NameFor(from);
+            int hue = listening ? recipient.GlobalCC
+                : from.AccessLevel == AccessLevel.Player ? ColorFor(recipient.Mobile) : Data.GetData(from).StaffC;
+            recipient.Mobile.SendMessage(hue, "{0}<{1}{2}> {3}: {4}", prefix, channel, region, from.RawName, message);
         }
 
         public void BroadcastSystem(string msg)

@@ -15,5 +15,17 @@ namespace Knives.Chat3
 
             Register(this);
         }
+
+        protected override void SendChannelText(Mobile from, Data recipient, string message, bool listening)
+        {
+            if (Style == ChatStyle.Regional && from.Region != null)
+                message = "[" + Server.Misc.Worlds.GetRegionName(from.Map, from.Location) + "] " + message;
+
+            if (listening)
+                message = "(Global) " + message;
+
+            // Global Chat message 57 expects a role character before the displayed sender name.
+            recipient.Mobile.Send(new Server.Engines.Chat.ChatMessagePacket(from, 57, "1" + from.RawName, message));
+        }
     }
 }
