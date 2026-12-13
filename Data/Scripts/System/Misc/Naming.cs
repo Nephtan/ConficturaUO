@@ -656,7 +656,6 @@ namespace Server.Gumps
                 from.Title = null;
                 from.SendMessage(0X22, "Your title has been removed.");
             }
-
         }
     }
 }

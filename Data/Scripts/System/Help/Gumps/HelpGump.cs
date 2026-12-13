@@ -1164,6 +1164,7 @@ namespace Server.Engines.Help
             if (info.ButtonID == CluePlot.Button || info.ButtonID == CluePlot.Button + 1)
             {
                 CluePlot plot = info.ButtonID == CluePlot.Button ? m_SosariaPillar : m_LodoriaPillar;
+                ReturnToPage(from, m_Page);
                 if (plot != null)
                     plot.Open(from);
                 return;
