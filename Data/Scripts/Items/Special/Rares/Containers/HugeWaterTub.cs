@@ -15,6 +15,14 @@ namespace Server.Items
             Name = "huge tub of water";
         }
 
+        private const int ThirstPerDrink = 5;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Thirst per drink: {0}", ThirstPerDrink);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -22,7 +30,7 @@ namespace Server.Items
 
             if (from.Thirst < 20)
             {
-                from.Thirst += 5;
+                from.Thirst += ThirstPerDrink;
                 // Send message to character about their current thirst value
                 int iThirst = from.Thirst;
                 if (iThirst < 5)

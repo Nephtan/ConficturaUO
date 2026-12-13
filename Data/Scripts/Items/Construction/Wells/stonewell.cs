@@ -92,6 +92,14 @@ namespace Server.Items
             m_stonewell = stonewell;
         }
 
+        private const int Full = 20;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Fills thirst to {0}.", Full);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted || m_stonewell == null || m_stonewell.Deleted)
@@ -139,7 +147,7 @@ namespace Server.Items
 
                     from.SendMessage(msg);
 
-                    from.Thirst = 20;
+                    from.Thirst = Full;
                 }
             }
             else

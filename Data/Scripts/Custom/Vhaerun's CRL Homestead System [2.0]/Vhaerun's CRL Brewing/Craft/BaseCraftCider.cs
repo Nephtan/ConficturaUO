@@ -33,11 +33,21 @@ namespace Server.Items
             set { m_Poison = value; }
         }
 
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Thirst per drink: {0}", FillFactor);
+        }
+
         [CommandProperty(AccessLevel.GameMaster)]
         public int FillFactor
         {
             get { return m_FillFactor; }
-            set { m_FillFactor = value; }
+            set
+            {
+                m_FillFactor = value;
+                InvalidateProperties();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

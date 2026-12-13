@@ -154,13 +154,21 @@ namespace Server.Items
             Name = sLook + sType + sLiquid;
         }
 
+        private const int Full = 20;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Fills thirst to {0}.", Full);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
                 return;
 
             from.Stam = 20;
-            from.Thirst = 20;
+            from.Thirst = Full;
             this.Consume();
             from.PlaySound(Utility.RandomList(0x30, 0x2D6));
 

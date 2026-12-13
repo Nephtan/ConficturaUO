@@ -24,6 +24,15 @@ namespace Server.Items
             Amount = amount;
         }
 
+        private const int FillPerServing = 3;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Blood drinkers: {0} hunger and thirst per serving.", FillPerServing);
+            list.Add("At full hunger, using it fills thirst without consuming it.");
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -46,8 +55,8 @@ namespace Server.Items
             {
                 if (from.Hunger < 20)
                 {
-                    from.Hunger += 3;
-                    from.Thirst += 3;
+                    from.Hunger += FillPerServing;
+                    from.Thirst += FillPerServing;
 
                     if (from.Hunger < 5)
                         from.SendMessage("You drink the blood, but still need more.");

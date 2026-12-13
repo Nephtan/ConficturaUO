@@ -27,6 +27,14 @@ namespace Server.Items
             Stackable = true;
         }
 
+        private const int FillPerServing = 3;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Hunger per serving: {0}", FillPerServing);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -49,7 +57,7 @@ namespace Server.Items
             {
                 if (from.Hunger < 20)
                 {
-                    from.Hunger += 3;
+                    from.Hunger += FillPerServing;
                     // Send message to character about their current Hunger value
                     int iHunger = from.Hunger;
                     if (iHunger < 5)

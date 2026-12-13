@@ -19,6 +19,14 @@ namespace Server.Items
             Amount = amount;
         }
 
+        private const int FillPerServing = 3;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Brain eaters: {0} hunger per serving; fills thirst to 20.", FillPerServing);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -42,7 +50,7 @@ namespace Server.Items
                 from.Thirst = 20;
                 if (from.Hunger < 20)
                 {
-                    from.Hunger += 3;
+                    from.Hunger += FillPerServing;
 
                     if (from.Hunger < 5)
                         from.SendMessage("You eat the brains, but still need more.");

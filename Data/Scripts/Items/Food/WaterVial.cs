@@ -16,6 +16,12 @@ namespace Server.Items
             Weight = 1.0;
         }
 
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Thirst per drink: {0}", DrinkingFunctions.ThirstPerDrink);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)

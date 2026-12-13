@@ -37,6 +37,15 @@ namespace Server.Items
             Weight = 0.1;
         }
 
+        private const int FillPerServing = 3;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Hunger per serving: {0}", FillPerServing);
+            list.Add("Blood drinkers and brain eaters also gain {0} thirst.", FillPerServing);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
@@ -51,12 +60,12 @@ namespace Server.Items
             {
                 if (from.Hunger < 20)
                 {
-                    from.Hunger += 3;
+                    from.Hunger += FillPerServing;
                     int iHunger = from.Hunger;
 
                     if (Server.Items.BaseRace.BloodDrinker(from.RaceID))
                     {
-                        from.Thirst += 3;
+                        from.Thirst += FillPerServing;
                         if (iHunger < 5)
                             from.SendMessage("You eat the heart, but still need more blood.");
                         else if (iHunger < 10)
@@ -72,7 +81,7 @@ namespace Server.Items
                     }
                     else if (Server.Items.BaseRace.BrainEater(from.RaceID))
                     {
-                        from.Thirst += 3;
+                        from.Thirst += FillPerServing;
                         if (iHunger < 5)
                             from.SendMessage("You eat the heart, but still need brains.");
                         else if (iHunger < 10)

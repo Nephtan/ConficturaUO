@@ -656,6 +656,8 @@ namespace Server.Items
 
     public abstract class BaseBeverage : Item, IHasQuantity
     {
+        private const int ThirstPerDrink = 4;
+
         private BeverageType m_Content;
         private int m_Quantity;
         private Mobile m_Poisoner;
@@ -803,6 +805,9 @@ namespace Server.Items
 
             if (ShowQuantity)
                 list.Add(GetQuantityDescription());
+
+            if (!IsEmpty && Pourable)
+                list.Add("Thirst per drink: {0}", ThirstPerDrink);
         }
 
         public override void OnSingleClick(Mobile from)
@@ -1172,12 +1177,10 @@ namespace Server.Items
                     return;
                 }
 
-                int fillFactor = 4;
-
-                int iThirst = from.Thirst + fillFactor;
+                int iThirst = from.Thirst + ThirstPerDrink;
 
                 if (from.Stam < from.StamMax)
-                    from.Stam += Utility.Random(6, 3) + fillFactor / 5;
+                    from.Stam += Utility.Random(6, 3) + ThirstPerDrink / 5;
 
                 if (iThirst >= 20)
                 {

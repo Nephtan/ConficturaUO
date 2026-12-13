@@ -48,7 +48,17 @@ namespace Server.Items
         public int FillFactor
         {
             get { return m_FillFactor; }
-            set { m_FillFactor = value; }
+            set
+            {
+                m_FillFactor = value;
+                InvalidateProperties();
+            }
+        }
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Hunger per serving: {0}", FillFactor);
         }
 
         public Food(int itemID)

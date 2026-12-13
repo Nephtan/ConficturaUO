@@ -505,6 +505,14 @@ namespace Server.Items
             }
         }
 
+        private const int Full = 20;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Fills hunger and thirst to {0}.", Full);
+        }
+
         public override void OnDoubleClick(Mobile m)
         {
             if (m == null || m.Deleted || Deleted)
@@ -546,8 +554,8 @@ namespace Server.Items
             m.Stam = m.Stam + 300;
             m.Hits = m.Hits + 300;
             m.Mana = m.Mana + 300;
-            m.Thirst = 20;
-            m.Hunger = 20;
+            m.Thirst = Full;
+            m.Hunger = Full;
             this.Delete();
         }
 

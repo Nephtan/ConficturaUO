@@ -18,6 +18,12 @@ namespace Server.Items
             Hue = 0xB3D;
         }
 
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Thirst per drink: {0}", DrinkingFunctions.ThirstPerDrink);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)

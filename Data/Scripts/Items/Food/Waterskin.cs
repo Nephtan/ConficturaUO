@@ -73,7 +73,7 @@ namespace Server.Items
                     // increase characters thirst value based on type of drink
                     if (from.Thirst < 20)
                     {
-                        from.Thirst = (from.Thirst <= 15) ? from.Thirst += 5 : from.Thirst = 20;
+                        from.Thirst = Math.Min(20, from.Thirst + DrinkingFunctions.ThirstPerDrink);
                         // Send message to character about their current thirst value
                         int iThirst = from.Thirst;
                         if (iThirst < 5)
@@ -133,6 +133,9 @@ namespace Server.Items
         public override void AddNameProperties(ObjectPropertyList list)
         {
             base.AddNameProperties(list);
+            if (ItemID != 0xA21 && ItemID != 0x4971)
+                list.Add("Thirst per drink: {0}", DrinkingFunctions.ThirstPerDrink);
+
             string drinks = "empty";
 
             if (this.Weight >= 2.0)
@@ -247,7 +250,7 @@ namespace Server.Items
             }
             else if (from.Thirst < 20)
             {
-                from.Thirst = (from.Thirst <= 15) ? from.Thirst += 5 : from.Thirst = 20;
+                from.Thirst = Math.Min(20, from.Thirst + DrinkingFunctions.ThirstPerDrink);
                 // Send message to character about their current thirst value
                 int iThirst = from.Thirst;
                 if (iThirst < 5)
@@ -321,6 +324,12 @@ namespace Server.Items
             }
         }
 
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Thirst per drink: {0}", DrinkingFunctions.ThirstPerDrink);
+        }
+
         public DirtyWaterskin(Serial serial)
             : base(serial) { }
 
@@ -339,6 +348,8 @@ namespace Server.Items
 
     class DrinkingFunctions
     {
+        public const int ThirstPerDrink = 5;
+
         public static bool CheckWaterTarget(int id)
         {
             bool isWater = false;
@@ -483,7 +494,7 @@ namespace Server.Items
                 // increase characters thirst value based on type of drink
                 if (from.Thirst < 20)
                 {
-                    from.Thirst = (from.Thirst <= 15) ? from.Thirst += 5 : from.Thirst = 20;
+                    from.Thirst = Math.Min(20, from.Thirst + DrinkingFunctions.ThirstPerDrink);
                     // Send message to character about their current thirst value
                     int iThirst = from.Thirst;
                     if (iThirst < 5)

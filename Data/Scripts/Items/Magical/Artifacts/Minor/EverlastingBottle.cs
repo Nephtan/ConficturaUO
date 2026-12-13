@@ -27,12 +27,20 @@ namespace Server.Items
             list.Add(1070722, "Artefact");
         }
 
+        private const int Full = 20;
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            base.GetProperties(list);
+            list.Add("Fills thirst to {0}.", Full);
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted || Deleted)
                 return;
 
-            from.Thirst = 20;
+            from.Thirst = Full;
             from.SendMessage(
                 "You take a healthy drink from the bottle...and it magically refills."
             );
