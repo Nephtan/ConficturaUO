@@ -303,7 +303,13 @@ namespace Server.Engines.Craft
 
             AddMakeAmountField(145, 387);
 
-            if (needsRecipe)
+            string inscriptionHint = RecipeFinderGump.InscriptionHint(m_From, m_CraftSystem, m_CraftItem);
+            if (inscriptionHint != null)
+            {
+                RecipeFinderGump.AddUnavailableScroll(this, 275, 392, inscriptionHint);
+                AddHtmlLocalized(305, 390, 150, 18, 1044151, GreyLabelColor, false, false);
+            }
+            else if (needsRecipe)
             {
                 this.AddCraftButton(270, 387, 4005, 4007, 0, GumpButtonType.Page, pageIndex + 1, "You must learn this recipe before making it.");
                 AddHtmlLocalized(305, 390, 150, 18, 1044151, GreyLabelColor, false, false); // MAKE NOW
@@ -312,7 +318,10 @@ namespace Server.Engines.Craft
             {
                 this.AddCraftButton(270, 387, 4005, 4007, 1, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
                 AddHtmlLocalized(305, 390, 150, 18, 1044151, LabelColor, false, false); // MAKE NOW
+            }
 
+            if (!needsRecipe)
+            {
                 this.AddCraftButton(395, 387, 4005, 4007, AddQueueButtonID, GumpButtonType.Reply, 0, "Add the entered number of attempts to your queue.");
                 AddHtml(430, 390, 80, 18, String.Format("<BASEFONT COLOR=#{0:X6}>QUEUE</BASEFONT>", FontColor), false, false);
             }

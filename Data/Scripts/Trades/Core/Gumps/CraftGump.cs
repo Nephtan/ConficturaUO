@@ -128,7 +128,11 @@ namespace Server.Engines.Craft
             this.AddCraftButton(15, 402, 4017, 4019, 0, GumpButtonType.Reply, 0, "Close the crafting menu.");
             AddHtmlLocalized(50, 405, 90, 18, 1011441, LabelColor, false, false); // EXIT
 
-            this.AddCraftButton(270, 402, 4005, 4007, GetButtonID(6, 2), GumpButtonType.Reply, 0, "Craft your last recipe using the entered amount.");
+            string lastHint = RecipeFinderGump.InscriptionHint(from, craftSystem, context == null ? null : context.LastMade);
+            if (lastHint == null)
+                this.AddCraftButton(270, 402, 4005, 4007, GetButtonID(6, 2), GumpButtonType.Reply, 0, "Craft your last recipe using the entered amount.");
+            else
+                RecipeFinderGump.AddUnavailableScroll(this, 275, 407, lastHint);
             AddHtmlLocalized(305, 405, 150, 18, 1044013, LabelColor, false, false); // MAKE LAST
 
             this.AddCraftButton(15, 456, 4005, 4007, GetButtonID(6, RecipeFinderIndex), GumpButtonType.Reply, 0, "Search recipes by name or skill-gain range.");
@@ -670,8 +674,15 @@ namespace Server.Engines.Craft
                 CraftItem item = recent ? context.Items[i] : recipes.GetAt(i);
                 int make = GetButtonID(recent ? 3 : 1, i);
                 int info = GetButtonID(recent ? 4 : 2, i);
-                m_Displayed[make] = m_Displayed[info] = item;
-                this.AddCraftButton(220, y, 4005, 4007, make, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
+                m_Displayed[info] = item;
+                string hint = RecipeFinderGump.InscriptionHint(m_From, m_CraftSystem, item);
+                if (hint == null)
+                {
+                    m_Displayed[make] = item;
+                    this.AddCraftButton(220, y, 4005, 4007, make, GumpButtonType.Reply, 0, "Craft this recipe using the entered amount.");
+                }
+                else
+                    RecipeFinderGump.AddUnavailableScroll(this, 225, y + 5, hint);
                 if (RecipeFinderGump.HasLabel(item.NameNumber))
                     AddHtmlLocalized(255, y + 2, 222, 18, item.NameNumber, LabelColor, false, false);
                 else

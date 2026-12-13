@@ -40,7 +40,6 @@ namespace Server.Engines.Craft
         {
             public CraftItem Item;
             public string Label;
-            public string Hint;
         }
 
         internal static bool HasLabel(int number)
@@ -95,7 +94,10 @@ namespace Server.Engines.Craft
             if (item.RequiredExpansion != Expansion.None && (from.NetState == null || !from.NetState.SupportsExpansion(item.RequiredExpansion)))
                 hints.Add("Requires a client supporting " + ExpansionInfo.GetInfo(item.RequiredExpansion).Name + ".");
             PlayerMobile player = from as PlayerMobile;
-            if (item.Recipe != null && player != null && !player.HasRecipe(item.Recipe))
+            string inscriptionHint = InscriptionHint(from, system, item);
+            if (inscriptionHint != null)
+                hints.Add(inscriptionHint);
+            else if (item.Recipe != null && player != null && !player.HasRecipe(item.Recipe))
                 hints.Add("Learn this item from its matching recipe scroll.");
             for (int i = 0; i < item.Skills.Count; i++)
             {
@@ -163,7 +165,7 @@ namespace Server.Engines.Craft
                 string label = Name(item);
                 if (label.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
-                rows.Add(new Match { Item = item, Label = label, Hint = UnlockHint(from, system, item) });
+                rows.Add(new Match { Item = item, Label = label });
             }
             from.SendGump(new RecipeFinderGump(from, system, tool, search, training, rows, 0));
         }
@@ -190,14 +192,17 @@ namespace Server.Engines.Craft
                 int slot = n - Page * PageSize;
                 int y = 142 + 28 * slot;
                 Match row = rows[n];
+                string hint = UnlockHint(from, system, row.Item);
                 this.AddCraftButton(38, y, 4005, 4007, 10 + slot, GumpButtonType.Reply, 0,
-                    row.Hint.Length > 0 ? row.Hint : "Read the required materials and skills for this recipe.");
+                    hint.Length > 0 ? hint : "Read the required materials and skills for this recipe.");
                 AddInk(77, y, 355, Ink, row.Label);
-                if (row.Hint.Length > 0)
+                if (hint.Length > 0)
                 {
-                    Add(new RecipeHint(row.Hint));
+                    Add(new RecipeHint(hint));
+                    if (InscriptionHint(from, system, row.Item) != null)
+                        AddUnavailableScroll(this, 418, y + 3, hint);
                     AddInk(434, y, 109, Sepia, "Locked");
-                    Add(new RecipeHint(row.Hint));
+                    Add(new RecipeHint(hint));
                 }
             }
             AddNavigation(rows.Count);
@@ -239,6 +244,27 @@ namespace Server.Engines.Craft
                 else
                     Owner.SendGump(new CraftGumpItem(Owner, System, item, Tool));
             }
+        }
+
+        internal static string InscriptionHint(Mobile from, CraftSystem system, CraftItem item)
+        {
+            if (!(system is DefInscription) || item == null || !typeof(SpellScroll).IsAssignableFrom(item.ItemType))
+                return null;
+
+            if (DefInscription.IsMissingSpell(from, item.ItemType))
+                return "Cannot inscribe this scroll. Carry a spellbook containing this spell.";
+
+            PlayerMobile player = from as PlayerMobile;
+            if (item.Recipe != null && player != null && !player.HasRecipe(item.Recipe))
+                return "Cannot inscribe this scroll until you learn its recipe.";
+
+            return null;
+        }
+
+        internal static void AddUnavailableScroll(Gump gump, int x, int y, string hint)
+        {
+            gump.AddImage(x, y, 2449);
+            gump.Add(new RecipeHint(hint));
         }
 
         public static void AddUnlockHint(Gump gump, Mobile from, CraftSystem system, CraftItem item)

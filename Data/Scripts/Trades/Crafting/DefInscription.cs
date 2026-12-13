@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Items;
 using Server.Spells;
 using Server.Spells.Elementalism;
@@ -46,28 +47,27 @@ namespace Server.Engines.Craft
             else if (!BaseTool.CheckAccessible(tool, from))
                 return 1044263; // The tool must be on your person to use.
 
-            if (typeItem != null)
+            return typeItem != null && IsMissingSpell(from, typeItem) ? 1042404 : 0;
+        }
+
+        private static readonly Dictionary<Type, int> m_ScrollIDs = new Dictionary<Type, int>();
+
+        internal static bool IsMissingSpell(Mobile from, Type itemType)
+        {
+            if (!typeof(SpellScroll).IsAssignableFrom(itemType))
+                return false;
+
+            int spellID;
+            if (!m_ScrollIDs.TryGetValue(itemType, out spellID))
             {
-                object o = Activator.CreateInstance(typeItem);
-
-                if (o is SpellScroll)
-                {
-                    SpellScroll scroll = (SpellScroll)o;
-                    Spellbook book = Spellbook.Find(from, scroll.SpellID);
-
-                    bool hasSpell = (book != null && book.HasSpell(scroll.SpellID));
-
-                    scroll.Delete();
-
-                    return (hasSpell ? 0 : 1042404); // null : You don't have that spell!
-                }
-                else if (o is Item)
-                {
-                    ((Item)o).Delete();
-                }
+                SpellScroll scroll = (SpellScroll)Activator.CreateInstance(itemType);
+                spellID = scroll.SpellID;
+                scroll.Delete();
+                m_ScrollIDs.Add(itemType, spellID);
             }
 
-            return 0;
+            Spellbook book = Spellbook.Find(from, spellID);
+            return book == null || !book.HasSpell(spellID);
         }
 
         public override void PlayCraftEffect(Mobile from)
