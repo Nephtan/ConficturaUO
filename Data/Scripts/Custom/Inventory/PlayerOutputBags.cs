@@ -27,12 +27,12 @@ namespace Server.Custom.Confictura.Inventory
             Open(e.Mobile);
         }
 
-        internal static void Open(Mobile from)
+        internal static void Open(Mobile from, int origin = 0)
         {
             if (from == null || from.Deleted || from.NetState == null)
                 return;
             from.CloseGump(typeof(OutputBagGump));
-            from.SendGump(new OutputBagGump(from));
+            from.SendGump(new OutputBagGump(from, origin));
         }
 
         private static string Tag(Mobile from, OutputKind kind)
@@ -163,8 +163,11 @@ namespace Server.Custom.Confictura.Inventory
 
         private sealed class OutputBagGump : ParchmentGump
         {
-            public OutputBagGump(Mobile from) : base(30, 40)
+            private readonly int m_Origin;
+
+            public OutputBagGump(Mobile from, int origin) : base(30, 40)
             {
+                m_Origin = origin;
                 AddParchment(512, 374, "Where items go");
                 AddButton(447, 38, 4017, 4017, 0, GumpButtonType.Reply, 0);
                 AddInk(36, 74, 137, Sepia, "Activity");
@@ -183,10 +186,15 @@ namespace Server.Custom.Confictura.Inventory
             public override void OnResponse(NetState sender, RelayInfo info)
             {
                 Mobile from = sender.Mobile;
+                if (info.ButtonID == 0)
+                {
+                    Server.Engines.Help.HelpGump.ReturnToPage(from, m_Origin);
+                    return;
+                }
                 int index = info.ButtonID - 1;
                 if (from == null || index < 0 || index >= Labels.Length)
                     return;
-                from.Target = new ChooseBag((OutputKind)index);
+                from.Target = new ChooseBag((OutputKind)index, m_Origin);
                 from.SendMessage("Choose a carried bag for {0}, or target your backpack to reset.", Labels[index].ToLowerInvariant());
             }
         }
@@ -195,7 +203,13 @@ namespace Server.Custom.Confictura.Inventory
         {
             private readonly OutputKind m_Kind;
 
-            public ChooseBag(OutputKind kind) : base(-1, false, TargetFlags.None) { m_Kind = kind; }
+            private readonly int m_Origin;
+
+            public ChooseBag(OutputKind kind, int origin) : base(-1, false, TargetFlags.None)
+            {
+                m_Kind = kind;
+                m_Origin = origin;
+            }
 
             protected override void OnTarget(Mobile from, object targeted)
             {
@@ -204,13 +218,13 @@ namespace Server.Custom.Confictura.Inventory
                     Set(from, m_Kind, bag);
                 else
                     from.SendMessage("Choose your backpack or an unlocked, untrapped, ordinary bag inside it.");
-                Open(from);
+                Open(from, m_Origin);
             }
 
             protected override void OnTargetCancel(Mobile from, TargetCancelType cancelType)
             {
                 if (cancelType == TargetCancelType.Canceled)
-                    Open(from);
+                    Open(from, m_Origin);
             }
         }
     }

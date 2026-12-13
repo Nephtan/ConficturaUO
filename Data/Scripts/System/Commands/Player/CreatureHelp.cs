@@ -10,7 +10,7 @@ namespace Server.Gumps
     {
         public int m_Origin;
 
-        public CreatureHelpGump(Mobile from, int origin)
+        public CreatureHelpGump(Mobile from, int origin, int? raceHelpContext = null)
             : base(75, 75)
         {
             m_Origin = origin;
@@ -44,7 +44,7 @@ namespace Server.Gumps
                 @"<BODY><BASEFONT Color="
                     + color
                     + ">"
-                    + Server.Items.RacePotions.RaceHelp(m_Origin)
+                    + Server.Items.RacePotions.RaceHelp(raceHelpContext ?? origin)
                     + "</BASEFONT></BODY>",
                 (bool)false,
                 (bool)true
@@ -74,7 +74,7 @@ namespace Server.Gumps
             from.SendSound(0x4A);
             if (m_Origin > 0)
             {
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, m_Origin));
             }
         }
     }

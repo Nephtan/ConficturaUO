@@ -1261,7 +1261,7 @@ namespace Server.Items
                 else if (info.ButtonID == 9999)
                 {
                     from.SendGump(new RacePotionsGump(from, m_Tavern));
-                    from.SendGump(new CreatureHelpGump(from, m_Tavern));
+                    from.SendGump(new CreatureHelpGump(from, 0, m_Tavern));
                     from.SendSound(0x4A);
                 }
                 else if (info.ButtonID > 0 && info.ButtonID < 180)
@@ -1312,7 +1312,7 @@ namespace Server.Items
                     if (m_Tavern > 0)
                     {
                         from.SendSound(0x4A);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                        from.SendGump(new Server.Engines.Help.HelpGump(from, m_Tavern));
                     }
                     else
                     {

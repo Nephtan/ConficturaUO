@@ -70,8 +70,8 @@ namespace Server.Engines.Help
     {
         private const string SosariaPillarBearing = "86° 41'S, 124° 39'E";
         private const string LodoriaPillarBearing = "35° 36'S, 65° 2'E";
-        private readonly CluePlot m_SosariaPillar;
-        private readonly CluePlot m_LodoriaPillar;
+        private CluePlot m_SosariaPillar;
+        private CluePlot m_LodoriaPillar;
 
         public static void Initialize()
         {
@@ -192,7 +192,65 @@ namespace Server.Engines.Help
         private const int CommandList = 3013;
         private const int OrganizePack = 3014;
         private const int VendorTooltips = 3015;
+        private const int DirectLockAndTrap = 3016;
         private readonly int m_Page;
+
+        internal static void ReturnToPage(Mobile from, int page)
+        {
+            if (from == null || from.Deleted || page <= 0)
+                return;
+            from.CloseGump(typeof(HelpGump));
+            from.SendGump(new HelpGump(from, page));
+        }
+
+        private static class PageAction
+        {
+            internal const int Chat = 3;
+            internal const int FindCorpse = 5;
+            internal const int Emote = 6;
+            internal const int FindGate = 8;
+            internal const int News = 9;
+            internal const int QuickBar = 11;
+            internal const int Library = 13;
+            internal const int Statistics = 14;
+            internal const int Stuck = 15;
+            internal const int WeaponAbilities = 16;
+            internal const int WealthBar = 17;
+            internal const int Conversations = 18;
+            internal const int WeaponAbilityNames = 51;
+            internal const int AutoSheathe = 52;
+            internal const int MusicTone = 53;
+            internal const int Private = 54;
+            internal const int LootOptions = 55;
+            internal const int SkillTitles = 56;
+            internal const int NormalPlay = 57;
+            internal const int EvilPlay = 58;
+            internal const int OrientalPlay = 59;
+            internal const int MessageColor = 60;
+            internal const int AutoAttack = 61;
+            internal const int ReagentBar = 62;
+            internal const int AncientSpellbook = 63;
+            internal const int Poisoning = 64;
+            internal const int MusicPlaylist = 65;
+            internal const int CustomTitle = 80;
+            internal const int SkillDisplay = 982;
+            internal const int SkillList = 983;
+            internal const int BarbaricPlay = 984;
+            internal const int GumpImages = 985;
+            internal const int WeaponBarLogin = 986;
+            internal const int CreatureMagic = 989;
+            internal const int CreatureType = 990;
+            internal const int CreatureSounds = 991;
+            internal const int VendorBagSaleMode = 509;
+            internal const int SpellWhite = 500;
+            internal const int SpellRed = 501;
+            internal const int SpellOrange = 502;
+            internal const int SpellYellow = 503;
+            internal const int SpellGreen = 504;
+            internal const int SpellBlue = 505;
+            internal const int SpellPurple = 506;
+            internal const int SpellDefault = 507;
+        }
 
         private void Choice(int x, int y, int id, string label, int art = 4005, int help = 0)
         {
@@ -219,6 +277,11 @@ namespace Server.Engines.Help
             : base(50, 50)
         {
             m_Page = page;
+            RenderPage(from, page);
+        }
+
+        private void RenderPage(Mobile from, int page)
+        {
             string color = "#ddbc4b";
             from.SendSound(0x4A);
             Closable = true;
@@ -249,9 +312,9 @@ namespace Server.Engines.Help
                 Choice(245, 108, OrganizePack, "Organize backpack");
                 Choice(245, 148, 2, "Away from keyboard", CheckArt(Server.Commands.AFK.m_AFK.Contains(from.Serial.Value)));
                 Choice(245, 188, 4, "Clear empty corpses");
-                Choice(245, 228, 5, "Find a corpse");
-                Choice(245, 268, 8, "Find a moongate");
-                Choice(245, 308, 6, "Emote");
+                Choice(245, 228, PageAction.FindCorpse, "Find a corpse");
+                Choice(245, 268, PageAction.FindGate, "Find a moongate");
+                Choice(245, 308, PageAction.Emote, "Emote");
                 Choice(245, 348, CommandList, "List available commands");
                 bool house = false;
                 if (from.Region is HouseRegion)
@@ -264,33 +327,33 @@ namespace Server.Engines.Help
                     && !(from.Region is GargoyleRegion)
                     && !(from.Region is SafeRegion)
                 )
-                    Choice(245, 388, 15, "Stuck in world");
+                    Choice(245, 388, PageAction.Stuck, "Stuck in world");
                 if (page == 4)
                     BarLabel(245, 440, 590, "Your empty corpses have been removed.");
             }
             else if (page == GumpsPage)
             {
                 BarLabel(245, 20, 640, "Gumps");
-                Choice(245, 68, 55, "Autoloot options", 4005, 85);
-                Choice(245, 108, 509, VendorBagSale.IsClassic(from) ? "Bag sales: classic window" : "Bag sales: review window");
-                Choice(245, 148, 983, "Open skill list");
-                Choice(245, 188, 982, player.SkillDisplay == 1 ? "Skills: up and locked" : "Skills: up only", CheckArt(player.SkillDisplay == 1), 199);
-                Choice(245, 228, 3, "Chat");
-                Choice(245, 268, 18, "Conversations");
-                Choice(245, 308, 13, "Library");
-                Choice(245, 348, 9, "Message of the day");
-                Choice(245, 388, 14, "Statistics");
+                Choice(245, 68, PageAction.LootOptions, "Autoloot options", 4005, 85);
+                Choice(245, 108, PageAction.VendorBagSaleMode, VendorBagSale.IsClassic(from) ? "Bag sales: classic window" : "Bag sales: review window");
+                Choice(245, 148, PageAction.SkillList, "Open skill list");
+                Choice(245, 188, PageAction.SkillDisplay, player.SkillDisplay == 1 ? "Skills: up and locked" : "Skills: up only", CheckArt(player.SkillDisplay == 1), 199);
+                Choice(245, 228, PageAction.Chat, "Chat");
+                Choice(245, 268, PageAction.Conversations, "Conversations");
+                Choice(245, 308, PageAction.Library, "Library");
+                Choice(245, 348, PageAction.News, "Message of the day");
+                Choice(245, 388, PageAction.Statistics, "Statistics");
             }
             else if (page == BarsPage)
             {
                 BarLabel(245, 20, 640, "Bars");
                 Choice(245, 68, 7, "Spell bars");
-                Choice(245, 108, 16, "Weapon abilities");
-                Choice(245, 148, 986, "Weapon ability bar at login", CheckArt(player.WeaponBarOpen > 0), 102);
-                Choice(245, 188, 51, "Weapon ability names", CheckArt(player.CharacterWepAbNames == 1), 99);
-                Choice(245, 228, 11, "Quick bar");
-                Choice(245, 268, 62, "Reagent bar");
-                Choice(245, 308, 17, "Wealth bar");
+                Choice(245, 108, PageAction.WeaponAbilities, "Weapon abilities");
+                Choice(245, 148, PageAction.WeaponBarLogin, "Weapon ability bar at login", CheckArt(player.WeaponBarOpen > 0), 102);
+                Choice(245, 188, PageAction.WeaponAbilityNames, "Weapon ability names", CheckArt(player.CharacterWepAbNames == 1), 99);
+                Choice(245, 228, PageAction.QuickBar, "Quick bar");
+                Choice(245, 268, PageAction.ReagentBar, "Reagent bar");
+                Choice(245, 308, PageAction.WealthBar, "Wealth bar");
             }
             else if (page == 1 || page == 19)
             {
@@ -353,6 +416,7 @@ namespace Server.Engines.Help
                 BarLabel(245, 20, 640, "Personal preferences");
                 Choice(245, 58, ArtifactAlert, "Artifact alerts", CheckArt(ArtifactAlerts.IsEnabled(from)));
                 Choice(610, 58, VendorTooltips, "Hide vendor tooltips", CheckArt(player.GetFlag(PlayerFlag.HideVendorTooltips)));
+                Choice(610, 96, DirectLockAndTrap, "Use direct lockpicking and disarm", CheckArt(player.GetFlag(PlayerFlag.DirectLockAndTrap)));
                 Choice(245, 96, CompactMessages, "Replace system messages with !", CheckArt(player.CompactSystemMessages));
                 BarLabel(245, 132, 710, "Compact messages also shorten system warnings. Speech stays readable.");
                 int g = 185;
@@ -370,7 +434,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 61, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.AutoAttack, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 89, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -402,7 +466,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 52, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.AutoSheathe, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 100, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -434,7 +498,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 64, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.Poisoning, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 86, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -477,7 +541,7 @@ namespace Server.Engines.Help
                     {
                         magic = "Elementalism";
                     }
-                    AddButton(xs, g, 4005, 4005, 989, GumpButtonType.Reply, 0);
+                    AddButton(xs, g, 4005, 4005, PageAction.CreatureMagic, GumpButtonType.Reply, 0);
                     AddButton(xs + 40, g, 4011, 4011, 103, GumpButtonType.Reply, 0);
                     AddHtml(
                         xs + 80,
@@ -515,7 +579,7 @@ namespace Server.Engines.Help
                     {
                         setB = 3609;
                     }
-                    AddButton(xs, g, setB, setB, 991, GumpButtonType.Reply, 0);
+                    AddButton(xs, g, setB, setB, PageAction.CreatureSounds, GumpButtonType.Reply, 0);
                     AddButton(xs + 40, g, 4011, 4011, 105, GumpButtonType.Reply, 0);
                     AddHtml(
                         xs + 80,
@@ -554,7 +618,7 @@ namespace Server.Engines.Help
                     )
                 )
                 {
-                    AddButton(xs, g, 4005, 4005, 990, GumpButtonType.Reply, 0);
+                    AddButton(xs, g, 4005, 4005, PageAction.CreatureType, GumpButtonType.Reply, 0);
                     AddButton(xs + 40, g, 4011, 4011, 104, GumpButtonType.Reply, 0);
                     AddHtml(
                         xs + 80,
@@ -581,7 +645,7 @@ namespace Server.Engines.Help
 
                 if (MyServerSettings.AllowCustomTitles())
                 {
-                    AddButton(xs, g, 4005, 4005, 80, GumpButtonType.Reply, 0);
+                    AddButton(xs, g, 4005, 4005, PageAction.CustomTitle, GumpButtonType.Reply, 0);
                     AddButton(xs + 40, g, 4011, 4011, 97, GumpButtonType.Reply, 0);
                     AddHtml(
                         xs + 80,
@@ -614,7 +678,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 985, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.GumpImages, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 101, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -645,7 +709,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 60, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.MessageColor, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 88, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -669,7 +733,7 @@ namespace Server.Engines.Help
                     xs = xo;
                 }
 
-                AddButton(xs, g, 4005, 4005, 65, GumpButtonType.Reply, 0);
+                AddButton(xs, g, 4005, 4005, PageAction.MusicPlaylist, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 83, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -701,7 +765,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 53, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.MusicTone, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 82, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -733,7 +797,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(xs, g, setB, setB, 54, GumpButtonType.Reply, 0);
+                AddButton(xs, g, setB, setB, PageAction.Private, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 84, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -757,7 +821,7 @@ namespace Server.Engines.Help
                     xs = xo;
                 }
 
-                AddButton(xs, g, 4005, 4005, 56, GumpButtonType.Reply, 0);
+                AddButton(xs, g, 4005, 4005, PageAction.SkillTitles, GumpButtonType.Reply, 0);
                 AddButton(xs + 40, g, 4011, 4011, 87, GumpButtonType.Reply, 0);
                 AddHtml(
                     xs + 80,
@@ -810,7 +874,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(325, g, setB, setB, 57, GumpButtonType.Reply, 0);
+                AddButton(325, g, setB, setB, PageAction.NormalPlay, GumpButtonType.Reply, 0);
                 AddButton(370, g, 4011, 4011, 92, GumpButtonType.Reply, 0);
                 AddHtml(
                     410,
@@ -830,7 +894,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(535, g, setB, setB, 58, GumpButtonType.Reply, 0);
+                AddButton(535, g, setB, setB, PageAction.EvilPlay, GumpButtonType.Reply, 0);
                 AddButton(575, g, 4011, 4011, 93, GumpButtonType.Reply, 0);
                 AddHtml(
                     620,
@@ -850,7 +914,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(745, g, setB, setB, 59, GumpButtonType.Reply, 0);
+                AddButton(745, g, setB, setB, PageAction.OrientalPlay, GumpButtonType.Reply, 0);
                 AddButton(785, g, 4011, 4011, 94, GumpButtonType.Reply, 0);
                 AddHtml(
                     830,
@@ -878,7 +942,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(325, g, setB, setB, 984, GumpButtonType.Reply, 0);
+                AddButton(325, g, setB, setB, PageAction.BarbaricPlay, GumpButtonType.Reply, 0);
                 AddButton(370, g, 4011, 4011, 198, GumpButtonType.Reply, 0);
                 AddHtml(
                     410,
@@ -921,7 +985,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(523, g, setB, setB, 500, GumpButtonType.Reply, 0);
+                AddButton(523, g, setB, setB, PageAction.SpellWhite, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0x94E)
                 {
@@ -940,7 +1004,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(643, g, setB, setB, 501, GumpButtonType.Reply, 0);
+                AddButton(643, g, setB, setB, PageAction.SpellRed, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0x48D)
                 {
@@ -959,7 +1023,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(764, g, setB, setB, 502, GumpButtonType.Reply, 0);
+                AddButton(764, g, setB, setB, PageAction.SpellOrange, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0x48E)
                 {
@@ -978,7 +1042,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(883, g, setB, setB, 503, GumpButtonType.Reply, 0);
+                AddButton(883, g, setB, setB, PageAction.SpellYellow, GumpButtonType.Reply, 0);
 
                 g = g + j;
 
@@ -999,7 +1063,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(523, g, setB, setB, 504, GumpButtonType.Reply, 0);
+                AddButton(523, g, setB, setB, PageAction.SpellGreen, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0x490)
                 {
@@ -1018,7 +1082,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(643, g, setB, setB, 505, GumpButtonType.Reply, 0);
+                AddButton(643, g, setB, setB, PageAction.SpellBlue, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0x491)
                 {
@@ -1037,7 +1101,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(764, g, setB, setB, 506, GumpButtonType.Reply, 0);
+                AddButton(764, g, setB, setB, PageAction.SpellPurple, GumpButtonType.Reply, 0);
 
                 if (((PlayerMobile)from).MagerySpellHue == 0)
                 {
@@ -1056,7 +1120,7 @@ namespace Server.Engines.Help
                     (bool)false,
                     (bool)false
                 );
-                AddButton(883, g, setB, setB, 507, GumpButtonType.Reply, 0);
+                AddButton(883, g, setB, setB, PageAction.SpellDefault, GumpButtonType.Reply, 0);
                 g = g + j;
                 g = g + j;
                 if (ResearchSettings.BookCaster(from))
@@ -1067,7 +1131,7 @@ namespace Server.Engines.Help
                 {
                     setB = 3609;
                 }
-                AddButton(245, g, setB, setB, 63, GumpButtonType.Reply, 0);
+                AddButton(245, g, setB, setB, PageAction.AncientSpellbook, GumpButtonType.Reply, 0);
                 AddButton(285, g, 4011, 4011, 106, GumpButtonType.Reply, 0);
                 AddHtml(
                     325,
@@ -1105,836 +1169,556 @@ namespace Server.Engines.Help
                 return;
             }
 
-            int barIndex = info.ButtonID - LoginBarButton;
-            if ((barIndex >= 0 && barIndex < SpellBarEditor.Bars.Length)
-                || info.ButtonID == CloseAllBarsButton || info.ButtonID == ClearLoginBarsButton)
-            {
-                PlayerMobile player = from as PlayerMobile;
-                if (player == null)
-                    return;
-                if (info.ButtonID == CloseAllBarsButton)
-                {
-                    foreach (SpellBarEditor.Bar bar in SpellBarEditor.Bars)
-                        bar.Close(player);
-                }
-                else if (info.ButtonID == ClearLoginBarsButton)
-                    player.SpellBarLoginMask = 0;
-                else
-                    player.SpellBarLoginMask ^= 1 << barIndex;
-                from.SendGump(new HelpGump(from, 7));
-                return;
-            }
-
-            if (info.ButtonID > 81 && info.ButtonID < 200) // SMALL INFO HELP WINDOWS
+            if (info.ButtonID > 81 && info.ButtonID < 200)
             {
                 from.CloseGump(typeof(InfoHelpGump));
                 from.SendGump(new InfoHelpGump(from, info.ButtonID, m_Page));
+                return;
             }
-            if (info.ButtonID >= 200 && info.ButtonID <= 400) // MAGIC BARS OPEN AND CLOSE
-            {
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 7));
+            if (!HandleSpellBarAction(from, info.ButtonID))
+                HandlePageAction(from, info.ButtonID);
+        }
 
-                if (info.ButtonID == 266)
-                {
-                    InvokeCommand("bardtool1", from);
-                }
-                else if (info.ButtonID == 366)
-                {
-                    InvokeCommand("bardclose1", from);
-                }
-                else if (info.ButtonID == 267)
-                {
-                    InvokeCommand("bardtool2", from);
-                }
-                else if (info.ButtonID == 367)
-                {
-                    InvokeCommand("bardclose2", from);
-                }
-                else if (info.ButtonID == 268)
-                {
-                    InvokeCommand("knighttool1", from);
-                }
-                else if (info.ButtonID == 368)
-                {
-                    InvokeCommand("knightclose1", from);
-                }
-                else if (info.ButtonID == 269)
-                {
-                    InvokeCommand("knighttool2", from);
-                }
-                else if (info.ButtonID == 369)
-                {
-                    InvokeCommand("knightclose2", from);
-                }
-                else if (info.ButtonID == 270)
-                {
-                    InvokeCommand("deathtool1", from);
-                }
-                else if (info.ButtonID == 370)
-                {
-                    InvokeCommand("deathclose1", from);
-                }
-                else if (info.ButtonID == 271)
-                {
-                    InvokeCommand("deathtool2", from);
-                }
-                else if (info.ButtonID == 371)
-                {
-                    InvokeCommand("deathclose2", from);
-                }
-                else if (info.ButtonID == 272)
-                {
-                    InvokeCommand("magetool1", from);
-                }
-                else if (info.ButtonID == 372)
-                {
-                    InvokeCommand("mageclose1", from);
-                }
-                else if (info.ButtonID == 273)
-                {
-                    InvokeCommand("magetool2", from);
-                }
-                else if (info.ButtonID == 373)
-                {
-                    InvokeCommand("mageclose2", from);
-                }
-                else if (info.ButtonID == 274)
-                {
-                    InvokeCommand("magetool3", from);
-                }
-                else if (info.ButtonID == 374)
-                {
-                    InvokeCommand("mageclose3", from);
-                }
-                else if (info.ButtonID == 275)
-                {
-                    InvokeCommand("magetool4", from);
-                }
-                else if (info.ButtonID == 375)
-                {
-                    InvokeCommand("mageclose4", from);
-                }
-                else if (info.ButtonID == 276)
-                {
-                    InvokeCommand("necrotool1", from);
-                }
-                else if (info.ButtonID == 376)
-                {
-                    InvokeCommand("necroclose1", from);
-                }
-                else if (info.ButtonID == 277)
-                {
-                    InvokeCommand("necrotool2", from);
-                }
-                else if (info.ButtonID == 377)
-                {
-                    InvokeCommand("necroclose2", from);
-                }
-                else if (info.ButtonID == 278)
-                {
-                    InvokeCommand("holytool1", from);
-                }
-                else if (info.ButtonID == 378)
-                {
-                    InvokeCommand("holyclose1", from);
-                }
-                else if (info.ButtonID == 279)
-                {
-                    InvokeCommand("holytool2", from);
-                }
-                else if (info.ButtonID == 379)
-                {
-                    InvokeCommand("holyclose2", from);
-                }
-                else if (info.ButtonID == 280)
-                {
-                    InvokeCommand("monktool1", from);
-                }
-                else if (info.ButtonID == 380)
-                {
-                    InvokeCommand("monkclose1", from);
-                }
-                else if (info.ButtonID == 281)
-                {
-                    InvokeCommand("monktool2", from);
-                }
-                else if (info.ButtonID == 381)
-                {
-                    InvokeCommand("monkclose2", from);
-                }
-                else if (info.ButtonID == 282)
-                {
-                    InvokeCommand("elementtool1", from);
-                }
-                else if (info.ButtonID == 382)
-                {
-                    InvokeCommand("elementclose1", from);
-                }
-                else if (info.ButtonID == 283)
-                {
-                    InvokeCommand("elementtool2", from);
-                }
-                else if (info.ButtonID == 383)
-                {
-                    InvokeCommand("elementclose2", from);
-                }
-                else if (info.ButtonID == 384)
-                {
-                    InvokeCommand("archtool1", from);
-                }
-                else if (info.ButtonID == 385)
-                {
-                    InvokeCommand("archclose1", from);
-                }
-                else if (info.ButtonID == 386)
-                {
-                    InvokeCommand("archtool2", from);
-                }
-                else if (info.ButtonID == 387)
-                {
-                    InvokeCommand("archclose2", from);
-                }
-                else if (info.ButtonID == 388)
-                {
-                    InvokeCommand("archtool3", from);
-                }
-                else if (info.ButtonID == 389)
-                {
-                    InvokeCommand("archclose3", from);
-                }
-                else if (info.ButtonID == 390)
-                {
-                    InvokeCommand("archtool4", from);
-                }
-                else if (info.ButtonID == 391)
-                {
-                    InvokeCommand("archclose4", from);
-                }
+        private bool HandleSpellBarAction(PlayerMobile from, int button)
+        {
+            if (m_Page != 7)
+                return false;
+
+            int index = button - LoginBarButton;
+            if (index >= 0 && index < SpellBarEditor.Bars.Length)
+                from.SpellBarLoginMask ^= 1 << index;
+            else if (button == ClearLoginBarsButton)
+                from.SpellBarLoginMask = 0;
+            else if (button == CloseAllBarsButton)
+            {
+                foreach (SpellBarEditor.Bar bar in SpellBarEditor.Bars)
+                    bar.Close(from);
             }
             else
             {
-                switch (info.ButtonID)
+                foreach (SpellBarEditor.Bar bar in SpellBarEditor.Bars)
                 {
-                    case ActionsPage:
-                    case GumpsPage:
-                    case BarsPage:
-                    case SettingsPage:
-                        from.SendGump(new HelpGump(from, info.ButtonID));
-                        break;
-                    case OutputBags:
-                        PlayerOutputBags.Open(from);
-                        break;
-                    case OrganizePack:
-                        InvokeCommand("Organize", from);
-                        break;
-                    case CommandList:
-                        InvokeCommand("Help commands", from);
-                        break;
-                    case VendorTooltips:
-                        ToggleVendorTooltips(from);
-                        break;
-                    case CompactMessages:
-                        from.SetFlag(PlayerFlag.CompactSystemMessages, !from.CompactSystemMessages);
-                        from.SendGump(new HelpGump(from, PreferencesPage));
-                        break;
-                    case ArtifactAlert:
-                        ArtifactAlerts.SetEnabled(from, !ArtifactAlerts.IsEnabled(from));
-                        from.SendGump(new HelpGump(from, PreferencesPage));
-                        break;
-                    case 0: // Close/Cancel
+                    if (button == bar.EditButton)
                     {
-                        //from.SendLocalizedMessage( 501235, "", 0x35 ); // Help request aborted.
-                        break;
+                        from.CloseGump(bar.EditorType);
+                        from.SendGump(bar.Editor(from, m_Page));
+                        return true;
                     }
-                    case 1: // MAIN
+                    if (button == bar.OpenButton || button == bar.CloseButton)
                     {
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, info.ButtonID));
-                        break;
-                    }
-                    case 2: // AFK
-                    {
-                        InvokeCommand("afk", from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, info.ButtonID));
-                        break;
-                    }
-                    case 3: // Chat
-                    {
-                        InvokeCommand("c", from);
-                        break;
-                    }
-                    case 4: // Corpse Clear
-                    {
-                        InvokeCommand("corpseclear", from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, info.ButtonID));
-                        break;
-                    }
-                    case 5: // Corpse Search
-                    {
-                        InvokeCommand("corpse", from);
-                        break;
-                    }
-                    case 6: // Emote
-                    {
-                        InvokeCommand("emote", from);
-                        break;
-                    }
-                    case 7: // Magic
-                    {
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 7));
-                        break;
-                    }
-                    case 8: // Moongate
-                    {
-                        InvokeCommand("magicgate", from);
-                        break;
-                    }
-                    case 9: // MOTD
-                    {
-                        from.CloseGump(typeof(Joeku.MOTD.MOTD_Gump));
-                        Joeku.MOTD.MOTD_Utility.SendGump(from, false, 0, GumpsPage);
-                        break;
-                    }
-                    case 10: // Quests
-                    {
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, info.ButtonID));
-                        break;
-                    }
-                    case 11: // Quick Bar
-                    {
-                        from.CloseGump(typeof(QuickBar));
-                        from.SendGump(new QuickBar(from));
-                        break;
-                    }
-                    case 62: // Reagent Bar
-                    {
-                        from.CloseGump(typeof(RegBar));
-                        from.SendGump(new RegBar(from));
-                        break;
-                    }
-                    case 12: // Settings
-                    {
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 13: // Library
-                    {
-                        from.CloseGump(typeof(MyLibrary));
-                        from.SendSound(0x4A);
-                        from.SendGump(new MyLibrary(from, GumpsPage));
-                        break;
-                    }
-                    case 14: // Statistics
-                    {
-                        from.CloseGump(typeof(Server.Statistics.StatisticsGump));
-                        from.SendGump(new Server.Statistics.StatisticsGump(from, GumpsPage));
-                        break;
-                    }
-                    case 15: // Stuck
-                    {
-                        BaseHouse house = BaseHouse.FindHouseAt(from);
-
-                        if (house != null && house.IsAosRules)
-                        {
-                            from.Location = house.BanLocation;
-                        }
-                        else if (from.Region.IsPartOf(typeof(Server.Regions.Jail)))
-                        {
-                            from.SendLocalizedMessage(1041530, "", 0x35); // You'll need a better jailbreak plan then that!
-                        }
-                        else if (
-                            (TestCenter.Enabled || from.CanUseStuckMenu())
-                            && from.Region.CanUseStuckMenu(from)
-                            && !CheckCombat(from)
-                            && !from.Frozen
-                            && !from.Criminal
-                            && (Core.AOS || from.Kills < 5)
-                        )
-                        {
-                            StuckMenu menu = new StuckMenu(from, from, true);
-
-                            menu.BeginClose();
-
-                            from.SendGump(menu);
-                        }
-
-                        break;
-                    }
-                    case 16: // Weapon Abilities
-                    {
-                        InvokeCommand("sad", from);
-                        break;
-                    }
-                    case 17: // Wealth Bar
-                    {
-                        from.CloseGump(typeof(WealthBar));
-                        from.SendGump(new WealthBar(from));
-                        break;
-                    }
-                    case 18: // Conversations
-                    {
-                        from.CloseGump(typeof(MyChat));
-                        from.SendSound(0x4A);
-                        from.SendGump(new MyChat(from, GumpsPage));
-                        break;
-                    }
-                    case 19: // Versions
-                    {
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, info.ButtonID));
-                        break;
-                    }
-                    case 51: // Weapon Ability Names
-                    {
-                        if (((PlayerMobile)from).CharacterWepAbNames != 1)
-                        {
-                            ((PlayerMobile)from).CharacterWepAbNames = 1;
-                        }
+                        ReturnToPage(from, m_Page);
+                        if (button == bar.OpenButton)
+                            bar.Open(from);
                         else
-                        {
-                            ((PlayerMobile)from).CharacterWepAbNames = 0;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
-                        break;
+                            bar.Close(from);
+                        return true;
                     }
-                    case 52: // Auto Sheathe
-                    {
-                        if (((PlayerMobile)from).CharacterSheath == 1)
-                        {
-                            ((PlayerMobile)from).CharacterSheath = 0;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).CharacterSheath = 1;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 53: // Musical
-                    {
-                        string tunes = ((PlayerMobile)from).CharMusical;
+                }
+                return false;
+            }
+            ReturnToPage(from, m_Page);
+            return true;
+        }
 
-                        if (tunes == "Forest")
-                        {
-                            ((PlayerMobile)from).CharMusical = "Dungeon";
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).CharMusical = "Forest";
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 54: // Private
-                    {
-                        PlayerMobile pm = (PlayerMobile)from;
+        private void HandlePageAction(PlayerMobile from, int button)
+        {
+            switch (button)
+            {
+                case ActionsPage:
+                case GumpsPage:
+                case BarsPage:
+                case SettingsPage:
+                    from.SendGump(new HelpGump(from, button));
+                    break;
+                case OutputBags:
+                    PlayerOutputBags.Open(from, m_Page);
+                    break;
+                case OrganizePack:
+                    ReturnToPage(from, m_Page);
+                    InvokeCommand("Organize", from);
+                    break;
+                case CommandList:
+                    InvokeCommand("Help commands", from);
+                    break;
+                case DirectLockAndTrap:
+                    from.SetFlag(PlayerFlag.DirectLockAndTrap, !from.GetFlag(PlayerFlag.DirectLockAndTrap));
+                    ReturnToPage(from, m_Page);
+                    break;
+                case VendorTooltips:
+                    ToggleVendorTooltips(from);
+                    break;
+                case CompactMessages:
+                    from.SetFlag(PlayerFlag.CompactSystemMessages, !from.CompactSystemMessages);
+                    from.SendGump(new HelpGump(from, PreferencesPage));
+                    break;
+                case ArtifactAlert:
+                    ArtifactAlerts.SetEnabled(from, !ArtifactAlerts.IsEnabled(from));
+                    from.SendGump(new HelpGump(from, PreferencesPage));
+                    break;
+                case 0: // Close/Cancel
+                {
+                    //from.SendLocalizedMessage( 501235, "", 0x35 ); // Help request aborted.
+                    break;
+                }
+                case 1: // MAIN
+                {
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, button));
+                    break;
+                }
+                case 2: // AFK
+                {
+                    InvokeCommand("afk", from);
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, button));
+                    break;
+                }
+                case PageAction.Chat: // Chat
+                {
+                    ReturnToPage(from, m_Page);
+                    InvokeCommand("c", from);
+                    break;
+                }
+                case 4: // Corpse Clear
+                {
+                    InvokeCommand("corpseclear", from);
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, button));
+                    break;
+                }
+                case PageAction.FindCorpse: // Corpse Search
+                {
+                    InvokeCommand("corpse", from);
+                    break;
+                }
+                case PageAction.Emote: // Emote
+                {
+                    ReturnToPage(from, m_Page);
+                    InvokeCommand("emote", from);
+                    break;
+                }
+                case 7: // Magic
+                {
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 7));
+                    break;
+                }
+                case PageAction.FindGate: // Moongate
+                {
+                    InvokeCommand("magicgate", from);
+                    break;
+                }
+                case PageAction.News: // MOTD
+                {
+                    from.CloseGump(typeof(Joeku.MOTD.MOTD_Gump));
+                    Joeku.MOTD.MOTD_Utility.SendGump(from, false, 0, m_Page);
+                    break;
+                }
+                case 10: // Quests
+                {
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, button));
+                    break;
+                }
+                case PageAction.QuickBar: // Quick Bar
+                {
+                    from.CloseGump(typeof(QuickBar));
+                    from.SendGump(new QuickBar(from));
+                    break;
+                }
+                case PageAction.ReagentBar: // Reagent Bar
+                {
+                    from.CloseGump(typeof(RegBar));
+                    from.SendGump(new RegBar(from));
+                    break;
+                }
+                case 12: // Settings
+                {
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.Library: // Library
+                {
+                    from.CloseGump(typeof(MyLibrary));
+                    from.SendSound(0x4A);
+                    from.SendGump(new MyLibrary(from, m_Page));
+                    break;
+                }
+                case PageAction.Statistics: // Statistics
+                {
+                    from.CloseGump(typeof(Server.Statistics.StatisticsGump));
+                    from.SendGump(new Server.Statistics.StatisticsGump(from, m_Page));
+                    break;
+                }
+                case PageAction.Stuck: // Stuck
+                {
+                    BaseHouse house = BaseHouse.FindHouseAt(from);
 
-                        if (pm.PublicMyRunUO == false)
-                        {
-                            pm.PublicMyRunUO = true;
-                        }
-                        else
-                        {
-                            pm.PublicMyRunUO = false;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 55: // Loot
+                    if (house != null && house.IsAosRules)
                     {
-                        from.CloseGump(typeof(LootChoices));
-                        from.SendGump(new LootChoices(from, 1));
-                        break;
+                        from.Location = house.BanLocation;
                     }
-                    case 56: // Skill Titles
+                    else if (from.Region.IsPartOf(typeof(Server.Regions.Jail)))
                     {
-                        from.CloseGump(typeof(SkillTitleGump));
-                        from.SendGump(new SkillTitleGump(from));
-                        break;
+                        from.SendLocalizedMessage(1041530, "", 0x35); // You'll need a better jailbreak plan then that!
                     }
-                    case 63: // Ancient Spellbook
+                    else if (
+                        (TestCenter.Enabled || from.CanUseStuckMenu())
+                        && from.Region.CanUseStuckMenu(from)
+                        && !CheckCombat(from)
+                        && !from.Frozen
+                        && !from.Criminal
+                        && (Core.AOS || from.Kills < 5)
+                    )
                     {
-                        if (!ResearchSettings.BookCaster(from))
-                        {
-                            ((PlayerMobile)from).UsingAncientBook = true;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).UsingAncientBook = false;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 982: // Skill List
-                    {
-                        if (((PlayerMobile)from).SkillDisplay > 0)
-                        {
-                            ((PlayerMobile)from).SkillDisplay = 0;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).SkillDisplay = 1;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, GumpsPage));
-                        Server.Gumps.SkillListingGump.RefreshSkillList(from);
-                        break;
-                    }
-                    case 983: // Open Skill List
-                    {
-                        Server.Gumps.SkillListingGump.OpenSkillList(from);
-                        break;
-                    }
-                    case 985: // Gump Images
-                    {
-                        int gump = ((PlayerMobile)from).GumpHue;
+                        StuckMenu menu = new StuckMenu(from, from, true, m_Page);
 
-                        if (gump > 0)
-                        {
-                            ((PlayerMobile)from).GumpHue = 0;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).GumpHue = 1;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 986: // Weapon Ability Auto-Open
-                    {
-                        int wep = ((PlayerMobile)from).WeaponBarOpen;
+                        menu.BeginClose();
 
-                        if (wep > 0)
-                        {
-                            ((PlayerMobile)from).WeaponBarOpen = 0;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).WeaponBarOpen = 1;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
-                        break;
+                        from.SendGump(menu);
                     }
-                    case 989: // Creature Magic Focus
-                    {
-                        if (from.RaceMagicSchool == 0)
-                            from.RaceMagicSchool = 1;
-                        else if (from.RaceMagicSchool == 1)
-                            from.RaceMagicSchool = 2;
-                        else if (from.RaceMagicSchool == 2)
-                            from.RaceMagicSchool = 3;
-                        else
-                            from.RaceMagicSchool = 0;
 
-                        if (from.FindItemOnLayer(Layer.Special) != null)
-                        {
-                            if (from.FindItemOnLayer(Layer.Special) is BaseRace)
-                                Server.Items.BaseRace.SetMonsterMagic(
-                                    from,
-                                    (BaseRace)(from.FindItemOnLayer(Layer.Special))
-                                );
-                        }
-
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 990: // Creature Type Choice
+                    break;
+                }
+                case PageAction.WeaponAbilities: // Weapon Abilities
+                {
+                    InvokeCommand("sad", from);
+                    break;
+                }
+                case PageAction.WealthBar: // Wealth Bar
+                {
+                    from.CloseGump(typeof(WealthBar));
+                    from.SendGump(new WealthBar(from));
+                    break;
+                }
+                case PageAction.Conversations: // Conversations
+                {
+                    from.CloseGump(typeof(MyChat));
+                    from.SendSound(0x4A);
+                    from.SendGump(new MyChat(from, m_Page));
+                    break;
+                }
+                case 19: // Versions
+                {
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, button));
+                    break;
+                }
+                case PageAction.WeaponAbilityNames: // Weapon Ability Names
+                {
+                    if (((PlayerMobile)from).CharacterWepAbNames != 1)
                     {
-                        from.RaceSection = 1;
-                        from.SendGump(new Server.Items.RacePotions.RacePotionsGump(from, 1));
-                        break;
+                        ((PlayerMobile)from).CharacterWepAbNames = 1;
                     }
-                    case 991: // Creature Sounds
+                    else
                     {
-                        if (!from.RaceMakeSounds)
-                            from.RaceMakeSounds = true;
-                        else
-                            from.RaceMakeSounds = false;
-
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
+                        ((PlayerMobile)from).CharacterWepAbNames = 0;
                     }
-                    case 57: // Normal Play
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
+                    break;
+                }
+                case PageAction.AutoSheathe: // Auto Sheathe
+                {
+                    if (((PlayerMobile)from).CharacterSheath == 1)
+                    {
+                        ((PlayerMobile)from).CharacterSheath = 0;
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).CharacterSheath = 1;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.MusicTone: // Musical
+                {
+                    string tunes = ((PlayerMobile)from).CharMusical;
+
+                    if (tunes == "Forest")
+                    {
+                        ((PlayerMobile)from).CharMusical = "Dungeon";
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).CharMusical = "Forest";
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.Private: // Private
+                {
+                    PlayerMobile pm = (PlayerMobile)from;
+
+                    if (pm.PublicMyRunUO == false)
+                    {
+                        pm.PublicMyRunUO = true;
+                    }
+                    else
+                    {
+                        pm.PublicMyRunUO = false;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.LootOptions: // Loot
+                {
+                    from.CloseGump(typeof(LootChoices));
+                    from.SendGump(new LootChoices(from, m_Page));
+                    break;
+                }
+                case PageAction.SkillTitles: // Skill Titles
+                {
+                    from.CloseGump(typeof(SkillTitleGump));
+                    from.SendGump(new SkillTitleGump(from, m_Page));
+                    break;
+                }
+                case PageAction.AncientSpellbook: // Ancient Spellbook
+                {
+                    if (!ResearchSettings.BookCaster(from))
+                    {
+                        ((PlayerMobile)from).UsingAncientBook = true;
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).UsingAncientBook = false;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SkillDisplay: // Skill List
+                {
+                    if (((PlayerMobile)from).SkillDisplay > 0)
+                    {
+                        ((PlayerMobile)from).SkillDisplay = 0;
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).SkillDisplay = 1;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, GumpsPage));
+                    Server.Gumps.SkillListingGump.RefreshSkillList(from);
+                    break;
+                }
+                case PageAction.SkillList: // Open Skill List
+                {
+                    ReturnToPage(from, m_Page);
+                    Server.Gumps.SkillListingGump.OpenSkillList(from);
+                    break;
+                }
+                case PageAction.GumpImages: // Gump Images
+                {
+                    int gump = ((PlayerMobile)from).GumpHue;
+
+                    if (gump > 0)
+                    {
+                        ((PlayerMobile)from).GumpHue = 0;
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).GumpHue = 1;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.WeaponBarLogin: // Weapon Ability Auto-Open
+                {
+                    int wep = ((PlayerMobile)from).WeaponBarOpen;
+
+                    if (wep > 0)
+                    {
+                        ((PlayerMobile)from).WeaponBarOpen = 0;
+                    }
+                    else
+                    {
+                        ((PlayerMobile)from).WeaponBarOpen = 1;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, BarsPage));
+                    break;
+                }
+                case PageAction.CreatureMagic: // Creature Magic Focus
+                {
+                    if (from.RaceMagicSchool == 0)
+                        from.RaceMagicSchool = 1;
+                    else if (from.RaceMagicSchool == 1)
+                        from.RaceMagicSchool = 2;
+                    else if (from.RaceMagicSchool == 2)
+                        from.RaceMagicSchool = 3;
+                    else
+                        from.RaceMagicSchool = 0;
+
+                    if (from.FindItemOnLayer(Layer.Special) != null)
+                    {
+                        if (from.FindItemOnLayer(Layer.Special) is BaseRace)
+                            Server.Items.BaseRace.SetMonsterMagic(
+                                from,
+                                (BaseRace)(from.FindItemOnLayer(Layer.Special))
+                            );
+                    }
+
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.CreatureType: // Creature Type Choice
+                {
+                    from.RaceSection = 1;
+                    from.SendGump(new Server.Items.RacePotions.RacePotionsGump(from, m_Page));
+                    break;
+                }
+                case PageAction.CreatureSounds: // Creature Sounds
+                {
+                    if (!from.RaceMakeSounds)
+                        from.RaceMakeSounds = true;
+                    else
+                        from.RaceMakeSounds = false;
+
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.NormalPlay: // Normal Play
+                {
+                    ((PlayerMobile)from).CharacterEvil = 0;
+                    ((PlayerMobile)from).CharacterOriental = 0;
+                    ((PlayerMobile)from).CharacterBarbaric = 0;
+                    Server.Items.BarbaricSatchel.GetRidOf(from);
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.EvilPlay: // Evil Play
+                {
+                    ((PlayerMobile)from).CharacterEvil = 1;
+                    ((PlayerMobile)from).CharacterOriental = 0;
+                    ((PlayerMobile)from).CharacterBarbaric = 0;
+                    Server.Items.BarbaricSatchel.GetRidOf(from);
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.OrientalPlay: // Oriental Play
+                {
+                    ((PlayerMobile)from).CharacterEvil = 0;
+                    ((PlayerMobile)from).CharacterOriental = 1;
+                    ((PlayerMobile)from).CharacterBarbaric = 0;
+                    Server.Items.BarbaricSatchel.GetRidOf(from);
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.MessageColor: // Message Color
+                {
+                    if (from.RainbowMsg)
+                    {
+                        from.RainbowMsg = false;
+                    }
+                    else
+                    {
+                        from.RainbowMsg = true;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.AutoAttack: // Auto Attack
+                {
+                    if (from.NoAutoAttack)
+                    {
+                        from.NoAutoAttack = false;
+                    }
+                    else
+                    {
+                        from.NoAutoAttack = true;
+                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.BarbaricPlay: // Barbaric Play
+                {
+                    if (((PlayerMobile)from).CharacterBarbaric == 1 && from.Female)
+                    {
+                        ((PlayerMobile)from).CharacterBarbaric = 2;
+                    }
+                    else if (((PlayerMobile)from).CharacterBarbaric > 0)
+                    {
+                        ((PlayerMobile)from).CharacterBarbaric = 0;
+                        Server.Items.BarbaricSatchel.GetRidOf(from);
+                    }
+                    else
                     {
                         ((PlayerMobile)from).CharacterEvil = 0;
                         ((PlayerMobile)from).CharacterOriental = 0;
-                        ((PlayerMobile)from).CharacterBarbaric = 0;
-                        Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
+                        ((PlayerMobile)from).CharacterBarbaric = 1;
+                        Server.Items.BarbaricSatchel.GivePack(from);
                     }
-                    case 58: // Evil Play
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.Poisoning: // Poisoning
+                {
+                    if (((PlayerMobile)from).ClassicPoisoning == 1)
                     {
-                        ((PlayerMobile)from).CharacterEvil = 1;
-                        ((PlayerMobile)from).CharacterOriental = 0;
-                        ((PlayerMobile)from).CharacterBarbaric = 0;
-                        Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
+                        ((PlayerMobile)from).ClassicPoisoning = 0;
                     }
-                    case 59: // Oriental Play
+                    else
                     {
-                        ((PlayerMobile)from).CharacterEvil = 0;
-                        ((PlayerMobile)from).CharacterOriental = 1;
-                        ((PlayerMobile)from).CharacterBarbaric = 0;
-                        Server.Items.BarbaricSatchel.GetRidOf(from);
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
+                        ((PlayerMobile)from).ClassicPoisoning = 1;
                     }
-                    case 60: // Message Color
-                    {
-                        if (from.RainbowMsg)
-                        {
-                            from.RainbowMsg = false;
-                        }
-                        else
-                        {
-                            from.RainbowMsg = true;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 61: // Auto Attack
-                    {
-                        if (from.NoAutoAttack)
-                        {
-                            from.NoAutoAttack = false;
-                        }
-                        else
-                        {
-                            from.NoAutoAttack = true;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 984: // Barbaric Play
-                    {
-                        if (((PlayerMobile)from).CharacterBarbaric == 1 && from.Female)
-                        {
-                            ((PlayerMobile)from).CharacterBarbaric = 2;
-                        }
-                        else if (((PlayerMobile)from).CharacterBarbaric > 0)
-                        {
-                            ((PlayerMobile)from).CharacterBarbaric = 0;
-                            Server.Items.BarbaricSatchel.GetRidOf(from);
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).CharacterEvil = 0;
-                            ((PlayerMobile)from).CharacterOriental = 0;
-                            ((PlayerMobile)from).CharacterBarbaric = 1;
-                            Server.Items.BarbaricSatchel.GivePack(from);
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 64: // Poisoning
-                    {
-                        if (((PlayerMobile)from).ClassicPoisoning == 1)
-                        {
-                            ((PlayerMobile)from).ClassicPoisoning = 0;
-                        }
-                        else
-                        {
-                            ((PlayerMobile)from).ClassicPoisoning = 1;
-                        }
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
-                        break;
-                    }
-                    case 65: // Music Playlist
-                    {
-                        from.CloseGump(typeof(MusicPlaylist));
-                        from.SendGump(new MusicPlaylist(from, 1));
-                        break;
-                    }
-                    case 66: // SPELL BARS BELOW ---------------------------------------
-                    {
-                        from.CloseGump(typeof(SetupBarsBard1));
-                        from.SendGump(new SetupBarsBard1(from, 1));
-                        break;
-                    }
-                    case 67:
-                    {
-                        from.CloseGump(typeof(SetupBarsBard2));
-                        from.SendGump(new SetupBarsBard2(from, 1));
-                        break;
-                    }
-                    case 68:
-                    {
-                        from.CloseGump(typeof(SetupBarsKnight1));
-                        from.SendGump(new SetupBarsKnight1(from, 1));
-                        break;
-                    }
-                    case 69:
-                    {
-                        from.CloseGump(typeof(SetupBarsKnight2));
-                        from.SendGump(new SetupBarsKnight2(from, 1));
-                        break;
-                    }
-                    case 70:
-                    {
-                        from.CloseGump(typeof(SetupBarsDeath1));
-                        from.SendGump(new SetupBarsDeath1(from, 1));
-                        break;
-                    }
-                    case 71:
-                    {
-                        from.CloseGump(typeof(SetupBarsDeath2));
-                        from.SendGump(new SetupBarsDeath2(from, 1));
-                        break;
-                    }
-                    case 72:
-                    {
-                        from.CloseGump(typeof(SetupBarsMage1));
-                        from.SendGump(new SetupBarsMage1(from, 1));
-                        break;
-                    }
-                    case 73:
-                    {
-                        from.CloseGump(typeof(SetupBarsMage2));
-                        from.SendGump(new SetupBarsMage2(from, 1));
-                        break;
-                    }
-                    case 74:
-                    {
-                        from.CloseGump(typeof(SetupBarsMage3));
-                        from.SendGump(new SetupBarsMage3(from, 1));
-                        break;
-                    }
-                    case 75:
-                    {
-                        from.CloseGump(typeof(SetupBarsMage4));
-                        from.SendGump(new SetupBarsMage4(from, 1));
-                        break;
-                    }
-                    case 76:
-                    {
-                        from.CloseGump(typeof(SetupBarsNecro1));
-                        from.SendGump(new SetupBarsNecro1(from, 1));
-                        break;
-                    }
-                    case 77:
-                    {
-                        from.CloseGump(typeof(SetupBarsNecro2));
-                        from.SendGump(new SetupBarsNecro2(from, 1));
-                        break;
-                    }
-                    case 78:
-                    {
-                        from.CloseGump(typeof(SetupBarsPriest1));
-                        from.SendGump(new SetupBarsPriest1(from, 1));
-                        break;
-                    }
-                    case 79:
-                    {
-                        from.CloseGump(typeof(SetupBarsPriest2));
-                        from.SendGump(new SetupBarsPriest2(from, 1));
-                        break;
-                    }
-                    case 80:
-                    {
-                        from.SendGump(new CustomTitleGump(from));
-                        break;
-                    }
-                    case 1081:
-                    {
-                        from.CloseGump(typeof(SetupBarsArch1));
-                        from.SendGump(new SetupBarsArch1(from, 1));
-                        break;
-                    }
-                    case 1082:
-                    {
-                        from.CloseGump(typeof(SetupBarsArch2));
-                        from.SendGump(new SetupBarsArch2(from, 1));
-                        break;
-                    }
-                    case 1083:
-                    {
-                        from.CloseGump(typeof(SetupBarsArch3));
-                        from.SendGump(new SetupBarsArch3(from, 1));
-                        break;
-                    }
-                    case 1084:
-                    {
-                        from.CloseGump(typeof(SetupBarsArch4));
-                        from.SendGump(new SetupBarsArch4(from, 1));
-                        break;
-                    }
-                    case 980:
-                    {
-                        from.CloseGump(typeof(SetupBarsMonk1));
-                        from.SendGump(new SetupBarsMonk1(from, 1));
-                        break;
-                    }
-                    case 981:
-                    {
-                        from.CloseGump(typeof(SetupBarsMonk2));
-                        from.SendGump(new SetupBarsMonk2(from, 1));
-                        break;
-                    }
-                    case 978:
-                    {
-                        from.CloseGump(typeof(SetupBarsElement1));
-                        from.SendGump(new SetupBarsElement1(from, 1));
-                        break;
-                    }
-                    case 979:
-                    {
-                        from.CloseGump(typeof(SetupBarsElement2));
-                        from.SendGump(new SetupBarsElement2(from, 1));
-                        break;
-                    }
-                    case 509:
-                    {
-                        VendorBagSale.ToggleClassic(from);
-                        from.SendGump(new HelpGump(from, GumpsPage));
-                        break;
-                    }
-                    case 500:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x47E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 501:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x94E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 502:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x48D;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 503:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x48E;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 504:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x48F;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 505:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x490;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 506:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0x491;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
-                    case 507:
-                    {
-                        ((PlayerMobile)from).MagerySpellHue = 0;
-                        from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
-                        break;
-                    }
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                    break;
+                }
+                case PageAction.MusicPlaylist: // Music Playlist
+                {
+                    from.CloseGump(typeof(MusicPlaylist));
+                    from.SendGump(new MusicPlaylist(from, m_Page));
+                    break;
+                }
+                case PageAction.CustomTitle:
+                {
+                    from.SendGump(new CustomTitleGump(from, m_Page));
+                    break;
+                }
+                case PageAction.VendorBagSaleMode:
+                {
+                    VendorBagSale.ToggleClassic(from);
+                    from.SendGump(new HelpGump(from, GumpsPage));
+                    break;
+                }
+                case PageAction.SpellWhite:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x47E;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellRed:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x94E;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellOrange:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x48D;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellYellow:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x48E;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellGreen:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x48F;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellBlue:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x490;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellPurple:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0x491;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
+                }
+                case PageAction.SpellDefault:
+                {
+                    ((PlayerMobile)from).MagerySpellHue = 0;
+                    from.SendGump(new Server.Engines.Help.HelpGump(from, SettingsPage));
+                    break;
                 }
             }
         }

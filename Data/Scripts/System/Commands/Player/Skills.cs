@@ -244,7 +244,7 @@ namespace Server.Gumps
             from.SendSound(0x4A);
             if (m_Origin > 0)
             {
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, m_Origin));
             }
         }
     }
@@ -339,7 +339,7 @@ namespace Server.Gumps
                 from.SendGump(new NewSkillsGump(from, m_Origin));
             }
             else if (m_Origin > 0)
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 1));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, m_Origin));
         }
     }
 }

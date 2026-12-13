@@ -542,9 +542,12 @@ namespace Server.Gumps
 {
     public class CustomTitleGump : Gump
     {
-        public CustomTitleGump(Mobile from)
+        private readonly int m_Origin;
+
+        public CustomTitleGump(Mobile from, int origin = 0)
             : base(50, 50)
         {
+            m_Origin = origin;
             this.Closable = true;
             this.Disposable = true;
             this.Dragable = true;
@@ -593,17 +596,16 @@ namespace Server.Gumps
         public override void OnResponse(NetState sender, RelayInfo info)
         {
             Mobile from = sender.Mobile;
-            from.SendSound(0x4A);
-            if (from == null)
-            {
+            if (from == null || from.Deleted)
                 return;
-            }
+            from.SendSound(0x4A);
+            Server.Engines.Help.HelpGump.ReturnToPage(from, m_Origin);
+            if (info.ButtonID != 1)
+                return;
 
             string name = GetString(info, 1);
-            if (name != null)
-            {
-                name = name.Trim();
-            }
+            if (name == null)
+                return;
 
             if (name == "Type here...") { }
             else if (
@@ -654,8 +656,7 @@ namespace Server.Gumps
                 from.Title = null;
                 from.SendMessage(0X22, "Your title has been removed.");
             }
-            from.CloseGump(typeof(Server.Engines.Help.HelpGump));
-            from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+
         }
     }
 }

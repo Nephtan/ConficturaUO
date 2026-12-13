@@ -108,7 +108,7 @@ namespace Server.Gumps
 
             if (info.ButtonID < 1 && m_Origin > 0)
             {
-                from.SendGump(new Server.Engines.Help.HelpGump(from, 12));
+                from.SendGump(new Server.Engines.Help.HelpGump(from, m_Origin));
             }
             else if (info.ButtonID > 0)
             {

@@ -250,7 +250,7 @@ namespace Server.Gumps
             int id = info.ButtonID;
             if (id == 0)
             {
-                if (m_School == School.Arch && m_Origin > 1)
+                if (m_School == School.Arch && m_Origin == 2)
                 {
                     ResearchBag bag = ResearchSettings.ResearchMaterials(player) as ResearchBag;
                     if (bag != null)
@@ -260,7 +260,7 @@ namespace Server.Gumps
                     }
                 }
                 else if (m_Origin > 0)
-                    player.SendGump(new Server.Engines.Help.HelpGump(player, 7));
+                    player.SendGump(new Server.Engines.Help.HelpGump(player, m_Origin));
                 return;
             }
 
