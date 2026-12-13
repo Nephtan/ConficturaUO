@@ -37,8 +37,8 @@ The system is timer-driven. `AutoRestart.Initialize()` registers administrator r
 | Setting | Compiled default |
 | --- | --- |
 | Frequency | `RestartType.Weekly` |
-| Weekly day | `DayOfWeek.Wednesday` |
-| Time of day | `TimeSpan.FromHours(9)` |
+| Weekly day | `DayOfWeek.Sunday` |
+| Time of day (server local time) | `TimeSpan.FromHours(10)` |
 | Restart delay after save | `TimeSpan.Zero` |
 | Enabled | `true` |
 | Warning hue | `0x22` |
