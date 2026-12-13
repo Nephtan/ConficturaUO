@@ -86,7 +86,7 @@ namespace Server.Spells.Syth
                 syth = "Lady Kath of Naelex";
                 scroll = "SythDatacron02";
                 describe =
-                    "The Syth can reach out with their hatred and anger, psychically gripping a foe for 5-20 points of damage every few seconds. This effect lasts for 2-75 seconds. The more a Syth is skilled with swords and tactics, and their accumulated hatred and anger, increases the effectiveness of this power.";
+                    "Choose a foe you can see. Your psychic grip deals physical damage immediately and again about every six seconds while it lasts. Swords, Tactics and negative karma strengthen the grip and extend its duration.";
             }
             else if (spellID == 272)
             {
@@ -102,7 +102,7 @@ namespace Server.Spells.Syth
                 syth = "Saint Kargoth";
                 scroll = "SythDatacron03";
                 describe =
-                    "This power allows the Syth to create a projection of themselves that can distract foes from the Syth themselves. This projection contains physical attributes as the psychic energy of the Syth can maintain the illusion for up to about 3 minutes, depending on how powerful they are.";
+                    "Hide yourself and leave a fighting likeness in your place to distract foes. You must be on foot with three free follower slots. Swords, Tactics and negative karma determine how long your projection lasts.";
             }
             else if (spellID == 273)
             {
