@@ -648,7 +648,7 @@ namespace Server.Items
                 m_Tries++;
                 if (from.CheckSkill(SkillName.RemoveTrap, 0, 125))
                 {
-                    from.SendMessage("You pull back just in time to avoid a trap!");
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You pull back just in time to avoid a trap!");
                 }
                 else
                 {
@@ -675,7 +675,7 @@ namespace Server.Items
                         {
                             from.ApplyPoison(from, Poison.Lesser);
                         }
-                        from.SendMessage("You accidentally trigger a poison trap!");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You accidentally trigger a poison trap!");
                         LoggingFunctions.LogTraps(from, "a pedestal poison trap");
                     }
                     else if (nReaction == 2)
@@ -693,7 +693,7 @@ namespace Server.Items
                             0,
                             0
                         );
-                        from.SendMessage("You accidentally trigger a flame trap!");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You accidentally trigger a flame trap!");
                         LoggingFunctions.LogTraps(from, "a pedestal fire trap");
                     }
                     else if (nReaction == 3)
@@ -711,7 +711,7 @@ namespace Server.Items
                             0,
                             0
                         );
-                        from.SendMessage("You accidentally trigger an explosion trap!");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You accidentally trigger an explosion trap!");
                         LoggingFunctions.LogTraps(from, "a pedestal explosion trap");
                     }
                 }

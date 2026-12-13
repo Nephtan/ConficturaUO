@@ -28,7 +28,7 @@ namespace Server.Items
         public override void LockPick(Mobile from)
         {
             this.Locked = true;
-            from.SendMessage("The container relocks itself.");
+            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The container relocks itself.");
         }
 
         public PickBoxEasy(Serial serial)
@@ -68,7 +68,7 @@ namespace Server.Items
         public override void LockPick(Mobile from)
         {
             this.Locked = true;
-            from.SendMessage("The container relocks itself.");
+            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The container relocks itself.");
         }
 
         public PickBoxNormal(Serial serial)
@@ -108,7 +108,7 @@ namespace Server.Items
         public override void LockPick(Mobile from)
         {
             this.Locked = true;
-            from.SendMessage("The container relocks itself.");
+            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The container relocks itself.");
         }
 
         public PickBoxDifficult(Serial serial)
@@ -148,7 +148,7 @@ namespace Server.Items
         public override void LockPick(Mobile from)
         {
             this.Locked = true;
-            from.SendMessage("The container relocks itself.");
+            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The container relocks itself.");
         }
 
         public PickBoxChallenging(Serial serial)
@@ -188,7 +188,7 @@ namespace Server.Items
         public override void LockPick(Mobile from)
         {
             this.Locked = true;
-            from.SendMessage("The container relocks itself.");
+            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The container relocks itself.");
         }
 
         public PickBoxHard(Serial serial)

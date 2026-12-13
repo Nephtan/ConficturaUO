@@ -88,7 +88,7 @@ namespace Server.Items
                         && m_Item.ItemID != 0x3A75
                     )
                     {
-                        from.SendMessage(
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false,
                             "This doesn't have a key hole, but it does have a card slot."
                         );
                     }
@@ -97,7 +97,7 @@ namespace Server.Items
                         && m_Item.ItemID == 0x3A75
                     )
                     {
-                        from.SendMessage(
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false,
                             "This doesn't have a card slot, but it does have a key hole."
                         );
                     }
@@ -107,27 +107,29 @@ namespace Server.Items
                     )
                     {
                         if (((BaseDoor)targeted).Locked == false)
-                            from.SendLocalizedMessage(502069); // This does not appear to be locked
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 502069); // This does not appear to be locked
                         else
                         {
                             from.PlaySound(0x54B);
                             ((BaseDoor)targeted).Locked = false;
                             Server.Items.DoorType.UnlockDoors((BaseDoor)targeted);
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The key card unlocks the door.");
                         }
                     }
                     else if (Server.Items.DoorType.IsDungeonDoor((BaseDoor)targeted))
                     {
                         if (((BaseDoor)targeted).Locked == false)
-                            from.SendLocalizedMessage(502069); // This does not appear to be locked
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 502069); // This does not appear to be locked
                         else
                         {
                             from.PlaySound(0x241);
                             ((BaseDoor)targeted).Locked = false;
                             Server.Items.DoorType.UnlockDoors((BaseDoor)targeted);
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, false, "The door unlocks.");
                         }
                     }
                     else
-                        from.SendLocalizedMessage(502069); // This does not appear to be locked
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502069); // This does not appear to be locked
                 }
                 else if (targeted is ILockpickable)
                 {
@@ -144,7 +146,7 @@ namespace Server.Items
                         && m_Item.ItemID != 0x3A75
                     )
                     {
-                        from.SendMessage(
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false,
                             "This doesn't have a key hole, but it does have a card slot."
                         );
                     }
@@ -164,17 +166,17 @@ namespace Server.Items
                     }
                     else if (((ILockpickable)targeted).Locked && m_Item.ItemID == 0x3A75)
                     {
-                        from.SendMessage("You don't see a card slot on this.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "You don't see a card slot on this.");
                     }
                     else
                     {
                         // The door is not locked
-                        from.SendLocalizedMessage(502069); // This does not appear to be locked
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502069); // This does not appear to be locked
                     }
                 }
                 else
                 {
-                    from.SendLocalizedMessage(501666); // You can't unlock that!
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, 501666); // You can't unlock that!
                 }
             }
 

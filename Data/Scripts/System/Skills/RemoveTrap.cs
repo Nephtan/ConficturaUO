@@ -32,7 +32,7 @@ namespace Server.SkillHandlers
             {
                 if (targeted is Mobile)
                 {
-                    from.SendLocalizedMessage(502816); // You feel that such an action would be inappropriate
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, 502816); // You feel that such an action would be inappropriate
                 }
                 else if (targeted is TrapableContainer)
                 {
@@ -44,13 +44,13 @@ namespace Server.SkillHandlers
 
                     if (targ.TrapType == TrapType.None)
                     {
-                        from.SendLocalizedMessage(502373); // That doesn't appear to be trapped
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502373); // That doesn't appear to be trapped
                         return;
                     }
 
                     if ((int)(from.Skills[SkillName.RemoveTrap].Value) < nTrapLevel)
                     {
-                        from.SendMessage("This trap looks too complicated for you.");
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, false, "This trap looks too complicated for you.");
                         return;
                     }
 
@@ -63,11 +63,11 @@ namespace Server.SkillHandlers
                         targ.TrapPower = 0;
                         targ.TrapLevel = 0;
                         targ.TrapType = TrapType.None;
-                        from.SendLocalizedMessage(502377); // You successfully render the trap harmless
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502377); // You successfully render the trap harmless
                     }
                     else
                     {
-                        from.SendLocalizedMessage(502372); // You fail to disarm the trap... but you don't set it off
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502372); // You fail to disarm the trap... but you don't set it off
                     }
                 }
                 else if (targeted is BaseFactionTrap)
@@ -89,15 +89,15 @@ namespace Server.SkillHandlers
 
                     if (faction == null)
                     {
-                        from.SendLocalizedMessage(1010538); // You may not disarm faction traps unless you are in an opposing faction
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 1010538); // You may not disarm faction traps unless you are in an opposing faction
                     }
                     else if (faction == trap.Faction && trap.Faction != null && !isOwner)
                     {
-                        from.SendLocalizedMessage(1010537); // You may not disarm traps set by your own faction!
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 1010537); // You may not disarm traps set by your own faction!
                     }
                     else if (!isOwner && kit == null)
                     {
-                        from.SendLocalizedMessage(1042530); // You must have a trap removal kit at the base level of your pack to disarm a faction trap.
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 1042530); // You must have a trap removal kit at the base level of your pack to disarm a faction trap.
                     }
                     else
                     {
@@ -128,7 +128,7 @@ namespace Server.SkillHandlers
                         }
                         else
                         {
-                            from.SendLocalizedMessage(502372); // You fail to disarm the trap... but you don't set it off
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 502372); // You fail to disarm the trap... but you don't set it off
                         }
 
                         if (!isOwner && kit != null)
@@ -145,21 +145,21 @@ namespace Server.SkillHandlers
                         {
                             Item HideTrap = (Item)targeted;
                             HideTrap.Delete();
-                            from.SendLocalizedMessage(502377); // You successfully render the trap harmless
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 502377); // You successfully render the trap harmless
                         }
                         else
                         {
-                            from.SendLocalizedMessage(502372); // You fail to disarm the trap... but you don't set it off
+                            from.LocalOverheadMessage(MessageType.Regular, 1150, 502372); // You fail to disarm the trap... but you don't set it off
                         }
                     }
                     else
                     {
-                        from.SendLocalizedMessage(502373);
+                        from.LocalOverheadMessage(MessageType.Regular, 1150, 502373);
                     }
                 }
                 else
                 {
-                    from.SendLocalizedMessage(502373); // That does'nt appear to be trapped
+                    from.LocalOverheadMessage(MessageType.Regular, 1150, 502373); // That does'nt appear to be trapped
                 }
             }
         }
