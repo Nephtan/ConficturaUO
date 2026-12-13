@@ -100,6 +100,7 @@ namespace Server.Spells.Mystic
                     t.Stop();
 
                 weapon.Consecrated = true;
+                Caster.SendMessage("Ki flows through your gloves as Quivering Palm takes effect.");
 
                 m_Table[weapon] = t = new ExpireTimer(weapon, duration);
 
@@ -124,9 +125,20 @@ namespace Server.Spells.Mystic
 
             protected override void OnTick()
             {
+                if (m_Table[m_Weapon] != this)
+                    return;
+
+                m_Table.Remove(m_Weapon);
                 m_Weapon.Consecrated = false;
-                Effects.PlaySound(m_Weapon.GetWorldLocation(), m_Weapon.Map, 0x1F8);
-                m_Table.Remove(this);
+
+                if (!m_Weapon.Deleted)
+                {
+                    Mobile wearer = m_Weapon.Parent as Mobile;
+                    if (wearer != null && wearer.Weapon == m_Weapon)
+                        wearer.SendMessage("The ki in your gloves fades as Quivering Palm ends.");
+
+                    Effects.PlaySound(m_Weapon.GetWorldLocation(), m_Weapon.Map, 0x1F8);
+                }
             }
         }
     }
