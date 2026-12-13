@@ -43,6 +43,12 @@ namespace Server.Items
         public HiddenTrap(Serial serial)
             : base(serial) { }
 
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (!LockAndTrapGump.TryOpen(from, this, null))
+                base.OnDoubleClick(from);
+        }
+
         public override bool OnMoveOver(Mobile m)
         {
             if (m == null || m.Deleted)

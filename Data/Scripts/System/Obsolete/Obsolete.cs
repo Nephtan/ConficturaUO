@@ -2158,6 +2158,12 @@ namespace Server.Factions
 
     public abstract class BaseFactionTrap : BaseTrap
     {
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (!LockAndTrapGump.TryOpen(from, this, null))
+                base.OnDoubleClick(from);
+        }
+
         private Faction m_Faction;
         private Mobile m_Placer;
         private DateTime m_TimeOfPlacement;

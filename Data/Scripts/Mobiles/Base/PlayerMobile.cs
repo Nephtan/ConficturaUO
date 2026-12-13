@@ -52,7 +52,8 @@ namespace Server.Mobiles
         HasStatReward = 0x00002000,
         SuppressArtifactAlerts = 0x00010000,
         CompactSystemMessages = 0x00020000,
-        HideVendorTooltips = 0x00040000
+        HideVendorTooltips = 0x00040000,
+        DirectLockAndTrap = 0x00080000
     }
 
     //#############ADDED FOR NONPK##########################

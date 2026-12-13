@@ -57,8 +57,7 @@ namespace Server.Items
             if (from == null || from.Deleted || Deleted)
                 return;
 
-            from.SendLocalizedMessage(502068); // What do you want to pick?
-            from.Target = new InternalTarget(this);
+            LockAndTrapGump.BeginTarget(from, new InternalTarget(this), 502068);
         }
 
         private class InternalTarget : Target
@@ -79,6 +78,9 @@ namespace Server.Items
                 Item targetItem = targeted as Item;
 
                 if (targetItem != null && targetItem.Deleted)
+                    return;
+
+                if (targetItem is Container && targeted is ILockpickable && LockAndTrapGump.TryOpen(from, targetItem, m_Item))
                     return;
 
                 if (targeted is BaseDoor && from.Skills[SkillName.Lockpicking].Value >= 30)

@@ -16,9 +16,7 @@ namespace Server.SkillHandlers
 
         public static TimeSpan OnUse(Mobile m)
         {
-            m.Target = new InternalTarget();
-
-            m.SendLocalizedMessage(502368); // Which trap will you attempt to disarm?
+            LockAndTrapGump.BeginTarget(m, new InternalTarget(), 502368);
 
             return TimeSpan.FromSeconds(1.0);
         }
@@ -30,6 +28,9 @@ namespace Server.SkillHandlers
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                if (LockAndTrapGump.TryOpen(from, targeted as Item, null))
+                    return;
+
                 if (targeted is Mobile)
                 {
                     from.LocalOverheadMessage(MessageType.Regular, 1150, 502816); // You feel that such an action would be inappropriate
