@@ -1,3 +1,60 @@
+[*]December 12th, 2026
+Nephtan
+Announcements:
+
+Our weekly restart moves from Wednesday at 9 a.m. to Sunday at 10 a.m. Central time.
+
+This update brings together three rounds of improvements inspired by our Ruins & Riches cousin shards. Type [MOTD to read the news again.
+
+<BR>Help, messages and the Library
+
+- Type [Help for Actions, Gumps, Bars, Settings and Preferences. Type [Help commands for the command list.
+- Closing a window brings you back to the Help page you came from. Even the bag picker inside Autoloot remembers where you were.
+- Loot your corpses first! Actions > Delete your corpses near boats can destroy items still inside. Check your journal for the result.
+- In Preferences, you can hide vendor tooltips and still single-click a merchant to buy or sell.
+- If you choose Replace system messages with ! in Preferences, it shortens warnings too. Staff broadcasts still show the sender and full message above your character.
+- Type [c or [chat followed by your message to speak in Global Chat under your character's name.
+- Open Help > Gumps > Library to search by title, author or a phrase from a lorebook you've discovered.
+
+<BR>Treasure, locks and exploration
+
+- Hover over an unfinished treasure map to see what can open its chest.
+- A chest or bag marked Unsearched treasure can show zero items. Open it to discover what's inside.
+- Target a chest with lockpicks or Remove Trap to open Locks and Traps. The disarm option appears even on an untrapped chest. You can also double-click a visible floor trap that allows disarming.
+- Look above your character for your private result. To skip the window, check Use direct lockpicking and disarm in Help > Preferences.
+- A private chime and message alert you to artifacts in remains and world chests. You get a hint if the item needs identification. Toggle Artifact alerts in Help > Preferences.
+- A shelf search or grave dig now tells you when a site is empty and when the next try could still pay off. Repeated misses give one message while you keep searching.
+- Moongates mark undiscovered destinations and keep their names hidden until you find them.
+
+<BR>Home, pets and provisions
+
+- Stand inside a house and type [CheckSecure to mark loose items within five tiles. The labels show which ones may decay. Repeat in each room.
+- Farmers and veterinarians sell veterinary supplies. Double-click the kit to tend several of your pets within two tiles. With enough Veterinary and Druidism you can also cure poison or raise a bonded pet.
+- Hover over food or drink to see how much hunger or thirst one serving restores.
+
+<BR>Around town
+
+- Many townsfolk services take coins from your pack first and the balance from your bank. A shipwright charges for a return trip only when it succeeds.
+- Sale receipts show how many items you sold and the total gold paid, even when a large payment arrives in several piles.
+- Ask a citizen about rumors and you'll see Recently Questioned on their tooltip for 15 minutes. Only your character sees the reminder.
+- The Local Guilds bulletin lists guilds alphabetically, with each guildmaster and location under the guild name.
+- Hand your Manual of Golems or Robot Schematics to a tinker to learn which materials you still need.
+
+<BR>Training, crafting and magic
+
+- Hover over a practice station or choose Examine to see what it teaches and how far it can train you. Your own skill cap still applies.
+- Single-click an alchemy rucksack and choose Organize to gather supplies from your pack and combine matching stacks.
+- In Inscription, hover over a disabled scroll icon to see if you need to carry a spellbook containing that spell.
+- Spell and ability pages show their casting shortcuts, including both columns in the Bag of Tricks. You can use the same commands in speech macros.
+- Animal Form shows the Ninjitsu required for each choice. Hover over a Shinobi scroll's icons or numbers to check Ninjitsu, tithing points and mana.
+- Quivering Palm tells you when ki flows through your gloves and when it fades from the pair you're wearing.
+- Remove Curse and Hag Hand tell you when an item stays cursed.
+- The Syth datacron explains Death Grip's repeated damage. It also tells you to cast Projection on foot with three free follower slots.
+
+<BR>Thanks to Tsai and the Ultima: Memento team, Pop_NotSoda and Frost and Ember, Xork and Adventurers of Akalabeth, and Erika, EstelMatiazi, sosarian-scribe and the Secrets of Sosaria team for sharing their work with our community.
+
+Good hunting!
+
 [*]December 6th, 2026 (second update)
 Nephtan
 Announcements:
