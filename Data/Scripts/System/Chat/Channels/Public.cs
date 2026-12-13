@@ -18,6 +18,9 @@ namespace Knives.Chat3
 
         protected override void SendChannelText(Mobile from, Data recipient, string message, bool listening)
         {
+            if (recipient.Mobile.NetState == null)
+                return;
+
             if (Style == ChatStyle.Regional && from.Region != null)
                 message = "[" + Server.Misc.Worlds.GetRegionName(from.Map, from.Location) + "] " + message;
 
@@ -25,7 +28,8 @@ namespace Knives.Chat3
                 message = "(Global) " + message;
 
             // Global Chat message 57 expects a role character before the displayed sender name.
-            recipient.Mobile.Send(new Server.Engines.Chat.ChatMessagePacket(from, 57, "1" + from.RawName, message));
+            Mobile languageSource = String.IsNullOrEmpty(from.Language) ? null : from;
+            recipient.Mobile.Send(new Server.Engines.Chat.ChatMessagePacket(languageSource, 57, "1" + from.RawName, message));
         }
     }
 }
