@@ -38,15 +38,17 @@ namespace Server.Spells.Ninjitsu
                 else if (icon == BuffIcon.Projection && image is SythProjection)
                     title = 1063506;
                 else if (icon == BuffIcon.Projection && image is Clone)
-                    title = 1063512;
+                    title = 1060617;
                 else
                     continue;
 
+                // Mirror Image's book description is separate from the title in Cliloc.enu.
+                int description = title == 1060617 ? 1063286 : title + 1;
                 TimeSpan? remaining = image.SummonCountdown;
                 if (!remaining.HasValue)
-                    player.AddBuff(new BuffInfo(icon, title));
+                    player.AddBuff(new BuffInfo(icon, title, description));
                 else if (remaining.Value > TimeSpan.Zero)
-                    player.AddBuff(new BuffInfo(icon, title, remaining.Value, player));
+                    player.AddBuff(new BuffInfo(icon, title, description, remaining.Value, player));
                 else
                     continue;
 
