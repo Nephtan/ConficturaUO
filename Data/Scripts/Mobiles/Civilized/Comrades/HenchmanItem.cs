@@ -347,22 +347,6 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            ArrayList pets = new ArrayList();
-            foreach (Mobile m in World.Mobiles.Values)
-            {
-                if (
-                    m is HenchmanMonster
-                    || m is HenchmanArcher
-                    || m is HenchmanFighter
-                    || m is HenchmanWizard
-                )
-                {
-                    BaseCreature bc = (BaseCreature)m;
-                    if (bc.Controlled && bc.ControlMaster == from)
-                        pets.Add(bc);
-                }
-            }
-
             int nFollowers = from.FollowersMax - from.Followers;
 
             if (!IsChildOf(from.Backpack))
@@ -373,7 +357,7 @@ namespace Server.Items
             {
                 from.SendMessage("They are dead and you must hire a healer to resurrect them.");
             }
-            else if (pets.Count > 1)
+            else if (!HenchmanFunctions.HasRoomForHenchman(from, null))
             {
                 from.SendMessage("You already have enough henchman in your group.");
             }

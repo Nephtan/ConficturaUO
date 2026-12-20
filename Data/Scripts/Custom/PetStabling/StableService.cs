@@ -4,6 +4,7 @@ using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Network;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Multis;
 using Server.Regions;
@@ -566,6 +567,12 @@ namespace Server.Custom.Confictura.Stabling
             if (owner.Followers + (pet.ControlMaster == owner ? 0 : pet.ControlSlots) > owner.FollowersMax)
             {
                 owner.SendLocalizedMessage(1049612, pet.Name);
+                return false;
+            }
+
+            if (HenchmanFunctions.IsHenchman(pet) && !HenchmanFunctions.HasRoomForHenchman(owner, pet))
+            {
+                owner.SendMessage("You already have two henchmen. {0} will stay in the stables until you make room.", pet.Name);
                 return false;
             }
 

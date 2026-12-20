@@ -127,6 +127,37 @@ namespace Server.Misc
             LoadingTokens.Clear();
         }
 
+        internal static bool IsHenchman(BaseCreature pet)
+        {
+            return pet is HenchmanMonster || pet is HenchmanArcher ||
+                pet is HenchmanFighter || pet is HenchmanWizard;
+        }
+
+        // The two active contracts share a limit independent of ordinary follower slots.
+        // A stabled body is counted again only when it returns to the group.
+        internal static bool HasRoomForHenchman(Mobile owner, BaseCreature returning)
+        {
+            PlayerMobile player = owner as PlayerMobile;
+            IEnumerable<Mobile> followers = player == null
+                ? (IEnumerable<Mobile>)World.Mobiles.Values
+                : player.AllFollowers;
+            BaseCreature first = null;
+            foreach (Mobile mobile in followers)
+            {
+                BaseCreature pet = mobile as BaseCreature;
+                if (pet == null || pet == returning || pet.Deleted || !pet.Controlled ||
+                    pet.ControlMaster != owner || !IsHenchman(pet))
+                    continue;
+
+                if (first != null && first != pet)
+                    return false;
+
+                first = pet;
+            }
+
+            return true;
+        }
+
         internal static bool Deployed(BaseCreature pet)
         {
             HenchmanItem hire = ActiveHire(pet);
