@@ -11,10 +11,73 @@ using Server.Network;
 namespace Server.Items
 {
     // Defines a MonsterNest item, which acts as a spawner for creatures within the game.
-    public class MonsterNest : Item
+    public class MonsterNest : Item, ISpawner
     {
         private Timer m_SpawnTimer;
         private Timer m_RegenTimer;
+        private bool m_Destroying;
+
+        bool ISpawner.UnlinkOnTaming { get { return true; } }
+        Point3D ISpawner.HomeLocation { get { return Location; } }
+        int ISpawner.HomeRange { get { return RangeHome; } }
+
+        void ISpawner.Remove(ISpawnable spawn)
+        {
+            if (m_Spawn != null)
+                m_Spawn.Remove(spawn);
+        }
+
+        private static bool FreeDefender(BaseCreature creature)
+        {
+            return creature != null && !creature.Deleted && creature.Alive && !creature.Player &&
+                creature.Account == null && creature.NetState == null && creature.AccessLevel == AccessLevel.Player &&
+                !creature.Controlled && !creature.Summoned && !creature.IsStabled && !creature.IsBonded &&
+                creature.ControlMaster == null && creature.SummonMaster == null && creature.LastOwner == null &&
+                creature.SpawnerID == 0 && !(creature is MonsterNestEntity);
+        }
+
+        internal bool OwnsDefender(BaseCreature creature)
+        {
+            return FreeDefender(creature) && creature.Spawner == this && m_Spawn != null && m_Spawn.Contains(creature);
+        }
+
+        private void RefreshDefenders(bool loading)
+        {
+            if (m_Spawn == null)
+                m_Spawn = new ArrayList();
+
+            // Mobile.Spawner is transient. Only a saved member without another owner may reconnect.
+            for (int i = m_Spawn.Count - 1; i >= 0; --i)
+            {
+                BaseCreature creature = m_Spawn[i] as BaseCreature;
+                bool free = FreeDefender(creature);
+                if (loading && free && creature.Spawner == null)
+                    creature.Spawner = this;
+                if (!free || creature.Spawner != this)
+                {
+                    if (creature != null && creature.Spawner == this)
+                        creature.Spawner = null;
+                    m_Spawn.RemoveAt(i);
+                }
+                else if (loading && m_Spawn.IndexOf(creature) != i)
+                    m_Spawn.RemoveAt(i);
+            }
+        }
+
+        private bool HasProxy
+        {
+            get
+            {
+                MonsterNestEntity entity = m_Entity as MonsterNestEntity;
+                return entity != null && !entity.Deleted && entity.OwnerNest == this;
+            }
+        }
+
+        private bool Placed
+        {
+            get { return !Deleted && Parent == null && Map != null && Map != Map.Internal; }
+        }
+
         // Fields to hold the nest's configuration.
         public string m_NestSpawnType; // Specifies the type of creature to spawn.
         public int m_MaxCount; // The maximum number of creatures the nest can spawn.
@@ -133,7 +196,7 @@ namespace Server.Items
 
         public void UpdateEntityHealth()
         {
-            if (m_Entity != null)
+            if (HasProxy)
             {
                 m_Entity.Hits = this.Hits;
             }
@@ -157,8 +220,16 @@ namespace Server.Items
 
         private void UpdateEntityPosition()
         {
-            if (m_Entity != null && !m_Entity.Deleted)
-                m_Entity.MoveToWorld(Location, Map);
+            if (!HasProxy)
+                return;
+
+            if (Placed)
+            {
+                if (m_Entity.Location != Location || m_Entity.Map != Map)
+                    m_Entity.MoveToWorld(Location, Map);
+            }
+            else if (m_Entity.Map != Map.Internal)
+                m_Entity.Internalize();
         }
 
         // Cleanup logic to ensure spawned creatures and the combat entity are properly removed when the nest is deleted.
@@ -166,23 +237,32 @@ namespace Server.Items
         {
             base.OnDelete(); // Call base deletion logic.
 
-            // Delete all spawned creatures.
-            if (m_Spawn != null && m_Spawn.Count > 0)
-            {
-                foreach (Mobile m in m_Spawn)
-                {
-                    m.Delete(); // Remove the creature from the world.
-                }
-            }
-
-            // Delete the combat entity associated with the nest.
-            if (m_Entity != null)
+            ReleaseDefenders(false);
+            if (HasProxy)
                 m_Entity.Delete();
+        }
+
+        private void ReleaseDefenders(bool killed)
+        {
+            RefreshDefenders(false);
+            // Mobile.Delete calls ISpawner.Remove, so iterate a snapshot.
+            foreach (BaseCreature creature in m_Spawn.ToArray())
+            {
+                if (!OwnsDefender(creature))
+                    continue;
+                if (killed)
+                    creature.Kill();
+                if (OwnsDefender(creature))
+                    creature.Delete();
+            }
         }
 
         // Allows the nest to take damage and potentially be destroyed if health drops to zero.
         public void Damage(int damage)
         {
+            if (!Placed || m_Destroying || damage <= 0)
+                return;
+
             this.Hits -= damage; // Subtract damage from the nest's health.
             this.PublicOverheadMessage(MessageType.Regular, 0x22, false, damage.ToString()); // Show damage feedback.
 
@@ -193,10 +273,16 @@ namespace Server.Items
         // Initiates combat with the nest when it is double-clicked by a player.
         public override void OnDoubleClick(Mobile from)
         {
-            from.SendMessage(0, "You begin to attack the object."); // Feedback message.
+            if (!Placed || m_Destroying || !HasProxy || from == null || from.Deleted ||
+                from.Map != Map || !from.Alive || !from.CanSee(this))
+                return;
 
-            if (m_Entity != null)
-                from.Combatant = m_Entity; // Set the player's target to the nest's combat entity.
+            UpdateEntityPosition();
+            if (!from.CanBeHarmful(m_Entity, false))
+                return;
+
+            from.SendMessage(0, "You begin to attack the object.");
+            from.Combatant = m_Entity;
         }
 
         // Adds loot to the game world at the nest's location upon its destruction.
@@ -214,55 +300,27 @@ namespace Server.Items
         // Handles the destruction of the nest, killing all spawned monsters and dropping loot.
         public void Destroy()
         {
-            AddLoot(); // Calls the AddLoot method to generate and place loot at the nest's location.
+            if (!Placed || m_Destroying)
+                return;
 
-            // Iterate through the list of spawned creatures and kill each one.
-            if (m_Spawn != null && m_Spawn.Count > 0)
-            {
-                for (int i = 0; i < this.m_Spawn.Count; i++)
-                {
-                    Mobile m = (Mobile)this.m_Spawn[i];
-                    m.Kill(); // Kills the creature, triggering any death effects or loot drops.
-                }
-            }
-
-            // Delete the combat entity associated with the nest, if it exists.
-            if (this.m_Entity != null)
-                this.m_Entity.Delete();
-
-            this.Delete(); // Finally, delete the nest itself from the world.
+            m_Destroying = true;
+            AddLoot();
+            ReleaseDefenders(true);
+            Delete();
         }
 
         internal void CollectLivingDefenders(Dictionary<Mobile, bool> defenders)
         {
-            if (m_Spawn == null)
-                return;
-
-            foreach (Mobile defender in m_Spawn)
-            {
-                if (defender != null && !defender.Deleted && defender.Alive && defender.Map == Map)
+            RefreshDefenders(false);
+            foreach (BaseCreature defender in m_Spawn)
+                if (defender.Map == Map)
                     defenders[defender] = true;
-            }
         }
 
-        // Counts the number of alive monsters spawned by the nest.
         public int Count()
         {
-            int c = 0; // Initialize counter to zero.
-
-            // Loop through each spawned creature to check if it is alive.
-            if (this.m_Spawn != null && this.m_Spawn.Count > 0)
-            {
-                for (int i = 0; i < this.m_Spawn.Count; i++)
-                {
-                    Mobile m = (Mobile)this.m_Spawn[i];
-
-                    if (m.Alive)
-                        c += 1; // Increment counter for each alive creature.
-                }
-            }
-
-            return c; // Return the total count of alive creatures.
+            RefreshDefenders(false);
+            return m_Spawn.Count;
         }
 
         // Allows derived nests to provide mixed-family spawn pools while preserving the
@@ -274,42 +332,41 @@ namespace Server.Items
 
             Type type = SpawnerType.GetType(this.NestSpawnType); // Resolve the configured type name.
 
-            if (type == null)
+            if (type == null || type.IsAbstract || !typeof(BaseCreature).IsAssignableFrom(type) ||
+                type.GetConstructor(Type.EmptyTypes) == null)
                 return null;
 
-            object o = Activator.CreateInstance(type); // Attempt to create an instance of the configured type.
-
-            if (o is BaseCreature)
-                return (BaseCreature)o;
-
-            return null;
+            return (BaseCreature)Activator.CreateInstance(type);
         }
 
-        // Attempts to spawn a new creature based on the nest's configuration.
         public void DoSpawn()
         {
             UpdateEntityPosition();
+            if (!Placed || m_Destroying || Count() >= MaxCount)
+                return;
 
-            // Check conditions: spawn list exists and current count is below max allowed.
-            if (this.m_Spawn != null && this.Count() < this.m_MaxCount)
+            BaseCreature creature = null;
+            try
             {
-                try
-                {
-                    BaseCreature m = CreateSpawnMobile(); // Let the nest decide which creature to create.
+                creature = CreateSpawnMobile();
+                if (creature == null)
+                    return;
 
-                    if (m != null)
-                    {
-                        this.m_Spawn.Add(m); // Add the creature to the spawn list.
-                        m.OnBeforeSpawn(this.Location, this.Map); // Invoke any pre-spawn actions.
-                        m.MoveToWorld(this.Location, this.Map); // Place the creature in the world at the nest's location.
-                        m.Home = this.Location; // Set the creature's home location to the nest's location.
-                        m.RangeHome = this.m_RangeHome; // Set the creature's wander range.
-                    }
-                }
-                catch
+                creature.OnBeforeSpawn(Location, Map);
+                creature.MoveToWorld(Location, Map);
+                creature.Home = Location;
+                creature.RangeHome = RangeHome;
+                if (FreeDefender(creature) && creature.Spawner == null)
                 {
-                    this.NestSpawnType = null; // Reset legacy spawn type if there was an error during spawning.
+                    creature.Spawner = this;
+                    m_Spawn.Add(creature);
                 }
+            }
+            catch (Exception ex)
+            {
+                if (FreeDefender(creature) && creature.Spawner == null)
+                    creature.Delete();
+                Console.WriteLine("Monster nest {0} failed to spawn ({1}).", Serial, ex.GetType().Name);
             }
         }
 
@@ -358,6 +415,7 @@ namespace Server.Items
             if (Deleted)
                 return;
 
+            RefreshDefenders(true);
             UpdateEntityPosition();
             StartSpawnTimer();
             StartRegenTimer();

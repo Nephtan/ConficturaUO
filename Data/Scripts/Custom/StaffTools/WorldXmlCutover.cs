@@ -264,7 +264,9 @@ namespace Server.Custom.Confictura
                 && AttachmentCount(child) == 0, "Unexpected nested child at " + guid + ": " + owner.Serial);
             BaseCreature creature = child as BaseCreature;
             Item item = child as Item;
-            Require((creature != null && IsPublicMobile(creature) && creature.Spawner == null)
+            MonsterNest nest = owner as MonsterNest;
+            Require((creature != null && IsPublicMobile(creature) &&
+                (creature.Spawner == null || (nest != null && nest.OwnsDefender(creature))))
                 || (item != null && IsPublicRoot(item) && item.Spawner == null),
                 "Protected nested child at " + guid + ": " + child.Serial);
             plan.Nested.Add(child, guid);

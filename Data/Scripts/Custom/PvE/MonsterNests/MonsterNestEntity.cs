@@ -15,6 +15,11 @@ namespace Server.Mobiles
         // Holds a reference to the MonsterNest object that this entity represents.
         private Item m_MonsterNest;
 
+        internal MonsterNest OwnerNest
+        {
+            get { return m_MonsterNest as MonsterNest; }
+        }
+
         // Constructor for creating a new MonsterNestEntity instance.
         // It is marked as constructable to enable instantiation within the game world.
         [Constructable]
@@ -55,26 +60,26 @@ namespace Server.Mobiles
         // This ensures the entity is always located at the MonsterNest's position and inherits its health state.
         public override void OnThink()
         {
-            this.Frozen = true; // Ensures the entity does not move or act.
-            this.Location = this.m_MonsterNest.Location; // Sync location with the MonsterNest.
+            Frozen = true;
+            MonsterNest nest = OwnerNest;
+            if (nest == null || nest.Deleted || nest.m_Entity != this)
+                return;
 
-            if (this.m_MonsterNest != null && this.m_MonsterNest is MonsterNest)
-            {
-                MonsterNest nest = this.m_MonsterNest as MonsterNest;
-                this.Hits = nest.Hits; // Sync health with the MonsterNest.
-            }
+            if (Map == nest.Map && Location != nest.Location)
+                Location = nest.Location;
+            Hits = nest.Hits;
         }
 
-        // Custom handler for when the entity takes damage.
-        // Redirects the damage to the associated MonsterNest, allowing for integrated health management.
         public override void OnDamage(int amount, Mobile from, bool willkill)
         {
-            if (this.m_MonsterNest != null && this.m_MonsterNest is MonsterNest)
-            {
-                MonsterNest nest = this.m_MonsterNest as MonsterNest;
-                nest.Damage(amount); // Direct damage to the MonsterNest instead of this entity.
-            }
-            base.OnDamage(amount, from, willkill);
+            MonsterNest nest = OwnerNest;
+            if (nest == null || nest.Deleted || nest.m_Entity != this || Map != nest.Map ||
+                Location != nest.Location || (from != null && (from.Deleted || from.Map != Map)))
+                return;
+
+            nest.Damage(amount);
+            if (!Deleted)
+                base.OnDamage(amount, from, willkill);
         }
 
         // Sound-related methods return a placeholder value as this entity does not produce sounds.
