@@ -34,7 +34,7 @@ When cloning succeeds, the command:
 
 1. Creates a duplicate of the staff mobile as the restoration backup.
 2. Moves the staff member's real worn items, backpack contents, and mount to that backup.
-3. Copies the target's mobile state, appearance, stats, skills, hunger/thirst, followers, hair, and body data onto the staff member through `CloneThings.CloneMobileProperties`.
+3. Copies the target's mobile state, appearance, stats, skills, hunger/thirst, follower capacity, hair and body data onto the staff member through `CloneThings.CloneMobileProperties`. Occupied slots stay with actual followers. A release or new follower during the disguise remains accounted for when the staff member returns.
 4. Sets `BodyMod` to the target body for non-player targets and to `0` for player targets.
 5. Adds the prebuilt target item copies to the staff body and backpack.
 6. Clones supported target mounts through the offline clone mount helper.
@@ -54,7 +54,7 @@ On first control, the command:
 2. Creates an internalized duplicate of the staff member for restoration.
 3. Records the NPC's original `Hidden`, `CantWalk`, `Frozen`, and `Paralyzed` flags.
 4. Moves the staff member's real worn items, backpack contents, and mount to the saved staff duplicate.
-5. Copies the NPC's mobile state onto the staff member.
+5. Copies the NPC's mobile state onto the staff member. Occupied slots stay with each controller throughout possession, target changes and return. See `BaseCreature.AddFollowers` and `BaseCreature.RemoveFollowers` in `Data/Scripts/Mobiles/Base/BaseCreature.cs`.
 6. Moves the real NPC worn items, backpack contents, and mount onto the staff body.
 7. Drops a blessed `Control Item` into the rebuilt staff backpack.
 8. Internalizes the real NPC and saved staff duplicate.

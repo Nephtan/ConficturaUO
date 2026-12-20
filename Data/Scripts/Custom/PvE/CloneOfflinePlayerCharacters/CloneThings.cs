@@ -62,9 +62,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             target.Hunger = source.Hunger;
             target.Thirst = source.Thirst;
 
+            // BaseCreature.AddFollowers and RemoveFollowers track actual masters through
+            // disguise, target changes and return. Copying a body never transfers those followers.
             target.FollowersMax = source.FollowersMax;
-            if (!(target is CharacterClone))
-                target.Followers = source.Followers;
 
             target.HairItemID = source.HairItemID;
             target.FacialHairItemID = source.FacialHairItemID;
