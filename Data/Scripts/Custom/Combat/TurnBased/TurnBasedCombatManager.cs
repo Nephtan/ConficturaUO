@@ -138,6 +138,8 @@ namespace Server.Custom.Confictura
         private SchedulerTimer m_Scheduler;
         private bool m_RuntimeEnabled;
         private bool m_ProcessingAI;
+        private TurnParticipant m_AIDecision;
+        private bool m_AICommitted;
         private TurnMutationRequest m_ActorEffectRequest;
         private long m_NextGroupID;
         private long m_NextLeaseID;
@@ -544,7 +546,8 @@ namespace Server.Custom.Confictura
 
         internal bool OwnsAIPulse(Mobile mobile)
         {
-            return m_ProcessingAI && IsCurrentActor(mobile);
+            return m_ProcessingAI && m_AIDecision != null && m_AIDecision.Mobile == mobile &&
+                m_AIDecision.Group.Current == m_AIDecision && IsCurrentActor(mobile);
         }
 
         public bool IsCurrentActor(Mobile mobile)
@@ -560,6 +563,9 @@ namespace Server.Custom.Confictura
 
             if (request.Actor == null || request.Actor.Deleted)
                 return TurnActionDecision.Block("That actor is no longer available.");
+
+            if (m_AICommitted && m_AIDecision != null && m_AIDecision.Mobile == request.Actor)
+                return TurnActionDecision.Block("The current AI decision already took an action.");
 
             if (request.Kind == TurnActionKind.Attack)
                 return BeginAttack(request);
@@ -787,6 +793,9 @@ namespace Server.Custom.Confictura
 
         private TurnActionDecision ReserveAction(TurnParticipant participant, TurnActionRequest request)
         {
+            if (m_AICommitted && m_AIDecision == participant)
+                return TurnActionDecision.Block("The current AI decision already took an action.");
+
             if (participant.Pending != null)
                 return TurnActionDecision.Block("Finish or cancel your current target first.");
 
@@ -848,6 +857,8 @@ namespace Server.Custom.Confictura
 
             if (refund)
                 participant.ActionPoints += pending.Cost;
+            else if (participant == m_AIDecision)
+                m_AICommitted = true;
 
             participant.Pending = null;
 
@@ -1711,6 +1722,8 @@ namespace Server.Custom.Confictura
                     && DateTime.Now <= sliceEnd
                 )
                 {
+                    m_AIDecision = participant;
+                    m_AICommitted = false;
                     ++participant.AIDecisionsThisTurn;
                     BaseAI shell = creature == null ? null : creature.AIObject;
                     double pulseSeconds = routine ? 0.5 : Math.Max(0.05, creature.CurrentSpeed);
@@ -1731,7 +1744,7 @@ namespace Server.Custom.Confictura
 
                     Mobile combatant = participant.Mobile.Combatant;
 
-                    if (combatant != null && IsParticipant(combatant) && participant.Pending == null &&
+                    if (!m_AICommitted && combatant != null && IsParticipant(combatant) && participant.Pending == null &&
                         oldAP == participant.ActionPoints && oldLocation == participant.Mobile.Location &&
                         !participant.Mobile.Frozen && !participant.Mobile.Paralyzed &&
                         participant.Mobile.Spell == null && participant.Mobile.Target == null &&
@@ -1743,7 +1756,7 @@ namespace Server.Custom.Confictura
                     }
 
                     if (
-                        oldAP == participant.ActionPoints
+                        !m_AICommitted && oldAP == participant.ActionPoints
                         && oldLocation == participant.Mobile.Location
                         && oldCombatant == participant.Mobile.Combatant
                     )
@@ -1770,6 +1783,8 @@ namespace Server.Custom.Confictura
             }
             finally
             {
+                m_AIDecision = null;
+                m_AICommitted = false;
                 m_ProcessingAI = false;
             }
         }
