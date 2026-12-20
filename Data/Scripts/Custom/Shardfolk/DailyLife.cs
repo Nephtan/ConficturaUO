@@ -30,8 +30,6 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
         private static readonly Dictionary<ResidentMobile, Outing> Days = new Dictionary<ResidentMobile, Outing>();
         private static readonly int[] Facets = new int[7];
-        private static readonly SkillName[] Trades = { SkillName.Blacksmith, SkillName.Tailoring,
-            SkillName.Carpentry, SkillName.Tinkering, SkillName.Bowcraft };
         private static int MaxPlans, LocalPlans, Planned;
         private static bool Awake;
         private static DateTime FirstLogin;
@@ -107,13 +105,13 @@ namespace Server.Custom.Confictura.Shardfolk
             return (int)(seed % size);
         }
 
-        internal static int Prepare(ResidentMobile body, ResidentRecord profile)
+        internal static int Prepare(ResidentMobile body, ResidentRecord profile, int craft)
         {
             Role role = Roles[profile.Job];
             SkillName skill = role.Skill;
             if (profile.Job == "Crafter")
             {
-                skill = Trades[Trait(profile, 3, Trades.Length)];
+                skill = CraftChoice.Choose(profile, craft);
                 profile.Trade = skill.ToString();
             }
             Utility.AssignRandomHair(body);
@@ -228,7 +226,6 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip, Locality area)
         {
-            Role role = Roles[profile.Job];
             if (shift == Shift.Night || trip.Choice >= 4)
                 return SiteUse.Residence;
             int choice = trip.Choice;
@@ -250,16 +247,29 @@ namespace Server.Custom.Confictura.Shardfolk
                 return trip.Last != null && trip.Last.Purpose == supply ?
                     (supply == SiteUse.Bank ? SiteUse.Shop : SiteUse.Bank) : supply;
             }
-            if (choice == 1)
-                return role.Alternate;
-            if (profile.Job == "Crafter" && profile.Trade != "Blacksmith" && shift == Shift.Early)
-                return profile.Trade == "Carpentry" || profile.Trade == "Bowcraft" ? SiteUse.Tree : SiteUse.Shop;
-            return shift == Shift.Early ? role.Early : role.Late;
+            return Workplace(profile, shift, choice == 1);
         }
 
-        private static bool Eligible(ResidentMobile body, Waypoint target)
+        internal static SiteUse Workplace(ResidentRecord profile, Shift shift, bool alternate)
         {
-            if (target == null || !target.Exists() || target.Facet != body.Map ||
+            Role role = Roles[profile.Job];
+            SiteUse site = alternate ? role.Alternate : shift == Shift.Early ? role.Early : role.Late;
+            // Routines.cfg describes the smith's anvil and forge. Other crafts
+            // need a supplier or materials when that day's first choice fails.
+            if (profile.Job != "Crafter" || profile.Trade == "Blacksmith" ||
+                (site != SiteUse.Anvil && site != SiteUse.Forge))
+                return site;
+            bool timber = profile.Trade == "Carpentry" || profile.Trade == "Bowcraft";
+            if (!alternate)
+                return timber ? SiteUse.Tree : SiteUse.Shop;
+            if (timber)
+                return shift == Shift.Early ? SiteUse.Shop : SiteUse.Tree;
+            return SiteUse.Bank;
+        }
+
+        internal static bool Eligible(ResidentMobile body, Waypoint target)
+        {
+            if (body == null || body.Deleted || target == null || !target.Exists() || target.Facet != body.Map ||
                 !RoadGraph.PublicFloor(target.Facet, target.Focus) ||
                 !RoadGraph.CanVisit(body, target.Facet, target.Focus))
                 return false;
@@ -267,7 +277,22 @@ namespace Server.Custom.Confictura.Shardfolk
             if (host == null)
             {
                 Item item = target.Entity as Item;
-                return item == null || (item.Visible && item.IsAccessibleTo(body));
+                if (item == null)
+                    return true;
+                if (!item.Visible || !item.IsAccessibleTo(body))
+                    return false;
+                if (target.Purpose != SiteUse.Forge && target.Purpose != SiteUse.Anvil)
+                    return true;
+                // A station can be picked up or change form without moving.
+                Waypoint current = item.Movable ? null : Waypoint.For(item);
+                return current != null && current.Purpose == target.Purpose;
+            }
+            if (target.Purpose == SiteUse.Shop)
+            {
+                Server.Mobiles.BaseVendor vendor = host as Server.Mobiles.BaseVendor;
+                if (vendor == null || !vendor.IsActiveVendor || (!vendor.IsActiveSeller && !vendor.IsActiveBuyer) ||
+                    !vendor.CheckVendorAccess(body))
+                    return false;
             }
             long version;
             Capability flags = WorldActors.Resolve(host, out version);
@@ -403,7 +428,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             Waypoint site = trip.Target;
-            if (!Eligible(body, site) || BusyCounter(body, site))
+            if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site))
                 return Alternate(body, profile, trip, now);
 
             int reach = site.Reach;
@@ -435,6 +460,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body.Location != site.Focus)
                 body.Direction = body.GetDirectionTo(site.Focus);
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
+            int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
+            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
             else if (use == SiteUse.Residence)
@@ -454,8 +481,6 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Scan = null;
             trip.Slices = 0;
             trip.Walking = false;
-            int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
-            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 19, 23) + (near ? 0 : 45));
             return true;
         }
     }

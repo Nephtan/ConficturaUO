@@ -22,6 +22,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static readonly List<Exchange> Recent = new List<Exchange>();
         internal static event Action<ResidentMobile, ResidentMobile, string> Spoken;
+        private const int AnswerSeconds = 10;
         private const string Visit = "public-visit/";
         private const string Heard = "neighbor/";
         private const string Met = "met/";
@@ -228,31 +229,97 @@ namespace Server.Custom.Confictura.Shardfolk
                         case "Tailoring": return "I'm looking for ideas for a new pattern.";
                         case "Blacksmith": return "I could spend all day at the anvil.";
                         case "Tinkering": return "I'm thinking of a new design for a clock.";
-                        default: return "I'm partial to working with wood.";
+                        case "Carpentry": return "I'm partial to working with wood.";
+                        default: return "I like learning how things are made.";
                     }
                 default: return "I like to see who's about.";
             }
         }
 
-        private static string Firsthand(Mobile actor, ExperienceRecord stop, DateTime utc)
+        internal static bool Firsthand(int facet, ExperienceRecord stop, DateTime utc, out SiteUse use)
         {
-            SiteUse use;
-            if (stop.Key == null || stop.Key != Visit + stop.Fact || stop.ExpiresUtc <= utc.Ticks ||
-                stop.SeenUtc > utc.Ticks || stop.Value != actor.Map.MapIndex ||
-                !Enum.TryParse(stop.Fact, out use) || use.ToString() != stop.Fact)
-                return null;
-            return Place(use);
+            use = default(SiteUse);
+            return stop != null && stop.Key == Visit + stop.Fact && stop.ExpiresUtc > utc.Ticks &&
+                stop.SeenUtc <= utc.Ticks && stop.Value == facet && Enum.TryParse(stop.Fact, out use) &&
+                use.ToString() == stop.Fact && Place(use) != null;
         }
 
         internal static string LastVisit(Mobile actor, ResidentRecord profile, DateTime utc)
         {
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
             {
-                string place = Firsthand(actor, profile.Memories[i], utc);
-                if (place != null)
-                    return "I stopped by " + place + ".";
+                SiteUse place;
+                ExperienceRecord stop = profile.Memories[i];
+                if (Firsthand(actor.Map.MapIndex, stop, utc, out place))
+                    return ReportVisit(profile, place, stop);
             }
             return null;
+        }
+
+        internal enum Manner { Reserved, Familiar, Curious, Practical }
+
+        internal static Manner Disposition(ResidentRecord profile)
+        {
+            return (Manner)DailyLife.Trait(profile, 701, 4);
+        }
+
+        internal static bool Initiates(ResidentRecord profile)
+        {
+            int chance;
+            switch (Disposition(profile))
+            {
+                case Manner.Reserved: chance = 32; break;
+                case Manner.Familiar: chance = 60; break;
+                case Manner.Curious: chance = 82; break;
+                default: chance = 53; break;
+            }
+            if (profile.Job == "Socialite")
+                chance = Math.Min(96, chance + 24);
+            return DailyLife.Trait(profile, unchecked(703 + (int)profile.IntentEpoch), 100) < chance;
+        }
+
+        internal static int Preference(ResidentRecord self, ResidentRecord other, int distance, DateTime utc)
+        {
+            int score = 12 - distance;
+            string key = Met + other.Id;
+            bool met = self.Memories.Exists(m => m.Key == key && m.SeenUtc <= utc.Ticks && m.ExpiresUtc > utc.Ticks);
+            switch (Disposition(self))
+            {
+                case Manner.Reserved: return score + (met ? 2 : 0);
+                case Manner.Familiar: return score + (met ? 5 : 0);
+                case Manner.Curious: return score + (met ? 0 : 5);
+                default:
+                    bool related = self.Job == other.Job || self.Job == "Merchant" || other.Job == "Merchant" ||
+                        (self.Job == "Crafter" && (other.Job == "Miner" || other.Job == "Builder")) ||
+                        (other.Job == "Crafter" && (self.Job == "Miner" || self.Job == "Builder")) ||
+                        (self.Job == "Adventurer" && other.Job == "Mage") ||
+                        (other.Job == "Adventurer" && self.Job == "Mage");
+                    return score + (related ? 4 : 0);
+            }
+        }
+
+        private static readonly string[] VisitReports =
+        {
+            "I stopped by {0}.", "I've been over to {0}.", "I had a little time to visit {0}.",
+            "I took a look around {0}.", "I've been out to {0}.", "I made a stop at {0}."
+        };
+
+        internal static string ReportVisit(ResidentRecord profile, SiteUse use, ExperienceRecord stop)
+        {
+            string detail = Place(use);
+            if (detail == null)
+                return null;
+            int seed = unchecked(719 + (int)use + (int)(stop.SeenUtc / TimeSpan.TicksPerSecond));
+            if (use == SiteUse.Citizen)
+            {
+                switch (DailyLife.Trait(profile, seed, 3))
+                {
+                    case 0: return "I stopped by to see a neighbor.";
+                    case 1: return "I went to visit a neighbor.";
+                    default: return "I had a little time to visit a neighbor.";
+                }
+            }
+            return String.Format(VisitReports[DailyLife.Trait(profile, seed, VisitReports.Length)], detail);
         }
 
         private static string News(ResidentMobile body, ResidentRecord profile, ResidentRecord listener, DateTime utc, Exchange chat)
@@ -260,20 +327,22 @@ namespace Server.Custom.Confictura.Shardfolk
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
             {
                 ExperienceRecord stop = profile.Memories[i];
-                string detail = Firsthand(body, stop, utc);
-                if (detail == null)
+                SiteUse place;
+                if (!Firsthand(body.Map.MapIndex, stop, utc, out place))
                     continue;
                 if (listener.Memories.Exists(m => m.Key == Heard + profile.Id && m.Fact == stop.Fact &&
                     m.SeenUtc >= stop.SeenUtc && m.ExpiresUtc > utc.Ticks))
                     continue;
                 if (Recent.Exists(x => x.Map == body.Map && body.InRange(x.Place, 16) && x.Topic == stop.Fact))
                     continue;
-                SiteUse place = (SiteUse)Enum.Parse(typeof(SiteUse), stop.Fact);
-                chat.Topic = stop.Fact;
-                string answer = DailyLife.Trait(profile, 13 + (int)place, 2) == 0 ?
-                    "I stopped by " + detail + "." : "I've been over to " + detail + ".";
-                Remember(listener, Heard + profile.Id, stop.Fact, body.Serial, utc, 5, stop.Value);
-                return answer;
+                // Selecting a listener must never teach them a fact. Check the
+                // actual visit again at speaking time before recording it.
+                if (chat != null)
+                {
+                    chat.Topic = stop.Fact;
+                    Remember(listener, Heard + profile.Id, stop.Fact, body.Serial, utc, 5, stop.Value);
+                }
+                return ReportVisit(profile, place, stop);
             }
             string local = Locality.Here(body).Voice;
             if (local != null && !Repeated(body, local))
@@ -306,6 +375,12 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static bool HasTime(ResidentRecord person, DateTime utc)
+        {
+            return person != null && person.Intent != "Rest" &&
+                person.ResumeUtc >= utc.Ticks + TimeSpan.TicksPerSecond * AnswerSeconds;
+        }
+
         internal static void Arrive(ResidentMobile body, ResidentRecord profile, Waypoint site, DateTime now, bool nearby)
         {
             string fact = Place(site.Purpose);
@@ -313,7 +388,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Remember(profile, Visit + site.Purpose, site.Purpose.ToString(),
                 site.Entity == null ? 0 : (int)site.Entity.Serial, now, 12, site.Facet.MapIndex);
-            if (!nearby || Recent.Count >= 128 || !Available(body))
+            if (!nearby || Recent.Count >= 128 || !HasTime(profile, now) || !Available(body) || !Initiates(profile))
                 return;
             foreach (Exchange recent in Recent)
                 if (now < recent.Quiet && (recent.First == body || recent.Second == body ||
@@ -321,6 +396,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
 
             ResidentMobile friend = null;
+            int best = Int32.MinValue;
             IPooledEnumerable neighbors = body.GetMobilesInRange(6);
             try
             {
@@ -331,15 +407,20 @@ namespace Server.Custom.Confictura.Shardfolk
                         continue;
                     ResidentRecord peer = ResidentRegistry.ActiveProfile(other);
                     int period;
-                    if (!DailyLife.Started(peer, now) || peer.Intent == "Rest" ||
+                    if (!DailyLife.Started(peer, now) || !HasTime(peer, now) ||
                         DailyLife.Current(peer, out period) == DailyLife.Shift.Night ||
                         Recent.Exists(x => now < x.Quiet && (x.First == other || x.Second == other)) ||
                         Recent.Exists(x => (x.First == other && x.Second == body) || (x.First == body && x.Second == other)) ||
                         profile.Memories.Exists(x => x.Key == Met + peer.Id && x.SeenUtc > now.AddMinutes(-8).Ticks) ||
                         peer.Memories.Exists(x => x.Key == Met + profile.Id && x.SeenUtc > now.AddMinutes(-8).Ticks))
                         continue;
-                    if (friend == null || body.GetDistanceToSqrt(other) < body.GetDistanceToSqrt(friend))
+                    int score = Preference(profile, peer, (int)body.GetDistanceToSqrt(other), now);
+                    if ((score > best || (score == best && (int)other.Serial < (int)friend.Serial)) &&
+                        News(other, peer, profile, now, null) != null)
+                    {
                         friend = other;
+                        best = score;
+                    }
                 }
             }
             finally
@@ -357,11 +438,12 @@ namespace Server.Custom.Confictura.Shardfolk
             chat.Map = body.Map;
             chat.Place = body.Location;
             chat.Open = now.AddSeconds(1);
-            chat.Until = now.AddSeconds(10);
+            chat.Until = now.AddSeconds(AnswerSeconds);
             int interval = Math.Max(Locality.Interval(body), Locality.Interval(friend));
             chat.Quiet = now.AddSeconds(interval);
             chat.Forget = now.AddSeconds(Math.Max(480, interval));
-            bool familiar = profile.Memories.Exists(m => m.Key == Met + listener.Id && m.ExpiresUtc > now.Ticks);
+            bool familiar = profile.Memories.Exists(m => m.Key == Met + listener.Id &&
+                m.SeenUtc <= now.Ticks && m.ExpiresUtc > now.Ticks);
             chat.Opening = Greeting(body, profile, familiar, (int)friend.Serial);
             if (chat.Opening == null)
                 return;

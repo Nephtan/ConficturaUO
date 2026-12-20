@@ -25,6 +25,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private BaseVendor m_Anchor;
         private Point3D m_Start;
         private int m_Attempts;
+        internal int ShopCount { get; private set; }
+        internal int Furthest { get; private set; }
+        internal Point3D Origin { get { return m_Start; } }
 
         internal SettlementSearch(SettlementPlan.Town town)
         {
@@ -33,7 +36,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!WorldActors.Playable(Facet) || town.Center.X >= Facet.Width || town.Center.Y >= Facet.Height)
                 return;
 
-            IPooledEnumerable near = Facet.GetMobilesInRange(town.Center, 20);
+            IPooledEnumerable near = Facet.GetMobilesInRange(town.Center, 40);
             try
             {
                 int count = 0;
@@ -42,9 +45,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     BaseVendor vendor = actor as BaseVendor;
                     if (vendor != null && Suitable(vendor))
                         m_Shops.Add(vendor);
-                    if (++count >= 256 || m_Shops.Count >= 8)
+                    if (++count >= 512 || m_Shops.Count >= 32)
                         break;
                 }
+                // Spread admissions across the town. Keep at most eight searches per request.
+                while (m_Shops.Count > 8)
+                    m_Shops.RemoveAt(Utility.Random(m_Shops.Count));
+                ShopCount = m_Shops.Count;
             }
             finally
             {
@@ -58,7 +65,9 @@ namespace Server.Custom.Confictura.Shardfolk
             return !(shop is PlayerBarkeeper) && !shop.Deleted && shop.Map == Facet && shop.Region.Registered && !shop.Region.Dynamic &&
                 shop.Region.Name == Town.Name && !shop.Hidden && shop.Alive && !shop.Controlled && !shop.Summoned &&
                 shop.ControlMaster == null && shop.SummonMaster == null && !shop.CanSwim && !shop.CantWalk &&
-                shop.Body.IsHuman && !shop.Warmode && shop.Combatant == null && Math.Abs(shop.Z - Town.Center.Z) <= 16 &&
+                !shop.IsDeadBondedPet && shop.Body.BodyID != 0x3DB && !shop.Warmode && shop.Combatant == null &&
+                !(shop is BaseGuildmaster) && !(shop is Server.Factions.BaseFactionVendor) &&
+                (shop.IsActiveBuyer || shop.IsActiveSeller) && Math.Abs(shop.Z - Town.Center.Z) <= 32 &&
                 (WorldActors.Resolve(shop, out binding) & (Capability.Trade | Capability.PlayerShop)) == Capability.Trade &&
                 RoadGraph.Standing(Facet, shop.Location);
         }
@@ -167,9 +176,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 m_Visited.Add(p, true);
                 m_Path.Add(new Step { At = p, Heading = heading });
-                if (RoadGraph.Distance(m_Start, p) < 12)
+                int distance = RoadGraph.Distance(m_Start, p);
+                Furthest = Math.Max(Furthest, distance);
+                if (distance < 6)
                     continue;
-                if (HomeQuotas.Available(people, Facet, p) && Clear(p))
+                if (Clear(p) && HomeQuotas.Available(people, Facet, p))
                 {
                     string open = Locality.At(Facet, p).Profession(people, Facet, p, exclude);
                     if (open != null && StillOpen())
@@ -179,9 +190,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         return true;
                     }
                 }
-                // Never grow a district by walking the search off into another one.
-                m_Path.RemoveAt(m_Path.Count - 1);
-                return false;
+                // A busy inner tile may still lead to a clear spot on the same street.
+                if (distance >= 12)
+                    m_Path.RemoveAt(m_Path.Count - 1);
             }
             return false;
         }

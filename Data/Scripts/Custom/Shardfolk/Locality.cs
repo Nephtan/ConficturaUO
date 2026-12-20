@@ -149,6 +149,28 @@ namespace Server.Custom.Confictura.Shardfolk
             return Worlds.GetMyWorld(map, p, p.X, p.Y);
         }
 
+        // Recheck the recorded place against the world. Only authored public
+        // place names may be spoken, never a player city name or an address.
+        internal static string Origin(ResidentRecord person)
+        {
+            if (person == null || person.MapIndex < 0 || person.MapIndex >= Named.Length ||
+                String.IsNullOrEmpty(person.Territory))
+                return null;
+
+            Map map = Map.Maps[person.MapIndex];
+            Point3D home = new Point3D(person.X, person.Y, person.Z);
+            if (At(map, home).Speech == 0)
+                return null;
+            Region region = Region.Find(home, map);
+            if (region == null || (!region.IsDefault && region.Dynamic))
+                return null;
+            string label = Label(map, home);
+            if (String.IsNullOrEmpty(label) || label.Length > 90 || label != person.Territory ||
+                !(region.IsDefault ? Lands.ContainsKey(label) : Named[person.MapIndex].ContainsKey(label)))
+                return null;
+            return label;
+        }
+
         internal static void BeginPulse()
         {
             Pulse.Clear();
@@ -170,8 +192,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static int Interval(Mobile actor)
         {
-            int floor = DailyLife.SpeechInterval;
-            int local = Here(actor).Speech;
+            return Interval(DailyLife.SpeechInterval, Here(actor).Speech);
+        }
+
+        internal static int Interval(int floor, int local)
+        {
             return floor == 0 || local == 0 ? 0 : Math.Max(15, Math.Max(floor, local));
         }
 

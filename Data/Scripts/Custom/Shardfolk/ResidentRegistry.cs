@@ -59,11 +59,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 EventSink.ServerStarted += Startup;
                 Locality.Load(Jobs);
                 DailyLife.Load(Jobs);
+                CraftChoice.Load();
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg, Crafters.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -317,18 +318,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Use a 1 to 32 character request key with letters, numbers or dashes.";
             if (Requests.TryGetValue(request, out existing))
                 return "Existing request. " + Inspect(request);
+            int craft = CraftChoice.Requested(job);
+            if (craft >= 0)
+                job = "Crafter";
             int index = Array.FindIndex(Jobs, j => String.Equals(job, j, StringComparison.OrdinalIgnoreCase));
             Point3D place;
             bool local = String.Equals(job, "local", StringComparison.OrdinalIgnoreCase);
             if (!local && index < 0)
-                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Builder or Socialite.";
+                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Builder, Socialite, blacksmith, tailor, carpenter, tinker or bowyer.";
             if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
                 return "Check pause state, global and local home limits and a clear nearby tile.";
 
             string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : Jobs[index];
             if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
                 return "No opening. Check district density and enabled professions.";
-            return Admit(from.Map, place, occupation, request);
+            return Admit(from.Map, place, occupation, request, craft);
         }
 
         private static void Startup()
@@ -373,6 +377,16 @@ namespace Server.Custom.Confictura.Shardfolk
             Console.WriteLine("Shardfolk {0}", m_Settlement);
         }
 
+        // These fragments in the native name pool can call guards or open
+        // stable, time and sell interactions when a visitor says the name.
+        internal static bool CallsService(string given)
+        {
+            return given.IndexOf("garde", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                given.IndexOf("stable", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                given.IndexOf("time", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                given.IndexOf("sell", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static string NewName(Map map, Point3D place, bool female)
         {
             Dictionary<string, bool> used = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -404,7 +418,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 for (int i = 0; i < pool.List.Length; ++i)
                 {
                     string given = pool.List[(first + i) % pool.List.Length];
-                    if (!String.IsNullOrEmpty(given) && given.Length + surname.Length <= 30 &&
+                    if (!String.IsNullOrEmpty(given) && given.Length + surname.Length <= 30 && !CallsService(given) &&
                         given.IndexOfAny(new char[] { ',', '<', '>', '[', ']', '{', '}' }) < 0 && !used.ContainsKey(given + surname))
                         return given + surname;
                 }
@@ -413,6 +427,11 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static string Admit(Map map, Point3D place, string occupation, string request)
+        {
+            return Admit(map, place, occupation, request, -1);
+        }
+
+        private static string Admit(Map map, Point3D place, string occupation, string request, int craft)
         {
             if (!CanChange() || Paused || ActiveCount >= m_Cap || !ValidRequest(request) ||
                 Requests.ContainsKey(request) || Array.IndexOf(Jobs, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
@@ -456,7 +475,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Stam = body.StamMax;
                 body.Mana = body.ManaMax;
                 Dress(body, r, new Backpack());
-                Dress(body, r, new FancyShirt(DailyLife.Prepare(body, r)));
+                Dress(body, r, new FancyShirt(DailyLife.Prepare(body, r, craft)));
                 Dress(body, r, new LongPants(Utility.RandomNeutralHue()));
                 Dress(body, r, new Boots());
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
@@ -494,7 +513,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Mobile m = World.FindMobile(r.Serial);
             if (!IsResident(m))
                 return "Identity check failed.";
-            return String.Format("{0} {1} {2} {3} {4} {5}", r.Request, r.Job, r.Id, m.Serial,
+            string role = r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Job + "/" + r.Trade : r.Job;
+            return String.Format("{0} {1} {2} {3} {4} {5}", r.Request, role, r.Id, m.Serial,
                 r.Retired ? "held" : r.Intent, m.Map);
         }
 

@@ -9,11 +9,11 @@ namespace Server.Custom.Confictura.Shardfolk
     // answers are private to the questioner and never execute a game command.
     internal static class LocalTalk
     {
-        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study }
+        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil }
         internal enum Voice
         {
             None, Resident, Tavern, Patron, Shop, Teacher, Healer, Guard, Herald, Trainer, Bank,
-            Official, Courier, Story, Citizen, Traveler, EnRoute, Animal, Hostile
+            Official, Courier, Story, Citizen, Artisan, Traveler, EnRoute, Animal, Hostile
         }
 
         private sealed class Pause
@@ -34,17 +34,68 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (String.IsNullOrEmpty(text))
                 return Topic.None;
-            switch (text.Trim().ToLowerInvariant())
+            string words = text.Trim().ToLowerInvariant();
+            switch (words)
             {
                 case "where are we?": return Topic.Place;
+                case "where can i shop?": return Topic.Shopping;
+                case "where can i keep my gold?": return Topic.Banking;
+                case "where is a healer?": return Topic.Healer;
+                case "where is a forge?": return Topic.Forge;
+                case "where is an anvil?": return Topic.Anvil;
+                case "where are you from?":
+                case "where do you live?":
+                case "where is home?":
+                case "where's home?": return Topic.Origin;
+                case "how is business?":
+                case "how's business?":
+                case "are you trading?": return Topic.Trade;
+                case "what is your trade?":
                 case "what do you do?": return Topic.Work;
                 case "how is your day?":
                 case "how's your day?": return Topic.Day;
+                case "have we met?":
                 case "do you remember me?": return Topic.Memory;
                 case "what's it like here?":
                 case "what is it like here?": return Topic.Local;
                 case "what have you seen?": return Topic.News;
+                case "who taught you?":
                 case "how did you learn?": return Topic.Study;
+            }
+            if (words.EndsWith("!") || words.EndsWith("."))
+                words = words.Substring(0, words.Length - 1).TrimEnd();
+            switch (words)
+            {
+                case "hey":
+                case "gm":
+                case "good morning":
+                case "good afternoon":
+                case "good evening":
+                case "hai":
+                case "hiya":
+                case "heya":
+                case "howdy":
+                case "ahoy":
+                case "hi":
+                case "hello":
+                case "hail":
+                case "well met":
+                case "greetings":
+                case "good day": return Topic.Greeting;
+                case "thank":
+                case "ty":
+                case "thx":
+                case "thanks":
+                case "thank you":
+                case "many thanks": return Topic.Thanks;
+                case "bye":
+                case "cya":
+                case "later":
+                case "gn":
+                case "good night":
+                case "goodbye":
+                case "farewell":
+                case "safe travels": return Topic.Farewell;
             }
             return Topic.None;
         }
@@ -66,7 +117,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Voice.Resident;
 
             BaseCreature c = actor as BaseCreature;
-            if (c == null || c is PlayerBarkeeper || c is HouseVisitor || c is EpicPet || c is DragonRider || c is Humanoid)
+            if (c == null || c is PlayerBarkeeper || c is HouseVisitor || c is EpicPet ||
+                c is Warriors || c is DragonRider || c is Humanoid)
                 return Voice.None;
 
             if (c is TownGuards)
@@ -95,6 +147,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Voice.Shop;
             if (Traveler(c))
                 return c.CurrentWayPoint != null ? Voice.EnRoute : Voice.Traveler;
+            if (c is Citizens && c.Body.IsHuman && Occupation(c) != null)
+                return Voice.Artisan;
             if (CivicWalk.Neighbor(c))
                 return c.CurrentWayPoint != null ? Voice.EnRoute : Voice.Citizen;
             if (c.AlwaysMurderer || c.FightMode == FightMode.Closest || c.FightMode == FightMode.Strongest ||
@@ -109,14 +163,75 @@ namespace Server.Custom.Confictura.Shardfolk
             return Voice.None;
         }
 
-        private static string Work(Voice role, ResidentRecord person)
+        // A training display and a working tradesperson already act through
+        // their own OnThink. Speaking to them must leave that routine in charge.
+        internal static string Occupation(Mobile actor)
+        {
+            if (actor is TradesmanAlchemist)
+                return "I'm an alchemist. Most of my time goes into measuring and mixing.";
+            if (actor is TradesmanBard)
+                return "I make music. A good tune will get a whole room singing.";
+            if (actor is TradesmanButcher)
+                return "I'm a butcher. Even a quiet morning takes some preparation.";
+            if (actor is TradesmanCook)
+                return "I'm a cook. I like a table with a little room for one more.";
+            if (actor is TradesmanLeather)
+                return "I work with hides. Each one takes a little different handling.";
+            if (actor is TradesmanLogger)
+                return "I cut timber. A straight trunk makes good boards.";
+            if (actor is TradesmanLumber)
+                return "I work with timber. I like to see what a carpenter makes of it.";
+            if (actor is TradesmanMiner)
+                return "I dig for ore. I'm always hoping for a promising vein.";
+            if (actor is TradesmanSmelter)
+                return "I smelt ore. I know the heat of a furnace well.";
+            if (actor is TradesmanSmith)
+                return "I'm a smith. The sound of a hammer carries a long way.";
+            if (actor is TrainingBow)
+                return "I'm here to practice archery.";
+            if (actor is TrainingFishing)
+                return "I'm learning to fish. It takes quite a bit of patience.";
+            if (actor is TrainingMagery)
+                return "I'm practicing magic. I go through a great many reagents.";
+            if (actor is TrainingSingle)
+                return "I'm here for a little practice. Every day helps.";
+            if (actor is TrainingSpirits)
+                return "I spend time in quiet contemplation.";
+            return null;
+        }
+
+        internal static string Profession(ResidentRecord person)
+        {
+            switch (person.Job)
+            {
+                case "Miner": return "I'm a miner.";
+                case "Builder": return "I'm a builder.";
+                case "Merchant": return "I'm a merchant.";
+                case "Mage": return "I study magic.";
+                case "Adventurer": return "I'm an adventurer.";
+                case "Socialite": return "I bring people together.";
+                case "Crafter":
+                    switch (person.Trade)
+                    {
+                        case "Bowcraft": return "I'm a bowyer.";
+                        case "Tailoring": return "I'm a tailor.";
+                        case "Blacksmith": return "I'm a smith.";
+                        case "Tinkering": return "I'm a tinker.";
+                        case "Carpentry": return "I'm a carpenter.";
+                        default: return "I work with my hands.";
+                    }
+                default: return null;
+            }
+        }
+
+        private static string Work(Voice role, ResidentRecord person, Mobile actor)
         {
             switch (role)
             {
-                case Voice.Resident: return Neighborhood.Interest(person);
+                case Voice.Resident: return Profession(person) + " " + Neighborhood.Interest(person);
                 case Voice.Tavern: return "I keep the place running. Travelers are always looking for company.";
                 case Voice.Patron: return "Mostly I listen. A tavern is a good place to pick up stories.";
-                case Voice.Shop: return "I mind the shop. If you want to see today's stock, ask to buy.";
+                case Voice.Shop: return "I mind the shop. I like to know what people need before they ask.";
                 case Voice.Teacher: return "There's much to learn. First tell me what you've been practicing.";
                 case Voice.Healer: return "I tend to those who come to me in need.";
                 case Voice.Guard: return "I'm on watch. I'll keep my eyes on the street.";
@@ -126,16 +241,44 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Voice.Official: return "I deal in the deeds a city needs.";
                 case Voice.Courier: return "I carry messages. Choose Talk if you'd like to hear about deliveries.";
                 case Voice.Story: return "Give me a moment. Some stories take a little telling.";
-                case Voice.Citizen: return "I keep an ear out for rumors. Ask me through Talk.";
+                case Voice.Artisan: return Occupation(actor);
+                case Voice.Citizen:
+                    Citizens citizen = actor as Citizens;
+                    if (citizen != null && citizen.CitizenService != 0 && !String.IsNullOrEmpty(citizen.CitizenPhrase))
+                        return "I've got something to offer. Choose Talk and I'll explain.";
+                    return "I keep an ear out for rumors. Ask me through Talk.";
                 case Voice.Traveler: return "I travel. The next stretch of road might take me anywhere.";
                 case Voice.EnRoute: return "I've a path to follow. Walk with me if you like.";
             }
             return null;
         }
 
+        private static bool LessonAvailable(BaseCreature teacher, Mobile pupil)
+        {
+            if (teacher == null || !teacher.CanTeach || pupil == null || !pupil.Alive ||
+                pupil.Kills >= 1 || pupil.Criminal)
+                return false;
+
+            // Check the same menu threshold and the non-granting quote path. Do not
+            // install or replace a pending lesson when answering a question.
+            Skills skills = teacher.Skills;
+            for (int i = 0; i < skills.Length && i < pupil.Skills.Length; ++i)
+            {
+                Skill skill = skills[i];
+                int points = 0;
+                if (skill != null && skill.Base >= 60.0 &&
+                    teacher.CheckTeachSkills(skill.SkillName, pupil, 0, ref points, false) ==
+                        BaseCreature.TeachResult.Success && points > 0)
+                    return true;
+            }
+            return false;
+        }
+
         internal static string Reply(Mobile actor, Mobile listener, Voice role, Topic topic, DateTime utc)
         {
             if (role == Voice.None || topic == Topic.None)
+                return null;
+            if (topic == Topic.Origin && role != Voice.Resident)
                 return null;
             if (role == Voice.Animal)
                 return "*looks up at the sound of your voice*";
@@ -148,10 +291,53 @@ namespace Server.Custom.Confictura.Shardfolk
 
             switch (topic)
             {
+                case Topic.Greeting:
+                    if (resident == null)
+                        return "Good day to you.";
+                    if (Acquaintance.Recall(resident, listener, utc) != null)
+                        return "Welcome back. It's good to see you.";
+                    switch (Neighborhood.Disposition(person))
+                    {
+                        case Neighborhood.Manner.Reserved: return "Well met.";
+                        case Neighborhood.Manner.Curious: return "Hello there. What brings you this way?";
+                        case Neighborhood.Manner.Practical: return "Good day. Have you come on business?";
+                        default: return "Hello. I don't think we've met.";
+                    }
+                case Topic.Thanks: return "You're welcome.";
+                case Topic.Farewell: return "Safe travels.";
+                case Topic.Trade:
+                    BaseVendor vendor = actor as BaseVendor;
+                    if (vendor != null && vendor.IsActiveVendor)
+                    {
+                        if (!(listener is PlayerMobile) || !vendor.CheckVendorAccess(listener))
+                            return "I can't trade with you just now.";
+                        if (vendor is CustomHairstylist)
+                            return listener.RaceID < 1 ? "I'm a barber. Ask to see my styles." :
+                                "I don't have a style to suit you.";
+                        if (vendor is Server.Factions.FactionHorseVendor)
+                            return "I deal in horses for my faction.";
+                        if (vendor.IsActiveSeller && vendor.IsActiveBuyer)
+                            return "Choose Buy or Sell to see what we can trade.";
+                        if (vendor.IsActiveSeller)
+                            return "Choose Buy to see what I have.";
+                        if (vendor.IsActiveBuyer)
+                            return "Choose Sell to see what I can take.";
+                    }
+                    if (person != null)
+                        return "I'm not selling anything just now.";
+                    return Work(role, null, actor);
                 case Topic.Memory:
                     if (resident != null)
                         return Acquaintance.Recall(resident, listener, utc) ?? "I don't recall us speaking before.";
                     return "Remind me where we met.";
+                case Topic.Shopping: return LocalGuide.PointOut(listener, actor, SiteUse.Shop);
+                case Topic.Banking: return LocalGuide.PointOut(listener, actor, SiteUse.Bank);
+                case Topic.Healer: return LocalGuide.PointOut(listener, actor, SiteUse.Healer);
+                case Topic.Forge: return LocalGuide.PointOut(listener, actor, SiteUse.Forge);
+                case Topic.Anvil: return LocalGuide.PointOut(listener, actor, SiteUse.Anvil);
+                case Topic.Origin:
+                    string place = Locality.Origin(person);
+                    return place == null ? "I like to keep that to myself." : "I call " + place + " home.";
                 case Topic.Place:
                     return "We're in " + Locality.Label(actor.Map, actor.Location) + ".";
                 case Topic.News:
@@ -169,15 +355,15 @@ namespace Server.Custom.Confictura.Shardfolk
                             case DailyLife.Shift.Lunch: return "I'm taking a little time for myself before I get back to work.";
                             case DailyLife.Shift.Evening: return "My workday's over. I'm glad of a bit of company.";
                         }
+                        return Neighborhood.LastVisit(actor, person, utc) ?? Neighborhood.Interest(person);
                     }
-                    return Work(role, person);
+                    return Work(role, person, actor);
                 case Topic.Study:
-                    BaseCreature teacher = actor as BaseCreature;
-                    if (teacher != null && teacher.CanTeach)
+                    if (LessonAvailable(actor as BaseCreature, listener))
                         return "Practice comes first. Look at my training options to see what I can teach.";
                     return "A little practice every day does more than one long lesson.";
                 default:
-                    return Work(role, person);
+                    return Work(role, person, actor);
             }
         }
 
@@ -190,12 +376,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 actor.Frozen || actor.Paralyzed || !actor.Alive || actor.Combatant != null ||
                 actor.Spell != null || actor.Target != null || actor.Holding != null ||
                 actor.Region != visitor.Region || !ActorRoutine.Perceives(visitor, actor, range) ||
-                !ActorRoutine.Perceives(actor, visitor, range) || Locality.Here(actor).Voice == null ||
+                !ActorRoutine.Perceives(actor, visitor, range) || Locality.Interval(actor) == 0 ||
                 !RoadGraph.PublicFloor(actor.Map, actor.Location) || !RoadGraph.PublicFloor(visitor.Map, visitor.Location) ||
                 TurnBasedCombatBridge.IsParticipant(actor) || TurnBasedCombatBridge.IsParticipant(visitor))
                 return false;
             BaseCreature creature = actor as BaseCreature;
             return creature == null || (!creature.BardPacified && !creature.BardProvoked);
+        }
+
+        internal static bool Names(string address, string fullName)
+        {
+            if (String.IsNullOrEmpty(address) || String.IsNullOrEmpty(fullName))
+                return false;
+            if (String.Equals(address, fullName, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return fullName.IndexOf(' ') == address.Length &&
+                fullName.StartsWith(address, StringComparison.OrdinalIgnoreCase);
         }
 
         internal static Mobile Addressed(Mobile visitor, string name, int range)
@@ -209,8 +405,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     if (++seen > 128)
                         return null;
-                    if (m == visitor || !String.Equals(name, m.Name, StringComparison.OrdinalIgnoreCase) ||
-                        !ActorRoutine.Perceives(visitor, m, range))
+                    // A visible namesake still creates ambiguity even if that
+                    // person's own script would decline to speak.
+                    if (m == visitor || !Names(name, m.Name) || !ActorRoutine.Perceives(visitor, m, range))
                         continue;
                     if (speaker != null)
                         return null;
@@ -221,6 +418,9 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 near.Free();
             }
+            if (!(speaker is ResidentMobile) && speaker != null &&
+                !String.Equals(name, speaker.Name, StringComparison.OrdinalIgnoreCase))
+                return null;
             return speaker;
         }
 
@@ -231,22 +431,92 @@ namespace Server.Custom.Confictura.Shardfolk
                     Recent.RemoveAt(i);
         }
 
+        // speech.mul can tag parts of an ordinary given name (for example
+        // "ja" in James) as well as the question. Native handlers go first.
+        private static bool ConversationWord(int word, Topic topic)
+        {
+            switch (word)
+            {
+                case 0x115: return topic == Topic.Healer; // "heal"
+                case 0x129: return topic == Topic.Origin; // "you live"
+                case 0x004: return topic == Topic.Memory; // "member" in "remember"
+                case 0x0FA: return topic == Topic.Farewell;
+                case 0x18A: return topic == Topic.Study;  // "learn"
+                case 0x0F8: // "what do you do", "job" in Jobey
+                case 0x005: case 0x00A: case 0x00B: case 0x00F: case 0x011: case 0x012:
+                case 0x016: case 0x017: case 0x02B: case 0x103: case 0x113: case 0x114:
+                case 0x116: case 0x117: case 0x119: case 0x12F: case 0x133: case 0x134:
+                case 0x13B: case 0x1C3: case 0x1C9: case 0x1D2: case 0x1DA: case 0x1E1:
+                case 0x1EB: case 0x1F7: case 0x1F9:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        internal static Topic Address(string speech, out string name)
+        {
+            name = null;
+            if (String.IsNullOrEmpty(speech) || speech.Length > 120)
+                return Topic.None;
+            string words = speech.Trim();
+            int comma = words.IndexOf(',');
+            Topic topic = Topic.None;
+            if (comma > 0 && comma <= 60)
+            {
+                topic = Question(words.Substring(comma + 1));
+                if (topic != Topic.None)
+                    name = words.Substring(0, comma).TrimEnd();
+            }
+            if (topic == Topic.None)
+            {
+                // Also accept "Hello, Mira!" or "Hail Mira". Freeform speech
+                // and native orders are never inferred from a name substring.
+                int cut = comma < 0 ? words.IndexOf(' ') : comma;
+                if (cut <= 0 || cut > 14)
+                    return Topic.None;
+                topic = Question(words.Substring(0, cut));
+                if (comma < 0)
+                {
+                    int space = words.IndexOf(' ', cut + 1);
+                    if (space > cut && space <= 14)
+                    {
+                        Topic two = Question(words.Substring(0, space));
+                        if (two == Topic.Greeting || two == Topic.Thanks || two == Topic.Farewell)
+                        {
+                            topic = two;
+                            cut = space;
+                        }
+                    }
+                }
+                if (topic != Topic.Greeting && topic != Topic.Thanks && topic != Topic.Farewell)
+                    return Topic.None;
+                name = words.Substring(cut + 1).Trim();
+                if (name.EndsWith("!") || name.EndsWith("."))
+                    name = name.Substring(0, name.Length - 1);
+            }
+            if (String.IsNullOrEmpty(name) || name.Length > 60 || name.IndexOf(',') >= 0)
+                return Topic.None;
+            return topic;
+        }
+
         internal static Topic Parse(SpeechEventArgs e, out string name)
         {
             name = null;
             if (e.Claimed || e.Handled || e.Blocked ||
                 (e.Type != MessageType.Regular && e.Type != MessageType.Whisper) ||
-                String.IsNullOrEmpty(e.Speech) || e.Speech.Length > 120 ||
-                (e.Keywords != null && e.Keywords.Length > 0))
+                String.IsNullOrEmpty(e.Speech) || e.Speech.Length > 120)
                 return Topic.None;
-            int cut = e.Speech.IndexOf(',');
-            if (cut < 1 || cut > 60)
-                return Topic.None;
-            Topic topic = Question(e.Speech.Substring(cut + 1));
+            Topic topic = Address(e.Speech, out name);
             if (topic == Topic.None)
                 return Topic.None;
-            name = e.Speech.Substring(0, cut).Trim();
-            return name.Length == 0 ? Topic.None : topic;
+            if (e.Keywords != null)
+            {
+                foreach (int word in e.Keywords)
+                    if (!ConversationWord(word, topic))
+                        return Topic.None;
+            }
+            return topic;
         }
 
         private static void Heard(SpeechEventArgs e)

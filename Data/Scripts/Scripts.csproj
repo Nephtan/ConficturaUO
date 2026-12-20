@@ -645,9 +645,11 @@
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\UOAR_ObjectTarget.cs" />
     <Compile Include="Custom\Shardfolk\ActorRoutine.cs" />
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
+    <Compile Include="Custom\Shardfolk\CraftChoice.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
     <Compile Include="Custom\Shardfolk\Locality.cs" />
     <Compile Include="Custom\Shardfolk\Acquaintance.cs" />
+    <Compile Include="Custom\Shardfolk\LocalGuide.cs" />
     <Compile Include="Custom\Shardfolk\LocalTalk.cs" />
     <Compile Include="Custom\Shardfolk\SettlementPlan.cs" />
     <Compile Include="Custom\Shardfolk\SettlementSearch.cs" />

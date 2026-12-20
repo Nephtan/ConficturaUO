@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
         }
 
-        [Usage("Shardfolk status|populate <total>|create <profession|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
+        [Usage("Shardfolk status|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
         [Description("Inspect and manage verified residents and their world snapshots.")]
         private static void OnCommand(CommandEventArgs e)
         {
@@ -81,7 +81,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             else
-                result = "Use status, populate <total>, create <job|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
+                result = "Use status, populate <total>, create <job|speciality|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
 
             from.SendMessage(result);
         }

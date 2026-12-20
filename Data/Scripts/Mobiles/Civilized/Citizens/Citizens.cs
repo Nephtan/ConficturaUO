@@ -303,6 +303,9 @@ namespace Server.Mobiles
 
         public void SetupCitizen()
         {
+            // A tradesman can replace the original citizen's whole offer after construction.
+            CitizenCost = 0;
+            CitizenPhrase = null;
             TextInfo cultInfo = new CultureInfo("en-US", false).TextInfo;
 
             if (Backpack != null)
@@ -5400,9 +5403,62 @@ namespace Server.Mobiles
             }
         }
 
+        private bool SellOffer(Mobile from, Gold payment)
+        {
+            if (!Alive || !from.Alive || Map == null || Map != from.Map || !from.InRange(Location, 2)
+                || !from.CanSee(this) || !from.InLOS(this))
+                return false;
+
+            bool sale = CitizenService == 5
+                || (CitizenType == 1 && CitizenService >= 2 && CitizenService <= 8)
+                || (CitizenType >= 20 && CitizenType <= 27 && CitizenService == CitizenType);
+            Container stock = Backpack;
+            Item offer = stock != null && stock.Items.Count == 1 ? stock.Items[0] : null;
+            if (!sale || CitizenCost <= 0 || String.IsNullOrEmpty(CitizenPhrase)
+                || !CitizenPhrase.Contains("G~G~G~G~G") || offer == null || offer.Deleted
+                || offer.Movable || offer.Parent != stock)
+            {
+                SayTo(from, "I have nothing to sell you just now.");
+                return false;
+            }
+
+            if (payment.Amount != CitizenCost)
+            {
+                SayTo(from, "Please hand me exactly " + CitizenCost + " gold.");
+                return false;
+            }
+
+            // AddToBackpack can leave the purchase on the ground when the pack is full.
+            Container pack = from.Backpack;
+            if (pack == null || !pack.TryDropItem(from, offer, true))
+            {
+                SayTo(from, "Make room in your pack and try again.");
+                return false;
+            }
+
+            if (!offer.Deleted)
+            {
+                offer.Movable = true;
+                offer.InvalidateProperties();
+            }
+            CitizenService = 0;
+            CitizenCost = 0;
+            CitizenPhrase = null;
+            payment.Delete();
+            SayTo(from, "That is a fair trade.");
+            from.PlaySound(0x2E6);
+            return true;
+        }
+
         public override bool OnDragDrop(Mobile from, Item dropped)
         {
+            if (Deleted || from == null || from.Deleted || dropped == null || dropped.Deleted)
+                return false;
+
             from.CloseGump(typeof(CitizenGump));
+            if (dropped is Gold)
+                return SellOffer(from, (Gold)dropped);
+
             int sound = 0;
             string say = "";
             bool isArmor = false;
@@ -5436,25 +5492,6 @@ namespace Server.Mobiles
             if (dropped is Cargo)
             {
                 Server.Items.Cargo.GiveCargo((Cargo)dropped, this, from);
-            }
-            else if (dropped is Gold)
-            {
-                if (CitizenCost > 0 && CitizenCost == dropped.Amount)
-                {
-                    dropped.Delete();
-                    sound = 0x2E6;
-                    say = "That is a fair trade.";
-                    Item give = null;
-                    List<Item> belongings = new List<Item>();
-                    foreach (Item i in this.Backpack.Items)
-                    {
-                        give = i;
-                    }
-                    give.Movable = true;
-                    give.InvalidateProperties();
-                    from.AddToBackpack(give);
-                    CitizenService = 0;
-                }
             }
             else if (CitizenType == 1)
             {
@@ -5546,12 +5583,12 @@ namespace Server.Mobiles
                     fixWeapon = true;
                     sound = 0x541;
                 }
-                else if (CitizenType == 3 && isArmor && isLeather)
+                else if ((CitizenType == 3 || CitizenType == 22) && isArmor && isLeather)
                 {
                     fixArmor = true;
                     sound = 0x248;
                 }
-                else if (CitizenType == 3 && isWeapon && isLeather)
+                else if ((CitizenType == 3 || CitizenType == 22) && isWeapon && isLeather)
                 {
                     fixWeapon = true;
                     sound = 0x248;
