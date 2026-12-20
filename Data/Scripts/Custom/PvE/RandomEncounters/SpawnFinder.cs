@@ -96,7 +96,7 @@ namespace Server.Misc
                 if (Utility.RandomDouble() < .5)
                     return false; // break it up a little.
 
-                Point2D currentPoint = new Point2D(pm.Location.X + x, pm.Location.Y + y);
+                Point2D currentPoint = new Point2D(centerPoint.X + x, centerPoint.Y + y);
 
                 if (
                     FindSpawnTileInternal(
@@ -149,7 +149,7 @@ namespace Server.Misc
 
             Tour tour = delegate(Map map, int x, int y)
             {
-                Point2D currentPoint = new Point2D(pm.Location.X + x, pm.Location.Y + y);
+                Point2D currentPoint = new Point2D(centerPoint.X + x, centerPoint.Y + y);
 
                 if (
                     FindSpawnTileInternal(
@@ -206,6 +206,9 @@ namespace Server.Misc
         {
             Map map = pm.Map;
             Region sourceRegion = pm.Region;
+            if (map == null || map == Map.Internal || currentPoint.X < 0 || currentPoint.Y < 0 ||
+                currentPoint.X >= map.Width || currentPoint.Y >= map.Height)
+                return false;
 
             LandTile landTile = map.Tiles.GetLandTile(centerPoint.X, centerPoint.Y);
             LandTile spawnTile = map.Tiles.GetLandTile(currentPoint.X, currentPoint.Y);
