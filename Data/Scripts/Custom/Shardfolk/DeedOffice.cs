@@ -39,6 +39,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         protected override List<SBInfo> SBInfos { get { return m_Books; } }
         public override bool IsActiveBuyer { get { return false; } }
+        public override bool DisallowAllMoves { get { return true; } }
+
+        public override void OnThink()
+        {
+            base.OnThink();
+            // BaseVendor lets an unattended shop wander. This post serves residents without a player nearby.
+            CantWalk = true;
+        }
 
         public override void InitSBInfo()
         {
@@ -55,6 +63,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
+            CantWalk = true;
         }
     }
 }

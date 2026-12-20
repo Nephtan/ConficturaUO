@@ -97,6 +97,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int version = reader.ReadInt();
             if (version != 0)
                 throw new InvalidOperationException("Unsupported iron counter version.");
+            CantWalk = true;
         }
 
         public override void InitSBInfo()
@@ -106,6 +107,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         protected override List<SBInfo> SBInfos { get { return m_Books; } }
         public override bool IsActiveBuyer { get { return false; } }
+        public override bool DisallowAllMoves { get { return true; } }
+
+        public override void OnThink()
+        {
+            base.OnThink();
+            // BaseVendor lets an unattended shop wander. This post serves residents without a player nearby.
+            CantWalk = true;
+        }
         protected override bool ExpiredStock(Item item) { return false; }
         public override bool OnDragDrop(Mobile from, Item dropped) { return false; }
 
