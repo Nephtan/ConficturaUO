@@ -107,6 +107,7 @@ namespace Server.Custom.Confictura.Shardfolk
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
             CloneOfflinePlayerCharacters.CharacterClone.Capture(result.Services, SavedUtc);
+            CompanionMemory.Capture(result.Services, SavedUtc);
             result.Stalls = Stalls.Snapshot();
             result.Ledger = Ledger.ConvertAll<SettlementRecord>(t => t.Snapshot());
             return result;

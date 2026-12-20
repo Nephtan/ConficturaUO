@@ -13,7 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal enum Voice
         {
             None, Resident, Tavern, Patron, Shop, Teacher, Healer, Guard, Herald, Trainer, Bank,
-            Official, Courier, Story, Citizen, Artisan, Traveler, EnRoute, Animal, Hostile
+            Official, Courier, Story, Citizen, Artisan, Traveler, EnRoute, Animal, Hostile, Double, Henchman
         }
 
         private sealed class Pause
@@ -339,7 +339,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
-        private static bool LessonAvailable(BaseCreature teacher, Mobile pupil)
+        internal static bool LessonAvailable(BaseCreature teacher, Mobile pupil)
         {
             if (teacher == null || !teacher.CanTeach || pupil == null || !pupil.Alive ||
                 pupil.Kills >= 1 || pupil.Criminal)
@@ -518,8 +518,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return speaker;
         }
 
+        internal static bool Speaking(Mobile actor, DateTime now)
+        {
+            return Recent.Exists(x => x.Actor == actor && x.Until > now);
+        }
+
         internal static void Sweep(DateTime utc)
         {
+            CompanionMemory.Sweep(utc);
             for (int i = Recent.Count - 1; i >= 0; --i)
                 if (Recent[i].Until <= utc || Recent[i].Actor.Deleted || Recent[i].Visitor.Deleted)
                     Recent.RemoveAt(i);
@@ -628,12 +634,18 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Recent.Count >= 128 || Recent.Exists(x => x.Visitor == visitor && x.Until > now))
                 return;
             Mobile actor = Addressed(visitor, name, range);
-            if (actor == null || Recent.Exists(x => x.Actor == actor && x.Until > now))
+            if (actor == null || Speaking(actor, now))
                 return;
             Voice voice = Identify(actor);
+            if (voice == Voice.None)
+                voice = CompanionTalk.Identify(actor);
             if (voice == Voice.None || !Eligible(visitor, actor, range))
                 return;
-            string reply = Reply(actor, visitor, voice, topic, now);
+            bool companion = voice == Voice.Double || voice == Voice.Henchman;
+            string reply = companion ? CompanionTalk.Reply(actor, visitor, voice, topic, now) :
+                Reply(actor, visitor, voice, topic, now);
+            if (voice == Voice.Double && !String.IsNullOrEmpty(reply))
+                reply = "[Offline double] " + reply;
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
@@ -648,6 +660,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, visitor.NetState);
             if (voice == Voice.Resident)
                 Acquaintance.Spoke((ResidentMobile)actor, visitor, now);
+            else if (companion)
+                CompanionMemory.Spoke(actor, visitor, now);
             Action<Mobile, Mobile, string> sink = Observed;
             if (sink != null)
                 sink(visitor, actor, voice + "/" + topic);

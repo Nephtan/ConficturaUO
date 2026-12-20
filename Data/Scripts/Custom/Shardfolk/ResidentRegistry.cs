@@ -173,6 +173,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 QuestTome.RestoreVillains(State.Villains);
                 State.Villains = null;
                 CloneOfflinePlayerCharacters.CharacterClone.ReadServices(State);
+                CompanionMemory.Restore(State);
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                 {

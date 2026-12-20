@@ -10652,7 +10652,9 @@ namespace Server.Mobiles
             }
             else if (CheckMove())
             {
-                if (!m_Mobile.CheckIdle())
+                CharacterClone copy = m_Mobile as CharacterClone;
+                if ((copy == null || !Custom.Confictura.Shardfolk.CompanionLife.Wander(copy, this))
+                    && !m_Mobile.CheckIdle())
                     WalkRandomInHome(2, 2, 1);
             }
 

@@ -127,6 +127,16 @@ namespace Server.Misc
             LoadingTokens.Clear();
         }
 
+        internal static bool Deployed(BaseCreature pet)
+        {
+            HenchmanItem hire = ActiveHire(pet);
+            return hire != null && hire.HenchDead == 0 && BelongsTo(hire, pet)
+                && ((hire is HenchmanFighterItem && pet is HenchmanFighter)
+                    || (hire is HenchmanArcherItem && pet is HenchmanArcher)
+                    || (hire is HenchmanWizardItem && pet is HenchmanWizard)
+                    || (hire is HenchmanMonsterItem && pet is HenchmanMonster));
+        }
+
         private static HenchmanItem ActiveHire(Mobile from)
         {
             BaseCreature pet = from as BaseCreature;

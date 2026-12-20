@@ -20,6 +20,18 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal bool Paid { get { return m_Hirer != null; } }
 
+        internal CompanionLife Outing;
+
+        internal bool InService
+        {
+            get
+            {
+                return Paid && IsHired && Controlled && ControlMaster == m_Hirer && m_HireTable[m_Hirer] == this
+                    && m_Started != 0 && PaidTicks > 0 && ResidentRegistry.IsHumanOnline(m_Hirer)
+                    && m_Hirer.Map == Map && m_Hirer.InRange(this, 30);
+            }
+        }
+
         internal bool HeldForHirer
         {
             get
@@ -199,6 +211,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal void ControlChanging(Mobile next)
         {
+            Outing = null;
             if (Paid && m_Hirer != next)
                 EndHire("released", false);
         }

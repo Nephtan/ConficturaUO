@@ -54,6 +54,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 if (value == m_Original)
                     return;
 
+                Shardfolk.CompanionMemory.Forget(this);
+                Outing = null;
                 CloneOfflinePlayerCharacters.Unlink(this, m_Original);
                 m_Original = value;
                 CloneOfflinePlayerCharacters.Link(this, value);
@@ -62,6 +64,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public override void OnDelete()
         {
+            Shardfolk.CompanionMemory.Forget(this);
+            Outing = null;
             CloneOfflinePlayerCharacters.Unlink(this, Original);
             if (Paid)
                 EndHire(Original != null && Original.NetState != null ? "return" : "released", false);

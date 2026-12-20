@@ -89,6 +89,17 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 && site.Y >= 0 && site.Y < map.Height && HasSlot(player) && Permitted(Region.Find(site, map));
         }
 
+        internal static bool IsCurrent(CharacterClone body)
+        {
+            PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body.Original);
+            Map map;
+            Point3D site;
+            List<CharacterClone> list;
+            return player != null && !body.Deleted && body.Alive && !body.Player && body.Account == null
+                && body.NetState == null && Copies.TryGetValue(player, out list) && list.Count == 1
+                && list[0] == body && Eligible(player, false, out map, out site);
+        }
+
         internal static void ReturnFree(CharacterClone body)
         {
             PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body.Original);
