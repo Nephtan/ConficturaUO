@@ -32,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
+            public DateTime TryReturn;
             public DateTime NextCast;
             public bool Busy;
             public Request Next;
@@ -304,6 +305,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             ResidentRegistry.Settle();
             bool populated = HasPlayer();
+            bool canSearch = populated;
+            DateTime utc = DateTime.UtcNow;
             DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);
             Surveys.Clear();
@@ -327,6 +330,27 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Manifest by the ordinary ghost rule. Dead actors never plan jobs or surveys.
                         if (!ResidentRegistry.Paused && !resident.Hidden && !resident.Warmode)
                             resident.Warmode = true;
+                        ResidentRecord ghost = ResidentRegistry.ActiveProfile(resident);
+                        if (canSearch && !ResidentRegistry.Paused && ghost != null && ghost.DiedUtc > 0 &&
+                            ghost.ReturnUtc <= utc.Ticks && entry.TryReturn <= utc && !entry.Busy)
+                        {
+                            // At most one 200-tile healer search on this world slice.
+                            canSearch = false;
+                            entry.Busy = true;
+                            entry.TryReturn = utc.AddSeconds(5);
+                            try
+                            {
+                                HealingPlace.Recover(resident, ghost, utc);
+                            }
+                            catch (Exception error)
+                            {
+                                ResidentRegistry.Quarantine("Resident recovery stopped. Check the last matched save. " + error.GetType().Name);
+                            }
+                            finally
+                            {
+                                entry.Busy = false;
+                            }
+                        }
                         continue;
                     }
                     if (actor is ResidentMobile && !entry.Busy && TurnBasedCombatBridge.GetTime(actor) < entry.Due)

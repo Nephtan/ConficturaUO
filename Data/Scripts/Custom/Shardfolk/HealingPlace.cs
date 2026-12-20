@@ -135,6 +135,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return local && options.Count == 0 ? Near(body, profile, null, home, now) : null;
         }
 
+        internal static bool Recover(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            HealingPlace place = Find(body, profile, now);
+            if (place == null || !place.CanEnter(body, profile, now))
+                return false;
+
+            // Movement can notify a healer or another resurrection source. Only
+            // finish our own service if the same ghost still needs it on arrival.
+            body.MoveToWorld(place.Point, place.m_Map);
+            if (!Ready(body, profile, now) || body.Location != place.Point || body.Map != place.m_Map ||
+                place.m_Death != profile.DiedUtc || (place.Healer != null &&
+                (!Serving(body, place.Healer) || place.Healer.Location != place.m_Center)) ||
+                !Clear(body, place.Healer, place.m_Center, place.Point, now))
+                return false;
+
+            RevivalTerms terms = new RevivalTerms(body, 0);
+            if (!terms.Revive(body, null))
+                return false;
+            profile.ReturnFees += terms.Gold;
+            profile.ResumeUtc = Math.Max(profile.ResumeUtc, now.AddSeconds(5).Ticks);
+            ActorRoutine.Trace(body, null, place.Healer == null ? "return-home" : "return-healer");
+            return true;
+        }
+
         internal bool CanEnter(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             if (body != m_Body || !Ready(body, profile, now) || body.Map != m_Map || body.Location != m_Start ||
