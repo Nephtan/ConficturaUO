@@ -68,6 +68,9 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted || !from.Alive)
+                return;
+
             if (!IsChildOf(from.Backpack))
             {
                 from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
@@ -75,7 +78,7 @@ namespace Server.Items
             else
             {
                 BaseHouse building = BaseHouse.FindHouseAt(from);
-                if (building == m_house && this.Owner == from)
+                if (m_house != null && !m_house.Deleted && building == m_house && Owner == from)
                 {
                     VendorRentalDuration m_Expire;
                     m_Expire = VendorRentalDuration.Instances[(int)m_duration];
