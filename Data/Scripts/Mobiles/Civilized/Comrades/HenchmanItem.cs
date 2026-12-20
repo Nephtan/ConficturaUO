@@ -510,6 +510,10 @@ namespace Server.Items
             }
         }
 
+        internal const string RevivalAdvice =
+            "For a fallen henchman, hire a healer or target the contract with a resurrection spell, potion or rod. "
+            + "A bandage works with 80 Healing and 80 Anatomy.";
+
         public static void ResurrectHenchman(Mobile from)
         {
             if (from is PlayerMobile && from.Alive)

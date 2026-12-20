@@ -73,7 +73,9 @@ namespace Server.Custom.Confictura
             guidance.Add(typeof(global::Server.Items.Harpoon), "Equip the harpoon for ranged combat and keep harpoon rope in your backpack.");
             guidance.Add(typeof(global::Server.Items.HarpoonRope), "Carry rope in your backpack to supply a harpoon. The harpoon uses rope for its ranged attacks.");
             guidance.Add(typeof(global::Server.Items.HenchmanFamiliarItem), "With no other followers, double-click your charged crystal ball in your pack to summon your familiar. You need 50 base Magery, Elementalism or Necromancy.");
-            guidance.Add(typeof(global::Server.Items.HenchmanItem), "Double-click this item in your backpack at your home, an inn or a tavern to call your henchman. You need a free follower slot. A fallen henchman must first be revived by a healer.");
+            guidance.Add(typeof(global::Server.Items.HenchmanItem),
+                "Double-click the contract in your pack at your own home or an inn. You need a free follower slot. "
+                + global::Server.Items.HenchmanItem.RevivalAdvice);
             guidance.Add(typeof(global::Server.Items.HikingBoots), "Worn by a character of a monster race, these boots increase movement speed where mounted movement is allowed.");
             guidance.Add(typeof(global::Server.Items.HorseArmor), "Double-click the barding in your backpack and target your own horse or riding zebra. The barding is consumed and its material changes the mount's appearance and combat attributes.");
             guidance.Add(typeof(global::Server.Items.KilrathiGun), "Equip this ranged weapon and carry krystals in your backpack as ammunition.");
