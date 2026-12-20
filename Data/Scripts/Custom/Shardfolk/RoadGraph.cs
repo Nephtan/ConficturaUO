@@ -205,6 +205,11 @@ namespace Server.Custom.Confictura.Shardfolk
         // Check real foot geometry in both directions before choosing a new home.
         internal static bool WalkAway(Mobile staff, Map map, Point3D home)
         {
+            return staff != null && ExitAt(staff, map, home, staff.Region);
+        }
+
+        internal static bool ExitAt(Mobile staff, Map map, Point3D home, Region region)
+        {
             RoadGraph graph = For(map);
             if (graph == null || staff == null || staff.Map != map || Terrain.AlwaysIgnoreDoors ||
                 Terrain.IgnoreMovableImpassables || staff.CanSwim || staff.CantWalk)
@@ -212,7 +217,7 @@ namespace Server.Custom.Confictura.Shardfolk
             for (int i = 0; i < 8; i += 2)
             {
                 Link step = graph.Geometry(staff, home, (Direction)i, null);
-                if (step == null || step.Door != null || Region.Find(step.End, map) != staff.Region ||
+                if (step == null || step.Door != null || Region.Find(step.End, map) != region ||
                     !Standing(map, step.End))
                     continue;
                 Link back = graph.Geometry(staff, step.End, (Direction)((i + 4) & 7), null);

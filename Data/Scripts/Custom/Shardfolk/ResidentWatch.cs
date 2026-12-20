@@ -46,7 +46,8 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             body.LastDecision = decision;
             if (decision == "Travel" || decision == "Work" || decision == "Social" || decision == "Rest" ||
-                decision == "party-follow" || decision == "return-healer" || decision == "return-home")
+                decision == "party-follow" || decision == "return-healer" || decision == "return-home" ||
+                decision == "staff-return" || decision == "terrain-return")
             {
                 body.LastStep = decision;
                 body.LastStepAt = DateTime.UtcNow;

@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public bool Busy;
             public Request Next;
             public CivicWalk Walk;
+            public ResidentReturn.Survey Terrain;
         }
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
@@ -210,6 +211,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
+                if (entry.Terrain == null)
+                    entry.Terrain = new ResidentReturn.Survey();
+                if (entry.Terrain.Check(body, profile, DateTime.UtcNow))
+                    return true;
                 if (!ResidentTravel.Plan(body))
                 {
                     if (plan != null)
@@ -350,6 +355,7 @@ namespace Server.Custom.Confictura.Shardfolk
             UnseenHunt.Observe(populated, utc);
             DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);
+            ResidentReturn.Slice();
             Surveys.Clear();
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)

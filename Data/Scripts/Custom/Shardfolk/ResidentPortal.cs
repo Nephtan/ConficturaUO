@@ -136,7 +136,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (p.Z == step.End.Z || (p.Z + trip.Portal.ItemData.Height > step.End.Z && step.End.Z + 15 > p.Z));
         }
 
-        private static bool Accessible(Map facet, Point3D point, ResidentMobile body)
+        internal static bool Accessible(Map facet, Point3D point, ResidentMobile body)
         {
             if (!RoadGraph.PublicFloor(facet, point) || !RoadGraph.CanVisit(body, facet, point))
                 return false;

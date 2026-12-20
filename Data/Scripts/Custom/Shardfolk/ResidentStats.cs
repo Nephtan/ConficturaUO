@@ -16,7 +16,7 @@ namespace Server.Custom.Confictura.Shardfolk
         Death, Revive, Defense, Flee, Shelter, Bandage, Warning, Hunt, Kill, Rights, DeniedLoot,
         Corpses, Gems, NoTarget, Unseen, Abandoned,
         Grants, Sales, Purchases, Meals, Practice, Vendors, Tax, Deeds, Loot, Expeditions,
-        Healers, Deposits, Withdrawals, Dressed, Issued, Upgrades, UpgradeSpend, Banked, Overflow, NoRoom,
+        Healers, Deposits, Withdrawals, Dressed, Issued, Upgrades, UpgradeSpend, Banked, Overflow, NoRoom, Returned, ReturnDeferred,
         Count
     }
 

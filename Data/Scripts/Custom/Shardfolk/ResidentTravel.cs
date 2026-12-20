@@ -249,7 +249,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Busy(body) && ActorRoutine.Offer(body, ActorRoutine.Activity.Travel, Advance);
         }
 
-        private static bool Seen(Map facet, Point3D location)
+        internal static bool Seen(Map facet, Point3D location)
         {
             IPooledEnumerable clients = facet.GetClientsInRange(location, Core.GlobalMaxUpdateRange);
             try

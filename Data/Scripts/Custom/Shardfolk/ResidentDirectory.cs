@@ -17,6 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal string Name = "", Job = "", Facet = "";
             internal string Given = "", Quantity = "1", Radius = "12";
+            internal string ReturnTiles = "30";
             internal int NewJob, NewTrade;
             internal int Page, StatsPage, HeldPage, OutfitPage;
             internal bool Fights;
@@ -207,6 +208,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private bool ValidEntries(RelayInfo info)
         {
             TextRelay[] entries = info.TextEntries;
+            if (Drawn == Section.Return && !Help)
+            {
+                return entries != null && entries.Length == 1 && entries[0] != null &&
+                    entries[0].EntryID == ReturnRange && entries[0].Text != null && entries[0].Text.Length <= 32;
+            }
             if (Drawn == Section.Admission && !Help && Proposal == null)
                 return ReadAdmission(info);
             if (Drawn != Section.Residents || Help)
