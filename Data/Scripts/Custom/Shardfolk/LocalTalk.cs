@@ -872,15 +872,18 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range, string noun)
         {
+            NetState session = visitor.NetState;
+            if (session == null || !session.Running || session.Socket == null || session.Mobile != visitor)
+                return;
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
             actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
-                gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, visitor.NetState);
+                gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, session);
             if (voice == Voice.Resident)
                 Acquaintance.Spoke((ResidentMobile)actor, visitor, now);
             else if (voice == Voice.Henchman || voice == Voice.Double)
                 CompanionMemory.Spoke(actor, visitor, now);
             if (!gesture)
-                ContinueWith(visitor, actor, topic, range, now, noun);
+                ContinueWith(visitor, actor, topic, range, now, noun, session);
             Action<Mobile, Mobile, string> sink = Observed;
             if (sink != null)
                 sink(visitor, actor, voice + "/" + topic);

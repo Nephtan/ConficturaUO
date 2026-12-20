@@ -74,8 +74,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void OnLogin(LoginEventArgs e)
         {
             UnseenHunt.Arrival(e.Mobile);
-            if (Attached(e.Mobile))
-                Present[e.Mobile] = e.Mobile.NetState;
+            NetState login = Attached(e.Mobile);
+            if (login != null)
+                Present[e.Mobile] = login;
 
             if (Reason != null && e.Mobile != null && e.Mobile.AccessLevel >= AccessLevel.Administrator)
                 e.Mobile.SendMessage("Shardfolk read-only. " + Reason);
@@ -97,16 +98,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 Present.Remove(e.Mobile);
         }
 
-        private static bool Attached(Mobile m)
+        private static NetState Attached(Mobile m)
         {
-            return m != null && m.Player && !m.Deleted && !IsBody(m) && m.Account != null &&
-                m.NetState != null && m.NetState.Running && m.NetState.Mobile == m && m.NetState.Account == m.Account;
+            if (m == null || !m.Player || m.Deleted || IsBody(m) || m.Account == null)
+                return null;
+            NetState login = m.NetState;
+            return login != null && login.Running && login.Socket != null && login.Mobile == m &&
+                login.Account == m.Account ? login : null;
         }
 
         public static bool IsHumanOnline(Mobile m)
         {
             NetState session;
-            return Attached(m) && Present.TryGetValue(m, out session) && session == m.NetState;
+            NetState login = Attached(m);
+            return login != null && Present.TryGetValue(m, out session) && session == login;
         }
 
         internal static void Observe(ResidentMobile body)

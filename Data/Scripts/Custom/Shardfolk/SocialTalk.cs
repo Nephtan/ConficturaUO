@@ -127,7 +127,11 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (KeyValuePair<Mobile, Exchange> pair in Exchanges)
             {
                 Exchange exchange = pair.Value;
-                if (exchange.Until <= now || exchange.Actor.Deleted || pair.Key.NetState != exchange.Login)
+                // Mobile.NetState can raise Disconnected synchronously, which removes this very entry.
+                // Inspect only the captured login here. Delivery rechecks the current player and session.
+                NetState login = exchange.Login;
+                if (exchange.Until <= now || exchange.Actor.Deleted || pair.Key.Deleted ||
+                    login == null || !login.Running || login.Socket == null || login.Mobile != pair.Key)
                 {
                     if (done == null)
                         done = new List<Mobile>();
@@ -188,7 +192,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Detail(words) == "-" ? Topic.None : Topic.Joy;
         }
 
-        private static void ContinueWith(Mobile visitor, Mobile actor, Topic topic, int range, DateTime now, string noun)
+        private static void ContinueWith(Mobile visitor, Mobile actor, Topic topic, int range, DateTime now, string noun, NetState session)
         {
             if (topic == Topic.Why)
                 return;
@@ -200,7 +204,7 @@ namespace Server.Custom.Confictura.Shardfolk
             long generation;
             WorldActors.Resolve(actor, out generation);
             if (generation != 0 && (Exchanges.Count < 128 || Exchanges.ContainsKey(visitor)))
-                Exchanges[visitor] = new Exchange { Login = visitor.NetState, Actor = actor, Binding = generation,
+                Exchanges[visitor] = new Exchange { Login = session, Actor = actor, Binding = generation,
                     Until = now.AddSeconds(45), Last = topic, Noun = noun, Area = visitor.Region, Label = actor.Name, Range = range };
         }
 
