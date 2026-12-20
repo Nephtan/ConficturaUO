@@ -477,7 +477,19 @@ namespace Server.Custom.Confictura.Shardfolk
                     moved = ResidentDefense.Approach(body, seat.m_Post);
                 return true;
             }
-            moved = seat.March(body, null);
+            bool visible = ActorRoutine.Perceives(body, seat.m_Owner, 18);
+            bool close = visible && body.InRange(seat.m_Owner, 3);
+            if (!visible || (!close && seat.m_Rejoin != null))
+                moved = seat.Rejoin(body);
+            else
+            {
+                seat.m_Rejoin = null;
+                moved = seat.March(body, null);
+                // If a straight approach failed, start a detour on the next
+                // pulse. Never attempt two moves on the same actor clock.
+                if (!moved && !close && seat.CanWalk(body))
+                    seat.m_Rejoin = new FootRoute { Facet = body.Map, Expected = body.Location };
+            }
             return true;
         }
     }

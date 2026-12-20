@@ -216,7 +216,9 @@ namespace Server.Custom.Confictura.Shardfolk
             int wraps = hire != null && m_Contract is HenchmanItem ? hire.Hunger :
                 m_Body.Backpack == null ? 0 : m_Body.Backpack.GetAmount(typeof(Bandage));
             string action = hire != null ? hire.ControlOrder.ToString() :
-                m_OrderedFoe != null ? "Attacking" : m_PostMap != null ? "Holding position" : m_Regroup ? "Regrouping" : "Following";
+                m_OrderedFoe != null ? "Attacking" : m_PostMap != null ? "Holding position" :
+                m_Passage != null ? "Heading for the crossing" : m_Rejoin != null ? "Finding a way back" :
+                m_Body.Map != m_Owner.Map ? "Waiting for a crossing" : m_Regroup ? "Regrouping" : "Following";
             return String.Format("HP {0}/{1}, mana {2}/{3}, {4} bandages. {5}. {6}.",
                 m_Body.Hits, m_Body.HitsMax, m_Body.Mana, m_Body.ManaMax, wraps, action, m_Stance);
         }

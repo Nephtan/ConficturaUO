@@ -19,16 +19,23 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Point3D Landing;
         }
 
-        private sealed class Passage
+        private class FootRoute
+        {
+            internal Map Facet;
+            internal RoadGraph.Search Route;
+            internal Point3D Expected;
+            internal DateTime Retry;
+        }
+
+        private sealed class Passage : FootRoute
         {
             internal ResidentPortal.Crossing Gate;
             internal DateTime Until;
             internal bool Entering;
             internal PassageNotice Notice;
-            internal RoadGraph.Search Route;
-            internal Point3D Expected;
-            internal DateTime Retry;
         }
+
+        private FootRoute m_Rejoin;
 
         private Passage m_Passage;
         private PassageNotice m_Arrival;
@@ -45,6 +52,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void ForgetPassage()
         {
+            m_Rejoin = null;
             if (m_Passage == null)
                 return;
             if (m_Passage.Entering)
@@ -91,6 +99,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 seat.ForgetPassage();
                 Passage path = seat.m_Passage = new Passage();
                 path.Gate = trip;
+                path.Facet = trip.From;
                 seat.m_Arrival = null;
                 path.Notice = notice;
                 ++notice.Pending;
@@ -195,6 +204,46 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // The party map supplies a same-facet destination, never a free move.
+        // Continue a detour around a bend even if the leader briefly comes into view.
+        private bool Rejoin(ResidentMobile body)
+        {
+            Map map = body.Map;
+            if (map != m_Owner.Map || !CanWalk(body) || !ActorRoutine.OwnsClock(body) ||
+                !body.CanSee(m_Owner) || !RoadGraph.PublicFloor(map, body.Location) ||
+                !RoadGraph.PublicFloor(map, m_Owner.Location) || !RoadGraph.CanVisit(body, map, m_Owner.Location))
+            {
+                m_Rejoin = null;
+                return false;
+            }
+
+            DateTime now = DateTime.UtcNow;
+            FootRoute path = m_Rejoin;
+            if (path == null || path.Facet != map || path.Expected != body.Location)
+                path = m_Rejoin = new FootRoute { Facet = map, Expected = body.Location };
+            if (now < path.Retry)
+                return false;
+
+            Point3D goal = m_Owner.Location;
+            if (path.Route == null || RoadGraph.Distance(path.Route.Goal, goal) > 8 ||
+                Math.Abs(path.Route.Goal.Z - goal.Z) > 16 || (path.Route.Path != null && path.Route.Path.Count == 0))
+            {
+                int distance = RoadGraph.Distance(body.Location, goal);
+                path.Route = new RoadGraph.Search(body, goal, 448,
+                    delegate(Point3D tile, DateTime at)
+                    {
+                        // On a long road take a short leg and ask again. At the
+                        // end of the trail regain sight before taking formation.
+                        bool near = distance > 20 ? RoadGraph.Distance(tile, goal) <= distance - 12 :
+                            StandingSpots.Near(map, tile, goal, 2);
+                        return near && StandingSpots.Available(map, tile, body, at);
+                    });
+                path.Route.ClearApproach = true;
+                path.Route.PublicDoorsOnly = true;
+            }
+            return WalkRoute(body, path, now);
+        }
+
         private static bool WalkToGate(ResidentMobile body, Passage path, DateTime now)
         {
             ResidentPortal.Crossing trip = path.Gate;
@@ -208,8 +257,14 @@ namespace Server.Custom.Confictura.Shardfolk
                             ResidentPortal.Approach(trip, body, tile);
                     });
                 path.Route.ClearApproach = true;
+                path.Route.PublicDoorsOnly = true;
             }
 
+            return WalkRoute(body, path, now);
+        }
+
+        private static bool WalkRoute(ResidentMobile body, FootRoute path, DateTime now)
+        {
             RoadGraph.Search search = path.Route;
             search.Advance(14, now);
             if (!search.Finished)
@@ -225,14 +280,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     if (step.Door != null)
                     {
-                        if (body.InRange(step.Door, 1) && body.CanSee(step.Door) &&
+                        if (RoadGraph.PublicDoor(step.Door) && body.InRange(step.Door, 1) && body.CanSee(step.Door) &&
                             body.InLOS(step.Door) && step.Door.IsAccessibleTo(body))
                             body.Use(step.Door);
                     }
                     else
                     {
                         body.Direction = step.Heading;
-                        if (body.Move(step.Heading) && body.Map == trip.From && body.Location == step.End)
+                        if (body.Move(step.Heading) && body.Map == path.Facet && body.Location == step.End)
                         {
                             path.Expected = body.Location;
                             search.Path.Dequeue();

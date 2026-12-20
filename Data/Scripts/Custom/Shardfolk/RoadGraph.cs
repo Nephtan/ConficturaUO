@@ -199,9 +199,29 @@ namespace Server.Custom.Confictura.Shardfolk
             if (step.Door == null)
                 return Standing(Facet, dest);
 
-            Type type = step.Door.GetType();
-            return dest.Z == from.Z && type.GetMethod("Use", MoveSignature).DeclaringType == typeof(BaseDoor)
+            return dest.Z == from.Z && OrdinaryDoor(step.Door);
+        }
+
+        private static bool OrdinaryDoor(BaseDoor door)
+        {
+            Type type = door.GetType();
+            return type.GetMethod("Use", MoveSignature).DeclaringType == typeof(BaseDoor)
                 && type.GetMethod("OnDoubleClick", MoveSignature).DeclaringType == typeof(BaseDoor);
+        }
+
+        // BaseDoor.Use can open a linked leaf as part of the same interaction.
+        internal static bool PublicDoor(BaseDoor door)
+        {
+            if (door.Deleted || door.Locked || door.Open || !door.Visible || door is BaseHouseDoor ||
+                !PublicFloor(door.Map, door.Location) || !OrdinaryDoor(door) || door.UseChainedFunctionality ||
+                door.GetType().GetMethod("OnOpened", MoveSignature).DeclaringType != typeof(BaseDoor))
+                return false;
+
+            BaseDoor other = door.Link;
+            return other == null || (other.Map == door.Map && Distance(other.Location, door.Location) <= 1 &&
+                Math.Abs(other.Z - door.Z) < 16 && !other.Locked &&
+                other.Visible && !(other is BaseHouseDoor) && PublicFloor(other.Map, other.Location) &&
+                OrdinaryDoor(other) && !other.UseChainedFunctionality);
         }
 
         private Link Geometry(Mobile actor, Point3D from, Direction heading, Item permitted)
@@ -327,6 +347,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly int m_Limit;
             private Visit m_Backup;
             internal bool ClearApproach;
+            internal bool PublicDoorsOnly;
             internal Point3D Arrival;
             internal Queue<Link> Path;
             internal int Expanded;
@@ -421,7 +442,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
                     foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
                     {
-                        if (!CanVisit(m_Actor, m_Graph.Facet, edge.End))
+                        if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
+                            !CanVisit(m_Actor, m_Graph.Facet, edge.End))
                             continue;
                         int cost = current.Cost + edge.Cost;
                         bool occupied = Occupied(m_Graph.Facet, edge.End, m_Actor);
