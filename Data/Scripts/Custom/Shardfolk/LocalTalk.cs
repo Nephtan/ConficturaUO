@@ -9,7 +9,7 @@ namespace Server.Custom.Confictura.Shardfolk
     // answers are private to the questioner and never execute a game command.
     internal static class LocalTalk
     {
-        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil }
+        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil, Supplies }
         internal enum Voice
         {
             None, Resident, Tavern, Patron, Shop, Teacher, Healer, Guard, Herald, Trainer, Bank,
@@ -37,6 +37,8 @@ namespace Server.Custom.Confictura.Shardfolk
             string words = text.Trim().ToLowerInvariant();
             switch (words)
             {
+                case "check supplies":
+                case "what supplies do i need?": return Topic.Supplies;
                 case "where are we?": return Topic.Place;
                 case "where can i shop?": return Topic.Shopping;
                 case "where can i keep my gold?": return Topic.Banking;
@@ -639,7 +641,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Voice voice = Identify(actor);
             if (voice == Voice.None)
                 voice = CompanionTalk.Identify(actor);
-            if (voice == Voice.None || !Eligible(visitor, actor, range))
+            if (voice == Voice.None || (topic == Topic.Supplies && voice != Voice.Double) || !Eligible(visitor, actor, range))
                 return;
             bool companion = voice == Voice.Double || voice == Voice.Henchman;
             string reply = companion ? CompanionTalk.Reply(actor, visitor, voice, topic, now) :

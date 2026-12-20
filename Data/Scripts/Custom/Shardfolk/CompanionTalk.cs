@@ -62,6 +62,8 @@ namespace Server.Custom.Confictura.Shardfolk
             bool familiar = CompanionMemory.Recognizes(actor, visitor, now);
             switch (topic)
             {
+                case Topic.Supplies:
+                    return copy == null ? null : CompanionLife.Supplies(copy, visitor);
                 case Topic.Memory:
                     if (copy == null && familiar)
                     {

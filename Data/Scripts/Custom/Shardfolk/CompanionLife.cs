@@ -1,5 +1,6 @@
 using System;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Engines.Craft;
 using Server.Items;
 using Server.Mobiles;
 
@@ -14,11 +15,48 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly SkillName[] Skills;
             internal readonly Type[] Hosts;
 
-            internal Interest(string name, Type[] hosts, params SkillName[] skills)
+            internal readonly Type Supply;
+            internal readonly string Label;
+            private Func<CraftSystem> m_Craft;
+            private Type m_Product;
+            private string m_Project;
+
+            internal Interest(string name, Type supply, string label, Type[] hosts, params SkillName[] skills)
             {
                 Name = name;
+                Supply = supply;
+                Label = label;
                 Hosts = hosts;
                 Skills = skills;
+            }
+
+            internal Interest For(Func<CraftSystem> craft, Type product, string project)
+            {
+                m_Craft = craft;
+                m_Product = product;
+                m_Project = project;
+                return this;
+            }
+
+            internal int Requirement(out string advice)
+            {
+                // Only describe an ordinary, single-input recipe the current shard actually offers.
+                if (m_Craft != null)
+                {
+                    CraftItem recipe = m_Craft().CraftItems.SearchFor(m_Product);
+                    if (recipe != null && recipe.RequiredExpansion == Expansion.None && recipe.Recipe == null &&
+                        !recipe.UseAllRes && recipe.Resources.Count == 1)
+                    {
+                        CraftRes input = recipe.Resources.GetAt(0);
+                        if (input.ItemType == Supply && input.Amount > 0)
+                        {
+                            advice = "For " + m_Project + ", bring " + input.Amount + " " + Label + ".";
+                            return input.Amount;
+                        }
+                    }
+                }
+                advice = "I'd take " + Label + " for " + Name + ".";
+                return 0;
             }
 
             internal bool Matches(Mobile host)
@@ -32,30 +70,53 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static readonly Interest[] Trades = new Interest[]
         {
-            new Interest("metalwork", new Type[] { typeof(Blacksmith), typeof(Armorer), typeof(Weaponsmith) },
-                SkillName.Blacksmith, SkillName.ArmsLore),
-            new Interest("ore and metals", new Type[] { typeof(Miner), typeof(Blacksmith) }, SkillName.Mining),
-            new Interest("woodwork", new Type[] { typeof(Carpenter) }, SkillName.Carpentry, SkillName.Lumberjacking),
-            new Interest("cloth and leather", new Type[] { typeof(Tailor) }, SkillName.Tailoring),
-            new Interest("tools", new Type[] { typeof(Tinker) }, SkillName.Tinkering, SkillName.RemoveTrap, SkillName.Lockpicking),
-            new Interest("cooking", new Type[] { typeof(Baker), typeof(Cook), typeof(Butcher) }, SkillName.Cooking, SkillName.Tasting),
-            new Interest("animal care", new Type[] { typeof(AnimalTrainer) }, SkillName.Taming, SkillName.Veterinary, SkillName.Herding),
-            new Interest("seafaring", new Type[] { typeof(Fisherman) }, SkillName.Seafaring),
-            new Interest("healing", new Type[] { typeof(Healer) }, SkillName.Healing, SkillName.Anatomy),
-            new Interest("alchemy", new Type[] { typeof(Alchemist) }, SkillName.Alchemy, SkillName.Poisoning),
-            new Interest("penmanship", new Type[] { typeof(Scribe) }, SkillName.Inscribe, SkillName.Cartography),
-            new Interest("magic", new Type[] { typeof(Mage), typeof(Scribe) }, SkillName.Magery, SkillName.Mysticism,
+            new Interest("metalwork", typeof(IronIngot), "iron ingots",
+                new Type[] { typeof(Blacksmith), typeof(Armorer), typeof(Weaponsmith) },
+                SkillName.Blacksmith, SkillName.ArmsLore)
+                .For(() => DefBlacksmithy.CraftSystem, typeof(Dagger), "a dagger"),
+            new Interest("ore and metals", typeof(Pickaxe), "pickaxes",
+                new Type[] { typeof(Miner), typeof(Blacksmith) }, SkillName.Mining),
+            new Interest("woodwork", typeof(Board), "boards",
+                new Type[] { typeof(Carpenter) }, SkillName.Carpentry, SkillName.Lumberjacking)
+                .For(() => DefCarpentry.CraftSystem, typeof(Stool), "a stool"),
+            new Interest("cloth and leather", typeof(Leather), "leather",
+                new Type[] { typeof(Tailor) }, SkillName.Tailoring)
+                .For(() => DefTailoring.CraftSystem, typeof(LeatherGloves), "gloves"),
+            new Interest("tools", typeof(IronIngot), "iron ingots",
+                new Type[] { typeof(Tinker) }, SkillName.Tinkering, SkillName.RemoveTrap, SkillName.Lockpicking)
+                .For(() => DefTinkering.CraftSystem, typeof(Scissors), "scissors"),
+            new Interest("cooking", typeof(Dough), "dough",
+                new Type[] { typeof(Baker), typeof(Cook), typeof(Butcher) }, SkillName.Cooking, SkillName.Tasting)
+                .For(() => DefCooking.CraftSystem, typeof(BreadLoaf), "a loaf"),
+            new Interest("animal care", typeof(Bandage), "bandages",
+                new Type[] { typeof(AnimalTrainer) }, SkillName.Taming, SkillName.Veterinary, SkillName.Herding),
+            new Interest("seafaring", typeof(FishingPole), "fishing poles",
+                new Type[] { typeof(Fisherman) }, SkillName.Seafaring),
+            new Interest("healing", typeof(Bandage), "bandages",
+                new Type[] { typeof(Healer) }, SkillName.Healing, SkillName.Anatomy),
+            new Interest("alchemy", typeof(Bottle), "empty bottles",
+                new Type[] { typeof(Alchemist) }, SkillName.Alchemy, SkillName.Poisoning),
+            new Interest("penmanship", typeof(BlankScroll), "blank scrolls",
+                new Type[] { typeof(Scribe) }, SkillName.Inscribe, SkillName.Cartography),
+            new Interest("magic", typeof(BlackPearl), "black pearls",
+                new Type[] { typeof(Mage), typeof(Scribe) }, SkillName.Magery, SkillName.Mysticism,
                 SkillName.Necromancy, SkillName.Elementalism, SkillName.MagicResist, SkillName.Imbuing, SkillName.Meditation,
                 SkillName.Druidism, SkillName.Spiritualism),
-            new Interest("music", new Type[] { typeof(Bard) }, SkillName.Musicianship, SkillName.Peacemaking,
+            new Interest("music", typeof(Lute), "lutes",
+                new Type[] { typeof(Bard) }, SkillName.Musicianship, SkillName.Peacemaking,
                 SkillName.Discordance, SkillName.Provocation),
-            new Interest("bows and arrows", new Type[] { typeof(Bowyer) }, SkillName.Bowcraft, SkillName.Marksmanship),
-            new Interest("fieldcraft", new Type[] { typeof(RangerGuildmaster) }, SkillName.Tracking, SkillName.Camping,
+            new Interest("bows and arrows", typeof(Board), "boards",
+                new Type[] { typeof(Bowyer) }, SkillName.Bowcraft, SkillName.Marksmanship)
+                .For(() => DefBowFletching.CraftSystem, typeof(Bow), "a bow"),
+            new Interest("fieldcraft", typeof(Torch), "torches",
+                new Type[] { typeof(RangerGuildmaster) }, SkillName.Tracking, SkillName.Camping,
                 SkillName.Stealth, SkillName.Hiding, SkillName.Searching, SkillName.Forensics),
-            new Interest("close combat", new Type[] { typeof(WarriorGuildmaster), typeof(Weaponsmith), typeof(Armorer) },
+            new Interest("close combat", typeof(Bandage), "bandages",
+                new Type[] { typeof(WarriorGuildmaster), typeof(Weaponsmith), typeof(Armorer) },
                 SkillName.Swords, SkillName.Fencing, SkillName.Bludgeoning, SkillName.FistFighting, SkillName.Parry,
                 SkillName.Tactics, SkillName.Knightship, SkillName.Bushido, SkillName.Ninjitsu, SkillName.Throwing),
-            new Interest("the market", new Type[] { typeof(BaseVendor) }, SkillName.Mercantile, SkillName.Psychology)
+            new Interest("the market", typeof(Torch), "torches",
+                new Type[] { typeof(BaseVendor) }, SkillName.Mercantile, SkillName.Psychology)
         };
 
         private static Interest Best(CharacterClone body)
@@ -89,6 +150,76 @@ namespace Server.Custom.Confictura.Shardfolk
             return (body.Paid ? "I'm on duty. My specialty is " : "I take a particular interest in ") + focus.Name + ".";
         }
 
+        private static long Loose(Mobile visitor, Type kind)
+        {
+            Container pack = visitor.Backpack;
+            long count = 0;
+            // Do not open containers, look in a bank or touch the original or the double's gear.
+            foreach (Item item in pack.Items)
+                if (item.GetType() == kind && !item.Deleted && item.Parent == pack && item.Amount > 0 &&
+                    item.Movable && item.Visible && visitor.CanSee(item) && !CloneThings.IsReplica(item))
+                    count += item.Amount;
+            return count;
+        }
+
+        private static int Shelf(CharacterClone body, Mobile visitor, Interest trade)
+        {
+            BaseVendor nearest = null;
+            double distance = Double.MaxValue;
+            int seen = 0;
+            IPooledEnumerable nearby = body.GetMobilesInRange(4);
+            try
+            {
+                foreach (Mobile host in nearby)
+                {
+                    if (++seen > 64)
+                        break;
+                    BaseVendor shop = host as BaseVendor;
+                    long generation;
+                    if (shop == null || !trade.Matches(shop) || !TownTrade.Regular(shop) || !shop.IsActiveSeller ||
+                        !shop.AtCounter(visitor) || !CanMeet(body, shop, trade, out generation) ||
+                        !ActorRoutine.Perceives(visitor, shop, 4) || !shop.CanSee(visitor) || !shop.InLOS(visitor) ||
+                        !shop.CheckVendorAccess(visitor))
+                        continue;
+                    double here = body.GetDistanceToSqrt(shop);
+                    if (here < distance || (here == distance && (int)shop.Serial < (int)nearest.Serial))
+                    {
+                        distance = here;
+                        nearest = shop;
+                    }
+                }
+            }
+            finally
+            {
+                nearby.Free();
+            }
+            // Read one visible line on demand. Never trigger a restock, hold a price or reserve goods.
+            GenericBuyInfo line = nearest == null ? null : TownTrade.Find(nearest, trade.Supply);
+            return line == null ? 0 : line.Amount;
+        }
+
+        internal static string Supplies(CharacterClone body, Mobile visitor)
+        {
+            if (body.Paid && (body.ControlMaster != visitor || !body.InService))
+                return "I discuss supplies with my hirer in private.";
+            Interest trade = Best(body);
+            if (trade == null)
+                return "I'm still finding my trade.";
+
+            string advice;
+            int needed = trade.Requirement(out advice);
+            if (body.Paid && visitor.Backpack != null && visitor.Backpack.Parent == visitor)
+            {
+                long held = Loose(visitor, trade.Supply);
+                advice += " I count " + held + " loose in your pack.";
+                if (held < needed)
+                    advice += " Short by " + (needed - held) + ".";
+            }
+            int shelf = Shelf(body, visitor, trade);
+            string market = shelf > 0 ? " I see " + shelf + " for sale here." : " I see none for sale.";
+            return advice.Length + market.Length <= 103 ? advice + market : advice;
+        }
+
         private static bool Day(CharacterClone body)
         {
             int hour, minute;
@@ -100,17 +231,17 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionLife plan = body.Outing;
             if (plan != null && plan.m_Watching && plan.m_Next > now && plan.AtHost(body) && body.InRange(plan.m_Host, 1))
-                return "I'm watching how they go about their work. My interest is " + plan.m_Interest.Name + ".";
+                return "I'm studying " + plan.m_Interest.Name + " here. Ask me to check supplies.";
             if (!Day(body))
                 return "It's quiet time for me. I'll be looking about again in daylight.";
             return Work(body);
         }
 
-        private bool CanMeet(CharacterClone body, Mobile host, out long generation)
+        private static bool CanMeet(CharacterClone body, Mobile host, Interest trade, out long generation)
         {
             generation = 0;
             if (host == null || host.Deleted || !host.Alive || host.Hidden || host.Warmode || host.Combatant != null ||
-                host.Region != body.Region || !m_Interest.Matches(host) || !ActorRoutine.Perceives(body, host, 7) ||
+                host.Region != body.Region || !trade.Matches(host) || !ActorRoutine.Perceives(body, host, 7) ||
                 !RoadGraph.PublicFloor(body.Map, host.Location))
                 return false;
             Capability roles = WorldActors.Resolve(host, out generation);
@@ -122,7 +253,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private bool AtHost(CharacterClone body)
         {
             long current;
-            return CanMeet(body, m_Host, out current) && current == m_HostGeneration;
+            return CanMeet(body, m_Host, m_Interest, out current) && current == m_HostGeneration;
         }
 
         private static bool Within(Point3D home, Point3D point)
@@ -145,7 +276,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (++seen > 64)
                         break;
                     long generation;
-                    if (!Within(home, host.Location) || !CanMeet(body, host, out generation))
+                    if (!Within(home, host.Location) || !CanMeet(body, host, m_Interest, out generation))
                         continue;
                     double distance = body.GetDistanceToSqrt(host);
                     if (distance < best)
@@ -195,6 +326,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (body.InRange(m_Host, 1))
                     {
                         body.Direction = body.GetDirectionTo(m_Host);
+                        if (body.Body.IsHuman && !body.Mounted)
+                            body.Animate(32, 5, 1, true, false, 0);
                         m_Watching = true;
                         m_Next = now.AddSeconds(16 + (int)body.Serial % 8);
                         return true;
