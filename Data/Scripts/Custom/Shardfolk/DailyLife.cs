@@ -32,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool CheckedStalls;
             internal bool TriedFieldEdge;
             internal bool WorkedField;
+            internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
@@ -573,6 +574,25 @@ namespace Server.Custom.Confictura.Shardfolk
             return home;
         }
 
+        // A shopkeeper may move while the customer walks. Reacquire only
+        // the same visible host, once at the old counter. Never reuse its quote.
+        private static Waypoint MovedShopkeeper(ResidentMobile body, ResidentRecord profile, Waypoint old,
+            Point3D home, DateTime now)
+        {
+            Server.Mobiles.BaseVendor seller = old.Entity as Server.Mobiles.BaseVendor;
+            if (old.Mark != null || old.Purpose != SiteUse.Shop || seller == null || seller.Deleted ||
+                old.Facet != body.Map || seller.Map != body.Map || !TownTrade.Regular(seller) ||
+                !StandingSpots.Near(body.Map, body.Location, old.Focus, old.Reach) ||
+                RoadGraph.Distance(old.Focus, seller.Location) > old.Reach || Math.Abs(old.Focus.Z - seller.Z) > 2 ||
+                RoadGraph.Distance(home, seller.Location) > WorkRadius ||
+                !ActorRoutine.Perceives(body, seller, old.Reach + 1) ||
+                RoadDanger.Avoid(profile, body.Map, seller.Location, now))
+                return null;
+
+            Waypoint fresh = Waypoint.For(seller);
+            return fresh != null && fresh.Purpose == old.Purpose && fresh.Generation == old.Generation ? fresh : null;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -704,6 +724,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (trip.Target == null)
             {
+                trip.FollowedShopkeeper = false;
                 if (use == SiteUse.Plot)
                 {
                     trip.Target = BuilderWork.Destination(body, profile);
@@ -788,6 +809,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             Waypoint site = trip.Target;
+            if (trip.Walking && working && use == SiteUse.Shop && !trip.FollowedShopkeeper &&
+                work != WorkRoute.Need.Deed && site.Entity != null && site.Entity.Location != site.Focus)
+            {
+                Waypoint fresh = MovedShopkeeper(body, profile, site, home, now);
+                if (fresh != null)
+                {
+                    site = trip.Target = fresh;
+                    trip.Walking = false;
+                    trip.FollowedShopkeeper = true;
+                    Notice(body, "counter-step", use.ToString());
+                }
+            }
             if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site) ||
                 (work != WorkRoute.Need.Smithy && !WorkRoute.Matches(body, profile, site, work, trip.Choice)))
                 return Alternate(body, profile, trip, now);
