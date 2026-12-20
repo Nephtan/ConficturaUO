@@ -1789,46 +1789,32 @@ namespace Server.Multis
 
             boat.Hue = hue;
 
-            foreach (Mobile stow in World.Mobiles.Values)
-                if (stow is PlayerMobile && stow.Region.Name == "the Ship's Lower Deck")
+            // Every vessel uses the same lower deck. Match each passenger's own return hatch.
+            if (m_BoatDoor != null && !m_BoatDoor.Deleted && !String.IsNullOrEmpty(m_BoatDoor.BoatCode))
+            {
+                string hatch = m_BoatDoor.Serial.ToString() + "#" + m_BoatDoor.BoatCode + "#" +
+                    Worlds.GetMyWorld(m_BoatDoor.Map, m_BoatDoor.Location, m_BoatDoor.X, m_BoatDoor.Y);
+                List<PlayerMobile> passengers = new List<PlayerMobile>();
+                foreach (Mobile stow in World.Mobiles.Values)
                 {
-                    string sCabinDoor = ((PlayerMobile)from).CharacterBoatDoor;
-
-                    string sWorld = "";
-                    string sSerial = "";
-                    string sCode = "";
-
-                    if (sCabinDoor != null)
-                    {
-                        string[] doors = sCabinDoor.Split('#');
-                        int nEntry = 1;
-                        foreach (string doorz in doors)
-                        {
-                            if (nEntry == 1)
-                            {
-                                sSerial = doorz;
-                            }
-                            else if (nEntry == 2)
-                            {
-                                sCode = doorz;
-                            }
-                            else if (nEntry == 3)
-                            {
-                                sWorld = doorz;
-                            }
-
-                            nEntry++;
-                        }
-                    }
-
-                    if (
-                        this.m_BoatDoor.Serial.ToString() == sSerial
-                        && this.m_BoatDoor.BoatCode == sCode
-                    )
-                    {
-                        DeckDoor.CabinDoor(stow, from.Location, from.Map);
-                    }
+                    PlayerMobile passenger = stow as PlayerMobile;
+                    if (passenger != null && !passenger.Deleted && passenger.CharacterBoatDoor == hatch &&
+                        passenger.Map == Map.Sosaria && passenger.Region != null &&
+                        passenger.Region.IsPartOf("the Ship's Lower Deck"))
+                        passengers.Add(passenger);
                 }
+
+                foreach (PlayerMobile passenger in passengers)
+                {
+                    if (passenger.Deleted || passenger.CharacterBoatDoor != hatch || passenger.Map != Map.Sosaria ||
+                        passenger.Region == null || !passenger.Region.IsPartOf("the Ship's Lower Deck"))
+                        continue;
+
+                    DeckDoor.CabinDoor(passenger, from.Location, from.Map);
+                    if (passenger.CharacterBoatDoor == hatch)
+                        passenger.CharacterBoatDoor = null;
+                }
+            }
 
             RemoveKeys(from);
 

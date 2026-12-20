@@ -91,7 +91,7 @@ namespace Server.Multis
         {
             string phrase_a = "Where do you wish to place the ship?";
             string phrase_b = "You may not place a boat from this location.";
-            if (BaseBoat.isCarpet(Boat))
+            if (BaseBoat.isRolledCarpet(this))
             {
                 phrase_a = "Where do you wish to place the carpet?";
                 phrase_b = "There is not magic from the carpet in this location.";
@@ -103,7 +103,7 @@ namespace Server.Multis
             {
                 from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
             }
-            else if (DockSearch.NearDock(from) == false && !BaseBoat.isCarpet(Boat))
+            else if (DockSearch.NearDock(from) == false && !BaseBoat.isRolledCarpet(this))
             {
                 from.SendMessage("You must be near a dock to launch your ship!");
             }
@@ -148,7 +148,7 @@ namespace Server.Multis
                 string phrase_a =
                     "You may not place a ship while on another ship or inside a house.";
                 string phrase_b = "A ship can not be launched here.";
-                if (BaseBoat.isCarpet(Boat))
+                if (BaseBoat.isRolledCarpet(this))
                 {
                     phrase_a =
                         "You may not place the carpet while on a ship or carpet, or inside a house.";
@@ -168,12 +168,6 @@ namespace Server.Multis
                     from.SendMessage(phrase_a);
                     return;
                 }
-
-                BaseBoat boat = Boat;
-                boat.Hue = hue;
-
-                if (boat == null)
-                    return;
 
                 p = new Point3D(p.X - m_Offset.X, p.Y - m_Offset.Y, p.Z - m_Offset.Z);
 
@@ -197,15 +191,24 @@ namespace Server.Multis
                     CanBuild = true;
                 }
 
-                if (!DockSearch.NearDock(from) && !BaseBoat.isCarpet(boat))
+                if (!DockSearch.NearDock(from) && !BaseBoat.isRolledCarpet(this))
                 {
-                    from.SendMessage(phrase_a);
+                    from.SendMessage("You must be near a dock to launch your ship!");
+                    return;
                 }
-                else if (
-                    BaseBoat.IsValidLocation(p, map)
-                    && CanBuild == true
-                    && boat.CanFit(p, map, boat.ItemID)
-                )
+                if (!CanBuild || !BaseBoat.IsValidLocation(p, map))
+                {
+                    from.SendMessage(phrase_b);
+                    return;
+                }
+
+                // Boat constructs the hull and its fittings. Only request it for a real fit test.
+                BaseBoat boat = Boat;
+                if (boat == null)
+                    return;
+
+                boat.Hue = hue;
+                if (boat.CanFit(p, map, boat.ItemID))
                 {
                     Delete();
 
@@ -232,7 +235,7 @@ namespace Server.Multis
                     boat.SPlank.Hue = hue;
 
                     boat.MoveToWorld(p, map);
-                    if (BaseBoat.isCarpet(Boat))
+                    if (BaseBoat.isCarpet(boat))
                     {
                         from.PlaySound(0x1FD);
                     }
