@@ -436,7 +436,10 @@
     <Compile Include="Custom\Invasion System\Add Ins\SubChamps\TheSavageGeneral.cs" />
     <Compile Include="Custom\Invasion System\Add Ins\SubChamps\WidowQueen.cs" />
     <Compile Include="Custom\Invasion System\Add Ins\TrashPiles.cs" />
+    <Compile Include="Custom\Gumps\SettlementInvasionPanel.cs" />
     <Compile Include="Custom\Invasion System\Gump\InvasionGump.cs" />
+    <Compile Include="Custom\Invasion System\InvasionSite.cs" />
+    <Compile Include="Custom\Invasion System\InvasionSites.cs" />
     <Compile Include="Custom\Invasion System\InvasionWave.cs" />
     <Compile Include="Custom\Invasion System\Lodor\StartStopBritFelucca.cs" />
     <Compile Include="Custom\Invasion System\Lodor\StartstopBuccaneersDenFelucca.cs" />

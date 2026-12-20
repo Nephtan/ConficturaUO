@@ -11,6 +11,7 @@ namespace Server.Custom.Confictura
     public sealed class InvasionWave : Item
     {
         private static readonly List<InvasionWave> Active = new List<InvasionWave>();
+        private static readonly Dictionary<Spawner, InvasionSite> Sites = new Dictionary<Spawner, InvasionSite>();
         private string m_City;
         private List<Item> m_Pieces = new List<Item>();
 
@@ -49,6 +50,44 @@ namespace Server.Custom.Confictura
             return point;
         }
 
+        internal static InvasionWave Find(string city)
+        {
+            foreach (InvasionWave wave in Active)
+                if (!wave.Deleted && wave.m_City == city)
+                    return wave;
+            return null;
+        }
+
+        internal static bool Running(string city)
+        {
+            return Find(city) != null;
+        }
+
+        internal void Bind(Spawner spawner, InvasionSite site)
+        {
+            Sites[spawner] = site;
+        }
+
+        // Native spawners choose their own location. A settlement controller must always
+        // have a legal street position, including timer refills and after a world load.
+        internal static bool Placement(Spawner spawner, out Point3D? spot)
+        {
+            spot = null;
+            InvasionSite site;
+            if (!Sites.TryGetValue(spawner, out site))
+                return true;
+            if (site != null && spawner.Map == site.Facet)
+                foreach (InvasionSite.Lane lane in site.Lanes)
+                    if (spawner.Location == lane.Center)
+                        return lane.Next(out spot);
+            return false;
+        }
+
+        internal static void Forget(Spawner spawner)
+        {
+            Sites.Remove(spawner);
+        }
+
         internal static bool Stop(string city)
         {
             bool stopped = false;
@@ -66,6 +105,9 @@ namespace Server.Custom.Confictura
         public override void OnDelete()
         {
             Active.Remove(this);
+            foreach (Item piece in m_Pieces)
+                if (piece is Spawner)
+                    Forget((Spawner)piece);
             // Stop controllers before removing routes. Custody of the spawned
             // actors and items is checked by the original Spawner lifecycle.
             foreach (Type type in new Type[] { typeof(Spawner), typeof(WayPoint) })
@@ -94,8 +136,19 @@ namespace Server.Custom.Confictura
             int version = reader.ReadInt();
             m_City = reader.ReadString();
             m_Pieces = reader.ReadStrongItemList();
-            if (!Deleted && !String.IsNullOrEmpty(m_City))
-                Active.Add(this);
+            if (Deleted || String.IsNullOrEmpty(m_City))
+                return;
+            Active.Add(this);
+            if (m_City.StartsWith("Settlement/", StringComparison.Ordinal))
+            {
+                InvasionSite site = null;
+                foreach (InvasionSite candidate in InvasionSite.All)
+                    if (candidate != null && candidate.Key == m_City)
+                        site = candidate;
+                foreach (Item piece in m_Pieces)
+                    if (piece is Spawner)
+                        Bind((Spawner)piece, site);
+            }
         }
     }
 }

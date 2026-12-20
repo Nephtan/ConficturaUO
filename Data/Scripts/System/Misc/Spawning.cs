@@ -6277,6 +6277,10 @@ namespace Server.Mobiles
             if (m_Spawned.Count >= m_Count)
                 return;
 
+            Point3D? position;
+            if (!Server.Custom.Confictura.InvasionWave.Placement(this, out position))
+                return;
+
             ISpawnable spawned = CreateSpawnedObject(index);
 
             if (spawned == null)
@@ -6285,7 +6289,8 @@ namespace Server.Mobiles
             spawned.Spawner = this;
             m_Spawned.Add(spawned);
 
-            Point3D loc = (spawned is BaseVendor ? this.Location : GetSpawnPosition());
+            Point3D loc = position.HasValue ? position.Value :
+                (spawned is BaseVendor ? this.Location : GetSpawnPosition());
 
             spawned.OnBeforeSpawn(loc, map);
 
@@ -6452,6 +6457,7 @@ namespace Server.Mobiles
 
         public override void OnDelete()
         {
+            Server.Custom.Confictura.InvasionWave.Forget(this);
             base.OnDelete();
 
             RemoveSpawned();
