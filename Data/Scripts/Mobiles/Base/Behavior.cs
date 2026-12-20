@@ -1066,7 +1066,30 @@ namespace Server.Targets
             m_List = new List<BaseAI>();
             m_Order = order;
 
-            AddAI(ai);
+            if (ai != null)
+                AddAI(ai);
+        }
+
+        internal WeakReference Origin;
+        internal Custom.Confictura.Shardfolk.CompanionParty.Focus Companions;
+
+        internal bool FromSpeech(SpeechEventArgs speech)
+        {
+            return m_Order == OrderType.Attack && Companions == null && Origin != null && Origin.Target == speech;
+        }
+
+        internal bool Take(BaseAI ai)
+        {
+            return m_List.Remove(ai);
+        }
+
+        internal bool HasOtherOrders { get { return m_List.Count != 0; } }
+
+        protected override void OnTargetFinish(Mobile from)
+        {
+            if (Companions != null)
+                Companions.Finish();
+            base.OnTargetFinish(from);
         }
 
         public void AddAI(BaseAI ai)
@@ -1080,6 +1103,8 @@ namespace Server.Targets
             if (o is Mobile)
             {
                 Mobile m = (Mobile)o;
+                if (Companions != null)
+                    Companions.Aim(from, m);
                 for (int i = 0; i < m_List.Count; ++i)
                     m_List[i].EndPickTarget(from, m, m_Order);
             }
@@ -9895,6 +9920,16 @@ namespace Server.Mobiles
             }
         }
 
+        private void BeginAttackPick(SpeechEventArgs speech)
+        {
+            Mobile from = speech.Mobile;
+            Target prior = from.Target;
+            BeginPickTarget(from, OrderType.Attack);
+            AIControlMobileTarget created = from.Target as AIControlMobileTarget;
+            if (prior == null && created != null && from.Party != null)
+                created.Origin = new WeakReference(speech);
+        }
+
         public virtual void BeginPickTarget(Mobile from, OrderType order)
         {
             if (
@@ -9933,7 +9968,7 @@ namespace Server.Mobiles
             {
                 AIControlMobileTarget t = (AIControlMobileTarget)from.Target;
 
-                if (t.Order == order)
+                if (t.Order == order && t.Companions == null)
                     t.AddAI(this);
             }
         }
@@ -10286,7 +10321,7 @@ namespace Server.Mobiles
                                     if (!isOwner)
                                         break;
 
-                                    BeginPickTarget(e.Mobile, OrderType.Attack);
+                                    BeginAttackPick(e);
                                     return;
                                 }
                             case 0x16C: // all follow me
@@ -10400,7 +10435,7 @@ namespace Server.Mobiles
                                         && WasNamed(speech)
                                         && m_Mobile.CheckControlChance(e.Mobile)
                                     )
-                                        BeginPickTarget(e.Mobile, OrderType.Attack);
+                                        BeginAttackPick(e);
 
                                     return;
                                 }

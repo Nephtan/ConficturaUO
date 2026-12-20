@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private enum Instruction
         {
-            None, Follow, Stay, Come, Status, Leave, Help
+            None, Follow, Stay, Come, Status, Leave, Help, Attack
         }
 
         private Point3D m_Post;
@@ -38,6 +38,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 case "regroup":
                 case "to me":
                     return Instruction.Come;
+                case "attack":
+                case "kill":
+                case "get":
+                case "attack that":
+                case "kill that":
+                case "get them":
+                case "attack this":
+                    return Instruction.Attack;
                 case "report":
                 case "status":
                     return Instruction.Status;
@@ -148,6 +156,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (order == Instruction.None)
                 return false;
 
+            if (order == Instruction.Attack)
+            {
+                bool selected = Focus.Begin(mine, from, speech, to != null);
+                if (selected && speech != null)
+                    speech.ClaimResponse();
+                return selected;
+            }
+
             bool heard = false;
             foreach (CompanionParty seat in mine)
             {
@@ -174,14 +190,14 @@ namespace Server.Custom.Confictura.Shardfolk
             int wraps = hire != null && m_Contract is HenchmanItem ? hire.Hunger :
                 m_Body.Backpack == null ? 0 : m_Body.Backpack.GetAmount(typeof(Bandage));
             string action = hire != null ? hire.ControlOrder.ToString() :
-                m_PostMap != null ? "Holding position" : m_Regroup ? "Regrouping" : "Following";
+                m_OrderedFoe != null ? "Attacking" : m_PostMap != null ? "Holding position" : m_Regroup ? "Regrouping" : "Following";
             return String.Format("HP {0}/{1}, mana {2}/{3}, {4} bandages. {5}.",
                 m_Body.Hits, m_Body.HitsMax, m_Body.Mana, m_Body.ManaMax, wraps, action);
         }
 
-        private void Reply(string message, SpeechEventArgs speech, bool direct)
+        private void Reply(string message, bool spoken, bool direct)
         {
-            if (speech != null)
+            if (spoken)
                 m_Body.PrivateOverheadMessage(MessageType.Regular, m_Body.SpeechHue, false, message, m_Owner.NetState);
             else if (direct)
                 m_Owner.Send(new PartyTextMessage(false, m_Body, message));
@@ -215,7 +231,7 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (order)
             {
                 case Instruction.Help:
-                    answer = "Try follow, stay, come, status or leave. Say my name or all before an order, or use party chat.";
+                    answer = "Try follow, stay, come, attack, status or leave. Say my name or all before an order, or use party chat.";
                     break;
                 case Instruction.Status:
                     answer = Status();
@@ -227,7 +243,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (hire != null)
                     {
                         if (NativeMovement(hire, speech))
+                        {
+                            if (hire.ControlOrder != OrderType.Attack)
+                            {
+                                DropPick();
+                                EndAttack();
+                            }
                             return;
+                        }
                         if (!hire.Commandable || hire.AIObject == null || !hire.InRange(m_Owner, 14) ||
                             hire.ControlOrder == OrderType.Release || hire.ControlOrder == OrderType.Transfer ||
                             !hire.CheckControlChance(m_Owner))
@@ -243,14 +266,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Regroup = order == Instruction.Come;
                         m_RallyMap = null;
                     }
+                    DropPick();
+                    EndAttack();
                     answer = order == Instruction.Stay ? "I'll hold here." :
                         order == Instruction.Come ? "On my way." : "Right behind you.";
                     break;
             }
-            Reply(answer, speech, direct);
-            Action<Mobile, Mobile, string> sink = Ordered;
-            if (sink != null)
-                sink(m_Owner, m_Body, channel + "/" + order);
+            Answer(channel, order.ToString(), answer);
             if (order == Instruction.Leave)
                 Withdraw();
         }

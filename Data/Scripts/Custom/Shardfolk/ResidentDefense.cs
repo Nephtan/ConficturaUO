@@ -21,7 +21,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !(held is Fists) && !(held is IUsesRemaining) && !(held is Hatchet);
         }
 
-        internal static double Martial(ResidentMobile actor)
+        internal static double Martial(Mobile actor)
         {
             Skills skills = actor.Skills;
             return Math.Max(skills.FistFighting.Value, Math.Max(
@@ -29,7 +29,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Math.Max(skills.Fencing.Value, skills.Marksmanship.Value)));
         }
 
-        internal static double Power(ResidentMobile actor)
+        internal static double Power(Mobile actor)
         {
             Skills skills = actor.Skills;
             double martial = Martial(actor);
@@ -73,6 +73,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Ordinary(ResidentMobile actor, BaseCreature foe)
         {
+            return WildTarget(actor, foe) && Unshared(actor, foe);
+        }
+
+        internal static bool WildTarget(Mobile actor, BaseCreature foe)
+        {
             if (foe == null || foe.Deleted || !foe.Alive || foe.Map != actor.Map || foe.Blessed ||
                 foe.AccessLevel != AccessLevel.Player || !foe.CanBeDamaged() || foe.IsStabled || foe.IsDeadBondedPet ||
                 foe.BardProvoked || foe.BardMaster != null || foe is BaseFamiliar || foe is BasePerson ||
@@ -81,7 +86,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             long generation;
             Capability kind = WorldActors.Resolve(foe, out generation);
-            return (kind & (Protected | Capability.Perception)) == Capability.Perception && Unshared(actor, foe);
+            return (kind & (Protected | Capability.Perception)) == Capability.Perception;
         }
 
         internal static bool Retreat(ResidentMobile actor, ResidentRecord person, BaseCreature foe)
@@ -98,7 +103,12 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentRecord person = ResidentRegistry.ActiveProfile(actor);
             if (person == null || ResidentRegistry.Paused || World.Loading || World.Saving ||
                 !actor.Alive || actor.NoAutoAttack || actor.Blessed || actor.Hidden || actor.Frozen || actor.Paralyzed ||
-                !Opponent(actor, foe) || Retreat(actor, person, foe) || !ActorRoutine.Perceives(actor, foe, 16))
+                foe == null || !ActorRoutine.Perceives(actor, foe, 16))
+                return false;
+
+            if (person.Controller != 0 && CompanionParty.OrderFor(actor) == foe)
+                return true;
+            if (!Opponent(actor, foe) || Retreat(actor, person, foe))
                 return false;
 
             if (actor.Hunt != null && actor.Hunt.Foe == foe)
@@ -227,7 +237,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Holding == null && body.Backpack != null && !body.Backpack.Deleted &&
                 body.Backpack.Parent == body && !ResidentEconomy.Busy && ActorRoutine.OwnsClock(body) &&
                 !FieldWork.Busy(body) && !CraftWork.Busy(body) && !ResidentPortal.Waiting(body) &&
-                person.Controller == 0 && Party.Get(body) == null && WorldActors.Playable(body.Map);
+                (person.Controller == 0 ? Party.Get(body) == null : CompanionParty.Assigned(body)) &&
+                WorldActors.Playable(body.Map);
         }
 
         private static bool Tend(ResidentMobile body, bool fleeing, ref DateTime next)
@@ -273,7 +284,9 @@ namespace Server.Custom.Confictura.Shardfolk
             out bool continueTurn)
         {
             continueTurn = false;
-            Mobile other = body.Hunt == null ? Attacker(body) : body.Hunt.Foe;
+            Mobile other = CompanionParty.OrderFor(body);
+            if (other == null)
+                other = body.Hunt == null ? Attacker(body) : body.Hunt.Foe;
             if (other == null)
                 return null;
 

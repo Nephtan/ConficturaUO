@@ -660,6 +660,7 @@
     <Compile Include="Custom\Shardfolk\CompanionMemory.cs" />
     <Compile Include="Custom\Shardfolk\CompanionParty.cs" />
     <Compile Include="Custom\Shardfolk\CompanionOrders.cs" />
+    <Compile Include="Custom\Shardfolk\CompanionCombat.cs" />
     <Compile Include="Custom\Shardfolk\SettlementPlan.cs" />
     <Compile Include="Custom\Shardfolk\SettlementSearch.cs" />
     <Compile Include="Custom\Shardfolk\SettlementBatch.cs" />

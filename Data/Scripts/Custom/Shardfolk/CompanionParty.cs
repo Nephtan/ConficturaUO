@@ -322,6 +322,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             Seats.Remove(body);
             m_View = null;
+            seat.DropPick();
+            seat.EndAttack();
             ResidentMobile resident = body as ResidentMobile;
             if (resident != null)
             {
@@ -378,8 +380,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             foreach (CompanionParty seat in View())
+            {
                 if (!seat.Current())
                     seat.Withdraw();
+                else if (seat.m_Joined)
+                    seat.CheckOrders();
+            }
         }
 
         // A resident has no native follower slot. A lone hire nevertheless needs to

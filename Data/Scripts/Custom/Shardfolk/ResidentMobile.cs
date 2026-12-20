@@ -203,7 +203,10 @@ namespace Server.Custom.Confictura.Shardfolk
         public override void DoHarmful(Mobile target, bool indirect)
         {
             if (CanBeHarmful(target, false))
+            {
                 base.DoHarmful(target, indirect);
+                CompanionParty.Attribute(this, target);
+            }
         }
 
         public override bool CanBeDamaged()

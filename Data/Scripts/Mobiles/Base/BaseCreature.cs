@@ -8833,7 +8833,8 @@ namespace Server.Mobiles
 
         public override void DoHarmful(Mobile target, bool indirect)
         {
-            if (NotorietyHandlers.BlocksResidentAttack(this, target))
+            if (NotorietyHandlers.BlocksResidentAttack(this, target) ||
+                Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target))
                 return;
 
             base.DoHarmful(target, indirect);
@@ -11162,7 +11163,8 @@ namespace Server.Mobiles
 
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
         {
-            if (NotorietyHandlers.BlocksResidentAttack(this, target))
+            if (NotorietyHandlers.BlocksResidentAttack(this, target) ||
+                Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target))
                 return false;
 
             if (target is BaseFactionGuard)
