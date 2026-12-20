@@ -343,7 +343,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ExperienceRecord stop = profile.Memories[i];
                 if (stop.Key == Work && stop.Value == actor.Map.MapIndex && stop.SeenUtc <= utc.Ticks &&
                     stop.ExpiresUtc > utc.Ticks)
-                    return stop.Fact;
+                    return ResidentMusic.Report(actor, profile, stop.Fact);
                 if (Firsthand(actor.Map.MapIndex, stop, utc, out place))
                     return ReportVisit(profile, place, stop);
             }

@@ -7,6 +7,19 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class ResidentMusic
     {
         internal const int Minne = 360;
+        private const string Learned = "I bought what I needed for Knight's Minne.";
+        private const string TakingRequests = "I can play Knight's Minne now. Ask me for a song.";
+
+        // An earlier shop report can outlast the instrument or a change in service terms.
+        internal static string Report(Mobile actor, ResidentRecord person, string fact)
+        {
+            if (fact != Learned && fact != TakingRequests)
+                return fact;
+            ResidentMobile singer = actor as ResidentMobile;
+            TradeTerms terms = ResidentEconomy.Terms;
+            return singer != null && terms != null && terms.Enabled && terms.SongFee > 0 &&
+                singer.Performance == null && Ready(singer, person) != null ? TakingRequests : Learned;
+        }
 
         internal static bool Trained(ResidentMobile body, ResidentRecord person)
         {
@@ -77,7 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (line == null || TownTrade.Buy(body, person, site, line, 1, Deal.Purchase) == null)
                 return null;
             if (Prepare(body, person))
-                return "I can play Knight's Minne now. Ask me for a song.";
+                return Learned;
             if (missing == typeof(SongBook))
                 return "I bought a book for my sheet music.";
             return missing == typeof(Lute) ? "I bought a lute." : "I bought the music for Knight's Minne.";
