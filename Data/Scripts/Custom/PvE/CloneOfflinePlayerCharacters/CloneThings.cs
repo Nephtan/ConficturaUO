@@ -258,7 +258,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                         );
 
                     CopyProperties(newStaff, sourceStaff);
-                    item.OnAfterDuped(newStaff);
                     newStaff.Parent = null;
 
                     return newStaff;
@@ -275,7 +274,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                         {
                             Item newItem = (Item)instance;
                             CopyProperties(newItem, item);
-                            item.OnAfterDuped(newItem);
                             // The Codex is also worn equipment. Preserve its stats without its quest identity.
                             if (newItem is CodexWisdom)
                                 ((CodexWisdom)newItem).CodexOwner = null;
@@ -341,128 +339,10 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 catch
                 {
                 }
-
-                if (src is BaseWeapon)
-                {
-                    object srcObject = ((BaseWeapon)src).Attributes;
-                    object destObject = ((BaseWeapon)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).SkillBonuses;
-                    destObject = ((BaseWeapon)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).WeaponAttributes;
-                    destObject = ((BaseWeapon)dest).WeaponAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).AosElementDamages;
-                    destObject = ((BaseWeapon)dest).AosElementDamages;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseArmor)
-                {
-                    object srcObject = ((BaseArmor)src).Attributes;
-                    object destObject = ((BaseArmor)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseArmor)src).SkillBonuses;
-                    destObject = ((BaseArmor)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseArmor)src).ArmorAttributes;
-                    destObject = ((BaseArmor)dest).ArmorAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseJewel)
-                {
-                    object srcObject = ((BaseJewel)src).Attributes;
-                    object destObject = ((BaseJewel)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseJewel)src).SkillBonuses;
-                    destObject = ((BaseJewel)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseJewel)src).Resistances;
-                    destObject = ((BaseJewel)dest).Resistances;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseClothing)
-                {
-                    object srcObject = ((BaseClothing)src).Attributes;
-                    object destObject = ((BaseClothing)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).SkillBonuses;
-                    destObject = ((BaseClothing)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).ClothingAttributes;
-                    destObject = ((BaseClothing)dest).ClothingAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).Resistances;
-                    destObject = ((BaseClothing)dest).Resistances;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
             }
+
+            // Gear classes already copy their complete attribute sets, bound to the new item, here.
+            src.OnAfterDuped(dest);
         }
 
         public static void CopyProperties(object dest, object src)
