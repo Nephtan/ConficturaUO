@@ -60,6 +60,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Server.Spells.Spell Treatment;
         internal long TreatmentEpoch;
         internal Map TreatmentMap;
+        internal bool UrgentTreatment;
 
         protected override void OnTargetChange()
         {

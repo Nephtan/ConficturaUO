@@ -84,8 +84,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Treat(ResidentMobile body, ResidentRecord person)
         {
+            return Treat(body, person, false);
+        }
+
+        internal static bool Treat(ResidentMobile body, ResidentRecord person, bool urgent)
+        {
             if (person.Job != "Mage" || (!body.Poisoned && body.HitsMax - body.Hits < 8) ||
-                !ResidentEconomy.Ready(body, person) || body.TargetLocked)
+                body.TargetLocked || (urgent ? !ResidentDefense.Supplied(body, person) :
+                    !ResidentEconomy.Ready(body, person)))
                 return false;
             Spell spell;
             if (body.Poisoned)
@@ -102,47 +108,63 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (!Ready(body, spell))
                 return false;
+            body.UrgentTreatment = urgent;
             body.Treatment = spell;
             body.TreatmentEpoch = person.IntentEpoch;
             body.TreatmentMap = body.Map;
             if (spell.Cast())
+            {
+                if (TurnBasedCombatBridge.IsParticipant(body))
+                    Resolve(body);
                 return true;
+            }
             body.Treatment = null;
             return false;
         }
 
-        // A non-client caster has no cursor owner. Complete only the matching
-        // native cursor after OnCast returns. No pre-save cursor survives a boot.
+        // Finish only the cursor that this cast created. An active turn must
+        // settle before its scheduler can spend another action or end the turn.
+        private static bool Matching(ResidentMobile body, Spell spell, Target cursor)
+        {
+            return spell != null && body.Spell == spell && cursor != null &&
+                ((spell is HealSpell && cursor is HealSpell.InternalTarget) ||
+                 (spell is CureSpell && cursor is CureSpell.InternalTarget) ||
+                 (spell is GreaterHealSpell && cursor is GreaterHealSpell.InternalTarget));
+        }
+
         internal static void Prompt(ResidentMobile body)
         {
             Spell spell = body.Treatment;
             Target cursor = body.Target;
-            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
-            if (spell == null || body.Spell != spell || cursor == null || person == null ||
-                !((spell is HealSpell && cursor is HealSpell.InternalTarget) ||
-                  (spell is CureSpell && cursor is CureSpell.InternalTarget) ||
-                  (spell is GreaterHealSpell && cursor is GreaterHealSpell.InternalTarget)))
+            if (!Matching(body, spell, cursor) || TurnBasedCombatBridge.IsParticipant(body))
                 return;
-            long epoch = body.TreatmentEpoch;
-            Map map = body.TreatmentMap;
             Timer.DelayCall(TimeSpan.Zero, delegate
             {
-                if (body.Treatment != spell)
-                    return;
-                body.Treatment = null;
-                if (body.Target != cursor)
-                    return;
-                if (body.Spell != spell || World.Saving || World.Loading || ResidentRegistry.Paused ||
-                    person.IntentEpoch != epoch || ResidentRegistry.ActiveProfile(body) != person ||
-                    !DailyLife.Started(person, DateTime.UtcNow) || !ResidentEconomy.Terms.Enabled ||
-                    body.Deleted || !body.Alive || body.Map != map || !WorldActors.Playable(map) ||
-                    body.Frozen || body.Paralyzed || body.TargetLocked || body.Backpack == null || !Ready(body, spell))
-                {
-                    cursor.Cancel(body, TargetCancelType.Canceled);
-                    return;
-                }
-                cursor.Invoke(body, body);
+                if (body.Treatment == spell && body.Target == cursor && !TurnBasedCombatBridge.IsParticipant(body))
+                    Resolve(body);
             });
+        }
+
+        internal static bool Resolve(ResidentMobile body)
+        {
+            Spell spell = body.Treatment;
+            Target cursor = body.Target;
+            if (!Matching(body, spell, cursor) || !ActorRoutine.OwnsClock(body))
+                return false;
+
+            body.Treatment = null;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (World.Saving || World.Loading || ResidentRegistry.Paused || person == null ||
+                person.IntentEpoch != body.TreatmentEpoch || body.Deleted || !body.Alive ||
+                body.Map != body.TreatmentMap || !WorldActors.Playable(body.Map) || body.Blessed ||
+                body.Frozen || body.Paralyzed || body.TargetLocked || body.Backpack == null ||
+                (body.UrgentTreatment ? !ResidentDefense.Supplied(body, person) :
+                    !DailyLife.Started(person, DateTime.UtcNow) || !ResidentEconomy.Terms.Enabled) ||
+                !Ready(body, spell))
+                cursor.Cancel(body, TargetCancelType.Canceled);
+            else
+                cursor.Invoke(body, body);
+            return true;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Mobiles;
 
@@ -127,7 +128,44 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        internal static string React(ResidentMobile body, out bool continueTurn)
+        // Only use supplies already carried. Do not open access to the trade,
+        // bank or work paths while there is a threat or a turn in progress.
+        internal static bool Supplied(ResidentMobile body, ResidentRecord person)
+        {
+            return person != null && !World.Loading && !World.Saving && !ResidentRegistry.Paused &&
+                ResidentRegistry.ActiveProfile(body) == person && body.Alive && !body.Deleted &&
+                !body.Hidden && !body.Blessed && !body.Frozen && !body.Paralyzed && !body.TargetLocked &&
+                body.Holding == null && body.Backpack != null && !body.Backpack.Deleted &&
+                body.Backpack.Parent == body && !ResidentEconomy.Busy && ActorRoutine.OwnsClock(body) &&
+                !FieldWork.Busy(body) && !CraftWork.Busy(body) && !ResidentPortal.Waiting(body) &&
+                person.Controller == 0 && Party.Get(body) == null && WorldActors.Playable(body.Map);
+        }
+
+        private static bool Tend(ResidentMobile body, bool fleeing, ref DateTime next)
+        {
+            if (body.Hits * 100L >= body.HitsMax * 80L && !body.Poisoned && !BleedAttack.IsBleeding(body))
+                return false;
+
+            DateTime now = TurnBasedCombatBridge.GetTime(body);
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (now < next || !Supplied(body, person) || body.Spell != null || body.Target != null ||
+                BandageContext.GetClockContext(body) != null)
+                return false;
+
+            bool aid = false;
+            if (person.Job == "Mage" && body.Skills.Magery.Value >= 30 &&
+                (body.Hits * 100L < body.HitsMax * 60L || body.Poisoned) &&
+                (!fleeing || body.Hits * 100L <= body.HitsMax * 35L || body.Poisoned))
+                aid = MageCare.Treat(body, person, true);
+            if (!aid && (person.Job == "Adventurer" || body.Skills.Healing.Value >= 30))
+                aid = RoadCare.Treat(body, person, true);
+
+            if (aid)
+                next = now.AddSeconds(4);
+            return aid;
+        }
+
+        internal static string React(ResidentMobile body, ref DateTime nextCare, out bool continueTurn)
         {
             continueTurn = false;
             Mobile other = Attacker(body);
@@ -135,11 +173,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             ResidentTravel.Cancel(body);
-            if (body.NoAutoAttack || !body.CanBeHarmful(other, false))
+            bool fleeing = body.NoAutoAttack || !body.CanBeHarmful(other, false);
+            if (fleeing)
             {
                 if (body.Combatant != null)
                     body.Combatant = null;
                 body.Warmode = false;
+            }
+            if (Tend(body, fleeing, ref nextCare))
+            {
+                continueTurn = true;
+                return "aid";
+            }
+
+            if (fleeing)
+            {
                 continueTurn = Step(body, other, true);
                 return continueTurn ? "flee" : "shelter";
             }

@@ -31,6 +31,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             public Mobile Actor;
             public DateTime Due;
+            public DateTime NextCare;
             public bool Busy;
             public Request Next;
             public CivicWalk Walk;
@@ -131,7 +132,10 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Entry entry;
             if (Entries.TryGetValue(actor, out entry))
+            {
                 entry.Due = TurnBasedCombatManager.ComputeRebasedCooldown(entry.Due, logical, wall);
+                entry.NextCare = TurnBasedCombatManager.ComputeRebasedCooldown(entry.NextCare, logical, wall);
+            }
         }
 
         internal static bool Offer(ResidentMobile body, Activity kind, Step execute)
@@ -351,19 +355,24 @@ namespace Server.Custom.Confictura.Shardfolk
             // LogicalTime stays fixed throughout a turn. The manager already
             // budgets each defensive pulse and pays movement or attack AP.
             bool defending = turn && actor is ResidentMobile && actor.Aggressors.Count != 0;
-            if (entry.Busy || (!defending && now < entry.Due) || !CanAct(actor))
+            if (entry.Busy || (!defending && now < entry.Due))
                 return false;
 
             entry.Busy = true;
             try
             {
+                if (turn && actor is ResidentMobile && MageCare.Resolve((ResidentMobile)actor))
+                    return true;
+                if (!CanAct(actor))
+                    return false;
+
                 bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
                 entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
                 ResidentMobile resident = actor as ResidentMobile;
                 if (resident != null && resident.Aggressors.Count != 0)
                 {
                     bool continueTurn;
-                    string response = ResidentDefense.React(resident, out continueTurn);
+                    string response = ResidentDefense.React(resident, ref entry.NextCare, out continueTurn);
                     if (response != null)
                     {
                         entry.Due = now.AddMilliseconds(turn ? 500 : 400);

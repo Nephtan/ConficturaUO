@@ -22,14 +22,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 (dose is HealPotion && !body.CanBeginAction(typeof(BaseHealPotion))))
                 return false;
             int before = dose.Amount;
-            dose.OnDoubleClick(body);
+            body.Use(dose);
             return dose.Deleted || dose.Amount < before;
         }
 
         internal static bool Treat(ResidentMobile body, ResidentRecord person)
         {
-            if (person.Job != "Adventurer" || body.Blessed || body.TargetLocked ||
-                !ResidentEconomy.Ready(body, person) || BandageContext.GetContext(body) != null)
+            return Treat(body, person, false);
+        }
+
+        internal static bool Treat(ResidentMobile body, ResidentRecord person, bool urgent)
+        {
+            if (body.Blessed || body.TargetLocked || BandageContext.GetClockContext(body) != null ||
+                (urgent ? !ResidentDefense.Supplied(body, person) :
+                    person.Job != "Adventurer" || !ResidentEconomy.Ready(body, person)))
                 return false;
 
             bool bleed = BleedAttack.IsBleeding(body);
@@ -46,7 +52,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Bandage cloth = Carried(body, typeof(Bandage)) as Bandage;
                 if (cloth != null)
                 {
-                    cloth.OnDoubleClick(body);
+                    body.Use(cloth);
                     Target target = body.Target;
                     if (target != null)
                     {
