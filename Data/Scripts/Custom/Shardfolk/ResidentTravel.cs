@@ -40,6 +40,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal ResidentPortal.Crossing Exit, Pinned;
             internal DungeonRoad Entering;
             internal RoadGraph.Search Route;
+            internal BaseDoor Opened;
+            internal int OpenedAt;
             internal Point3D Expected;
             internal Point3D Spot;
             internal List<Item> Avoid = new List<Item>();
@@ -419,6 +421,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
+            trip.Opened = null;
             trip.Route.ClearApproach = trip.ClearApproach;
             trip.ClearApproach = false;
             Note(body, "claimed", trip.Reach);
@@ -530,6 +533,78 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        // A double door can swing into the next turn after the search was
+        // completed. Keep the leased destination and rejoin the same path.
+        // Only the door we just opened can cause this short detour.
+        private static bool AroundDoor(ResidentMobile body, RoadGraph.Search route, BaseDoor door, DateTime now)
+        {
+            if (door == null || door.Deleted || !door.Open || door.Locked || !door.Visible ||
+                door.Map != body.Map || door.Z != body.Z || !door.ItemData.Impassable ||
+                Math.Abs(door.X - body.X) + Math.Abs(door.Y - body.Y) != 1)
+                return false;
+
+            RoadGraph.Link wanted = route.Path.Peek();
+            if (wanted.Door != null || wanted.End.Z != body.Z)
+                return false;
+
+            int heading = (int)wanted.Heading;
+            if ((heading & 1) != 0)
+            {
+                // One side of this diagonal is occupied by the open leaf.
+                if (door.X != wanted.End.X && door.Y != wanted.End.Y)
+                    return false;
+                Direction across = body.GetDirectionTo(door);
+                Direction clear = (Direction)((2 * heading - (int)across) & 7);
+                return ReplaceSteps(body, route, 1, wanted.End, now, clear, across);
+            }
+
+            if (door.Location != wanted.End || route.Path.Count < 2)
+                return false;
+
+            Queue<RoadGraph.Link>.Enumerator links = route.Path.GetEnumerator();
+            links.MoveNext();
+            links.MoveNext();
+            RoadGraph.Link next = links.Current;
+            if (next.Door != null || next.Heading != wanted.Heading || next.End.Z != body.Z)
+                return false;
+
+            // Step to one side, pass the leaf, and step back onto the original line.
+            Direction right = (Direction)((heading + 2) & 7);
+            Direction left = (Direction)((heading + 6) & 7);
+            return ReplaceSteps(body, route, 2, next.End, now, right, wanted.Heading, wanted.Heading, left) ||
+                ReplaceSteps(body, route, 2, next.End, now, left, wanted.Heading, wanted.Heading, right);
+        }
+
+        private static bool ReplaceSteps(ResidentMobile body, RoadGraph.Search route, int skip, Point3D join,
+            DateTime now, params Direction[] headings)
+        {
+            RoadGraph graph = RoadGraph.For(body.Map);
+            Point3D from = body.Location;
+            RoadGraph.Link[] steps = new RoadGraph.Link[headings.Length];
+            for (int i = 0; i < headings.Length; ++i)
+            {
+                RoadGraph.Link edge = graph.Probe(body, from, headings[i], null);
+                if (edge == null || edge.Door != null || edge.End.Z != body.Z ||
+                    !StandingSpots.Available(body.Map, edge.End, body, now))
+                    return false;
+                steps[i] = edge;
+                from = edge.End;
+            }
+            if (from != join)
+                return false;
+
+            // Cached edges may be used by other walkers. Only change this trip's queue.
+            Queue<RoadGraph.Link> path = new Queue<RoadGraph.Link>(route.Path.Count + steps.Length - skip);
+            foreach (RoadGraph.Link edge in steps)
+                path.Enqueue(edge);
+            foreach (RoadGraph.Link edge in route.Path)
+                if (skip-- <= 0)
+                    path.Enqueue(edge);
+            route.Path = path;
+            Note(body, "corner", steps.Length);
+            return true;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord record, DateTime logical)
         {
             Trip trip;
@@ -633,6 +708,12 @@ namespace Server.Custom.Confictura.Shardfolk
             RoadGraph.Link wanted = route.Path.Peek();
             RoadGraph graph = RoadGraph.For(body.Map);
             RoadGraph.Link step = graph.Probe(body, body.Location, wanted.Heading, null);
+            if (step == null && trip.Steps - trip.OpenedAt <= 2 && AroundDoor(body, route, trip.Opened, now))
+            {
+                trip.Opened = null;
+                wanted = route.Path.Peek();
+                step = graph.Probe(body, body.Location, wanted.Heading, null);
+            }
             if (step == null || step.End != wanted.End)
             {
                 graph.Invalidate(wanted.End);
@@ -657,6 +738,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!body.InRange(step.Door, 1) || !body.CanSee(step.Door) || !step.Door.IsAccessibleTo(body))
                     return Retry(body, trip, true, "inaccessible");
+                trip.Opened = RoadGraph.PublicDoor(step.Door) ? step.Door : null;
+                trip.OpenedAt = trip.Steps;
                 body.Use(step.Door);
                 graph.Invalidate(step.End);
                 if (!step.Door.Open)
