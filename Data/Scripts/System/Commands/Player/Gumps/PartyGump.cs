@@ -17,6 +17,8 @@ namespace Server.Gumps
         private Mobile m_Target,
             m_Leader;
 
+        private readonly DeclineTimer m_Offer;
+
         public PartyGump(Mobile leader, Mobile target)
             : base(50, 50)
         {
@@ -25,6 +27,7 @@ namespace Server.Gumps
 
             m_Leader = leader;
             m_Target = target;
+            m_Offer = DeclineTimer.Current(target);
 
             this.Closable = true;
             this.Disposable = true;
@@ -69,10 +72,12 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            m_Target.SendSound(0x4A);
-
-            if (m_Leader == null || m_Target == null)
+            if (state == null || info == null || m_Leader == null || m_Target == null ||
+                state.Mobile != m_Target || m_Target.NetState != state || m_Offer == null ||
+                DeclineTimer.Current(m_Target) != m_Offer || PartyCommands.Handler == null)
                 return;
+
+            m_Target.SendSound(0x4A);
 
             switch (info.ButtonID)
             {
