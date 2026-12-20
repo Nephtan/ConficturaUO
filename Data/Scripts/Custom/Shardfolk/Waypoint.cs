@@ -17,6 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
     // Keep a target separate from the square a visitor needs to stand on.
     internal sealed class Waypoint
     {
+        internal TrailMark Mark;
         internal readonly SiteUse Purpose;
         internal readonly Map Facet;
         internal readonly Point3D Focus;
@@ -144,6 +145,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!WorldActors.Playable(Facet) || Focus.X < 0 || Focus.Y < 0 ||
                 Focus.X >= Facet.Width || Focus.Y >= Facet.Height)
                 return false;
+            if (Mark != null && !ResidentRegistry.Current(Mark))
+                return false;
+            if (Purpose == SiteUse.Hangout && Entity == null)
+                return Mark != null && Mark.Ground() && Locality.At(Facet, Focus).Decisions > 0;
             if (Entity != null)
             {
                 if (Entity.Map != Facet || Entity.Location != Focus)

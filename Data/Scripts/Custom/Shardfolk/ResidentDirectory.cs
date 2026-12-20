@@ -20,6 +20,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string ReturnTiles = "30";
             internal string SpawnRadius = "10", TownRadius = "12", SiteFacet = "";
             internal int SitePage, PendingStamp;
+            internal string TrailKind = "", TrailLabel = "", TrailPrefix = "";
+            internal int TrailPage;
+            internal MarkReview TrailEdit;
             internal ResidentSpawn PendingPoint;
             internal int NewJob, NewTrade;
             internal int Page, StatsPage, HeldPage, OutfitPage, ProfilePage;
@@ -210,6 +213,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool ValidEntries(RelayInfo info)
         {
+            if (Drawn == Section.Trails && !Help && Proposal == null)
+                return Fields(info, MarkKind, 12, 40, 20);
             if (Drawn == Section.Spawns && !Help && Proposal == null)
                 return Fields(info, LandField, 20, 2, 2);
             TextRelay[] entries = info.TextEntries;

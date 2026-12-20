@@ -92,7 +92,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (page > 0)
                 Link(32, 298, BackLand, "Previous");
-            AddLabel(202, 298, Gold, String.Format("Spawns   {0} / {1}", page + 1, pages));
+            Link(150, 298, (int)Section.Trails, "Waypoints");
+            AddLabel(284, 298, Gold, String.Format("Spawns   {0} / {1}", page + 1, pages));
             if (page + 1 < pages)
                 Link(416, 298, MoreLand, "Next");
         }
@@ -142,7 +143,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 else if (action == ApplyLand || action == ClearLand)
                 {
                     Filter.SiteFacet = action == ApplyLand ? info.GetTextEntry(LandField).Text.Trim() : "";
-                    Filter.SitePage = 0;
+                    Filter.TrailPage = Filter.SitePage = 0;
                 }
                 else if (action == BackLand || action == MoreLand)
                     Filter.SitePage += action == BackLand ? -1 : 1;

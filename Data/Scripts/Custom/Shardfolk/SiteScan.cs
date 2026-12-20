@@ -17,6 +17,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly bool m_Tiles;
         private readonly int m_Limit;
         private readonly Queue<Waypoint> m_Choices = new Queue<Waypoint>();
+        private readonly List<TrailMark> m_Marks;
+        private int m_NextMark;
         private int m_Ring;
         private int m_Side;
 
@@ -30,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Origin = origin;
             m_Range = range;
             m_Purpose = purpose;
+            m_Marks = ResidentRegistry.NearbyMarks(map, origin, TrailMark.Name(purpose), range, 4);
             m_Tiles = purpose == SiteUse.Mountain || purpose == SiteUse.Tree || purpose == SiteUse.Plot ||
                 purpose == SiteUse.Residence || purpose == SiteUse.Forge || purpose == SiteUse.Anvil;
             m_Limit = m_Tiles ? range : (range + (1 << Map.SectorShift) - 1) >> Map.SectorShift;
@@ -197,6 +200,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Gather(int budget)
         {
+            if (budget > 0 && m_Choices.Count == 0 && m_Marks != null && m_NextMark < m_Marks.Count)
+            {
+                TrailMark mark = m_Marks[m_NextMark++];
+                if (ResidentRegistry.Current(mark))
+                    Consider(mark.Resolve(m_Purpose));
+                return;
+            }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget-- > 0)
             {

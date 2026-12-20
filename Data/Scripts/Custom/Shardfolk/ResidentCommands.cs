@@ -31,6 +31,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotAddSpawn", AccessLevel.GameMaster, ResidentRegistry.SpawnCommand);
             if (!CommandSystem.Entries.ContainsKey("BotAddTownSpawns"))
                 CommandSystem.Register("BotAddTownSpawns", AccessLevel.GameMaster, ResidentRegistry.SpawnCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotAddWaypoint"))
+                CommandSystem.Register("BotAddWaypoint", AccessLevel.GameMaster, ResidentDesk.TrailCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotListWaypoints"))
+                CommandSystem.Register("BotListWaypoints", AccessLevel.GameMaster, ResidentDesk.TrailCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotRemoveWaypoint"))
+                CommandSystem.Register("BotRemoveWaypoint", AccessLevel.GameMaster, ResidentDesk.TrailCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotClearWaypoints"))
+                CommandSystem.Register("BotClearWaypoints", AccessLevel.GameMaster, ResidentDesk.TrailCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotCheckWaypoints"))
+                CommandSystem.Register("BotCheckWaypoints", AccessLevel.GameMaster, ResidentDesk.TrailCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotAutoWaypoints"))
+                CommandSystem.Register("BotAutoWaypoints", AccessLevel.Administrator, ResidentDesk.TrailCommand);
             if (!CommandSystem.Entries.ContainsKey("BotRoads"))
                 CommandSystem.Register("BotRoads", AccessLevel.GameMaster, RoadInspection.Command);
             if (!CommandSystem.Entries.ContainsKey("BotUnstick"))

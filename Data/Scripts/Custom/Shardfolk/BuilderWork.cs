@@ -17,6 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Plot
         {
             internal int Facet;
+            internal TrailMark Mark;
             internal Point3D Center;
             internal ResidentMobile Worker;
             internal DateTime Until;
@@ -58,6 +59,52 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Plots.Clear();
             Plots.AddRange(sites);
+        }
+
+        private static bool Fits(Map map, Point3D center)
+        {
+            return center.X >= 8 && center.Y >= 8 && center.X < map.Width - 8 && center.Y < map.Height - 8;
+        }
+
+        // Retain the exact plot objects for outstanding reservations. Completed homes
+        // use the recorded title, never the existence of a planning marker.
+        internal static void IndexMarkers(List<TrailMark> marks)
+        {
+            Dictionary<TrailMark, Plot> retained = new Dictionary<TrailMark, Plot>();
+            List<Plot> sites = new List<Plot>();
+            foreach (Plot plot in Plots)
+                if (plot.Mark == null)
+                    sites.Add(plot);
+                else
+                    retained.Add(plot.Mark, plot);
+            foreach (TrailMark mark in marks)
+            {
+                if (mark.Kind != "BuildSite")
+                    continue;
+                if (!Fits(mark.Land, mark.Spot) || sites.Count >= 128 ||
+                    sites.Exists(p => p.Facet == mark.Facet && RoadGraph.Distance(p.Center, mark.Spot) < 16))
+                    throw new InvalidDataException("Builder site conflict. Review the paired sites and configured plots.");
+                Plot old;
+                sites.Add(retained.TryGetValue(mark, out old) ? old :
+                    new Plot { Facet = mark.Facet, Center = mark.Spot, Mark = mark });
+            }
+            Plots.Clear();
+            Plots.AddRange(sites);
+        }
+
+        internal static string CheckMarker(TrailMark mark)
+        {
+            Map map = mark.Land;
+            Point3D center = mark.Spot;
+            if (!Fits(map, center) || !SiteScan.HomeGround(map, center) || SiteScan.Guarded(map, center) ||
+                !RoadGraph.PreviewFloor(map, Front(map, center)) ||
+                new LandTarget(new Point3D(center.X, center.Y + 4, center.Z), map).Z != center.Z)
+                return "check plot edges, district and front step";
+            if (Plots.Count >= 128 && !Plots.Exists(p => p.Mark == mark))
+                return "all 128 plots are assigned";
+            if (Plots.Exists(p => p.Mark != mark && p.Facet == mark.Facet && RoadGraph.Distance(p.Center, center) < 16))
+                return "within 16 tiles of another plot";
+            return DistrictAllows(map, center, null) ? null : "reserved housing district";
         }
 
         private static SmallOldHouse Home(ResidentMobile body, ResidentRecord person)
@@ -149,13 +196,18 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!SiteScan.Home(map, center) || SiteScan.Guarded(map, center) ||
                 !RoadGraph.PublicFloor(map, center))
                 return false;
+            return DistrictAllows(map, center, body);
+        }
+
+        private static bool DistrictAllows(Map map, Point3D center, ResidentMobile body)
+        {
             for (int dx = -3; dx <= 4; ++dx)
             {
                 for (int dy = -3; dy <= 4; ++dy)
                 {
                     Point3D p = new Point3D(center.X + dx, center.Y + dy, center.Z);
                     Region area = Region.Find(p, map);
-                    if (!area.AllowHousing(body, p))
+                    if (body != null && !area.AllowHousing(body, p))
                         return false;
                     for (Region r = area; r != null; r = r.Parent)
                         if (r is HouseRaffleRegion || r is PlayerCityRegion || r is CityMarketRegion || r is HouseRegion)
@@ -172,7 +224,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             foreach (Plot plot in Plots)
                 if (plot.Facet == person.MapIndex && plot.Free(body) && District(body, person, plot.Center) &&
-                    RoadGraph.PublicFloor(body.Map, plot.Center))
+                    RoadGraph.PublicFloor(body.Map, plot.Center) &&
+                    (plot.Mark == null || (plot.Mark.Ground() && CheckMarker(plot.Mark) == null)))
                     return plot;
             return null;
         }

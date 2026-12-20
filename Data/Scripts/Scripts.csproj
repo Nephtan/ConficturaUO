@@ -714,7 +714,10 @@
     <Compile Include="Custom\Shardfolk\RemovalReview.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
     <Compile Include="Custom\Shardfolk\ResidentSpawn.cs" />
+    <Compile Include="Custom\Shardfolk\TrailMark.cs" />
     <Compile Include="Custom\Shardfolk\SpawnPage.cs" />
+    <Compile Include="Custom\Shardfolk\TrailPage.cs" />
+    <Compile Include="Custom\Shardfolk\TrailSurvey.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\Shardfolk\ResidentLootTest.cs" />
     <Compile Include="Custom\Shardfolk\ResidentAdmission.cs" />

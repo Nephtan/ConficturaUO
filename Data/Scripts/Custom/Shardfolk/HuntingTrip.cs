@@ -86,7 +86,9 @@ namespace Server.Custom.Confictura.Shardfolk
             int score = Int32.MaxValue;
             int reviewed = 0;
             List<DungeonRoad> seen = new List<DungeonRoad>();
-            foreach (ResidentPortal.Crossing gate in PassageIndex.LocalEntrances(body.Map, body.Location, 384))
+            List<ResidentPortal.Crossing> entries = PassageIndex.LocalEntrances(body.Map, body.Location, 384);
+            ResidentRegistry.PreferMarked(body.Map, body.Location, entries);
+            foreach (ResidentPortal.Crossing gate in entries)
             {
                 if (gate.Portal.Serial == skip)
                     continue;

@@ -20,6 +20,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!Ready())
                 return false;
+            if (!MarksIntact())
+            {
+                Quarantine("Resident waypoints changed. Restore a matched generation.");
+                return false;
+            }
             if (!VerifiedSpawns())
             {
                 Quarantine("Resident spawn index changed. Restore a matched generation.");

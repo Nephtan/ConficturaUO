@@ -61,6 +61,15 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static List<ResidentPortal.Crossing> SurveyEntrances()
+        {
+            List<ResidentPortal.Crossing> seeds = new List<ResidentPortal.Crossing>();
+            foreach (ResidentPortal.Crossing entry in Known.Values)
+                if (DungeonRoad.Area(entry.From, entry.Entrance) == null && DungeonRoad.Area(entry.To, entry.Exit) != null)
+                    seeds.Add(entry);
+            return seeds;
+        }
+
         internal static List<ResidentPortal.Crossing> LocalEntrances(Map facet, Point3D point, int range)
         {
             List<ResidentPortal.Crossing> nearby = new List<ResidentPortal.Crossing>();

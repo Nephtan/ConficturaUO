@@ -190,6 +190,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         throw new InvalidDataException();
                 }
                 m_Plan.Sites = ResidentSpawn.Read(State.Spawns);
+                IndexMarks(State.Marks);
                 StallOrder.Bind(State);
                 ResidentEconomy.Bind(State);
                 BuilderWork.Verify(State);
