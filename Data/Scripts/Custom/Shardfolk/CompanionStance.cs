@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Server.Mobiles;
 using Server.Network;
 
@@ -47,7 +46,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return count > 0 && Parse(words.Substring(count).TrimStart(' ', ',', ':')) == Instruction.Aggressive;
         }
 
-        private void SetStance(Instruction order, SpeechEventArgs speech, string channel, HashSet<string> replies)
+        private void SetStance(Instruction order, SpeechEventArgs speech, string channel, ref bool replied)
         {
             if (!CanDirect(m_Owner, speech != null && speech.Type == MessageType.Whisper ? 1 : 14))
                 return;
@@ -87,7 +86,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 ActorRoutine.Alert((ResidentMobile)m_Body);
             string answer = m_Stance == Stance.Passive ? "I'll wait for your attack order." :
                 m_Stance == Stance.Defensive ? "I'll defend the party." : "I'll engage nearby hostiles.";
-            Answer(channel, order.ToString(), replies == null || replies.Add(answer) ? answer : null);
+            Answer(channel, order.ToString(), replied ? null : answer);
+            replied = true;
         }
 
         private static bool PatrolOrder(BaseCreature hire)

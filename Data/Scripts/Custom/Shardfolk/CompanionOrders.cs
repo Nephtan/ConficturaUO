@@ -184,8 +184,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             List<CompanionParty> helpers = order == Instruction.Heal ? new List<CompanionParty>() : null;
             // Record each order but let just one member give an identical answer.
-            HashSet<string> replies = mine.Count > 1 && order != Instruction.Status && order != Instruction.Leave ?
-                new HashSet<string>() : null;
+            bool replied = false;
             bool heard = false;
             foreach (CompanionParty seat in mine)
             {
@@ -202,7 +201,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (helpers != null)
                     helpers.Add(seat);
                 else
-                    seat.Instruct(order, speech, to != null, replies);
+                    seat.Instruct(order, speech, to != null, ref replied);
                 if (order == Instruction.Help)
                     break;
             }
@@ -249,7 +248,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private void Instruct(Instruction order, SpeechEventArgs speech, bool direct, HashSet<string> replies)
+        private void Instruct(Instruction order, SpeechEventArgs speech, bool direct, ref bool replied)
         {
             string channel = speech != null ? "spoken" : direct ? "private" : "party";
             BaseCreature hire = m_Body as BaseCreature;
@@ -260,7 +259,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Instruction.Aggressive:
                 case Instruction.Defensive:
                 case Instruction.Passive:
-                    SetStance(order, speech, channel, replies);
+                    SetStance(order, speech, channel, ref replied);
                     return;
                 case Instruction.Help:
                     answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
@@ -309,7 +308,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         order == Instruction.Come ? "On my way." : "Right behind you.";
                     break;
             }
-            Answer(channel, order.ToString(), replies == null || replies.Add(answer) ? answer : null);
+            bool individual = order == Instruction.Status || order == Instruction.Leave;
+            Answer(channel, order.ToString(), !replied || individual ? answer : null);
+            replied = true;
             if (order == Instruction.Leave)
                 Withdraw();
         }
