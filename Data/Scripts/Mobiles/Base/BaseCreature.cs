@@ -393,6 +393,20 @@ namespace Server.Mobiles
                 m_TurnBasedUnsummonTimer = null;
         }
 
+        // A suspended summon ages on combat turns and has no wall-clock countdown.
+        internal TimeSpan? SummonCountdown
+        {
+            get
+            {
+                if (m_TurnBasedUnsummonTimer == null)
+                    return null;
+
+                return m_SummonEnd - DateTime.Now;
+            }
+        }
+
+        protected virtual void OnSummonClockChanged() { }
+
         public TimeSpan SuspendTurnBasedUnsummonTimer()
         {
             if (!Summoned)
@@ -404,6 +418,7 @@ namespace Server.Mobiles
             {
                 m_TurnBasedUnsummonTimer.Stop();
                 m_TurnBasedUnsummonTimer = null;
+                OnSummonClockChanged();
             }
 
             return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
@@ -426,6 +441,7 @@ namespace Server.Mobiles
             m_SummonEnd = DateTime.Now + remaining;
             m_TurnBasedUnsummonTimer = new UnsummonTimer(m_SummonMaster, this, remaining);
             m_TurnBasedUnsummonTimer.Start();
+            OnSummonClockChanged();
         }
 
         public virtual Faction FactionAllegiance

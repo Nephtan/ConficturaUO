@@ -165,16 +165,16 @@ namespace Server.Mobiles
                 Server.Spells.Syth.SythSpell.GetSythDamage(m_Caster) / 2
             );
 
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
-            BuffInfo.AddBuff(
-                m_Caster,
-                new BuffInfo(BuffIcon.Projection, 1063506, duration, m_Caster)
-            );
-
             new UnsummonTimer(caster, this, duration).Start();
             SummonEnd = DateTime.Now + duration;
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
 
             MirrorImage.AddClone(m_Caster);
+        }
+
+        protected override void OnSummonClockChanged()
+        {
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
         }
 
         public override bool IsHumanInTown()
@@ -209,7 +209,7 @@ namespace Server.Mobiles
         {
             PlaySound(0x3EA);
             this.FixedParticles(0x3709, 10, 30, 5052, 0xB00, 0, EffectLayer.LeftFoot);
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, this);
             base.OnDelete();
         }
 

@@ -165,13 +165,16 @@ namespace Server.Mobiles
                 Server.Spells.Jedi.JediSpell.GetJediDamage(m_Caster) / 2
             );
 
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Mirage);
-            BuffInfo.AddBuff(m_Caster, new BuffInfo(BuffIcon.Mirage, 1063530, duration, m_Caster));
-
             new UnsummonTimer(caster, this, duration).Start();
             SummonEnd = DateTime.Now + duration;
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, null);
 
             MirrorImage.AddClone(m_Caster);
+        }
+
+        protected override void OnSummonClockChanged()
+        {
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, null);
         }
 
         public override bool IsHumanInTown()
@@ -206,7 +209,7 @@ namespace Server.Mobiles
         {
             PlaySound(0x0FD);
             this.FixedParticles(0x375A, 10, 30, 5052, 0xB41, 0, EffectLayer.LeftFoot);
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Mirage);
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, this);
             base.OnDelete();
         }
 

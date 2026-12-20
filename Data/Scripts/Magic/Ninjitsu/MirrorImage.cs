@@ -13,6 +13,47 @@ namespace Server.Spells.Ninjitsu
     {
         private static Dictionary<Mobile, int> m_CloneCount = new Dictionary<Mobile, int>();
 
+        // Projection is shared by two spells. The newest surviving image supplies its label.
+        internal static void RefreshImageBuff(Mobile caster, BuffIcon icon, BaseCreature departing)
+        {
+            PlayerMobile player = caster as PlayerMobile;
+            if (!BuffInfo.Enabled || player == null || player.Deleted)
+                return;
+
+            player.RemoveBuff(icon);
+            if (!player.Alive)
+                return;
+
+            List<Mobile> followers = player.AllFollowers;
+            for (int i = followers.Count - 1; i >= 0; --i)
+            {
+                BaseCreature image = followers[i] as BaseCreature;
+                if (image == null || image == departing || image.Deleted || !image.Summoned
+                    || image.SummonMaster != caster)
+                    continue;
+
+                int title;
+                if (icon == BuffIcon.Mirage && image is JediMirage)
+                    title = 1063530;
+                else if (icon == BuffIcon.Projection && image is SythProjection)
+                    title = 1063506;
+                else if (icon == BuffIcon.Projection && image is Clone)
+                    title = 1063512;
+                else
+                    continue;
+
+                TimeSpan? remaining = image.SummonCountdown;
+                if (!remaining.HasValue)
+                    player.AddBuff(new BuffInfo(icon, title));
+                else if (remaining.Value > TimeSpan.Zero)
+                    player.AddBuff(new BuffInfo(icon, title, remaining.Value, player));
+                else
+                    continue;
+
+                return;
+            }
+        }
+
         public static bool HasClone(Mobile m)
         {
             return m_CloneCount.ContainsKey(m);
@@ -180,16 +221,16 @@ namespace Server.Mobiles
 
             TimeSpan duration = TimeSpan.FromSeconds(30 + caster.Skills.Ninjitsu.Fixed / 40);
 
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
-            BuffInfo.AddBuff(
-                m_Caster,
-                new BuffInfo(BuffIcon.Projection, 1063512, duration, m_Caster)
-            );
-
             new UnsummonTimer(caster, this, duration).Start();
             SummonEnd = DateTime.Now + duration;
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
 
             MirrorImage.AddClone(m_Caster);
+        }
+
+        protected override void OnSummonClockChanged()
+        {
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
         }
 
         protected override BaseAI ForcedAI
@@ -230,7 +271,7 @@ namespace Server.Mobiles
                 15,
                 5042
             );
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, this);
 
             base.OnDelete();
         }
