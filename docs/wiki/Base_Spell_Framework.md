@@ -105,6 +105,10 @@ Delayed damage spells can opt out of stacking by returning `false` from `Delayed
 `SpellRegistry.NewSpell(int id, Mobile caster, Item scroll)` creates a concrete `Spell` from the registered numeric ID using a two-argument constructor.
 `SpellRegistry.NewSpell(string name, Mobile caster, Item scroll)` searches a fixed list of spell namespace segments and attempts the same constructor path by type name.
 
+In the isolated Shardfolk copy, `Magic/Base/SpellRegistry.cs` includes IDs through 813. Its 814 slots cover all 346 declarations in `Magic/Base/Initializer.cs`, including eight special moves. Undeclared slots and IDs outside the array have no numeric spell. Named construction remains separate.
+
+For IDs at or above 700, `Magic/Magery/Spellbook.cs` resolves a current book through `GetTypeForSpell` and `Find` on each player cast request. Only Death Knight (750–763) and Holy Man (770–783) map to books in that range. A bound book must belong to the caster, be equipped or at the top of their backpack and contain the spell. `FindSpellbookInList` rechecks ownership for cached copies as well as new ones. Item and enchantment effects still require a separate source. Registration alone grants no spell to a player.
+
 Special moves are registered through the same registry.
 When a registered type subclasses `SpecialMove`, the registry creates one move instance and stores it in `SpellRegistry.SpecialMoves` for later lookup.
 
@@ -120,7 +124,6 @@ The base spell framework does not provide a serializer to inherit for individual
 
 | Issue | Impact |
 | --- | --- |
-| `SpellRegistry` allocates `m_Types` with 700 slots, but `Initializer` attempts to register IDs `700` through `813`. `SpellRegistry.Register()` silently ignores IDs greater than or equal to `m_Types.Length`. | Misc item spells, Death Knight spells, Holy Man spells, and Enchantment spells registered at those IDs are not available through numeric `SpellRegistry` lookup or registry-number lookup. |
 | `CheckSequence()`, `CheckBSequence()`, and `CheckHSequence()` already run `CheckFizzle()` through the final sequence path, but several derived Enchantment spells also chain an extra `CheckFizzle()` after those helpers. | Those casts can roll success and skill checks twice, making successful effects less likely and causing behavior to diverge from the base framework contract. |
 | `SpellRegistry.NewSpell()` catches all constructor exceptions and returns `null` without logging. | Broken spell constructors or wrong constructor signatures can fail silently, making registry-backed cast failures hard to diagnose. |
 | `Mobile.Spell` only writes a console warning when a live spell reference is overwritten. | Overlapping direct-cast paths can replace the active spell object without structured recovery or caller-facing diagnostics. |
