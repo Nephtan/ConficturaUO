@@ -171,6 +171,10 @@ namespace Server.Regions
 
         private void Add(ISpawnable spawn)
         {
+            // A saved serial can also be listed by an earlier controller.
+            if (spawn.Spawner != null)
+                return;
+
             m_SpawnedObjects.Add(spawn);
 
             spawn.Spawner = this;
@@ -245,18 +249,37 @@ namespace Server.Regions
 
         private void InternalDeleteSpawnedObjects()
         {
-            foreach (ISpawnable spawnable in m_SpawnedObjects)
+            ISpawnable[] members = m_SpawnedObjects.ToArray();
+            m_SpawnedObjects.Clear();
+
+            foreach (ISpawnable member in members)
             {
-                spawnable.Spawner = null;
+                if (member == null || member.Spawner != this)
+                    continue;
 
-                bool uncontrolled =
-                    !(spawnable is BaseCreature) || !((BaseCreature)spawnable).Controlled;
+                member.Spawner = null;
+                DeleteUnclaimed(member);
+            }
+        }
 
-                if (uncontrolled)
-                    spawnable.Delete();
+        private static void DeleteUnclaimed(ISpawnable member)
+        {
+            if (member == null || member.Spawner != null || member.Map == null || member.Map == Map.Internal)
+                return;
+
+            Item item = member as Item;
+            if (item != null)
+            {
+                if (!item.Deleted && item.Parent == null && !item.IsLockedDown && !item.IsSecure &&
+                    !Server.Items.ItemFlags.GetTaken(item) && Server.Multis.BaseHouse.FindHouseAt(item) == null)
+                    item.Delete();
+
+                return;
             }
 
-            m_SpawnedObjects.Clear();
+            BaseCreature creature = member as BaseCreature;
+            if (creature != null && creature.SpawnerID == 0 && Server.Items.TaskManagerDaily.CanManage(creature))
+                creature.Delete();
         }
 
         public void Respawn()
@@ -287,16 +310,17 @@ namespace Server.Regions
 
         public void Serialize(GenericWriter writer)
         {
-            writer.Write((int)m_SpawnedObjects.Count);
-
-            for (int i = 0; i < m_SpawnedObjects.Count; i++)
+            // Keep the v0 count and serial layout. Never reclaim a transferred member on restart.
+            List<int> members = new List<int>(m_SpawnedObjects.Count);
+            foreach (ISpawnable member in m_SpawnedObjects)
             {
-                ISpawnable spawn = m_SpawnedObjects[i];
-
-                int serial = spawn.Serial;
-
-                writer.Write((int)serial);
+                if (member != null && member.Spawner == this)
+                    members.Add(member.Serial);
             }
+
+            writer.Write((int)members.Count);
+            foreach (int serial in members)
+                writer.Write((int)serial);
 
             writer.Write((bool)m_Running);
 
@@ -373,10 +397,9 @@ namespace Server.Regions
         {
             if (m_RemoveList != null)
             {
+                // Unknown definition on load. Wait for all other saved claims to bind.
                 foreach (IEntity ent in m_RemoveList)
-                {
-                    ent.Delete();
-                }
+                    DeleteUnclaimed(ent as ISpawnable);
 
                 m_RemoveList = null;
             }
