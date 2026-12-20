@@ -356,6 +356,56 @@ namespace Server.Mobiles
             //return (Item)Activator.CreateInstance( m_Type );
         }
 
+        // Delivery credits replace catalogue units. Never retain the seller's
+        // object or instantiate a new display entity to identify it.
+        internal virtual bool MatchesDelivery(Item item)
+        {
+            if (GetType() != typeof(GenericBuyInfo) || item.GetType() != m_Type ||
+                ControlSlots != 0)
+                return false;
+
+            if (m_Args != null && m_Args.Length != 0)
+            {
+                BroadcastCrystal crystal = item as BroadcastCrystal;
+                return crystal != null && m_Args.Length == 1 && m_Args[0] is int &&
+                    crystal.Charges == (int)m_Args[0] && item.ItemID == m_ItemID && item.Hue == m_Hue;
+            }
+
+            BaseBeverage drink = item as BaseBeverage;
+            if (drink != null)
+                return drink.IsEmpty && drink.Poison == null && item.Hue == m_Hue;
+
+            // StoreSalesList can show a pile on the shelf and deliver a single
+            // piece of the same material. Never use the picture to change metals.
+            CraftResource resource = CraftResource.None;
+            if (item is BaseIngot)
+                resource = ((BaseIngot)item).Resource;
+            else if (item is BaseOre)
+            {
+                // The four ore sizes carry different material quantities.
+                if (item.ItemID != 0x19B9)
+                    return false;
+                resource = ((BaseOre)item).Resource;
+            }
+            else if (item is BaseWoodBoard)
+                resource = ((BaseWoodBoard)item).Resource;
+            else if (item is BaseLog)
+                resource = ((BaseLog)item).Resource;
+            else if (item is BaseLeather)
+                resource = ((BaseLeather)item).Resource;
+            else if (item is BaseHides)
+                resource = ((BaseHides)item).Resource;
+            else
+            {
+                // GetEntity calls the parameterless constructor. The shelf's
+                // pictures and dyes are not arguments (bread, scrolls, cloth).
+                return !Server.Misc.Arty.isArtifact(item);
+            }
+
+            return resource != CraftResource.None && resource == CraftResources.GetFromType(m_Type) &&
+                item.Hue == m_Hue;
+        }
+
         //Attempt to restock with item, (return true if restock sucessful)
         public bool Restock(Item item, int amount)
         {

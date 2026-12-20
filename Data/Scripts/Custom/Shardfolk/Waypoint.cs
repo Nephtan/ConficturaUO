@@ -115,6 +115,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (item is BankChest)
                 return new Waypoint(SiteUse.Bank, item, 4);
+            if (item is PublicDoor && BankVisit.Entrance((PublicDoor)item))
+                return new Waypoint(SiteUse.Bank, item, 2);
             if (item is BaseDoor)
                 return new Waypoint(SiteUse.Door, item, 1);
             if (item is DockingLantern || item is Plank || item is ShipNS || item is ShipEW)

@@ -107,6 +107,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Matches(ResidentMobile body, ResidentRecord person, Waypoint site, Need need, int choice)
         {
+            if (site != null && site.Entity is PublicDoor)
+                return (need == Need.Store || need == Need.Cash) && site.Purpose == SiteUse.Bank &&
+                    body.CharacterPublicDoor == null && BankVisit.Entrance((PublicDoor)site.Entity);
             if (need == Need.None)
                 return true;
             if (site.Purpose != Purpose(need))

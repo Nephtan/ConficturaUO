@@ -53,6 +53,13 @@ namespace Server.Items
 
         public void DoPublicDoor(Mobile m)
         {
+            Server.Custom.Confictura.Shardfolk.ResidentMobile visitor = m as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (visitor != null)
+            {
+                Server.Custom.Confictura.Shardfolk.BankVisit.Cross(visitor, this);
+                return;
+            }
+
             string sPublicDoor = "";
             int mX = 0;
             int mY = 0;

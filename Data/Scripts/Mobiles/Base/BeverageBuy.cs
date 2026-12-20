@@ -44,6 +44,13 @@ namespace Server.Mobiles
                 Name = (1042965 + (int)content).ToString();
         }
 
+        internal override bool MatchesDelivery(Item item)
+        {
+            BaseBeverage drink = item as BaseBeverage;
+            return drink != null && drink.GetType() == Type && drink.Content == m_Content &&
+                drink.Hue == Hue && drink.IsFull && drink.Poison == null;
+        }
+
         internal override void WriteStockVariant(System.IO.BinaryWriter writer)
         {
             writer.Write((int)m_Content);

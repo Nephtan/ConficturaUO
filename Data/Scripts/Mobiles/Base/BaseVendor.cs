@@ -2949,13 +2949,16 @@ namespace Server.Mobiles
             IBuyItemInfo[] buyInfo = this.GetBuyInfo();
             long payout = 0;
             long soldQuantity = 0;
+            List<KeyValuePair<Item, int>> deliveries = null;
+            bool refill = IsActiveSeller && Server.Custom.Confictura.Shardfolk.TownTrade.Regular(this);
             int Sold = 0;
             Container cont;
 
             foreach (SellItemResponse resp in list)
             {
                 if (
-                    resp.Item.RootParent != seller
+                    resp == null || resp.Item == null || resp.Item.Deleted
+                    || resp.Item.RootParent != seller
                     || resp.Amount <= 0
                     || !resp.Item.IsStandardLoot()
                     || !resp.Item.Movable
@@ -2986,7 +2989,8 @@ namespace Server.Mobiles
             foreach (SellItemResponse resp in list)
             {
                 if (
-                    resp.Item.RootParent != seller
+                    resp == null || resp.Item == null || resp.Item.Deleted
+                    || resp.Item.RootParent != seller
                     || resp.Amount <= 0
                     || !resp.Item.IsStandardLoot()
                     || !resp.Item.Movable
@@ -3051,10 +3055,28 @@ namespace Server.Mobiles
                         }
                         else
                         {
-                            if (amount < resp.Item.Amount)
+                            int before = resp.Item.Amount;
+                            bool ordinary = refill && ssi is GenericSellInfo && resp.Item.Visible &&
+                                !resp.Item.Nontransferable && !(resp.Item is Gold) && !(resp.Item is BankCheck);
+                            if (amount < before)
+                            {
                                 resp.Item.Amount -= amount;
+                                if (resp.Item.Deleted || resp.Item.Amount != before - amount)
+                                    break;
+                            }
                             else
+                            {
                                 resp.Item.Delete();
+                                if (!resp.Item.Deleted)
+                                    break;
+                            }
+
+                            if (ordinary)
+                            {
+                                if (deliveries == null)
+                                    deliveries = new List<KeyValuePair<Item, int>>();
+                                deliveries.Add(new KeyValuePair<Item, int>(resp.Item, amount));
+                            }
                         }
 
                         bool begging;
@@ -3073,7 +3095,11 @@ namespace Server.Mobiles
             }
 
             if (soldQuantity > 0)
+            {
                 PayForSale(seller, soldQuantity, payout);
+                if (payout > 0)
+                    ShopShortages.Deliver(SBInfos, m_UnappliedShortages, buyInfo, deliveries);
+            }
 
             if (payout > 0)
             {

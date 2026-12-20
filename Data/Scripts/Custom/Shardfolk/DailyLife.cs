@@ -276,6 +276,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Shift shift = Current(profile, out period);
             ActorRoutine.Activity kind = shift == Shift.Night ? ActorRoutine.Activity.Rest :
                 shift == Shift.Evening || shift == Shift.Lunch ? ActorRoutine.Activity.Social : ActorRoutine.Activity.Work;
+            if (BankVisit.Inside(body))
+                kind = ActorRoutine.Activity.Work;
             if (ActorRoutine.Offer(body, kind, Advance))
             {
                 ++Planned;
@@ -363,7 +365,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 version == target.Generation;
         }
 
-        private static bool BusyCounter(ResidentMobile visitor, Waypoint target)
+        internal static bool BusyCounter(ResidentMobile visitor, Waypoint target)
         {
             if (!(target.Entity is Mobile))
                 return false;
@@ -436,6 +438,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             int period;
             Shift shift = Current(profile, out period);
+            if (BankVisit.Inside(body))
+            {
+                Days.Remove(body);
+                return BankVisit.Continue(body, profile, now);
+            }
             if (profile.DressVersion == 0)
                 Wardrobe.Finish(body, profile);
             if (shift != Shift.Night && (ResidentEconomy.Establish(body, profile) ||
@@ -580,6 +587,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
             if (body.Location != site.Focus)
                 body.Direction = body.GetDirectionTo(site.Focus);
+            if (fixture is Server.Items.PublicDoor)
+            {
+                if (!BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work))
+                    return Alternate(body, profile, trip, now);
+                Days.Remove(body);
+                ++profile.IntentEpoch;
+                profile.Intent = "Entering the bank";
+                profile.ResumeUtc = now.AddSeconds(3).Ticks;
+                Notice(body, "entrance", "Bank");
+                return true;
+            }
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));

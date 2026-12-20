@@ -644,6 +644,7 @@
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\SelectItemsRequest.cs" />
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\UOAR_ObjectTarget.cs" />
     <Compile Include="Custom\Shardfolk\ActorRoutine.cs" />
+    <Compile Include="Custom\Shardfolk\BankVisit.cs" />
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
     <Compile Include="Custom\Shardfolk\CraftChoice.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />

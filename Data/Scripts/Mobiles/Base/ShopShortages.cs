@@ -9,6 +9,78 @@ namespace Server.Mobiles
     // A restock or map change rebuilds the catalogue. A save/load only changes its layout.
     internal static class ShopShortages
     {
+        private static int Distance(GenericBuyInfo row, Item goods)
+        {
+            return (row.Hue == goods.Hue ? 0 : 2) + (row.ItemID == goods.ItemID ? 0 : 1);
+        }
+
+        // Apply only settled, consumed units. Each unit can repair one shortage on
+        // one row, even if the shop stocks several pictures of the same material.
+        internal static void Deliver(List<SBInfo> lists, Dictionary<string, int> pending, IBuyItemInfo[] stock,
+            List<KeyValuePair<Item, int>> deliveries)
+        {
+            if (deliveries == null)
+                return;
+
+            Dictionary<GenericBuyInfo, string> carried = null;
+            if (pending != null && pending.Count > 0)
+            {
+                carried = new Dictionary<GenericBuyInfo, string>();
+                foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
+                    if (pending.ContainsKey(product.Key))
+                        carried[product.Value] = product.Key;
+            }
+
+            foreach (KeyValuePair<Item, int> delivery in deliveries)
+            {
+                Item goods = delivery.Key;
+                int units = delivery.Value;
+                int best = 4;
+                foreach (IBuyItemInfo entry in stock)
+                {
+                    GenericBuyInfo row = entry as GenericBuyInfo;
+                    if (row == null || row.Type != goods.GetType() || !row.MatchesDelivery(goods))
+                        continue;
+                    best = Math.Min(best, Distance(row, goods));
+                    if (best == 0)
+                        break;
+                }
+
+                // Keep a full exact match from spilling onto a different dye.
+                for (int pass = best; pass < (best < 2 ? 2 : 4) && units > 0; ++pass)
+                {
+                    foreach (IBuyItemInfo entry in stock)
+                    {
+                        GenericBuyInfo row = entry as GenericBuyInfo;
+                        if (row == null || row.Amount >= row.MaxAmount || row.Type != goods.GetType() ||
+                            Distance(row, goods) != pass || !row.MatchesDelivery(goods))
+                            continue;
+
+                        // When a reload reduced capacity, retire the off-shelf
+                        // part of the same deficit first. Otherwise the next
+                        // save would erase the refill or forgive other units.
+                        string key;
+                        int debit;
+                        if (carried != null && carried.TryGetValue(row, out key) && pending.TryGetValue(key, out debit))
+                        {
+                            int applied = Math.Min(units, debit);
+                            units -= applied;
+                            if (debit == applied)
+                                pending.Remove(key);
+                            else
+                                pending[key] = debit - applied;
+                        }
+
+                        int fill = Math.Min(units, row.MaxAmount - row.Amount);
+                        row.Amount += fill;
+                        units -= fill;
+                        if (units == 0)
+                            break;
+                    }
+                }
+            }
+        }
+
         private static bool HasSales(List<SBInfo> lists)
         {
             if (lists != null)
