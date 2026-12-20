@@ -119,14 +119,20 @@ namespace Server.Engines.XmlSpawner2
                 if (o is BaseCreature)
                 {
                     BaseCreature b = o as BaseCreature;
-                    b.MoveToWorld(attacker.Location, attacker.Map);
-
                     if (attacker is PlayerMobile)
                     {
-                        b.Controlled = true;
-                        b.ControlMaster = attacker;
+                        if (!b.SetControlMaster(attacker))
+                        {
+                            b.Delete();
+                            m_EndTime = DateTime.Now + Refractory;
+                            return;
+                        }
+
+                        // A strike joins combat immediately instead of returning to its master.
+                        b.ControlOrder = OrderType.None;
                     }
 
+                    b.MoveToWorld(attacker.Location, attacker.Map);
                     b.Combatant = defender;
 
                     // add it to the list of controlled mobs

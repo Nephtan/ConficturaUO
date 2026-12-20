@@ -252,20 +252,17 @@ namespace Server.Engines.XmlSpawner2
                     m.SendMessage("You are exceptionally strong!");
                     break;
                 case "Nartor":
-                    BaseCreature b = new Drake();
-                    b.MoveToWorld(m.Location, m.Map);
-                    b.Owners.Add(m);
-                    b.SetControlMaster(m);
-                    if (b.Controlled)
-                        m.SendMessage("You master the beast!");
-                    break;
                 case "Santor":
-                    b = new Horse();
-                    b.MoveToWorld(m.Location, m.Map);
+                    BaseCreature b = Word == "Nartor" ? (BaseCreature)new Drake() : new Horse();
+                    if (!b.SetControlMaster(m))
+                    {
+                        b.Delete();
+                        return;
+                    }
+
                     b.Owners.Add(m);
-                    b.SetControlMaster(m);
-                    if (b.Controlled)
-                        m.SendMessage("You master the beast!");
+                    b.MoveToWorld(m.Location, m.Map);
+                    m.SendMessage("You master the beast!");
                     break;
                 default:
                     m.SendMessage("There is no effect.");
