@@ -348,9 +348,23 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Abs(range - radius) * 16 + Math.Min(difference, perimeter - difference);
         }
 
+        private static int RallyScore(Mobile owner, int x, int y, int side, int radius, Mobile avoid)
+        {
+            int range = Math.Max(Math.Abs(x - owner.X), Math.Abs(y - owner.Y));
+            if (avoid == null || range == 0)
+                return Score(owner, x, y, side, radius);
+
+            // Outside the formation, reward closing on the leader. Inside
+            // melee range, increasing clearance takes priority over position.
+            int position = range <= 3 ? Score(owner, x, y, side, radius) :
+                range * 16 + Math.Min(Math.Abs(x - owner.X), Math.Abs(y - owner.Y));
+            int danger = Math.Max(Math.Abs(x - avoid.X), Math.Abs(y - avoid.Y));
+            return position + Math.Max(0, 4 - danger) * 512;
+        }
+
         // The resident scheduler owns the clock. Evaluate one step on the real
         // floor, checking again after a hire, a player or another resident moves.
-        internal static bool TakePlace(ResidentMobile body, Mobile owner, int side, int radius)
+        internal static bool TakePlace(ResidentMobile body, Mobile owner, int side, int radius, Mobile avoid)
         {
             Map map = body.Map;
             RoadGraph road = RoadGraph.For(map);
@@ -360,7 +374,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             int best = RoadGraph.Occupied(map, body.Location, body) ?
-                Int32.MaxValue : Score(owner, body.X, body.Y, side, radius);
+                Int32.MaxValue : RallyScore(owner, body.X, body.Y, side, radius, avoid);
             if (best == 0)
                 return false;
 
@@ -371,12 +385,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 Direction heading = (Direction)i;
                 int a = body.X, b = body.Y;
                 Server.Movement.Movement.Offset(heading, ref a, ref b);
-                int score = Score(owner, a, b, side, radius);
+                if (avoid != null && Math.Max(Math.Abs(a - avoid.X), Math.Abs(b - avoid.Y)) <
+                    Math.Min(4, RoadGraph.Distance(body.Location, avoid.Location) + 1))
+                    continue;
+                int score = RallyScore(owner, a, b, side, radius, avoid);
                 if (score >= best)
                     continue;
                 RoadGraph.Link step = road.Probe(body, body.Location, heading, null);
                 if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, body, now) ||
-                    !StandingSpots.Near(map, step.End, owner.Location, 3))
+                    !StandingSpots.Near(map, step.End, owner.Location, avoid == null ? 3 : 18))
                     continue;
 
                 chosen = step;

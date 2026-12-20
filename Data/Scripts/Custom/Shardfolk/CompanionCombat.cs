@@ -334,20 +334,15 @@ namespace Server.Custom.Confictura.Shardfolk
             moved = false;
             CompanionParty seat;
             if (!Seats.TryGetValue(body, out seat) || !seat.Bound() || seat.m_OrderedFoe != null ||
-                seat.m_PostMap != null || body.InRange(threat, 3) || seat.m_Owner.InRange(threat, 4) ||
+                seat.m_PostMap != null ||
                 !ActorRoutine.Perceives(body, seat.m_Owner, 18) || !ActorRoutine.OwnsClock(body))
                 return false;
 
-            if (body.InRange(threat, 4))
-            {
-                int x = body.X, y = body.Y;
-                Server.Movement.Movement.Offset(body.GetDirectionTo(seat.m_Owner), ref x, ref y);
-                if (Math.Max(Math.Abs(x - threat.X), Math.Abs(y - threat.Y)) < 4)
-                    return false;
-            }
-
-            moved = seat.March(body);
-            return true;
+            // Head toward the safe side of a nearby leader. When cornered
+            // inside the buffer, let normal escape try its sideways steps.
+            bool close = body.InRange(threat, 4) || seat.m_Owner.InRange(threat, 6);
+            moved = seat.March(body, close ? threat : null);
+            return moved || !body.InRange(threat, 3);
         }
 
         internal static bool Closing(BaseCreature hire)

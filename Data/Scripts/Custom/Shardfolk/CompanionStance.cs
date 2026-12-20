@@ -14,6 +14,25 @@ namespace Server.Custom.Confictura.Shardfolk
         private bool m_Automatic;
         private DateTime m_ScanAfter;
         private DateTime m_RegroupUntil;
+        private int m_WarnedSerial;
+        private DateTime m_WarnedUntil;
+
+        private void WarnOnce(BaseCreature foe, DateTime now)
+        {
+            // Different owners receive separate private warnings. The limit
+            // lasts only for this seat and never suppresses a confirmation.
+            foreach (Server.Engines.PartySystem.PartyMemberInfo member in m_Group.Members)
+            {
+                CompanionParty seat;
+                if (Seats.TryGetValue(member.Mobile, out seat) && seat.m_Joined &&
+                    seat.m_Owner == m_Owner && seat.m_WarnedSerial == foe.Serial.Value &&
+                    now < seat.m_WarnedUntil)
+                    return;
+            }
+            m_WarnedSerial = foe.Serial.Value;
+            m_WarnedUntil = now.AddSeconds(12);
+            Reply("This one looks dangerous. Watch my back!", true, false);
+        }
 
         internal static bool StanceSpeech(Mobile from, BaseCreature hire, string text)
         {
@@ -175,7 +194,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Automatic = true;
                 m_OrderedFoe = best;
                 if (ResidentDefense.Threat(best) >= ResidentDefense.Power(m_Body))
-                    Reply("This one looks dangerous. Watch my back!", true, false);
+                    WarnOnce(best, now);
             }
             return m_OrderedFoe;
         }

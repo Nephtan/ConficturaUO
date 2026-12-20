@@ -431,18 +431,18 @@ namespace Server.Custom.Confictura.Shardfolk
             return ((int)m_Owner.Direction + offset) & 7;
         }
 
-        private bool March(ResidentMobile body)
+        private bool March(ResidentMobile body, Mobile avoid)
         {
             if (!ActorRoutine.Perceives(body, m_Owner, 18) || !ActorRoutine.OwnsClock(body))
                 return false;
 
             if (m_RallyMap != m_Owner.Map || m_Rally != m_Owner.Location)
                 m_RallyMap = null;
-            if (!body.InRange(m_Owner, 3))
+            if (avoid == null && !body.InRange(m_Owner, 3))
                 return ResidentDefense.Approach(body, m_Owner.Location);
 
             bool close = m_Regroup || m_RallyMap != null;
-            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2);
+            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2, avoid);
             if (m_Regroup && !body.Deleted && body.Map == m_Owner.Map && body.InRange(m_Owner, 1) &&
                 !RoadGraph.Occupied(body.Map, body.Location, body))
             {
@@ -468,7 +468,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     moved = ResidentDefense.Approach(body, seat.m_Post);
                 return true;
             }
-            moved = seat.March(body);
+            moved = seat.March(body, null);
             return true;
         }
     }
