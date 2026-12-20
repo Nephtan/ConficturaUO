@@ -113,7 +113,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         !ActorRoutine.Perceives(body, shop, 12))
                         continue;
                     Waypoint site = Waypoint.For(shop);
-                    if (site != null && site.Purpose == SiteUse.Shop && DailyLife.Eligible(body, site))
+                    // A quote at an already full counter cannot justify buying supplies.
+                    if (site != null && site.Purpose == SiteUse.Shop && DailyLife.Eligible(body, site) &&
+                        !DailyLife.BusyCounter(body, site))
                         shops.Add(shop);
                 }
             }
