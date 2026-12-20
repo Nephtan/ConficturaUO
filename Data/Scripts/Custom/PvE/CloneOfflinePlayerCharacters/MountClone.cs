@@ -2,7 +2,6 @@
  * File: MountClone.cs
  * Description: Runtime clone of a mount ridden by an offline player.
  *************************************************************/
-using System.Reflection;
 using Server.Mobiles;
 
 namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
@@ -26,15 +25,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 original.PassiveSpeed
             )
         {
-            PropertyInfo[] properties = typeof(BaseMount).GetProperties();
-
-            foreach (PropertyInfo property in properties)
-            {
-                if (property.CanRead && property.CanWrite && property.Name != "Rider")
-                {
-                    property.SetValue(this, property.GetValue(original, null), null);
-                }
-            }
+            // Only appearance belongs to the representation. Ownership and equipment stay with the rider.
+            Hue = original.Hue;
+            Direction = original.Direction;
+            Female = original.Female;
+            Tamable = false;
         }
 
         public MountClone(Serial serial)

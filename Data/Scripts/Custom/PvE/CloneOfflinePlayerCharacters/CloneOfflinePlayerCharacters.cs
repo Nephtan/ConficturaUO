@@ -16,217 +16,204 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
     /// </summary>
     public static class CloneOfflinePlayerCharacters
     {
+        // Keep all links until reconciliation so that duplicate records cannot hide one another.
+        private static readonly Dictionary<Mobile, List<CharacterClone>> Copies =
+            new Dictionary<Mobile, List<CharacterClone>>();
+
+        internal static void Link(CharacterClone clone, Mobile original)
+        {
+            if (original == null || clone.Deleted)
+                return;
+
+            List<CharacterClone> list;
+            if (!Copies.TryGetValue(original, out list))
+                Copies.Add(original, list = new List<CharacterClone>());
+            if (!list.Contains(clone))
+                list.Add(clone);
+        }
+
+        internal static void Unlink(CharacterClone clone, Mobile original)
+        {
+            List<CharacterClone> list;
+            if (original == null || !Copies.TryGetValue(original, out list))
+                return;
+
+            list.Remove(clone);
+            if (list.Count == 0)
+                Copies.Remove(original);
+        }
+
         public static void Initialize()
         {
             EventSink.Logout += OnLogout;
+            EventSink.Connected += OnConnected;
             EventSink.Login += OnLogin;
             CheckFirstRun();
         }
 
+        private static bool Permitted(Region region)
+        {
+            return region != null && !region.IsPartOf(typeof(StartRegion))
+                && !region.IsPartOf(typeof(PublicRegion)) && !region.IsPartOf(typeof(CrashRegion))
+                && !region.IsPartOf(typeof(PrisonArea)) && !region.IsPartOf(typeof(SafeRegion));
+        }
+
+        public static bool IsValidRegion(PlayerMobile player)
+        {
+            return player != null && Permitted(player.Region);
+        }
+
+        private static bool HasSlot(PlayerMobile player)
+        {
+            if (player.Account == null)
+                return false;
+
+            for (int i = 0; i < player.Account.Length; ++i)
+                if (player.Account[i] == player)
+                    return true;
+
+            return false;
+        }
+
+        private static bool Eligible(PlayerMobile player, bool logout, out Map map, out Point3D site)
+        {
+            // LogoutTimer raises Logout immediately before capturing the point and internalizing.
+            // A disconnected player elsewhere is still waiting out that timer and can reconnect.
+            map = logout ? player.Map : player.LogoutMap;
+            site = logout ? player.Location : player.LogoutLocation;
+            return !player.Deleted && player.Player && player.Alive && player.AccessLevel == AccessLevel.Player
+                && player.NetState == null && (logout ? player.Map != Map.Internal : player.Map == Map.Internal)
+                && map != null && map != Map.Internal && site.X >= 0 && site.X < map.Width
+                && site.Y >= 0 && site.Y < map.Height && HasSlot(player) && Permitted(Region.Find(site, map));
+        }
+
+        // A staff CloneMe double uses the same mobile class. A live population check must leave it alone.
+        private static bool Reconcile(Mobile mobile, bool logout)
+        {
+            int needed = 0;
+            return Reconcile(mobile, logout, ref needed);
+        }
+
+        private static bool Reconcile(Mobile mobile, bool logout, ref int needed)
+        {
+            PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
+            if (player == null || player.AccessLevel != AccessLevel.Player)
+                return false;
+
+            Point3D site;
+            Map map;
+            if (!Eligible(player, logout, out map, out site))
+            {
+                DeleteClonesOf(player);
+                return false;
+            }
+
+            List<CharacterClone> copies;
+            CharacterClone keep = null;
+            if (Copies.TryGetValue(player, out copies))
+            {
+                foreach (CharacterClone c in copies.ToArray())
+                {
+                    if (c.Deleted || c.Original != player)
+                    {
+                        Unlink(c, player);
+                        continue;
+                    }
+
+                    if (!c.Alive || (!c.Controlled && !c.IsHired && (c.Map == Map.Internal || !Permitted(c.Region))))
+                    {
+                        c.Delete();
+                        continue;
+                    }
+
+                    if (keep == null)
+                        keep = c;
+                    else if (Prefer(c, keep))
+                    {
+                        keep.Delete();
+                        keep = c;
+                    }
+                    else
+                        c.Delete();
+                }
+            }
+
+            if (keep != null)
+            {
+                if (keep.RaceID != 0)
+                    keep.HueMod = 0;
+                return false;
+            }
+
+            ++needed;
+            CharacterClone clone = CloneThings.CreateClone(player);
+            if (clone == null)
+                return false;
+
+            try
+            {
+                CloneThings.CloneMobileProperties(player, clone, site, map);
+                CloneThings.CloneMobileItems(player, clone);
+                CloneThings.CloneMobileBackpack(player, clone);
+                CloneThings.CloneMobileMount(player, clone);
+                return true;
+            }
+            catch
+            {
+                clone.Delete();
+                throw;
+            }
+        }
+
+        private static bool Prefer(CharacterClone candidate, CharacterClone current)
+        {
+            if (candidate.IsHired != current.IsHired)
+                return candidate.IsHired;
+            if (candidate.Controlled != current.Controlled)
+                return candidate.Controlled;
+            return candidate.Serial.Value < current.Serial.Value;
+        }
+
         public static void CreateCloneOf(Mobile mobile)
         {
-            PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
-
-            if (
-                !(mobile is CharacterClone)
-                && playerMobile != null
-                && playerMobile.Alive
-                && playerMobile.AccessLevel == AccessLevel.Player
-                && IsValidRegion(playerMobile)
-            )
-            {
-                CharacterClone characterClone = CloneThings.CreateClone(mobile);
-                CloneThings.CloneMobileProperties(mobile, characterClone);
-                CloneThings.CloneMobileItems(mobile, characterClone);
-                CloneThings.CloneMobileBackpack(mobile, characterClone);
-                CloneThings.CloneMobileMount(mobile, characterClone);
-            }
+            Reconcile(mobile, false);
         }
 
         public static void DeleteClonesOf(Mobile mobile)
         {
-            foreach (Mobile existing in new List<Mobile>(World.Mobiles.Values))
-            {
-                CharacterClone clone = existing as CharacterClone;
-
-                if (clone != null && clone.Original == mobile)
-                {
-                    IMount mount = existing.Mount;
-
-                    if (mount != null)
-                    {
-                        mount.Rider = null;
-
-                        if (mount is EtherealMount)
-                        {
-                            ((EtherealMount)mount).Delete();
-                        }
-                        else if (mount is BaseMount)
-                        {
-                            ((BaseMount)mount).Delete();
-                        }
-                    }
-
-                    existing.Delete();
-                }
-            }
+            List<CharacterClone> copies;
+            if (mobile == null || !Copies.TryGetValue(mobile, out copies))
+                return;
+            foreach (CharacterClone c in copies.ToArray())
+                if (c.Original == mobile && !c.Deleted)
+                    c.Delete();
         }
 
         public static void CheckFirstRun()
         {
-            int totalClones = 0;
-            int processedClones = 0;
-
-            Dictionary<PlayerMobile, CharacterClone> existingClones =
-                new Dictionary<PlayerMobile, CharacterClone>();
-
+            int created = 0, needed = 0;
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
-            {
-                CharacterClone clone = mobile as CharacterClone;
+                if (mobile is PlayerMobile && Reconcile(mobile, false, ref needed))
+                    ++created;
 
-                if (clone != null)
-                {
-                    PlayerMobile originalPlayer = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(clone.Original);
-
-                    if (originalPlayer != null)
-                    {
-                        existingClones[originalPlayer] = clone;
-                    }
-
-                    if (clone.RaceID != 0)
-                    {
-                        clone.HueMod = 0;
-                    }
-                }
-            }
-
-            foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
-            {
-                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
-
-                if (
-                    playerMobile != null
-                    && playerMobile.Alive
-                    && playerMobile.AccessLevel == AccessLevel.Player
-                    && !existingClones.ContainsKey(playerMobile)
-                )
-                {
-                    playerMobile.Map = playerMobile.LogoutMap;
-                    playerMobile.Location = playerMobile.LogoutLocation;
-
-                    playerMobile.X += 1;
-                    playerMobile.X -= 1;
-
-                    if (IsValidRegion(playerMobile))
-                    {
-                        totalClones++;
-                    }
-                }
-            }
-
-            foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
-            {
-                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
-
-                if (
-                    playerMobile != null
-                    && playerMobile.Alive
-                    && playerMobile.AccessLevel == AccessLevel.Player
-                    && !existingClones.ContainsKey(playerMobile)
-                )
-                {
-                    CreateCloneOf(playerMobile);
-
-                    if (IsValidRegion(playerMobile))
-                    {
-                        processedClones++;
-                    }
-
-                }
-            }
-
-            Console.WriteLine(
-                "Cloning Offline Players... {0}/{1}",
-                processedClones,
-                totalClones
-            );
-
-            foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
-            {
-                CharacterClone clone = mobile as CharacterClone;
-
-                if (
-                    clone != null
-                    && (
-                        mobile.Region.IsPartOf(typeof(StartRegion))
-                        || mobile.Region.IsPartOf(typeof(PublicRegion))
-                        || mobile.Region.IsPartOf(typeof(CrashRegion))
-                        || mobile.Region.IsPartOf(typeof(PrisonArea))
-                        || mobile.Region.IsPartOf(typeof(SafeRegion))
-                    )
-                )
-                {
-                    mobile.Delete();
-                }
-            }
-
-            foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
-            {
-                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
-
-                if (
-                    playerMobile != null
-                    && playerMobile.Alive
-                    && playerMobile.AccessLevel == AccessLevel.Player
-                )
-                {
-                    playerMobile.Location = playerMobile.LogoutLocation;
-                    playerMobile.Map = Map.Internal;
-                }
-            }
-        }
-
-        public static bool IsValidRegion(PlayerMobile playerMobile)
-        {
-            return !(
-                playerMobile.Region.IsPartOf(typeof(StartRegion))
-                || playerMobile.Region.IsPartOf(typeof(PublicRegion))
-                || playerMobile.Region.IsPartOf(typeof(CrashRegion))
-                || playerMobile.Region.IsPartOf(typeof(PrisonArea))
-                || playerMobile.Region.IsPartOf(typeof(SafeRegion))
-            );
+            Console.WriteLine("Cloning Offline Players... {0}/{1}", created, needed);
         }
 
         private static void OnLogout(LogoutEventArgs e)
         {
-            if (e == null || e.Mobile == null || e.Mobile.Deleted)
-                return;
+            if (e != null && e.Mobile != null)
+                Reconcile(e.Mobile, true);
+        }
 
-            Mobile mobile = e.Mobile;
-            PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
-
-            if (
-                !(mobile is CharacterClone)
-                && playerMobile != null
-                && playerMobile.Alive
-                && playerMobile.AccessLevel == AccessLevel.Player
-                && IsValidRegion(playerMobile)
-            )
-            {
-                CharacterClone characterClone = CloneThings.CreateClone(mobile);
-                CloneThings.CloneMobileProperties(mobile, characterClone);
-                CloneThings.CloneMobileItems(mobile, characterClone);
-                CloneThings.CloneMobileBackpack(mobile, characterClone);
-                CloneThings.CloneMobileMount(mobile, characterClone);
-            }
+        private static void OnConnected(ConnectedEventArgs e)
+        {
+            if (e != null && e.Mobile != null)
+                DeleteClonesOf(e.Mobile);
         }
 
         private static void OnLogin(LoginEventArgs e)
         {
-            if (e == null || e.Mobile == null || e.Mobile.Deleted)
-                return;
-
-            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(e.Mobile))
+            if (e != null && e.Mobile != null)
                 DeleteClonesOf(e.Mobile);
         }
     }

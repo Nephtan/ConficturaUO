@@ -34,6 +34,7 @@ namespace Server.Gumps
         Account a2;
 
         SwapInfo swap;
+        private readonly Mobile[,] m_Displayed = new Mobile[2, 6];
 
         public string Color(string text, int color)
         {
@@ -112,6 +113,7 @@ namespace Server.Gumps
                     for (int i = 0; i < 6; i++) //6 because of 6th char slot and we can handle nulls & out of bounds fine
                     {
                         Mobile m = first[i];
+                    m_Displayed[h, i] = m;
 
                         if (m == null)
                             continue;
@@ -200,7 +202,7 @@ namespace Server.Gumps
 
             Mobile m = state.Mobile;
 
-            if (m.AccessLevel < AccessLevel.Administrator)
+            if (m == null || m.Deleted || m.AccessLevel < AccessLevel.Administrator)
                 return;
 
             #region Sanity
@@ -270,7 +272,9 @@ namespace Server.Gumps
 
                 if (IsDeleted(acct))
                     error = "Selected Account is null or Deleted";
-                else if (acct[charIndex] == null)
+                else if (charIndex < 0 || charIndex >= 6 || acct[charIndex] == null
+                    || acct[charIndex] != m_Displayed[id >= 100 ? 1 : 0, charIndex]
+                    || acct[charIndex].Account != acct)
                     error = "That character is not found";
                 #endregion
                 else
@@ -412,8 +416,15 @@ namespace Server.Gumps
                                 break;
                             }
 
+                            if (acct == secondAcct || IsDeleted(secondAcct) || secondAcct[newCharLocation] != null)
+                            {
+                                error = "Please choose a different account with an open slot.";
+                                break;
+                            }
+
                             acct[charIndex] = null;
                             secondAcct[newCharLocation] = mob;
+                            TransferComplete(mob);
 
                             mob.Say("I've been moved to another Account!");
 
@@ -476,7 +487,8 @@ namespace Server.Gumps
 
             string error;
 
-            if (mob == null || acct == null)
+            if (from == null || from.Deleted || from.AccessLevel < AccessLevel.Administrator
+                || mob == null || mob.Deleted || IsDeleted(acct) || mob.Account != acct)
             {
                 error = "Mobile or Acct is null"; //SafeGuard
                 return;
@@ -503,15 +515,39 @@ namespace Server.Gumps
             from.SendGump(new CharacterControlGump(g.a1, g.a2, error));
         }
 
+        private static void TransferComplete(Mobile mobile)
+        {
+            if (mobile.NetState == null && mobile.Map == Map.Internal)
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.CreateCloneOf(mobile);
+        }
+
         public class SwapInfo
         {
             public Account a1;
             public Account a2;
 
-            public int a1CharIndex;
-            public int a2CharIndex;
+            private int m_FirstIndex, m_SecondIndex;
+            private Mobile m_First, m_Second;
 
-            //TODO: MAke getters & setters
+            public int a1CharIndex
+            {
+                get { return m_FirstIndex; }
+                set
+                {
+                    m_FirstIndex = value;
+                    m_First = a1 == null || value < 0 ? null : a1[value];
+                }
+            }
+
+            public int a2CharIndex
+            {
+                get { return m_SecondIndex; }
+                set
+                {
+                    m_SecondIndex = value;
+                    m_Second = a2 == null || value < 0 ? null : a2[value];
+                }
+            }
 
 
             public SwapInfo(Account firstAcct, Account secondAcct)
@@ -539,20 +575,27 @@ namespace Server.Gumps
 
             public bool SwapEm()
             {
-                if (a1 == null || a2 == null)
+                if (a1 == null || a2 == null || a1 == a2 || m_First == null || m_Second == null
+                    || m_First == m_Second || m_First.Deleted || m_Second.Deleted
+                    || m_First.Account != a1 || m_Second.Account != a2
+                    || a1[a1CharIndex] != m_First || a2[a2CharIndex] != m_Second
+                    || !Accounts.GetAccounts().Contains(a1) || !Accounts.GetAccounts().Contains(a2))
                     return false;
 
-                Mobile mob = (Mobile)a1[a1CharIndex];
-                Mobile mob2 = (Mobile)a2[a2CharIndex];
+                Mobile mob = m_First;
+                Mobile mob2 = m_Second;
 
+                // Account's slot setter clears the previous occupant's Account reference.
+                // Detach both before attaching either to its new slot.
+                a1[a1CharIndex] = null;
+                a2[a2CharIndex] = null;
                 a1[a1CharIndex] = mob2;
                 a2[a2CharIndex] = mob;
 
-                if (mob == null || mob2 == null)
-                    return false;
-
+                TransferComplete(mob);
+                TransferComplete(mob2);
                 mob.Say("I've been Swapped to another Account!");
-                mob.Say("I've been Swapped to another Account!");
+                mob2.Say("I've been Swapped to another Account!");
 
                 if (mob.NetState != null)
                     mob.NetState.Dispose();

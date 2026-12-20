@@ -43,8 +43,44 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
         }
 
+        private Mobile m_Original;
+
         [CommandProperty(AccessLevel.GameMaster)]
-        public Mobile Original { get; set; }
+        public Mobile Original
+        {
+            get { return m_Original; }
+            set
+            {
+                if (value == m_Original)
+                    return;
+
+                CloneOfflinePlayerCharacters.Unlink(this, m_Original);
+                m_Original = value;
+                CloneOfflinePlayerCharacters.Link(this, value);
+            }
+        }
+
+        public override void OnDelete()
+        {
+            CloneOfflinePlayerCharacters.Unlink(this, Original);
+            if (m_PayTimer != null)
+                m_PayTimer.Stop();
+            Mobile owner = ControlMaster;
+            if (owner != null && m_HireTable[owner] == this)
+                m_HireTable.Remove(owner);
+
+            IMount mount = Mount;
+            if (mount != null && mount.Rider == this)
+            {
+                mount.Rider = null;
+                if (mount is MountClone)
+                    ((MountClone)mount).Delete();
+                else if (mount is EtherealMountClone)
+                    ((EtherealMountClone)mount).Delete();
+            }
+
+            base.OnDelete();
+        }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public bool IsHired
@@ -111,6 +147,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         public override void OnThink()
         {
             base.OnThink();
+
+            if (Deleted || Original == null || Original.Deleted)
+                return;
 
             int newRangeFight = CalculateRangeFight(Original);
 

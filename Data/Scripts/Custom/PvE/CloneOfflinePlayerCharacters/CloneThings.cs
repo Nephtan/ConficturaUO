@@ -27,8 +27,13 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CloneMobileProperties(Mobile source, Mobile target)
         {
-            target.Location = source.Location;
-            target.Map = source.Map;
+            CloneMobileProperties(source, target, source.Location, source.Map);
+        }
+
+        internal static void CloneMobileProperties(Mobile source, Mobile target, Point3D site, Map map)
+        {
+            target.Location = site;
+            target.Map = map;
             target.Direction = source.Direction;
             target.Hidden = false;
 
@@ -58,7 +63,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             target.Thirst = source.Thirst;
 
             target.FollowersMax = source.FollowersMax;
-            target.Followers = source.Followers;
+            if (!(target is CharacterClone))
+                target.Followers = source.Followers;
 
             target.HairItemID = source.HairItemID;
             target.FacialHairItemID = source.FacialHairItemID;
@@ -90,7 +96,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
             foreach (Item item in items)
             {
-                if (item == null || item.Parent != source || item == source.Backpack)
+                if (item == null || item.Parent != source || item == source.Backpack || item.Layer == Layer.Mount)
                 {
                     continue;
                 }
