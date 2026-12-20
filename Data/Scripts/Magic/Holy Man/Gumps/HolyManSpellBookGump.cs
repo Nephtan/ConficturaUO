@@ -14,18 +14,24 @@ namespace Server.Gumps
     {
         private HolyManSpellbook m_Book;
 
+        // A page can remain open while the bound book moves or changes owner.
+        private bool CanRead(Mobile from)
+        {
+            return from != null && !from.Deleted && m_Book != null && !m_Book.Deleted
+                && m_Book.Owner == from
+                && (m_Book.Parent == from || (from.Backpack != null && m_Book.Parent == from.Backpack));
+        }
+
         public bool HasSpell(Mobile from, int spellID)
         {
-            if (m_Book.RootParentEntity == from)
-                return (m_Book.HasSpell(spellID));
-            else
-                return false;
+            return CanRead(from) && m_Book.HasSpell(spellID);
         }
 
         public HolyManSpellbookGump(Mobile from, HolyManSpellbook book, int page)
             : base(100, 100)
         {
             from.PlaySound(0x55);
+            from.CloseGump(typeof(HolyManSpellbookGump));
             m_Book = book;
             string color = "#dddddd";
 
@@ -614,6 +620,8 @@ namespace Server.Gumps
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
+            if (info.ButtonID <= 0 || !CanRead(from))
+                return;
 
             if (info.ButtonID < 700 && info.ButtonID > 0)
             {
