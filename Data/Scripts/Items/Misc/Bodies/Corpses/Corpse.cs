@@ -55,6 +55,9 @@ namespace Server.Items
         /// Has this corpse been animated?
         /// </summary>
         Animated = 0x00000040,
+
+        // The offline double is deleted at death. Its owner reference will be null on reload.
+        CharacterCopy = 0x00000080,
     }
 
     public class Corpse : Container, ICarvable
@@ -619,6 +622,7 @@ namespace Server.Items
 
             // This corpse does not turn to bones if: the owner is not a player
             SetFlag(CorpseFlag.NoBones, !owner.Player);
+            SetFlag(CorpseFlag.CharacterCopy, owner is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone);
 
             m_Looters = new List<Mobile>();
             m_EquipItems = equipItems;
@@ -1056,8 +1060,21 @@ namespace Server.Items
                 m_RestoreTable = null;
         }
 
+        internal bool IsCharacterCopy
+        {
+            get
+            {
+                return GetFlag(CorpseFlag.CharacterCopy)
+                    || m_Owner is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            }
+        }
+
         public bool CanLoot(Mobile from, Item item)
         {
+            // Keep the body inspectable. Even an immovable tool can be activated through its container.
+            if (item != null && item != this && IsCharacterCopy && (from == null || from.AccessLevel < AccessLevel.Owner))
+                return false;
+
             if (!IsCriminalAction(from))
                 return true;
 

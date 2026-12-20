@@ -234,7 +234,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             object root = item.RootParent;
             Corpse corpse = root as Corpse;
             return root is CharacterClone || root is BackpackClone
-                || (corpse != null && corpse.Owner is CharacterClone);
+                || (corpse != null && corpse.IsCharacterCopy);
         }
 
         public static Item CloneItem(Item item)
