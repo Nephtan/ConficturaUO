@@ -35,6 +35,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
             if (Development && !CommandSystem.Entries.ContainsKey("GoBot"))
                 CommandSystem.Register("GoBot", AccessLevel.GameMaster, OnVisit);
+            if (Development && !CommandSystem.Entries.ContainsKey("BotLootTest"))
+                CommandSystem.Register("BotLootTest", AccessLevel.GameMaster, ResidentLootTest.Command);
             if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
                 CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
         }

@@ -52,6 +52,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.LastStep = decision;
                 body.LastStepAt = DateTime.UtcNow;
             }
+            Record(body, decision);
+        }
+
+        internal static void Record(ResidentMobile body, string decision)
+        {
             if (Watches.Count == 0)
                 return;
 

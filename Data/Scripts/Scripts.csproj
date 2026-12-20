@@ -714,6 +714,7 @@
     <Compile Include="Custom\Shardfolk\RemovalReview.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentLootTest.cs" />
     <Compile Include="Custom\Shardfolk\ResidentAdmission.cs" />
     <Compile Include="Custom\Shardfolk\AdmissionPage.cs" />
     <Compile Include="Custom\Shardfolk\OutfitPage.cs" />

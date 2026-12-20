@@ -23,6 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly int m_InitialHits;
 
         internal static event Action<ResidentMobile, BaseCreature, string> Observed;
+        internal static event Action<ResidentMobile, DungeonRoad, BaseCreature> Searching;
 
         public static void Initialize()
         {
@@ -44,6 +45,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Note(string action)
         {
+            ResidentWatch.Record(m_Hunter, "hunt " + action);
             Action<ResidentMobile, BaseCreature, string> observe = Observed;
             if (observe != null)
                 observe(m_Hunter, Foe, action);
@@ -100,6 +102,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 !crossed.Permitted(body) || !HuntChoice.Watched(crossed))
                 return false;
             BaseCreature foe = HuntChoice.Nearest(body, crossed);
+            Action<ResidentMobile, DungeonRoad, BaseCreature> search = Searching;
+            if (search != null)
+            {
+                search(body, crossed, foe);
+                foe = HuntChoice.Nearest(body, crossed);
+            }
             Item source = DungeonRoad.Source(foe);
             if (source == null || Active.ContainsKey(foe) || Active.ContainsKey(body))
                 return false;
