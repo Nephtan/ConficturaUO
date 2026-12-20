@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250, Profiles = 260, Roads = 270, Spawns = 300, Trails = 340 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250, Profiles = 260, Roads = 270, Spawns = 300, Trails = 340, Facets = 380 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -109,7 +109,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Link(323, 232, (int)Section.Operations, "Population controls");
                 Link(32, 232, LlmToggle, Assisted ? "Switch to local replies" : "Enable assistance for this run");
-                AddLabel(32, 268, Paper, "Disabling assistance clears existing opt-ins.");
+                Link(323, 261, (int)Section.Facets, "Facet management");
+                AddLabel(32, 261, Paper, "Disabling clears existing opt-ins.");
                 AddLabel(32, 294, Paper, "Switching it back on keeps daily limits and waiting times.");
             }
             else
@@ -118,6 +119,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Guide()
         {
+            if (Drawn == Section.Facets)
+            {
+                FacetHelp();
+                return;
+            }
             if (Drawn == Section.Trails)
             {
                 TrailHelp();
@@ -182,6 +188,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 ProfilePage();
             else if (Drawn == Section.Roads)
                 RoadPage();
+            else if (Drawn == Section.Facets)
+                FacetPage();
             else if (Drawn == Section.Trails)
                 TrailPage();
             else if (Drawn == Section.Spawns)
@@ -236,6 +244,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 case (int)Section.Stats:
                 case (int)Section.Admin:
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
+                    return;
+                case (int)Section.Facets:
+                    if (!Help && Drawn == Section.Admin)
+                        Show(Owner, Section.Facets, false, null);
                     return;
                 case (int)Section.Trails:
                     if (!Help && Drawn == Section.Spawns)
@@ -316,6 +328,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         (Drawn == Section.Inspect && info.ButtonID == OpenOutfit) ||
                         (Drawn == Section.Stats && info.ButtonID == OpenSpread)))
                         AnswerOutfit(info.ButtonID);
+                    else if (Drawn == Section.Facets && !Help)
+                        AnswerFacet(info);
                     else if (Drawn == Section.Trails && !Help)
                         AnswerTrail(info);
                     else if (Drawn == Section.Spawns && !Help)

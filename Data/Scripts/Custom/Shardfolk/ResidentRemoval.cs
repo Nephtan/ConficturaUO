@@ -187,6 +187,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly List<Estate> Entries = new List<Estate>();
             internal readonly Map Facet;
             internal readonly bool IncludeHomes;
+            internal readonly FacetChange Change;
+            internal bool Applied { get; private set; }
             internal readonly long Version = Revision;
             internal readonly DateTime Expires = DateTime.UtcNow.AddMinutes(2);
             private readonly List<ResidentMobile> Targets;
@@ -195,8 +197,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Block;
             private bool Used;
 
-            internal Removal(List<ResidentMobile> targets, Map facet, bool homes)
+            internal Removal(List<ResidentMobile> targets, Map facet, bool homes, FacetChange change = null)
             {
+                Change = change;
                 Targets = targets == null ? null : new List<ResidentMobile>(targets);
                 Facet = facet;
                 IncludeHomes = homes;
@@ -271,8 +274,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             }
 
-            internal string Apply(bool all)
+            private string Finish(string report)
             {
+                Applied = true;
+                return Change == null ? report : report + " " + Change.AfterRetirement(this);
+            }
+
+            internal string Apply(bool all, Mobile staff = null)
+            {
+                if (Change != null && (Targets != null || !IncludeHomes || Change.Land != Facet || !Change.CanRetire(staff)))
+                    return "Facet review expired. No changes.";
                 if (Used || Version != Revision || DateTime.UtcNow >= Expires || Entries.Count == 0)
                     return "Review expired. No changes.";
                 Used = true;
@@ -310,7 +321,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!entry.Person.Retired)
                             Withdraw(entry.Body, entry.Person);
                     if (!all)
-                        return String.Format("Retired {0}. Property remains in custody.", Active);
+                        return Finish(String.Format("Retired {0}. Property remains in custody.", Active));
                     foreach (Estate entry in Entries)
                     {
                         entry.Erase();
@@ -323,8 +334,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     State.Ledger = ledger;
                     ResidentEconomy.Bind(State);
                     ++Revision;
-                    return Entries.Count == 1 ? "Erased 1 resident and their assets." :
-                        String.Format("Erased {0} residents and their assets.", Entries.Count);
+                    return Finish(Entries.Count == 1 ? "Erased 1 resident and their assets." :
+                        String.Format("Erased {0} residents and their assets.", Entries.Count));
                 }
                 catch (Exception e)
                 {

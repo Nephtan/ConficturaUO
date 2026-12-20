@@ -13,7 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Administrative(Section page)
         {
-            return page == Section.Admin || page == Section.Operations || page == Section.Custody || page == Section.Admission;
+            return page == Section.Facets || page == Section.Admin || page == Section.Operations || page == Section.Custody || page == Section.Admission;
         }
 
         private void PopulationPage()

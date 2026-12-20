@@ -21,6 +21,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string SpawnRadius = "10", TownRadius = "12", SiteFacet = "";
             internal int SitePage, PendingStamp;
             internal string TrailKind = "", TrailLabel = "", TrailPrefix = "";
+            internal ResidentRegistry.FacetChange Change;
+            internal int ChangePage;
             internal int TrailPage;
             internal MarkReview TrailEdit;
             internal ResidentSpawn PendingPoint;
@@ -213,6 +215,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool ValidEntries(RelayInfo info)
         {
+            if (Drawn == Section.Facets && !Help && Proposal == null)
+                return Fields(info, FacetField, 20);
             if (Drawn == Section.Trails && !Help && Proposal == null)
                 return Fields(info, MarkKind, 12, 40, 20);
             if (Drawn == Section.Spawns && !Help && Proposal == null)

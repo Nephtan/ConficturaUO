@@ -86,7 +86,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 for (int i = 0; i < entries.Count; ++i)
                 {
                     SettlementRecord row = entries[i];
-                    if (!Valid(row) || row.Gold > Int32.MaxValue || row.State != "Settled" ||
+                    if (!Valid(row) || (row.BookedAt != null && !DistrictKey(row.BookedAt)) ||
+                        row.Gold > Int32.MaxValue || row.State != "Settled" ||
                         row.Id != Ticket(person, i == 0 ? 1 : old + i + 1) || row.CreatedUtc < previous ||
                         (i == 0) != (row.Kind == "Grant") || (i == 0 && (row.Gold > 60000 || row.Quantity != 1)))
                         throw new InvalidDataException("Invalid commerce receipt.");
@@ -107,12 +108,27 @@ namespace Server.Custom.Confictura.Shardfolk
                 (person.Territory == null ? "-" : "+" + person.Territory);
         }
 
+        private static bool DistrictKey(string key)
+        {
+            return !String.IsNullOrEmpty(key) && key.Length >= 3 && key[0] >= '0' && key[0] <= '6' &&
+                key[1] == '/' && (key[2] == '+' || (key.Length == 3 && key[2] == '-'));
+        }
+
+        // Preserve the district of each lifetime grant and rolling charge across moves.
+        internal static void BeforeMove(ResidentRecord person, Map land, string town)
+        {
+            if (person.MapIndex == land.MapIndex && person.Territory == town)
+                return;
+            string key = District(person);
+            foreach (SettlementRecord row in person.Transactions)
+                if (row.BookedAt == null)
+                    row.BookedAt = key;
+        }
+
         private static bool Budget(SettlementRecord row)
         {
             return Valid(row) && row.State == "Budget" && row.Gold <= 100000000 && row.Item == 0 &&
-                row.Tax == 0 && row.Quantity == 1 && !String.IsNullOrEmpty(row.Id) && row.Id.Length >= 3 &&
-                row.Id[0] >= '0' && row.Id[0] <= '6' && row.Id[1] == '/' &&
-                (row.Id[2] == '+' || (row.Id.Length == 3 && row.Id[2] == '-')) &&
+                row.Tax == 0 && row.Quantity == 1 && DistrictKey(row.Id) && row.BookedAt == null &&
                 !Interior(row.Kind) && (row.Kind == "Expedition" ?
                     ((Serial)row.Counterparty).IsItem : row.Counterparty == 0);
         }
@@ -143,9 +159,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
 
-                string district = District(person);
+                string current = District(person);
                 foreach (SettlementRecord row in person.Transactions)
                 {
+                    string district = row.BookedAt ?? current;
                     if (row.State != "Settled" || row.CreatedUtc > now)
                         throw new InvalidDataException("Unsettled or future receipt.");
                     if (row.Kind == "Grant")
@@ -238,7 +255,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int active = 0;
             long world = 0, district = 0, player = 0, practice = 0;
             long huntWorld = 0, huntDistrict = 0, huntSource = 0;
-            string districtKey = m_Budget.Count == 0 ? null : District(actor);
+            string districtKey = District(actor);
             for (int i = m_Budget.Count - 1; i >= 0; --i)
             {
                 SettlementRecord charge = m_Budget[i];
@@ -278,11 +295,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (rows[rows.Count - 1].CreatedUtc > now)
                     return false;
 
-                bool local = actor.MapIndex == person.MapIndex && actor.Territory == person.Territory;
+                bool sameHome = actor.MapIndex == person.MapIndex && actor.Territory == person.Territory;
                 if (grant)
                 {
                     world += rows[0].Gold;
-                    if (local)
+                    if (rows[0].BookedAt == null ? sameHome : rows[0].BookedAt == districtKey)
                         district += rows[0].Gold;
                     continue;
                 }
@@ -297,6 +314,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (row.CreatedUtc <= now - Hour || Interior(row.Kind))
                         continue;
                     world += row.Gold;
+                    bool local = row.BookedAt == null ? sameHome : row.BookedAt == districtKey;
                     if (local)
                         district += row.Gold;
                     if (kind == Deal.Expedition && row.Kind == "Expedition")

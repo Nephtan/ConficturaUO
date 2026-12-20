@@ -19,6 +19,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotDeleteFacet", AccessLevel.Administrator, RemovalReview.Standing);
             if (!CommandSystem.Entries.ContainsKey("BotRetireFacet"))
                 CommandSystem.Register("BotRetireFacet", AccessLevel.Administrator, RemovalReview.Living);
+            if (!CommandSystem.Entries.ContainsKey("BotResetFacet"))
+                CommandSystem.Register("BotResetFacet", AccessLevel.Administrator, ResidentDesk.ResetCommand);
             if (!CommandSystem.Entries.ContainsKey("Bots"))
                 CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
             if (!CommandSystem.Entries.ContainsKey("BotList"))

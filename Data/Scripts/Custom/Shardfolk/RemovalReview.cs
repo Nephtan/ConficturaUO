@@ -28,12 +28,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return ResidentDesk.Allowed(staff) && staff.AccessLevel >= AccessLevel.Administrator;
         }
 
-        private static void Start(Mobile staff, List<ResidentMobile> list, Map map, bool homes)
+        internal static void Retire(Mobile staff, ResidentRegistry.FacetChange change)
+        {
+            if (change != null && change.CanRetire(staff))
+                Start(staff, null, change.Land, true, change.OldPoints + change.OldMarks == 0 ? null : change);
+            else if (Allowed(staff))
+                staff.SendMessage("Busy or expired. Review the facet again.");
+        }
+
+        private static void Start(Mobile staff, List<ResidentMobile> list, Map map, bool homes,
+            ResidentRegistry.FacetChange change = null)
         {
             if (!Allowed(staff))
                 return;
             staff.CloseGump(typeof(RemovalReview));
-            ResidentRegistry.Removal plan = new ResidentRegistry.Removal(list, map, homes);
+            ResidentRegistry.Removal plan = new ResidentRegistry.Removal(list, map, homes, change);
             string problem = plan.Survey();
             if (problem != null)
             {
@@ -158,7 +167,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (e.Length == 1 && WorldActors.Playable(facet) &&
                     String.Equals(e.GetString(0), facet.Name, StringComparison.OrdinalIgnoreCase))
                 {
-                    Start(e.Mobile, null, facet, true);
+                    if (!ResidentRegistry.SurveyAllowed(e.Mobile))
+                        e.Mobile.SendMessage("Check profile status, location and save activity.");
+                    else
+                    {
+                        ResidentRegistry.FacetChange plan = new ResidentRegistry.FacetChange(e.Mobile, facet);
+                        if (plan.Population == 0 && plan.OldPoints + plan.OldMarks > 0)
+                            ResidentDesk.FacetResult(e.Mobile, plan);
+                        else
+                            Retire(e.Mobile, plan);
+                    }
                     return;
                 }
             }
@@ -242,7 +260,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     Line(215, Paper, step == Step.Custody ? "The held profile keeps legal ownership." :
                         "Recovery requires an earlier world and profile pair.");
                     Line(242, Paper, "Completed trades and spending limits remain in effect.");
-                    Line(268, Paper, "Town routes and spawn settings stay unchanged.");
+                    if (plan.Change != null)
+                        Line(268, Amber, String.Format("Also retire {0} spawns and {1} waypoints including {2} plots.",
+                            plan.Change.OldPoints, plan.Change.OldMarks, plan.Change.OldPlots));
+                    else
+                        Line(268, Paper, "Town routes and spawn settings stay unchanged.");
                     Link(32, 298, Confirm, step == Step.Custody ? "Confirm retirement" :
                         single ? "Erase resident and assets" : "Erase residents and assets");
                 }
@@ -251,7 +273,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (step != Step.Choose)
                 Link(32, 344, Back, "Back to choices");
             else
-                Line(344, Paper, "Review expires in two minutes.");
+                Line(344, Paper, plan.Change == null ? "Review expires in two minutes." :
+                    String.Format("Also retire {0} spawns, {1} waypoints.", plan.Change.OldPoints, plan.Change.OldMarks));
             Link(420, 344, Cancel, "Cancel");
         }
 
@@ -295,7 +318,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Confirm:
                     if (Drawn != Step.Custody && Drawn != Step.Erase)
                         return;
-                    string result = Plan.Apply(Drawn == Step.Erase);
+                    string result = Plan.Apply(Drawn == Step.Erase, Owner);
                     Owner.SendMessage(result);
                     CommandLogging.WriteLine(Owner, "Shardfolk {0}. Selected {1}. {2}", Drawn, Plan.Entries.Count, result);
                     return;

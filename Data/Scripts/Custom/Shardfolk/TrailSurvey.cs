@@ -185,6 +185,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Mobile Owner;
         private readonly NetState Session;
         private readonly bool TreesOnly;
+        private readonly ResidentRegistry.FacetChange Change;
         private readonly Queue<WalkSearch> Searches = new Queue<WalkSearch>();
         private readonly List<TrailMark> Staged = new List<TrailMark>();
         private readonly List<TrailMark> Known = ResidentRegistry.Marks();
@@ -196,7 +197,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Seed(Map map, Point3D place, string kind)
         {
-            if ((TreesOnly && kind != "Tree") || !ResidentSpawn.InBounds(map, place))
+            if ((Change != null && map != Change.Land) ||
+                (TreesOnly && kind != "Tree") || !ResidentSpawn.InBounds(map, place))
                 return;
             string key = map.MapIndex + "/" + place + "/" + kind;
             if (Origins.ContainsKey(key))
@@ -212,13 +214,16 @@ namespace Server.Custom.Confictura.Shardfolk
             Seed(map, center, "Mine");
         }
 
-        private TrailSurvey(Mobile staff, bool trees)
+        private TrailSurvey(Mobile staff, bool trees, ResidentRegistry.FacetChange change)
             : base(TimeSpan.Zero, TimeSpan.FromMilliseconds(25))
         {
             Priority = TimerPriority.TwentyFiveMS;
             Owner = staff;
             Session = staff.NetState;
             TreesOnly = trees;
+            Change = change;
+            if (change != null)
+                Known.RemoveAll(row => row.Land == change.Land);
             // Town centers stand in for branches of Confictura's one shared bank.
             foreach (SettlementPlan.Town town in ResidentRegistry.SurveyTowns())
                 Village(Map.Maps[town.Facet], town.Center);
@@ -238,13 +243,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     Seed(link.From, link.Entrance, "Dungeon");
         }
 
-        internal static string Begin(Mobile staff, bool trees)
+        internal static string Begin(Mobile staff, bool trees, ResidentRegistry.FacetChange change = null)
         {
             if (!ResidentRegistry.SurveyAllowed(staff))
                 return "Requires Administrator outside a save or batch.";
             if (Current != null)
                 return String.Format("Survey active. {0} done, {1} left.", Current.Done, Current.Searches.Count);
-            Current = new TrailSurvey(staff, trees);
+            if (change != null && (trees || !change.Current(staff)))
+                return "Facet request changed. No changes.";
+            Current = new TrailSurvey(staff, trees, change);
             Current.Start();
             return String.Format("Checking {0} {1}routes. See journal.", Current.Searches.Count, trees ? "tree " : "");
         }
@@ -292,6 +299,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 if (Searches.Count > 0)
                     return;
+                if (Change != null)
+                {
+                    // Reset always stages a separate review. A survey alone must never replace live sites.
+                    if (!Change.Current(Owner))
+                    {
+                        Finish("Population or sites changed. Survey again.");
+                        return;
+                    }
+                    if (!Change.Advance(Staged))
+                        return;
+                    Finish(String.Format("{0} checked, {1} duplicates, {2} unsuitable. No changes yet.", Done, Repeated, Missed));
+                    ResidentDesk.FacetResult(Owner, Change);
+                    return;
+                }
                 int added = ResidentRegistry.AcceptSurvey(Owner, Stamp, Staged);
                 if (added < 0)
                     Finish("Survey changed or busy. No markers added.");

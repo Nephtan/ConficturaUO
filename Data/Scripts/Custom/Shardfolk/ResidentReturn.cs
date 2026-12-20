@@ -161,7 +161,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !SpellHelper.CheckCombat(body) && SpellHelper.CheckTravel(body, TravelCheckType.TeleportFrom);
         }
 
-        private static bool Landable(ResidentMobile body, Point3D point, string town)
+        internal static bool Landable(ResidentMobile body, Point3D point, string town)
         {
             Map map = body.Map;
             Region destination = Region.Find(point, map);

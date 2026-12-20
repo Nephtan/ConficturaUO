@@ -60,6 +60,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
         }
 
+        internal void RebuildOnDemand()
+        {
+            m_Nodes.Clear();
+            m_Order.Clear();
+            LinkCount = 0;
+            LastBuild = null;
+            ++Revision;
+        }
+
         internal void Invalidate(Point3D p)
         {
             for (int x = p.X - 1; x <= p.X + 1; ++x)

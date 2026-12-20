@@ -59,6 +59,8 @@ namespace Server.Custom.Confictura.Shardfolk
     public sealed class SettlementRecord
     {
         public string Id, Kind, State;
+        // Optional in the paired XML. Only receipts carried across a district change need this key.
+        public string BookedAt;
         public int Counterparty, Item, Quantity;
         public long Gold, Tax, CreatedUtc;
 
