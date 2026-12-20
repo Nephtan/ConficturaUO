@@ -16,14 +16,14 @@ namespace Server.Gumps
         private readonly Mobile m_Recipient;
         private readonly int m_DeathNumber;
 
-        // The three items and five spells require the nearby owner's consent.
+        // All eight cursors have range one, even though their Target methods also check two.
         // Bandages retain the separate Veterinary rules for owners and friends.
         internal static bool CanOffer(Mobile helper, BaseCreature pet)
         {
             if (pet == null || pet.Deleted || !pet.IsDeadPet || !pet.IsBonded ||
                 !pet.Controlled || pet.Summoned || pet.Map == null || pet.Map == Map.Internal ||
                 helper == null || helper.Deleted || !helper.Alive || helper.Map != pet.Map ||
-                !helper.InRange(pet, 2) || !helper.CanSee(pet) || !helper.InLOS(pet) ||
+                !helper.InRange(pet, 1) || !helper.CanSee(pet) || !helper.InLOS(pet) ||
                 !helper.CanBeBeneficial(pet, false, true))
                 return false;
 
