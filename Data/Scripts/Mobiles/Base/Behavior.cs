@@ -1626,7 +1626,7 @@ namespace Server.Misc
 
                 if (monsters < 3 && from.Mana > 39)
                 {
-                    BaseCreature monster = new Imp();
+                    BaseCreature monster = null;
 
                     from.PlaySound(0x216);
 
@@ -2191,6 +2191,10 @@ namespace Server.Misc
                                     break;
                             }
                         }
+
+                        // Construction registers a world mobile. Only unlisted hues need the shared fallback.
+                        if (monster == null)
+                            monster = new Imp();
 
                         ((BaseCreature)monster).Team = ((BaseCreature)from).Team;
 
