@@ -12,6 +12,10 @@ namespace Server.Custom.Confictura
         public TurnActionLease Lease;
         public TurnActionRequest Request;
         public int Cost;
+
+        // OnSwing may kill the last opponent and dissolve the group before
+        // the native attack returns. Its finally block still owns settlement.
+        internal TurnParticipant SwingOwner;
     }
 
     public sealed class TurnHostilityEdge
@@ -847,7 +851,8 @@ namespace Server.Custom.Confictura
             if (!m_PendingActions.TryGetValue(lease.ID, out pending))
                 return;
 
-            TurnParticipant participant = GetParticipant(result.Actor);
+            TurnParticipant current = GetParticipant(result.Actor);
+            TurnParticipant participant = pending.SwingOwner ?? current;
             m_PendingActions.Remove(lease.ID);
 
             if (participant == null || participant.Pending != pending)
@@ -868,6 +873,9 @@ namespace Server.Custom.Confictura
                 participant.Mobile,
                 pending.Request.Kind + " AP=" + pending.Cost
             );
+
+            if (participant != current)
+                return;
 
             if (participant.ActionPoints <= 0 && participant.Group.Current == participant)
                 EndTurn(participant.Mobile, false);
@@ -1858,6 +1866,10 @@ namespace Server.Custom.Confictura
                 actor.Combatant = target;
                 weapon.OnBeforeSwing(actor, target);
                 actor.RevealingAction();
+                if (participant.Pending == null || participant.Pending.Lease != decision.Lease)
+                    return false;
+
+                participant.Pending.SwingOwner = participant;
                 weapon.OnSwing(actor, target);
                 succeeded = true;
                 return true;
@@ -2054,14 +2066,14 @@ namespace Server.Custom.Confictura
                 }
 
                 if (
-                    IsEffectEnabled(
+                    mobile.Poisoned
+                    && IsEffectEnabled(
                         participant,
                         TurnMutationKind.Poison,
                         effects.PoisonTimer,
                         tickPhase
                     )
                     && effects.PoisonTimer != null
-                    && mobile.Poisoned
                 )
                 {
                     effects.PoisonRemaining -= elapsed;
@@ -2630,7 +2642,7 @@ namespace Server.Custom.Confictura
 
         private void RefundPending(TurnParticipant participant, TurnActionPhase phase)
         {
-            if (participant.Pending == null)
+            if (participant.Pending == null || participant.Pending.SwingOwner != null)
                 return;
 
             CompleteAction(
