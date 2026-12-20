@@ -324,6 +324,17 @@ namespace Server.Engines.CannedEvil
             if (!m_Active || Deleted)
                 return;
 
+            ReleaseTimers();
+
+            if (m_Altar != null)
+                m_Altar.Hue = 0;
+
+            if (m_Platform != null)
+                m_Platform.Hue = 0x497;
+        }
+
+        private void ReleaseTimers()
+        {
             m_Active = false;
             m_HasBeenAdvanced = false;
 
@@ -336,16 +347,13 @@ namespace Server.Engines.CannedEvil
                 m_RestartTimer.Stop();
 
             m_RestartTimer = null;
-
-            if (m_Altar != null)
-                m_Altar.Hue = 0;
-
-            if (m_Platform != null)
-                m_Platform.Hue = 0x497;
         }
 
         public void BeginRestart(TimeSpan ts)
         {
+            if (Deleted)
+                return;
+
             if (m_RestartTimer != null)
                 m_RestartTimer.Stop();
 
@@ -357,6 +365,9 @@ namespace Server.Engines.CannedEvil
 
         public void EndRestart()
         {
+            if (Deleted)
+                return;
+
             if (RandomizeType)
             {
                 switch (Utility.Random(5))
@@ -992,6 +1003,7 @@ namespace Server.Engines.CannedEvil
         public override void OnAfterDelete()
         {
             base.OnAfterDelete();
+            ReleaseTimers();
 
             if (m_Platform != null)
                 m_Platform.Delete();
@@ -1034,8 +1046,6 @@ namespace Server.Engines.CannedEvil
             if (m_Champion != null && !m_Champion.Player)
                 m_Champion.Delete();
 
-            Stop();
-
             UpdateRegion();
         }
 
@@ -1065,34 +1075,42 @@ namespace Server.Engines.CannedEvil
 
         public void RegisterDamage(Mobile from, int amount)
         {
-            if (from == null || !from.Player)
+            if (from == null || !from.Player || amount <= 0)
                 return;
 
-            if (m_DamageEntries.ContainsKey(from))
-                m_DamageEntries[from] += amount;
-            else
-                m_DamageEntries.Add(from, amount);
+            int prior;
+            m_DamageEntries.TryGetValue(from, out prior);
+            m_DamageEntries[from] = (int)Math.Min(Int32.MaxValue, (long)Math.Max(0, prior) + amount);
         }
 
         public void AwardArtifact(Item artifact)
         {
-            if (artifact == null)
+            if (artifact == null || artifact.Deleted || artifact.Parent != null || artifact.Map != Map.Internal)
                 return;
 
-            int totalDamage = 0;
+            long totalDamage = 0;
 
             Dictionary<Mobile, int> validEntries = new Dictionary<Mobile, int>();
 
             foreach (KeyValuePair<Mobile, int> kvp in m_DamageEntries)
             {
-                if (IsEligible(kvp.Key, artifact))
+                if (kvp.Value > 0 && IsEligible(kvp.Key, artifact))
                 {
                     validEntries.Add(kvp.Key, kvp.Value);
                     totalDamage += kvp.Value;
                 }
             }
 
-            int randomDamage = Utility.RandomMinMax(1, totalDamage);
+            if (totalDamage == 0)
+            {
+                // OnSlice has already created the drop. No recipient can take ownership.
+                artifact.Delete();
+                return;
+            }
+
+            long randomDamage = totalDamage <= Int32.MaxValue
+                ? Utility.RandomMinMax(1, (int)totalDamage)
+                : 1L + (long)(Utility.RandomDouble() * totalDamage);
 
             totalDamage = 0;
 
@@ -1100,10 +1118,10 @@ namespace Server.Engines.CannedEvil
             {
                 totalDamage += kvp.Value;
 
-                if (totalDamage > randomDamage)
+                if (totalDamage >= randomDamage)
                 {
                     GiveArtifact(kvp.Key, artifact);
-                    break;
+                    return;
                 }
             }
         }
@@ -1123,7 +1141,9 @@ namespace Server.Engines.CannedEvil
 
         public bool IsEligible(Mobile m, Item Artifact)
         {
-            return m.Player
+            return m != null
+                && !m.Deleted
+                && m.Player
                 && m.Alive
                 && m.Region != null
                 && m.Region == m_Region
