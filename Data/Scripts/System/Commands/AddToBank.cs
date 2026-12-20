@@ -69,7 +69,10 @@ namespace Server.Commands
 
             protected override void OnTarget(Mobile from, object targ)
             {
-                if (!(targ is Item))
+                if (from == null || from.Deleted || from.AccessLevel < AccessLevel.Administrator)
+                    return;
+
+                if (!(targ is Item) || ((Item)targ).Deleted)
                 {
                     from.SendMessage("You can only dupe items.");
                     return;
@@ -123,189 +126,19 @@ namespace Server.Commands
 
             foreach (Account acct in Accounts.GetAccounts())
             {
-                if (acct[0] != null)
+                for (int slot = 0; slot < acct.Length; slot++)
                 {
-                    if (!CopyItem(item, amount, acct[0].BankBox))
+                    Mobile recipient = acct[slot];
+                    if (recipient == null || recipient.Deleted || recipient.Account != acct ||
+                        Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(recipient) == null)
+                        continue;
+
+                    if (!CopyItem(item, amount, recipient.BankBox))
                     {
-                        Console.WriteLine("Could not give item to {0}", acct[0].Name);
+                        Console.WriteLine("Could not give item to {0}", recipient.Name);
                         success = false;
                     }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[1] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[1].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[1].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[2] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[2].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[2].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[3] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[3].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[3].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[4] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[4].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[4].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[5] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[5].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[5].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[6] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[6].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[6].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[7] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[7].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[7].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[8] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[8].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[8].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[9] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[9].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[9].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[10] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[10].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[10].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[11] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[11].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[11].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[12] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[12].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[12].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[13] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[13].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[13].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[14] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[14].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[14].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[15] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[15].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[15].Name);
-                            success = false;
-                        }
-                    }
-                }
-                else if (acct[0] == null)
-                {
-                    if (acct[16] != null)
-                    {
-                        if (!CopyItem(item, amount, acct[16].BankBox))
-                        {
-                            Console.WriteLine("Could not give item to {0}", acct[16].Name);
-                            success = false;
-                        }
-                    }
+                    break;
                 }
             }
             return success;
@@ -569,7 +402,10 @@ namespace Server.Commands
 
         public override void OnResponse(Server.Network.NetState sender, RelayInfo info)
         {
-            Mobile from = sender.Mobile;
+            Mobile from = sender == null ? null : sender.Mobile;
+            if (from == null || from.Deleted || from.NetState != sender ||
+                from.AccessLevel < AccessLevel.Administrator || info == null || info.ButtonID == 0)
+                return;
 
             string TypeName = string.Empty;
             int GiveRule = 0;
@@ -642,21 +478,45 @@ namespace Server.Commands
                         Type type = ScriptCompiler.FindTypeByName(TypeName, true);
                         if (type == null)
                         {
-                            from.SendMessage("{0} is not a valid type", type);
+                            from.SendMessage("{0} is not a valid type", TypeName);
                             from.SendGump(
                                 new AddToBankGump(GiveRule, Access, string.Empty, m_Amount)
                             );
                             return;
                         }
-                        else
+
+                        if (!typeof(Item).IsAssignableFrom(type))
                         {
-                            object obj = Activator.CreateInstance(type);
-                            if (obj is Item)
-                                AddToBank.GiveItem(from, (Item)obj, m_Amount, GiveRule, Access);
-                            else
-                            {
-                                from.SendMessage("You may only duplicate items.");
-                            }
+                            from.SendMessage("You may only duplicate items.");
+                            return;
+                        }
+
+                        if (type.IsAbstract || type.ContainsGenericParameters || type.GetConstructor(Type.EmptyTypes) == null)
+                        {
+                            from.SendMessage("This item needs a different constructor. Use Give By Target.");
+                            return;
+                        }
+
+                        Item template;
+                        try
+                        {
+                            template = (Item)Activator.CreateInstance(type);
+                        }
+                        catch (TargetInvocationException)
+                        {
+                            from.SendMessage("Could not create that item. No gifts were sent.");
+                            return;
+                        }
+
+                        try
+                        {
+                            AddToBank.GiveItem(from, template, m_Amount, GiveRule, Access);
+                        }
+                        finally
+                        {
+                            // Only the by-type path owns its temporary template.
+                            if (!template.Deleted)
+                                template.Delete();
                         }
                     }
                     break;
