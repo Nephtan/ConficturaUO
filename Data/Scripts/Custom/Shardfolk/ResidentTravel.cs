@@ -17,6 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Point3D Goal;
             internal int Reach;
             internal bool Center;
+            internal bool Local;
             internal long Epoch;
             internal long Binding;
             internal bool Crossing;
@@ -66,7 +67,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 !TurnBasedCombatBridge.IsParticipant(body) && Party.Get(body) == null && WorldActors.Playable(body.Map);
         }
 
+        internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
+        {
+            return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
         internal static bool Start(ResidentMobile body, Map map, Point3D goal, int reach, bool center)
+        {
+            return Begin(body, map, goal, reach, center, false);
+        }
+
+        private static bool Begin(ResidentMobile body, Map map, Point3D goal, int reach, bool center, bool local)
         {
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
             if (!CanTravel(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
@@ -85,6 +96,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Goal = goal;
             trip.Reach = reach;
             trip.Center = center;
+            trip.Local = local;
             trip.Destination = map;
             trip.Epoch = ++profile.IntentEpoch;
             trip.Binding = binding;
@@ -117,6 +129,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (record != null && record.IntentEpoch == trip.Epoch)
             {
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
+                if (!trip.Local)
+                    record.ResumeUtc = DateTime.UtcNow.AddSeconds(45).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
             }
@@ -217,7 +231,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)
         {
-            if (trip.Exit == null && (body.Map != trip.Destination || trip.Detour ||
+            if (!trip.Local && trip.Exit == null && (body.Map != trip.Destination || trip.Detour ||
                 RoadGraph.Distance(body.Location, trip.Goal) > 48))
                 trip.Exit = PassageIndex.Select(body, trip.Destination, trip.Goal, trip.Avoid, trip.Detour);
 

@@ -51,11 +51,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     throw new InvalidDataException();
 
                 HomeQuotas.Load();
+                DailyLife.Load(Jobs);
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg, HomeQuotas.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg, Routines.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -348,7 +349,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Stam = body.StamMax;
                 body.Mana = body.ManaMax;
                 Dress(body, r, new Backpack());
-                Dress(body, r, new FancyShirt(Utility.RandomNeutralHue()));
+                Dress(body, r, new FancyShirt(DailyLife.Prepare(body, r)));
                 Dress(body, r, new LongPants(Utility.RandomNeutralHue()));
                 Dress(body, r, new Boots());
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)

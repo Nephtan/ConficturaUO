@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server.Items;
+using Server.Network;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class DailyLife
+    {
+        internal enum Shift { Early, Lunch, Late, Evening, Night }
+
+        private sealed class Role
+        {
+            internal int Hour, Hue;
+            internal SkillName Skill;
+            internal SiteUse Early, Late, Alternate;
+        }
+
+        private sealed class Outing
+        {
+            internal int Period, Choice, Slices, Visits;
+            internal long Epoch;
+            internal Waypoint Target;
+            internal SiteScan Scan;
+            internal bool Walking;
+        }
+
+        private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
+        private static readonly Dictionary<ResidentMobile, Outing> Days = new Dictionary<ResidentMobile, Outing>();
+        private static readonly int[] Facets = new int[7];
+        private static readonly SkillName[] Trades = { SkillName.Blacksmith, SkillName.Tailoring,
+            SkillName.Carpentry, SkillName.Tinkering, SkillName.Bowcraft };
+        private static int MaxPlans, LocalPlans, Planned;
+        private static bool Awake;
+        private static DateTime FirstLogin;
+        internal static int SpeechInterval { get; private set; }
+        internal static event Action<ResidentMobile, string, string> Observed;
+
+        private static int Number(string text, int limit)
+        {
+            int value;
+            if (!Int32.TryParse(text, out value) || value < 0 || value > limit)
+                throw new InvalidDataException("Invalid daily life setting.");
+            return value;
+        }
+
+        private static SiteUse Venue(string text)
+        {
+            SiteUse use;
+            if (!Enum.TryParse(text, out use) || text != use.ToString() || !Enum.IsDefined(typeof(SiteUse), use) ||
+                use == SiteUse.Special || use == SiteUse.Portal || use == SiteUse.Door ||
+                use == SiteUse.Plot || use == SiteUse.Residence)
+                throw new InvalidDataException("Invalid daily stop.");
+            return use;
+        }
+
+        internal static void Load(string[] jobs)
+        {
+            bool header = false;
+            foreach (string source in File.ReadAllLines("Data/Shardfolk/Routines.cfg"))
+            {
+                string line = source.Trim();
+                if (line.Length == 0 || line.StartsWith("#"))
+                    continue;
+                string[] fields = line.Split('|');
+                if (!header && fields.Length == 3)
+                {
+                    MaxPlans = Number(fields[0], 48);
+                    LocalPlans = Number(fields[1], 48);
+                    SpeechInterval = Number(fields[2], 3600);
+                    header = true;
+                    continue;
+                }
+                Role role = new Role();
+                if (!header || fields.Length != 7 || Array.IndexOf(jobs, fields[0]) < 0 ||
+                    !Enum.TryParse(fields[2], out role.Skill) || fields[2] != role.Skill.ToString() ||
+                    !Enum.IsDefined(typeof(SkillName), role.Skill))
+                    throw new InvalidDataException("Invalid daily occupation.");
+                role.Hour = Number(fields[1], 23);
+                role.Hue = Number(fields[3], 3000);
+                role.Early = Venue(fields[4]);
+                role.Late = Venue(fields[5]);
+                role.Alternate = Venue(fields[6]);
+                Roles.Add(fields[0], role);
+            }
+            if (Roles.Count != jobs.Length)
+                throw new InvalidDataException("Missing daily occupation.");
+            WorldActors.Released += Forget;
+        }
+
+        private static void Forget(Mobile actor)
+        {
+            ResidentMobile resident = actor as ResidentMobile;
+            if (resident != null)
+                Days.Remove(resident);
+        }
+
+        // The stable profile, not the order of registration or the system hash seed,
+        // determines preferences. A new character may start at a different skill level.
+        internal static int Trait(ResidentRecord profile, int stream, int size)
+        {
+            uint seed = 2166136261u ^ (uint)stream;
+            foreach (char c in profile.Id)
+                seed = unchecked((seed ^ c) * 16777619u);
+            return (int)(seed % size);
+        }
+
+        internal static int Prepare(ResidentMobile body, ResidentRecord profile)
+        {
+            Role role = Roles[profile.Job];
+            SkillName skill = role.Skill;
+            if (profile.Job == "Crafter")
+            {
+                skill = Trades[Trait(profile, 3, Trades.Length)];
+                profile.Trade = skill.ToString();
+            }
+            Utility.AssignRandomHair(body);
+            body.Skills[skill].Base = 25 + Trait(profile, 4, 51);
+            return role.Hue;
+        }
+
+        internal static Shift Schedule(ResidentRecord profile, int minutes, out int period)
+        {
+            int elapsed = minutes + 1440 - 60 * Roles[profile.Job].Hour - Trait(profile, 1, 91) + 45;
+            int minute = elapsed % 1440;
+            int lunch = 270 + Trait(profile, 2, 61);
+            Shift shift = minute < lunch ? Shift.Early : minute < lunch + 60 ? Shift.Lunch :
+                minute < 660 ? Shift.Late : minute < 930 ? Shift.Evening : Shift.Night;
+            period = (elapsed / 1440) * 5 + (int)shift;
+            return shift;
+        }
+
+        internal static Shift Current(ResidentRecord profile, out int period)
+        {
+            int hour, minute, total;
+            Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute, out total);
+            return Schedule(profile, total, out period);
+        }
+
+        internal static void Slice(bool populated)
+        {
+            Planned = 0;
+            Array.Clear(Facets, 0, Facets.Length);
+            if (populated && !Awake)
+                FirstLogin = DateTime.UtcNow;
+            if (!populated && Awake)
+                Days.Clear();
+            Awake = populated;
+            Neighborhood.Sweep(DateTime.UtcNow, populated);
+        }
+
+        internal static bool Nearby(ResidentMobile body)
+        {
+            IPooledEnumerable clients = body.GetClientsInRange(Core.GlobalMaxUpdateRange);
+            try
+            {
+                foreach (NetState client in clients)
+                    if (ResidentRegistry.IsHumanOnline(client.Mobile))
+                        return true;
+            }
+            finally
+            {
+                clients.Free();
+            }
+            return false;
+        }
+
+        internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            // ActorRoutine supplies the combat bridge's local clock. Durable
+            // cooldowns and the first-login fence use UTC on every host.
+            now = now.ToUniversalTime();
+            if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
+                Facets[body.Map.MapIndex] >= LocalPlans ||
+                now < FirstLogin.AddSeconds(2 + Trait(profile, 7, 24)) ||
+                !RoadGraph.PublicFloor(body.Map, body.Location))
+                return;
+            if (Neighborhood.Answer(body, now))
+            {
+                ++Planned;
+                ++Facets[body.Map.MapIndex];
+                return;
+            }
+            if (now.Ticks < profile.ResumeUtc)
+                return;
+            int period;
+            Shift shift = Current(profile, out period);
+            ActorRoutine.Activity kind = shift == Shift.Night ? ActorRoutine.Activity.Rest :
+                shift == Shift.Evening || shift == Shift.Lunch ? ActorRoutine.Activity.Social : ActorRoutine.Activity.Work;
+            if (ActorRoutine.Offer(body, kind, Advance))
+            {
+                ++Planned;
+                ++Facets[body.Map.MapIndex];
+            }
+        }
+
+        private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip)
+        {
+            Role role = Roles[profile.Job];
+            if (shift == Shift.Night || trip.Choice >= 4)
+                return SiteUse.Residence;
+            int choice = trip.Choice;
+            if (shift == Shift.Lunch || shift == Shift.Evening || profile.Job == "Socialite" || choice >= 2)
+            {
+                int first = Trait(profile, 9, 3);
+                if (shift == Shift.Lunch)
+                    first = 0;
+                int venue = (first + choice + trip.Visits) % 3;
+                return venue == 0 ? SiteUse.Hangout : venue == 1 ? SiteUse.Citizen : SiteUse.Shop;
+            }
+            if (choice == 1)
+                return role.Alternate;
+            if (profile.Job == "Crafter" && profile.Trade != "Blacksmith" && shift == Shift.Early)
+                return profile.Trade == "Carpentry" || profile.Trade == "Bowcraft" ? SiteUse.Tree : SiteUse.Shop;
+            return shift == Shift.Early ? role.Early : role.Late;
+        }
+
+        private static bool Eligible(ResidentMobile body, Waypoint target)
+        {
+            if (target == null || !target.Exists() || target.Facet != body.Map ||
+                !RoadGraph.PublicFloor(target.Facet, target.Focus) ||
+                !RoadGraph.CanVisit(body, target.Facet, target.Focus))
+                return false;
+            Mobile host = target.Entity as Mobile;
+            if (host == null)
+                return true;
+            long version;
+            Capability flags = WorldActors.Resolve(host, out version);
+            return !host.Hidden && !host.Warmode && host.Combatant == null && host.Alive &&
+                (flags & (Capability.Controlled | Capability.Summon | Capability.Contract | Capability.Clone)) == 0 &&
+                version == target.Generation;
+        }
+
+        private static void Notice(ResidentMobile body, string what, string detail)
+        {
+            Action<ResidentMobile, string, string> seen = Observed;
+            if (seen != null)
+                seen(body, what, detail);
+        }
+
+        private static void Wait(ResidentRecord profile, DateTime now, int seconds)
+        {
+            profile.ResumeUtc = now.AddSeconds(seconds).Ticks;
+        }
+
+        private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        {
+            trip.Target = null;
+            trip.Scan = null;
+            trip.Slices = 0;
+            trip.Walking = false;
+            trip.Epoch = profile.IntentEpoch;
+            ++trip.Choice;
+            if (trip.Choice > 4)
+            {
+                trip.Choice = 0;
+                Wait(profile, now, 45 + Trait(profile, 15, 30));
+            }
+            profile.Intent = "Rest";
+            Notice(body, "alternate", trip.Choice.ToString());
+            return false;
+        }
+
+        private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            now = now.ToUniversalTime();
+            if (!ResidentTravel.CanTravel(body, profile) || ResidentTravel.Busy(body))
+                return false;
+            int period;
+            Shift shift = Current(profile, out period);
+            Outing trip;
+            if (!Days.TryGetValue(body, out trip) || trip.Period != period)
+            {
+                trip = new Outing();
+                trip.Period = period;
+                trip.Epoch = profile.IntentEpoch;
+                Days[body] = trip;
+                Notice(body, "shift", shift.ToString());
+            }
+            if (trip.Epoch != profile.IntentEpoch)
+                return Alternate(body, profile, trip, now);
+
+            Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
+            if (profile.MapIndex != body.Map.MapIndex || RoadGraph.Distance(home, body.Location) > 72)
+            {
+                // Away on a long journey. Look for local company rather than routing
+                // through an unrelated portal to reach a shift back in town.
+                home = body.Location;
+            }
+
+            SiteUse use = Stop(profile, shift, trip);
+            bool near = Nearby(body);
+            if (trip.Target == null)
+            {
+                if (use == SiteUse.Residence)
+                    trip.Target = new Waypoint(use, body.Map, home, 2, 0, false);
+                else
+                {
+                    bool terrain = use == SiteUse.Tree || use == SiteUse.Mountain ||
+                        use == SiteUse.Forge || use == SiteUse.Anvil;
+                    if (trip.Scan == null)
+                        trip.Scan = new SiteScan(body.Map, home, use, terrain ? 16 : 40);
+                    trip.Target = trip.Scan.Advance(body, terrain ? 96 : 4);
+                    if (trip.Target == null)
+                    {
+                        if (trip.Scan.Finished || ++trip.Slices >= 16)
+                            return Alternate(body, profile, trip, now);
+                        if (!near)
+                            Wait(profile, now, 12);
+                        return false;
+                    }
+                }
+            }
+            Waypoint site = trip.Target;
+            if (!Eligible(body, site))
+                return Alternate(body, profile, trip, now);
+
+            if (!StandingSpots.Near(body.Map, body.Location, site.Focus, site.Reach) ||
+                (use != SiteUse.Residence && body.Location == site.Focus))
+            {
+                if (trip.Walking || !ResidentTravel.StartLocal(body, site.Focus, site.Reach, use == SiteUse.Residence))
+                    return Alternate(body, profile, trip, now);
+                trip.Epoch = profile.IntentEpoch;
+                trip.Walking = true;
+                Notice(body, "bound", use.ToString());
+                return true;
+            }
+            Mobile host = site.Entity as Mobile;
+            if (host != null && !ActorRoutine.Perceives(body, host, site.Reach))
+                return Alternate(body, profile, trip, now);
+            if (body.Location != site.Focus)
+                body.Direction = body.GetDirectionTo(site.Focus);
+            bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
+            if (shift == Shift.Night)
+                profile.Intent = "Rest";
+            else if (use == SiteUse.Residence)
+                profile.Intent = "Home";
+            else
+            {
+                profile.Intent = (off ? "Visiting " : "Inspecting ") + use;
+                if (near && host != null)
+                    body.Animate(32, 5, 1, true, false, 0);
+                Neighborhood.Arrive(body, profile, site, now, near);
+            }
+            Notice(body, "stop", profile.Intent);
+            ++trip.Visits;
+            trip.Choice = 0;
+            trip.Target = null;
+            trip.Scan = null;
+            trip.Slices = 0;
+            trip.Walking = false;
+            int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
+            Wait(profile, now, delay + Trait(profile, trip.Visits + 19, 23) + (near ? 0 : 45));
+            return true;
+        }
+    }
+}

@@ -144,7 +144,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Planner plan = Planning;
             ResidentMobile body = entry.Actor as ResidentMobile;
-            if (body == null || (plan == null && !ResidentTravel.Busy(body)))
+            if (body == null)
                 return false;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
             if (profile == null || !Available(body, profile))
@@ -152,8 +152,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
-                if (!ResidentTravel.Plan(body) && plan != null)
-                    plan(body, profile, now);
+                if (!ResidentTravel.Plan(body))
+                {
+                    if (plan != null)
+                        plan(body, profile, now);
+                    if (entry.Next == null)
+                        DailyLife.Plan(body, profile, now);
+                }
                 Request request = entry.Next;
                 if (request == null)
                     return false;
@@ -253,6 +258,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             bool populated = HasPlayer();
+            DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)
