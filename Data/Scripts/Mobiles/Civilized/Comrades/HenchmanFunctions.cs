@@ -478,7 +478,10 @@ namespace Server.Misc
             {
                 // Frequent movement must not postpone the next minute of travel or field care.
                 nextMorale = now + TimeSpan.FromSeconds(60);
-                HenchmanFunctions.BandageMySelf(from);
+                // Outside movement cannot spend a participant's supplies. Combat hits still trigger care.
+                if (!TurnBasedCombatBridge.IsParticipant(from))
+                    HenchmanFunctions.BandageMySelf(from);
+
                 if (HenchmanFunctions.IsInRestRegion(from) == true) { }
                 else
                 {
@@ -604,28 +607,43 @@ namespace Server.Misc
             return GoAway;
         }
 
+        private static DateTime HealingDeadline(Mobile m)
+        {
+            if (m is HenchmanFighter)
+                return ((HenchmanFighter)m).Healing;
+            if (m is HenchmanArcher)
+                return ((HenchmanArcher)m).Healing;
+            if (m is HenchmanMonster)
+                return ((HenchmanMonster)m).Healing;
+            if (m is HenchmanWizard)
+                return ((HenchmanWizard)m).Healing;
+
+            return DateTime.MinValue;
+        }
+
+        private static void SetHealingDeadline(Mobile m, DateTime deadline)
+        {
+            if (m is HenchmanFighter)
+                ((HenchmanFighter)m).Healing = deadline;
+            else if (m is HenchmanArcher)
+                ((HenchmanArcher)m).Healing = deadline;
+            else if (m is HenchmanMonster)
+                ((HenchmanMonster)m).Healing = deadline;
+            else if (m is HenchmanWizard)
+                ((HenchmanWizard)m).Healing = deadline;
+        }
+
+        internal static void ResumeHealing(BaseCreature pet, DateTime logical, DateTime wall)
+        {
+            DateTime deadline = HealingDeadline(pet);
+            if (deadline != DateTime.MinValue && deadline != DateTime.MaxValue)
+                SetHealingDeadline(pet, TurnBasedCombatManager.ComputeRebasedCooldown(deadline, logical, wall));
+        }
+
         public static void BandageMySelf(Mobile m)
         {
-            DateTime healing = (DateTime.Now + TimeSpan.FromSeconds(0));
-
-            if (m is HenchmanFighter)
-            {
-                healing = ((HenchmanFighter)m).Healing;
-            }
-            else if (m is HenchmanArcher)
-            {
-                healing = ((HenchmanArcher)m).Healing;
-            }
-            else if (m is HenchmanMonster)
-            {
-                healing = ((HenchmanMonster)m).Healing;
-            }
-            else if (m is HenchmanWizard)
-            {
-                healing = ((HenchmanWizard)m).Healing;
-            }
-
-            if (DateTime.Now >= healing)
+            DateTime now = TurnBasedCombatBridge.GetTime(m);
+            if (now >= HealingDeadline(m))
             {
                 int nHealing = (int)(m.Skills[SkillName.Healing].Value);
 
@@ -663,24 +681,7 @@ namespace Server.Misc
                     m.RevealingAction();
                     m.PlaySound(0x57);
 
-                    healing = (DateTime.Now + TimeSpan.FromSeconds(Utility.RandomMinMax(4, 8)));
-
-                    if (m is HenchmanFighter)
-                    {
-                        ((HenchmanFighter)m).Healing = healing;
-                    }
-                    else if (m is HenchmanArcher)
-                    {
-                        ((HenchmanArcher)m).Healing = healing;
-                    }
-                    else if (m is HenchmanMonster)
-                    {
-                        ((HenchmanMonster)m).Healing = healing;
-                    }
-                    else if (m is HenchmanWizard)
-                    {
-                        ((HenchmanWizard)m).Healing = healing;
-                    }
+                    SetHealingDeadline(m, now + TimeSpan.FromSeconds(Utility.RandomMinMax(4, 8)));
                 }
                 if (m.Stam < m.StamMax)
                 {

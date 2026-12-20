@@ -11523,6 +11523,7 @@ namespace Server.Mobiles
         {
             ShiftClock(ref m_NextHealTime, logical, wall);
             ShiftClock(ref m_NextHealOwnerTime, logical, wall);
+            HenchmanFunctions.ResumeHealing(this, logical, wall);
             ShiftClock(ref m_NextRummageTime, logical, wall);
             ShiftClock(ref m_NextBreathTime, logical, wall);
             ShiftClock(ref m_timeBardEnd, logical, wall);
