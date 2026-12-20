@@ -133,7 +133,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         // Do not path across a movement callback we have not chosen to invoke.
-        internal static bool Floor(Map map, Point3D p, Item permitted, out BaseDoor door)
+        internal static bool Floor(Map map, Point3D p, Item permitted, out BaseDoor door, bool walkThrough = false)
         {
             door = null;
             if (!PublicFloor(map, p))
@@ -149,13 +149,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 BaseDoor leaf = item as BaseDoor;
                 if (leaf != null)
                 {
-                    if (door != null || leaf is BaseHouseDoor || leaf.Locked || leaf.Open || !leaf.Visible)
+                    if (door != null || leaf is BaseHouseDoor || leaf.Locked || !leaf.Visible)
+                        return false;
+                    // Some public doors open in place. Allow a normal straight
+                    // step only after the real artwork clears. Never lease the tile.
+                    if (leaf.Open && (!walkThrough || leaf.Offset != Point3D.Zero || leaf.ItemData.Impassable ||
+                        leaf.BlocksFit || Trigger(leaf) || !OrdinaryPair(leaf)))
                         return false;
                     door = leaf;
                 }
                 else if (item.BlocksFit || (Trigger(item) && !ResidentPortal.EquivalentStep(permitted, item)))
                     return false;
             }
+            if (door != null && door.Open)
+                door = null;
             return true;
         }
 
@@ -254,7 +261,12 @@ namespace Server.Custom.Confictura.Shardfolk
         // BaseDoor.Use can open a linked leaf as part of the same interaction.
         internal static bool PublicDoor(BaseDoor door)
         {
-            if (door.Deleted || door.Locked || door.Open || !door.Visible || door is BaseHouseDoor ||
+            return !door.Open && OrdinaryPair(door);
+        }
+
+        private static bool OrdinaryPair(BaseDoor door)
+        {
+            if (door.Deleted || door.Locked || !door.Visible || door is BaseHouseDoor ||
                 !PublicFloor(door.Map, door.Location) || !OrdinaryDoor(door) || door.UseChainedFunctionality ||
                 door.GetType().GetMethod("OnOpened", MoveSignature).DeclaringType != typeof(BaseDoor))
                 return false;
@@ -273,7 +285,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Walk.Offset(heading, ref x, ref y);
             int z;
             bool diagonal = ((int)heading & 1) != 0;
-            if (!Check(actor, Facet, from, heading, false, out z))
+            bool clear = Check(actor, Facet, from, heading, false, out z);
+            if (!clear)
             {
                 BaseDoor closed;
                 if (diagonal || !Floor(Facet, new Point3D(x, y, from.Z), permitted, out closed) ||
@@ -284,7 +297,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Point3D end = new Point3D(x, y, z);
             BaseDoor door;
-            if (!Floor(Facet, end, permitted, out door) || (door != null && diagonal))
+            if (!Floor(Facet, end, permitted, out door, clear && !diagonal && z == from.Z) || (door != null && diagonal))
                 return null;
             if (diagonal)
             {
@@ -408,6 +421,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Queue<Link> Path;
             internal int Expanded;
             internal bool Finished;
+            internal bool Exhausted { get { return Finished && Path == null && Expanded > 0 && m_Heap.Count == 0; } }
 
             internal Search(ResidentMobile actor, Point3D goal) : this(actor, goal, 4096, null)
             {

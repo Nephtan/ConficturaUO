@@ -26,6 +26,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Attempts;
             internal int NearbyMisses;
             internal bool Nearby;
+            internal bool CheckApproaches;
             internal int Pauses;
             internal ResidentMobile Requester;
             internal bool GaveWay;
@@ -55,7 +56,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return Nearby && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
+                return (Nearby || CheckApproaches) && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
 
@@ -305,9 +306,10 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private static bool Retry(ResidentMobile actor, Trip trip, bool changeSpot, string reason)
+        private static bool Retry(ResidentMobile actor, Trip trip, bool changeSpot, string reason, bool checkApproaches = false)
         {
             Note(actor, reason, trip.Attempts);
+            trip.CheckApproaches = checkApproaches;
             StandingSpots.Release(actor);
             if (changeSpot && trip.Route != null)
                 trip.Tried.Add(trip.Spot);
@@ -380,12 +382,15 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 // A field just outside the workshop wall may require a full walk
                 // around the block. Share the ordinary travel budget on retry.
-                int limit = trip.NearbyMisses == 0 ? 224 : trip.Hauling ? 4096 : 448;
+                // A nearby balcony can be a long walk by the stairs. Allow the
+                // normal journey limit on the second search across floors.
+                bool stairs = !trip.Center && !trip.Commute && Math.Abs(body.Z - trip.Goal.Z) > 16;
+                int limit = trip.NearbyMisses == 0 ? 224 : (trip.Hauling || stairs) ? 4096 : 448;
                 trip.Route = new RoadGraph.Search(body, trip.Spot, limit, trip.Alternative);
             }
             else if (trip.Commute)
                 trip.Route = RoadGraph.Search.Commute(body, body.Location, trip.Spot, Point3D.Zero);
-            else if (trip.Pinned != null && trip.Exit != null)
+            else if (trip.CheckApproaches || (trip.Pinned != null && trip.Exit != null))
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
@@ -552,6 +557,19 @@ namespace Server.Custom.Confictura.Shardfolk
                     // for a normal retry within the existing attempt budget.
                     if (route.ClearApproach)
                         return Retry(body, trip, false, "waiting");
+                    // If a local walk ran out of tiles, try all legal approaches together
+                    // once more in case a door changed. A search cut short by its budget
+                    // cannot establish that the other side is disconnected.
+                    if (!trip.Nearby && trip.Local && trip.Exit == null && !trip.Center &&
+                        !trip.Hauling && !trip.Commute && trip.Reach > 0 && route.Exhausted)
+                    {
+                        if (trip.CheckApproaches)
+                        {
+                            Finish(body, trip, "no-route");
+                            return false;
+                        }
+                        return Retry(body, trip, false, "unreachable", true);
+                    }
                     if (trip.Nearby && ++trip.NearbyMisses >= 2)
                     {
                         Finish(body, trip, "no-route");
@@ -566,6 +584,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     trip.Spot = route.Arrival;
                     Note(body, "alternate", route.Expanded);
                 }
+                trip.CheckApproaches = false;
                 trip.NearbyMisses = 0;
             }
             if (route.Path.Count == 0)
