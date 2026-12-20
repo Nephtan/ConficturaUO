@@ -154,6 +154,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         !Match(profile, World.FindMobile(profile.Serial) as ResidentMobile))
                         throw new InvalidDataException();
 
+                    // Membership belongs to this server session alone, including older sidecars.
+                    profile.Controller = 0;
+                    if (profile.Intent == "Party")
+                        profile.Intent = "Rest";
                     ResidentLoss.Validate((ResidentMobile)World.FindMobile(profile.Serial), profile);
                     Requests.Add(profile.Request, profile);
                     Bodies.Add(profile.Serial, profile);
@@ -542,6 +546,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 State.Paused = pause;
                 if (pause)
+                    CompanionParty.Check();
+                if (pause)
                     LocalTalk.InterruptAll();
                 if (pause && m_Batch != null)
                 {
@@ -574,7 +580,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Already held.";
             ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
             if (!IsResident(body) || !body.Alive || body.Combatant != null || body.Mount != null ||
-                BandageContext.GetContext(body) != null || body.Followers > 0 || Party.Get(body) != null || r.Controller != 0 || !BuilderWork.Title(body, r) ||
+                BandageContext.GetContext(body) != null || body.Followers > 0 || body.Party != null || r.Controller != 0 || !BuilderWork.Title(body, r) ||
                 FieldWork.Busy(body) || CraftWork.Busy(body) || r.HeldItem != 0 || body.Holding != null ||
                 r.Transactions.Exists(t => t.State == "Pending"))
                 return "Resolve ownership, danger or outstanding obligations first.";

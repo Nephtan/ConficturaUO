@@ -30,6 +30,9 @@ namespace Server.Custom.Confictura.Shardfolk
         internal ResidentRecord Snapshot()
         {
             ResidentRecord result = (ResidentRecord)MemberwiseClone();
+            result.Controller = 0;
+            if (result.Intent == "Party")
+                result.Intent = "Rest";
             result.Memories = Memories.ConvertAll<ExperienceRecord>(m => m.Snapshot());
             result.Transactions = Transactions.ConvertAll<SettlementRecord>(t => t.Snapshot());
             result.Gear = new List<int>(Gear);

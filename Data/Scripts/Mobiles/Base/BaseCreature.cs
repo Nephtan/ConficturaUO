@@ -8727,6 +8727,8 @@ namespace Server.Mobiles
             if (m_AI != null && Commandable)
                 m_AI.GetContextMenuEntries(from, list);
 
+            CompanionParty.Entries(from, this, list);
+
             if (m_bTamable && !m_bControlled && from.Alive)
                 list.Add(new TameEntry(from, this));
 

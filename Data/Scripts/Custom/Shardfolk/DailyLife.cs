@@ -93,7 +93,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorldActors.Released += Forget;
         }
 
-        private static void Forget(Mobile actor)
+        internal static void Forget(Mobile actor)
         {
             ResidentMobile resident = actor as ResidentMobile;
             if (resident != null)

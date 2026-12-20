@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.PartySystem;
 using Server.Factions;
 using Server.Gumps;
@@ -36,6 +37,8 @@ namespace Server.Engines.PartySystem
                     return;
                 else if (p != null && (p.Members.Count + p.Candidates.Count) >= Party.Capacity)
                     from.SendLocalizedMessage(1008095); // You may only have 10 in your party (this includes candidates).
+                else if (!m.Player && CompanionParty.Known(m))
+                    CompanionParty.Request(from, m);
                 else if (!m.Player && m.Body.IsHuman)
                     m.SayTo(from, 1005443); // Nay, I would rather stay here and watch a nail rust.
                 else if (!m.Player)
@@ -343,6 +346,7 @@ namespace Server.Engines.PartySystem
                 else
                     p.SendPublicMessage(from, String.Format("I was killed by {0}!", m.Name));
             }
+            CompanionParty.Depart(from);
         }
 
         private class RejoinTimer : Timer
@@ -409,7 +413,10 @@ namespace Server.Engines.PartySystem
         private static void EventSink_Disconnected(DisconnectedEventArgs e)
         {
             if (e != null && e.Mobile != null)
+            {
                 CancelOffers(e.Mobile);
+                CompanionParty.Depart(e.Mobile);
+            }
         }
 
         private static void CancelOffers(Mobile from)
@@ -524,7 +531,8 @@ namespace Server.Engines.PartySystem
                 return;
             }
 
-            if (leader.Deleted || leader.NetState == null || from.NetState == null)
+            if (leader.Deleted || leader.NetState == null ||
+                (from.NetState == null && !(accept && CompanionParty.Accepting(from, p))))
                 offer.Cancel();
             else if (accept)
                 p.OnAccept(from);
@@ -573,6 +581,9 @@ namespace Server.Engines.PartySystem
 
         public void OnAccept(Mobile from, bool force)
         {
+            if (!from.Player && !CompanionParty.Accepting(from, this))
+                return;
+
             Faction ourFaction = Faction.Find(m_Leader);
             Faction theirFaction = Faction.Find(from);
 
@@ -597,6 +608,8 @@ namespace Server.Engines.PartySystem
                 }
             }
 
+            if (!from.Player)
+                CompanionParty.Join(from);
             ReleaseOffer(from);
 
             //  : joined the party.
@@ -650,6 +663,9 @@ namespace Server.Engines.PartySystem
 
         public void Remove(Mobile m)
         {
+            if (!Contains(m))
+                return;
+
             if (m == m_Leader)
             {
                 Disband();
@@ -663,6 +679,7 @@ namespace Server.Engines.PartySystem
                         m_Members.RemoveAt(i);
 
                         m.Party = null;
+                        CompanionParty.Left(this, m);
                         m.Send(new PartyEmptyList(m));
 
                         m.SendLocalizedMessage(1005451); // You have been removed from the party.
@@ -679,6 +696,8 @@ namespace Server.Engines.PartySystem
                     SendToAll(1005450); // The last person has left the party...
                     Disband();
                 }
+                else if (m.Player && Get(m) != this)
+                    CompanionParty.Depart(m);
             }
         }
 
@@ -696,6 +715,7 @@ namespace Server.Engines.PartySystem
             {
                 this[i].Mobile.Send(new PartyEmptyList(this[i].Mobile));
                 this[i].Mobile.Party = null;
+                CompanionParty.Left(this, this[i].Mobile);
             }
 
             m_Members.Clear();
@@ -703,8 +723,13 @@ namespace Server.Engines.PartySystem
 
         public static void Invite(Mobile from, Mobile target)
         {
+            Invite(from, target, from);
+        }
+
+        internal static void Invite(Mobile from, Mobile target, Mobile owner)
+        {
             if (from == null || from.Deleted || from.NetState == null || target == null ||
-                target.Deleted || target.NetState == null || !target.Player || from == target)
+                target.Deleted || from == target || (target.Player && (target.NetState == null || owner != from)))
                 return;
 
             Party p = Get(from);
@@ -723,6 +748,9 @@ namespace Server.Engines.PartySystem
             if (p != null && (p.Leader != from || !p.Contains(from) || p.Count + p.Candidates.Count >= Capacity))
                 return;
 
+            if (!target.Player && !CompanionParty.CanOffer(from, target, owner, p))
+                return;
+
             Faction ourFaction = Faction.Find(from);
             Faction theirFaction = Faction.Find(target);
 
@@ -739,6 +767,11 @@ namespace Server.Engines.PartySystem
             p.Candidates.Add(target);
             target.Party = from;
             DeclineTimer.Start(target, from);
+            if (!target.Player)
+            {
+                CompanionParty.Offer(target, owner, p, DeclineTimer.Current(target));
+                return;
+            }
 
             //  : You are invited to join the party. Type /accept to join or /decline to decline the offer.
             //target.Send( new MessageLocalizedAffix( Serial.MinusOne, -1, MessageType.Label, 0x3B2, 3, 1008089, "", AffixType.Prepend | AffixType.System, from.Name, "" ) );
@@ -1070,6 +1103,7 @@ namespace Server.Engines.PartySystem
             if (Current(m_Mobile) == this)
                 m_Table.Remove(m_Mobile);
             Stop();
+            CompanionParty.Retire(m_Mobile, this);
         }
 
         internal void Cancel()

@@ -135,7 +135,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             base.OnDeath(remains);
             if (!Alive)
+            {
                 ResidentLoss.Death(this, profile, remains);
+                CompanionParty.Depart(this);
+            }
         }
 
         private bool m_Returning;

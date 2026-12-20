@@ -330,6 +330,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (World.Loading || World.Saving)
                 return;
 
+            CompanionParty.Check();
             ResidentRegistry.Settle();
             bool populated = HasPlayer();
             bool canSearch = populated;
@@ -467,6 +468,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     bool defend = MayDefend(actor, actor.Combatant);
                     Trace(actor, null, defend ? "defend" : "yield");
                     return defend;
+                }
+
+                bool moved;
+                if (resident != null && CompanionParty.Follow(resident, out moved))
+                {
+                    entry.Due = now.AddMilliseconds(400);
+                    Trace(actor, null, moved ? "party-follow" : "party-wait");
+                    return moved;
                 }
 
                 if (!turn && TryActivity(entry, now))

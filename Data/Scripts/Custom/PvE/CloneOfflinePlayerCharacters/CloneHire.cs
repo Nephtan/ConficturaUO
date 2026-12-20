@@ -21,6 +21,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private string m_Lease;
 
         internal bool Paid { get { return m_Hirer != null; } }
+        internal string PartyLease { get { return m_Lease; } }
 
         internal CompanionLife Outing;
 
