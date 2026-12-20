@@ -143,6 +143,25 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        public override void AggressiveAction(Mobile aggressor, bool criminal)
+        {
+            base.AggressiveAction(aggressor, criminal);
+            if (Alive && aggressor != null && aggressor != this && !ResidentRegistry.Paused)
+                ActorRoutine.Alert(this);
+        }
+
+        public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
+        {
+            return (target == this || ResidentDefense.Respond(this, target)) &&
+                base.CanBeHarmful(target, message, ignoreOurBlessedness);
+        }
+
+        public override void DoHarmful(Mobile target, bool indirect)
+        {
+            if (CanBeHarmful(target, false))
+                base.DoHarmful(target, indirect);
+        }
+
         public override bool CanBeDamaged()
         {
             return ResidentRegistry.MayDie(this) && base.CanBeDamaged();

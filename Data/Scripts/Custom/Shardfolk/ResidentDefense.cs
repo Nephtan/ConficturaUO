@@ -1,0 +1,159 @@
+using System;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class ResidentDefense
+    {
+        private const Capability Protected = Capability.Clone | Capability.Contract | Capability.Familiar |
+            Capability.Citizen | Capability.Guard | Capability.PlayerShop | Capability.Controlled |
+            Capability.Summon | Capability.Bank | Capability.Heal | Capability.Trade;
+
+        internal static bool Fighter(ResidentMobile actor, ResidentRecord person)
+        {
+            if (person.Job == "Adventurer" || person.Job == "Mage")
+                return true;
+
+            BaseWeapon held = actor.Weapon as BaseWeapon;
+            return held != null && held.Parent == actor && !held.Deleted &&
+                !(held is Fists) && !(held is IUsesRemaining) && !(held is Hatchet);
+        }
+
+        internal static double Power(ResidentMobile actor)
+        {
+            Skills skills = actor.Skills;
+            double martial = Math.Max(skills.FistFighting.Value, Math.Max(
+                Math.Max(skills.Swords.Value, skills.Bludgeoning.Value),
+                Math.Max(skills.Fencing.Value, skills.Marksmanship.Value)));
+            double magic = skills.Magery.Value;
+            double support = magic >= 30 && magic > martial ? skills.Psychology.Value : skills.Tactics.Value;
+            return Math.Max(1.0, actor.HitsMax / 10.0 + (Math.Max(martial, magic) + support) / 4.0);
+        }
+
+        internal static double Danger(ResidentMobile actor, BaseCreature foe)
+        {
+            double threat = foe.HitsMax / 10.0 + foe.DamageMin + foe.DamageMax + foe.Fame / 250.0;
+            return Math.Max(0, threat) / Power(actor);
+        }
+
+        internal static bool Opponent(ResidentMobile actor, BaseCreature foe)
+        {
+            if (foe == null || foe.Deleted || !foe.Alive || foe.Map != actor.Map || foe.Hidden || foe.Blessed ||
+                foe.AccessLevel != AccessLevel.Player || !foe.CanBeDamaged() || foe.IsStabled || foe.IsDeadBondedPet ||
+                foe.BardProvoked || foe.BardMaster != null || foe is BaseFamiliar || foe is BasePerson ||
+                foe is BaseVendor || foe is BaseChampion || foe.Spawner is QuestTome)
+                return false;
+
+            long generation;
+            Capability kind = WorldActors.Resolve(foe, out generation);
+            return (kind & (Protected | Capability.Perception)) == Capability.Perception;
+        }
+
+        internal static bool Retreat(ResidentMobile actor, ResidentRecord person, BaseCreature foe)
+        {
+            return !Fighter(actor, person) || actor.Hits * 100L <= actor.HitsMax * 35L ||
+                Danger(actor, foe) >= 1.5;
+        }
+
+        // AggressiveAction can select a target and dispatch retaliation immediately,
+        // before the next resident decision. Repeat the ownership test on each hit.
+        internal static bool Respond(ResidentMobile actor, Mobile other)
+        {
+            BaseCreature foe = other as BaseCreature;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(actor);
+            if (person == null || ResidentRegistry.Paused || World.Loading || World.Saving ||
+                !actor.Alive || actor.NoAutoAttack || actor.Blessed || actor.Hidden || actor.Frozen || actor.Paralyzed ||
+                !Opponent(actor, foe) || Retreat(actor, person, foe) || !ActorRoutine.Perceives(actor, foe, 16))
+                return false;
+
+            foreach (AggressorInfo attack in actor.Aggressors)
+                if (!attack.Expired && attack.Attacker == foe && attack.Defender == actor &&
+                    (foe.Combatant == actor || DateTime.Now - attack.LastCombatTime <= TimeSpan.FromSeconds(15)))
+                    return true;
+            return false;
+        }
+
+        private static Mobile Attacker(ResidentMobile actor)
+        {
+            Mobile latest = null;
+            DateTime mostRecent = DateTime.MinValue;
+            DateTime since = DateTime.Now.AddSeconds(-15);
+            foreach (AggressorInfo entry in actor.Aggressors)
+            {
+                Mobile other = entry.Attacker;
+                if (entry.Expired || entry.Defender != actor || other == null ||
+                    (entry.LastCombatTime < since && other.Combatant != actor) ||
+                    !ActorRoutine.Perceives(actor, other, 16))
+                    continue;
+
+                if (latest == null || entry.LastCombatTime > mostRecent ||
+                    (entry.LastCombatTime == mostRecent && other.Serial < latest.Serial))
+                {
+                    latest = other;
+                    mostRecent = entry.LastCombatTime;
+                }
+            }
+            return latest;
+        }
+
+        private static readonly int[] Angles = { 0, 1, -1, 2, -2 };
+
+        internal static bool Step(ResidentMobile actor, Mobile other, bool flee)
+        {
+            Map map = actor.Map;
+            RoadGraph road = RoadGraph.For(map);
+            if (road == null || actor.CantWalk || actor.Mount != null || actor.Spell != null ||
+                actor.Target != null || actor.Holding != null || actor.Frozen || actor.Paralyzed ||
+                !ActorRoutine.OwnsClock(actor) || !RoadGraph.PublicFloor(map, actor.Location))
+                return false;
+
+            Direction ideal = flee ? other.GetDirectionTo(actor) : actor.GetDirectionTo(other);
+            Point3D from = actor.Location;
+            int distance = RoadGraph.Distance(from, other.Location);
+            foreach (int offset in Angles)
+            {
+                Direction heading = (Direction)(((int)ideal + offset) & 7);
+                RoadGraph.Link step = road.Probe(actor, from, heading, null);
+                if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, actor, DateTime.UtcNow))
+                    continue;
+                int after = RoadGraph.Distance(step.End, other.Location);
+                if (flee ? after <= distance : after >= distance)
+                    continue;
+
+                actor.Direction = heading;
+                return actor.Move(heading) && actor.Map == map && actor.Location == step.End;
+            }
+            return false;
+        }
+
+        internal static string React(ResidentMobile body, out bool continueTurn)
+        {
+            continueTurn = false;
+            Mobile other = Attacker(body);
+            if (other == null)
+                return null;
+
+            ResidentTravel.Cancel(body);
+            if (body.NoAutoAttack || !body.CanBeHarmful(other, false))
+            {
+                if (body.Combatant != null)
+                    body.Combatant = null;
+                body.Warmode = false;
+                continueTurn = Step(body, other, true);
+                return continueTurn ? "flee" : "shelter";
+            }
+
+            if (body.Combatant != other)
+                body.Combatant = other;
+            if (body.Combatant != other || !body.CanBeHarmful(other, false))
+                return "yield";
+
+            continueTurn = true;
+            if (!body.InRange(other, body.Weapon.MaxRange))
+                return Step(body, other, false) ? "approach" : "hold";
+            body.Direction = body.GetDirectionTo(other);
+            return "defend";
+        }
+    }
+}

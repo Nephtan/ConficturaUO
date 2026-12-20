@@ -109,6 +109,17 @@ namespace Server.Custom.Confictura.Shardfolk
             Waiting.Enqueue(entry);
         }
 
+        internal static void Alert(ResidentMobile body)
+        {
+            Entry entry;
+            if (Entries.TryGetValue(body, out entry) && !entry.Busy && !TurnBasedCombatBridge.IsParticipant(body))
+            {
+                DateTime limit = DateTime.Now.AddMilliseconds(400);
+                if (entry.Due > limit)
+                    entry.Due = limit;
+            }
+        }
+
         internal static void Wake(ResidentMobile body)
         {
             Entry entry;
@@ -345,6 +356,18 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
                 entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
+                ResidentMobile resident = actor as ResidentMobile;
+                if (resident != null && resident.Aggressors.Count != 0)
+                {
+                    bool continueTurn;
+                    string response = ResidentDefense.React(resident, out continueTurn);
+                    if (response != null)
+                    {
+                        entry.Due = now.AddMilliseconds(turn ? 500 : 400);
+                        Trace(actor, null, response);
+                        return continueTurn;
+                    }
+                }
                 if (actor.Combatant != null)
                 {
                     bool defend = MayDefend(actor, actor.Combatant);
