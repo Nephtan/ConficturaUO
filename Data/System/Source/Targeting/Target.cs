@@ -171,7 +171,8 @@ namespace Server.Targeting
         {
             bool turnInvoked = false;
             IDisposable turnTargetScope = TurnBasedCombatBridge.BeginTargetInvocation(from, targeted);
-            IDisposable turnActionScope = TurnBasedCombatBridge.BeginPendingActionScope(from);
+            TurnActionLease resolving;
+            IDisposable turnActionScope = TurnBasedCombatBridge.BeginPendingActionScope(from, this, out resolving);
 
             try
             {
@@ -299,7 +300,19 @@ namespace Server.Targeting
                 bool validIntent = turnInvoked && TurnBasedCombatBridge.IsTargetIntentValid(from);
                 turnActionScope.Dispose();
                 turnTargetScope.Dispose();
-                TurnBasedCombatBridge.TargetFinished(from, this, validIntent);
+                if (resolving == null)
+                    TurnBasedCombatBridge.TargetFinished(from, this, validIntent);
+                else
+                {
+                    // OnTarget can remove the final opponent. Keep the exact reservation
+                    // instead of looking up the actor in a group that may no longer exist.
+                    resolving.ResolvingTarget = false;
+                    TurnBasedCombatBridge.CompleteAction(
+                        resolving,
+                        new TurnActionResult(from, this,
+                            validIntent ? TurnActionPhase.Commit : TurnActionPhase.Refund, validIntent)
+                    );
+                }
             }
         }
 

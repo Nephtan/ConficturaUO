@@ -13,9 +13,9 @@ namespace Server.Custom.Confictura
         public TurnActionRequest Request;
         public int Cost;
 
-        // OnSwing may kill the last opponent and dissolve the group before
-        // the native attack returns. Its finally block still owns settlement.
-        internal TurnParticipant SwingOwner;
+        // An executing swing or selection can end the fight before its finally
+        // block settles the action. Keep its original participant for that callback.
+        internal TurnParticipant SettlingOwner;
         internal Target PreviousCursor;
     }
 
@@ -854,7 +854,7 @@ namespace Server.Custom.Confictura
                 return;
 
             TurnParticipant current = GetParticipant(result.Actor);
-            TurnParticipant participant = pending.SwingOwner ?? current;
+            TurnParticipant participant = pending.SettlingOwner ?? current;
             m_PendingActions.Remove(lease.ID);
 
             if (participant == null || participant.Pending != pending)
@@ -1887,7 +1887,7 @@ namespace Server.Custom.Confictura
                 if (participant.Pending == null || participant.Pending.Lease != decision.Lease)
                     return false;
 
-                participant.Pending.SwingOwner = participant;
+                participant.Pending.SettlingOwner = participant;
                 weapon.OnSwing(actor, target);
                 succeeded = true;
                 return true;
@@ -2673,7 +2673,7 @@ namespace Server.Custom.Confictura
         private void RefundPending(TurnParticipant participant, TurnActionPhase phase)
         {
             TurnPendingAction pending = participant.Pending;
-            if (pending == null || pending.SwingOwner != null)
+            if (pending == null || pending.SettlingOwner != null)
                 return;
 
             Mobile actor = participant.Mobile;
@@ -2727,7 +2727,14 @@ namespace Server.Custom.Confictura
             {
                 TurnParticipant participant = participants[i];
 
-                if (FinishedByAction(participant, departed))
+                TurnPendingAction pending = participant.Pending;
+                if (departed != null && group.Current == participant && pending != null
+                    && pending.Lease.ResolvingTarget && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease))
+                {
+                    // Target.Invoke has already started and will report its result, including a veto.
+                    pending.SettlingOwner = participant;
+                }
+                else if (FinishedByAction(participant, departed))
                 {
                     CompleteAction(
                         participant.Pending.Lease,
