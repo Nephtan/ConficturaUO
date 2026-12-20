@@ -69,43 +69,64 @@ namespace Server.Spells.Song
                 }
 
                 for (int i = 0; i < targets.Count; ++i)
-                {
-                    Mobile m = (Mobile)targets[i];
-
-                    TimeSpan duration = TimeSpan.FromSeconds((double)(MusicSkill(Caster) * 2));
-                    int amount = Server.Misc.MyServerSettings.PlayerLevelMod(
-                        (int)(MusicSkill(Caster) / 16),
-                        Caster
-                    );
-
-                    m.SendMessage("Your resistance to physical attacks has increased.");
-                    ResistanceMod mod1 = new ResistanceMod(ResistanceType.Physical, +amount);
-
-                    m.AddResistanceMod(mod1);
-
-                    m.FixedParticles(0x373A, 10, 15, 5012, 0x450, 3, EffectLayer.Waist);
-
-                    new ExpireTimer(m, mod1, duration).Start();
-
-                    string args = String.Format("{0}", amount);
-                    BuffInfo.RemoveBuff(m, BuffIcon.KnightsMinne);
-                    BuffInfo.AddBuff(
-                        m,
-                        new BuffInfo(
-                            BuffIcon.KnightsMinne,
-                            1063577,
-                            1063578,
-                            duration,
-                            m,
-                            args.ToString(),
-                            true
-                        )
-                    );
-                }
+                    PlayFor((Mobile)targets[i], null);
             }
 
             BardFunctions.UseBardInstrument(m_Book.Instrument, sings, Caster);
             FinishSequence();
+        }
+
+        // A song can outlast the buff icon when two native performances overlap.
+        private sealed class MinneBonus : ResistanceMod
+        {
+            internal MinneBonus(int amount) : base(ResistanceType.Physical, amount) { }
+        }
+
+        internal static bool Active(Mobile listener)
+        {
+            return listener.ResistanceMods != null && listener.ResistanceMods.Exists(mod => mod is MinneBonus);
+        }
+
+        protected bool PlayFor(Mobile m, Func<bool> collect)
+        {
+            bool paid = collect != null;
+            if (paid && Active(m))
+                return false;
+            TimeSpan duration = TimeSpan.FromSeconds((double)(MusicSkill(Caster) * 2));
+            int amount = Server.Misc.MyServerSettings.PlayerLevelMod(
+                (int)(MusicSkill(Caster) / 16),
+                Caster
+            );
+
+            int before = paid ? m.PhysicalResistance : 0;
+            ResistanceMod mod1 = new MinneBonus(amount);
+            m.AddResistanceMod(mod1);
+            if (paid && (m.PhysicalResistance <= before || !collect()))
+            {
+                m.RemoveResistanceMod(mod1);
+                return false;
+            }
+
+            m.SendMessage("Your resistance to physical attacks has increased.");
+            m.FixedParticles(0x373A, 10, 15, 5012, 0x450, 3, EffectLayer.Waist);
+
+            new ExpireTimer(m, mod1, duration).Start();
+
+            string args = String.Format("{0}", amount);
+            BuffInfo.RemoveBuff(m, BuffIcon.KnightsMinne);
+            BuffInfo.AddBuff(
+                m,
+                new BuffInfo(
+                    BuffIcon.KnightsMinne,
+                    1063577,
+                    1063578,
+                    duration,
+                    m,
+                    args.ToString(),
+                    true
+                )
+            );
+            return true;
         }
 
         private class ExpireTimer : Timer

@@ -152,6 +152,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 Note(body, visitor, outcome);
         }
 
+        internal static void Played(ResidentRecord profile, Mobile visitor, int fee, DateTime now)
+        {
+            if (Recognizable(visitor))
+                Save(profile, Prefix + "music/" + Key(visitor), "played", visitor.Serial, fee, now);
+        }
+
         internal static void Battle(ResidentRecord profile, Mobile visitor, Mobile foe, DateTime now)
         {
             if (!Recognizable(visitor))
@@ -176,6 +182,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (help.Fact == "healed")
                     return "You helped me when I was hurt. Thank you.";
             }
+            ExperienceRecord music = Find(person, Prefix + "music/" + Key(visitor), now);
+            if (music != null && music.Subject == visitor.Serial && music.Fact == "played")
+                return "I played Knight's Minne for you. Did it turn aside a blow?";
             string battle = Prefix + "battle/" + Key(visitor) + "/";
             foreach (ExperienceRecord item in person.Memories)
                 if (item.Subject == visitor.Serial && item.Fact == "fought" && item.Key != null &&

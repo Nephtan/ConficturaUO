@@ -10,6 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Dictionary<string, int[]> m_Rules = new Dictionary<string, int[]>(StringComparer.Ordinal);
         internal bool Enabled { get { return m_Rules["Enabled"][0] == 1; } }
         internal int Practice { get { return m_Rules["Practice"][0]; } }
+        internal int SongFee { get { return m_Rules["Minne"][0]; } }
         internal int Hourly { get { return m_Rules["Listings"][2]; } }
 
         internal TradeTerms(string[] lines, string[] jobs)
@@ -24,14 +25,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 string rule = fields[0];
                 bool job = Array.IndexOf(jobs, rule) >= 0;
                 int count = job || rule == "Trade" || rule == "Grants" ? 2 :
-                    rule == "Enabled" || rule == "Practice" ? 1 : rule == "Listings" || rule == "Hunts" ? 3 : 0;
+                    rule == "Enabled" || rule == "Practice" || rule == "Minne" ? 1 : rule == "Listings" || rule == "Hunts" ? 3 : 0;
                 if (count == 0 || fields.Length != count + 1 || m_Rules.ContainsKey(rule))
                     throw new InvalidDataException("Unexpected commerce rule.");
 
                 int[] amounts = new int[count];
                 for (int i = 0; i < count; ++i)
                 {
-                    int max = job ? 60000 : rule == "Enabled" ? 1 : rule == "Listings" && i == 0 ? 100 : 100000000;
+                    int max = job || rule == "Minne" ? 60000 : rule == "Enabled" ? 1 : rule == "Listings" && i == 0 ? 100 : 100000000;
                     if (!Int32.TryParse(fields[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out amounts[i]) ||
                         amounts[i] > max || (job && amounts[i] < 4))
                         throw new InvalidDataException("Invalid commerce allowance.");
@@ -46,7 +47,9 @@ namespace Server.Custom.Confictura.Shardfolk
             // A pre-expedition configuration cannot mint off-screen rewards.
             if (!m_Rules.ContainsKey("Hunts"))
                 m_Rules.Add("Hunts", new int[3]);
-            if (m_Rules.Count != jobs.Length + 6)
+            if (!m_Rules.ContainsKey("Minne"))
+                m_Rules.Add("Minne", new int[1]);
+            if (m_Rules.Count != jobs.Length + 7)
                 throw new InvalidDataException("Incomplete commerce rules.");
         }
 

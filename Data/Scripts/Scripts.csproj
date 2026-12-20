@@ -705,6 +705,7 @@
     <Compile Include="Custom\Shardfolk\HomeLife.cs" />
     <Compile Include="Custom\Shardfolk\CityHomes.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMusic.cs" />
+    <Compile Include="Custom\Shardfolk\Recital.cs" />
     <Compile Include="Custom\Shardfolk\TradeTerms.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDefense.cs" />

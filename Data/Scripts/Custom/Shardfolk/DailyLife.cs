@@ -281,7 +281,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool privateSteps = HomeLife.Passage(body, profile);
             if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
                 return;
-            if (!privateSteps && (Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now)))
+            if (!privateSteps && (Recital.Plan(body, profile, now) || Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now)))
             {
                 ++Planned;
                 Locality.Charge(body);

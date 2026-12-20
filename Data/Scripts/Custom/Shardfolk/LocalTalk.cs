@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static partial class LocalTalk
     {
         internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil, Supplies,
-            Joy, Sound, Taste, Rest, Journey, Craft, Song, Company, Season, Wish, Scent, Tale, Why }
+            Joy, Sound, Taste, Rest, Journey, Craft, Song, Company, Season, Wish, Scent, Tale, Why, Performance }
         internal enum Voice
         {
             None, Resident, Tavern, Patron, Shop, Teacher, Healer, Guard, Herald, Trainer, Bank,
@@ -42,6 +42,10 @@ namespace Server.Custom.Confictura.Shardfolk
             string words = text.Trim().ToLowerInvariant();
             switch (words)
             {
+                case "play a song":
+                case "play a song?":
+                case "play a song.":
+                case "can you play a song?": return Topic.Performance;
                 case "supplies?":
                 case "what supplies do i need?": return Topic.Supplies;
                 case "where are we?": return Topic.Place;
@@ -1019,6 +1023,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 voice = CompanionTalk.Identify(actor);
             if (voice == Voice.None || (topic == Topic.Supplies && voice != Voice.Double) || !Eligible(visitor, actor, range))
                 return;
+
+            if (topic == Topic.Performance)
+            {
+                if (voice != Voice.Resident || visitor.AccessLevel != AccessLevel.Player)
+                    return;
+                string offer = Recital.Ask((ResidentMobile)actor, visitor, range, now);
+                Begin(e, actor, now);
+                Deliver(visitor, actor, voice, topic, offer, now, range, noun);
+                return;
+            }
 
             bool companion = voice == Voice.Double || voice == Voice.Henchman;
             bool social = Personal(topic) && voice != Voice.Animal && voice != Voice.Hostile;

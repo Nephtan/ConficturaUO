@@ -24,9 +24,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Ready(ResidentMobile body, ResidentRecord profile)
         {
+            return Ready(body, profile, false);
+        }
+
+        private static bool Ready(ResidentMobile body, ResidentRecord profile, bool completingSong)
+        {
             if (m_Book == null || !Terms.Enabled || Busy || Thread.CurrentThread != Core.Thread ||
                 World.Loading || World.Saving || body == null || profile == null ||
-                ResidentRegistry.ActiveProfile(body) != profile || !ActorRoutine.OwnsStep(body) ||
+                ResidentRegistry.ActiveProfile(body) != profile || (!completingSong && !ActorRoutine.OwnsStep(body)) ||
                 !DailyLife.Started(profile, DateTime.UtcNow) || !ResidentTravel.CanTravel(body, profile) ||
                 ResidentTravel.Busy(body) || !RoadGraph.PublicFloor(body.Map, body.Location))
                 return false;
@@ -68,6 +73,12 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (body == null || body.Hunt == null || tax != 0 || quantity != gold ||
                     Thread.CurrentThread != Core.Thread || !body.Hunt.Payment(profile, host, item, gold))
+                    return false;
+            }
+            else if (kind == Deal.Sale && body != null && body.Performance != null)
+            {
+                if (!Ready(body, profile, true) || quantity != 1 || tax != 0 ||
+                    !body.Performance.Payment(body, profile, ticket, host, item, gold))
                     return false;
             }
             else if (!Ready(body, profile) || (kind == Deal.Expedition && (body.Unseen == null ||

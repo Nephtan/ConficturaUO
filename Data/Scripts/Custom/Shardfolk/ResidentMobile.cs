@@ -68,6 +68,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal UnseenHunt Unseen;
         internal int HuntCycles;
         internal Outfitter.Quote Fitting;
+        internal Recital Performance;
         internal bool RefitPending;
 
         // Staff observations are scoped to this run, never part of a world save.

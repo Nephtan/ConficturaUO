@@ -61,6 +61,16 @@ namespace Server.Misc
         // This method determines if one mobile can perform a beneficial action towards another mobile.
         public static bool Mobile_AllowBeneficial(Mobile from, Mobile target) // Line 62
         {
+            return AllowBeneficial(from, target, false);
+        }
+
+        internal static bool AllowsPaidSupport(Server.Custom.Confictura.Shardfolk.ResidentMobile singer, PlayerMobile customer)
+        {
+            return AllowBeneficial(singer, customer, true);
+        }
+
+        private static bool AllowBeneficial(Mobile from, Mobile target, bool paidSupport)
+        {
             // If either from or target are null return false
             if (from == null || target == null)
                 return false;
@@ -89,8 +99,8 @@ namespace Server.Misc
             if (target.AccessLevel > AccessLevel.Player)
                 return false;
 
-            // NPCs can perform beneficial actions towards any target
-            if (!from.Player)
+            // Paid support also observes the player consent, event, guild and city checks below.
+            if (!from.Player && !paidSupport)
                 return true;
 
             if (fromPlayer != null && targetPlayer != null)

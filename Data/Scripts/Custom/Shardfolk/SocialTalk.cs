@@ -145,7 +145,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Personal(Topic topic)
         {
-            return (int)topic >= (int)Topic.Joy;
+            return (int)topic >= (int)Topic.Joy && (int)topic <= (int)Topic.Why;
         }
 
         private static string Detail(string words)
