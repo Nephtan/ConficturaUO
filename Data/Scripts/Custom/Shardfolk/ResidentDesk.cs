@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -174,6 +174,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 AdmissionPage();
             else if (Drawn == Section.Report)
                 Statistics();
+            else if (Drawn == Section.Outfit || Drawn == Section.Spread)
+                OutfitPage();
             else
                 Conversation();
             AddImageTiled(30, 332, Width - 60, 2, 10001);
@@ -252,7 +254,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     break;
                 default:
-                    if (Drawn == Section.Operations && !Help)
+                    if (!Help && (Drawn == Section.Outfit || Drawn == Section.Spread ||
+                        (Drawn == Section.Inspect && info.ButtonID == OpenOutfit) ||
+                        (Drawn == Section.Stats && info.ButtonID == OpenSpread)))
+                        AnswerOutfit(info.ButtonID);
+                    else if (Drawn == Section.Operations && !Help)
                         AnswerPopulation(info.ButtonID);
                     else if (!Help && Drawn == Section.Admission)
                         AnswerAdmission(info.ButtonID);

@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     // Rank is advice for shopping. Actual wearability and item layers belong
     // to the native item and Mobile.EquipItem, including on a second fitting.
-    internal static class Outfitter
+    internal static partial class Outfitter
     {
         private sealed class Pattern
         {
@@ -184,6 +184,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        private static string Purchase(ResidentMobile body, ResidentRecord person, Waypoint site, GenericBuyInfo offer)
+        {
+            BaseArmor purchased = TownTrade.Buy(body, person, site, offer, 1, Deal.Purchase) as BaseArmor;
+            if (purchased == null)
+                return null;
+            person.FitAfterUtc = DateTime.UtcNow.AddMinutes(2).Ticks;
+            return Change(body, person, purchased) ?
+                "I bought some better gear and put it on." : "I paid for a new piece and packed it away.";
+        }
+
         internal static string Visit(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor shop)
         {
             if (!ResidentEconomy.Ready(body, person) || shop == null || !Shopping(body, person, shop))
@@ -196,12 +206,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 GenericBuyInfo offer = lines[i];
                 if (offer == null || offer.Price > budget || !Wanted(body, person, tier, Catalogue[i]))
                     continue;
-                BaseArmor purchased = TownTrade.Buy(body, person, site, offer, 1, Deal.Purchase) as BaseArmor;
-                if (purchased == null)
-                    continue;
-                person.FitAfterUtc = DateTime.UtcNow.AddMinutes(2).Ticks;
-                return Change(body, person, purchased) ?
-                    "I bought some better gear and put it on." : "I paid for a new piece and packed it away.";
+                string report = Purchase(body, person, site, offer);
+                if (report != null)
+                    return report;
             }
             person.FitAfterUtc = DateTime.UtcNow.AddMinutes(5).Ticks;
             return "I tried the armour here and left it at the shop.";

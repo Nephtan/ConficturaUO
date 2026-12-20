@@ -18,7 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Name = "", Job = "", Facet = "";
             internal string Given = "", Quantity = "1", Radius = "12";
             internal int NewJob, NewTrade;
-            internal int Page, StatsPage, HeldPage;
+            internal int Page, StatsPage, HeldPage, OutfitPage;
             internal bool Fights;
             internal List<string[]> ReportPages;
             internal string ReportHeading;
@@ -192,6 +192,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Paper, String.Format("Request {0}    Intent {1}", r.Request, r.Intent));
             if (Owner.AccessLevel >= AccessLevel.Administrator)
                 Link(326, 245, RemoveOne, "Remove resident");
+            Link(32, 268, OpenOutfit, "Outfit");
+            AddLabelCropped(142, 268, 390, 21, Paper, "Home district    " + r.Territory);
             Link(367, 289, Visit, "Go to resident");
             if (WatchAtOpen != null && WatchAtOpen.Body == body)
             {

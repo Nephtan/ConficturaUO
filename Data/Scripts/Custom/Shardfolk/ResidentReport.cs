@@ -276,6 +276,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(32, 234, FullStats, "All statistics");
             Link(208, 234, FightStats, "Fights and loot");
             Link(381, 234, ClearStats, "Reset totals");
+            Link(319, 280, OpenSpread, "Outfits and levels");
             if (ResidentCommands.Development)
                 Link(32, 280, ChatTest, "Run the 13 name checks");
         }

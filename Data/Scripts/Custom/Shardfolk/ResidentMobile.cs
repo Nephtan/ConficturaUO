@@ -67,6 +67,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal HuntRound Hunt;
         internal UnseenHunt Unseen;
         internal int HuntCycles;
+        internal Outfitter.Quote Fitting;
+        internal bool RefitPending;
 
         // Staff observations are scoped to this run, never part of a world save.
         internal string LastDecision, LastStep;
@@ -147,6 +149,7 @@ namespace Server.Custom.Confictura.Shardfolk
             base.OnDeath(remains);
             if (!Alive)
             {
+                Fitting = null;
                 ResidentLoss.Death(this, profile, remains);
                 CompanionParty.Depart(this);
             }

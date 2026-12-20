@@ -681,6 +681,7 @@
     <Compile Include="Custom\Shardfolk\WorkLots.cs" />
     <Compile Include="Custom\Shardfolk\WorkGear.cs" />
     <Compile Include="Custom\Shardfolk\Wardrobe.cs" />
+    <Compile Include="Custom\Shardfolk\WardrobeOrders.cs" />
     <Compile Include="Custom\Shardfolk\Outfitter.cs" />
     <Compile Include="Custom\Shardfolk\ExpeditionKit.cs" />
     <Compile Include="Custom\Shardfolk\BattleMagic.cs" />
@@ -714,6 +715,7 @@
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\Shardfolk\ResidentAdmission.cs" />
     <Compile Include="Custom\Shardfolk\AdmissionPage.cs" />
+    <Compile Include="Custom\Shardfolk\OutfitPage.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDesk.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDirectory.cs" />
     <Compile Include="Custom\Shardfolk\ResidentOperations.cs" />

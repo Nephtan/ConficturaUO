@@ -23,6 +23,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
             if (!CommandSystem.Entries.ContainsKey("BotList"))
                 CommandSystem.Register("BotList", AccessLevel.GameMaster, OnList);
+            if (!CommandSystem.Entries.ContainsKey("BotOutfit"))
+                CommandSystem.Register("BotOutfit", AccessLevel.GameMaster, ResidentDesk.OutfitCommand);
             if (!CommandSystem.Entries.ContainsKey("BotStats"))
                 CommandSystem.Register("BotStats", AccessLevel.GameMaster, OnStats);
             if (!CommandSystem.Entries.ContainsKey("BotLlm"))

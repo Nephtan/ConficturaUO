@@ -38,6 +38,8 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentTravel.Cancel(body);
             BuilderWork.Release(body);
             LocalTalk.Interrupt(body);
+            body.Fitting = null;
+            body.RefitPending = false;
             ResidentWatch.Retire(body);
             body.Internalize();
             r.Retired = true;

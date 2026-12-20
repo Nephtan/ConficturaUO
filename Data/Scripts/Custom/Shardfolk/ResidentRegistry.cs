@@ -636,6 +636,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     Mobile body = World.FindMobile(record.Serial);
                     if (pause && body != null)
                     {
+                        ((ResidentMobile)body).Fitting = null;
+                        ((ResidentMobile)body).RefitPending = false;
                         ResidentTravel.Cancel((ResidentMobile)body);
                         if (record.Intent == "Travel")
                             record.Intent = body.Alive ? "Rest" : "Ghost";

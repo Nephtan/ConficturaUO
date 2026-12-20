@@ -17,7 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal SiteUse Early, Late, Alternate;
         }
 
-        private const int WorkRadius = 48;
+        internal const int WorkRadius = 48;
 
         private sealed class Outing
         {
@@ -98,6 +98,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile resident = actor as ResidentMobile;
             if (resident != null)
             {
+                resident.Fitting = null;
                 Errands.Forget(resident);
                 Days.Remove(resident);
             }
@@ -264,7 +265,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !Started(profile, now) || !Locality.Available(body) ||
                 !RoadGraph.PublicFloor(body.Map, body.Location))
                 return;
-            if (Neighborhood.Answer(body, now))
+            if (Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now))
             {
                 ++Planned;
                 Locality.Charge(body);
@@ -451,6 +452,18 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static Point3D WorkCenter(ResidentMobile body, ResidentRecord profile)
+        {
+            Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
+            if (profile.MapIndex != body.Map.MapIndex || RoadGraph.Distance(home, body.Location) > 72)
+            {
+                // Away on a long journey. Look for local company rather than routing
+                // through an unrelated portal to reach a shift back in town.
+                home = body.Location;
+            }
+            return home;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -488,13 +501,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Epoch != profile.IntentEpoch)
                 return Alternate(body, profile, trip, now);
 
-            Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
-            if (profile.MapIndex != body.Map.MapIndex || RoadGraph.Distance(home, body.Location) > 72)
-            {
-                // Away on a long journey. Look for local company rather than routing
-                // through an unrelated portal to reach a shift back in town.
-                home = body.Location;
-            }
+            Point3D home = WorkCenter(body, profile);
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
