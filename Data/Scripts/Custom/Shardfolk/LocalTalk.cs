@@ -562,6 +562,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case 0x004: return topic == Topic.Memory; // "member" in "remember"
                 case 0x0FA: return topic == Topic.Farewell;
                 case 0x18A: return topic == Topic.Study;  // "learn"
+                case 0x1BF: return topic == Topic.Tale;   // "stories"
+                case 0x1F2: return topic == Topic.Joy;    // "stars"
                 case 0x0F8: // "what do you do", "job" in Jobey
                 case 0x005: case 0x00A: case 0x00B: case 0x00F: case 0x011: case 0x012:
                 case 0x016: case 0x017: case 0x02B: case 0x103: case 0x113: case 0x114:

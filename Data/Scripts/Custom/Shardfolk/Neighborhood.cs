@@ -28,29 +28,20 @@ namespace Server.Custom.Confictura.Shardfolk
         private const string Met = "met/";
         private const string Work = "public-errand";
 
-        private static bool Social(ExperienceRecord memory)
+        internal static bool PublicFact(string key)
         {
-            return memory.Key != null && (memory.Key == Work || memory.Key.StartsWith(Visit, StringComparison.Ordinal) ||
-                memory.Key.StartsWith(Heard, StringComparison.Ordinal) || memory.Key.StartsWith(Met, StringComparison.Ordinal));
+            return key == Work || key.StartsWith(Visit, StringComparison.Ordinal);
         }
 
-        internal static bool ForgetOldest(ResidentRecord person)
+        internal static bool PrivateNote(string key)
         {
-            ExperienceRecord oldest = null;
-            foreach (ExperienceRecord item in person.Memories)
-                if (Social(item) && (oldest == null || item.SeenUtc < oldest.SeenUtc))
-                    oldest = item;
-            return oldest != null && person.Memories.Remove(oldest);
+            return key.StartsWith(Heard, StringComparison.Ordinal) || key.StartsWith(Met, StringComparison.Ordinal);
         }
 
         // Only a firsthand visit is public. Remember who supplied hearsay for
         // private recognition, but never present it as a visit of our own.
         private static void Remember(ResidentRecord person, string key, string fact, int subject, DateTime now, int minutes, int facet)
         {
-            person.Memories.RemoveAll(m => Social(m) && (m.ExpiresUtc <= now.Ticks || m.Key == key));
-            while (person.Memories.Count >= 24 || person.Memories.FindAll(Social).Count >= 12)
-                if (!ForgetOldest(person))
-                    return;
             ExperienceRecord memory = new ExperienceRecord();
             memory.Key = key;
             memory.Fact = fact;
@@ -58,7 +49,7 @@ namespace Server.Custom.Confictura.Shardfolk
             memory.Value = facet;
             memory.SeenUtc = now.Ticks;
             memory.ExpiresUtc = now.AddMinutes(minutes).Ticks;
-            person.Memories.Add(memory);
+            Acquaintance.Store(person, memory);
         }
 
         private static string Place(SiteUse use)

@@ -28,9 +28,83 @@ namespace Server.Custom.Confictura.Shardfolk
             return ((int)actor.Serial).ToString() + "/" + actor.CreationTime.Ticks;
         }
 
-        private static bool Personal(ExperienceRecord item)
+        private enum Audience { Unknown, Actor, Relationship, Public }
+
+        private static Audience Scope(string key)
         {
-            return item.Key != null && item.Key.StartsWith(Prefix, StringComparison.Ordinal);
+            if (String.IsNullOrEmpty(key))
+                return Audience.Unknown;
+            if (Neighborhood.PublicFact(key))
+                return Audience.Public;
+            if (Neighborhood.PrivateNote(key) || key == HuntingTrip.Key ||
+                key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
+                return Audience.Actor;
+            return key.StartsWith(Prefix, StringComparison.Ordinal) ? Audience.Relationship : Audience.Unknown;
+        }
+
+        private const int PerScope = 12;
+
+        // An expired route still tells Continue how to bring the traveler home.
+        private static bool Expired(ExperienceRecord item, long now, bool returning)
+        {
+            return item.ExpiresUtc <= now && !(returning && item.Key == HuntingTrip.Key);
+        }
+
+        // Older profiles combined reports and visits, and combined injuries and
+        // friendships. Use the existing keys without changing the XML layout.
+        internal static void Prune(ResidentRecord profile, long now)
+        {
+            if (profile.Memories.Count == 0)
+                return;
+            bool returning = HuntingTrip.Underway(profile);
+            profile.Memories.RemoveAll(x => Expired(x, now, returning));
+            if (profile.Memories.Count > PerScope)
+            {
+                MakeRoom(profile, Audience.Actor, PerScope, Int32.MaxValue);
+                MakeRoom(profile, Audience.Relationship, PerScope, Int32.MaxValue);
+                MakeRoom(profile, Audience.Public, PerScope, Int32.MaxValue);
+            }
+        }
+
+        private static bool MakeRoom(ResidentRecord profile, Audience scope, int capacity, int priority)
+        {
+            for (;;)
+            {
+                int count = 0;
+                int limit = priority;
+                ExperienceRecord oldest = null;
+                foreach (ExperienceRecord item in profile.Memories)
+                {
+                    if (Scope(item.Key) != scope)
+                        continue;
+                    ++count;
+                    int rank = Priority(item.Key);
+                    if (rank < limit || (rank == limit && (oldest == null || item.SeenUtc < oldest.SeenUtc)))
+                    {
+                        oldest = item;
+                        limit = rank;
+                    }
+                }
+                if (count <= capacity)
+                    return true;
+                if (oldest == null)
+                    return false;
+                profile.Memories.Remove(oldest);
+            }
+        }
+
+        internal static bool Store(ResidentRecord profile, ExperienceRecord record)
+        {
+            Audience scope = Scope(record.Key);
+            if (scope == Audience.Unknown)
+                return false;
+            bool returning = scope == Audience.Actor && HuntingTrip.Underway(profile);
+            profile.Memories.RemoveAll(x => Scope(x.Key) == scope &&
+                (x.Key == record.Key || Expired(x, record.SeenUtc, returning)));
+            if (!MakeRoom(profile, scope, PerScope - 1, Priority(record.Key)) || profile.Memories.Count >= 3 * PerScope)
+                return false;
+            profile.Memories.Add(record);
+            return true;
         }
 
         internal static ExperienceRecord Find(ResidentRecord profile, string key, DateTime now)
@@ -54,26 +128,6 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (String.IsNullOrEmpty(key) || !key.StartsWith(Prefix, StringComparison.Ordinal))
                 return false;
-            profile.Memories.RemoveAll(x => Personal(x) && (x.ExpiresUtc <= now.Ticks || x.Key == key));
-            while (profile.Memories.FindAll(Personal).Count >= 12 || profile.Memories.Count >= 24)
-            {
-                ExperienceRecord oldest = null;
-                int limit = Priority(key);
-                foreach (ExperienceRecord item in profile.Memories)
-                {
-                    if (!Personal(item))
-                        continue;
-                    int rank = Priority(item.Key);
-                    if (rank < limit || (rank == limit && (oldest == null || item.SeenUtc < oldest.SeenUtc)))
-                    {
-                        oldest = item;
-                        limit = rank;
-                    }
-                }
-                if (oldest == null)
-                    return false;
-                profile.Memories.Remove(oldest);
-            }
             ExperienceRecord record = new ExperienceRecord();
             record.Key = key;
             record.Fact = meaning;
@@ -81,8 +135,7 @@ namespace Server.Custom.Confictura.Shardfolk
             record.Value = value;
             record.SeenUtc = now.Ticks;
             record.ExpiresUtc = now.AddHours(key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal) ? 6 : 12).Ticks;
-            profile.Memories.Add(record);
-            return true;
+            return Store(profile, record);
         }
 
         internal static void Help(ResidentMobile body, Mobile visitor, string outcome, int amount)

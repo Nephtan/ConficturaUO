@@ -108,6 +108,8 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Voyages = ShipCompany.Capture();
             result.Villains = Server.Items.QuestTome.CaptureVillains();
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
+            foreach (ResidentRecord profile in result.People)
+                Acquaintance.Prune(profile, result.SavedUtc);
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
             CloneOfflinePlayerCharacters.CharacterClone.Capture(result.Services, SavedUtc);
             CompanionMemory.Capture(result.Services, SavedUtc);
