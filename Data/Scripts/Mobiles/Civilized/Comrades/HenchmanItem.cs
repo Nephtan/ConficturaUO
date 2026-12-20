@@ -355,7 +355,8 @@ namespace Server.Items
             }
             else if (HenchDead > 0)
             {
-                from.SendMessage("They are dead and you must hire a healer to resurrect them.");
+                from.SendMessage("This henchman is dead. Visit a healer or target this contract with a resurrection spell, potion or rod.");
+                from.SendMessage("You can also use a bandage with 80 Healing and 80 Anatomy.");
             }
             else if (!HenchmanFunctions.HasRoomForHenchman(from, null))
             {
@@ -505,7 +506,7 @@ namespace Server.Items
             if (HenchDead > 0)
             {
                 string sLive = HenchDead.ToString();
-                list.Add(1049644, "Resurrect For " + sLive + " Gold"); // PARENTHESIS
+                list.Add(1049644, "Standard Healer Fee " + sLive + " Gold"); // PARENTHESIS
             }
         }
 
