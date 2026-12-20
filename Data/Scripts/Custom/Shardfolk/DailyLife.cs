@@ -31,6 +31,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal TextileWork.Supply Textiles;
             internal bool CheckedStalls;
             internal bool TriedFieldEdge;
+            internal bool WorkedField;
             internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
@@ -447,6 +448,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
         }
 
+        private static bool CanStandBeside(ResidentMobile body, Waypoint site)
+        {
+            foreach (Point3D spot in site.Approaches())
+                if (RoadGraph.CanVisit(body, site.Facet, spot))
+                    return true;
+            return false;
+        }
+
         internal static bool Gathering(ResidentMobile body, long epoch, Point3D goal)
         {
             Outing trip;
@@ -506,6 +515,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Scan = null;
             trip.Slices = 0;
             trip.Walking = false;
+            trip.WorkedField = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
             if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
@@ -662,6 +672,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Work == WorkRoute.Need.Build)
                     BuilderWork.Release(body);
                 trip.Work = work;
+                trip.WorkedField = false;
                 trip.TriedFieldEdge = false;
                 trip.Inquiry = null;
                 trip.Scan = null;
@@ -674,6 +685,23 @@ namespace Server.Custom.Confictura.Shardfolk
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
                 use = SiteUse.Plot;
             bool near = Nearby(body);
+            // A missed swing leaves the worker at the resource. Do not plan another
+            // trip to a blocked cliff while the same work is possible from here.
+            if (trip.WorkedField && trip.Target == null && trip.Scan == null)
+            {
+                trip.WorkedField = false;
+                Waypoint last = trip.Last;
+                if ((work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
+                    last != null && last.Purpose == use && last.Facet == body.Map &&
+                    RoadGraph.Distance(last.Focus, home) <= WorkRadius && body.Location != last.Focus &&
+                    StandingSpots.Near(body.Map, body.Location, last.Focus, last.Reach) &&
+                    Eligible(body, last) && !RoadDanger.Avoid(profile, body.Map, last.Focus, now) &&
+                    WorkRoute.Matches(body, profile, last, work, trip.Choice))
+                {
+                    trip.Target = last;
+                    Notice(body, "continue-field", use.ToString());
+                }
+            }
             if (trip.Target == null)
             {
                 if (use == SiteUse.Plot)
@@ -699,6 +727,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (next != null && work == WorkRoute.Need.BrowseStalls &&
                         trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
+                    if (next != null && (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
+                        !CanStandBeside(body, next))
+                    {
+                        Notice(body, "skip", "no-standing-room");
+                        next = null;
+                    }
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                         next = null;
                     if (next != null)
@@ -856,6 +890,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             trip.Inquiry = null;
             trip.Last = site;
+            trip.WorkedField = (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && FieldWork.Busy(body);
             trip.TriedFieldEdge = false;
             ++trip.Visits;
             trip.Choice = 0;
