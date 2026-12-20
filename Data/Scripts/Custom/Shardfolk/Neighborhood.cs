@@ -64,7 +64,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Acquaintance.Store(person, memory);
         }
 
-        private const string Alms = "alms-request";
+        internal const string Alms = "alms-request";
 
         private static bool MayAsk(ResidentMobile body, ResidentRecord person, Mobile host)
         {

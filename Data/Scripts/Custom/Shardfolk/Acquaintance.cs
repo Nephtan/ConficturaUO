@@ -115,7 +115,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static int Priority(string key)
         {
-            if (key == HuntingTrip.Key)
+            // An active journey and the hour after an alms request govern future actions.
+            // Preserve both when new neighbors and reports fill the private history.
+            if (key == HuntingTrip.Key || key == Neighborhood.Alms)
                 return 3;
             if (key.StartsWith(Prefix + "aid/", StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
