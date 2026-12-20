@@ -159,6 +159,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Check(!File.Exists(Pending) && File.Exists(Head));
             string[] pointer = File.ReadAllText(Head).Split(' ');
+            ResidentState state = ReadPair(pointer, true);
+            m_Published = pointer[0];
+            return state;
+        }
+
+        private static ResidentState ReadPair(string[] pointer, bool live)
+        {
             Guid key;
             long number;
             Check(pointer.Length == 2 && pointer[0].Length == 49 && pointer[0][16] == '-' &&
@@ -173,7 +180,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 string relative = "Saves/" + Files[i];
                 string saved = Digest(Path.Combine(root, relative));
-                Check(rows[i] == saved + "  " + relative && Digest(relative) == saved);
+                Check(rows[i] == saved + "  " + relative && (!live || Digest(relative) == saved));
             }
             string profile = Path.Combine(root, "profiles.xml");
             Check(rows[Files.Length] == Digest(profile) + "  profiles.xml");
@@ -186,7 +193,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentState state = (ResidentState)Codec.Deserialize(input);
                 Check(state.Version == 0 && state.Sequence > 0 && Key(state) == pointer[0] &&
                     Guid.TryParseExact(state.WorldKey, "N", out key) && key != Guid.Empty);
-                m_Published = pointer[0];
                 return state;
             }
         }
@@ -234,6 +240,115 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static void Plain(string path)
+        {
+            Check((File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0);
+        }
+
+        private static void InspectTree(string path, Dictionary<string, bool> known)
+        {
+            Plain(path);
+            foreach (string file in Directory.GetFiles(path))
+            {
+                Plain(file);
+                Check(known.ContainsKey(Path.GetFullPath(file)));
+            }
+            foreach (string child in Directory.GetDirectories(path))
+            {
+                Check(known.ContainsKey(Path.GetFullPath(child)));
+                InspectTree(child, known);
+            }
+        }
+
+        // Only generations named by our own previous pointer can age out. Verify the
+        // complete file set and both hashes before deleting even the first old file.
+        private static string ValidateArchive(string pointer, string world, long sequence)
+        {
+            string[] parts = pointer.Split(' ');
+            Guid id;
+            Check(parts.Length == 2 && parts[0].Length == 49 &&
+                parts[0].StartsWith(sequence.ToString("D16", CultureInfo.InvariantCulture) + "-", StringComparison.Ordinal) &&
+                Guid.TryParseExact(parts[0].Substring(17), "N", out id));
+            string root = Path.GetFullPath(Path.Combine(Folder, parts[0]));
+            Check(Path.GetDirectoryName(root) == Path.GetFullPath(Folder));
+            Dictionary<string, bool> known = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            known.Add(Path.Combine(root, "manifest.sha256"), true);
+            known.Add(Path.Combine(root, "profiles.xml"), true);
+            known.Add(Path.Combine(root, "Saves"), true);
+            foreach (string relative in Files)
+            {
+                string path = Path.GetFullPath(Path.Combine(root, "Saves", relative));
+                known[path] = true;
+                known[Path.GetDirectoryName(path)] = true;
+            }
+            InspectTree(root, known);
+            ResidentState archived = ReadPair(parts, false);
+            Check(archived.WorldKey == world && archived.Sequence == sequence);
+            return root;
+        }
+
+        private static void Advance(string pointer, ResidentState state)
+        {
+            const string previous = Folder + "/PREVIOUS";
+            if (!File.Exists(Head))
+            {
+                File.Move(pointer, Head);
+                File.Delete(Pending);
+                return;
+            }
+
+            string expired = null;
+            bool rotate = false;
+            try
+            {
+                Plain(Folder);
+                Plain(Head);
+                Check(state.Sequence > 1);
+                string survivor = File.ReadAllText(Head);
+                Check(survivor.Split(' ')[0] == m_Published);
+                if (File.Exists(previous))
+                {
+                    Plain(previous);
+                    Check(state.Sequence > 2);
+                    ValidateArchive(survivor, state.WorldKey, state.Sequence - 1);
+                    expired = ValidateArchive(File.ReadAllText(previous), state.WorldKey, state.Sequence - 2);
+                }
+                rotate = true;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("Shardfolk history retained for inspection. {0}", e.GetType().Name);
+            }
+            File.Replace(pointer, Head, rotate ? previous : null);
+            File.Delete(Pending);
+            if (!rotate || expired == null)
+                return;
+            try
+            {
+                // No recursive deletion. Unexpected content always survives.
+                Plain(Folder);
+                Plain(expired);
+                Plain(Path.Combine(expired, "Saves"));
+                Dictionary<string, bool> dirs = new Dictionary<string, bool>();
+                foreach (string relative in Files)
+                    dirs[Path.GetDirectoryName(Path.GetFullPath(Path.Combine(expired, "Saves", relative)))] = true;
+                foreach (string child in dirs.Keys)
+                    Plain(child);
+                foreach (string relative in Files)
+                    File.Delete(Path.Combine(expired, "Saves", relative));
+                foreach (string child in dirs.Keys)
+                    Directory.Delete(child, false);
+                Directory.Delete(Path.Combine(expired, "Saves"), false);
+                File.Delete(Path.Combine(expired, "profiles.xml"));
+                File.Delete(Path.Combine(expired, "manifest.sha256"));
+                Directory.Delete(expired, false);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("Shardfolk history needs inspection. {0}", e.GetType().Name);
+            }
+        }
+
         private static void Publish(object argument)
         {
             try
@@ -267,11 +382,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Directory.Move(temp, root);
                 string pointer = Path.Combine(Folder, state.Generation + ".next");
                 Text(pointer, name + " " + digest);
-                if (File.Exists(Head))
-                    File.Replace(pointer, Head, null);
-                else
-                    File.Move(pointer, Head);
-                File.Delete(Pending);
+                Advance(pointer, state);
                 m_Published = name;
                 Console.WriteLine("Shardfolk pair complete {0}", name);
             }
