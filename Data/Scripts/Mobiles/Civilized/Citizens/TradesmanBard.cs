@@ -40,18 +40,10 @@ namespace Server.Mobiles
                     {
                         if (instrument is BardHit)
                         {
-                            if (this.FindItemOnLayer(Layer.FirstValid) != null)
-                            {
-                                this.FindItemOnLayer(Layer.TwoHanded).Delete();
-                            }
-                            else if (this.FindItemOnLayer(Layer.OneHanded) != null)
-                            {
-                                this.FindItemOnLayer(Layer.TwoHanded).Delete();
-                            }
-                            else if (this.FindItemOnLayer(Layer.TwoHanded) != null)
-                            {
-                                this.FindItemOnLayer(Layer.TwoHanded).Delete();
-                            }
+                            Item held = FindItemOnLayer(Layer.TwoHanded);
+                            if (held != null)
+                                held.Delete();
+
                             music = (BardHit)instrument;
                         }
                     }
@@ -166,7 +158,7 @@ namespace Server.Items
                         from.PlaySound(Utility.RandomList(0x4C, 0x403, 0x40B, 0x418));
                         if (Utility.RandomBool())
                         {
-                            from.Say(sing);
+                            Sing(from, sing);
                         }
                     } // LUTE
                     else if (this.ItemID == 0x64C0 || this.ItemID == 0x64C1)
@@ -180,7 +172,7 @@ namespace Server.Items
                         from.PlaySound(Utility.RandomList(0x043, 0x045));
                         if (Utility.RandomBool())
                         {
-                            from.Say(sing);
+                            Sing(from, sing);
                         }
                     } // HARP
                     else if (this.ItemID == 0x64C4 || this.ItemID == 0x64C5)
@@ -189,7 +181,7 @@ namespace Server.Items
                         from.PlaySound(0x38);
                         if (Utility.RandomBool())
                         {
-                            from.Say(sing);
+                            Sing(from, sing);
                         }
                     } // DRUM
                     else if (this.ItemID == 0x64C6 || this.ItemID == 0x64C7)
@@ -198,7 +190,7 @@ namespace Server.Items
                         from.PlaySound(0x5B1);
                         if (Utility.RandomBool())
                         {
-                            from.Say(sing);
+                            Sing(from, sing);
                         }
                     } // FIDDLE
                     else if (this.ItemID == 0x64C8 || this.ItemID == 0x64C9)
@@ -207,7 +199,7 @@ namespace Server.Items
                         from.PlaySound(Utility.RandomList(0x52, 0x4B5, 0x4B6, 0x4B7));
                         if (Utility.RandomBool())
                         {
-                            from.Say(sing);
+                            Sing(from, sing);
                         }
                     } // TAMBOURINE
                     else if (this.ItemID == 0x64CA || this.ItemID == 0x64CB)
@@ -523,10 +515,16 @@ namespace Server.Items
                         }
                     }
 
-                    from.Say(say);
+                    Sing(from, say);
                     SetInstrument(from, this);
                 }
             }
+        }
+
+        private static void Sing(Mobile bard, string line)
+        {
+            if (TavernPatrons.RoomToSpeak(bard))
+                bard.Say(line);
         }
 
         public static void SetInstrument(Mobile from, Item instrument)

@@ -2608,7 +2608,7 @@ namespace Server.Misc
         private static readonly ConditionalWeakTable<NetState, ChatterWindow> ChatterWindows =
             new ConditionalWeakTable<NetState, ChatterWindow>();
 
-        private static bool RoomToSpeak(Mobile patron)
+        internal static bool RoomToSpeak(Mobile patron)
         {
             if (patron == null || patron.Deleted || patron.Map == null || patron.Map == Map.Internal)
                 return false;
