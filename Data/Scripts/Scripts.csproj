@@ -648,6 +648,10 @@
     <Compile Include="Custom\Shardfolk\WorldActors.cs" />
     <Compile Include="Custom\Shardfolk\HomeQuotas.cs" />
     <Compile Include="Custom\Shardfolk\ResidentPortal.cs" />
+    <Compile Include="Custom\Shardfolk\RoadGraph.cs" />
+    <Compile Include="Custom\Shardfolk\StandingSpots.cs" />
+    <Compile Include="Custom\Shardfolk\PassageIndex.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentTravel.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddAnimation.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddArch.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddCooking.cs" />

@@ -1,0 +1,364 @@
+using System;
+using System.Collections.Generic;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Network;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class ResidentTravel
+    {
+        private sealed class Trip
+        {
+            internal Map Destination;
+            internal Point3D Goal;
+            internal int Reach;
+            internal bool Center;
+            internal long Epoch;
+            internal long Binding;
+            internal bool Crossing;
+            internal int Attempts;
+            internal int Pauses;
+            internal int Legs;
+            internal int Steps;
+            internal bool Detour;
+            internal DateTime Deadline;
+            internal ResidentPortal.Crossing Exit;
+            internal RoadGraph.Search Route;
+            internal Point3D Expected;
+            internal Point3D Spot;
+            internal List<Item> Avoid = new List<Item>();
+            internal List<Point3D> Tried = new List<Point3D>();
+        }
+
+        private static readonly Dictionary<ResidentMobile, Trip> Trips = new Dictionary<ResidentMobile, Trip>();
+        private static readonly List<ResidentMobile> Interrupted = new List<ResidentMobile>();
+        private static int m_Budget;
+        internal static event Action<ResidentMobile, string, int> Progress;
+
+        public static void Initialize()
+        {
+            WorldActors.Released += Release;
+        }
+
+        internal static bool Busy(ResidentMobile body)
+        {
+            return body != null && Trips.ContainsKey(body);
+        }
+
+        private static void Note(ResidentMobile body, string result, int value)
+        {
+            Action<ResidentMobile, string, int> report = Progress;
+            if (report != null)
+                report(body, result, value);
+        }
+
+        private static bool Clear(ResidentMobile body, ResidentRecord record)
+        {
+            return record != null && !ResidentRegistry.Paused && body.Alive && !body.CantWalk && !body.Hidden &&
+                !body.Paralyzed && !body.Frozen && !body.Warmode && body.Combatant == null &&
+                body.Aggressed.Count == 0 && body.Aggressors.Count == 0 && record.Controller == 0 &&
+                body.Spell == null && body.Target == null && body.Holding == null && body.Mount == null &&
+                !TurnBasedCombatBridge.IsParticipant(body) && Party.Get(body) == null && WorldActors.Playable(body.Map);
+        }
+
+        internal static bool Start(ResidentMobile body, Map map, Point3D goal, int reach, bool center)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            if (!Clear(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
+                World.Saving || World.Loading || reach < 0 || reach > 8 || goal.X < 0 || goal.Y < 0 ||
+                goal.X >= map.Width || goal.Y >= map.Height || goal.Z < -128 || goal.Z > 127 ||
+                PassageIndex.Distance(body.Map, map) > 6 || !RoadGraph.PublicFloor(body.Map, body.Location))
+                return false;
+
+            long binding;
+            if ((WorldActors.Resolve(body, out binding) & Capability.Resident) == 0)
+                return false;
+            StandingSpots.Release(body);
+            Trip trip = new Trip();
+            trip.Goal = goal;
+            trip.Reach = reach;
+            trip.Center = center;
+            trip.Destination = map;
+            trip.Epoch = ++profile.IntentEpoch;
+            trip.Binding = binding;
+            trip.Deadline = DateTime.UtcNow + TimeSpan.FromMinutes(35);
+            Trips.Add(body, trip);
+            profile.Intent = "Travel";
+            ActorRoutine.Wake(body);
+            Note(body, "start", map.MapIndex);
+            return true;
+        }
+
+        private static void Release(Mobile actor)
+        {
+            ResidentMobile body = actor as ResidentMobile;
+            if (body == null)
+                return;
+
+            StandingSpots.Release(body);
+            Trip trip;
+            if (Trips.TryGetValue(body, out trip) && !trip.Crossing)
+                Finish(body, trip, "interrupted");
+        }
+
+        private static void Finish(ResidentMobile body, Trip trip, string result)
+        {
+            Trips.Remove(body);
+            if (result != "arrived")
+                StandingSpots.Release(body);
+            ResidentRecord record = ResidentRegistry.ActiveProfile(body);
+            if (record != null && record.IntentEpoch == trip.Epoch)
+            {
+                record.Intent = result == "arrived" ? "Arrived" : "Rest";
+                if (result != "arrived")
+                    ++record.IntentEpoch;
+            }
+            Note(body, result, trip.Steps);
+        }
+
+        internal static void Cancel(ResidentMobile body)
+        {
+            Trip trip;
+            if (Trips.TryGetValue(body, out trip))
+                Finish(body, trip, "interrupted");
+            StandingSpots.Release(body);
+        }
+
+        internal static void Slice(bool populated)
+        {
+            DateTime now = DateTime.UtcNow;
+            StandingSpots.Expire(now);
+            m_Budget = 84;
+            foreach (KeyValuePair<ResidentMobile, Trip> pair in Trips)
+            {
+                ResidentRecord record = ResidentRegistry.ActiveProfile(pair.Key);
+                if (!populated || !Clear(pair.Key, record) || record.IntentEpoch != pair.Value.Epoch ||
+                    pair.Value.Deadline <= now)
+                    Interrupted.Add(pair.Key);
+            }
+            foreach (ResidentMobile actor in Interrupted)
+                Cancel(actor);
+            Interrupted.Clear();
+        }
+
+        internal static bool Plan(ResidentMobile body)
+        {
+            return Busy(body) && ActorRoutine.Offer(body, ActorRoutine.Activity.Travel, Advance);
+        }
+
+        private static bool Seen(Map facet, Point3D location)
+        {
+            IPooledEnumerable clients = facet.GetClientsInRange(location, Core.GlobalMaxUpdateRange);
+            try
+            {
+                foreach (NetState state in clients)
+                    if (state.Running && state.Mobile != null)
+                        return true;
+            }
+            finally
+            {
+                clients.Free();
+            }
+            return false;
+        }
+
+        private static bool Retry(ResidentMobile actor, Trip trip, bool changeSpot, string reason)
+        {
+            Note(actor, reason, trip.Attempts);
+            StandingSpots.Release(actor);
+            if (changeSpot && trip.Route != null)
+                trip.Tried.Add(trip.Spot);
+            trip.Route = null;
+            trip.Pauses = 0;
+            trip.Crossing = false;
+            if (++trip.Attempts >= 6)
+                Finish(actor, trip, "no-route");
+            return false;
+        }
+
+        private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)
+        {
+            if (trip.Exit == null && (body.Map != trip.Destination || trip.Detour ||
+                RoadGraph.Distance(body.Location, trip.Goal) > 48))
+                trip.Exit = PassageIndex.Select(body, trip.Destination, trip.Goal, trip.Avoid, trip.Detour);
+
+            if (trip.Exit == null && (body.Map != trip.Destination || trip.Detour))
+            {
+                Finish(body, trip, "no-route");
+                return false;
+            }
+
+            Point3D anchor = trip.Exit == null ? trip.Goal : trip.Exit.Entrance;
+            int reach = trip.Exit == null ? trip.Reach : 1;
+            if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, out trip.Spot))
+            {
+                if (trip.Exit != null)
+                {
+                    trip.Avoid.Add(trip.Exit.Portal);
+                    trip.Exit = null;
+                    trip.Tried.Clear();
+                }
+                else if (trip.Tried.Count > 0)
+                {
+                    if (trip.Destination == body.Map && RoadGraph.Distance(body.Location, trip.Goal) <= 12)
+                    {
+                        Finish(body, trip, "no-route");
+                        return false;
+                    }
+                    trip.Detour = true;
+                    trip.Tried.Clear();
+                }
+                return Retry(body, trip, false, "unavailable");
+            }
+
+            trip.Expected = body.Location;
+            trip.Route = new RoadGraph.Search(body, trip.Spot);
+            Note(body, "claimed", trip.Reach);
+            return true;
+        }
+
+        private static bool ExitReached(ResidentMobile body, Trip trip)
+        {
+            ResidentPortal.Crossing entry = trip.Exit;
+            if (body.Map != entry.To || body.Location != entry.Exit)
+                return false;
+            trip.Crossing = false;
+            trip.Avoid.Add(entry.Portal);
+            trip.Route = null;
+            trip.Tried.Clear();
+            trip.Exit = null;
+            trip.Attempts = 0;
+            trip.Detour = false;
+            StandingSpots.Release(body);
+            WorldActors.Resolve(body, out trip.Binding);
+            Note(body, "passage", body.Map.MapIndex);
+            if (++trip.Legs >= 12)
+                Finish(body, trip, "no-route");
+            return true;
+        }
+
+        private static bool Cross(ResidentMobile body, Trip trip)
+        {
+            ResidentPortal.Crossing entry = trip.Exit;
+            ResidentPortal.Crossing current = ResidentPortal.Describe(entry.Portal);
+            if (!trip.Crossing && current != null && current.From == body.Map && current.Entrance == entry.Entrance &&
+                current.To == entry.To && current.Exit == entry.Exit && !RoadGraph.Occupied(current.To, current.Exit, body))
+            {
+                trip.Crossing = true;
+                if (entry.Use)
+                    body.Use(entry.Portal);
+                else
+                {
+                    Direction heading = body.GetDirectionTo(entry.Entrance);
+                    RoadGraph.Link step = RoadGraph.For(body.Map).Probe(body, body.Location, heading, entry.Portal);
+                    if (step != null && step.Door == null && step.End == entry.Entrance &&
+                        !RoadGraph.Occupied(body.Map, step.End, body))
+                    {
+                        body.Direction = heading;
+                        body.Move(heading);
+                    }
+                }
+                if (ResidentPortal.Waiting(body))
+                    return true;
+            }
+
+            if (trip.Crossing && ExitReached(body, trip))
+                return true;
+            trip.Avoid.Add(entry.Portal);
+            trip.Exit = null;
+            trip.Tried.Clear();
+            return Retry(body, trip, false, "passage-denied");
+        }
+
+        private static bool Advance(ResidentMobile body, ResidentRecord record, DateTime logical)
+        {
+            Trip trip;
+            if (!Trips.TryGetValue(body, out trip) || !Clear(body, record) || trip.Epoch != record.IntentEpoch)
+                return false;
+            DateTime now = DateTime.UtcNow;
+            if (trip.Crossing)
+                return Cross(body, trip);
+
+            long generation;
+            if ((WorldActors.Resolve(body, out generation) & Capability.Resident) == 0 ||
+                generation != trip.Binding || (trip.Route != null && trip.Expected != body.Location))
+            {
+                Cancel(body);
+                return false;
+            }
+
+            if (trip.Route == null && !NextLeg(body, trip, now))
+                return false;
+            if (!StandingSpots.Renew(body, trip.Spot, now))
+                return Retry(body, trip, false, "expired");
+
+            RoadGraph.Search route = trip.Route;
+            if (!route.Finished)
+            {
+                int work = Math.Min(28, m_Budget);
+                m_Budget -= work;
+                route.Advance(work, now);
+                if (!route.Finished)
+                    return false;
+                Note(body, "search", route.Expanded);
+                if (route.Path == null)
+                    return Retry(body, trip, true, "unreachable");
+            }
+            if (route.Path.Count == 0)
+            {
+                if (body.Location != trip.Spot)
+                    return Retry(body, trip, true, "displaced");
+                if (trip.Exit != null)
+                    return Cross(body, trip);
+                if (!StandingSpots.Near(body.Map, body.Location, trip.Goal, trip.Reach))
+                    return Retry(body, trip, true, "lost-sight");
+                Finish(body, trip, "arrived");
+                return true;
+            }
+
+            RoadGraph.Link wanted = route.Path.Peek();
+            RoadGraph graph = RoadGraph.For(body.Map);
+            RoadGraph.Link step = graph.Probe(body, body.Location, wanted.Heading, null);
+            if (step == null || step.End != wanted.End)
+            {
+                graph.Invalidate(wanted.End);
+                return Retry(body, trip, false, "changed");
+            }
+            if (RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
+            {
+                Note(body, "crowded", ++trip.Pauses);
+                if (trip.Pauses >= 3)
+                    return Retry(body, trip, step.End == trip.Spot, "detoured");
+                return false;
+            }
+
+            if (step.Door != null)
+            {
+                if (!body.InRange(step.Door, 1) || !body.CanSee(step.Door) || !step.Door.IsAccessibleTo(body))
+                    return Retry(body, trip, true, "inaccessible");
+                body.Use(step.Door);
+                graph.Invalidate(step.End);
+                if (!step.Door.Open)
+                    return Retry(body, trip, true, "locked");
+                Note(body, "door", trip.Steps);
+                return true;
+            }
+
+            // Both modes spend a real movement interval and use native Move. An
+            // arriving viewer never sees a jump, even midway through a leg.
+            bool visible = Seen(body.Map, body.Location) || Seen(body.Map, step.End);
+            body.Direction = step.Heading;
+            if (!body.Move(step.Heading) || body.Location != wanted.End || body.Map != graph.Facet)
+            {
+                graph.Invalidate(wanted.End);
+                return Retry(body, trip, false, "obstructed");
+            }
+            trip.Expected = body.Location;
+            trip.Pauses = 0;
+            route.Path.Dequeue();
+            Note(body, visible ? "visible" : "unobserved", ++trip.Steps);
+            return true;
+        }
+    }
+}

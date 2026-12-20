@@ -99,6 +99,13 @@ namespace Server.Custom.Confictura.Shardfolk
             Waiting.Enqueue(entry);
         }
 
+        internal static void Wake(ResidentMobile body)
+        {
+            Entry entry;
+            if (Entries.TryGetValue(body, out entry) && !entry.Busy && !TurnBasedCombatBridge.IsParticipant(body))
+                entry.Due = DateTime.MinValue;
+        }
+
         internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
         {
             Entry entry;
@@ -137,7 +144,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Planner plan = Planning;
             ResidentMobile body = entry.Actor as ResidentMobile;
-            if (plan == null || body == null)
+            if (body == null || (plan == null && !ResidentTravel.Busy(body)))
                 return false;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
             if (profile == null || !Available(body, profile))
@@ -145,7 +152,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
-                plan(body, profile, now);
+                if (!ResidentTravel.Plan(body) && plan != null)
+                    plan(body, profile, now);
                 Request request = entry.Next;
                 if (request == null)
                     return false;
@@ -245,6 +253,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             bool populated = HasPlayer();
+            ResidentTravel.Slice(populated);
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)
             {
@@ -280,7 +289,8 @@ namespace Server.Custom.Confictura.Shardfolk
             entry.Busy = true;
             try
             {
-                entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : 4 + (int)actor.Serial % 4);
+                bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
+                entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
                 if (actor.Combatant != null)
                 {
                     bool defend = MayDefend(actor, actor.Combatant);

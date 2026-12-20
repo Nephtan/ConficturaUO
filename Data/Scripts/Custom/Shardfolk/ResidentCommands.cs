@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
         }
 
-        [Usage("Shardfolk status|create <profession> <request>|inspect <request>|pause|resume|drain|export|retire <request>")]
+        [Usage("Shardfolk status|create <profession> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
         [Description("Inspect and manage verified residents and their world snapshots.")]
         private static void OnCommand(CommandEventArgs e)
         {
@@ -32,6 +32,15 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (action == "create" && e.Length == 3)
                 result = ResidentRegistry.Create(from, e.GetString(1), e.GetString(2));
+            else if (action == "walk" && e.Length == 6)
+            {
+                int facet, x, y, z;
+                if (Int32.TryParse(e.GetString(2), out facet) && Int32.TryParse(e.GetString(3), out x) &&
+                    Int32.TryParse(e.GetString(4), out y) && Int32.TryParse(e.GetString(5), out z))
+                    result = ResidentRegistry.Walk(e.GetString(1), facet, new Point3D(x, y, z));
+                else
+                    result = "Use walk <request> <mapIndex> <x> <y> <z>.";
+            }
             else if (action == "inspect" && e.Length == 2)
                 result = ResidentRegistry.Inspect(e.GetString(1));
             else if (action == "retire" && e.Length == 2)
@@ -65,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             else
-                result = "Use status, create <job> <key>, inspect <key>, pause, resume, drain, export or retire <key>.";
+                result = "Use status, create <job> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
 
             from.SendMessage(result);
         }

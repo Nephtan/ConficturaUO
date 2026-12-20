@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using Server.Items;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // Facet reachability is only a hint. Each chosen entrance must be reached
+    // on foot and its actual handler rechecks the live state before travel.
+    internal static class PassageIndex
+    {
+        private static readonly List<ResidentPortal.Crossing>[] Exits = new List<ResidentPortal.Crossing>[7];
+        private static readonly Dictionary<Item, ResidentPortal.Crossing> Known = new Dictionary<Item, ResidentPortal.Crossing>();
+        private static readonly int[,] Hops = new int[7, 7];
+        private static bool m_Ready;
+        private static bool m_Dirty;
+        internal static long Revision;
+
+        public static void Initialize()
+        {
+            if (m_Ready)
+                return;
+            for (int i = 0; i < Exits.Length; ++i)
+                Exits[i] = new List<ResidentPortal.Crossing>();
+            m_Ready = true;
+            m_Dirty = true;
+            foreach (Item item in World.Items.Values)
+                if (item is Teleporter || item is DoorTeleporter || item is moongates)
+                    Changed(item);
+        }
+
+        internal static void Changed(Item item)
+        {
+            if (!m_Ready || World.Loading)
+                return;
+
+            ResidentPortal.Crossing old;
+            if (Known.TryGetValue(item, out old))
+            {
+                Exits[old.From.MapIndex].Remove(old);
+                Known.Remove(item);
+                m_Dirty = true;
+            }
+
+            ResidentPortal.Crossing link = ResidentPortal.Describe(item);
+            if (link != null)
+            {
+                Exits[link.From.MapIndex].Add(link);
+                Known.Add(item, link);
+                m_Dirty = true;
+            }
+        }
+
+        internal static int Distance(Map from, Map to)
+        {
+            if (!WorldActors.Playable(from) || !WorldActors.Playable(to))
+                return 99;
+            if (m_Dirty)
+            {
+                for (int i = 0; i < 7; ++i)
+                {
+                    for (int j = 0; j < 7; ++j)
+                        Hops[i, j] = i == j ? 0 : 99;
+                    foreach (ResidentPortal.Crossing trip in Exits[i])
+                        if (trip.To != trip.From)
+                            Hops[i, trip.To.MapIndex] = 1;
+                }
+                for (int k = 0; k < 7; ++k)
+                    for (int i = 0; i < 7; ++i)
+                        for (int j = 0; j < 7; ++j)
+                            Hops[i, j] = Math.Min(Hops[i, j], Hops[i, k] + Hops[k, j]);
+                ++Revision;
+                m_Dirty = false;
+            }
+            return Hops[from.MapIndex, to.MapIndex];
+        }
+
+        internal static ResidentPortal.Crossing Select(ResidentMobile actor, Map target, Point3D goal,
+            List<Item> avoided, bool detour)
+        {
+            int hops = Distance(actor.Map, target);
+            if (hops == 99)
+                return null;
+
+            int best = hops == 0 && !detour ? RoadGraph.Distance(actor.Location, goal) : Int32.MaxValue;
+            ResidentPortal.Crossing choice = null;
+            foreach (ResidentPortal.Crossing option in Exits[actor.Map.MapIndex])
+            {
+                if (option.Portal.Deleted || avoided.Contains(option.Portal))
+                    continue;
+                int remaining = Hops[option.To.MapIndex, target.MapIndex];
+                if ((hops == 0 && option.To != target) || (hops > 0 && remaining >= hops))
+                    continue;
+
+                int cost = RoadGraph.Distance(actor.Location, option.Entrance) + 8;
+                if (option.To == target)
+                    cost += RoadGraph.Distance(option.Exit, goal);
+                if (cost >= best || !RoadGraph.PublicFloor(option.From, option.Entrance) ||
+                    !RoadGraph.PublicFloor(option.To, option.Exit) || !option.To.CanFit(option.Exit, 16, true, false))
+                    continue;
+
+                best = cost;
+                choice = option;
+            }
+            return choice;
+        }
+    }
+}

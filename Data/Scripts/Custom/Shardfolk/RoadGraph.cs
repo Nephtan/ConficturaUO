@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using Server.Items;
+using Server.Multis;
+using Server.Regions;
+using Walk = Server.Movement.Movement;
+using Terrain = Server.Movement.MovementImpl;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // Lazy directed graph of real steps. A changed height, an opened door, or a
+    // new obstruction invalidates a leg. The graph never authorizes a move.
+    internal sealed class RoadGraph
+    {
+        internal const int Format = 1;
+        private const int Limit = 8192;
+        private static readonly RoadGraph[] Maps = new RoadGraph[7];
+        private static readonly Dictionary<Type, bool> Triggers = new Dictionary<Type, bool>();
+        private static readonly Type[] MoveSignature = new Type[] { typeof(Mobile) };
+
+        internal sealed class Link
+        {
+            internal Direction Heading;
+            internal Point3D End;
+            internal BaseDoor Door;
+            internal int Cost;
+        }
+
+        private sealed class Node
+        {
+            internal Link[] Links;
+            internal DateTime Until;
+            internal int Geometry;
+        }
+
+        private readonly Dictionary<Point3D, Node> m_Nodes = new Dictionary<Point3D, Node>();
+        private readonly Queue<Point3D> m_Order = new Queue<Point3D>();
+        internal readonly Map Facet;
+        internal long Revision;
+        internal int Count { get { return m_Nodes.Count; } }
+
+        private RoadGraph(Map map)
+        {
+            Facet = map;
+        }
+
+        internal static RoadGraph For(Map map)
+        {
+            if (!WorldActors.Playable(map))
+                return null;
+            int key = map.MapIndex;
+            if (Maps[key] == null || Maps[key].Facet != map)
+                Maps[key] = new RoadGraph(map);
+            return Maps[key];
+        }
+
+        internal static int Distance(Point3D a, Point3D b)
+        {
+            return Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+        }
+
+        internal void Invalidate(Point3D p)
+        {
+            for (int x = p.X - 1; x <= p.X + 1; ++x)
+                for (int y = p.Y - 1; y <= p.Y + 1; ++y)
+                    for (int z = p.Z - 16; z <= p.Z + 16; ++z)
+                    {
+                        Node node;
+                        if (m_Nodes.TryGetValue(new Point3D(x, y, z), out node))
+                            node.Until = DateTime.MinValue;
+                    }
+            ++Revision;
+        }
+
+        internal static bool Trigger(Item item)
+        {
+            Type type = item.GetType();
+            bool trigger;
+            if (!Triggers.TryGetValue(type, out trigger))
+            {
+                System.Reflection.MethodInfo method = type.GetMethod("OnMoveOver", MoveSignature);
+                trigger = method == null || method.DeclaringType != typeof(Item);
+                Triggers.Add(type, trigger);
+            }
+            return trigger;
+        }
+
+        internal static bool PublicFloor(Map map, Point3D p)
+        {
+            if (!WorldActors.Playable(map) || p.X < 0 || p.Y < 0 || p.X >= map.Width || p.Y >= map.Height)
+                return false;
+            return !Region.Find(p, map).IsPartOf(typeof(HouseRegion)) &&
+                BaseHouse.FindHouseAt(p, map, 16) == null && BaseBoat.FindBoatAt(p, map) == null;
+        }
+
+        // Do not path across a movement callback we have not chosen to invoke.
+        internal static bool Floor(Map map, Point3D p, Item permitted, out BaseDoor door)
+        {
+            door = null;
+            if (!PublicFloor(map, p))
+                return false;
+            List<Item> items = map.GetSector(p).Items;
+            for (int i = 0; i < items.Count; ++i)
+            {
+                Item item = items[i];
+                if (item == permitted || item.Deleted || item.X != p.X || item.Y != p.Y ||
+                    item.Z >= p.Z + 16 || item.Z + Math.Max(1, (int)item.ItemData.Height) <= p.Z)
+                    continue;
+
+                BaseDoor leaf = item as BaseDoor;
+                if (leaf != null)
+                {
+                    if (door != null || leaf is BaseHouseDoor || leaf.Locked || leaf.Open || !leaf.Visible)
+                        return false;
+                    door = leaf;
+                }
+                else if (Trigger(item) || item.BlocksFit)
+                    return false;
+            }
+            return true;
+        }
+
+        internal static bool Occupied(Map map, Point3D p, Mobile actor)
+        {
+            List<Mobile> nearby = map.GetSector(p).Mobiles;
+            for (int i = 0; i < nearby.Count; ++i)
+            {
+                Mobile other = nearby[i];
+                if (other != actor && !other.Deleted && other.X == p.X && other.Y == p.Y && Math.Abs(other.Z - p.Z) < 16)
+                    return true;
+            }
+            return false;
+        }
+
+        internal static bool Standing(Map map, Point3D p)
+        {
+            BaseDoor door;
+            return Floor(map, p, null, out door) && door == null && map.CanFit(p, 16, true, false);
+        }
+
+        private static bool Check(ResidentMobile actor, Map map, Point3D from, Direction heading, bool door, out int z)
+        {
+            bool saved = Terrain.AlwaysIgnoreDoors;
+            try
+            {
+                // Preview only. The native door must actually open before Mobile.Move.
+                Terrain.AlwaysIgnoreDoors = door;
+                return Walk.CheckMovement(actor, map, from, heading, out z);
+            }
+            finally
+            {
+                Terrain.AlwaysIgnoreDoors = saved;
+            }
+        }
+
+        internal Link Probe(ResidentMobile actor, Point3D from, Direction heading, Item permitted)
+        {
+            int x = from.X;
+            int y = from.Y;
+            Walk.Offset(heading, ref x, ref y);
+            int z;
+            bool diagonal = ((int)heading & 1) != 0;
+            if (!Check(actor, Facet, from, heading, false, out z))
+            {
+                BaseDoor closed;
+                if (diagonal || !Floor(Facet, new Point3D(x, y, from.Z), permitted, out closed) ||
+                    closed == null || !Check(actor, Facet, from, heading, true, out z))
+                    return null;
+            }
+
+            Point3D end = new Point3D(x, y, z);
+            BaseDoor door;
+            if (!Floor(Facet, end, permitted, out door) || (door != null && diagonal))
+                return null;
+            if (diagonal)
+            {
+                // Nonplayers can squeeze around a diagonal with one edge blocked.
+                // Use both clear edges for a human-shaped resident.
+                int side;
+                if (!Check(actor, Facet, from, (Direction)(((int)heading + 1) & 7), false, out side) ||
+                    !Check(actor, Facet, from, (Direction)(((int)heading + 7) & 7), false, out side))
+                    return null;
+            }
+            int cost = diagonal ? 14 : 10;
+            if (!Server.Misc.Helpers.IsRoad(Facet.Tiles.GetLandTile(x, y).ID & 0x3FFF))
+                cost += 2;
+            cost += Math.Min(30, Math.Abs(z - from.Z)) + (door != null ? 24 : 0);
+            return new Link { Heading = heading, End = end, Cost = cost, Door = door };
+        }
+
+        private int Stamp(Point3D p)
+        {
+            // Rebuild negative edges too when a locked door opens or a blockage disappears.
+            int stamp = 17;
+            int left = Math.Max(0, p.X - 1) >> Map.SectorShift;
+            int right = Math.Min(Facet.Width - 1, p.X + 1) >> Map.SectorShift;
+            int top = Math.Max(0, p.Y - 1) >> Map.SectorShift;
+            int bottom = Math.Min(Facet.Height - 1, p.Y + 1) >> Map.SectorShift;
+            unchecked
+            {
+                for (int sx = left; sx <= right; ++sx)
+                {
+                    for (int sy = top; sy <= bottom; ++sy)
+                    {
+                        Sector sector = Facet.GetSector(sx << Map.SectorShift, sy << Map.SectorShift);
+                        foreach (Item item in sector.Items)
+                        {
+                            if (Math.Abs(item.X - p.X) > 1 || Math.Abs(item.Y - p.Y) > 1)
+                                continue;
+                            stamp = stamp * 31 + (int)item.Serial;
+                            stamp = stamp * 31 + item.ItemID;
+                            stamp = stamp * 31 + item.Location.GetHashCode();
+                            BaseDoor door = item as BaseDoor;
+                            if (door != null)
+                                stamp = stamp * 31 + (door.Locked ? 1 : 0) + (door.Open ? 2 : 0);
+                        }
+                        foreach (BaseMulti multi in sector.Multis)
+                            stamp = stamp * 31 + (int)multi.Serial + multi.Location.GetHashCode();
+                    }
+                }
+            }
+            return stamp;
+        }
+
+        private Link[] Edges(ResidentMobile actor, Point3D p, DateTime now)
+        {
+            int geometry = Stamp(p);
+            Node node;
+            if (m_Nodes.TryGetValue(p, out node))
+            {
+                if (now < node.Until && node.Geometry == geometry)
+                    return node.Links;
+            }
+            else
+            {
+                if (m_Order.Count >= Limit)
+                    m_Nodes.Remove(m_Order.Dequeue());
+                m_Order.Enqueue(p);
+                node = new Node();
+                m_Nodes.Add(p, node);
+            }
+
+            List<Link> edges = new List<Link>(8);
+            for (int i = 0; i < 8; ++i)
+            {
+                Link step = Probe(actor, p, (Direction)i, null);
+                if (step != null)
+                    edges.Add(step);
+            }
+            node.Links = edges.ToArray();
+            node.Geometry = geometry;
+            node.Until = now + TimeSpan.FromSeconds(20);
+            ++Revision;
+            return node.Links;
+        }
+
+        // Each search advances by a fixed number of nodes per scheduler slice.
+        internal sealed class Search
+        {
+            private sealed class Visit
+            {
+                internal Point3D Tile;
+                internal int Cost;
+                internal int Rank;
+                internal Visit Previous;
+                internal Link Step;
+            }
+
+            private readonly RoadGraph m_Graph;
+            private readonly ResidentMobile m_Actor;
+            private readonly Dictionary<Point3D, int> m_Costs = new Dictionary<Point3D, int>();
+            private readonly List<Visit> m_Heap = new List<Visit>();
+            internal readonly Point3D Origin;
+            internal readonly Point3D Goal;
+            internal Queue<Link> Path;
+            internal int Expanded;
+            internal bool Finished;
+
+            internal Search(ResidentMobile actor, Point3D goal)
+            {
+                m_Actor = actor;
+                m_Graph = For(actor.Map);
+                Origin = actor.Location;
+                Goal = goal;
+                m_Costs.Add(Origin, 0);
+                m_Heap.Add(new Visit { Tile = Origin });
+            }
+
+            private void Push(Visit next)
+            {
+                int i = m_Heap.Count;
+                m_Heap.Add(next);
+                while (i > 0)
+                {
+                    int parent = (i - 1) / 2;
+                    if (m_Heap[parent].Rank <= next.Rank)
+                        break;
+                    m_Heap[i] = m_Heap[parent];
+                    i = parent;
+                }
+                m_Heap[i] = next;
+            }
+
+            private Visit Pop()
+            {
+                Visit best = m_Heap[0];
+                int last = m_Heap.Count - 1;
+                Visit tail = m_Heap[last];
+                m_Heap.RemoveAt(last);
+                if (last > 0)
+                {
+                    int i = 0;
+                    while (i * 2 + 1 < last)
+                    {
+                        int child = i * 2 + 1;
+                        if (child + 1 < last && m_Heap[child + 1].Rank < m_Heap[child].Rank)
+                            ++child;
+                        if (tail.Rank <= m_Heap[child].Rank)
+                            break;
+                        m_Heap[i] = m_Heap[child];
+                        i = child;
+                    }
+                    m_Heap[i] = tail;
+                }
+                return best;
+            }
+
+            internal void Advance(int budget, DateTime now)
+            {
+                if (Finished || m_Graph == null || m_Actor.Map != m_Graph.Facet || Origin != m_Actor.Location)
+                {
+                    Finished = true;
+                    return;
+                }
+                while (budget-- > 0 && m_Heap.Count > 0 && Expanded < 4096)
+                {
+                    Visit current = Pop();
+                    if (current.Cost != m_Costs[current.Tile])
+                        continue;
+
+                    ++Expanded;
+                    if (current.Tile == Goal)
+                    {
+                        Stack<Link> reverse = new Stack<Link>();
+                        for (Visit v = current; v.Step != null; v = v.Previous)
+                            reverse.Push(v.Step);
+                        Path = new Queue<Link>(reverse);
+                        Finished = true;
+                        return;
+                    }
+
+                    foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
+                    {
+                        int cost = current.Cost + edge.Cost;
+                        if (Occupied(m_Graph.Facet, edge.End, m_Actor))
+                            cost += 90;
+                        int known;
+                        if (m_Costs.TryGetValue(edge.End, out known) && known <= cost)
+                            continue;
+
+                        m_Costs[edge.End] = cost;
+                        int dx = Math.Abs(edge.End.X - Goal.X);
+                        int dy = Math.Abs(edge.End.Y - Goal.Y);
+                        int rank = cost + 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+                        Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
+                    }
+                }
+                Finished = m_Heap.Count == 0 || Expanded >= 4096;
+            }
+        }
+    }
+}

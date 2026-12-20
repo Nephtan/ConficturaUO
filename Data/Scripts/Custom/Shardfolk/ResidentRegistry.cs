@@ -329,6 +329,18 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static string Walk(string request, int facet, Point3D goal)
+        {
+            ResidentRecord r;
+            if (!CanChange() || !ValidRequest(request) || !Requests.TryGetValue(request, out r) ||
+                r.Retired || facet < 0 || facet >= 7)
+                return "Unknown active resident or facet.";
+
+            ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
+            return ResidentTravel.Start(body, Map.Maps[facet], goal, 1, true) ?
+                "Journey requested." : "Journey unavailable. Check route, pause, activity and restrictions.";
+        }
+
         internal static string Inspect(string request)
         {
             ResidentRecord r;
@@ -354,6 +366,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     Mobile body = World.FindMobile(record.Serial);
                     if (pause && body != null)
                     {
+                        ResidentTravel.Cancel((ResidentMobile)body);
                         body.Combatant = null;
                         body.Warmode = false;
                     }

@@ -59,6 +59,7 @@ namespace Server.Items
             {
                 m_Delay = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -70,6 +71,7 @@ namespace Server.Items
             {
                 m_Active = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -81,6 +83,7 @@ namespace Server.Items
             {
                 m_PointDest = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -92,6 +95,7 @@ namespace Server.Items
             {
                 m_MapDest = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -114,6 +118,7 @@ namespace Server.Items
             {
                 m_CombatCheck = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -140,6 +145,24 @@ namespace Server.Items
             m_Creatures = creatures;
 
             m_CombatCheck = false;
+        }
+
+        public override void OnMapChange()
+        {
+            base.OnMapChange();
+            PassageIndex.Changed(this);
+        }
+
+        public override void OnLocationChange(Point3D oldLocation)
+        {
+            base.OnLocationChange(oldLocation);
+            PassageIndex.Changed(this);
+        }
+
+        public override void OnAfterDelete()
+        {
+            base.OnAfterDelete();
+            PassageIndex.Changed(this);
         }
 
         public virtual void StartTeleport(Mobile m)
