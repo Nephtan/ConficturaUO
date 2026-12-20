@@ -48,6 +48,16 @@ namespace Server.Custom.Confictura.Shardfolk
             Recent[slot] = s;
         }
 
+        internal static void Forget(int serial)
+        {
+            for (int i = 0; i < Recent.Length; ++i)
+                if (Recent[i].Serial == serial)
+                {
+                    Recent[i].Serial = 0;
+                    Recent[i].Before = Recent[i].After = null;
+                }
+        }
+
         internal static string Report()
         {
             return Summary(Stopwatch.GetTimestamp() / Stopwatch.Frequency);

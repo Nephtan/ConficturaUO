@@ -18,6 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly TradeTerms m_Terms;
         private readonly Dictionary<int, long> m_Archived = new Dictionary<int, long>();
         private readonly Dictionary<string, SettlementRecord> m_Totals = new Dictionary<string, SettlementRecord>();
+        private readonly List<SettlementRecord> m_Budget = new List<SettlementRecord>();
         private const int PerPerson = 64;
         private const int PerWorld = 8192;
         private const long Hour = TimeSpan.TicksPerHour;
@@ -50,8 +51,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Archived.Add(person.Serial, 0);
             }
 
+            int active = 0;
+            Dictionary<string, bool> grants = new Dictionary<string, bool>();
             foreach (SettlementRecord total in state.Ledger)
             {
+                if (total != null && total.State == "Budget")
+                {
+                    if (!Budget(total) || (total.Kind == "Grant" && grants.ContainsKey(total.Id)))
+                        throw new InvalidDataException("Invalid anonymous allocation.");
+                    if (total.Kind == "Grant")
+                        grants.Add(total.Id, true);
+                    else
+                        ++active;
+                    m_Budget.Add(total);
+                    continue;
+                }
                 ResidentRecord person;
                 if (!Valid(total) || total.Kind == "Grant" || total.State != "Total" ||
                     !people.TryGetValue(total.Counterparty, out person) || total.Id != person.Id + "/" + total.Kind)
@@ -61,7 +75,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Archived[person.Serial] = checked(m_Archived[person.Serial] + total.Quantity);
             }
 
-            int active = 0;
             foreach (ResidentRecord person in state.People)
             {
                 List<SettlementRecord> entries = person.Transactions;
@@ -84,6 +97,80 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (active > PerWorld)
                 throw new InvalidDataException("Excess commerce history.");
+        }
+
+        // No body, receipt, item or profile key survives a full removal. Lifetime
+        // grants still count. Retain rolling charges until their original expiry.
+        private static string District(ResidentRecord person)
+        {
+            return person.MapIndex.ToString(CultureInfo.InvariantCulture) + "/" +
+                (person.Territory == null ? "-" : "+" + person.Territory);
+        }
+
+        private static bool Budget(SettlementRecord row)
+        {
+            return Valid(row) && row.State == "Budget" && row.Gold <= 100000000 && row.Item == 0 &&
+                row.Tax == 0 && row.Quantity == 1 && !String.IsNullOrEmpty(row.Id) && row.Id.Length >= 3 &&
+                row.Id[0] >= '0' && row.Id[0] <= '6' && row.Id[1] == '/' &&
+                (row.Id[2] == '+' || (row.Id.Length == 3 && row.Id[2] == '-')) &&
+                !Interior(row.Kind) && (row.Kind == "Expedition" ?
+                    ((Serial)row.Counterparty).IsItem : row.Counterparty == 0);
+        }
+
+        internal static List<SettlementRecord> AfterRemoval(ResidentState state, TradeTerms terms,
+            Dictionary<int, ResidentRecord> removing, long now)
+        {
+            List<SettlementRecord> ledger = new List<SettlementRecord>();
+            Dictionary<string, SettlementRecord> grants = new Dictionary<string, SettlementRecord>();
+            List<ResidentRecord> keep = new List<ResidentRecord>();
+            foreach (SettlementRecord row in state.Ledger)
+            {
+                if (row.State == "Budget")
+                {
+                    if (row.Kind == "Grant")
+                        grants.Add(row.Id, row.Snapshot());
+                    else if (row.CreatedUtc > now - Retention)
+                        ledger.Add(row);
+                }
+                else if (!removing.ContainsKey(row.Counterparty))
+                    ledger.Add(row);
+            }
+            foreach (ResidentRecord person in state.People)
+            {
+                if (!removing.ContainsKey(person.Serial))
+                {
+                    keep.Add(person);
+                    continue;
+                }
+
+                string district = District(person);
+                foreach (SettlementRecord row in person.Transactions)
+                {
+                    if (row.State != "Settled" || row.CreatedUtc > now)
+                        throw new InvalidDataException("Unsettled or future receipt.");
+                    if (row.Kind == "Grant")
+                    {
+                        SettlementRecord grant;
+                        if (!grants.TryGetValue(district, out grant))
+                        {
+                            grant = new SettlementRecord { State = "Budget", Id = district, Kind = "Grant", Quantity = 1 };
+                            grants.Add(district, grant);
+                        }
+                        grant.Gold = checked(grant.Gold + row.Gold);
+                        grant.CreatedUtc = Math.Max(grant.CreatedUtc, row.CreatedUtc);
+                    }
+                    else if (!Interior(row.Kind) && row.CreatedUtc > now - Retention)
+                    {
+                        ledger.Add(new SettlementRecord { State = "Budget", Id = district,
+                            Kind = row.Kind, Gold = row.Gold, CreatedUtc = row.CreatedUtc, Quantity = 1,
+                            Counterparty = row.Kind == "Expedition" ? row.Counterparty : 0 });
+                    }
+                }
+            }
+            ledger.AddRange(grants.Values);
+            // Validate the resulting book before touching native ownership.
+            new TradeBook(new ResidentState { People = keep, Ledger = ledger }, terms);
+            return ledger;
         }
 
         private long Archived(ResidentRecord person)
@@ -151,6 +238,38 @@ namespace Server.Custom.Confictura.Shardfolk
             int active = 0;
             long world = 0, district = 0, player = 0, practice = 0;
             long huntWorld = 0, huntDistrict = 0, huntSource = 0;
+            string districtKey = m_Budget.Count == 0 ? null : District(actor);
+            for (int i = m_Budget.Count - 1; i >= 0; --i)
+            {
+                SettlementRecord charge = m_Budget[i];
+                if (charge.CreatedUtc > now)
+                    return false;
+                if (charge.Kind != "Grant" && charge.CreatedUtc <= now - Retention)
+                {
+                    m_State.Ledger.Remove(charge);
+                    m_Budget.RemoveAt(i);
+                    continue;
+                }
+                if (grant != (charge.Kind == "Grant"))
+                    continue;
+                if (!grant)
+                {
+                    ++active;
+                    if (charge.CreatedUtc <= now - Hour)
+                        continue;
+                }
+                world += charge.Gold;
+                if (charge.Id == districtKey)
+                    district += charge.Gold;
+                if (kind == Deal.Expedition && charge.Kind == "Expedition")
+                {
+                    huntWorld += charge.Gold;
+                    if (charge.Id == districtKey)
+                        huntDistrict += charge.Gold;
+                    if (charge.Counterparty == host)
+                        huntSource += charge.Gold;
+                }
+            }
             foreach (ResidentRecord person in m_State.People)
             {
                 List<SettlementRecord> rows = person.Transactions;

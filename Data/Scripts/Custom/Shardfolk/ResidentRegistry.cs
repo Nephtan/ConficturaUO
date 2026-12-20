@@ -10,7 +10,7 @@ using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    public static class ResidentRegistry
+    public static partial class ResidentRegistry
     {
         private static readonly Dictionary<int, ResidentRecord> Bodies = new Dictionary<int, ResidentRecord>();
         private static readonly Dictionary<string, ResidentRecord> Requests = new Dictionary<string, ResidentRecord>(StringComparer.OrdinalIgnoreCase);
@@ -265,7 +265,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Ready()
         {
-            if (Reason != null || !m_Bound || ResidentEconomy.Busy || StallOrder.Busy || BuilderWork.Busy)
+            if (Removing || Reason != null || !m_Bound || ResidentEconomy.Busy || StallOrder.Busy || BuilderWork.Busy)
                 return false;
             foreach (ResidentRecord record in State.People)
             {
@@ -611,6 +611,17 @@ namespace Server.Custom.Confictura.Shardfolk
             return pause ? "Paused." : "Resumed.";
         }
 
+        internal static void ReviewRetirement(Mobile staff, string request)
+        {
+            if (staff == null || staff.AccessLevel < AccessLevel.Administrator || !IsHumanOnline(staff))
+                return;
+            ResidentRecord r;
+            if (!Healthy || !ValidRequest(request) || !Requests.TryGetValue(request, out r))
+                staff.SendMessage("No verified resident.");
+            else
+                RemovalReview.One(staff, World.FindMobile(r.Serial) as ResidentMobile);
+        }
+
         internal static string Retire(string request)
         {
             ResidentRecord r;
@@ -619,19 +630,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (r.Retired)
                 return "Already held.";
             ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
-            if (!IsResident(body) || !body.Alive || body.Combatant != null || body.Mount != null ||
-                BandageContext.GetContext(body) != null || body.Followers > 0 || body.Party != null || r.Controller != 0 || !BuilderWork.Title(body, r) ||
-                FieldWork.Busy(body) || CraftWork.Busy(body) || r.HeldItem != 0 || body.Holding != null ||
-                r.Transactions.Exists(t => t.State == "Pending"))
+            if (!AvailableForRemoval(body, r))
                 return "Resolve ownership, danger or outstanding obligations first.";
 
-            ++r.IntentEpoch;
-            BuilderWork.Release(body);
-            body.Internalize();
-            r.Retired = true;
-            ++Revision;
-            ResidentWatch.Retire(body);
-            r.Intent = "Custody";
+            Withdraw(body, r);
             return r.House != 0 ? "Retired to custody with title, bank and inventory intact." :
                 "Retired to custody with bank and inventory intact.";
         }

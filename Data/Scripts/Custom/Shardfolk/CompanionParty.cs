@@ -102,6 +102,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 HenchmanFunctions.HasRoomForHenchman(owner, hire);
         }
 
+        internal static bool HasSeat(Mobile body)
+        {
+            return Seats.ContainsKey(body);
+        }
+
         internal static bool Known(Mobile body)
         {
             return body is ResidentMobile || body is CharacterClone || HenchmanFunctions.IsHenchman(body as BaseCreature);

@@ -708,6 +708,8 @@
     <Compile Include="Custom\Shardfolk\HealingPlace.cs" />
     <Compile Include="Custom\Shardfolk\IssuedPiece.cs" />
     <Compile Include="Custom\Shardfolk\ResidentRegistry.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentRemoval.cs" />
+    <Compile Include="Custom\Shardfolk\RemovalReview.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDesk.cs" />

@@ -923,6 +923,9 @@ namespace Server.Commands.Generic
 
         public override void ExecuteList(CommandEventArgs e, ArrayList list)
         {
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, list))
+                return;
+
             if (list.Count > 1)
             {
                 e.Mobile.SendGump(
@@ -950,6 +953,9 @@ namespace Server.Commands.Generic
 
         public override void Execute(CommandEventArgs e, object obj)
         {
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, new ArrayList { obj }))
+                return;
+
             if (obj is Item)
             {
                 CommandLogging.WriteLine(

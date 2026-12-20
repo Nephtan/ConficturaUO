@@ -5,7 +5,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal sealed partial class ResidentDesk
     {
         private const int PausePopulation = 71, ResumePopulation = 72, DrainPopulation = 73;
-        private const int ExportCounts = 74, ConfirmControl = 75, CancelControl = 76;
+        private const int ExportCounts = 74, ConfirmControl = 75, CancelControl = 76, RemoveHere = 77, RemoveHomes = 78;
         private readonly long ControlVersion;
         private readonly string Proposal;
 
@@ -67,8 +67,9 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(32, 207, paused ? ResumePopulation : PausePopulation, paused ? "Resume" : "Pause");
             Link(185, 207, DrainPopulation, "Pause and drain");
             Link(368, 207, ExportCounts, "Export counts");
-            Detail(257, "Review each action before applying it.");
-            Detail(283, "Drain does not start a world save.");
+            Link(32, 248, RemoveHere, "Remove those here");
+            Link(260, 248, RemoveHomes, "Include homes on this facet");
+            Detail(293, "Both review the current facet before any removal.");
         }
 
         private void AnswerPopulation(int id)
@@ -83,6 +84,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 result = "Population changed. Review current settings.";
             else if (Proposal == null)
             {
+                if (id == RemoveHere || id == RemoveHomes)
+                {
+                    RemovalReview.Here(Owner, id == RemoveHomes);
+                    return;
+                }
                 if (id == PausePopulation && !ResidentRegistry.Paused)
                     action = "pause";
                 else if (id == ResumePopulation && ResidentRegistry.Paused)

@@ -9,6 +9,12 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotDelete"))
+                CommandSystem.Register("BotDelete", AccessLevel.Administrator, RemovalReview.Named);
+            if (!CommandSystem.Entries.ContainsKey("BotDeleteFacet"))
+                CommandSystem.Register("BotDeleteFacet", AccessLevel.Administrator, RemovalReview.Standing);
+            if (!CommandSystem.Entries.ContainsKey("BotRetireFacet"))
+                CommandSystem.Register("BotRetireFacet", AccessLevel.Administrator, RemovalReview.Living);
             if (!CommandSystem.Entries.ContainsKey("Bots"))
                 CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
             if (!CommandSystem.Entries.ContainsKey("BotList"))
@@ -280,7 +286,10 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (action == "inspect" && e.Length == 2)
                 result = ResidentRegistry.Inspect(e.GetString(1));
             else if (action == "retire" && e.Length == 2)
-                result = ResidentRegistry.Retire(e.GetString(1));
+            {
+                ResidentRegistry.ReviewRetirement(from, e.GetString(1));
+                return;
+            }
             else if (e.Length == 1 && (action == "pause" || action == "resume" || action == "drain" || action == "export"))
                 result = Control(from, action);
             else

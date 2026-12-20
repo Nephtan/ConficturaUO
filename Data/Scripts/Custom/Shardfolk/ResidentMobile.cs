@@ -89,9 +89,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 Attempt.Prompt(Target);
         }
 
+        internal void EraseInCustody()
+        {
+            if (ResidentRegistry.Erasing(this))
+                base.Delete();
+        }
+
         public override void Delete()
         {
-            // Only the staff retirement path may withdraw a registered resident.
+            // Generic cleanup must never erase an unverified or registered body.
             if (!Deleted)
                 Console.WriteLine("Shardfolk protected a registered or unverified body from deletion.");
         }

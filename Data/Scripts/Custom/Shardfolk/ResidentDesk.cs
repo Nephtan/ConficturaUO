@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             if (Administrative(page) && from.AccessLevel < AccessLevel.Administrator)
                 page = Section.Overview;
+            from.CloseGump(typeof(RemovalReview));
             from.CloseGump(typeof(ResidentDesk));
             from.SendGump(new ResidentDesk(from, page, help, result, filter, proposal));
         }

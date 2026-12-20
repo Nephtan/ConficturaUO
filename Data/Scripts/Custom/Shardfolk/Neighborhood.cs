@@ -28,6 +28,18 @@ namespace Server.Custom.Confictura.Shardfolk
         private const string Met = "met/";
         private const string Work = "public-errand";
 
+        internal static void ForgetResidents(List<ResidentRecord> people, Dictionary<int, ResidentRecord> removed)
+        {
+            Recent.RemoveAll(x => removed.ContainsKey(x.First.Serial) || removed.ContainsKey(x.Second.Serial));
+            foreach (ResidentRecord person in people)
+                person.Memories.RemoveAll(delegate(ExperienceRecord memory)
+                {
+                    ResidentRecord former;
+                    return removed.TryGetValue(memory.Subject, out former) &&
+                        (memory.Key == Heard + former.Id || memory.Key == Met + former.Id);
+                });
+        }
+
         internal static bool PublicFact(string key)
         {
             return key == Work || key.StartsWith(Visit, StringComparison.Ordinal);
