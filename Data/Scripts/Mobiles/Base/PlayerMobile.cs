@@ -2908,7 +2908,10 @@ namespace Server.Mobiles
                 return;
 
             if (!wasAlive && Player)
+            {
+                AutoRessurection.EndOffers(this);
                 Server.Items.AutoResPotion.OnRevived(this);
+            }
 
             this.Hunger = 20;
             this.Thirst = 20;

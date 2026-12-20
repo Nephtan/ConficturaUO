@@ -620,6 +620,23 @@ namespace Server
             owner.CloseGump(typeof(ResurrectNowGump));
         }
 
+        // A successful return can come from staff while several offers for this death are open.
+        // CloseGump removes just one instance. Leave unrelated choices, including pet aid, alone.
+        internal static void EndOffers(Mobile owner)
+        {
+            CancelOffer(owner);
+            CloseOffers(owner, typeof(ResurrectNowGump));
+            CloseOffers(owner, typeof(ResurrectCostGump));
+            CloseOffers(owner, typeof(CityResFeeGump));
+            CloseOffers(owner, typeof(ResurrectGump));
+        }
+
+        private static void CloseOffers(Mobile owner, Type type)
+        {
+            while (owner.HasGump(type))
+                owner.CloseGump(type);
+        }
+
         public static void CancelOffer(Mobile m)
         {
             Timer timer;
