@@ -168,9 +168,9 @@ namespace Server.Items
 
         public static BaseCreature SpawnIt(int level, Point3D p, Map map, bool guardian)
         {
-            if (level >= 0)
+            if (level >= 0 && level < m_DefaultSpawns.Length)
             {
-                BaseCreature bc = new Rat();
+                BaseCreature bc;
 
                 try
                 {
