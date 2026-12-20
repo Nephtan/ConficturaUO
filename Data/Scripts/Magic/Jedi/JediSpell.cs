@@ -467,8 +467,8 @@ namespace Server.Spells.Jedi
 
         public override void FinishSequence()
         {
-            // Mirage pays only when its image is placed. This also runs on cancellation.
-            if (!(this is Mirage))
+            // Images and crystals pay on creation. This also runs on cancellation.
+            if (!(this is Mirage) && !(this is Replicate))
                 DrainCrystals(Caster, RequiredTithing);
             base.FinishSequence();
         }
