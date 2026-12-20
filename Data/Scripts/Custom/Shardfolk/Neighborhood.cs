@@ -32,21 +32,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 memory.Key.StartsWith(Heard, StringComparison.Ordinal) || memory.Key.StartsWith(Met, StringComparison.Ordinal));
         }
 
+        internal static bool ForgetOldest(ResidentRecord person)
+        {
+            ExperienceRecord oldest = null;
+            foreach (ExperienceRecord item in person.Memories)
+                if (Social(item) && (oldest == null || item.SeenUtc < oldest.SeenUtc))
+                    oldest = item;
+            return oldest != null && person.Memories.Remove(oldest);
+        }
+
         // Only a firsthand visit is public. Remember who supplied hearsay for
         // private recognition, but never present it as a visit of our own.
         private static void Remember(ResidentRecord person, string key, string fact, int subject, DateTime now, int minutes, int facet)
         {
             person.Memories.RemoveAll(m => Social(m) && (m.ExpiresUtc <= now.Ticks || m.Key == key));
-            while (person.Memories.Count >= 24)
-            {
-                int oldest = -1;
-                for (int i = 0; i < person.Memories.Count; ++i)
-                    if (Social(person.Memories[i]) && (oldest < 0 || person.Memories[i].SeenUtc < person.Memories[oldest].SeenUtc))
-                        oldest = i;
-                if (oldest < 0)
+            while (person.Memories.Count >= 24 || person.Memories.FindAll(Social).Count >= 12)
+                if (!ForgetOldest(person))
                     return;
-                person.Memories.RemoveAt(oldest);
-            }
             ExperienceRecord memory = new ExperienceRecord();
             memory.Key = key;
             memory.Fact = fact;
@@ -80,8 +82,15 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             ResidentRecord record = ResidentRegistry.ActiveProfile(speaker);
             return record != null && !speaker.Squelched && speaker.Body.IsHuman && speaker.Alive &&
+                !speaker.Hidden && Locality.Interval(speaker) != 0 &&
                 !ResidentTravel.Busy(speaker) && !ResidentPortal.Waiting(speaker) &&
                 ResidentTravel.CanTravel(speaker, record) && RoadGraph.PublicFloor(speaker.Map, speaker.Location);
+        }
+
+        internal static bool Witness(Mobile viewer, Mobile first, Mobile second)
+        {
+            return ResidentRegistry.IsHumanOnline(viewer) && viewer.Alive && !viewer.Hidden &&
+                ActorRoutine.Perceives(viewer, first, 10) && ActorRoutine.Perceives(viewer, second, 10);
         }
 
         private static bool Audience(ResidentMobile first, ResidentMobile second)
@@ -95,8 +104,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (NetState client in viewers)
                 {
                     Mobile viewer = client.Mobile;
-                    if (ResidentRegistry.IsHumanOnline(viewer) && !viewer.Hidden &&
-                        ActorRoutine.Perceives(viewer, first, 10) && ActorRoutine.Perceives(viewer, second, 10))
+                    if (Witness(viewer, first, second))
                         return true;
                 }
             }
@@ -110,7 +118,19 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Speak(ResidentMobile from, ResidentMobile to, string text)
         {
             from.Direction = from.GetDirectionTo(to);
-            from.Say(text);
+            // Say uses noLineOfSight=true. A single eligible spectator must not
+            // let others hear a conversation through a wall or from another room.
+            IPooledEnumerable viewers = from.GetClientsInRange(10);
+            try
+            {
+                foreach (NetState client in viewers)
+                    if (Witness(client.Mobile, from, to))
+                        from.PrivateOverheadMessage(MessageType.Regular, from.SpeechHue, false, text, client);
+            }
+            finally
+            {
+                viewers.Free();
+            }
             Action<ResidentMobile, ResidentMobile, string> report = Spoken;
             if (report != null)
                 report(from, to, text);
@@ -118,6 +138,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Sweep(DateTime now, bool awake)
         {
+            LocalTalk.Sweep(now);
             for (int i = Recent.Count - 1; i >= 0; --i)
             {
                 Exchange chat = Recent[i];
@@ -145,6 +166,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static bool Welcome(ResidentMobile host, Mobile first, Mobile second, DateTime utc)
+        {
+            const string line = "Two familiar faces. Good to see you together again.";
+            int period;
+            if (!Available(host) || Recent.Count >= 128 || Repeated(host, line) ||
+                DailyLife.Current(ResidentRegistry.ActiveProfile(host), out period) == DailyLife.Shift.Night ||
+                Recent.Exists(x => utc < x.Quiet && (x.First == host || x.Second == host ||
+                    (x.Map == host.Map && host.InRange(x.Place, 16)))))
+                return false;
+            Exchange greeting = new Exchange();
+            greeting.First = greeting.Second = host;
+            greeting.Place = host.Location;
+            greeting.Map = host.Map;
+            greeting.Answered = true;
+            greeting.Reply = line;
+            int interval = Locality.Interval(host);
+            greeting.Quiet = utc.AddSeconds(interval);
+            greeting.Forget = utc.AddSeconds(Math.Max(360, interval));
+            Recent.Add(greeting);
+            host.PrivateOverheadMessage(MessageType.Regular, host.SpeechHue, false, line, first.NetState);
+            host.PrivateOverheadMessage(MessageType.Regular, host.SpeechHue, false, line, second.NetState);
+            return true;
+        }
+
         private static readonly string[] Openings =
         {
             "Where have you been, {0}?", "How goes the day, {0}?", "What's keeping you busy, {0}?",
@@ -167,7 +212,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
-        private static string Interest(ResidentRecord r)
+        internal static string Interest(ResidentRecord r)
         {
             switch (r.Job)
             {
@@ -189,28 +234,50 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static string Firsthand(Mobile actor, ExperienceRecord stop, DateTime utc)
+        {
+            SiteUse use;
+            if (stop.Key == null || stop.Key != Visit + stop.Fact || stop.ExpiresUtc <= utc.Ticks ||
+                stop.SeenUtc > utc.Ticks || stop.Value != actor.Map.MapIndex ||
+                !Enum.TryParse(stop.Fact, out use) || use.ToString() != stop.Fact)
+                return null;
+            return Place(use);
+        }
+
+        internal static string LastVisit(Mobile actor, ResidentRecord profile, DateTime utc)
+        {
+            for (int i = profile.Memories.Count - 1; i >= 0; --i)
+            {
+                string place = Firsthand(actor, profile.Memories[i], utc);
+                if (place != null)
+                    return "I stopped by " + place + ".";
+            }
+            return null;
+        }
+
         private static string News(ResidentMobile body, ResidentRecord profile, ResidentRecord listener, DateTime utc, Exchange chat)
         {
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
             {
                 ExperienceRecord stop = profile.Memories[i];
-                SiteUse place;
-                if (stop.Key == null || stop.Key != Visit + stop.Fact || stop.ExpiresUtc <= utc.Ticks ||
-                    stop.SeenUtc > utc.Ticks || stop.Value != body.Map.MapIndex ||
-                    !Enum.TryParse(stop.Fact, out place) || Place(place) == null)
+                string detail = Firsthand(body, stop, utc);
+                if (detail == null)
                     continue;
                 if (listener.Memories.Exists(m => m.Key == Heard + profile.Id && m.Fact == stop.Fact &&
                     m.SeenUtc >= stop.SeenUtc && m.ExpiresUtc > utc.Ticks))
                     continue;
                 if (Recent.Exists(x => x.Map == body.Map && body.InRange(x.Place, 16) && x.Topic == stop.Fact))
                     continue;
-                string detail = Place(place);
+                SiteUse place = (SiteUse)Enum.Parse(typeof(SiteUse), stop.Fact);
                 chat.Topic = stop.Fact;
                 string answer = DailyLife.Trait(profile, 13 + (int)place, 2) == 0 ?
                     "I stopped by " + detail + "." : "I've been over to " + detail + ".";
                 Remember(listener, Heard + profile.Id, stop.Fact, body.Serial, utc, 5, stop.Value);
                 return answer;
             }
+            string local = Locality.Here(body).Voice;
+            if (local != null && !Repeated(body, local))
+                return local;
             string interest = Interest(profile);
             return Repeated(body, interest) ? null : interest;
         }
@@ -246,7 +313,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Remember(profile, Visit + site.Purpose, site.Purpose.ToString(),
                 site.Entity == null ? 0 : (int)site.Entity.Serial, now, 12, site.Facet.MapIndex);
-            if (!nearby || DailyLife.SpeechInterval <= 0 || Recent.Count >= 128 || !Available(body))
+            if (!nearby || Recent.Count >= 128 || !Available(body))
                 return;
             foreach (Exchange recent in Recent)
                 if (now < recent.Quiet && (recent.First == body || recent.Second == body ||
@@ -267,6 +334,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!DailyLife.Started(peer, now) || peer.Intent == "Rest" ||
                         DailyLife.Current(peer, out period) == DailyLife.Shift.Night ||
                         Recent.Exists(x => now < x.Quiet && (x.First == other || x.Second == other)) ||
+                        Recent.Exists(x => (x.First == other && x.Second == body) || (x.First == body && x.Second == other)) ||
                         profile.Memories.Exists(x => x.Key == Met + peer.Id && x.SeenUtc > now.AddMinutes(-8).Ticks) ||
                         peer.Memories.Exists(x => x.Key == Met + profile.Id && x.SeenUtc > now.AddMinutes(-8).Ticks))
                         continue;
@@ -290,8 +358,9 @@ namespace Server.Custom.Confictura.Shardfolk
             chat.Place = body.Location;
             chat.Open = now.AddSeconds(1);
             chat.Until = now.AddSeconds(10);
-            chat.Quiet = now.AddSeconds(Math.Max(15, DailyLife.SpeechInterval));
-            chat.Forget = now.AddSeconds(Math.Max(360, DailyLife.SpeechInterval));
+            int interval = Math.Max(Locality.Interval(body), Locality.Interval(friend));
+            chat.Quiet = now.AddSeconds(interval);
+            chat.Forget = now.AddSeconds(Math.Max(480, interval));
             bool familiar = profile.Memories.Exists(m => m.Key == Met + listener.Id && m.ExpiresUtc > now.Ticks);
             chat.Opening = Greeting(body, profile, familiar, (int)friend.Serial);
             if (chat.Opening == null)

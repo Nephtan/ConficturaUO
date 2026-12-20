@@ -646,6 +646,12 @@
     <Compile Include="Custom\Shardfolk\ActorRoutine.cs" />
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
+    <Compile Include="Custom\Shardfolk\Locality.cs" />
+    <Compile Include="Custom\Shardfolk\Acquaintance.cs" />
+    <Compile Include="Custom\Shardfolk\LocalTalk.cs" />
+    <Compile Include="Custom\Shardfolk\SettlementPlan.cs" />
+    <Compile Include="Custom\Shardfolk\SettlementSearch.cs" />
+    <Compile Include="Custom\Shardfolk\SettlementBatch.cs" />
     <Compile Include="Custom\Shardfolk\Neighborhood.cs" />
     <Compile Include="Custom\Shardfolk\CreatureEffect.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />

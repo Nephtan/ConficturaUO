@@ -1034,10 +1034,24 @@ namespace Server
         {
             get { return m_Mobile; }
         }
+        // Keep the history of this utterance separate from Handled. A later
+        // handler can clear Handled without undoing a response already scheduled.
+        public bool Claimed { get; private set; }
+
+        public void ClaimResponse()
+        {
+            Claimed = true;
+        }
+
         public string Speech
         {
             get { return m_Speech; }
-            set { m_Speech = value; }
+            set
+            {
+                if (value != m_Speech)
+                    ClaimResponse();
+                m_Speech = value;
+            }
         }
         public MessageType Type
         {
@@ -1054,12 +1068,22 @@ namespace Server
         public bool Handled
         {
             get { return m_Handled; }
-            set { m_Handled = value; }
+            set
+            {
+                if (value)
+                    ClaimResponse();
+                m_Handled = value;
+            }
         }
         public bool Blocked
         {
             get { return m_Blocked; }
-            set { m_Blocked = value; }
+            set
+            {
+                if (value)
+                    ClaimResponse();
+                m_Blocked = value;
+            }
         }
 
         public bool HasKeyword(int keyword)
@@ -1144,6 +1168,7 @@ namespace Server
         public static event CharacterCreatedEventHandler CharacterCreated;
         public static event OpenDoorMacroEventHandler OpenDoorMacroUsed;
         public static event SpeechEventHandler Speech;
+        public static event SpeechEventHandler SpeechResolved;
         public static event LoginEventHandler Login;
         public static event ServerListEventHandler ServerList;
         public static event MovementEventHandler Movement;
@@ -1414,6 +1439,12 @@ namespace Server
                 Speech(e);
         }
 
+        internal static void InvokeSpeechResolved(SpeechEventArgs e)
+        {
+            if (!e.Claimed && !e.Handled && !e.Blocked && SpeechResolved != null)
+                SpeechResolved(e);
+        }
+
         public static void InvokeCharacterCreated(CharacterCreatedEventArgs e)
         {
             if (CharacterCreated != null)
@@ -1443,6 +1474,7 @@ namespace Server
             CharacterCreated = null;
             OpenDoorMacroUsed = null;
             Speech = null;
+            SpeechResolved = null;
             Login = null;
             ServerList = null;
             Movement = null;

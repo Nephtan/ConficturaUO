@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // At most one survey slice and one admission per ordinary pulse. A pause
+    // cancels the batch. Permanent homes are the progress record across reloads.
+    internal sealed class SettlementBatch
+    {
+        internal delegate string Admission(Map map, Point3D place, string occupation, string request);
+        internal static event Action<SettlementPlan.Town, string, Point3D> Observed;
+        private readonly SettlementPlan m_Plan;
+        private readonly int m_Total;
+        private readonly Dictionary<SettlementPlan.Town, bool> m_Full = new Dictionary<SettlementPlan.Town, bool>();
+        private SettlementSearch m_Survey;
+        private int m_Added;
+        private string m_State = "Surveying";
+        internal string Status
+        {
+            get { return String.Format("{0}. Added {1}, unavailable districts {2}.", m_State, m_Added, m_Full.Count); }
+        }
+
+        internal SettlementBatch(SettlementPlan plan, int target)
+        {
+            m_Plan = plan;
+            m_Total = target;
+        }
+
+        private void Report(string result, Point3D point)
+        {
+            Action<SettlementPlan.Town, string, Point3D> observer = Observed;
+            if (observer != null)
+                observer(m_Survey.Town, result, point);
+        }
+
+        internal bool Step(List<ResidentRecord> people, int limit, Admission admit)
+        {
+            if (m_Survey == null)
+            {
+                int[] counts = SettlementPlan.Counts(people);
+                if (m_Plan.Missing(counts, limit, m_Total) == 0)
+                {
+                    m_State = "Target or cap reached";
+                    return true;
+                }
+                SettlementPlan.Town town = m_Plan.Choose(people, counts, m_Full, m_Total);
+                if (town == null)
+                {
+                    m_State = "No further verified openings";
+                    return true;
+                }
+                m_Survey = new SettlementSearch(town);
+                return false;
+            }
+
+            Point3D home;
+            string job;
+            if (!m_Survey.Advance(people, m_Plan.Excluded, out home, out job))
+                return false;
+            if (job == null)
+            {
+                m_Full.Add(m_Survey.Town, true);
+                Report("unavailable", Point3D.Zero);
+            }
+            else
+            {
+                int[] counts = SettlementPlan.Counts(people);
+                if (m_Plan.Missing(counts, limit, m_Total) == 0)
+                {
+                    m_State = "Target or cap reached";
+                    return true;
+                }
+                if (m_Survey.Town == m_Plan.Choose(people, counts, m_Full, m_Total))
+                {
+                    int before = people.Count;
+                    string key = "town-" + Guid.NewGuid().ToString("N").Substring(0, 24);
+                    string message = admit(m_Survey.Facet, home, job, key);
+                    if (people.Count != before + 1 || people[before].Request != key || ResidentRegistry.Reason != null)
+                    {
+                        m_State = "Admission stopped. " + message;
+                        Report("stopped", Point3D.Zero);
+                        return true;
+                    }
+                    ++m_Added;
+                    Report(job, home);
+                }
+            }
+            m_Survey = null;
+            return false;
+        }
+    }
+}

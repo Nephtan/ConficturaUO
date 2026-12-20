@@ -5458,6 +5458,7 @@ namespace Server
             if (m_Deleted || CommandSystem.Handle(this, text, type))
                 return;
 
+            bool addressed = type == MessageType.Regular || type == MessageType.Whisper;
             int range = 15;
 
             switch (type)
@@ -5649,6 +5650,9 @@ namespace Server
                         item.OnSpeech(regArgs);
                     }
                 }
+
+                if (addressed && mutatedArgs == null && m_NetState != null && Player)
+                    EventSink.InvokeSpeechResolved(regArgs);
             }
         }
 
@@ -6094,7 +6098,10 @@ namespace Server
                 amount = HitsMax - Hits;
             }
 
+            int beforeHealing = Hits;
             Hits += amount;
+            if (Hits > beforeHealing && amount > 0)
+                OnHealingReceived(from, Hits - beforeHealing);
 
             if (message && amount > 0 && m_NetState != null)
                 m_NetState.Send(
@@ -6119,6 +6126,9 @@ namespace Server
         }
 
         public virtual void OnHeal(ref int amount, Mobile from) { }
+
+        // OnHeal can adjust the request. Only this hook observes the health actually restored.
+        protected virtual void OnHealingReceived(Mobile from, int restored) { }
 
         public void UsedStuckMenu()
         {

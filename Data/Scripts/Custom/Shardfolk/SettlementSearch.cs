@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using Server.Mobiles;
+using Walk = Server.Movement.Movement;
+using Terrain = Server.Movement.MovementImpl;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // Walk out from an actual service, testing ordinary foot geometry in both
+    // directions. No actor is created, moved or given orders during a survey.
+    internal sealed class SettlementSearch
+    {
+        private sealed class Step
+        {
+            internal Point3D At;
+            internal int Heading, Next;
+        }
+
+        internal readonly SettlementPlan.Town Town;
+        internal readonly Map Facet;
+        private readonly List<BaseVendor> m_Shops = new List<BaseVendor>();
+        private readonly List<Step> m_Path = new List<Step>();
+        private readonly Dictionary<Point3D, bool> m_Visited = new Dictionary<Point3D, bool>();
+        private static readonly int[] Turns = { 0, 2, 6, 4 };
+        private BaseVendor m_Anchor;
+        private Point3D m_Start;
+        private int m_Attempts;
+
+        internal SettlementSearch(SettlementPlan.Town town)
+        {
+            Town = town;
+            Facet = Map.Maps[town.Facet];
+            if (!WorldActors.Playable(Facet) || town.Center.X >= Facet.Width || town.Center.Y >= Facet.Height)
+                return;
+
+            IPooledEnumerable near = Facet.GetMobilesInRange(town.Center, 20);
+            try
+            {
+                int count = 0;
+                foreach (Mobile actor in near)
+                {
+                    BaseVendor vendor = actor as BaseVendor;
+                    if (vendor != null && Suitable(vendor))
+                        m_Shops.Add(vendor);
+                    if (++count >= 256 || m_Shops.Count >= 8)
+                        break;
+                }
+            }
+            finally
+            {
+                near.Free();
+            }
+        }
+
+        private bool Suitable(BaseVendor shop)
+        {
+            long binding;
+            return !(shop is PlayerBarkeeper) && !shop.Deleted && shop.Map == Facet && shop.Region.Registered && !shop.Region.Dynamic &&
+                shop.Region.Name == Town.Name && !shop.Hidden && shop.Alive && !shop.Controlled && !shop.Summoned &&
+                shop.ControlMaster == null && shop.SummonMaster == null && !shop.CanSwim && !shop.CantWalk &&
+                shop.Body.IsHuman && !shop.Warmode && shop.Combatant == null && Math.Abs(shop.Z - Town.Center.Z) <= 16 &&
+                (WorldActors.Resolve(shop, out binding) & (Capability.Trade | Capability.PlayerShop)) == Capability.Trade &&
+                RoadGraph.Standing(Facet, shop.Location);
+        }
+
+        private bool BothWays(Point3D from, int facing, out Point3D point)
+        {
+            point = Point3D.Zero;
+            int x = from.X, y = from.Y, z, back;
+            Walk.Offset((Direction)facing, ref x, ref y);
+            if (x < 1 || y < 1 || x >= Facet.Width - 1 || y >= Facet.Height - 1 ||
+                !Walk.CheckMovement(m_Anchor, Facet, from, (Direction)facing, out z))
+                return false;
+            point = new Point3D(x, y, z);
+            return Region.Find(point, Facet) == m_Anchor.Region && RoadGraph.Standing(Facet, point) &&
+                Walk.CheckMovement(m_Anchor, Facet, point, (Direction)((facing + 4) & 7), out back) && back == from.Z;
+        }
+
+        // Keep clear of service queues, entrances, movement callbacks and spawner posts.
+        private bool Clear(Point3D home)
+        {
+            if (!SiteScan.Home(Facet, home) || !StandingSpots.Available(Facet, home, null, DateTime.UtcNow))
+                return false;
+
+            IPooledEnumerable occupants = Facet.GetMobilesInRange(home, 2);
+            try
+            {
+                foreach (Mobile m in occupants)
+                    if (!m.Deleted && Math.Abs(m.Z - home.Z) < 16)
+                        return false;
+            }
+            finally
+            {
+                occupants.Free();
+            }
+            IPooledEnumerable nearby = Facet.GetItemsInRange(home, 1);
+            try
+            {
+                foreach (Item item in nearby)
+                    if (!item.Deleted && Math.Abs(item.Z - home.Z) < 16 &&
+                        (item is Server.Items.BaseDoor || RoadGraph.Trigger(item) || !item.Visible))
+                        return false;
+            }
+            finally
+            {
+                nearby.Free();
+            }
+            int exits = 0;
+            Point3D end;
+            for (int d = 0; d < 8; d += 2)
+                if (BothWays(home, d, out end))
+                    ++exits;
+            return exits >= 3;
+        }
+
+        private void Begin(BaseVendor vendor)
+        {
+            m_Visited.Clear();
+            m_Path.Clear();
+            m_Attempts = 0;
+            m_Anchor = vendor;
+            m_Start = vendor.Location;
+            m_Visited.Add(m_Start, true);
+            m_Path.Add(new Step { At = m_Start, Heading = Utility.Random(4) * 2 });
+        }
+
+        private bool StillOpen()
+        {
+            Point3D next;
+            for (int i = 1; i < m_Path.Count; ++i)
+                if (!BothWays(m_Path[i - 1].At, m_Path[i].Heading, out next) || next != m_Path[i].At)
+                    return false;
+            return true;
+        }
+
+        // Return true when the search is over. An exhausted search provides no home.
+        internal bool Advance(List<ResidentRecord> people, Dictionary<string, bool> exclude, out Point3D home, out string job)
+        {
+            job = null;
+            home = Point3D.Zero;
+            if (Terrain.AlwaysIgnoreDoors || Terrain.IgnoreMovableImpassables)
+                return true;
+            if (m_Anchor == null || m_Attempts >= 192 || m_Path.Count == 0 ||
+                !Suitable(m_Anchor) || m_Anchor.Location != m_Start)
+            {
+                if (m_Shops.Count == 0)
+                    return true;
+                int pick = Utility.Random(m_Shops.Count);
+                BaseVendor vendor = m_Shops[pick];
+                m_Shops.RemoveAt(pick);
+                if (!Suitable(vendor))
+                    return false;
+                Begin(vendor);
+            }
+            for (int n = 0; n < 16 && m_Path.Count > 0 && m_Attempts < 192; ++n)
+            {
+                Step current = m_Path[m_Path.Count - 1];
+                if (current.Next == 4 || m_Path.Count >= 25)
+                {
+                    m_Path.RemoveAt(m_Path.Count - 1);
+                    continue;
+                }
+                ++m_Attempts;
+                int heading = (current.Heading + Turns[current.Next++]) & 7;
+                Point3D p;
+                if (!BothWays(current.At, heading, out p) || m_Visited.ContainsKey(p))
+                    continue;
+                m_Visited.Add(p, true);
+                m_Path.Add(new Step { At = p, Heading = heading });
+                if (RoadGraph.Distance(m_Start, p) < 12)
+                    continue;
+                if (HomeQuotas.Available(people, Facet, p) && Clear(p))
+                {
+                    string open = Locality.At(Facet, p).Profession(people, Facet, p, exclude);
+                    if (open != null && StillOpen())
+                    {
+                        job = open;
+                        home = p;
+                        return true;
+                    }
+                }
+                // Never grow a district by walking the search off into another one.
+                m_Path.RemoveAt(m_Path.Count - 1);
+                return false;
+            }
+            return false;
+        }
+    }
+}

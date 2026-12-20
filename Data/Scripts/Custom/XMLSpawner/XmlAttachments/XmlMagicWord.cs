@@ -194,6 +194,7 @@ namespace Server.Engines.XmlSpawner2
 
             if (e.Speech == Word)
             {
+                e.ClaimResponse();
                 OnTrigger(null, e.Mobile);
             }
         }

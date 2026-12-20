@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
         }
 
-        [Usage("Shardfolk status|create <profession> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
+        [Usage("Shardfolk status|populate <total>|create <profession|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
         [Description("Inspect and manage verified residents and their world snapshots.")]
         private static void OnCommand(CommandEventArgs e)
         {
@@ -27,8 +27,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 result = String.Format("Shardfolk {0}, {1} active, {2} held, pair {3}.",
                     ResidentRegistry.Paused ? "paused" : "running", ResidentRegistry.ActiveCount,
                     ResidentRegistry.Count - ResidentRegistry.ActiveCount, ResidentStore.Published ?? "initial");
+                result += " " + ResidentRegistry.SettlementStatus;
                 if (ResidentRegistry.Reason != null)
                     result += " Read-only. " + ResidentRegistry.Reason;
+            }
+            else if (action == "populate" && e.Length == 2)
+            {
+                int total;
+                result = Int32.TryParse(e.GetString(1), out total) ? ResidentRegistry.Populate(from, total) :
+                    "Use populate <total>.";
             }
             else if (action == "create" && e.Length == 3)
                 result = ResidentRegistry.Create(from, e.GetString(1), e.GetString(2));
@@ -74,7 +81,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             else
-                result = "Use status, create <job> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
+                result = "Use status, populate <total>, create <job|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
 
             from.SendMessage(result);
         }

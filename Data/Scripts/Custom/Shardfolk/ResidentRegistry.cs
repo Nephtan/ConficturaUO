@@ -21,6 +21,10 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool m_Configured;
         private static bool m_Bound;
         private static int m_Cap;
+        private static SettlementPlan m_Plan;
+        private static SettlementBatch m_Batch;
+        private static string m_Settlement = "No settlement batch.";
+        internal static string SettlementStatus { get { return m_Batch == null ? m_Settlement : m_Batch.Status; } }
         private static readonly string[] Jobs = { "Miner", "Crafter", "Merchant", "Adventurer", "Mage", "Builder", "Socialite" };
 
         internal static string Reason { get { return m_Reason ?? ResidentStore.Failure; } }
@@ -51,12 +55,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     throw new InvalidDataException();
 
                 HomeQuotas.Load();
+                m_Plan = new SettlementPlan(File.ReadAllLines("Data/Shardfolk/Settlements.cfg"), Jobs);
+                EventSink.ServerStarted += Startup;
+                Locality.Load(Jobs);
                 DailyLife.Load(Jobs);
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg, HomeQuotas.cfg, Routines.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -312,21 +319,121 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Existing request. " + Inspect(request);
             int index = Array.FindIndex(Jobs, j => String.Equals(job, j, StringComparison.OrdinalIgnoreCase));
             Point3D place;
-            if (index < 0)
-                return "Choose Miner, Crafter, Merchant, Adventurer, Mage, Builder or Socialite.";
+            bool local = String.Equals(job, "local", StringComparison.OrdinalIgnoreCase);
+            if (!local && index < 0)
+                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Builder or Socialite.";
             if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
                 return "Check pause state, global and local home limits and a clear nearby tile.";
+
+            string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : Jobs[index];
+            if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
+                return "No opening. Check district density and enabled professions.";
+            return Admit(from.Map, place, occupation, request);
+        }
+
+        private static void Startup()
+        {
+            if (m_Plan != null && m_Plan.Target > 0 && Reason == null && m_Bound && !Paused)
+                m_Batch = new SettlementBatch(m_Plan, 0);
+        }
+
+        internal static string Populate(Mobile from, int target)
+        {
+            if (from == null || from.AccessLevel < AccessLevel.Administrator || !IsHumanOnline(from) ||
+                !CanChange() || Paused)
+                return "Population changes unavailable.";
+            if (target < 1 || target > m_Cap)
+                return "Choose a total population from 1 to " + m_Cap + ".";
+            if (m_Batch != null)
+                return SettlementStatus;
+            if (target <= ActiveCount)
+                return "Already at or above that total.";
+            m_Batch = new SettlementBatch(m_Plan, target);
+            return SettlementStatus;
+        }
+
+        internal static void Settle()
+        {
+            if (m_Batch == null || World.Loading || World.Saving || Thread.CurrentThread != Core.Thread)
+                return;
+            try
+            {
+                if (Paused)
+                    m_Settlement = "Population batch stopped while paused.";
+                else if (!m_Batch.Step(State.People, m_Cap, Admit))
+                    return;
+                else
+                    m_Settlement = m_Batch.Status;
+            }
+            catch (Exception e)
+            {
+                m_Settlement = "Settlement survey stopped. " + e.GetType().Name;
+            }
+            m_Batch = null;
+            Console.WriteLine("Shardfolk {0}", m_Settlement);
+        }
+
+        private static string NewName(Map map, Point3D place, bool female)
+        {
+            Dictionary<string, bool> used = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            foreach (ResidentRecord r in State.People)
+            {
+                Mobile m = World.FindMobile(r.Serial);
+                if (m != null && !String.IsNullOrEmpty(m.Name))
+                    used[m.Name] = true;
+            }
+            IPooledEnumerable nearby = map.GetMobilesInRange(place, 12);
+            try
+            {
+                foreach (Mobile m in nearby)
+                    if (!String.IsNullOrEmpty(m.Name))
+                        used[m.Name] = true;
+            }
+            finally
+            {
+                nearby.Free();
+            }
+            NameList pool = NameList.GetNameList(female ? "female" : "male");
+            if (pool == null || pool.List.Length == 0)
+                return null;
+
+            int first = Utility.Random(pool.List.Length);
+            string[] families = { "", " Vale", " Rowan", " Hill", " Reed", " Marsh", " Dale" };
+            foreach (string surname in families)
+            {
+                for (int i = 0; i < pool.List.Length; ++i)
+                {
+                    string given = pool.List[(first + i) % pool.List.Length];
+                    if (!String.IsNullOrEmpty(given) && given.Length + surname.Length <= 30 &&
+                        given.IndexOfAny(new char[] { ',', '<', '>', '[', ']', '{', '}' }) < 0 && !used.ContainsKey(given + surname))
+                        return given + surname;
+                }
+            }
+            return null;
+        }
+
+        private static string Admit(Map map, Point3D place, string occupation, string request)
+        {
+            if (!CanChange() || Paused || ActiveCount >= m_Cap || !ValidRequest(request) ||
+                Requests.ContainsKey(request) || Array.IndexOf(Jobs, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
+                !HomeQuotas.Available(State.People, map, place) || !SiteScan.Home(map, place) ||
+                !StandingSpots.Available(map, place, null, DateTime.UtcNow))
+                return "No longer available.";
+            bool female = Utility.RandomBool();
+            string name = NewName(map, place, female);
+            if (name == null)
+                return "Check the shard's name lists.";
 
             ResidentRecord r = new ResidentRecord();
             r.Id = Guid.NewGuid().ToString("N");
             r.Incarnation = Guid.NewGuid().ToString("N");
             r.Request = request;
-            r.Job = Jobs[index];
-            r.Territory = from.Region.Name;
+            r.Job = occupation;
+            r.Territory = Locality.Label(map, place);
             r.X = place.X;
             r.Y = place.Y;
             r.Z = place.Z;
-            r.MapIndex = from.Map.MapIndex;
+            r.MapIndex = map.MapIndex;
             r.Intent = "Home";
             try
             {
@@ -337,10 +444,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 Requests.Add(request, r);
                 Bodies.Add(r.Serial, r);
                 State.People.Add(r);
-                body.Female = Utility.RandomBool();
+                body.Female = female;
                 body.Body = body.Female ? 0x191 : 0x190;
                 body.Hue = Utility.RandomSkinHue();
-                body.Name = NameList.RandomName(body.Female ? "female" : "male");
+                body.Name = name;
                 body.Title = "the " + r.Job.ToLowerInvariant();
                 body.RawStr = 70;
                 body.RawDex = 55;
@@ -354,9 +461,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 Dress(body, r, new Boots());
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
                     throw new InvalidDataException();
-                body.MoveToWorld(place, from.Map);
+                body.MoveToWorld(place, map);
                 ActorRoutine.RegisterResident(body);
-                if (body.Map != from.Map || body.Location != place || !IsResident(body))
+                if (body.Map != map || body.Location != place || !IsResident(body))
                     throw new InvalidDataException();
                 return "Created. " + Inspect(request);
             }
@@ -398,6 +505,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (State.Paused != pause)
             {
                 State.Paused = pause;
+                if (pause && m_Batch != null)
+                {
+                    m_Batch = null;
+                    m_Settlement = "Population batch cancelled by pause.";
+                }
                 foreach (ResidentRecord record in State.People)
                 {
                     ++record.IntentEpoch;

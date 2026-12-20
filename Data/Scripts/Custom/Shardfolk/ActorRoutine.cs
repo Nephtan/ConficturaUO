@@ -266,6 +266,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (World.Loading || World.Saving)
                 return;
 
+            ResidentRegistry.Settle();
             bool populated = HasPlayer();
             DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);

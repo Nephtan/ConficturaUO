@@ -1097,6 +1097,8 @@ namespace Server.Engines.XmlSpawner2
 
                 // process the current speech entry
                 ishandled = ProcessSpeech(e.Mobile, e.Speech);
+                if (ishandled)
+                    e.ClaimResponse();
 
                 // check to make sure the timer is running
                 DoTimer(TimeSpan.FromSeconds(1), m_ActivePlayer);

@@ -28,6 +28,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static int Limit(int facet)
+        {
+            return Limits[facet];
+        }
+
         internal static bool Available(List<ResidentRecord> people, Map map, Point3D home)
         {
             if (!WorldActors.Playable(map))

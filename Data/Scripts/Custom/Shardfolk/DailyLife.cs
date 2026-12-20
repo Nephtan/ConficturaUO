@@ -123,11 +123,20 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Shift Schedule(ResidentRecord profile, int minutes, out int period)
         {
+            int left;
+            return Schedule(profile, minutes, out period, out left);
+        }
+
+        internal static Shift Schedule(ResidentRecord profile, int minutes, out int period, out int left)
+        {
             int elapsed = minutes + 1440 - 60 * Roles[profile.Job].Hour - Trait(profile, 1, 91) + 45;
             int minute = elapsed % 1440;
             int lunch = 270 + Trait(profile, 2, 61);
             Shift shift = minute < lunch ? Shift.Early : minute < lunch + 60 ? Shift.Lunch :
                 minute < 660 ? Shift.Late : minute < 930 ? Shift.Evening : Shift.Night;
+            int boundary = shift == Shift.Early ? lunch : shift == Shift.Lunch ? lunch + 60 :
+                shift == Shift.Late ? 660 : shift == Shift.Evening ? 930 : 1440;
+            left = boundary - minute;
             period = (elapsed / 1440) * 5 + (int)shift;
             return shift;
         }
@@ -142,6 +151,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Slice(bool populated)
         {
             Planned = 0;
+            Locality.BeginPulse();
             Array.Clear(Facets, 0, Facets.Length);
             if (populated && !Awake)
                 FirstLogin = DateTime.UtcNow;
@@ -172,6 +182,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Awake || Planned >= MaxPlans || !WorldActors.Playable(actor.Map) ||
                 Facets[actor.Map.MapIndex] >= LocalPlans || utc < FirstLogin.AddSeconds(2 + (int)actor.Serial % 24))
                 return false;
+            if (!Locality.Available(actor))
+                return false;
+            Locality.Charge(actor);
             ++Planned;
             ++Facets[actor.Map.MapIndex];
             return true;
@@ -189,12 +202,13 @@ namespace Server.Custom.Confictura.Shardfolk
             now = now.ToUniversalTime();
             if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
                 Facets[body.Map.MapIndex] >= LocalPlans ||
-                !Started(profile, now) ||
+                !Started(profile, now) || !Locality.Available(body) ||
                 !RoadGraph.PublicFloor(body.Map, body.Location))
                 return;
             if (Neighborhood.Answer(body, now))
             {
                 ++Planned;
+                Locality.Charge(body);
                 ++Facets[body.Map.MapIndex];
                 return;
             }
@@ -207,16 +221,19 @@ namespace Server.Custom.Confictura.Shardfolk
             if (ActorRoutine.Offer(body, kind, Advance))
             {
                 ++Planned;
+                Locality.Charge(body);
                 ++Facets[body.Map.MapIndex];
             }
         }
 
-        private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip)
+        private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip, Locality area)
         {
             Role role = Roles[profile.Job];
             if (shift == Shift.Night || trip.Choice >= 4)
                 return SiteUse.Residence;
             int choice = trip.Choice;
+            if (choice == 0 && trip.Visits % 4 == 3 && shift != Shift.Lunch)
+                return area.Errand;
             if (shift == Shift.Lunch || shift == Shift.Evening || profile.Job == "Socialite" || choice >= 2)
             {
                 int first = Trait(profile, 9, 3);
@@ -291,7 +308,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Wait(ResidentRecord profile, DateTime now, int seconds)
         {
-            profile.ResumeUtc = now.AddSeconds(seconds).Ticks;
+            // A long wait at night or at an unwatched stop must not eat into
+            // the next work period. Travel and combat delays are independent.
+            int hour, minute, total, period, left;
+            Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute, out total);
+            Schedule(profile, total, out period, out left);
+            profile.ResumeUtc = now.AddSeconds(Math.Min(seconds, left * Clock.SecondsPerUOMinute)).Ticks;
         }
 
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
@@ -339,7 +361,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 home = body.Location;
             }
 
-            SiteUse use = Stop(profile, shift, trip);
+            Locality area = Locality.At(body.Map, home);
+            SiteUse use = Stop(profile, shift, trip, area);
             bool near = Nearby(body);
             if (trip.Target == null)
             {
@@ -432,7 +455,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Slices = 0;
             trip.Walking = false;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
-            Wait(profile, now, delay + Trait(profile, trip.Visits + 19, 23) + (near ? 0 : 45));
+            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 19, 23) + (near ? 0 : 45));
             return true;
         }
     }

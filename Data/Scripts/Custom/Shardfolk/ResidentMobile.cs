@@ -36,6 +36,26 @@ namespace Server.Custom.Confictura.Shardfolk
             get { return ResidentRegistry.IsResident(this); }
         }
 
+        protected override void OnHealingReceived(Mobile from, int restored)
+        {
+            base.OnHealingReceived(from, restored);
+            Acquaintance.Help(this, from, "healed", restored);
+        }
+
+        public override void OnCured(Mobile from, Poison oldPoison)
+        {
+            base.OnCured(from, oldPoison);
+            if (oldPoison != null && Poison == null)
+                Acquaintance.Help(this, from, "cured", 1);
+        }
+
+        public override void OnMovement(Mobile m, Point3D oldLocation)
+        {
+            base.OnMovement(m, oldLocation);
+            if (m != null && m.NetState != null && m.Party != null && !InRange(oldLocation, 5) && InRange(m, 5))
+                Acquaintance.Arrival(this, m);
+        }
+
         public override void Delete()
         {
             // Only the staff retirement path may withdraw a registered resident.
