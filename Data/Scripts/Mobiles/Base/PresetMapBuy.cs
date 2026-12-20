@@ -19,6 +19,17 @@ namespace Server.Mobiles
             m_Entry = entry;
         }
 
+        internal override void WriteStockVariant(System.IO.BinaryWriter writer)
+        {
+            writer.Write(m_Entry.Name);
+            writer.Write(m_Entry.Width);
+            writer.Write(m_Entry.Height);
+            writer.Write(m_Entry.Bounds.X);
+            writer.Write(m_Entry.Bounds.Y);
+            writer.Write(m_Entry.Bounds.Width);
+            writer.Write(m_Entry.Bounds.Height);
+        }
+
         public override IEntity GetEntity()
         {
             return new PresetMap(m_Entry);

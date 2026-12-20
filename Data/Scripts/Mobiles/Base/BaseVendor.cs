@@ -49,6 +49,7 @@ namespace Server.Mobiles
         private ArrayList m_ArmorSellInfo = new ArrayList();
 
         private DateTime m_LastRestock;
+        private Dictionary<string, int> m_UnappliedShortages;
 
         public override bool CanTeach
         {
@@ -341,6 +342,7 @@ namespace Server.Mobiles
         {
             m_LastRestock = DateTime.Now;
             ReleaseDisplays();
+            m_UnappliedShortages = null;
             SBInfos.Clear();
 
             InitSBInfo();
@@ -3199,39 +3201,8 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)1); // version
-
-            List<SBInfo> sbInfos = SBInfos;
-
-            if (sbInfos != null)
-            {
-                int infoCount = sbInfos.Count;
-
-                for (int i = 0; i < infoCount; ++i)
-                {
-                    SBInfo sbInfo = sbInfos[i];
-                    List<GenericBuyInfo> buyInfo = sbInfo.BuyInfo;
-
-                    if (buyInfo == null)
-                        continue;
-
-                    for (int j = 0; j < buyInfo.Count; ++j)
-                    {
-                        GenericBuyInfo gbi = (GenericBuyInfo)buyInfo[j];
-
-                        int maxAmount = gbi.MaxAmount;
-                        int doubled = maxAmount - gbi.Amount;
-
-                        if (doubled > 0)
-                        {
-                            writer.WriteEncodedInt(1 + ((j * infoCount) + i));
-                            writer.WriteEncodedInt(doubled);
-                        }
-                    }
-                }
-            }
-
-            writer.WriteEncodedInt(0);
+            writer.Write((int)2); // version
+            ShopShortages.Write(writer, SBInfos, m_UnappliedShortages);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -3239,54 +3210,8 @@ namespace Server.Mobiles
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
-
             LoadSBInfo();
-
-            List<SBInfo> sbInfos = this.SBInfos;
-
-            switch (version)
-            {
-                case 1:
-                {
-                    int index;
-
-                    while ((index = reader.ReadEncodedInt()) > 0)
-                    {
-                        int doubled = reader.ReadEncodedInt();
-
-                        if (sbInfos != null)
-                        {
-                            index -= 1;
-                            int sbInfoIndex = index % sbInfos.Count;
-                            int buyInfoIndex = index / sbInfos.Count;
-
-                            if (sbInfoIndex >= 0 && sbInfoIndex < sbInfos.Count)
-                            {
-                                SBInfo sbInfo = sbInfos[sbInfoIndex];
-                                List<GenericBuyInfo> buyInfo = sbInfo.BuyInfo;
-
-                                if (
-                                    buyInfo != null
-                                    && buyInfoIndex >= 0
-                                    && buyInfoIndex < buyInfo.Count
-                                )
-                                {
-                                    GenericBuyInfo gbi = (GenericBuyInfo)buyInfo[buyInfoIndex];
-
-                                    int amount = gbi.MaxAmount - doubled;
-
-                                    if (amount < 0)
-                                        amount = 0;
-
-                                    gbi.Amount = amount;
-                                }
-                            }
-                        }
-                    }
-
-                    break;
-                }
-            }
+            m_UnappliedShortages = ShopShortages.Read(reader, version, SBInfos);
 
             if (IsParagon)
                 IsParagon = false;

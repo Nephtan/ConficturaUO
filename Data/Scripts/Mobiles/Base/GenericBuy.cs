@@ -320,6 +320,32 @@ namespace Server.Mobiles
                 m_Name = name;
         }
 
+        internal virtual void WriteStockVariant(System.IO.BinaryWriter writer)
+        {
+            int count = m_Args == null ? 0 : m_Args.Length;
+            writer.Write(count);
+            for (int i = 0; i < count; ++i)
+            {
+                object value = m_Args[i];
+                if (value == null)
+                {
+                    writer.Write(String.Empty);
+                    continue;
+                }
+
+                Type kind = value.GetType();
+                writer.Write(kind.FullName);
+                if (value is Type)
+                    writer.Write(((Type)value).FullName);
+                else if (kind.IsEnum)
+                    writer.Write(Enum.Format(kind, value, "D"));
+                else if (kind.IsPrimitive || value is string || value is decimal)
+                    writer.Write(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+                else
+                    throw new InvalidOperationException("Define a stable shop variant for " + kind.FullName);
+            }
+        }
+
         //get a new instance of an object (we just bought it)
         public virtual IEntity GetEntity()
         {

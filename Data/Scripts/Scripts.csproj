@@ -5013,6 +5013,7 @@
     <Compile Include="Mobiles\Base\PlayerVendor.cs" />
     <Compile Include="Mobiles\Base\PresetMapBuy.cs" />
     <Compile Include="Mobiles\Base\RentedVendor.cs" />
+    <Compile Include="Mobiles\Base\ShopShortages.cs" />
     <Compile Include="Mobiles\Base\StoreSalesList.cs" />
     <Compile Include="Mobiles\Base\VendorInventory.cs" />
     <Compile Include="Mobiles\Civilized\Actions.cs" />
