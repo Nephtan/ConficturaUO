@@ -301,7 +301,8 @@ namespace Server.Mobiles
 
         protected override void OnMapChange(Map oldMap)
         {
-            // DO NOTHING
+            // Keep the courier's exemption from BasePerson's map morph.
+            ResumeAIOnMapEntry();
         }
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -8871,6 +8871,29 @@ namespace Server.Mobiles
             return true; // entered idle state
         }
 
+        protected override void OnMapChange(Map oldMap)
+        {
+            base.OnMapChange(oldMap);
+            ResumeAIOnMapEntry();
+        }
+
+        protected void ResumeAIOnMapEntry()
+        {
+            // Dismount sets Location while still on Internal. Assigning Map alone
+            // does not call OnLocationChange, and the original timer has stopped.
+            Map map = Map;
+            if (World.Loading || Deleted || map == null || map == Map.Internal)
+                return;
+
+            if (m_AI != null)
+            {
+                if (!PlayerRangeSensitive || map.GetSector(Location).Active)
+                    m_AI.Activate();
+            }
+            else if (AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
+        }
+
         protected override void OnLocationChange(Point3D oldLocation)
         {
             Map map = this.Map;
