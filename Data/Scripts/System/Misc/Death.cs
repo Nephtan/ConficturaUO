@@ -24,11 +24,22 @@ namespace Server.Gumps
         private readonly bool m_FromSpace;
         private readonly bool m_WarnOfLoss;
 
+        private readonly CityReturn m_City;
+
         public ResurrectCostGump(Mobile owner, int healer)
+            : this(owner, healer, null) { }
+
+        internal ResurrectCostGump(Mobile owner, int healer, CityReturn city)
             : base(50, 50)
         {
             AutoRessurection.BeginHealerOffer(owner);
             owner.SendSound(0x0F8);
+            m_City = city;
+            if (city != null)
+            {
+                AddCityChoice(owner, city);
+                return;
+            }
             string color = "#b7cbda";
 
             m_Healer = healer;
@@ -469,6 +480,27 @@ namespace Server.Gumps
             }
         }
 
+        private void AddCityChoice(Mobile owner, CityReturn city)
+        {
+            RevivalTerms terms = city.Terms;
+            AddPage(0);
+            ResurrectNowGump.AddOfferArt(this, owner, terms.Penalty);
+            AddHtml(13, 11, 340, 24, "<BASEFONT COLOR=#FFF0CC>" +
+                (terms.Penalty ? "RESURRECTION WITH LOSS" : "RETURN AT THE CITY STONE") + "</BASEFONT>", false, false);
+            AddButton(368, 10, 4017, 4017, 0, GumpButtonType.Reply, 0);
+            AddHtml(14, 44, 378, 72, "<BASEFONT COLOR=#FFF0CC>" + city.Summary + "</BASEFONT>", false, false);
+            string notice = terms.Penalty ? String.Format(
+                "Base stats and eligible skills fall by {0}% before rounding. Positive fame and karma can fall by {1}%.",
+                terms.Hardship && terms.Space ? 10 : 5, terms.Hardship && terms.Space ? 20 : 10) :
+                "You keep your stats, skills, fame and karma.";
+            AddHtml(14, 119, 378, 100, "<BASEFONT COLOR=#FFE6CE>" + notice +
+                " You only pay if you return to life.</BASEFONT>", false, false);
+            AddButton(10, 225, 4023, 4023, 1, GumpButtonType.Reply, 0);
+            AddHtml(49, 224, 136, 24, "<BASEFONT COLOR=#FFF0CC>Return here</BASEFONT>", false, false);
+            AddHtml(218, 224, 140, 24, "<BASEFONT COLOR=#FFF0CC><RIGHT>Stay a ghost</RIGHT></BASEFONT>", false, false);
+            AddButton(367, 225, 4020, 4020, 2, GumpButtonType.Reply, 0);
+        }
+
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
@@ -477,6 +509,15 @@ namespace Server.Gumps
             from.SendSound(0x0F8);
 
             from.CloseGump(typeof(ResurrectCostGump));
+
+            if (m_City != null)
+            {
+                if (info.ButtonID == 1 && from is PlayerMobile)
+                    m_City.Accept((PlayerMobile)from);
+                else
+                    from.SendMessage("You decide to remain in the spirit realm.");
+                return;
+            }
 
             if (info.ButtonID == 1)
             {
@@ -688,6 +729,81 @@ namespace Server.Gumps
 
 namespace Server.Misc
 {
+    // Quote the cost after allowing for a city fee, without reserving or taking gold.
+    internal sealed class RevivalTerms
+    {
+        internal readonly int Price, Fee, Gold, Tithe;
+        internal readonly bool Hardship, Penalty, Space;
+        private readonly PlayerMobile m_Patient;
+        private readonly Container m_Corpse;
+        private readonly Item m_Wrap;
+        private bool m_Used;
+
+        internal RevivalTerms(PlayerMobile patient, int fee)
+        {
+            m_Patient = patient;
+            m_Corpse = patient.Corpse;
+            m_Wrap = patient.FindItemOnLayer(Layer.OuterTorso);
+            Price = GetPlayerInfo.GetResurrectCost(patient);
+            Space = GetPlayerInfo.isFromSpace(patient);
+            Fee = fee;
+            Gold = fee;
+            if (Price <= 0)
+                return;
+            if (Banker.GetBalance(patient) - (long)fee >= Price)
+                Gold += Price;
+            else if (patient.TithingPoints >= Price)
+                Tithe = Price;
+            else
+                Hardship = true;
+            Penalty = Hardship ? Death.HasImmediatePenalty(patient) : Space;
+        }
+
+        internal bool Current(PlayerMobile patient)
+        {
+            if (m_Used || patient != m_Patient || patient == null || patient.Deleted || patient.Alive ||
+                patient.Corpse != m_Corpse || patient.FindItemOnLayer(Layer.OuterTorso) != m_Wrap ||
+                Fee < 0 || Fee > 500 || Banker.GetBalance(patient) < Gold || patient.Map == null ||
+                patient.Map == Map.Internal || !patient.Map.CanFit(patient.Location, 16, false, false))
+                return false;
+
+            RevivalTerms check = new RevivalTerms(patient, Fee);
+            return Price == check.Price && Space == check.Space && Gold == check.Gold &&
+                Tithe == check.Tithe && Penalty == check.Penalty && Hardship == check.Hardship;
+        }
+
+        internal bool Revive(PlayerMobile patient, CityManagementStone city)
+        {
+            if (!Current(patient) || (city == null ? Fee != 0 :
+                city.Deleted || city.ResFee != Fee || city.CityTreasury > Int32.MaxValue - Fee))
+                return false;
+
+            // Synchronous on the world thread. A regional refusal or a stale ghost
+            // cannot charge. Settle the combined debit with a single banker call.
+            m_Used = true;
+            patient.Resurrect();
+            if (patient.Deleted || !patient.Alive)
+                return false;
+            if (Gold > 0 && !Banker.Withdraw(patient, Gold))
+            {
+                Console.WriteLine("Resurrection balance changed during return for {0}. Check the account ledger.", patient.Serial);
+                return false;
+            }
+            if (Tithe > 0)
+                patient.TithingPoints -= Tithe;
+            if (city != null)
+                city.CityTreasury += Fee;
+            if (Penalty)
+                Death.Penalty(patient, Hardship);
+            patient.Hits = patient.HitsMax;
+            patient.Stam = patient.StamMax;
+            patient.Mana = patient.ManaMax;
+            patient.PlaySound(0x214);
+            patient.FixedEffect(0x376A, 10, 16);
+            return true;
+        }
+    }
+
     class Death
     {
         internal static bool HasImmediatePenalty(Mobile from)

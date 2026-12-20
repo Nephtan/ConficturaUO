@@ -42,12 +42,7 @@ namespace Server.Items
 
             public override void OnClick()
             {
-                CityResurrectionStone resstone = (CityResurrectionStone)m_Item;
-
-                if (resstone.Sign.Stone.ResFee != 0)
-                    m_Mobile.SendGump(new CityResFeeGump(resstone));
-                else
-                    Ankhs.Resurrect(m_Mobile, m_Item);
+                CityReturn.Open(m_Mobile, m_Item as CityResurrectionStone);
             }
         }
 
@@ -213,27 +208,7 @@ namespace Server.Items
 
         public override void OnDoubleClickDead(Mobile from)
         {
-            if (from.InRange(this.GetWorldLocation(), 2))
-            {
-                if (m_Sign != null)
-                {
-                    if (m_Sign.Stone.ResFee != 0)
-                        from.SendGump(new CityResFeeGump(this));
-                    else
-                        Ankhs.Resurrect(from, this);
-                }
-                else
-                {
-                    from.SendMessage(
-                        53,
-                        "WARNING! Stone not linked to building sign. Contact a game master."
-                    );
-                }
-            }
-            else
-            {
-                from.SendMessage("You are not close enough to use this.");
-            }
+            CityReturn.Open(from, this);
         }
 
         public CityResurrectionStone(Serial serial)
