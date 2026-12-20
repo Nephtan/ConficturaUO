@@ -100,11 +100,11 @@ namespace Server.Items
             {
                 from.SendMessage("You already have a robot.");
             }
-            else if (nFollowers > 0)
+            else if (nFollowers > 0 || from.FollowersMax < 5)
             {
                 from.SendMessage("You already have too many in your group.");
             }
-            else if (Charges == 0)
+            else if (Charges < 1)
             {
                 from.SendMessage("Your robot needs another battery.");
             }
@@ -114,31 +114,20 @@ namespace Server.Items
             }
             else
             {
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryCompanionSite(from, this, RobotSerial, out loc))
+                    return;
+
                 Map map = from.Map;
                 ConsumeCharge(from);
                 this.InvalidateProperties();
 
                 BaseCreature friend = new Robot();
 
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
+                friend.ControlSlots = 5;
                 friend.ControlMaster = from;
                 friend.Controlled = true;
                 friend.ControlOrder = OrderType.Come;
-                friend.ControlSlots = 5;
                 friend.Loyalty = 100;
                 friend.Summoned = true;
                 friend.Hue = this.Hue;
@@ -159,6 +148,7 @@ namespace Server.Items
                 this.LootType = LootType.Blessed;
                 this.Visible = false;
                 this.RobotSerial = friend.Serial;
+                friend.CompanionToken = this;
             }
         }
 
@@ -232,8 +222,12 @@ namespace Server.Items
                     break;
                 }
             }
-            LootType = LootType.Regular;
-            Visible = true;
+            if (!Server.Misc.HenchmanFunctions.RestoreToken(this, RobotSerial))
+            {
+                RobotSerial = 0;
+                LootType = LootType.Regular;
+                Visible = true;
+            }
             ItemID = 0x357F;
         }
     }

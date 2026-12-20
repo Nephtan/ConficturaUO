@@ -16,6 +16,114 @@ namespace Server.Misc
 {
     class HenchmanFunctions
     {
+        // World.Load deserializes mobiles before items. Never bind a visible, stale or duplicate deed.
+        internal static bool RestoreToken(Item item, int serial)
+        {
+            if (item.Visible || serial <= 0)
+                return false;
+
+            BaseCreature pet = World.FindMobile(serial) as BaseCreature;
+            if (pet == null || pet.Deleted || pet.CompanionToken != null)
+                return false;
+
+            bool match = (item is HenchmanFighterItem && pet is HenchmanFighter) ||
+                (item is HenchmanWizardItem && pet is HenchmanWizard) ||
+                (item is HenchmanArcherItem && pet is HenchmanArcher) ||
+                (item is HenchmanMonsterItem && pet is HenchmanMonster) ||
+                (item is HenchmanFamiliarItem && pet is HenchmanFamiliar) ||
+                (item is PackBeastItem && pet is PackBeast) ||
+                (item is GolemPorterItem && (pet is GolemPorter || pet is GolemFighter)) ||
+                (item is FrankenPorterItem && (pet is FrankenPorter || pet is FrankenFighter)) ||
+                (item is RobotItem && pet is Robot);
+            if (!match)
+                return false;
+
+            pet.CompanionToken = item;
+            return true;
+        }
+
+        // Automatic removal can bypass DoOrderRelease. Preserve its contract state without issuing a
+        // second order or moving inventory. Native deletion still handles the pack and the mount.
+        internal static void ReturnToken(BaseCreature pet)
+        {
+            Item item = pet.CompanionToken;
+            pet.CompanionToken = null;
+            if (item == null || item.Deleted)
+                return;
+
+            if (item is HenchmanItem)
+            {
+                HenchmanItem hire = (HenchmanItem)item;
+                if (hire.HenchSerial != pet.Serial)
+                    return;
+
+                hire.HenchSerial = 0;
+                if (!hire.Visible && hire.HenchDead == 0)
+                {
+                    hire.HenchTimer = pet.Fame;
+                    hire.HenchBandages = pet.Hunger;
+                }
+            }
+            else if (item is HenchmanFamiliarItem)
+            {
+                HenchmanFamiliarItem crystal = (HenchmanFamiliarItem)item;
+                if (crystal.FamiliarSerial != pet.Serial)
+                    return;
+
+                crystal.FamiliarSerial = 0;
+                crystal.FamiliarName = pet.Name;
+                crystal.FamiliarType = pet.Body;
+                crystal.Hue = pet.Hue;
+            }
+            else if (item is PackBeastItem)
+            {
+                PackBeastItem pack = (PackBeastItem)item;
+                if (pack.PorterSerial != pet.Serial)
+                    return;
+
+                pack.PorterSerial = 0;
+                pack.PorterName = pet.Name;
+                pack.PorterType = pet.Body;
+                pack.Hue = pet.Hue;
+            }
+            else if (item is GolemPorterItem)
+            {
+                GolemPorterItem golem = (GolemPorterItem)item;
+                if (golem.PorterSerial != pet.Serial)
+                    return;
+
+                golem.PorterSerial = 0;
+                golem.PorterName = pet.Name;
+                golem.Hue = pet.Hue;
+            }
+            else if (item is FrankenPorterItem)
+            {
+                FrankenPorterItem body = (FrankenPorterItem)item;
+                if (body.PorterSerial != pet.Serial)
+                    return;
+
+                body.PorterSerial = 0;
+                body.PorterName = pet.Name;
+                body.Hue = pet.Hue;
+            }
+            else if (item is RobotItem)
+            {
+                RobotItem robot = (RobotItem)item;
+                if (robot.RobotSerial != pet.Serial)
+                    return;
+
+                robot.RobotSerial = 0;
+                robot.RobotName = pet.Name;
+                robot.Hue = pet.Hue;
+            }
+            else
+                return;
+
+            item.LootType = LootType.Regular;
+            item.Visible = true;
+            item.InvalidateProperties();
+        }
+
         public static bool IsInRestRegion(Mobile from)
         {
             bool house = false;

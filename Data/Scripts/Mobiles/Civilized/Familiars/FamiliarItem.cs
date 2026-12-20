@@ -117,7 +117,7 @@ namespace Server.Items
             {
                 from.SendMessage("You already have a familiar.");
             }
-            else if (nFollowers > 0)
+            else if (nFollowers > 0 || from.FollowersMax < 5)
             {
                 from.SendMessage("You already have too many in your group.");
             }
@@ -141,30 +141,19 @@ namespace Server.Items
             }
             else
             {
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryCompanionSite(from, this, FamiliarSerial, out loc))
+                    return;
+
                 Map map = from.Map;
                 ConsumeCharge(from);
 
                 BaseCreature friend = new HenchmanFamiliar();
 
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
+                friend.ControlSlots = 5;
                 friend.ControlMaster = from;
                 friend.Controlled = true;
                 friend.ControlOrder = OrderType.Come;
-                friend.ControlSlots = 5;
                 friend.Loyalty = 100;
                 friend.Summoned = true;
                 friend.Body = this.FamiliarType;
@@ -272,6 +261,7 @@ namespace Server.Items
                 this.LootType = LootType.Blessed;
                 this.Visible = false;
                 this.FamiliarSerial = friend.Serial;
+                friend.CompanionToken = this;
 
                 friend.FixedParticles(0x374A, 1, 15, 5054, 23, 7, EffectLayer.Head);
                 friend.PlaySound(0x1F9);
@@ -523,8 +513,12 @@ namespace Server.Items
                     break;
                 }
             }
-            LootType = LootType.Regular;
-            Visible = true;
+            if (!Server.Misc.HenchmanFunctions.RestoreToken(this, FamiliarSerial))
+            {
+                FamiliarSerial = 0;
+                LootType = LootType.Regular;
+                Visible = true;
+            }
             if (ItemID == 0xE2E)
             {
                 ItemID = 0x4FD6;

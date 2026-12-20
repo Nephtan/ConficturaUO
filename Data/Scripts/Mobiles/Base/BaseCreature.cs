@@ -289,6 +289,9 @@ namespace Server.Mobiles
         // Runtime only. Rebuilt from the owner's existing stable ledger during reconciliation.
         internal PlayerMobile StableCustodian;
 
+        // Runtime only. Native contracts already save the deployed mobile serial.
+        internal Item CompanionToken;
+
         private bool m_HasGeneratedLoot; // have we generated our loot yet?
 
         private bool m_Paragon;
@@ -10967,6 +10970,9 @@ namespace Server.Mobiles
 
         public override void OnDelete()
         {
+            if (CompanionToken != null)
+                Server.Misc.HenchmanFunctions.ReturnToken(this);
+
             Server.Mobiles.PremiumSpawner.ActivateSpawner(this);
 
             Mobile m = m_ControlMaster;

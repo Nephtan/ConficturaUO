@@ -383,6 +383,10 @@ namespace Server.Items
             }
             else if (HenchmanFunctions.IsInRestRegion(from) == true)
             {
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryCompanionSite(from, this, HenchSerial, out loc))
+                    return;
+
                 Map map = from.Map;
 
                 int nMounted = 0;
@@ -402,11 +406,10 @@ namespace Server.Items
                     nTotal = nCap * 100;
                 }
 
-                int nSkills = nTotal / nCap;
+                int nSkills = nCap > 0 ? nTotal / nCap : 0;
                 int nStats = from.RawStr + from.RawDex + from.RawInt;
 
-                BaseCreature friend = new HenchmanWizard(HenchBody, nMounted, nSkills, nStats);
-                friend.Delete();
+                BaseCreature friend;
 
                 if (this is HenchmanMonsterItem)
                 {
@@ -431,20 +434,10 @@ namespace Server.Items
                 {
                     friend = new HenchmanArcher(HenchBody, nMounted, nSkills, nStats);
                 }
-
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
+                else
                 {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
+                    from.SendMessage("This contract has no assigned henchman.");
+                    return;
                 }
 
                 friend.ControlMaster = from;
@@ -481,6 +474,7 @@ namespace Server.Items
                 this.LootType = LootType.Blessed;
                 this.Visible = false;
                 this.HenchSerial = friend.Serial;
+                friend.CompanionToken = this;
 
                 if (!(this is HenchmanMonsterItem))
                 {
@@ -641,8 +635,12 @@ namespace Server.Items
             HenchName = reader.ReadString();
             HenchTitle = reader.ReadString();
             HenchBandages = reader.ReadInt();
-            LootType = LootType.Regular;
-            Visible = true;
+            if (!Server.Misc.HenchmanFunctions.RestoreToken(this, HenchSerial))
+            {
+                HenchSerial = 0;
+                LootType = LootType.Regular;
+                Visible = true;
+            }
         }
     }
 }

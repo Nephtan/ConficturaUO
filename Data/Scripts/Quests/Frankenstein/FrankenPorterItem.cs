@@ -131,11 +131,11 @@ namespace Server.Items
             {
                 from.SendMessage("You already have a reanimation.");
             }
-            else if (nFollowers > 0)
+            else if (nFollowers > 0 || from.FollowersMax < 5)
             {
                 from.SendMessage("You already have too many in your group.");
             }
-            else if (Charges == 0)
+            else if (Charges < 1)
             {
                 from.SendMessage("Your reanimation needs more embalming fluid.");
             }
@@ -145,39 +145,32 @@ namespace Server.Items
             }
             else
             {
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryCompanionSite(from, this, PorterSerial, out loc))
+                    return;
+
                 Map map = from.Map;
                 ConsumeCharge(from);
                 this.InvalidateProperties();
 
-                BaseCreature friend = new FrankenPorter();
-                ((FrankenPorter)friend).PorterLevel = this.PorterLevel;
-
-                if (this.PorterType > 0)
+                BaseCreature friend;
+                if (PorterType > 0)
                 {
-                    friend.Delete();
-                    friend = new FrankenFighter();
-                    ((FrankenFighter)friend).FighterLevel = this.PorterLevel;
+                    FrankenFighter fighter = new FrankenFighter();
+                    fighter.FighterLevel = PorterLevel;
+                    friend = fighter;
+                }
+                else
+                {
+                    FrankenPorter porter = new FrankenPorter();
+                    porter.PorterLevel = PorterLevel;
+                    friend = porter;
                 }
 
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
+                friend.ControlSlots = 5;
                 friend.ControlMaster = from;
                 friend.Controlled = true;
                 friend.ControlOrder = OrderType.Come;
-                friend.ControlSlots = 5;
                 friend.Loyalty = 100;
                 friend.Summoned = true;
                 friend.SummonMaster = from;
@@ -197,6 +190,7 @@ namespace Server.Items
                 this.LootType = LootType.Blessed;
                 this.Visible = false;
                 this.PorterSerial = friend.Serial;
+                friend.CompanionToken = this;
             }
         }
 
@@ -327,8 +321,12 @@ namespace Server.Items
                     break;
                 }
             }
-            LootType = LootType.Regular;
-            Visible = true;
+            if (!Server.Misc.HenchmanFunctions.RestoreToken(this, PorterSerial))
+            {
+                PorterSerial = 0;
+                LootType = LootType.Regular;
+                Visible = true;
+            }
         }
     }
 }

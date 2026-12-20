@@ -80,6 +80,31 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // Stored contracts may still point to a retiring body during the native reload grace period.
+        internal static bool TryCompanionSite(Mobile from, Item token, int link, out Point3D site)
+        {
+            site = Point3D.Zero;
+            if (from == null || from.Deleted || !from.Alive || token == null || token.Deleted ||
+                from.Backpack == null || !token.IsChildOf(from.Backpack))
+                return false;
+
+            BaseCreature current = link > 0 ? World.FindMobile(link) as BaseCreature : null;
+            bool henchman = token is Server.Items.HenchmanItem && (current is HenchmanArcher ||
+                current is HenchmanFighter || current is HenchmanWizard || current is HenchmanMonster);
+            if (!token.Visible || (current != null && !current.Deleted && current.Controlled &&
+                (henchman || current.ControlMaster == from)))
+            {
+                from.SendMessage("That companion is already active.");
+                return false;
+            }
+
+            if (TryAdjacentRelease(from, out site))
+                return true;
+
+            from.SendMessage("There is no room for a companion beside you.");
+            return false;
+        }
+
         internal static bool ReleaseSite(Mobile from, Point3D p)
         {
             return Region.Find(p, from.Map) == from.Region && from.Region.AllowSpawn()
