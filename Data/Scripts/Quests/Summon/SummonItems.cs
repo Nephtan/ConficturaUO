@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -50,7 +51,7 @@ namespace Server.Items
             {
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
-                    if (item is SummonItems && item.Name == this.Name && item != this)
+                    if (item is SummonItems && !CloneThings.IsReplica(item) && item.Name == this.Name && item != this)
                     {
                         if (((SummonItems)item).owner == from)
                             targets.Add(item);

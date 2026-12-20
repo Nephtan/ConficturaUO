@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.IO;
@@ -86,7 +87,7 @@ namespace Server.Regions
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
                 {
-                    if (item is CodexWisdom)
+                    if (item is CodexWisdom && !CloneThings.IsReplica(item))
                     {
                         if (((CodexWisdom)item).CodexOwner == m)
                         {

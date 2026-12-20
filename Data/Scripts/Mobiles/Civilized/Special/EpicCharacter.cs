@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -233,7 +234,7 @@ namespace Server.Mobiles
 
             ArrayList targets = new ArrayList();
             foreach (Item item in World.Items.Values)
-                if (item is SummonItems && item.Name == rare)
+                if (item is SummonItems && !CloneThings.IsReplica(item) && item.Name == rare)
                 {
                     if (((SummonItems)item).owner == m)
                         targets.Add(item);

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -179,7 +180,7 @@ namespace Server.Items
                     ArrayList targets = new ArrayList();
                     foreach (Item item in World.Items.Values)
                     {
-                        if (item is RuneBox)
+                        if (item is RuneBox && !CloneThings.IsReplica(item))
                         {
                             if (((RuneBox)item).RuneBoxOwner == from)
                             {

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Globalization;
@@ -71,7 +72,7 @@ namespace Server.Items
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
                 {
-                    if (item is QuestTome)
+                    if (item is QuestTome && !CloneThings.IsReplica(item))
                     {
                         if (((QuestTome)item).QuestTomeOwner == from)
                         {
@@ -1091,7 +1092,7 @@ namespace Server.Items
 
                 foreach (Item item in World.Items.Values)
                 {
-                    if (item is QuestTome)
+                    if (item is QuestTome && !CloneThings.IsReplica(item))
                     {
                         if (
                             ((QuestTome)item).VillainName == m.Name

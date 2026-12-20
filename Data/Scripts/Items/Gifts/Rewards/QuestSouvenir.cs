@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -140,7 +141,7 @@ namespace Server.Items
             {
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
-                    if (item is QuestSouvenir && item.Name == name)
+                    if (item is QuestSouvenir && !CloneThings.IsReplica(item) && item.Name == name)
                     {
                         if (((QuestSouvenir)item).SouvenirMobile == from)
                             targets.Add(item);

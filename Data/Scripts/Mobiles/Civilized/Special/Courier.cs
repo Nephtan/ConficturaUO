@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -381,7 +382,7 @@ namespace Server.Mobiles
             {
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
-                    if (item is CourierMail)
+                    if (item is CourierMail && !CloneThings.IsReplica(item))
                     {
                         if (((CourierMail)item).owner == m)
                         {

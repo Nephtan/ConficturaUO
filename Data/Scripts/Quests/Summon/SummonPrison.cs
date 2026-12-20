@@ -1,4 +1,5 @@
 // Necessary namespaces for the functionality of SummonPrison and related classes.
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -326,7 +327,7 @@ namespace Server.Items
                 ArrayList targets = new ArrayList(); // Initializes a list to track other SummonPrison items.
                 // Iterates through all items in the world to find other SummonPrison items not equal to this instance.
                 foreach (Item item in World.Items.Values)
-                    if (item is SummonPrison && item != this)
+                    if (item is SummonPrison && !CloneThings.IsReplica(item) && item != this)
                     {
                         SummonPrison prior = (SummonPrison)item;
                         if (prior.owner != from)

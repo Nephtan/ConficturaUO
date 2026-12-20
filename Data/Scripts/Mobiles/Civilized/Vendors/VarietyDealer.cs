@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -227,7 +228,7 @@ namespace Server.Mobiles
             ArrayList targets = new ArrayList();
             foreach (Item item in World.Items.Values)
             {
-                if (item is MuseumBook)
+                if (item is MuseumBook && !CloneThings.IsReplica(item))
                 {
                     MuseumBook book = (MuseumBook)item;
                     if (book.ArtOwner == from)

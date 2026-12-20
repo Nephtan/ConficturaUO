@@ -203,8 +203,26 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal static bool IsQuestRecord(Item item)
         {
-            // These objects return to their recorded owner on placement, even inside a replica pack.
-            return item is IXmlQuest || item is XmlQuestBook;
+            // Owner lookups search the entire world. A restricted backpack does not stop a
+            // duplicate being recovered, credited or used as the one global quest token.
+            return item is IXmlQuest || item is XmlQuestBook
+                || item is QuestTome || item is SummonPrison || item is SummonItems
+                || item is RuneBox || item is VortexCube || item is ObeliskTip
+                || item is MuseumBook || item is ThiefNote || item is FrankenJournal
+                || item is CourierMail || item is SearchPage || item is SearchBook
+                || item is QuestSouvenir || item is BookOfTruth || item is BellOfCourage
+                || item is CandleOfLove || item is ScalesOfEthicality || item is OrbOfLogic
+                || item is LanternOfDiscipline;
+        }
+
+        internal static bool IsReplica(Item item)
+        {
+            // Old worlds can contain quest items on live replicas and their protected corpses.
+            // Call only after the item type check to avoid walking every parent in the world.
+            object root = item.RootParent;
+            Corpse corpse = root as Corpse;
+            return root is CharacterClone || root is BackpackClone
+                || (corpse != null && corpse.Owner is CharacterClone);
         }
 
         public static Item CloneItem(Item item)
@@ -246,6 +264,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                             Item newItem = (Item)instance;
                             CopyProperties(newItem, item);
                             item.OnAfterDuped(newItem);
+                            // The Codex is also worn equipment. Preserve its stats without its quest identity.
+                            if (newItem is CodexWisdom)
+                                ((CodexWisdom)newItem).CodexOwner = null;
                             newItem.Parent = null;
 
                             return newItem;

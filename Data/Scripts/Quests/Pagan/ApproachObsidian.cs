@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using Server;
@@ -46,7 +47,7 @@ namespace Server.Items
 
                             ArrayList targets = new ArrayList();
                             foreach (Item item in World.Items.Values)
-                                if (item is ObeliskTip)
+                                if (item is ObeliskTip && !CloneThings.IsReplica(item))
                                 {
                                     if (((ObeliskTip)item).ObeliskOwner == m)
                                         targets.Add(item);
