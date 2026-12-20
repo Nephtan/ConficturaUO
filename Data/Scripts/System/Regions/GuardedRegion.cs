@@ -5,6 +5,8 @@ using System.ComponentModel;
 using System.Xml;
 using Server;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
 using Server.Mobiles;
 using Server.Spells;
 
@@ -196,8 +198,85 @@ namespace Server.Regions
             return false;
         }
 
+        // City dues buy call dispatch only. IsDisabled also governs staff, spells and vendors.
+        private bool CityWatch
+        {
+            get { return this is PlayerCityRegion || this is CityMarketRegion; }
+        }
+
+        private bool WatchEnabled
+        {
+            get
+            {
+                if (IsDisabled())
+                    return false;
+
+                if (!CityWatch)
+                    return true;
+
+                CityManagementStone stone = this is PlayerCityRegion
+                    ? ((PlayerCityRegion)this).Stone
+                    : ((CityMarketRegion)this).Stone;
+                return Registered && stone != null && !stone.Deleted && stone.Level >= 3 && stone.IsGuarded;
+            }
+        }
+
+        private bool TryPatrol(Mobile focus)
+        {
+            if (!IsGuardCandidate(focus))
+                return false;
+
+            IPooledEnumerable nearby = focus.GetMobilesInRange(8);
+            try
+            {
+                foreach (Mobile mobile in nearby)
+                {
+                    TownGuards guard = mobile as TownGuards;
+                    if (guard == null || guard.Deleted || !guard.Alive || guard.IsDeadBondedPet
+                        || guard.Region != this || guard.Hidden || guard.Frozen || guard.Paralyzed
+                        || guard.Controlled || guard.ControlMaster != null || guard.Summoned
+                        || guard.SummonMaster != null || guard.IsStabled || guard.BardPacified
+                        || guard.BardProvoked || guard.AIObject == null || guard.FocusMob != null
+                        || guard.Combatant != null || !guard.CanBeHarmful(focus, false))
+                        continue;
+
+                    // IsEnemy checks visibility, disguise and jurisdiction, and can start combat.
+                    if (!guard.IsEnemy(focus))
+                        continue;
+
+                    guard.Combatant = focus;
+                    if (guard.Combatant != focus)
+                        continue;
+
+                    guard.AIObject.Action = ActionType.Combat;
+                    return true;
+                }
+            }
+            finally
+            {
+                nearby.Free();
+            }
+
+            return false;
+        }
+
+        private bool Dispatch(Mobile focus)
+        {
+            if (CityWatch)
+                return TryPatrol(focus);
+
+            MakeGuard(focus);
+            return true;
+        }
+
         public override void MakeGuard(Mobile focus)
         {
+            if (CityWatch)
+            {
+                TryPatrol(focus);
+                return;
+            }
+
             TownGuards useGuard = null;
 
             IPooledEnumerable eable = focus.GetMobilesInRange(8);
@@ -242,8 +321,8 @@ namespace Server.Regions
 
         public override void OnExit(Mobile m)
         {
-            if (IsDisabled())
-                return;
+            if (CityWatch)
+                ClearCandidate(m, false);
         }
 
         public override void OnSpeech(SpeechEventArgs args)
@@ -254,7 +333,7 @@ namespace Server.Regions
                 return;
 
             if (args.Mobile.Alive && args.HasKeyword(0x0007)) // *guards*
-                CallGuards(args.Mobile.Location);
+                CallGuards(args.Mobile.Location, args.Mobile);
         }
 
         public override void OnAggressed(Mobile aggressor, Mobile aggressed, bool criminal)
@@ -322,6 +401,7 @@ namespace Server.Regions
                                 if (
                                     !v.Player
                                     && v != m
+                                    && (!CityWatch || (v.Alive && v.Region == this && !ResidentRegistry.IsBody(v)))
                                     && !IsGuardCandidate(v)
                                     && (
                                         (v is BaseCreature)
@@ -360,10 +440,8 @@ namespace Server.Regions
                                     1013052
                                 )
                             );
-                            MakeGuard(m);
-                            timer.Stop();
-                            m_GuardCandidates.Remove(m);
-                            m.SendLocalizedMessage(502276); // Guards can no longer be called on you.
+                            if (Dispatch(m))
+                                ClearCandidate(m, true);
                         }
                     }
                 }
@@ -375,50 +453,72 @@ namespace Server.Regions
             }
         }
 
+        private void ClearCandidate(Mobile m, bool notify)
+        {
+            GuardTimer timer;
+            if (m_GuardCandidates.TryGetValue(m, out timer))
+            {
+                timer.Stop();
+                m_GuardCandidates.Remove(m);
+            }
+
+            if (notify)
+                m.SendLocalizedMessage(502276); // Guards can no longer be called on you.
+        }
+
         public void CallGuards(Point3D p)
         {
-            if (IsDisabled())
+            CallGuards(p, null);
+        }
+
+        private void CallGuards(Point3D p, Mobile caller)
+        {
+            if (!WatchEnabled || (CityWatch && caller != null && caller.Region != this))
                 return;
 
             IPooledEnumerable eable = Map.GetMobilesInRange(p, 14);
-
-            foreach (Mobile m in eable)
+            bool waiting = false;
+            try
             {
-                if (
-                    IsGuardCandidate(m)
-                    && (
-                        (!AllowReds && m.Kills >= 5 && m.Region.IsPartOf(this))
-                        || m_GuardCandidates.ContainsKey(m)
-                    )
-                )
+                foreach (Mobile m in eable)
                 {
-                    GuardTimer timer = null;
-                    m_GuardCandidates.TryGetValue(m, out timer);
+                    if (!IsGuardCandidate(m)
+                        || !((!AllowReds && m.Kills >= 5 && m.Region.IsPartOf(this))
+                            || m_GuardCandidates.ContainsKey(m)))
+                        continue;
 
-                    if (timer != null)
+                    // Leave a missed report eligible for the rest of its existing 15-second window.
+                    if (!Dispatch(m))
                     {
-                        timer.Stop();
-                        m_GuardCandidates.Remove(m);
+                        waiting = true;
+                        continue;
                     }
 
-                    MakeGuard(m);
-                    m.SendLocalizedMessage(502276); // Guards can no longer be called on you.
-                    break;
+                    ClearCandidate(m, true);
+                    return;
                 }
             }
+            finally
+            {
+                eable.Free();
+            }
 
-            eable.Free();
+            if (waiting && caller != null)
+                caller.SendMessage("No guard is available.");
         }
 
         public bool IsGuardCandidate(Mobile m)
         {
             if (
-                m is TownGuards
+                m == null
+                || m.Deleted
+                || m is TownGuards
+                || (CityWatch && (m.Region != this || m.Map != Map))
                 || !m.Alive
                 || m.AccessLevel > AccessLevel.Player
                 || m.Blessed
                 || (m is BaseCreature && ((BaseCreature)m).Blessed)
-                || IsDisabled()
+                || !WatchEnabled
             )
                 return false;
 

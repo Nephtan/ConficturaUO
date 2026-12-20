@@ -98,7 +98,7 @@ namespace Server.Spells.Third
                     {
                         if (door.Locked == true)
                             Caster.SendMessage("That door is already locked!");
-                        else
+                        else if (CheckSequence())
                         {
                             SpellHelper.Turn(Caster, door);
 
@@ -133,7 +133,7 @@ namespace Server.Spells.Third
                     Caster.SendMessage("This spell has no effect on that!");
                 }
             }
-            else if (o is PlayerMobile)
+            else if (o is PlayerMobile || o is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
             {
                 Caster.SendMessage("That soul seems too strong to trap in the flask!");
             }
@@ -153,16 +153,16 @@ namespace Server.Spells.Third
                 {
                     Caster.SendMessage("That is under the control of another!");
                 }
-                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100) // SUMMON QUEST AND QUEST MONSTERS
+                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100 || bc.Spawner is QuestTome) // SUMMON QUEST AND QUEST MONSTERS
                 {
                     Server.Misc.IntelligentAction.FizzleSpell(Caster);
                     Caster.SendMessage("You are not powerful enough to trap that!");
                 }
-                else if (Caster.Backpack.FindItemByType(typeof(IronFlask)) == null)
+                else if (Caster.Backpack == null || Caster.Backpack.FindItemByType(typeof(IronFlask)) == null)
                 {
                     Caster.SendMessage("You need an empty iron flask to trap them!");
                 }
-                else
+                else if (CheckSequence())
                 {
                     int level = Server.Misc.IntelligentAction.GetCreatureLevel((Mobile)o) + 10;
                     int magery = (int)(Caster.Skills[SkillName.Magery].Value);
