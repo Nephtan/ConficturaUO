@@ -644,18 +644,19 @@ namespace Server.Mobiles
                     eable.Free();
                 }
 
-                if (targets.Count >= 0)
-                {
-                    int whichone = Utility.RandomMinMax(0, targets.Count);
-
-                    if (targets[whichone] != null)
-                        targ.Invoke(m_Mobile, targets[whichone]);
-                }
+                if (targets.Count == 0)
+                    targ.Cancel(m_Mobile, TargetCancelType.Canceled);
+                else
+                    targ.Invoke(m_Mobile, targets[Utility.Random(targets.Count)]);
             }
             else if (targ is TeleportSpell.InternalTarget || targ is Shadowjump.InternalTarget)
             {
                 if (targ is Shadowjump.InternalTarget && !m_Mobile.Hidden)
-                    return false;
+                {
+                    // Losing stealth ends this jump. Hiding later starts a new attempt.
+                    targ.Cancel(m_Mobile, TargetCancelType.Canceled);
+                    return true;
+                }
 
                 Map map = m_Mobile.Map;
 
