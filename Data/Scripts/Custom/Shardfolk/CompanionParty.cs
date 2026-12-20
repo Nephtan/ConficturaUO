@@ -466,7 +466,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Seats.TryGetValue(body, out seat))
                 return false;
 
-            if (!seat.m_Joined || !seat.Current())
+            if (!seat.m_Joined || !seat.Current() || Finishing(body))
                 return true;
             if (seat.m_PostMap != null)
             {

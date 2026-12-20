@@ -325,6 +325,28 @@ namespace Server.Custom.Confictura.Shardfolk
 
             continueTurn = true;
             string cast = BattleMagic.Fight(body, other, ref nextCast);
+            if (cast == "cast")
+                return cast;
+
+            // A stocked archer stops within six paces, then stands still
+            // to shoot. Between spells a supplied caster can close to the
+            // same line. Never drag an exhausted caster along behind it.
+            if (other == CompanionParty.OrderFor(body))
+            {
+                bool archer = body.Weapon is BaseRanged;
+                bool mage = !archer && body.Skills.Magery.Value >= 30 &&
+                    body.Skills.Magery.Value > Martial(body) &&
+                    BattleMagic.ReadyForHunt(body, ResidentRegistry.ActiveProfile(body));
+                if (archer || mage)
+                {
+                    int reach = archer ? Math.Min(6, body.Weapon.MaxRange) : 6;
+                    if (!body.InRange(other, reach) && !CompanionParty.Finishing(body))
+                        return Step(body, other, false) ? "approach" : "hold";
+                    body.Direction = body.GetDirectionTo(other);
+                    return mage ? "focus" : "defend";
+                }
+            }
+
             if (cast != null)
                 return cast;
             if (!body.InRange(other, body.Weapon.MaxRange))

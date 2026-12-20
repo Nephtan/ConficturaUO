@@ -182,6 +182,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return selected;
             }
 
+            List<CompanionParty> helpers = order == Instruction.Heal ? new List<CompanionParty>() : null;
             bool heard = false;
             foreach (CompanionParty seat in mine)
             {
@@ -195,10 +196,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (speech != null && !heard)
                     speech.ClaimResponse();
                 heard = true;
-                seat.Instruct(order, speech, to != null);
+                if (helpers != null)
+                    helpers.Add(seat);
+                else
+                    seat.Instruct(order, speech, to != null);
                 if (order == Instruction.Help)
                     break;
             }
+            if (helpers != null && heard)
+                RequestCare(helpers, speech != null ? "spoken" : to != null ? "private" : "party");
             return heard;
         }
 
@@ -253,9 +259,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Instruction.Passive:
                     SetStance(order, speech, channel);
                     return;
-                case Instruction.Heal:
-                    AskForAid(channel);
-                    return;
                 case Instruction.Help:
                     answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
                     break;
@@ -292,6 +295,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Regroup = order == Instruction.Come;
                         m_RallyMap = null;
                     }
+                    m_HelpUntil = DateTime.MinValue;
                     m_RegroupUntil = order == Instruction.Come ? DateTime.UtcNow.AddSeconds(15) : DateTime.MinValue;
                     DropPick();
                     m_Confirm = null;

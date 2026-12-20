@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Misc;
@@ -158,32 +159,93 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Body.Combatant == null && !m_Body.Warmode && ResidentDefense.Attacker((ResidentMobile)m_Body) == null;
         }
 
-        private void AskForAid(string channel)
+        private string Unavailable()
+        {
+            ResidentMobile caster = m_Body as ResidentMobile;
+            if (caster != null && m_Profile.Job == "Mage" && caster.Skills.Magery.Value >= 30 &&
+                caster.Backpack != null)
+            {
+                Spellbook book = MageCare.Book(caster);
+                if (book == null)
+                    return "I need my spellbook.";
+                int garlic = caster.Backpack.GetAmount(typeof(Garlic));
+                int ginseng = caster.Backpack.GetAmount(typeof(Ginseng));
+                if (garlic == 0 || ginseng == 0)
+                    return "I need garlic and ginseng.";
+                if (!m_Owner.Poisoned && book.HasSpell(10) && (garlic == 1 || ginseng == 1))
+                    return "I'm keeping my last garlic and ginseng for poison.";
+                if (!caster.InRange(m_Owner, Core.ML ? 10 : 12))
+                    return "Come closer so I can cast.";
+                return "I can't cast that spell right now.";
+            }
+            if (m_Owner.Hunger < 6)
+                return "You need to eat before I can bandage you.";
+            if (m_Owner.Poisoned && (m_Body.Skills.Healing.Value < 60 || m_Body.Skills.Anatomy.Value < 60))
+                return "I'm not skilled enough to treat poison.";
+            if (m_Body.Skills.Healing.Value < 30 && !BleedAttack.IsBleeding(m_Owner))
+                return "I haven't learned enough about healing.";
+            if (m_Contract is HenchmanItem ? m_Body.Hunger <= 0 :
+                m_Body.Backpack == null || RoadCare.Carried(m_Body, typeof(Bandage)) == null)
+                return "I need more bandages.";
+            return "I'll need a moment before I can bandage again.";
+        }
+
+        // A group needs one volunteer. Prefer someone already in reach and
+        // report one useful refusal only if no one can take the request.
+        private static void RequestCare(List<CompanionParty> heard, string channel)
+        {
+            CompanionParty first = null;
+            string refusal = null;
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                foreach (CompanionParty seat in heard)
+                {
+                    Mobile owner = seat.m_Owner;
+                    Mobile actor = seat.m_Body;
+                    if ((actor.InRange(owner, Bandage.Range) || seat.CanCast(owner)) != (pass == 0))
+                        continue;
+
+                    string reason = seat.OfferCare();
+                    if (reason == null)
+                    {
+                        seat.Answer(channel, "Heal", "I'll tend to you as soon as I can.");
+                        return;
+                    }
+                    if (first == null && reason.Length != 0)
+                    {
+                        first = seat;
+                        refusal = reason;
+                    }
+                }
+            }
+            if (first != null && first.Bound())
+                first.Answer(channel, "Heal", refusal);
+        }
+
+        private string OfferCare()
         {
             BaseCreature hire = m_Body as BaseCreature;
-            string answer;
             if (!CanDirect(m_Owner, 14) || !Allowed(m_Owner))
-                answer = "I can't reach you or give you aid here.";
-            else if (!Needs(m_Owner))
-                answer = MortalStrike.IsWounded(m_Owner) ? "That wound resists healing." : "You're already well.";
-            else if (Covered(m_Owner))
-                answer = "Someone's tending your wounds already.";
-            else if (BandageContext.GetClockContext(m_Body) != null || m_Body.Spell != null || m_Body.Target != null)
-                answer = "My hands are full right now.";
-            else if (!CanCast(m_Owner) && !CanWrap(m_Owner))
-                answer = "I have no treatment ready for that.";
-            else if (!m_Body.InRange(m_Owner, Bandage.Range) && !CanCast(m_Owner) && !WalkForCare())
-                answer = "Come closer so I can bandage you.";
-            else if (hire != null && !hire.CheckControlChance(m_Owner))
-                return;
-            else
-            {
-                m_HelpUntil = DateTime.UtcNow.AddSeconds(12);
-                if (m_Profile != null)
-                    ActorRoutine.Alert((ResidentMobile)m_Body);
-                answer = "I'll tend to you as soon as I can.";
-            }
-            Answer(channel, "Heal", answer);
+                return "I can't reach you or give you aid here.";
+            if (!Needs(m_Owner))
+                return MortalStrike.IsWounded(m_Owner) ? "That wound resists healing." : "You're already well.";
+            if (Covered(m_Owner))
+                return "Someone's tending your wounds already.";
+            if (BandageContext.GetClockContext(m_Body) != null || m_Body.Spell != null || m_Body.Target != null)
+                return "My hands are full right now.";
+            bool canCast = CanCast(m_Owner);
+            if (!canCast && !CanWrap(m_Owner))
+                return Unavailable();
+            if (!canCast && !m_Body.InRange(m_Owner, Bandage.Range) && !WalkForCare())
+                return "Come closer so I can bandage you.";
+            if (hire != null && !hire.CheckControlChance(m_Owner))
+                return String.Empty;
+
+            m_HelpUntil = DateTime.UtcNow.AddSeconds(12);
+            if (m_Profile != null)
+                ActorRoutine.Alert((ResidentMobile)m_Body);
+            LocalTalk.Interrupt(m_Body);
+            return null;
         }
 
         private Mobile Triage()
@@ -287,6 +349,13 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (patient == m_Owner)
                 m_HelpUntil = DateTime.MinValue;
             return result;
+        }
+
+        internal static bool Finishing(ResidentMobile body)
+        {
+            CompanionParty seat;
+            return Seats.TryGetValue(body, out seat) && seat.m_Care != null && seat.m_Care.Active() &&
+                body.InRange(seat.m_Care.Patient, Bandage.Range) && seat.m_Care.Valid();
         }
 
         internal static string Aid(ResidentMobile body, ref DateTime next)

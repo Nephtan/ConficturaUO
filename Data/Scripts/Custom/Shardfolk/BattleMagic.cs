@@ -265,7 +265,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body.Attempt != null && body.Spell != body.Attempt.m_Spell)
                 body.Attempt = null;
             if (body.Treatment != null && body.Spell != body.Treatment)
+            {
                 body.Treatment = null;
+                body.Assistance = null;
+            }
         }
     }
 }

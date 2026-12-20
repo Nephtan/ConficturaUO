@@ -267,6 +267,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Regroup = false;
                 ActorRoutine.Alert(body);
             }
+            m_HelpUntil = DateTime.MinValue;
             m_Automatic = false;
             m_OrderedFoe = foe;
             m_Confirmed = danger >= 3.0;
@@ -322,7 +323,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             BaseCreature hire = m_Body as BaseCreature;
-            if ((!m_Automatic && hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
+            // Reassess stock between actions. The last arrow is spent before its hit resolves.
+            if ((m_Profile != null && !ExpeditionKit.Stocked((ResidentMobile)m_Body)) ||
+                (!m_Automatic && hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
                 !LiveOrder(m_OrderedFoe))
                 EndAttack();
         }

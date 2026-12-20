@@ -687,7 +687,8 @@ namespace Server.Misc
         public static void BandageMySelf(Mobile m)
         {
             DateTime now = TurnBasedCombatBridge.GetTime(m);
-            if (now >= HealingDeadline(m) && BandageContext.GetClockContext(m) == null)
+            BandageContext treatment = BandageContext.GetClockContext(m);
+            if (now >= HealingDeadline(m) && (treatment == null || treatment.CompanionPermit == null))
             {
                 int nHealing = (int)(m.Skills[SkillName.Healing].Value);
 
