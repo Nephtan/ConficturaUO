@@ -113,7 +113,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 Item item = World.FindItem(lot.Serial);
                 BaseOre ore = item as BaseOre;
                 if (ore != null && FieldWork.Skilled(body, ore))
+                {
+                    // A full set of unmatched tiny fragments is still real
+                    // property. Store one instead of looking for a fifth load.
+                    if (person.Job == "Miner" && FieldWork.Loaded(body, person) && FieldWork.Ore(body, person) == null)
+                        return ore;
                     continue;
+                }
                 if (item is BaseLog && FieldWork.Woodworker(person))
                     continue;
                 return item;

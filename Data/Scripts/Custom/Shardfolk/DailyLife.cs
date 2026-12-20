@@ -31,7 +31,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal TextileWork.Supply Textiles;
             internal bool CheckedStalls;
             internal bool TriedFieldEdge;
-            internal bool WorkedField;
+            internal bool WorkedField, WorkedForge;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work;
             internal bool Walking;
@@ -593,6 +593,24 @@ namespace Server.Custom.Confictura.Shardfolk
             return fresh != null && fresh.Purpose == old.Purpose && fresh.Generation == old.Generation ? fresh : null;
         }
 
+        // A roll can be heavier than the free space. A skill miss may retry,
+        // but a capacity refusal must let a partial load go to the forge.
+        internal static void PackFull(ResidentMobile body, Waypoint site, long epoch)
+        {
+            Outing trip;
+            if (Days.TryGetValue(body, out trip) && trip.Epoch == epoch && trip.Last == site)
+                trip.WorkedField = false;
+        }
+
+        private static bool AtWork(ResidentMobile body, ResidentRecord profile, Waypoint last,
+            Point3D home, SiteUse use, DateTime now)
+        {
+            return last != null && last.Purpose == use && last.Facet == body.Map &&
+                RoadGraph.Distance(last.Focus, home) <= WorkRadius && body.Location != last.Focus &&
+                StandingSpots.Near(body.Map, body.Location, last.Focus, last.Reach) &&
+                Eligible(body, last) && !RoadDanger.Avoid(profile, body.Map, last.Focus, now);
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -647,6 +665,25 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+            // Continue only the current stop. Each visit still waits for the
+            // scheduler and invokes the ordinary harvest or smelting target once.
+            if (profile.Job == "Miner" && trip.Choice == 0 && trip.Target == null && trip.Scan == null)
+            {
+                if (trip.WorkedField && trip.Work == WorkRoute.Need.Mine &&
+                    (work == WorkRoute.Need.Forge || work == WorkRoute.Need.Store) &&
+                    FieldWork.AnotherLoad(body, profile) &&
+                    AtWork(body, profile, trip.Last, home, SiteUse.Mountain, now) &&
+                    WorkRoute.Matches(body, profile, trip.Last, WorkRoute.Need.Mine, 0))
+                    work = WorkRoute.Need.Mine;
+                else if (trip.WorkedForge && trip.Work == WorkRoute.Need.Forge &&
+                    work == WorkRoute.Need.Deliver && FieldWork.Ore(body, profile) != null &&
+                    AtWork(body, profile, trip.Last, home, SiteUse.Forge, now))
+                {
+                    work = WorkRoute.Need.Forge;
+                    trip.Target = trip.Last;
+                    Notice(body, "continue-forge", "Forge");
+                }
+            }
             // Restocking can stay on the list for a whole shift. Let an equipped
             // hunter look for work before topping up. A failed search falls through.
             if ((shift == Shift.Early || shift == Shift.Late) && trip.Scan == null && trip.Target == null &&
@@ -715,10 +752,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.WorkedField = false;
                 Waypoint last = trip.Last;
                 if ((work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
-                    last != null && last.Purpose == use && last.Facet == body.Map &&
-                    RoadGraph.Distance(last.Focus, home) <= WorkRadius && body.Location != last.Focus &&
-                    StandingSpots.Near(body.Map, body.Location, last.Focus, last.Reach) &&
-                    Eligible(body, last) && !RoadDanger.Avoid(profile, body.Map, last.Focus, now) &&
+                    AtWork(body, profile, last, home, use, now) &&
                     WorkRoute.Matches(body, profile, last, work, trip.Choice))
                 {
                     trip.Target = last;
@@ -895,6 +929,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));
+            trip.WorkedForge = false;
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
             else if (work == WorkRoute.Need.Handwork)
@@ -913,7 +948,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);
+                bool smelting = work == WorkRoute.Need.Forge && profile.Job == "Miner";
+                int before = smelting ? FieldWork.Ingots(body, profile) : 0;
                 Errands.Arrive(body, profile, site, now, off, work);
+                trip.WorkedForge = smelting && FieldWork.Ingots(body, profile) > before;
                 if (off && work == WorkRoute.Need.None && host != null)
                     Neighborhood.AskForAlms(body, profile, host, now);
             }

@@ -99,17 +99,20 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Accept(ResidentMobile body, Item resource)
         {
             Attempt job;
-            if (!Pending.TryGetValue(body, out job) || job.Delivered ||
-                !ResidentEconomy.CanCarry(body, resource) || job.Person.Lots.Count >= WorkLots.Limit)
+            if (!Pending.TryGetValue(body, out job) || job.Delivered)
                 return false;
 
-            if (job.Person.Lots.Count + 2 > WorkLots.Limit ||
+            if (!ResidentEconomy.CanCarry(body, resource) || job.Person.Lots.Count + 2 > WorkLots.Limit ||
                 (body.Backpack.MaxItems > 0 && body.Backpack.TotalItems + resource.TotalItems + 2 > body.Backpack.MaxItems) ||
                 (body.Backpack.MaxWeight > 0 && body.Backpack.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
                     body.Backpack.MaxWeight) ||
                 Mobile.BodyWeight + body.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
                     WeightOverloading.GetMaxWeight(body))
+            {
+                if (job.Person.Job == "Miner")
+                    DailyLife.PackFull(body, job.Site, job.Epoch);
                 return false;
+            }
             body.Backpack.DropItem(resource);
             WorkLots.Record(body, job.Person, resource, "Gather", 0);
             job.Delivered = true;
@@ -130,6 +133,39 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        private const int MaxLoads = 4;
+
+        // A delivered ore stack has its own serial. Its amount varies. Neither a
+        // missed swing nor a separate bonus item uses a load, even after a save.
+        internal static bool Loaded(ResidentMobile body, ResidentRecord person)
+        {
+            int count = 0;
+            foreach (WorkLot lot in person.Lots)
+                if (lot.Source == "Gather" && WorkLots.Held(body, lot) &&
+                    World.FindItem(lot.Serial) is BaseOre && ++count >= MaxLoads)
+                    return true;
+            return false;
+        }
+
+        internal static bool AnotherLoad(ResidentMobile body, ResidentRecord person)
+        {
+            // Leave room for the pick to come off, a possible bonus and the
+            // replacement ingot stack before the native smelt consumes the ore.
+            Container pack = body.Backpack;
+            return person.Job == "Miner" && Space(body) && !Loaded(body, person) &&
+                person.Lots.Count + 3 <= WorkLots.Limit && Tool(body, true) != null &&
+                (pack.MaxItems == 0 || pack.TotalItems + 4 <= pack.MaxItems);
+        }
+
+        internal static int Ingots(ResidentMobile body, ResidentRecord person)
+        {
+            int count = 0;
+            foreach (WorkLot lot in person.Lots)
+                if (lot.Source == "Smelt" && WorkLots.Held(body, lot))
+                    ++count;
+            return count;
+        }
+
         internal static string Gather(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
             bool mining = site.Purpose == SiteUse.Mountain;
@@ -142,6 +178,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (tool == null)
                 return mining ? "I need a digging tool before I can get to work." : "I need an axe for this timber.";
             WorkLots.Reconcile(body, person);
+            if (person.Job == "Miner" && (Loaded(body, person) || Ingots(body, person) != 0))
+                return "I need to finish this delivery before I dig again.";
             if (!Space(body) || person.Lots.Count + 2 > WorkLots.Limit)
                 return "I need to lighten my pack before I gather more.";
             if (!WorkGear.ReadyTool(body, tool))
@@ -260,13 +298,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 person.Lots.Find(l => l.Serial == ore.Serial).Units = 2;
                 WorkLots.Reconcile(body, person);
             }
-            int ingots = person.Lots.FindAll(l => l.Source == "Smelt").Count;
+            int ingots = Ingots(body, person);
             ore.OnDoubleClick(body);
             Target hammer = body.Target;
             if (hammer != null)
                 hammer.Invoke(body, furnace);
             WorkLots.Reconcile(body, person);
-            return person.Lots.FindAll(l => l.Source == "Smelt").Count > ingots ?
+            return Ingots(body, person) > ingots ?
                 "I smelted some ore into ingots." : "I tried the forge, but made no ingots.";
         }
 
