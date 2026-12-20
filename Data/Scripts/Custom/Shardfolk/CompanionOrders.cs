@@ -183,6 +183,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             List<CompanionParty> helpers = order == Instruction.Heal ? new List<CompanionParty>() : null;
+            // Record each order but let just one member give an identical answer.
+            HashSet<string> replies = mine.Count > 1 && order != Instruction.Status && order != Instruction.Leave ?
+                new HashSet<string>() : null;
             bool heard = false;
             foreach (CompanionParty seat in mine)
             {
@@ -199,7 +202,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (helpers != null)
                     helpers.Add(seat);
                 else
-                    seat.Instruct(order, speech, to != null);
+                    seat.Instruct(order, speech, to != null, replies);
                 if (order == Instruction.Help)
                     break;
             }
@@ -246,7 +249,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private void Instruct(Instruction order, SpeechEventArgs speech, bool direct)
+        private void Instruct(Instruction order, SpeechEventArgs speech, bool direct, HashSet<string> replies)
         {
             string channel = speech != null ? "spoken" : direct ? "private" : "party";
             BaseCreature hire = m_Body as BaseCreature;
@@ -257,7 +260,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Instruction.Aggressive:
                 case Instruction.Defensive:
                 case Instruction.Passive:
-                    SetStance(order, speech, channel);
+                    SetStance(order, speech, channel, replies);
                     return;
                 case Instruction.Help:
                     answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
@@ -306,7 +309,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         order == Instruction.Come ? "On my way." : "Right behind you.";
                     break;
             }
-            Answer(channel, order.ToString(), answer);
+            Answer(channel, order.ToString(), replies == null || replies.Add(answer) ? answer : null);
             if (order == Instruction.Leave)
                 Withdraw();
         }

@@ -449,7 +449,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return ResidentDefense.Approach(body, m_Owner.Location);
 
             bool close = m_Regroup || m_RallyMap != null;
-            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2, avoid);
+            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2, avoid, SharedLanding());
             if (m_Regroup && !body.Deleted && body.Map == m_Owner.Map && body.InRange(m_Owner, 1) &&
                 !RoadGraph.Occupied(body.Map, body.Location, body))
             {

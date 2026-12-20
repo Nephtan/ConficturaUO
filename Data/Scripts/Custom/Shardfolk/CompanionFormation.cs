@@ -402,7 +402,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // The resident scheduler owns the clock. Evaluate one step on the real
         // floor, checking again after a hire, a player or another resident moves.
-        internal static bool TakePlace(ResidentMobile body, Mobile owner, int side, int radius, Mobile avoid)
+        internal static bool TakePlace(ResidentMobile body, Mobile owner, int side, int radius, Mobile avoid,
+            Point3D? landing)
         {
             Map map = body.Map;
             RoadGraph road = RoadGraph.For(map);
@@ -411,7 +412,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !RoadGraph.PublicFloor(map, body.Location))
                 return false;
 
-            int best = RoadGraph.Occupied(map, body.Location, body) ?
+            int best = (landing == body.Location || RoadGraph.Occupied(map, body.Location, body)) ?
                 Int32.MaxValue : RallyScore(owner, body.X, body.Y, side, radius, avoid);
             if (best == 0)
                 return false;
@@ -430,7 +431,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (score >= best)
                     continue;
                 RoadGraph.Link step = road.Probe(body, body.Location, heading, null);
-                if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, body, now) ||
+                if (step == null || step.Door != null || landing == step.End ||
+                    !StandingSpots.Available(map, step.End, body, now) ||
                     !StandingSpots.Near(map, step.End, owner.Location, avoid == null ? 3 : 18))
                     continue;
 

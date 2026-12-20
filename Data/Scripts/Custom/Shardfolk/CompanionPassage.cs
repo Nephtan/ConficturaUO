@@ -13,6 +13,10 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal bool Blocked;
             internal bool Failed;
+            internal bool InUse;
+            internal int Pending;
+            internal Map Destination;
+            internal Point3D Landing;
         }
 
         private sealed class Passage
@@ -27,11 +31,25 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private Passage m_Passage;
+        private PassageNotice m_Arrival;
+
+        private Point3D? SharedLanding()
+        {
+            if (m_Arrival == null)
+                return null;
+            if (m_Arrival.Pending > 0 && m_Arrival.Destination == m_Body.Map)
+                return m_Arrival.Landing;
+            m_Arrival = null;
+            return null;
+        }
 
         private void ForgetPassage()
         {
             if (m_Passage == null)
                 return;
+            if (m_Passage.Entering)
+                m_Passage.Notice.InUse = false;
+            --m_Passage.Notice.Pending;
             m_Passage = null;
             ResidentPortal.Release(m_Body);
         }
@@ -59,6 +77,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             PassageNotice notice = new PassageNotice();
+            notice.Destination = trip.To;
+            notice.Landing = trip.Exit;
             foreach (CompanionParty seat in View())
             {
                 ResidentMobile body = seat.m_Body as ResidentMobile;
@@ -71,8 +91,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 seat.ForgetPassage();
                 Passage path = seat.m_Passage = new Passage();
                 path.Gate = trip;
+                seat.m_Arrival = null;
                 path.Notice = notice;
-                path.Until = DateTime.UtcNow.AddSeconds(35 + Math.Min(600, trip.Delay.TotalSeconds));
+                ++notice.Pending;
+                path.Until = DateTime.UtcNow.AddSeconds(35 + Math.Min(600, 3 * trip.Delay.TotalSeconds));
                 seat.m_RallyMap = null;
                 ActorRoutine.Alert(body);
             }
@@ -100,7 +122,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool Arrived(ResidentMobile body, ResidentPortal.Crossing trip)
         {
-            if (body.Map != trip.To || body.Location != trip.Exit)
+            if (m_Passage == null || m_Passage.Gate != trip || body.Map != trip.To || body.Location != trip.Exit)
                 return false;
             body.DungeonEntry = DungeonRoad.Pair(trip);
             ForgetPassage();
@@ -140,6 +162,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
 
+            // A delayed door checks the landing again when its timer fires.
+            // Do not start two transfers toward the same tile in that interval.
+            if (path.Notice.InUse)
+                return true;
             if (RoadGraph.Occupied(trip.To, trip.Exit, body))
             {
                 if (!path.Notice.Blocked)
@@ -152,6 +178,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!trip.Use && RoadGraph.Occupied(body.Map, trip.Entrance, body))
                 return true;
 
+            path.Notice.InUse = true;
             path.Entering = true;
             if (trip.Use)
                 body.Use(trip.Portal);
