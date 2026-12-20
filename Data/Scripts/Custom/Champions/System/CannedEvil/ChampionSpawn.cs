@@ -666,17 +666,21 @@ namespace Server.Engines.CannedEvil
 
         public void Respawn()
         {
-            if (!m_Active || Deleted || m_Champion != null)
+            if (!m_Active || Deleted || m_Champion != null || Map == null || Map == Map.Internal)
                 return;
 
             while (m_Creatures.Count < (200 - (GetSubLevel() * 40)))
             {
+                // The search can fall back to the controller, even above the altar.
+                // Leave the slot open until a later slice if no legal tile is free.
+                Point3D loc = GetSpawnLocation();
+                if (!m_SpawnArea.Contains(loc) || !Map.CanSpawnMobile(loc))
+                    return;
+
                 Mobile m = Spawn();
 
                 if (m == null)
                     return;
-
-                Point3D loc = GetSpawnLocation();
 
                 // Allow creatures to turn into Paragons at Underworld champions.
                 m.OnBeforeSpawn(loc, Map);
