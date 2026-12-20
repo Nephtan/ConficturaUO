@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -137,6 +137,13 @@ namespace Server.Custom.Confictura.Shardfolk
             ControlVersion = ResidentRegistry.Revision;
             StatsRevision = ResidentStats.Revision;
             Proposal = proposal;
+            if (page == Section.Admission)
+            {
+                AdmissionFacet = from.Map;
+                AdmissionCenter = from.Location;
+                if (proposal == "nearby" || proposal == "towns")
+                    AdmissionCount = Math.Min(Int32.Parse(Filter.Quantity), ResidentRegistry.Capacity - ResidentRegistry.ActiveCount);
+            }
             Expires = DateTime.UtcNow.AddMinutes(2);
             AddPage(0);
             AddBackground(0, 0, Width, Height, 9270);
@@ -163,6 +170,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 PopulationPage();
             else if (Drawn == Section.Custody)
                 CustodyPage();
+            else if (Drawn == Section.Admission)
+                AdmissionPage();
             else if (Drawn == Section.Report)
                 Statistics();
             else
@@ -203,8 +212,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
                     return;
                 case (int)Section.Operations:
-                    if (!Help && (Drawn == Section.Admin || Drawn == Section.Custody))
+                    if (!Help && (Drawn == Section.Admin || Drawn == Section.Custody || Drawn == Section.Admission))
                         Show(Owner, Section.Operations, false, null, Filter);
+                    return;
+                case (int)Section.Admission:
+                    if (!Help && Drawn == Section.Operations && Owner.AccessLevel >= AccessLevel.Administrator)
+                        Show(Owner, Section.Admission, false, null, Filter);
                     return;
                 case (int)Section.Custody:
                     if (!Help && Drawn == Section.Operations && Owner.AccessLevel >= AccessLevel.Administrator)
@@ -241,6 +254,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 default:
                     if (Drawn == Section.Operations && !Help)
                         AnswerPopulation(info.ButtonID);
+                    else if (!Help && Drawn == Section.Admission)
+                        AnswerAdmission(info.ButtonID);
                     else if (!Help && Drawn == Section.Custody)
                         AnswerCustody(info.ButtonID);
                     else if (!Help && (Drawn == Section.Stats || Drawn == Section.Report))

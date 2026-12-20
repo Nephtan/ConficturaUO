@@ -323,7 +323,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         Point3D p = new Point3D(operatorMobile.X + dx, operatorMobile.Y + dy, operatorMobile.Z);
                         if (SiteScan.Home(map, p) && operatorMobile.InLOS(p) && HomeQuotas.Available(State.People, map, p) &&
                             StandingSpots.Available(map, p, null, DateTime.UtcNow) &&
-                            Region.Find(p, map) == operatorMobile.Region)
+                            Region.Find(p, map) == operatorMobile.Region && RoadGraph.WalkAway(operatorMobile, map, p))
                         {
                             point = p;
                             return true;
@@ -346,6 +346,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (from == null || from.AccessLevel < AccessLevel.Administrator || from.Deleted || !CanChange())
                 return "Creation unavailable.";
 
+            return Create(from, job, request, null);
+        }
+
+        private static string Create(Mobile from, string job, string request, string name)
+        {
             ResidentRecord existing;
             if (!ValidRequest(request))
                 return "Use a 1 to 32 character request key with letters, numbers or dashes.";
@@ -365,7 +370,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : Jobs[index];
             if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
                 return "No opening. Check district density and enabled professions.";
-            return Admit(from.Map, place, occupation, request, craft);
+            return Admit(from.Map, place, occupation, request, craft, name);
         }
 
         private static void Startup()
@@ -425,10 +430,14 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string NewName(Map map, Point3D place, bool female)
         {
             Dictionary<string, bool> used = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-            foreach (ResidentRecord r in State.People)
+            // Include offline characters, even when their displayed name is temporarily different.
+            foreach (Mobile m in World.Mobiles.Values)
             {
-                Mobile m = World.FindMobile(r.Serial);
-                if (m != null && !String.IsNullOrEmpty(m.Name))
+                if (!(m is PlayerMobile) || m.Deleted)
+                    continue;
+                if (!String.IsNullOrEmpty(m.RawName))
+                    used[m.RawName] = true;
+                if (!String.IsNullOrEmpty(m.Name))
                     used[m.Name] = true;
             }
             IPooledEnumerable nearby = map.GetMobilesInRange(place, 12);
@@ -463,10 +472,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Admit(Map map, Point3D place, string occupation, string request)
         {
-            return Admit(map, place, occupation, request, -1);
+            return Admit(map, place, occupation, request, -1, null);
         }
 
-        private static string Admit(Map map, Point3D place, string occupation, string request, int craft)
+        private static string Admit(Map map, Point3D place, string occupation, string request, int craft, string name)
         {
             if (!CanChange() || Paused || ActiveCount >= m_Cap || !ValidRequest(request) ||
                 Requests.ContainsKey(request) || Array.IndexOf(Jobs, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
@@ -474,7 +483,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 !StandingSpots.Available(map, place, null, DateTime.UtcNow))
                 return "No longer available.";
             bool female = Utility.RandomBool();
-            string name = NewName(map, place, female);
+            if (name == null)
+                name = NewName(map, place, female);
+            else if (!CanName(name))
+                return "Use an available single name of 2 to 16 characters.";
             if (name == null)
                 return "Check the shard's name lists.";
 

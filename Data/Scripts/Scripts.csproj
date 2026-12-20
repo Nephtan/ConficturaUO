@@ -712,6 +712,8 @@
     <Compile Include="Custom\Shardfolk\RemovalReview.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentAdmission.cs" />
+    <Compile Include="Custom\Shardfolk\AdmissionPage.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDesk.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDirectory.cs" />
     <Compile Include="Custom\Shardfolk\ResidentOperations.cs" />

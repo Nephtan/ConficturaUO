@@ -13,7 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Administrative(Section page)
         {
-            return page == Section.Admin || page == Section.Operations || page == Section.Custody;
+            return page == Section.Admin || page == Section.Operations || page == Section.Custody || page == Section.Admission;
         }
 
         private void PopulationPage()
@@ -72,6 +72,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(32, 241, RemoveHere, "Standing here");
             Link(260, 241, RemoveHomes, "Living or standing here");
             Detail(266, "Review removal on this facet. Living here includes those away.");
+            if (!paused)
+                Link(311, 295, (int)Section.Admission, "Add residents");
             if (ResidentRegistry.Count > active)
                 Link(32, 295, (int)Section.Custody, "Review held residents");
         }

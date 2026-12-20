@@ -16,6 +16,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Directory
         {
             internal string Name = "", Job = "", Facet = "";
+            internal string Given = "", Quantity = "1", Radius = "12";
+            internal int NewJob, NewTrade;
             internal int Page, StatsPage, HeldPage;
             internal bool Fights;
             internal List<string[]> ReportPages;
@@ -203,6 +205,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private bool ValidEntries(RelayInfo info)
         {
             TextRelay[] entries = info.TextEntries;
+            if (Drawn == Section.Admission && !Help && Proposal == null)
+                return ReadAdmission(info);
             if (Drawn != Section.Residents || Help)
                 return entries == null || entries.Length == 0;
             if (entries == null || entries.Length != 3)

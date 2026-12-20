@@ -13,6 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly int m_Total;
         private readonly Dictionary<SettlementPlan.Town, bool> m_Full = new Dictionary<SettlementPlan.Town, bool>();
         private SettlementSearch m_Survey;
+        private readonly StreetSurvey m_Local;
         private int m_Added;
         private string m_State = "Surveying";
         internal string Status
@@ -26,6 +27,44 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Total = target;
         }
 
+        internal SettlementBatch(SettlementPlan plan, int target, StreetSurvey local) : this(plan, target)
+        {
+            m_Local = local;
+        }
+
+        private bool Here(List<ResidentRecord> people, int limit, Admission admit)
+        {
+            if (!m_Local.Authorized)
+            {
+                m_State = "Local survey stopped. Check staff access and location";
+                return true;
+            }
+            if (m_Plan.Missing(SettlementPlan.Counts(people), limit, m_Total) == 0)
+            {
+                m_State = "Target or cap reached";
+                return true;
+            }
+            Point3D place;
+            string job;
+            if (!m_Local.Advance(people, m_Plan.Excluded, out place, out job))
+                return false;
+            if (job == null)
+            {
+                m_State = "No more local openings";
+                return true;
+            }
+            string key = "local-" + Guid.NewGuid().ToString("N").Substring(0, 24);
+            int before = people.Count;
+            string result = admit(m_Local.Facet, place, job, key);
+            if (people.Count != before + 1 || people[before].Request != key || ResidentRegistry.Reason != null)
+            {
+                m_State = "Local admission stopped. " + result;
+                return true;
+            }
+            ++m_Added;
+            return false;
+        }
+
         private void Report(string result, Point3D point)
         {
             Action<SettlementPlan.Town, string, Point3D> observer = Observed;
@@ -35,6 +74,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool Step(List<ResidentRecord> people, int limit, Admission admit)
         {
+            if (m_Local != null)
+                return Here(people, limit, admit);
             if (m_Survey == null)
             {
                 int[] counts = SettlementPlan.Counts(people);

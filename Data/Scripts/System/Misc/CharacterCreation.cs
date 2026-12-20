@@ -416,6 +416,8 @@ namespace Server.Misc
                     wm != m
                     && !wm.Deleted
                     && wm is PlayerMobile
+                    // Accountless residents must never force a human into the rename prompt at login.
+                    && !(wm is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                     && Insensitive.Equals(wm.RawName, name)
                 ) //Filter Mobiles by PlayerMobile type and do the name check in one go, no need for another list.
                     return false; // No need to clear anything since we did not make any temporary lists.

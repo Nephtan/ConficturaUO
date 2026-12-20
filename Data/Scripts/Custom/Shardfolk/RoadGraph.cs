@@ -202,6 +202,26 @@ namespace Server.Custom.Confictura.Shardfolk
             return dest.Z == from.Z && OrdinaryDoor(step.Door);
         }
 
+        // Check real foot geometry in both directions before choosing a new home.
+        internal static bool WalkAway(Mobile staff, Map map, Point3D home)
+        {
+            RoadGraph graph = For(map);
+            if (graph == null || staff == null || staff.Map != map || Terrain.AlwaysIgnoreDoors ||
+                Terrain.IgnoreMovableImpassables || staff.CanSwim || staff.CantWalk)
+                return false;
+            for (int i = 0; i < 8; i += 2)
+            {
+                Link step = graph.Geometry(staff, home, (Direction)i, null);
+                if (step == null || step.Door != null || Region.Find(step.End, map) != staff.Region ||
+                    !Standing(map, step.End))
+                    continue;
+                Link back = graph.Geometry(staff, step.End, (Direction)((i + 4) & 7), null);
+                if (back != null && back.End == home && back.Door == null)
+                    return true;
+            }
+            return false;
+        }
+
         private static bool OrdinaryDoor(BaseDoor door)
         {
             Type type = door.GetType();

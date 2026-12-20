@@ -9,6 +9,10 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotCreate"))
+                CommandSystem.Register("BotCreate", AccessLevel.Administrator, ResidentRegistry.NameCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotPopulate"))
+                CommandSystem.Register("BotPopulate", AccessLevel.Administrator, ResidentRegistry.AddCommand);
             if (!CommandSystem.Entries.ContainsKey("BotDelete"))
                 CommandSystem.Register("BotDelete", AccessLevel.Administrator, RemovalReview.Named);
             if (!CommandSystem.Entries.ContainsKey("BotDeleteFacet"))
