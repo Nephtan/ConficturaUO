@@ -33,7 +33,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static int Capacity { get { return m_Cap; } }
         internal static long Revision { get; private set; }
         internal static bool Healthy { get { return m_Bound && Reason == null; } }
-        internal static int ActiveCount { get { return State == null ? 0 : State.People.FindAll(r => !r.Retired).Count; } }
+        internal static int ActiveCount { get { return State == null || State.People == null ? 0 : State.People.FindAll(r => r != null && !r.Retired).Count; } }
 
         [CallPriority(Int32.MinValue)]
         public static void Configure()
@@ -42,7 +42,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             m_Configured = true;
-            World.CheckSaveAllowed += Ready;
+            World.CheckSaveAllowed += ReadyForSave;
+            EventSink.ServerStarted += LogProfileIssues;
             World.SnapshotDrain += ResidentStore.Drain;
             World.SnapshotStarting += Snapshot;
             World.SnapshotWritten += ResidentStore.Written;
@@ -269,10 +270,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             foreach (ResidentRecord record in State.People)
             {
-                ResidentMobile body = World.FindMobile(record.Serial) as ResidentMobile;
-                if (!Match(record, body) || body.Backpack == null || body.Backpack.Parent != body ||
-                    body.FindBankNoCreate() == null || body.FindBankNoCreate().Owner != body ||
-                    body.FindBankNoCreate().Parent != body || (record.House != 0 && !BuilderWork.Title(body, record)))
+                ResidentMobile body = record == null ? null : World.FindMobile(record.Serial) as ResidentMobile;
+                if (record == null || !Match(record, body) || !OwnsContainers(body) || (record.House != 0 && !BuilderWork.Title(body, record)))
                 {
                     Quarantine("Identity or inventory ownership changed. Restore a complete pair.");
                     return false;

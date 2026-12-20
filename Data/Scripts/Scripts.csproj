@@ -718,6 +718,7 @@
     <Compile Include="Custom\Shardfolk\AdmissionPage.cs" />
     <Compile Include="Custom\Shardfolk\OutfitPage.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDesk.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentProfiles.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDirectory.cs" />
     <Compile Include="Custom\Shardfolk\ResidentOperations.cs" />
     <Compile Include="Custom\Shardfolk\ResidentTiming.cs" />

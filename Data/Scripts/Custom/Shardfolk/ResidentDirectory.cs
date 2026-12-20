@@ -19,7 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Given = "", Quantity = "1", Radius = "12";
             internal string ReturnTiles = "30";
             internal int NewJob, NewTrade;
-            internal int Page, StatsPage, HeldPage, OutfitPage;
+            internal int Page, StatsPage, HeldPage, OutfitPage, ProfilePage;
             internal bool Fights;
             internal List<string[]> ReportPages;
             internal string ReportHeading;

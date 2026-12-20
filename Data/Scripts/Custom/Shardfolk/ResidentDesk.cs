@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250, Profiles = 260 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -87,6 +87,7 @@ namespace Server.Custom.Confictura.Shardfolk
             AddLabel(32, 249, ResidentRegistry.Paused ? Amber : Green,
                 ResidentRegistry.Paused ? "Population paused" : "Population running");
             Link(32, 272, (int)Section.Return, "Unstick...");
+            Link(171, 272, (int)Section.Profiles, "Profiles...");
             AddLabelCropped(32, 298, 505, 23, Paper, ResidentRegistry.Reason ?? ResidentRegistry.SettlementStatus);
         }
 
@@ -165,6 +166,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Overview();
             else if (Drawn == Section.Return)
                 ReturnPage();
+            else if (Drawn == Section.Profiles)
+                ProfilePage();
             else if (Drawn == Section.Residents)
                 DirectoryPage();
             else if (Drawn == Section.Inspect)
@@ -215,6 +218,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 case (int)Section.Stats:
                 case (int)Section.Admin:
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
+                    return;
+                case (int)Section.Profiles:
+                    if (!Help && Drawn == Section.Overview)
+                    {
+                        Filter.ProfilePage = 0;
+                        Show(Owner, Section.Profiles, false, null, Filter);
+                    }
+                    return;
+                case EarlierProfile:
+                case LaterProfile:
+                    if (!Help && Drawn == Section.Profiles)
+                    {
+                        Filter.ProfilePage += info.ButtonID == LaterProfile ? 1 : -1;
+                        Show(Owner, Section.Profiles, false, null, Filter);
+                    }
                     return;
                 case (int)Section.Return:
                     if (!Help && Drawn == Section.Overview)
