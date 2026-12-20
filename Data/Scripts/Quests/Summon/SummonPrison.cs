@@ -317,7 +317,10 @@ namespace Server.Items
         // Overrides the OnDragLift method to define custom behavior when the item is picked up.
         public override bool OnDragLift(Mobile from)
         {
-            // Checks if the entity attempting to pick up the item is a player.
+            if (Deleted || (PrisonerSerial != null && !PrisonerSerial.Deleted)
+                || Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(from))
+                return false;
+
             if (from is PlayerMobile)
             {
                 ArrayList targets = new ArrayList(); // Initializes a list to track other SummonPrison items.
@@ -325,9 +328,18 @@ namespace Server.Items
                 foreach (Item item in World.Items.Values)
                     if (item is SummonPrison && item != this)
                     {
-                        // If the found SummonPrison item belongs to the player attempting the drag, add it to the targets list.
-                        if (((SummonPrison)item).owner == from)
-                            targets.Add(item);
+                        SummonPrison prior = (SummonPrison)item;
+                        if (prior.owner != from)
+                            continue;
+
+                        // The released boss holds this token for both its reward and its expiry.
+                        if (prior.PrisonerSerial != null && !prior.PrisonerSerial.Deleted)
+                        {
+                            from.SendMessage("Finish your current battle before taking another magical prison.");
+                            return false;
+                        }
+
+                        targets.Add(prior);
                     }
 
                 // Deletes all SummonPrison items found in the targets list, ensuring a player cannot own multiple instances simultaneously.
@@ -363,6 +375,11 @@ namespace Server.Items
         // Overrides the OnDoubleClick method to define custom behavior when the item is double-clicked.
         public override void OnDoubleClick(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted || from.Backpack == null
+                || (PrisonerSerial != null && !PrisonerSerial.Deleted)
+                || Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(from))
+                return;
+
             // Checks if the player has the necessary items in their pack to summon the prisoner.
             if (
                 TestMyPack(
