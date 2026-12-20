@@ -9,6 +9,84 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotLlm"))
+                CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
+            if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
+                CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
+        }
+
+        internal static bool Development
+        {
+            get { return Environment.GetEnvironmentVariable("SF_DEVELOPMENT_COMMANDS") == "on"; }
+        }
+
+        private static void CheckName(Action<bool, string> report, string speech, string name,
+            bool expected, ref int total, ref int passed)
+        {
+            ++total;
+            bool ok = LocalTalk.Mentions(speech, name) == expected;
+            if (ok)
+                ++passed;
+            report(ok, speech + (expected ? " / names " : " / does not name ") + name);
+        }
+
+        // The pinned release's fixed diagnostic cases. No player input or provider traffic.
+        internal static int NameChecks(Action<bool, string> report, out int total)
+        {
+            int passed = 0;
+            total = 0;
+            CheckName(report, "I will go", "Will", false, ref total, ref passed);
+            CheckName(report, "Will you sell", "Will", false, ref total, ref passed);
+            CheckName(report, "hail will", "Will", true, ref total, ref passed);
+            CheckName(report, "Will, ore?", "Will", true, ref total, ref passed);
+            CheckName(report, "thanks will", "Will", true, ref total, ref passed);
+            CheckName(report, "will?", "Will", true, ref total, ref passed);
+            CheckName(report, "I know what I will.", "Will", false, ref total, ref passed);
+            CheckName(report, "thanks", "Hank", false, ref total, ref passed);
+            CheckName(report, "bob you there", "Bob Ironhand", true, ref total, ref passed);
+            CheckName(report, "I will go", "Will Cooper", false, ref total, ref passed);
+            CheckName(report, "is Will Cooper here", "Will Cooper", true, ref total, ref passed);
+            CheckName(report, "@willow got logs", "Willow", true, ref total, ref passed);
+            CheckName(report, "the willow tree", "Willow", false, ref total, ref passed);
+            return passed;
+        }
+
+        [Usage("BotChatTest")]
+        [Description("Check name recognition on fixed examples when development commands are enabled.")]
+        private static void OnChatTest(CommandEventArgs e)
+        {
+            if (!Development || e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
+                e.Mobile.AccessLevel < AccessLevel.GameMaster || e.Length != 0)
+                return;
+            int total;
+            int passed = NameChecks(delegate(bool ok, string message)
+            {
+                e.Mobile.SendMessage(ok ? 0x44 : 0x22, (ok ? "PASS " : "FAIL ") + message);
+            }, out total);
+            e.Mobile.SendMessage("BotChatTest: {0} of {1} passed.", passed, total);
+        }
+
+        [Usage("BotLlm [on|off]")]
+        [Description("Show or change assisted conversation for this run within the operator's limits.")]
+        private static void OnDialogue(CommandEventArgs e)
+        {
+            if (e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
+                e.Mobile.AccessLevel < AccessLevel.Administrator)
+                return;
+            e.Mobile.SendMessage(Dialogue(e, 0));
+        }
+
+        private static string Dialogue(CommandEventArgs e, int start)
+        {
+            if (e.Length == start)
+                return DialogueProvider.Report();
+            if (e.Length == start + 1)
+            {
+                string mode = e.GetString(start).ToLowerInvariant();
+                if (mode == "on" || mode == "off")
+                    return DialogueProvider.Toggle(mode == "on");
+            }
+            return start == 0 ? "Use BotLlm on or off." : "Use Shardfolk dialogue on or off.";
         }
 
         [Usage("Shardfolk status|dialogue [on|off]|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
@@ -31,14 +109,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (ResidentRegistry.Reason != null)
                     result += " Read-only. " + ResidentRegistry.Reason;
             }
-            else if (action == "dialogue" && e.Length == 1)
-                result = DialogueProvider.Report();
-            else if (action == "dialogue" && e.Length == 2)
-            {
-                string mode = e.GetString(1).ToLowerInvariant();
-                result = mode == "on" || mode == "off" ? DialogueProvider.Toggle(mode == "on") :
-                    "Use Shardfolk dialogue on or off.";
-            }
+            else if (action == "dialogue")
+                result = Dialogue(e, 1);
             else if (action == "populate" && e.Length == 2)
             {
                 int total;

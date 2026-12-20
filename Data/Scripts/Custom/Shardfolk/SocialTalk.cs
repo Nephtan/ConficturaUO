@@ -318,7 +318,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     case Topic.Taste: return "Even plain food tastes good after a long walk.";
                     case Topic.Sound: return "Sometimes a familiar sound is all it takes to feel at home.";
                     case Topic.Song: return "A few notes can bring a whole evening back to me.";
-                    case Topic.Company: case Topic.Tale: return "A quiet listener notices the bits most folk miss.";
+                    case Topic.Company: return "A quiet listener notices the bits most folk miss.";
+                    case Topic.Tale: return "I like watching the faces round the fire when the ending catches them by surprise.";
+                    case Topic.Season: return "The air changes first. I always notice it on the way out in the morning.";
+                    case Topic.Scent: return "One breath can take me straight back to a place I thought I'd forgotten.";
+                    case Topic.Wish: return "Some days I barely get a moment to call my own.";
                     case Topic.Craft: return "I like seeing the difference a little practice makes.";
                     case Topic.Journey: return "The same road looks different each time I walk it.";
                     default: return "It takes my mind off the day's worries for a while.";

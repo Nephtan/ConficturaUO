@@ -488,6 +488,62 @@ namespace Server.Custom.Confictura.Shardfolk
             return creature == null || (!creature.BardPacified && !creature.BardProvoked);
         }
 
+        // Whole names are distinctive. A given name like Will needs an
+        // address cue. Recognition alone never claims the line.
+        private static readonly string[] CommonNames =
+            ("will rose mark bill pat grace hope joy faith may june april august rob sue frank art " +
+             "jack ray dawn rich chase hunter robin holly ivy reed ash wren willow rowan sable finn brant " +
+             "amber angel autumn summer bell brook cliff crystal daisy dean drew earl gale glen heather iris jade " +
+             "lily max miles nick olive pearl penny sage sandy skip sky stone violet wade warren").Split(' ');
+
+        private static bool AddressCue(string words, int start, int end)
+        {
+            string tail = words.Substring(end).TrimStart();
+            if (tail.Length > 0 && ",:!?".IndexOf(tail[0]) >= 0)
+                return true;
+            string head = words.Substring(0, start).TrimEnd();
+            if (head.Length == 0)
+                return tail.TrimEnd('.', '!', '?', ',', ':', ';', ' ').Length == 0;
+            if (head[head.Length - 1] == '@')
+                return true;
+            head = head.TrimEnd(',', ' ');
+            for (int i = head.Length - 1; i >= 0 && head.Length - i <= 14; --i)
+            {
+                if (i != 0 && Char.IsLetterOrDigit(head[i - 1]))
+                    continue;
+                Topic cue = Question(head.Substring(i));
+                if (cue == Topic.Greeting || cue == Topic.Thanks || cue == Topic.Farewell)
+                    return true;
+            }
+            return false;
+        }
+
+        internal static bool Mentions(string words, string fullName)
+        {
+            if (String.IsNullOrEmpty(words) || String.IsNullOrEmpty(fullName) || words.Length > 120)
+                return false;
+            string name = fullName.Trim();
+            while (name.Length > 0)
+            {
+                bool common = Array.IndexOf(CommonNames, name.ToLowerInvariant()) >= 0;
+                int start = 0;
+                while ((start = words.IndexOf(name, start, StringComparison.OrdinalIgnoreCase)) >= 0)
+                {
+                    int end = start + name.Length;
+                    if ((start == 0 || !Char.IsLetterOrDigit(words[start - 1])) &&
+                        (end == words.Length || !Char.IsLetterOrDigit(words[end])) &&
+                        (!common || AddressCue(words, start, end)))
+                        return true;
+                    ++start;
+                }
+                int space = name.IndexOf(' ');
+                if (space <= 0)
+                    break;
+                name = name.Substring(0, space);
+            }
+            return false;
+        }
+
         internal static bool Names(string address, string fullName)
         {
             if (String.IsNullOrEmpty(address) || String.IsNullOrEmpty(fullName))
@@ -578,20 +634,48 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Topic Address(string speech, out string name)
         {
+            string noun;
+            return Address(speech, out name, out noun);
+        }
+
+        private static Topic Address(string speech, out string name, out string noun)
+        {
+            noun = "-";
             name = null;
             if (String.IsNullOrEmpty(speech) || speech.Length > 120)
                 return Topic.None;
             string words = speech.Trim();
-            int comma = words.IndexOf(',');
             Topic topic = Topic.None;
-            if (comma > 0 && comma <= 60)
+            int comma = words.IndexOf(',');
+            int colon = words.IndexOf(':');
+            int separator = comma < 0 ? colon : comma;
+            int prefix = words.StartsWith("@", StringComparison.Ordinal) ? 1 : 0;
+            if (prefix > 0 && separator < 0)
+                separator = words.IndexOf(' ');
+            if (separator > prefix && separator - prefix <= 60)
             {
-                topic = Question(words.Substring(comma + 1));
+                string question = words.Substring(separator + 1).Trim().ToLowerInvariant();
+                topic = Question(question);
                 if (topic != Topic.None)
-                    name = words.Substring(0, comma).TrimEnd();
+                {
+                    name = words.Substring(prefix, separator - prefix).TrimEnd();
+                    if (topic == Topic.Joy)
+                        noun = Detail(question);
+                }
+            }
+            if (topic == Topic.None && separator < 0 && words.Length > prefix + 1 &&
+                words.EndsWith("?", StringComparison.Ordinal) && words.IndexOf(' ') < 0 &&
+                Question(words) == Topic.None)
+            {
+                name = words.Substring(prefix, words.Length - prefix - 1);
+                if (!Array.TrueForAll(name.ToCharArray(), Char.IsLetter))
+                    return Topic.None;
+                topic = Topic.Greeting;
             }
             if (topic == Topic.None)
             {
+                if (prefix > 0 || colon >= 0)
+                    return Topic.None;
                 // Also accept "Hello, Mira!" or "Hail Mira". Freeform speech
                 // and native orders are never inferred from a name substring.
                 int cut = comma < 0 ? words.IndexOf(' ') : comma;
@@ -617,19 +701,27 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (name.EndsWith("!") || name.EndsWith("."))
                     name = name.Substring(0, name.Length - 1);
             }
-            if (String.IsNullOrEmpty(name) || name.Length > 60 || name.IndexOf(',') >= 0)
+            if (String.IsNullOrEmpty(name) || name.Length > 60 || name.IndexOf(',') >= 0 ||
+                name.IndexOf(':') >= 0 || name.IndexOf('@') >= 0 || !Mentions(words, name))
                 return Topic.None;
             return topic;
         }
 
         internal static Topic Parse(SpeechEventArgs e, out string name)
         {
+            string noun;
+            return Parse(e, out name, out noun);
+        }
+
+        internal static Topic Parse(SpeechEventArgs e, out string name, out string noun)
+        {
+            noun = "-";
             name = null;
             if (e.Claimed || e.Handled || e.Blocked ||
                 (e.Type != MessageType.Regular && e.Type != MessageType.Whisper) ||
                 String.IsNullOrEmpty(e.Speech) || e.Speech.Length > 120)
                 return Topic.None;
-            Topic topic = Address(e.Speech, out name);
+            Topic topic = Address(e.Speech, out name, out noun);
             if (topic == Topic.None)
                 return Topic.None;
             if (e.Keywords != null)
@@ -765,8 +857,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             if (Muted.Contains(e.Mobile))
                 return;
-            string name;
-            Topic topic = Parse(e, out name);
+            string name, noun;
+            Topic topic = Parse(e, out name, out noun);
             DateTime detailUntil = DateTime.MinValue;
             if (topic != Topic.None && OneDetail.TryGetValue(e.Mobile, out detailUntil))
                 OneDetail.Remove(e.Mobile);
@@ -809,8 +901,6 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             // A named preference needs a specific answer. Keep it local unless shared for this question.
-            string noun = topic == Topic.Joy ?
-                Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant()) : "-";
             // ClassicUO also sends IVL for English speech. Only recognized topics reach this point.
             bool external = social && topic != Topic.Why && e.Type == MessageType.Regular && Opted(visitor) &&
                 (noun == "-" || (DialogueProvider.Details && detailUntil > now)) &&
