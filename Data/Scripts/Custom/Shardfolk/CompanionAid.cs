@@ -14,6 +14,15 @@ namespace Server.Custom.Confictura.Shardfolk
         private DateTime m_HelpUntil;
         private Care m_Care;
 
+        // A promise must survive other combatants' turns, including for hires
+        // that use their own AI. Carry only the unused interval out of combat.
+        internal static void RebaseCare(Mobile actor, DateTime logical, DateTime wall)
+        {
+            CompanionParty seat;
+            if (Seats.TryGetValue(actor, out seat) && seat.m_HelpUntil != DateTime.MinValue)
+                seat.m_HelpUntil = TurnBasedCombatManager.ComputeRebasedCooldown(seat.m_HelpUntil, logical, wall);
+        }
+
         // A reply authorizes a priority change, never a free or instant effect.
         // A delayed treatment belongs to this membership and this login.
         internal sealed class Care
@@ -241,7 +250,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (hire != null && !hire.CheckControlChance(m_Owner))
                 return String.Empty;
 
-            m_HelpUntil = DateTime.UtcNow.AddSeconds(12);
+            m_HelpUntil = TurnBasedCombatBridge.GetTime(m_Body).AddSeconds(12);
             if (m_Profile != null)
                 ActorRoutine.Alert((ResidentMobile)m_Body);
             LocalTalk.Interrupt(m_Body);
@@ -250,7 +259,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private Mobile Triage()
         {
-            if (DateTime.UtcNow < m_HelpUntil)
+            if (TurnBasedCombatBridge.GetTime(m_Body) < m_HelpUntil)
             {
                 if (Needs(m_Owner) && Allowed(m_Owner) && !Covered(m_Owner))
                     return m_Owner;
@@ -376,7 +385,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionParty seat;
             return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) && seat.m_Joined &&
-                DateTime.UtcNow < seat.m_HelpUntil && seat.CanDirect(seat.m_Owner, 14) &&
+                TurnBasedCombatBridge.GetTime(hire) < seat.m_HelpUntil && seat.CanDirect(seat.m_Owner, 14) &&
                 !hire.BardProvoked && !hire.BardPacified && seat.Assist() != null;
         }
     }

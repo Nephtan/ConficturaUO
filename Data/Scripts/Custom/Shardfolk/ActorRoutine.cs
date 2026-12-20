@@ -132,6 +132,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
         {
+            CompanionParty.RebaseCare(actor, logical, wall);
             Entry entry;
             if (Entries.TryGetValue(actor, out entry))
             {
