@@ -13466,10 +13466,10 @@ namespace Server.Mobiles
         {
             bool result = base.Obey();
 
-            // Guard and Attack can acquire a replacement during the order. Only discard
-            // an abandoned cursor once that decision has finished. Turns own their targets.
+            // An order may find a replacement opponent. Wait for that decision before
+            // resolving any cast left behind. Turns own their targets separately.
             Target cursor = m_Mobile.Target;
-            if (cursor == null || (cursor.Flags & TargetFlags.Harmful) == 0 || !CurrentController
+            if (cursor == null || !CurrentController
                 || !(m_Mobile is HenchmanWizard || m_Mobile is HenchmanMonster)
                 || !m_Mobile.Controlled || m_Mobile.Summoned || m_Mobile.Player
                 || m_Mobile.ControlOrder == OrderType.Attack
@@ -13477,8 +13477,16 @@ namespace Server.Mobiles
                 return result;
 
             Spell spell = m_Mobile.Spell as Spell;
-            if (spell != null && spell.Caster == m_Mobile && spell.State == SpellState.Sequencing
-                && HenchmanFunctions.Deployed(m_Mobile) && !TurnBasedCombatBridge.IsParticipant(m_Mobile))
+            if (spell == null || spell.Caster != m_Mobile || spell.State != SpellState.Sequencing
+                || !HenchmanFunctions.Deployed(m_Mobile) || TurnBasedCombatBridge.IsParticipant(m_Mobile))
+                return result;
+
+            // As in ProcessTarget, finish self-directed magic on the caster. Never
+            // carry an abandoned attack or a combat teleport into the next fight.
+            if ((cursor.Flags & TargetFlags.Beneficial) != 0)
+                cursor.Invoke(m_Mobile, m_Mobile);
+            else if ((cursor.Flags & TargetFlags.Harmful) != 0
+                || (spell is TeleportSpell && cursor is TeleportSpell.InternalTarget))
                 cursor.Cancel(m_Mobile, TargetCancelType.Canceled);
 
             return result;
