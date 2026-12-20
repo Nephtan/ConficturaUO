@@ -149,14 +149,19 @@ namespace Server.Mobiles
                 );
         }
 
+        internal bool CanSetTerms(Mobile from)
+        {
+            PlayerMobile pm = from as PlayerMobile;
+            return !Deleted && pm != null && !pm.Deleted && pm.Alive && pm.Map == Map && Map != Map.Internal
+                && m_Stone != null && !m_Stone.Deleted && pm.City == m_Stone && pm == m_Stone.Mayor
+                && m_Sign != null && !m_Sign.Deleted && m_Sign.Stone == m_Stone && m_Sign.ActiveMarketKeeper == this;
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
-            PlayerMobile pm = (PlayerMobile)from;
-            if (pm.City != null && pm == pm.City.Mayor && pm.City == m_Stone)
-            {
-                from.SendGump(new CityMarketGump(this));
-            }
-            else
+            if (CanSetTerms(from))
+                from.SendGump(new CityMarketGump(from, this));
+            else if (from is PlayerMobile)
                 SayPriceTo(from);
         }
 

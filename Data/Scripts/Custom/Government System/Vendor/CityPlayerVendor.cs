@@ -82,66 +82,69 @@ namespace Server.Mobiles
         private static void MoveVendor_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
-            PlayerMobile pm = (PlayerMobile)from;
-
-            Region r = from.Region;
-            if (pm.City != null && pm.City.Mayor == pm)
-            {
-                CityManagementStone stone = pm.City;
-                if (
-                    stone.PCRegion == r
-                    || (r is CityMarketRegion && ((CityMarketRegion)r).Stone == stone)
-                )
-                {
-                    from.SendMessage("Select the item you wish to move.");
-                    from.Target = new VendorMoveTarget();
-                }
-                else
-                    from.SendMessage("You may only do this if you are the mayor of this town!");
-            }
-            else
+            PlayerMobile pm = from as PlayerMobile;
+            if (pm == null || pm.City == null || pm.City.Mayor != from)
                 from.SendMessage("You may only do this if you are the mayor of a city");
+            else if (!MayDirect(from, pm.City))
+                from.SendMessage("You may only do this if you are the mayor of this town!");
+            else
+            {
+                from.SendMessage("Select the item you wish to move.");
+                from.Target = new VendorMoveTarget(pm.City);
+            }
+        }
+
+        // Elections, boundaries and membership can change between the two target selections.
+        internal static bool MayDirect(Mobile from, CityManagementStone city)
+        {
+            PlayerMobile pm = from as PlayerMobile;
+            if (pm == null || pm.Deleted || !pm.Alive || city == null || city.Deleted || pm.City != city
+                || city.Mayor != pm || pm.Map == null || pm.Map == Map.Internal || pm.Region == null)
+                return false;
+
+            CityMarketRegion market = pm.Region as CityMarketRegion;
+            return pm.Region == city.PCRegion || (market != null && market.Stone == city);
+        }
+
+        internal static bool MayMove(Mobile from, CityManagementStone city, object selected)
+        {
+            if (!MayDirect(from, city))
+                return false;
+
+            CityResourceBox box = selected as CityResourceBox;
+            if (box != null)
+                return !box.Deleted && box.Parent == null && box.Map == from.Map && box.Stone == city
+                    && city.PCRegion != null && Region.Find(box.Location, box.Map) == city.PCRegion;
+
+            CityPlayerVendor vendor = selected as CityPlayerVendor;
+            return vendor != null && !vendor.Deleted && vendor.Map == from.Map && vendor.City == city
+                && (PlayerGovernmentSystem.IsAtCity(from, vendor) || CityRentedVendor.IsLegitmateVendor(from, vendor));
         }
 
         private class VendorMoveTarget : Target
         {
-            public VendorMoveTarget()
-                : base(-1, false, TargetFlags.None) { }
+            private readonly CityManagementStone m_City;
+
+            public VendorMoveTarget(CityManagementStone city)
+                : base(-1, false, TargetFlags.None)
+            {
+                m_City = city;
+            }
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is CityPlayerVendor)
-                {
-                    if (((CityPlayerVendor)o).City == null)
-                        from.SendMessage(
-                            "You may not move a vendor that is sceduled for termination!"
-                        );
-
-                    Mobile mob = o as Mobile;
-                    if (
-                        PlayerGovernmentSystem.IsAtCity(from, mob)
-                        || CityRentedVendor.IsLegitmateVendor(from, mob)
-                    )
-                        from.Target = new MoveVendorTarget(o);
-                    else
-                        from.SendMessage(
-                            "You may only move vendors that are in the public town areas."
-                        );
-                }
+                if (!MayDirect(from, m_City))
+                    from.SendMessage("Only the current mayor in this town may move its vendors or boxes.");
+                else if (MayMove(from, m_City, o))
+                    from.Target = new MoveVendorTarget(o, m_City);
+                else if (o is CityPlayerVendor && ((CityPlayerVendor)o).City == null)
+                    from.SendMessage("You may not move a vendor that is scheduled for termination!");
+                else if (o is CityPlayerVendor)
+                    from.SendMessage("You may only move vendors that are in the public town areas.");
                 else if (o is CityResourceBox)
-                {
-                    Item item = o as Item;
-                    if (PlayerGovernmentSystem.IsAtCity(item))
-                        from.Target = new MoveVendorTarget(o);
-                    else
-                        from.SendMessage(
-                            "You may only move boxes that are in the public town areas."
-                        );
-                }
+                    from.SendMessage("You may only move boxes that are in the public town areas.");
                 else
-                    from.SendMessage(
-                        "You may only use this to move City Vendors or Town Resource Boxes!"
-                    );
+                    from.SendMessage("You may only use this to move City Vendors or Town Resource Boxes!");
             }
         }
 

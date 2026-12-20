@@ -2,6 +2,7 @@
 using Server;
 using Server.Commands;
 using Server.Commands.Generic;
+using Server.Items;
 using Server.Mobiles;
 using Server.Regions;
 using Server.Targeting;
@@ -10,18 +11,24 @@ namespace Server.Targets
 {
     public class MoveVendorTarget : Target
     {
-        private object m_Object;
+        private readonly object m_Object;
+        private readonly CityManagementStone m_City;
 
-        public MoveVendorTarget(object o)
+        public MoveVendorTarget(object o, CityManagementStone city)
             : base(-1, true, TargetFlags.None)
         {
             m_Object = o;
+            m_City = city;
         }
 
         protected override void OnTarget(Mobile from, object o)
         {
             IPoint3D p = o as IPoint3D;
-            PlayerMobile pm = (PlayerMobile)from;
+            if (!CityPlayerVendor.MayMove(from, m_City, m_Object))
+            {
+                from.SendMessage("The city or its officers have changed. Select the vendor or box again.");
+                return;
+            }
             bool market = false;
 
             if (p != null)
@@ -42,10 +49,10 @@ namespace Server.Targets
                 Region reg = Region.Find(pt, from.Map);
 
                 if (reg is CityMarketRegion)
-                    if (((CityMarketRegion)reg).Stone == pm.City)
+                    if (((CityMarketRegion)reg).Stone == m_City)
                         market = true;
 
-                if ((reg is PlayerCityRegion && reg == pm.City.PCRegion) || market)
+                if ((reg is PlayerCityRegion && reg == m_City.PCRegion) || market)
                 {
                     if (m_Object is Item)
                     {
