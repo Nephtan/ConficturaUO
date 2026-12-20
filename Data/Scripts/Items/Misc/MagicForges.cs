@@ -1315,6 +1315,7 @@ namespace Server.Items
                                     {
                                         if (
                                             pmi.Mobile is PlayerMobile && pmi.Mobile.Player
+                                            && pmi.Mobile.Map == this.Map
                                             && pmi.Mobile.InRange(this.Location, 20)
                                         )
                                         {
@@ -1703,6 +1704,7 @@ namespace Server.Items
                                 {
                                     if (
                                         pmi.Mobile is PlayerMobile && pmi.Mobile.Player
+                                        && pmi.Mobile.Map == this.Map
                                         && pmi.Mobile.InRange(this.Location, 20)
                                     )
                                     {

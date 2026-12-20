@@ -1506,6 +1506,7 @@ namespace Server.Misc
                             {
                                 if (
                                     pmi.Mobile is PlayerMobile && pmi.Mobile.Player
+                                    && pmi.Mobile.Map == m.Map
                                     && pmi.Mobile.InRange(m.Location, 20)
                                 )
                                 {
