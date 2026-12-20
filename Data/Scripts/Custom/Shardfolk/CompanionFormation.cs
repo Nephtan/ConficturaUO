@@ -267,7 +267,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 chosen = step | (heading & Direction.Running);
                 hold = false;
             }
-            heading = chosen;
+            if (hold && before <= 3 && FindSpace(body, foe, body.X, body.Y, now, out chosen))
+            {
+                chosen |= heading & Direction.Running;
+                hold = false;
+            }
+            if (!hold)
+                heading = chosen;
             return true;
         }
 
@@ -277,16 +283,21 @@ namespace Server.Custom.Confictura.Shardfolk
             public Direction First;
         }
 
-        // Search only the last three tiles around the owner. A detour may need
+        // Search only the last three tiles around a leader or foe. A detour may need
         // a sideways step first. Keep one reachable floor per column and perform
         // only the first move, then reconsider on the next ordinary AI tick.
-        private static bool Join(BaseCreature body, PlayerMobile owner, int goalX, int goalY, DateTime now, out Direction chosen)
+        private static bool FindSpace(Mobile body, Mobile anchor, int goalX, int goalY, DateTime now, out Direction chosen)
         {
             chosen = Direction.North;
+            ResidentMobile resident = body as ResidentMobile;
+            RoadGraph road = resident == null ? null : RoadGraph.For(body.Map);
+            if (!body.InRange(anchor, 3) || (resident != null && road == null))
+                return false;
+
             Step[] queue = new Step[49];
             queue[0].Point = body.Location;
             int head = 0, tail = 1;
-            ulong seen = 1UL << ((body.X - owner.X + 3) + 7 * (body.Y - owner.Y + 3));
+            ulong seen = 1UL << ((body.X - anchor.X + 3) + 7 * (body.Y - anchor.Y + 3));
             while (head < tail)
             {
                 int end = tail;
@@ -300,17 +311,31 @@ namespace Server.Custom.Confictura.Shardfolk
                         Direction dir = (Direction)n;
                         int x = from.Point.X, y = from.Point.Y, z;
                         Server.Movement.Movement.Offset(dir, ref x, ref y);
-                        int dx = x - owner.X, dy = y - owner.Y;
+                        int dx = x - anchor.X, dy = y - anchor.Y;
                         int range = Math.Max(Math.Abs(dx), Math.Abs(dy));
                         if (range == 0 || range > 3 || (best != Int32.MaxValue && range > 1))
                             continue;
                         ulong bit = 1UL << ((dx + 3) + 7 * (dy + 3));
-                        if ((seen & bit) != 0 ||
-                            !Server.Movement.Movement.CheckMovement(body, body.Map, from.Point, dir, out z))
+                        if ((seen & bit) != 0)
                             continue;
-                        Point3D next = new Point3D(x, y, z);
-                        if (!Clear(body, next, now))
-                            continue;
+                        Point3D next;
+                        if (resident != null)
+                        {
+                            RoadGraph.Link edge = road.Probe(resident, from.Point, dir, null);
+                            if (edge == null || edge.Door != null ||
+                                !StandingSpots.Available(body.Map, edge.End, resident, now) ||
+                                !StandingSpots.Near(body.Map, edge.End, anchor.Location, 3))
+                                continue;
+                            next = edge.End;
+                        }
+                        else
+                        {
+                            if (!Server.Movement.Movement.CheckMovement(body, body.Map, from.Point, dir, out z))
+                                continue;
+                            next = new Point3D(x, y, z);
+                            if (!Clear((BaseCreature)body, next, now))
+                                continue;
+                        }
                         seen |= bit;
                         Direction first = initial ? dir : from.First;
                         if (range == 1)
@@ -330,6 +355,19 @@ namespace Server.Custom.Confictura.Shardfolk
                     return true;
             }
             return false;
+        }
+
+        internal static bool Flank(ResidentMobile body, Mobile foe)
+        {
+            Direction heading;
+            if (!FindSpace(body, foe, body.X, body.Y, DateTime.UtcNow, out heading))
+                return false;
+            Map map = body.Map;
+            RoadGraph.Link step = RoadGraph.For(map).Probe(body, body.Location, heading, null);
+            if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, body, DateTime.UtcNow))
+                return false;
+            body.Direction = heading;
+            return body.Move(heading) && body.Map == map && body.Location == step.End;
         }
 
         // Measure progress around the ring. Straight-line distance cannot guide
@@ -455,7 +493,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Direction chosen;
             if (!body.InRange(owner, 1))
             {
-                if (Join(body, owner, x, y, now, out chosen))
+                if (FindSpace(body, owner, x, y, now, out chosen))
                     ai.StepInFormation(chosen);
                 arrived = !body.Deleted && body.Map == owner.Map && body.InRange(owner, 1)
                     && !RoadGraph.Occupied(body.Map, body.Location, body);

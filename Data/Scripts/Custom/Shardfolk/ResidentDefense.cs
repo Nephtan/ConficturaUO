@@ -199,6 +199,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return actor.Move(heading) && actor.Map == map && actor.Location == step.End;
             }
 
+            // The only closer square may belong to a friend. Go around on
+            // the normal combat clock, without changing a solo hunt or a post.
+            if (!flee && distance > 1 && distance <= 3 && actor.Combatant != null &&
+                actor.Combatant.Location == destination && actor.Combatant == CompanionParty.OrderFor(actor))
+                return CompanionFormation.Flank(actor, actor.Combatant);
+
             // A wall can require one sideways step before we can gain distance.
             // Preview the way out, but only take (and pay for) one legal move.
             if (flee)
