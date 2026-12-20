@@ -8,12 +8,19 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         // A successful player crossing is a route hint. A companion still
         // walks to that entrance and uses the native item on its own clock.
+        // Only followers of the same player on the same trip share notices.
+        private sealed class PassageNotice
+        {
+            internal bool Blocked;
+            internal bool Failed;
+        }
+
         private sealed class Passage
         {
             internal ResidentPortal.Crossing Gate;
             internal DateTime Until;
             internal bool Entering;
-            internal bool Warned;
+            internal PassageNotice Notice;
             internal RoadGraph.Search Route;
             internal Point3D Expected;
             internal DateTime Retry;
@@ -51,6 +58,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !DungeonRoad.Available(trip))
                 return;
 
+            PassageNotice notice = new PassageNotice();
             foreach (CompanionParty seat in View())
             {
                 ResidentMobile body = seat.m_Body as ResidentMobile;
@@ -63,6 +71,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 seat.ForgetPassage();
                 Passage path = seat.m_Passage = new Passage();
                 path.Gate = trip;
+                path.Notice = notice;
                 path.Until = DateTime.UtcNow.AddSeconds(35 + Math.Min(600, trip.Delay.TotalSeconds));
                 seat.m_RallyMap = null;
                 ActorRoutine.Alert(body);
@@ -98,6 +107,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        private void PassageFailed(Passage path)
+        {
+            ForgetPassage();
+            if (!path.Notice.Failed && Bound())
+            {
+                path.Notice.Failed = true;
+                Reply("I couldn't get through. Please come back for me.", false, true);
+            }
+        }
+
         private bool OnTheWay(ResidentMobile body, out bool moved)
         {
             Passage path = m_Passage;
@@ -108,7 +127,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (!StillHere(body, trip) || (path.Entering && !ResidentPortal.Waiting(body)))
             {
-                ForgetPassage();
+                PassageFailed(path);
                 return false;
             }
             DateTime now = DateTime.UtcNow;
@@ -123,9 +142,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (RoadGraph.Occupied(trip.To, trip.Exit, body))
             {
-                if (!path.Warned)
+                if (!path.Notice.Blocked)
                 {
-                    path.Warned = true;
+                    path.Notice.Blocked = true;
                     Reply("Please clear the landing so I can follow.", false, true);
                 }
                 return true;
@@ -144,7 +163,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             moved = Arrived(body, trip);
             if (!moved && !ResidentPortal.Waiting(body))
-                ForgetPassage();
+                PassageFailed(path);
             return true;
         }
 

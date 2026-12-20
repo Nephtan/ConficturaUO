@@ -235,11 +235,18 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile body = m_Body as ResidentMobile;
             if (!Legal(foe) || !ActorRoutine.Perceives(m_Owner, foe, 12) ||
                 !ActorRoutine.Perceives(m_Body, foe, 16) ||
-                (hire == null ? !body.WorldPermits(foe) || body.NoAutoAttack ||
-                    !ExpeditionKit.Stocked(body) : !hire.PartyWorldPermits(foe, false, false)))
+                (hire == null ? !body.WorldPermits(foe) || body.NoAutoAttack : !hire.PartyWorldPermits(foe, false, false)))
             {
                 m_Confirm = null;
                 Answer(channel, "Refuse", "I can't attack that.");
+                return;
+            }
+            if (body != null && !ExpeditionKit.Stocked(body))
+            {
+                m_Confirm = null;
+                Type ammo = ExpeditionKit.Supply(body);
+                Answer(channel, "Refuse", ammo == typeof(Server.Items.Arrow) ? "I'm out of arrows." :
+                    ammo == typeof(Server.Items.Bolt) ? "I'm out of bolts." : "I need ammunition.");
                 return;
             }
             double danger = ResidentDefense.Threat(foe) / ResidentDefense.Power(m_Body);
@@ -248,6 +255,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 m_Confirm = foe;
                 m_ConfirmUntil = now.AddSeconds(20);
+                FirstWarning(foe, now);
                 warnings.Add(this);
                 Answer(channel, "Warn", null);
                 return;
@@ -273,7 +281,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_OrderedFoe = foe;
             m_Confirmed = danger >= 3.0;
             Answer(channel, "Attack", m_Confirmed ? "As you wish. Stay close!" :
-                danger >= 1.0 ? "This one looks dangerous. Watch my back!" : "I'm on it.");
+                danger >= 1.0 && FirstWarning(foe, now) ? "This one looks dangerous. Watch my back!" : "I'm on it.");
         }
 
         private void EndAttack()
