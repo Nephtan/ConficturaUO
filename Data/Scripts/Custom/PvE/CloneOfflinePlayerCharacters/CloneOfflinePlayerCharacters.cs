@@ -89,6 +89,16 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 && site.Y >= 0 && site.Y < map.Height && HasSlot(player) && Permitted(Region.Find(site, map));
         }
 
+        internal static void ReturnFree(CharacterClone body)
+        {
+            PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body.Original);
+            Map map;
+            Point3D site;
+            if (player != null && body.Map == Map.Internal && !body.Deleted && body.Alive
+                && !body.Controlled && !body.Paid && Eligible(player, false, out map, out site))
+                body.MoveToWorld(site, map);
+        }
+
         // A staff CloneMe double uses the same mobile class. A live population check must leave it alone.
         private static bool Reconcile(Mobile mobile, bool logout)
         {

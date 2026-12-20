@@ -190,6 +190,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 m_HireTable.Remove(hirer);
             if (release && ControlMaster == hirer)
                 SetControlMaster(null);
+            if (reason == "expired" || reason == "distance")
+                CloneOfflinePlayerCharacters.ReturnFree(this);
             Notify(hirer, reason);
         }
 
