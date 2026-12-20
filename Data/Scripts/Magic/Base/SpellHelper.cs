@@ -1334,7 +1334,7 @@ namespace Server.Spells
                     nrgy,
                     delay,
                     dfa
-                ).Start();
+                ).Schedule();
             }
 
             if (target is BaseCreature && from != null && delay == TimeSpan.Zero)
@@ -1458,6 +1458,15 @@ namespace Server.Spells
                     m_Spell.StartDelayedDamageContext(target, this);
 
                 Priority = TimerPriority.TwentyFiveMS;
+            }
+
+            internal void Schedule()
+            {
+                Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                    m_From as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+                if (resident == null || resident.Attempt == null ||
+                    !resident.Attempt.Launch(m_Spell, m_Target, this, OnTick))
+                    Start();
             }
 
             protected override void OnTick()

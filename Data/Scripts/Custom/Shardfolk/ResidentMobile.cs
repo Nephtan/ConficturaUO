@@ -61,12 +61,16 @@ namespace Server.Custom.Confictura.Shardfolk
         internal long TreatmentEpoch;
         internal Map TreatmentMap;
         internal bool UrgentTreatment;
+        internal BattleMagic Attempt;
+        internal BattleMagic Impact;
 
         protected override void OnTargetChange()
         {
             base.OnTargetChange();
             if (Treatment != null && Target != null)
                 MageCare.Prompt(this);
+            if (Attempt != null && Target != null)
+                Attempt.Prompt(Target);
         }
 
         public override void Delete()

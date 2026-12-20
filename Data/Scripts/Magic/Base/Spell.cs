@@ -123,10 +123,22 @@ namespace Server.Spells
                 m_Contexts.Add(m, t);
             }
 
+            public bool Current(Mobile target, Timer timer)
+            {
+                Timer active;
+                return m_Contexts.TryGetValue(target, out active) && active == timer;
+            }
+
             public void Remove(Mobile m)
             {
                 m_Contexts.Remove(m);
             }
+        }
+
+        internal bool CurrentDamage(Mobile target, Timer timer)
+        {
+            DelayedDamageContextWrapper contexts;
+            return m_ContextTable.TryGetValue(GetType(), out contexts) && contexts.Current(target, timer);
         }
 
         public void StartDelayedDamageContext(Mobile m, Timer t)

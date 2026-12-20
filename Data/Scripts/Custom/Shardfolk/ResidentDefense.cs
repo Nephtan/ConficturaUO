@@ -21,12 +21,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 !(held is Fists) && !(held is IUsesRemaining) && !(held is Hatchet);
         }
 
+        internal static double Martial(ResidentMobile actor)
+        {
+            Skills skills = actor.Skills;
+            return Math.Max(skills.FistFighting.Value, Math.Max(
+                Math.Max(skills.Swords.Value, skills.Bludgeoning.Value),
+                Math.Max(skills.Fencing.Value, skills.Marksmanship.Value)));
+        }
+
         internal static double Power(ResidentMobile actor)
         {
             Skills skills = actor.Skills;
-            double martial = Math.Max(skills.FistFighting.Value, Math.Max(
-                Math.Max(skills.Swords.Value, skills.Bludgeoning.Value),
-                Math.Max(skills.Fencing.Value, skills.Marksmanship.Value)));
+            double martial = Martial(actor);
             double magic = skills.Magery.Value;
             double support = magic >= 30 && magic > martial ? skills.Psychology.Value : skills.Tactics.Value;
             return Math.Max(1.0, actor.HitsMax / 10.0 + (Math.Max(martial, magic) + support) / 4.0);
@@ -36,6 +42,24 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             double threat = foe.HitsMax / 10.0 + foe.DamageMin + foe.DamageMax + foe.Fame / 250.0;
             return Math.Max(0, threat) / Power(actor);
+        }
+
+        // Even a disconnected player's damage or a newly controlled
+        // creature's old engagement excludes a solo resident from the fight.
+        internal static bool Unshared(ResidentMobile actor, BaseCreature foe)
+        {
+            if (foe.Combatant != null && foe.Combatant != actor)
+                return false;
+            foreach (DamageEntry damage in foe.DamageEntries)
+                if (!damage.HasExpired && damage.Damager != actor && damage.Damager != foe)
+                    return false;
+            foreach (AggressorInfo attack in foe.Aggressors)
+                if (!attack.Expired && attack.Attacker != actor && attack.Attacker != foe)
+                    return false;
+            foreach (AggressorInfo attack in foe.Aggressed)
+                if (!attack.Expired && attack.Defender != actor && attack.Defender != foe)
+                    return false;
+            return true;
         }
 
         internal static bool Opponent(ResidentMobile actor, BaseCreature foe)
@@ -48,7 +72,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             long generation;
             Capability kind = WorldActors.Resolve(foe, out generation);
-            return (kind & (Protected | Capability.Perception)) == Capability.Perception;
+            return (kind & (Protected | Capability.Perception)) == Capability.Perception && Unshared(actor, foe);
         }
 
         internal static bool Retreat(ResidentMobile actor, ResidentRecord person, BaseCreature foe)
@@ -165,7 +189,8 @@ namespace Server.Custom.Confictura.Shardfolk
             return aid;
         }
 
-        internal static string React(ResidentMobile body, ref DateTime nextCare, out bool continueTurn)
+        internal static string React(ResidentMobile body, ref DateTime nextCare, ref DateTime nextCast,
+            out bool continueTurn)
         {
             continueTurn = false;
             Mobile other = Attacker(body);
@@ -198,6 +223,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "yield";
 
             continueTurn = true;
+            string cast = BattleMagic.Fight(body, other, ref nextCast);
+            if (cast != null)
+                return cast;
             if (!body.InRange(other, body.Weapon.MaxRange))
                 return Step(body, other, false) ? "approach" : "hold";
             body.Direction = body.GetDirectionTo(other);

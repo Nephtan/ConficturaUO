@@ -1369,6 +1369,9 @@ namespace Server.Custom.Confictura
             m_Participants[mobile] = participant;
             mobile.SuspendTurnBasedStatusTimers();
             Shardfolk.CreatureEffect.Capture(mobile as BaseCreature);
+            Shardfolk.ResidentMobile resident = mobile as Shardfolk.ResidentMobile;
+            if (resident != null && resident.Impact != null)
+                resident.Impact.Capture();
             Server.Spells.Spell casting = mobile.Spell as Server.Spells.Spell;
             if (casting != null)
                 casting.HoldCast(participant.LogicalTime);
@@ -1946,6 +1949,15 @@ namespace Server.Custom.Confictura
             Log("poison_captured", participant.Group, participant.Mobile, null);
         }
 
+        internal IDisposable BeginResidentImpact(TurnParticipant participant, Mobile target)
+        {
+            TurnParticipant patient = GetParticipant(target);
+            if (patient == null || patient.Group != participant.Group ||
+                !Shardfolk.ResidentRegistry.IsResident(participant.Mobile))
+                return null;
+            return BeginActorEffectMutation(participant, target);
+        }
+
         internal IDisposable BeginCreatureEffect(TurnParticipant participant, Mobile target)
         {
             TurnParticipant patient = GetParticipant(target);
@@ -1999,6 +2011,9 @@ namespace Server.Custom.Confictura
             {
                 if (tickPhase == "StartOfTurn")
                 {
+                    Shardfolk.BattleMagic.Advance(participant);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
                     Shardfolk.CreatureEffect.Advance(participant);
                     if (participant.Group.Current != participant || !IsActive(mobile))
                         return;

@@ -14,7 +14,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly TownTrade.ShoppingList Studies = new TownTrade.ShoppingList(
             typeof(Spellbook), typeof(HealScroll), typeof(CureScroll),
             typeof(Garlic), typeof(Ginseng), typeof(SpidersSilk), typeof(MandrakeRoot),
-            typeof(Bloodmoss), typeof(SulfurousAsh), typeof(BlackPearl), typeof(Nightshade));
+            typeof(Bloodmoss), typeof(SulfurousAsh), typeof(BlackPearl), typeof(Nightshade),
+            typeof(MagicArrowScroll), typeof(HarmScroll), typeof(FireballScroll));
         private static readonly Type[] Reagents = { typeof(Garlic), typeof(Ginseng), typeof(Bloodmoss),
             typeof(SpidersSilk), typeof(SulfurousAsh), typeof(BlackPearl), typeof(MandrakeRoot), typeof(Nightshade) };
         private static readonly TownTrade.ShoppingList Remedies = new TownTrade.ShoppingList(

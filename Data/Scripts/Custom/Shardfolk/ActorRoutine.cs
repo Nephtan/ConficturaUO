@@ -32,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
+            public DateTime NextCast;
             public bool Busy;
             public Request Next;
             public CivicWalk Walk;
@@ -135,6 +136,18 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 entry.Due = TurnBasedCombatManager.ComputeRebasedCooldown(entry.Due, logical, wall);
                 entry.NextCare = TurnBasedCombatManager.ComputeRebasedCooldown(entry.NextCare, logical, wall);
+                entry.NextCast = TurnBasedCombatManager.ComputeRebasedCooldown(entry.NextCast, logical, wall);
+            }
+
+            ResidentMobile resident = actor as ResidentMobile;
+            if (resident != null)
+            {
+                if (resident.Impact != null)
+                    resident.Impact.Release(logical, wall);
+                if (resident.Attempt != null && resident.Target != null)
+                    resident.Attempt.Prompt(resident.Target);
+                if (resident.Treatment != null && resident.Target != null)
+                    MageCare.Prompt(resident);
             }
         }
 
@@ -361,18 +374,22 @@ namespace Server.Custom.Confictura.Shardfolk
             entry.Busy = true;
             try
             {
-                if (turn && actor is ResidentMobile && MageCare.Resolve((ResidentMobile)actor))
-                    return true;
+                ResidentMobile resident = actor as ResidentMobile;
+                if (resident != null)
+                {
+                    BattleMagic.Reconcile(resident);
+                    if (turn && (MageCare.Resolve(resident) || BattleMagic.Resolve(resident)))
+                        return true;
+                }
                 if (!CanAct(actor))
                     return false;
 
                 bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
                 entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
-                ResidentMobile resident = actor as ResidentMobile;
                 if (resident != null && resident.Aggressors.Count != 0)
                 {
                     bool continueTurn;
-                    string response = ResidentDefense.React(resident, ref entry.NextCare, out continueTurn);
+                    string response = ResidentDefense.React(resident, ref entry.NextCare, ref entry.NextCast, out continueTurn);
                     if (response != null)
                     {
                         entry.Due = now.AddMilliseconds(turn ? 500 : 400);

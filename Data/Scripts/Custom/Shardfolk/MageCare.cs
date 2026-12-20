@@ -12,10 +12,11 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class MageCare
     {
         private const int Heal = 3, Cure = 10, Greater = 28;
-        private static readonly Type[] Pages = { typeof(HealScroll), typeof(CureScroll), typeof(GreaterHealScroll) };
-        private static readonly int[] Numbers = { Heal, Cure, Greater };
+        private static readonly Type[] Pages = { typeof(HealScroll), typeof(CureScroll), typeof(GreaterHealScroll),
+            typeof(MagicArrowScroll), typeof(HarmScroll), typeof(FireballScroll), typeof(LightningScroll), typeof(EnergyBoltScroll) };
+        private static readonly int[] Numbers = { Heal, Cure, Greater, 4, 11, 17, 29, 41 };
 
-        private static Spellbook Book(ResidentMobile mage)
+        internal static Spellbook Book(ResidentMobile mage)
         {
             Item worn = mage.FindItemOnLayer(Layer.Talisman);
             if (worn != null && worn.GetType() == typeof(Spellbook))
@@ -31,11 +32,11 @@ namespace Server.Custom.Confictura.Shardfolk
             Spellbook book = Book(mage);
             if (product == typeof(Spellbook))
                 return book == null ? 1 : 0;
-            // The ordinary mage stops at third circle. Fourth-circle scrolls
+            // The ordinary mage stops at third circle. Higher-circle scrolls
             // may be learned from a find, never assumed to be in retail stock.
             int i = Array.IndexOf(Pages, product);
             if (i < 0 || book == null || book.HasSpell(Numbers[i]) || mage.Backpack.GetAmount(product) != 0 ||
-                Numbers[i] == Greater)
+                Numbers[i] >= 24)
                 return 0;
             return 1;
         }
