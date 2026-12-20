@@ -56,87 +56,111 @@ namespace Server.Items
 
         public static void OnSummoned(Mobile from, SoulOrb orb)
         {
-            if (m_ResList != null)
-                m_ResList.Remove(from);
+            if (from == null || from.Deleted || orb == null || orb.Deleted || orb.Owner != from)
+                return;
 
             if (m_ResList == null)
                 m_ResList = new Dictionary<Mobile, SoulOrb>();
 
-            if (from != null && orb != null && !m_ResList.ContainsValue(orb))
-            {
-                m_ResList.Add(from, orb);
-            }
+            SoulOrb previous;
+            if (m_ResList.TryGetValue(from, out previous) && previous != orb)
+                previous.Disarm();
 
+            m_ResList[from] = orb;
             BuffInfo.RemoveBuff(from, BuffIcon.Resurrection);
             BuffInfo.AddBuff(from, new BuffInfo(BuffIcon.Resurrection, 1063626, true));
         }
 
-        private static void EventSink_Death(PlayerDeathEventArgs e)
+        private void Disarm()
         {
-            if (e == null)
-                return;
-
-            PlayerMobile owner = e.Mobile as PlayerMobile;
-
-            if (owner != null && !owner.Deleted)
+            if (m_Timer != null)
             {
-                if (owner.Alive)
-                    return;
+                m_Timer.Stop();
+                m_Timer = null;
+            }
 
-                if (m_ResList != null && m_ResList.ContainsKey(owner))
-                {
-                    SoulOrb arp = m_ResList[owner];
-                    if (arp == null || arp.Deleted)
-                    {
-                        m_ResList.Remove(owner);
-                        return;
-                    }
-                    arp.m_Timer = Timer.DelayCall(
-                        m_Delay,
-                        new TimerStateCallback(Resurrect_OnTick),
-                        new object[] { owner, arp }
-                    );
-                    m_ResList.Remove(owner);
-                }
+            Mobile owner = m_Owner;
+            SoulOrb current;
+            if (owner != null && m_ResList != null && m_ResList.TryGetValue(owner, out current) && current == this)
+            {
+                m_ResList.Remove(owner);
+                BuffInfo.RemoveBuff(owner, BuffIcon.Resurrection);
             }
         }
 
-        private static void Resurrect_OnTick(object state)
+        public override void OnAfterDelete()
         {
-            object[] states = (object[])state;
-            PlayerMobile owner = (PlayerMobile)states[0];
-            SoulOrb arp = (SoulOrb)states[1];
-            if (owner != null && !owner.Deleted && arp != null && !arp.Deleted)
+            Disarm();
+            base.OnAfterDelete();
+        }
+
+        private static void EventSink_Death(PlayerDeathEventArgs e)
+        {
+            PlayerMobile owner = e == null ? null : e.Mobile as PlayerMobile;
+            SoulOrb protection;
+            if (owner == null || !owner.Player || owner.Alive || owner.Deleted || m_ResList == null
+                || !m_ResList.TryGetValue(owner, out protection))
+                return;
+
+            if (protection.Deleted || owner.Backpack == null || !protection.IsChildOf(owner.Backpack) || protection.Owner != owner)
             {
-                if (owner.Alive)
+                protection.Disarm();
+                return;
+            }
+
+            // Keep the protection armed. Only the timer for this death may spend it.
+            if (protection.m_Timer != null)
+                protection.m_Timer.Stop();
+
+            Container corpse = owner.Corpse;
+            Timer timer = null;
+            timer = Timer.DelayCall(m_Delay, delegate
+            {
+                if (protection.m_Timer != timer)
                     return;
 
-                if (arp.Name == "blood of a vampire")
-                {
-                    owner.SendMessage("The blood pours out of the bottle, restoring your life.");
-                }
-                else if (arp.Name == "cloning crystal")
-                {
-                    owner.SendMessage(
-                        "The crystal forms a clone of your body, restoring your life."
-                    );
-                }
-                else
-                {
-                    owner.SendMessage("The orb glows, releasing your soul.");
-                }
-                owner.Resurrect();
-                owner.FixedEffect(
-                    0x376A,
-                    10,
-                    16,
-                    Server.Misc.PlayerSettings.GetMySpellHue(true, owner, 0),
-                    0
-                );
-                Server.Misc.Death.Penalty(owner, false);
-                BuffInfo.RemoveBuff(owner, BuffIcon.Resurrection);
-                arp.Delete();
+                protection.m_Timer = null;
+                protection.TryReturn(owner, corpse);
+            });
+            protection.m_Timer = timer;
+        }
+
+        private void TryReturn(PlayerMobile owner, Container corpse)
+        {
+            SoulOrb current;
+            if (Deleted || !m_ResList.TryGetValue(owner, out current) || current != this)
+                return;
+
+            if (owner.Deleted || owner.Backpack == null || !IsChildOf(owner.Backpack) || Owner != owner)
+            {
+                Disarm();
+                return;
             }
+
+            if (owner.Alive || !owner.Player || owner.Corpse != corpse)
+                return;
+
+            owner.Resurrect();
+            if (owner.Deleted || !owner.Alive)
+                return;
+
+            Disarm();
+            if (Name == "blood of a vampire")
+                owner.SendMessage("The blood pours out of the bottle, restoring your life.");
+            else if (Name == "cloning crystal")
+                owner.SendMessage("The crystal forms a clone of your body, restoring your life.");
+            else
+                owner.SendMessage("The orb glows, releasing your soul.");
+
+            owner.FixedEffect(
+                0x376A,
+                10,
+                16,
+                Server.Misc.PlayerSettings.GetMySpellHue(true, owner, 0),
+                0
+            );
+            Server.Misc.Death.Penalty(owner, false);
+            Delete();
         }
 
         public override void AddNameProperties(ObjectPropertyList list)

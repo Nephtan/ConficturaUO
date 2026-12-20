@@ -27,6 +27,7 @@ namespace Server.Items
         }
 
         private Timer m_Timer;
+        private Mobile m_ArmedBy;
         private static TimeSpan m_Delay = TimeSpan.FromSeconds(30.0); /*TimeSpan.Zero*/
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -61,86 +62,123 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (!from.Alive)
+            if (from == null || from.Deleted || !from.Alive || Deleted || m_Charges < 1)
                 return;
 
             if (m_ResList == null)
                 m_ResList = new Dictionary<Mobile, AutoResPotion>();
 
-            if (!IsChildOf(from.Backpack))
+            if (from.Backpack == null || !IsChildOf(from.Backpack))
             {
                 from.SendMessage("This must be in your backpack to use.");
                 return;
             }
-            else if (from != null && this != null && !m_ResList.ContainsKey(from))
+
+            if (m_ArmedBy != null && m_ArmedBy != from)
+                Disarm();
+
+            AutoResPotion prior;
+            if (m_ResList.TryGetValue(from, out prior))
             {
-                if (!m_ResList.ContainsValue(this))
+                if (!prior.Deleted && prior.IsChildOf(from.Backpack))
                 {
-                    m_ResList.Add(from, this);
-                    from.SendMessage(
-                        "You feel the spirits watching you, awaiting to send you back to your body."
-                    );
+                    from.SendMessage("The spirits watch you already.");
+                    return;
                 }
-                else
-                    from.SendMessage("The spirits of this potion are watching another");
+
+                prior.Disarm();
             }
-            else
-                from.SendMessage("The spirits watch you already.");
+
+            m_ArmedBy = from;
+            m_ResList[from] = this;
+            from.SendMessage(
+                "You feel the spirits watching you, awaiting to send you back to your body."
+            );
+        }
+
+        private void Disarm()
+        {
+            if (m_Timer != null)
+            {
+                m_Timer.Stop();
+                m_Timer = null;
+            }
+
+            Mobile owner = m_ArmedBy;
+            AutoResPotion current;
+            if (owner != null && m_ResList != null && m_ResList.TryGetValue(owner, out current) && current == this)
+            {
+                m_ResList.Remove(owner);
+                m_ArmedBy = null;
+            }
+        }
+
+        public override void OnAfterDelete()
+        {
+            Disarm();
+            base.OnAfterDelete();
         }
 
         private static void EventSink_Death(PlayerDeathEventArgs e)
         {
-            if (e == null)
+            PlayerMobile owner = e == null ? null : e.Mobile as PlayerMobile;
+            AutoResPotion protection;
+            if (owner == null || !owner.Player || owner.Alive || owner.Deleted || m_ResList == null
+                || !m_ResList.TryGetValue(owner, out protection))
                 return;
 
-            PlayerMobile owner = e.Mobile as PlayerMobile;
-
-            if (owner != null && !owner.Deleted)
+            if (protection.Deleted || owner.Backpack == null || !protection.IsChildOf(owner.Backpack) || protection.Charges < 1)
             {
-                if (owner.Alive)
+                protection.Disarm();
+                return;
+            }
+
+            // Keep the protection armed. Only the timer for this death may spend it.
+            if (protection.m_Timer != null)
+                protection.m_Timer.Stop();
+
+            Container corpse = owner.Corpse;
+            Timer timer = null;
+            timer = Timer.DelayCall(m_Delay, delegate
+            {
+                if (protection.m_Timer != timer)
                     return;
 
-                if (m_ResList != null && m_ResList.ContainsKey(owner))
-                {
-                    AutoResPotion arp = m_ResList[owner];
-                    if (arp == null || arp.Deleted)
-                    {
-                        m_ResList.Remove(owner);
-                        return;
-                    }
-                    arp.m_Timer = Timer.DelayCall(
-                        m_Delay,
-                        new TimerStateCallback(Resurrect_OnTick),
-                        new object[] { owner, arp }
-                    );
-                    m_ResList.Remove(owner);
-                }
-            }
+                protection.m_Timer = null;
+                protection.TryReturn(owner, corpse);
+            });
+            protection.m_Timer = timer;
         }
 
-        private static void Resurrect_OnTick(object state)
+        private void TryReturn(PlayerMobile owner, Container corpse)
         {
-            object[] states = (object[])state;
-            PlayerMobile owner = (PlayerMobile)states[0];
-            AutoResPotion arp = (AutoResPotion)states[1];
-            if (owner != null && !owner.Deleted && arp != null && !arp.Deleted)
+            AutoResPotion current;
+            if (Deleted || !m_ResList.TryGetValue(owner, out current) || current != this)
+                return;
+
+            if (owner.Deleted || owner.Backpack == null || !IsChildOf(owner.Backpack) || m_Charges < 1)
             {
-                if (owner.Alive || arp.m_Charges < 1)
-                    return;
-
-                owner.SendMessage(
-                    "You died under the watch of the spirits, they have offered you another chance at life."
-                );
-                owner.Resurrect();
-                Server.Misc.Death.Penalty(owner, false);
-
-                arp.m_Charges--;
-
-                arp.InvalidateProperties();
-
-                if (arp.m_Charges < 1)
-                    arp.Delete();
+                Disarm();
+                return;
             }
+
+            if (owner.Alive || !owner.Player || owner.Corpse != corpse)
+                return;
+
+            owner.Resurrect();
+            if (owner.Deleted || !owner.Alive)
+                return;
+
+            Disarm();
+            owner.SendMessage(
+                "You died under the watch of the spirits, they have offered you another chance at life."
+            );
+            Server.Misc.Death.Penalty(owner, false);
+            --m_Charges;
+            InvalidateProperties();
+
+            if (m_Charges < 1)
+                Delete();
         }
 
         public override void AddNameProperties(ObjectPropertyList list)
