@@ -63,11 +63,17 @@ namespace Server.Misc
     {
         public static string SpeechText(Mobile m, Mobile from, string sConversation)
         {
-            string sYourName = from.Name;
-            string sMyName = m.Name;
+            Server.Gumps.MyChat.speechText(sConversation, from, m);
+            return Render(from.Name, m.Name, sConversation);
+        }
 
-            Server.Gumps.MyChat.speechText(sConversation, from);
+        internal static string Recall(Mobile from, string topic, string speaker)
+        {
+            return Render(from.Name, speaker ?? "[name unrecorded]", topic);
+        }
 
+        private static string Render(string sYourName, string sMyName, string sConversation)
+        {
             string sText = "";
 
             if (sConversation == "Ranger")
