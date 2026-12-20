@@ -132,6 +132,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Step(ResidentMobile actor, Mobile other, bool flee)
         {
+            Direction ideal = flee ? other.GetDirectionTo(actor) : actor.GetDirectionTo(other);
+            return Step(actor, other.Location, ideal, flee);
+        }
+
+        internal static bool Approach(ResidentMobile actor, Point3D destination)
+        {
+            return Step(actor, destination, actor.GetDirectionTo(destination), false);
+        }
+
+        private static bool Step(ResidentMobile actor, Point3D destination, Direction ideal, bool flee)
+        {
             Map map = actor.Map;
             RoadGraph road = RoadGraph.For(map);
             if (road == null || actor.CantWalk || actor.Mount != null || actor.Spell != null ||
@@ -139,16 +150,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ActorRoutine.OwnsClock(actor) || !RoadGraph.PublicFloor(map, actor.Location))
                 return false;
 
-            Direction ideal = flee ? other.GetDirectionTo(actor) : actor.GetDirectionTo(other);
             Point3D from = actor.Location;
-            int distance = RoadGraph.Distance(from, other.Location);
+            int distance = RoadGraph.Distance(from, destination);
             foreach (int offset in Angles)
             {
                 Direction heading = (Direction)(((int)ideal + offset) & 7);
                 RoadGraph.Link step = road.Probe(actor, from, heading, null);
                 if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, actor, DateTime.UtcNow))
                     continue;
-                int after = RoadGraph.Distance(step.End, other.Location);
+                int after = RoadGraph.Distance(step.End, destination);
                 if (flee ? after <= distance : after >= distance)
                     continue;
 

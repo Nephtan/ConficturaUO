@@ -575,6 +575,8 @@ namespace Server.Items
             }
 
             c.MoveToWorld(loc, map);
+            if (owner.LastKiller is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                Server.Custom.Confictura.Shardfolk.HuntRound.Died(owner, c);
 
             return c;
         }

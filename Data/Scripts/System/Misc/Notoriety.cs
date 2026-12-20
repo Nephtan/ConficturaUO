@@ -422,6 +422,9 @@ namespace Server.Misc
                         return actual;
                 }
 
+                if (Server.Custom.Confictura.Shardfolk.HuntRound.Lifting(source, target))
+                    return actual;
+
                 if (PlayerGovernmentSystem.CheckBanLootable(source, target.Owner))
                     return Notoriety.Enemy;
 

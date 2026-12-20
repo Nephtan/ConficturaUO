@@ -52,7 +52,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Settle(ResidentMobile body, ResidentRecord profile, string ticket, Deal kind,
             int host, int item, int quantity, int gold, int tax, Func<bool> apply)
         {
-            if (!Ready(body, profile))
+            if (kind == Deal.Spoils)
+            {
+                if (body == null || body.Hunt == null || tax != 0 || quantity != gold ||
+                    Thread.CurrentThread != Core.Thread || !body.Hunt.Payment(profile, host, item, gold))
+                    return false;
+            }
+            else if (!Ready(body, profile))
                 return false;
 
             try

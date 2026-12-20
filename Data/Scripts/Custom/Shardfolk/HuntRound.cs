@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Server.Engines.PartySystem;
 using Server.Mobiles;
+using Server.Items;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -19,6 +20,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal readonly BaseCreature Foe;
         private bool m_Shared;
         private int m_Pulses;
+        private readonly int m_InitialHits;
 
         internal static event Action<ResidentMobile, BaseCreature, string> Observed;
 
@@ -35,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Road = road;
             m_Epoch = profile.IntentEpoch;
             Foe = foe;
+            m_InitialHits = foe.Hits;
             m_Source = source;
             m_Until = DateTime.UtcNow.AddMinutes(3);
         }
@@ -128,6 +131,89 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Hunter.Alive && m_Hunter.Combatant == null)
                 m_Hunter.Warmode = false;
             Note(reason);
+        }
+
+        private HuntLoot m_Loot;
+
+        // Evaluate while the dying creature still has its original controller,
+        // damage and aggression records. Never add resident entries to human rights.
+        internal static void Died(Mobile owner, Corpse remains)
+        {
+            HuntRound fight;
+            if (Active.Count == 0 || !Active.TryGetValue(owner, out fight) || owner != fight.Foe ||
+                fight.m_Loot != null || owner.LastKiller != fight.m_Hunter)
+                return;
+            try
+            {
+                BaseCreature foe = fight.Foe;
+                ResidentMobile hunter = fight.m_Hunter;
+                if (!fight.Current() || !HuntChoice.Within(fight.m_Road, foe) ||
+                    !HuntChoice.Wild(foe) || DungeonRoad.Source(foe) != fight.m_Source ||
+                    !HuntChoice.Exclusive(hunter, foe) || foe.DamageEntries.Count != 1 ||
+                    foe.DamageEntries[0].Damager != hunter || foe.DamageEntries[0].HasExpired ||
+                    foe.DamageEntries[0].DamageGiven < fight.m_InitialHits ||
+                    remains.Aggressors.Count != 0 || remains.Killer != hunter || remains.Owner != foe ||
+                    remains.Map != hunter.Map || remains.Location != foe.Location)
+                {
+                    fight.Note("no-rights");
+                    return;
+                }
+                fight.m_Loot = new HuntLoot(hunter, fight.m_Profile, remains);
+                fight.Note("earned");
+            }
+            catch (Exception error)
+            {
+                fight.m_Shared = true;
+                ResidentRegistry.Quarantine("Corpse check failed. " + error.GetType().Name);
+            }
+        }
+
+        internal static bool Lifting(Mobile source, Corpse remains)
+        {
+            ResidentMobile body = source as ResidentMobile;
+            HuntRound fight = body == null ? null : body.Hunt;
+            return fight != null && fight.m_Loot != null && fight.m_Loot.Lifting(remains) &&
+                fight.Current() && fight.m_Loot.Available(fight.Foe);
+        }
+
+        internal bool Payment(ResidentRecord person, int corpse, int item, int amount)
+        {
+            return m_Profile == person && m_Loot != null && m_Loot.Paying(corpse, item, amount) &&
+                Current() && m_Loot.Available(Foe) && ResidentDefense.Supplied(m_Hunter, m_Profile);
+        }
+
+        internal bool Gather()
+        {
+            if (m_Loot == null)
+                return false;
+            try
+            {
+                if (!Current() || !Foe.Deleted || !m_Loot.Available(Foe) ||
+                    !ResidentDefense.Supplied(m_Hunter, m_Profile) ||
+                    (m_Hunter.Combatant != null && m_Hunter.Combatant != Foe))
+                {
+                    Close("left-corpse");
+                    return false;
+                }
+                if (m_Hunter.Combatant == Foe)
+                    m_Hunter.Combatant = null;
+                if (TurnBasedCombatBridge.IsParticipant(m_Hunter))
+                    return true;
+                string action = m_Loot.Next();
+                if (action == null)
+                {
+                    Close("finished");
+                    return false;
+                }
+                Note(action);
+                return true;
+            }
+            catch (Exception error)
+            {
+                Close("interrupted");
+                ResidentRegistry.Quarantine("Loot interrupted. Check the last matched save. " + error.GetType().Name);
+                return true;
+            }
         }
 
         internal bool Pulse()

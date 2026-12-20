@@ -414,6 +414,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
                 entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
+                if (resident != null && resident.Hunt != null && resident.Hunt.Gather())
+                {
+                    entry.Due = now.AddMilliseconds(400);
+                    Trace(actor, null, "gather");
+                    return false;
+                }
                 bool hunting = resident != null && resident.Hunt != null && resident.Hunt.Pulse();
                 if (resident != null && (hunting || resident.Aggressors.Count != 0))
                 {

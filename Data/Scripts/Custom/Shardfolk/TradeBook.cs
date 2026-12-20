@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal enum Deal
     {
-        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal
+        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal, Spoils
     }
 
     // Owned by the world thread. A receipt is identified by its resident and a non-repeating sequence.
