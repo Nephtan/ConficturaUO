@@ -78,10 +78,38 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly byte[][] Pairs = new byte[64][];
         private static readonly byte[][] Trios = new byte[512][];
 
+        // Keep one recent obstruction pattern per destination. Busy streets must
+        // not build an unbounded cache or retain a reference to a former follower.
+        private static readonly byte[][] BlockedPairs = new byte[64][];
+        private static readonly byte[][] BlockedTrios = new byte[512][];
+        private static readonly int[] PairMask = new int[64];
+        private static readonly int[] TrioMask = new int[512];
+
+        private static int Taken(int state, int members)
+        {
+            int taken = (1 << (state & 7)) | (1 << ((state >> 3) & 7));
+            if (members == 3)
+                taken |= 1 << (state >> 6);
+            return taken;
+        }
+
         private static byte[] Costs(int goal, int members)
         {
+            return Costs(goal, members, 0);
+        }
+
+        private static byte[] Costs(int goal, int members, int blocked)
+        {
             byte[][] cache = members == 2 ? Pairs : Trios;
-            if (cache[goal] != null)
+            int[] masks = null;
+            if (blocked != 0)
+            {
+                if ((Taken(goal, members) & blocked) != 0)
+                    return null;
+                cache = members == 2 ? BlockedPairs : BlockedTrios;
+                masks = members == 2 ? PairMask : TrioMask;
+            }
+            if (cache[goal] != null && (masks == null || masks[goal] == blocked))
                 return cache[goal];
 
             // Work backward from the assigned places. One legal step by any
@@ -94,9 +122,7 @@ namespace Server.Custom.Confictura.Shardfolk
             while (start < end)
             {
                 int state = queue[start++];
-                int taken = (1 << (state & 7)) | (1 << ((state >> 3) & 7));
-                if (members == 3)
-                    taken |= 1 << (state >> 6);
+                int taken = blocked | Taken(state, members);
                 for (int shift = 0; shift < members * 3; shift += 3)
                 {
                     int side = (state >> shift) & 7;
@@ -117,6 +143,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                 }
             }
+            if (masks != null)
+                masks[goal] = blocked;
             cache[goal] = cost;
             return cost;
         }
@@ -129,7 +157,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static byte[] GroupCosts(PlayerMobile owner, BaseCreature body, BaseCreature first, BaseCreature second,
-            int side, out int state)
+            int side, DateTime now, out int state)
         {
             state = 0;
             int a = Side(owner, body.X, body.Y);
@@ -139,16 +167,45 @@ namespace Server.Custom.Confictura.Shardfolk
 
             state = a | (b << 3);
             int goal = side | (Goal(owner, first, body, second) << 3);
-            if (second == null)
-                return Costs(goal, 2);
+            int members = second == null ? 2 : 3;
+            if (second != null)
+            {
+                int c = Side(owner, second.X, second.Y);
+                if (c < 0 || c == a || c == b)
+                    return null;
+                state |= c << 6;
+                goal |= Goal(owner, second, body, first) << 6;
+            }
+            if (state == goal)
+                return Costs(goal, members);
 
-            int c = Side(owner, second.X, second.Y);
-            if (c < 0 || c == a || c == b)
-                return null;
+            // Leave the group's own squares open for cooperative moves. Check the
+            // actual recipient's terrain, line of sight and occupancy again on each step.
+            int taken = Taken(state, members);
+            int blocked = 0;
+            for (int i = 0; i < 8; ++i)
+            {
+                if ((taken & (1 << i)) != 0)
+                    continue;
+                int x = owner.X, y = owner.Y;
+                Server.Movement.Movement.Offset((Direction)i, ref x, ref y);
+                bool open = false;
+                foreach (Point3D p in StandingSpots.Levels(body.Map, x, y, owner.Z))
+                {
+                    if (Region.Find(p, body.Map) == body.Region && StandingSpots.Available(body.Map, p, null, now))
+                    {
+                        open = true;
+                        break;
+                    }
+                }
+                if (!open)
+                    blocked |= 1 << i;
+            }
 
-            state |= c << 6;
-            goal |= Goal(owner, second, body, first) << 6;
-            return Costs(goal, 3);
+            byte[] route = Costs(goal, members, blocked);
+            // When a destination itself is taken, allow only legal moves that
+            // improve normal spacing until the obstruction goes away.
+            return route != null && route[state] != 0 ? route : Costs(goal, members);
         }
 
         private static int Distance(int x, int y, int goalX, int goalY)
@@ -156,6 +213,73 @@ namespace Server.Custom.Confictura.Shardfolk
             int dx = Math.Abs(goalX - x);
             int dy = Math.Abs(goalY - y);
             return 2 * Math.Max(dx, dy) + Math.Min(dx, dy);
+        }
+
+        private static bool Clear(BaseCreature body, Point3D next, DateTime now)
+        {
+            return Region.Find(next, body.Map) == body.Region && body.InLOS(next) &&
+                StandingSpots.Available(body.Map, next, null, now);
+        }
+
+        private struct Step
+        {
+            public Point3D Point;
+            public Direction First;
+        }
+
+        // Search only the last three tiles around the owner. A detour may need
+        // a sideways step first. Keep one reachable floor per column and perform
+        // only the first move, then reconsider on the next ordinary AI tick.
+        private static bool Join(BaseCreature body, PlayerMobile owner, int goalX, int goalY, DateTime now, out Direction chosen)
+        {
+            chosen = Direction.North;
+            Step[] queue = new Step[49];
+            queue[0].Point = body.Location;
+            int head = 0, tail = 1;
+            ulong seen = 1UL << ((body.X - owner.X + 3) + 7 * (body.Y - owner.Y + 3));
+            while (head < tail)
+            {
+                int end = tail;
+                int best = Int32.MaxValue;
+                while (head < end)
+                {
+                    bool initial = head == 0;
+                    Step from = queue[head++];
+                    for (int n = 0; n < 8; ++n)
+                    {
+                        Direction dir = (Direction)n;
+                        int x = from.Point.X, y = from.Point.Y, z;
+                        Server.Movement.Movement.Offset(dir, ref x, ref y);
+                        int dx = x - owner.X, dy = y - owner.Y;
+                        int range = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                        if (range == 0 || range > 3 || (best != Int32.MaxValue && range > 1))
+                            continue;
+                        ulong bit = 1UL << ((dx + 3) + 7 * (dy + 3));
+                        if ((seen & bit) != 0 ||
+                            !Server.Movement.Movement.CheckMovement(body, body.Map, from.Point, dir, out z))
+                            continue;
+                        Point3D next = new Point3D(x, y, z);
+                        if (!Clear(body, next, now))
+                            continue;
+                        seen |= bit;
+                        Direction first = initial ? dir : from.First;
+                        if (range == 1)
+                        {
+                            int score = Distance(x, y, goalX, goalY);
+                            if (score < best)
+                            {
+                                best = score;
+                                chosen = first;
+                            }
+                        }
+                        else
+                            queue[tail++] = new Step { Point = next, First = first };
+                    }
+                }
+                if (best != Int32.MaxValue)
+                    return true;
+            }
+            return false;
         }
 
         internal static bool Approach(BaseAI ai, BaseCreature body, Mobile target, out bool arrived)
@@ -203,8 +327,19 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!ai.CheckMove())
                 return true;
 
+            DateTime now = DateTime.UtcNow;
+            Direction chosen;
+            if (!body.InRange(owner, 1))
+            {
+                if (Join(body, owner, x, y, now, out chosen))
+                    ai.StepInFormation(chosen);
+                arrived = !body.Deleted && body.Map == owner.Map && body.InRange(owner, 1)
+                    && !RoadGraph.Occupied(body.Map, body.Location, body);
+                return true;
+            }
+
             int state;
-            byte[] costs = GroupCosts(owner, body, first, second, side, out state);
+            byte[] costs = GroupCosts(owner, body, first, second, side, now, out state);
             int score = Distance(body.X, body.Y, x, y);
             if (costs != null && !crowded && costs[state] == 1)
                 return true;
@@ -213,9 +348,8 @@ namespace Server.Custom.Confictura.Shardfolk
             // leader. A blocked rear square must not cause a fallback onto a friend.
             int range = Math.Max(Math.Abs(body.X - owner.X), Math.Abs(body.Y - owner.Y));
             int best = crowded ? Int32.MaxValue : costs != null ? costs[state] : range * 16 + score;
-            Direction chosen = Direction.North;
+            chosen = Direction.North;
             bool found = false;
-            DateTime now = DateTime.UtcNow;
             for (int n = 0; n < 8; ++n)
             {
                 Direction direction = (Direction)n;
@@ -234,8 +368,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
 
                 Point3D next = new Point3D(a, b, z);
-                if (Region.Find(next, body.Map) != body.Region || !body.InLOS(next) ||
-                    !StandingSpots.Available(body.Map, next, null, now))
+                if (!Clear(body, next, now))
                     continue;
 
                 found = true;
@@ -243,18 +376,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 best = distance;
             }
             if (!found)
-            {
-                if (arrived || crowded)
-                    return true;
+                return true;
 
-                // Leave ordinary obstacle routing to BaseAI unless the direct
-                // step would put this follower on an occupied square.
-                int stepX = body.X, stepY = body.Y;
-                Server.Movement.Movement.Offset(body.GetDirectionTo(owner), ref stepX, ref stepY);
-                return RoadGraph.Occupied(body.Map, new Point3D(stepX, stepY, body.Z), body);
-            }
-
-            ai.DoMove(chosen, true);
+            ai.StepInFormation(chosen);
             arrived = !body.Deleted && body.Map == owner.Map && body.InRange(owner, 1)
                 && !RoadGraph.Occupied(body.Map, body.Location, body);
             return true;

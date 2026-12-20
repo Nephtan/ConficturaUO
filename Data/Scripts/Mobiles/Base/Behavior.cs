@@ -12155,6 +12155,16 @@ namespace Server.Mobiles
 
         public virtual MoveResult DoMoveImpl(Direction d)
         {
+            return TryMoveImpl(d, false);
+        }
+
+        internal void StepInFormation(Direction d)
+        {
+            TryMoveImpl(d, true);
+        }
+
+        private MoveResult TryMoveImpl(Direction d, bool exact)
+        {
             if (
                 m_Mobile.Deleted
                 || m_Mobile.Frozen
@@ -12177,6 +12187,11 @@ namespace Server.Mobiles
                 m_NextMove = ActorTime;
 
             m_Mobile.Pushing = false;
+
+            // Formation checked one specific square. A refusal must never turn
+            // into a different step, an opened door or a destroyed obstacle.
+            if (exact)
+                return m_Mobile.Move(d) ? MoveResult.Success : MoveResult.Blocked;
 
             MoveImpl.IgnoreMovableImpassables = (
                 m_Mobile.CanMoveOverObstacles && !m_Mobile.CanDestroyObstacles
