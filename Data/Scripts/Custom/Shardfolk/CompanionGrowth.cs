@@ -15,6 +15,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Lesson
         {
             internal SkillName Weapon;
+            internal int SoloDamage;
             internal DateTime Strike, Spell;
         }
 
@@ -24,6 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BaseCreature Foe;
             internal SkillName Skill;
             internal bool Spell;
+            internal DamageEntry Strike;
             internal Contact Previous;
 
             public void Dispose()
@@ -64,7 +66,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             BaseCreature foe = defender as BaseCreature;
             CompanionParty seat;
-            if (!(from is ResidentMobile) || m_Growth == 0 || !Teaches(foe) ||
+            if (!(from is ResidentMobile) || !Teaches(foe) ||
                 !Seats.TryGetValue(from, out seat) || !seat.LiveOrder(foe))
                 return null;
             Contact mark = new Contact();
@@ -77,7 +79,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return mark;
         }
 
-        internal static void Contribution(BaseCreature foe, DamageEntry entry)
+        internal static void Contribution(BaseCreature foe, DamageEntry entry, int amount)
         {
             Contact mark = m_Contact;
             if (mark == null || mark.Foe != foe || entry == null || entry.Damager != mark.Seat.m_Body)
@@ -91,6 +93,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 lesson = new Lesson();
                 seat.m_Lessons.Add(entry, lesson);
             }
+            // Count only actual damage inside this membership's lawful attacks.
+            // Rejoining cannot inherit the same body's earlier damage.
+            if (entry.DamageGiven - amount == lesson.SoloDamage &&
+                (lesson.SoloDamage > 0 || foe.Hits == foe.HitsMax) &&
+                foe.DamageEntries.Count == 1 && HuntChoice.Ordinary(foe))
+            {
+                lesson.SoloDamage = entry.DamageGiven;
+                mark.Strike = entry;
+            }
+            if (m_Growth == 0)
+                return;
+
             DateTime now = DateTime.UtcNow;
             if (mark.Spell)
                 lesson.Spell = now;
@@ -100,6 +114,33 @@ namespace Server.Custom.Confictura.Shardfolk
                 lesson.Weapon = mark.Skill;
             }
             seat.ManaUsed(now);
+        }
+
+        // Only the corpse uses this right. The native damage list, kill
+        // attribution, quest credit, luck, fame and special rewards stay intact.
+        internal static void ShareRemains(Mobile owner, Corpse remains)
+        {
+            Contact mark = m_Contact;
+            if (mark == null || mark.Foe != owner || mark.Strike == null || remains.Deleted ||
+                remains.Aggressors.Count != 0 || remains.Owner != owner || owner.Corpse != remains ||
+                owner.Map != remains.Map || owner.Location != remains.Location)
+                return;
+
+            BaseCreature foe = mark.Foe;
+            CompanionParty seat = mark.Seat;
+            DamageEntry hit = mark.Strike;
+            Lesson lesson;
+            if (foe.DamageEntries.Count != 1 || foe.DamageEntries[0] != hit ||
+                hit.Damager != seat.m_Body || foe.LastKiller != seat.m_Body || hit.HasExpired ||
+                hit.DamageGiven <= 0 || (hit.Responsible != null && hit.Responsible.Count != 0) ||
+                !seat.m_Lessons.TryGetValue(hit, out lesson) || lesson.SoloDamage != hit.DamageGiven ||
+                World.Loading || World.Saving || !seat.Bound() || seat.m_OrderedFoe != foe ||
+                seat.m_Owner.Map != foe.Map || seat.m_Body.Map != foe.Map ||
+                !seat.m_Owner.InRange(foe, 24) || !seat.m_Body.InRange(foe, 24) ||
+                !seat.Uncontested(foe) || !Teaches(foe) || !HuntChoice.Ordinary(foe))
+                return;
+
+            remains.Aggressors.Add(seat.m_Owner);
         }
 
         private void ManaUsed(DateTime now)

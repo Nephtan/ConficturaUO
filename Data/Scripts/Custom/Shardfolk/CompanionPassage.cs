@@ -88,14 +88,30 @@ namespace Server.Custom.Confictura.Shardfolk
             PassageNotice notice = new PassageNotice();
             notice.Destination = trip.To;
             notice.Landing = trip.Exit;
+            bool combatNotice = false;
             foreach (CompanionParty seat in View())
             {
                 ResidentMobile body = seat.m_Body as ResidentMobile;
                 if (seat.m_Owner != leader || body == null || body.Map != origin ||
-                    !body.InRange(departure, 12) || !seat.CanWalk(body) ||
+                    !body.InRange(departure, 12) ||
                     !RoadGraph.CanVisit(body, origin, trip.Entrance) || !RoadGraph.CanVisit(body, trip.To, trip.Exit) ||
                     !body.InLOS(departure))
                     continue;
+
+                if (!seat.CanWalk(body))
+                {
+                    // A player may legally leave a fight through a gate that a
+                    // companion cannot follow through. One private notice per trip.
+                    if (!combatNotice && seat.m_PostMap == null && seat.Bound() && !body.Hidden &&
+                        !leader.Hidden && !leader.Blessed && !World.Saving && !World.Loading &&
+                        (body.Combatant != null || body.Aggressors.Count > 0 || body.Aggressed.Count > 0))
+                    {
+                        combatNotice = true;
+                        seat.Reply(body.Combatant != null ? "I'm still fighting! Come back for me." :
+                            "I can't cross yet after that fight. Come back for me.", false, true);
+                    }
+                    continue;
+                }
 
                 seat.ForgetPassage();
                 Passage path = seat.m_Passage = new Passage();

@@ -2890,7 +2890,7 @@ namespace Server.Mobiles
         {
             DamageEntry entry = base.RegisterDamage(amount, from);
             if (amount > 0 && from is ResidentMobile)
-                CompanionParty.Contribution(this, entry);
+                CompanionParty.Contribution(this, entry, amount);
             return entry;
         }
 

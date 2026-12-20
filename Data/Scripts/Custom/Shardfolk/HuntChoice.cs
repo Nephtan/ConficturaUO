@@ -41,7 +41,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Wild(BaseCreature foe)
         {
-            if (!DungeonRoad.Hostile(foe) || foe.Team != 0 || foe.BardPacified || foe.BardTarget != null ||
+            return DungeonRoad.Hostile(foe) && Ordinary(foe);
+        }
+
+        // A party can explicitly engage a defensive creature. Solo hunters
+        // additionally require a hostile disposition before choosing a target.
+        internal static bool Ordinary(BaseCreature foe)
+        {
+            if (foe.Team != 0 || foe.BardPacified || foe.BardTarget != null ||
                 foe.IsBonded || foe.IsPrisoner || foe.IsParagon || foe.InitialInnocent || foe.NoKillAwards ||
                 foe.IsAnimatedDead || foe.IsNecroFamiliar || foe.EmoteHue == 123 || foe.Guild != null ||
                 foe.Party != null || (foe.Owners != null && foe.Owners.Count != 0) ||
