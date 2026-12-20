@@ -541,6 +541,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (State.Paused != pause)
             {
                 State.Paused = pause;
+                if (pause)
+                    LocalTalk.InterruptAll();
                 if (pause && m_Batch != null)
                 {
                     m_Batch = null;

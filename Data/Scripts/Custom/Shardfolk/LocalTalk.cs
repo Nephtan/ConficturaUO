@@ -28,6 +28,9 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             EventSink.SpeechResolved += Heard;
+            EventSink.Disconnected += Disconnected;
+            EventSink.AggressiveAction += Contact;
+            Mobile.WorldPresenceChanged += Interrupt;
         }
 
         internal static Topic Question(string text)
@@ -529,8 +532,17 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionMemory.Sweep(utc);
             for (int i = Recent.Count - 1; i >= 0; --i)
-                if (Recent[i].Until <= utc || Recent[i].Actor.Deleted || Recent[i].Visitor.Deleted)
+            {
+                Pause window = Recent[i];
+                if (window.Until > utc && !window.Actor.Deleted && !window.Visitor.Deleted)
+                    continue;
+
+                CompanionReply answer;
+                if (Waiting.TryGetValue(window.Actor, out answer) && answer.Window == window)
+                    answer.Close(false);
+                else
                     Recent.RemoveAt(i);
+            }
         }
 
         // speech.mul can tag parts of an ordinary given name (for example
@@ -621,6 +633,103 @@ namespace Server.Custom.Confictura.Shardfolk
             return topic;
         }
 
+        // Keep the parsed topic, never the speech buffer. Rebuild the answer from
+        // current facts on the world thread after a short conversational pause.
+        private sealed class CompanionReply
+        {
+            internal Pause Window;
+            internal NetState Session;
+            internal Mobile Controller;
+            internal Item Token;
+            internal string Name;
+            internal long Generation;
+            internal Region Place;
+            internal int Range;
+            internal Topic Subject;
+            internal Voice Role;
+            internal Timer Delay;
+
+            internal void Finish()
+            {
+                Mobile actor = Window.Actor, visitor = Window.Visitor;
+                CompanionReply current;
+                if (!Waiting.TryGetValue(actor, out current) || current != this)
+                    return;
+
+                DateTime now = DateTime.UtcNow;
+                long binding;
+                WorldActors.Resolve(actor, out binding);
+                BaseCreature companion = (BaseCreature)actor;
+                if (Core.Closing || now >= Window.Until || binding != Generation ||
+                    visitor.NetState != Session || visitor.Region != Place ||
+                    companion.ControlMaster != Controller || companion.CompanionToken != Token ||
+                    actor.Name != Name || !Eligible(visitor, actor, Range) ||
+                    CompanionTalk.Identify(actor) != Role || Addressed(visitor, Name, Range) != actor)
+                {
+                    Close(false);
+                    return;
+                }
+
+                string reply = CompanionTalk.Reply(actor, visitor, Role, Subject, now);
+                if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
+                    reply = "[Offline double] " + reply;
+                bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
+                if (Close(valid) && valid)
+                    Deliver(visitor, actor, Role, Subject, reply, now);
+            }
+
+            internal bool Close(bool answered)
+            {
+                CompanionReply current;
+                if (!Waiting.TryGetValue(Window.Actor, out current) || current != this)
+                    return false;
+
+                Waiting.Remove(Window.Actor);
+                Waiting.Remove(Window.Visitor);
+                Delay.Stop();
+                if (!answered)
+                    Recent.Remove(Window);
+                return true;
+            }
+        }
+
+        // One outstanding answer per speaker and per listener. The normal
+        // conversation limit also bounds the number of scheduled callbacks.
+        private static readonly Dictionary<Mobile, CompanionReply> Waiting =
+            new Dictionary<Mobile, CompanionReply>();
+
+        internal static bool Pending(Mobile m)
+        {
+            return m != null && Waiting.ContainsKey(m);
+        }
+
+        internal static void Interrupt(Mobile m)
+        {
+            CompanionReply reply;
+            if (Waiting.Count != 0 && m != null && Waiting.TryGetValue(m, out reply))
+                reply.Close(false);
+        }
+
+        internal static void InterruptAll()
+        {
+            if (Waiting.Count == 0)
+                return;
+
+            foreach (CompanionReply reply in new List<CompanionReply>(Waiting.Values))
+                reply.Close(false);
+        }
+
+        private static void Contact(AggressiveActionEventArgs e)
+        {
+            Interrupt(e.Aggressor);
+            Interrupt(e.Aggressed);
+        }
+
+        private static void Disconnected(DisconnectedEventArgs e)
+        {
+            Interrupt(e.Mobile);
+        }
+
         private static void Heard(SpeechEventArgs e)
         {
             if (ResidentRegistry.Paused || !ResidentRegistry.IsHumanOnline(e.Mobile))
@@ -644,25 +753,58 @@ namespace Server.Custom.Confictura.Shardfolk
             if (voice == Voice.None || (topic == Topic.Supplies && voice != Voice.Double) || !Eligible(visitor, actor, range))
                 return;
             bool companion = voice == Voice.Double || voice == Voice.Henchman;
-            string reply = companion ? CompanionTalk.Reply(actor, visitor, voice, topic, now) :
-                Reply(actor, visitor, voice, topic, now);
-            if (voice == Voice.Double && !String.IsNullOrEmpty(reply))
-                reply = "[Offline double] " + reply;
+            if (companion)
+            {
+                long binding;
+                WorldActors.Resolve(actor, out binding);
+                if (binding == 0 || Pending(actor) || Pending(visitor))
+                    return;
+
+                BaseCreature body = (BaseCreature)actor;
+                CompanionReply answer = new CompanionReply();
+                answer.Window = Begin(e, actor, now);
+                answer.Session = visitor.NetState;
+                answer.Controller = body.ControlMaster;
+                answer.Token = body.CompanionToken;
+                answer.Place = visitor.Region;
+                answer.Generation = binding;
+                answer.Name = actor.Name;
+                answer.Range = range;
+                answer.Subject = topic;
+                answer.Role = voice;
+                Waiting.Add(actor, answer);
+                Waiting.Add(visitor, answer);
+                answer.Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(1250), answer.Finish);
+                return;
+            }
+
+            string reply = Reply(actor, visitor, voice, topic, now);
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
+            Begin(e, actor, now);
+            Deliver(visitor, actor, voice, topic, reply, now);
+        }
+
+        private static Pause Begin(SpeechEventArgs e, Mobile actor, DateTime now)
+        {
             Pause pause = new Pause();
             pause.Actor = actor;
-            pause.Visitor = visitor;
+            pause.Visitor = e.Mobile;
             pause.Until = now.AddSeconds(6);
             Recent.Add(pause);
             e.ClaimResponse();
+            return pause;
+        }
+
+        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now)
+        {
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
             actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
                 gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, visitor.NetState);
             if (voice == Voice.Resident)
                 Acquaintance.Spoke((ResidentMobile)actor, visitor, now);
-            else if (companion)
+            else if (voice == Voice.Henchman || voice == Voice.Double)
                 CompanionMemory.Spoke(actor, visitor, now);
             Action<Mobile, Mobile, string> sink = Observed;
             if (sink != null)

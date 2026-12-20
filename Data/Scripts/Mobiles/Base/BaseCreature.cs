@@ -11499,6 +11499,7 @@ namespace Server.Mobiles
 
         private void CancelControllerWork()
         {
+            LocalTalk.Interrupt(this);
             CreatureEffect.Cancel(this);
             Server.Spells.Spell casting = Spell as Server.Spells.Spell;
             if (casting != null)

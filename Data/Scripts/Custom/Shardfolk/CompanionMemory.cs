@@ -59,6 +59,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Forget(CharacterClone body)
         {
+            LocalTalk.Interrupt(body);
             Contacts.Remove(body);
         }
 
