@@ -34,7 +34,7 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (Deleted)
+            if (Deleted || from == null || from.Deleted || !from.Alive || from.Map == null || from.Map == Map.Internal)
                 return;
 
             if (RootParent != from)
@@ -90,8 +90,23 @@ namespace Server.Items
             );
         }
 
+        private static void BindAssembly(BaseAssembly assembly, Mobile from, int slots)
+        {
+            // ControlMaster registers the final slot count with the player exactly once.
+            assembly.ControlSlots = slots;
+            assembly.Controlled = true;
+            assembly.ControlMaster = from;
+            assembly.ControlOrder = OrderType.None;
+            assembly.Tamable = false;
+            assembly.Loyalty = 100;
+            assembly.Creator = from;
+            assembly.UpgradeLevel = 0;
+            assembly.MoveToWorld(from.Location, from.Map);
+        }
+
         public void ConstructRunicGolemInvader(Mobile from)
         {
+            const int slots = 4;
             Type[] types = new Type[5];
             int[] amounts = new int[5];
 
@@ -186,7 +201,7 @@ namespace Server.Items
             types[4] = typeof(RunicClockworkAssembly);
             amounts[4] = 1;
 
-            if ((from.Followers + 4) > from.FollowersMax)
+            if ((from.Followers + slots) > from.FollowersMax)
             {
                 from.SendMessage("You have too many followers to construct a  runic golem invader");
                 return;
@@ -206,10 +221,8 @@ namespace Server.Items
                 from.SendMessage("You fail to create the runic golem invader and lose some ingots");
                 return;
             }
-            else
-            {
-                ourPack.ConsumeTotal(types, amounts, true);
-            }
+            if (ourPack.ConsumeTotal(types, amounts, true) != -1)
+                return;
 
             double percentage = (from.Skills[SkillName.Tinkering].Base - 105) / 35;
             if (percentage < 0.5)
@@ -246,23 +259,12 @@ namespace Server.Items
             assembly.ActiveSpeed = 0.1;
 
             assembly.Crafted = true;
-            assembly.Controlled = true;
-            assembly.ControlMaster = from;
-            assembly.ControlOrder = OrderType.None;
-            assembly.Tamable = false;
-            assembly.ControlSlots = 4;
-            assembly.Loyalty = 100;
-            assembly.Creator = from;
-            assembly.UpgradeLevel = 0;
-
-            assembly.Map = from.Map;
-            assembly.Location = from.Location;
-
-            from.Followers += 4;
+            BindAssembly(assembly, from, slots);
         }
 
         public void ConstructGargoyle(Mobile from)
         {
+            const int slots = 3;
             Type[] types = new Type[5];
             int[] amounts = new int[5];
 
@@ -353,7 +355,7 @@ namespace Server.Items
             types[4] = typeof(RunicClockworkAssembly);
             amounts[4] = 1;
 
-            if ((from.Followers + 3) > from.FollowersMax)
+            if ((from.Followers + slots) > from.FollowersMax)
             {
                 from.SendMessage("You have too many followers to construct a gargoyle");
                 return;
@@ -373,10 +375,8 @@ namespace Server.Items
                 from.SendMessage("You fail to create the gargoyle an lose some ingots");
                 return;
             }
-            else
-            {
-                ourPack.ConsumeTotal(types, amounts, true);
-            }
+            if (ourPack.ConsumeTotal(types, amounts, true) != -1)
+                return;
 
             double percentage = (from.Skills[SkillName.Tinkering].Base - 45) / 35;
             if (percentage < 0.5)
@@ -413,23 +413,12 @@ namespace Server.Items
             assembly.ActiveSpeed = 0.1;
 
             assembly.Crafted = true;
-            assembly.Controlled = true;
-            assembly.ControlMaster = from;
-            assembly.ControlOrder = OrderType.None;
-            assembly.Tamable = false;
-            assembly.ControlSlots = 3;
-            assembly.Loyalty = 100;
-            assembly.Creator = from;
-            assembly.UpgradeLevel = 0;
-
-            assembly.Map = from.Map;
-            assembly.Location = from.Location;
-
-            from.Followers += 3;
+            BindAssembly(assembly, from, slots);
         }
 
         public void ConstructOverseer(Mobile from)
         {
+            const int slots = 3;
             Type[] types = new Type[5];
             int[] amounts = new int[5];
 
@@ -520,7 +509,7 @@ namespace Server.Items
             types[4] = typeof(RunicClockworkAssembly);
             amounts[4] = 1;
 
-            if ((from.Followers + 3) > from.FollowersMax)
+            if ((from.Followers + slots) > from.FollowersMax)
             {
                 from.SendMessage("You have too many followers to construct an overseer");
                 return;
@@ -540,10 +529,8 @@ namespace Server.Items
                 from.SendMessage("You fail to create the overseer an lose some ingots");
                 return;
             }
-            else
-            {
-                ourPack.ConsumeTotal(types, amounts, true);
-            }
+            if (ourPack.ConsumeTotal(types, amounts, true) != -1)
+                return;
 
             double percentage = (from.Skills[SkillName.Tinkering].Base - 55) / 35;
             if (percentage < 0.5)
@@ -580,23 +567,12 @@ namespace Server.Items
             assembly.ActiveSpeed = 0.1;
 
             assembly.Crafted = true;
-            assembly.Controlled = true;
-            assembly.ControlMaster = from;
-            assembly.ControlOrder = OrderType.None;
-            assembly.Tamable = false;
-            assembly.ControlSlots = 3;
-            assembly.Loyalty = 100;
-            assembly.Creator = from;
-            assembly.UpgradeLevel = 0;
-
-            assembly.Map = from.Map;
-            assembly.Location = from.Location;
-
-            from.Followers += 3;
+            BindAssembly(assembly, from, slots);
         }
 
         public void ConstructDaemon(Mobile from)
         {
+            const int slots = 4;
             Type[] types = new Type[6];
             int[] amounts = new int[6];
 
@@ -707,7 +683,7 @@ namespace Server.Items
             types[5] = typeof(RunicClockworkAssembly);
             amounts[5] = 1;
 
-            if ((from.Followers + 3) > from.FollowersMax)
+            if ((from.Followers + slots) > from.FollowersMax)
             {
                 from.SendMessage("You have too many followers to construct a daemon");
                 return;
@@ -727,10 +703,8 @@ namespace Server.Items
                 from.SendMessage("You fail to create the daeom an lose some ingots");
                 return;
             }
-            else
-            {
-                ourPack.ConsumeTotal(types, amounts, true);
-            }
+            if (ourPack.ConsumeTotal(types, amounts, true) != -1)
+                return;
 
             double percentage = (from.Skills[SkillName.Tinkering].Base - 75) / 35;
             if (percentage < 0.5)
@@ -767,23 +741,12 @@ namespace Server.Items
             assembly.ActiveSpeed = 0.1;
 
             assembly.Crafted = true;
-            assembly.Controlled = true;
-            assembly.ControlMaster = from;
-            assembly.ControlOrder = OrderType.None;
-            assembly.Tamable = false;
-            assembly.ControlSlots = 4;
-            assembly.Loyalty = 100;
-            assembly.Creator = from;
-            assembly.UpgradeLevel = 0;
-
-            assembly.Map = from.Map;
-            assembly.Location = from.Location;
-
-            from.Followers += 4;
+            BindAssembly(assembly, from, slots);
         }
 
         public void ConstructDragon(Mobile from)
         {
+            const int slots = 4;
             Type[] types = new Type[6];
             int[] amounts = new int[6];
 
@@ -894,7 +857,7 @@ namespace Server.Items
             types[5] = typeof(RunicClockworkAssembly);
             amounts[5] = 1;
 
-            if ((from.Followers + 3) > from.FollowersMax)
+            if ((from.Followers + slots) > from.FollowersMax)
             {
                 from.SendMessage("You have too many followers to construct a dragon");
                 return;
@@ -914,10 +877,8 @@ namespace Server.Items
                 from.SendMessage("You fail to create the dragon an lose some ingots");
                 return;
             }
-            else
-            {
-                ourPack.ConsumeTotal(types, amounts, true);
-            }
+            if (ourPack.ConsumeTotal(types, amounts, true) != -1)
+                return;
 
             double percentage = (from.Skills[SkillName.Tinkering].Base - 85) / 35;
             if (percentage < 0.5)
@@ -954,19 +915,7 @@ namespace Server.Items
             assembly.ActiveSpeed = 0.1;
 
             assembly.Crafted = true;
-            assembly.Controlled = true;
-            assembly.ControlMaster = from;
-            assembly.ControlOrder = OrderType.None;
-            assembly.Tamable = false;
-            assembly.ControlSlots = 4;
-            assembly.Loyalty = 100;
-            assembly.Creator = from;
-            assembly.UpgradeLevel = 0;
-
-            assembly.Map = from.Map;
-            assembly.Location = from.Location;
-
-            from.Followers += 4;
+            BindAssembly(assembly, from, slots);
         }
     }
 }
