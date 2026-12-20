@@ -25,7 +25,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly StreetSurvey m_Street;
         private BaseVendor m_Anchor;
         private Point3D m_Start;
-        private int m_Attempts;
+        private const int DirectionsPerShop = 192;
+        private int m_Remaining = 8 * DirectionsPerShop;
+        private int m_Attempts, m_Allowance;
         internal int ShopCount { get; private set; }
         internal int Furthest { get; private set; }
         internal Point3D Origin { get { return m_Start; } }
@@ -55,9 +57,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (++count >= 512 || m_Shops.Count >= 32)
                         break;
                 }
-                // Spread admissions across the town. Keep at most eight searches per request.
-                while (m_Shops.Count > 8)
-                    m_Shops.RemoveAt(Utility.Random(m_Shops.Count));
                 ShopCount = m_Shops.Count;
             }
             finally
@@ -135,6 +134,9 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             m_Visited.Clear();
             m_Path.Clear();
+            // Share the original direction budget across all eligible shops. An
+            // enclosed shop leaves its unused directions for the next streets.
+            m_Allowance = Math.Min(DirectionsPerShop, m_Remaining / (1 + m_Shops.Count));
             m_Attempts = 0;
             m_Anchor = vendor;
             m_Start = vendor.Location;
@@ -165,10 +167,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     return true;
                 return m_Street.Advance(people, exclude, out home, out job);
             }
-            if (m_Anchor == null || m_Attempts >= 192 || m_Path.Count == 0 ||
+            if (m_Anchor == null || m_Attempts >= m_Allowance || m_Path.Count == 0 ||
                 !Suitable(m_Anchor) || m_Anchor.Location != m_Start)
             {
-                if (m_Shops.Count == 0)
+                if (m_Shops.Count == 0 || m_Remaining == 0)
                     return true;
                 int pick = Utility.Random(m_Shops.Count);
                 BaseVendor vendor = m_Shops[pick];
@@ -177,7 +179,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 Begin(vendor);
             }
-            for (int n = 0; n < 16 && m_Path.Count > 0 && m_Attempts < 192; ++n)
+            for (int n = 0; n < 16 && m_Path.Count > 0 && m_Attempts < m_Allowance; ++n)
             {
                 Step current = m_Path[m_Path.Count - 1];
                 if (current.Next == 4 || m_Path.Count >= 25)
@@ -186,6 +188,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
                 ++m_Attempts;
+                --m_Remaining;
                 int heading = (current.Heading + Turns[current.Next++]) & 7;
                 Point3D p;
                 if (!BothWays(current.At, heading, out p) || m_Visited.ContainsKey(p))
