@@ -9588,7 +9588,14 @@ namespace Server.Mobiles
                     || (pack != null && pack.FindItemByType(ammoType) != null);
             }
 
-            if (!hasAmmo)
+            // Deployed archers fire their issued bows without consuming player ammunition
+            // in BaseRanged.OnFired. Keep every other archer's existing supply rule.
+            bool contractBow = !m_Mobile.Player && m_Mobile.Controlled
+                && (m_Mobile is HenchmanArcher || m_Mobile is HenchmanMonster)
+                && (rangedWeapon is Bow || rangedWeapon is Crossbow)
+                && HenchmanFunctions.Deployed(m_Mobile);
+
+            if (!hasAmmo && !contractBow)
             {
                 Action = ActionType.Flee;
                 return true;
