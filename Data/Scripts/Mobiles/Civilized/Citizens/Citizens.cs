@@ -3795,23 +3795,29 @@ namespace Server.Mobiles
             return false;
         }
 
-        private static bool IsIndependent(BaseCreature actor)
+        private static bool IsIndependent(BaseCreature actor, bool scheduled)
         {
             return actor != null && !actor.Deleted && !actor.Player && actor.Account == null &&
                 actor.NetState == null && actor.AccessLevel == AccessLevel.Player &&
-                actor.Spawner == null && actor.SpawnerID == 0 && !actor.Controlled &&
+                actor.Spawner == null && (actor.SpawnerID == 0 ||
+                    (scheduled && PremiumSpawner.OwnsScheduledSpawn(actor))) && !actor.Controlled &&
                 actor.ControlMaster == null && !actor.Summoned && actor.SummonMaster == null &&
                 !actor.IsStabled && !actor.IsBonded && actor.LastOwner == null;
         }
 
         internal static bool CanRefresh(Mobile actor)
         {
-            if (!IsIndependent(actor as BaseCreature) || actor.Map == null || actor.Map == Map.Internal)
+            return CanRefresh(actor, false);
+        }
+
+        internal static bool CanRefresh(Mobile actor, bool scheduled)
+        {
+            if (!IsIndependent(actor as BaseCreature, scheduled) || actor.Map == null || actor.Map == Map.Internal)
                 return false;
 
             // BaseCreature.OnDelete also destroys the mount.
             IMount mount = actor.Mount;
-            return mount == null || (mount.Rider == actor && IsIndependent(mount as BaseCreature));
+            return mount == null || (mount.Rider == actor && IsIndependent(mount as BaseCreature, false));
         }
 
         public static void PopulateCities()

@@ -1859,6 +1859,17 @@ namespace Server.Mobiles
             InvalidateProperties();
         }
 
+        // Single-slot spread, courier and boss controllers stop while their child is alive.
+        internal static bool OwnsScheduledSpawn(BaseCreature actor)
+        {
+            PremiumSpawner source = World.FindItem(actor.SpawnerID) as PremiumSpawner;
+            return source != null && !source.Deleted && source.Parent == null &&
+                source.Map == actor.Map && source.m_Creatures.Contains(actor) &&
+                (Worlds.IsMassSpawnZone(source.Map, source.X, source.Y) ||
+                actor is EnergyHydra || actor is Exodus || actor is Jormungandr ||
+                actor is CodexGargoyleA || actor is CodexGargoyleB);
+        }
+
         internal void CollectLivingChildren(Dictionary<Mobile, bool> children)
         {
             CollectLivingChildren(m_Creatures, children);
