@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Server;
 using Server.Accounting;
 using Server.Commands;
 using Server.Commands.Generic;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -2595,8 +2598,74 @@ namespace Server.Misc
 
         /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+        // Only unsolicited chatter shares the space. Direct answers and quest
+        // interactions keep their normal timing, even in a crowded room.
+        private sealed class ChatterWindow
+        {
+            internal DateTime Until;
+        }
+
+        private static readonly ConditionalWeakTable<NetState, ChatterWindow> ChatterWindows =
+            new ConditionalWeakTable<NetState, ChatterWindow>();
+
+        private static bool RoomToSpeak(Mobile patron)
+        {
+            if (patron == null || patron.Deleted || patron.Map == null || patron.Map == Map.Internal)
+                return false;
+
+            DateTime now = DateTime.UtcNow;
+            if (LocalTalk.Speaking(patron, now) || LocalTalk.Pending(patron))
+                return false;
+
+            // Say broadcasts to everyone who can see the speaker. Reserve all
+            // their windows together, or none when an audience overlaps.
+            ChatterWindow first = null;
+            List<ChatterWindow> others = null;
+            IPooledEnumerable audience = patron.Map.GetClientsInRange(patron.Location);
+            try
+            {
+                foreach (NetState client in audience)
+                {
+                    Mobile listener = client.Mobile;
+                    if (listener == null || !client.Running || !listener.CanSee(patron))
+                        continue;
+
+                    ChatterWindow window = ChatterWindows.GetOrCreateValue(client);
+                    if (window.Until > now)
+                        return false;
+
+                    if (first == null)
+                        first = window;
+                    else
+                    {
+                        if (others == null)
+                            others = new List<ChatterWindow>();
+                        others.Add(window);
+                    }
+                }
+            }
+            finally
+            {
+                audience.Free();
+            }
+
+            if (first == null)
+                return false;
+
+            first.Until = now.AddSeconds(6);
+            if (others != null)
+            {
+                foreach (ChatterWindow window in others)
+                    window.Until = first.Until;
+            }
+            return true;
+        }
+
         public static void GetChatter(Mobile patron)
         {
+            if (!RoomToSpeak(patron))
+                return;
+
             string relics = QuestCharacters.QuestItems(false);
             if (Utility.RandomBool())
             {
