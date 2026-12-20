@@ -1531,19 +1531,24 @@ namespace Server.Mobiles
             creaturesName.Add(creatureName);
 
             List<string> creatureNameAA = new List<string>();
-            creaturesName.Add(creatureNameA);
+            if (!String.IsNullOrEmpty(creatureNameA))
+                creatureNameAA.Add(creatureNameA);
 
             List<string> creatureNameBB = new List<string>();
-            creaturesName.Add(creatureNameB);
+            if (!String.IsNullOrEmpty(creatureNameB))
+                creatureNameBB.Add(creatureNameB);
 
             List<string> creatureNameCC = new List<string>();
-            creaturesName.Add(creatureNameC);
+            if (!String.IsNullOrEmpty(creatureNameC))
+                creatureNameCC.Add(creatureNameC);
 
             List<string> creatureNameDD = new List<string>();
-            creaturesName.Add(creatureNameD);
+            if (!String.IsNullOrEmpty(creatureNameD))
+                creatureNameDD.Add(creatureNameD);
 
             List<string> creatureNameEE = new List<string>();
-            creaturesName.Add(creatureNameE);
+            if (!String.IsNullOrEmpty(creatureNameE))
+                creatureNameEE.Add(creatureNameE);
 
             InitSpawn(
                 amount,
@@ -3097,6 +3102,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3108,6 +3114,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3130,8 +3137,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_Creatures.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3197,6 +3202,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_Creatures.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3341,6 +3349,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3352,6 +3361,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3374,8 +3384,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesA.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3441,6 +3449,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesA.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3569,6 +3580,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3580,6 +3592,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3602,8 +3615,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesB.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3669,6 +3680,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesB.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3797,6 +3811,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3808,6 +3823,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3830,8 +3846,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesC.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3897,6 +3911,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesC.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -4025,6 +4042,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4036,6 +4054,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4058,8 +4077,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesD.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -4125,6 +4142,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesD.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -4253,6 +4273,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4264,6 +4285,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4286,8 +4308,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesE.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -4353,6 +4373,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesE.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
