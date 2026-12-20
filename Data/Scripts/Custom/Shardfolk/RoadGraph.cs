@@ -412,6 +412,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly int m_Limit;
             private readonly Point3D m_ActorStart;
             private bool m_Commute;
+            private bool m_LongApproach;
             private Point3D m_Footprint;
             private Visit m_Backup;
             internal bool ClearApproach;
@@ -442,6 +443,12 @@ namespace Server.Custom.Confictura.Shardfolk
             internal static Search Preview(Mobile staff, Point3D goal)
             {
                 return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
+            }
+
+            internal static Search Passage(ResidentMobile actor, Point3D goal, Func<Point3D, DateTime, bool> alternative)
+            {
+                return new Search(actor, goal, 4096, alternative)
+                    { m_LongApproach = Distance(actor.Location, goal) > 48 };
             }
 
             // A cottage can be several hundred tiles outside the working town.
@@ -522,6 +529,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (current.Cost != m_Costs[current.Tile])
                         continue;
 
+                    // On a long gate approach keep the first valid path to each
+                    // expanded tile. Costs are nonnegative, so -1 closes the tile
+                    // to later detours and invalidates any queued duplicate.
+                    if (m_LongApproach)
+                        m_Costs[current.Tile] = -1;
                     ++Expanded;
                     ++m_Graph.Expansions;
                     if (current.Tile == Goal)
@@ -571,10 +583,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Costs[edge.End] = cost;
                         int dx = Math.Abs(edge.End.X - Goal.X);
                         int dy = Math.Abs(edge.End.Y - Goal.Y);
-                        // Weighted A* for home travel only. Favor a usable walk
+                        // For home travel and long gate approaches favor a usable walk
                         // within the normal search budget over a least-cost route.
                         int remaining = 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
-                        int rank = cost + (m_Commute ? remaining * 2 : remaining);
+                        int rank = cost + (m_Commute || m_LongApproach ? remaining * 2 : remaining);
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
                 }

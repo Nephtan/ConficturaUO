@@ -417,7 +417,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (trip.Commute)
                 trip.Route = RoadGraph.Search.Commute(body, body.Location, trip.Spot, Point3D.Zero);
-            else if (trip.CheckApproaches || (trip.Pinned != null && trip.Exit != null))
+            else if (trip.Pinned != null && trip.Exit != null)
+                trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
+            else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
