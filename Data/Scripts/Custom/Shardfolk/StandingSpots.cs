@@ -118,6 +118,30 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static bool Alternative(ResidentMobile actor, Point3D point, Point3D anchor,
+            int reach, bool center, List<Point3D> excluded, DateTime now)
+        {
+            if (RoadGraph.Distance(point, anchor) > reach ||
+                (!center && point.X == anchor.X && point.Y == anchor.Y) || excluded.Contains(point) ||
+                !Near(actor.Map, point, anchor, reach) || !Available(actor.Map, point, actor, now))
+                return false;
+
+            foreach (Point3D p in Levels(actor.Map, point.X, point.Y, anchor.Z))
+                if (p == point)
+                    return true;
+            return false;
+        }
+
+        internal static bool Redirect(ResidentMobile actor, Point3D previous, Point3D point, Point3D anchor,
+            int reach, bool center, List<Point3D> excluded, DateTime now)
+        {
+            if (!Renew(actor, previous, now) || !Alternative(actor, point, anchor, reach, center, excluded, now))
+                return false;
+
+            Claims[actor].Position = point;
+            return true;
+        }
+
         internal static bool Claim(ResidentMobile actor, Point3D anchor, int reach, bool center,
             List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen)
         {

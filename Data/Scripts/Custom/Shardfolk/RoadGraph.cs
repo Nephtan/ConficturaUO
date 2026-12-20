@@ -323,12 +323,23 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly List<Visit> m_Heap = new List<Visit>();
             internal readonly Point3D Origin;
             internal readonly Point3D Goal;
+            private readonly Func<Point3D, DateTime, bool> m_Alternative;
+            private readonly int m_Limit;
+            private Visit m_Backup;
+            internal Point3D Arrival;
             internal Queue<Link> Path;
             internal int Expanded;
             internal bool Finished;
 
-            internal Search(ResidentMobile actor, Point3D goal)
+            internal Search(ResidentMobile actor, Point3D goal) : this(actor, goal, 4096, null)
             {
+            }
+
+            internal Search(ResidentMobile actor, Point3D goal, int limit, Func<Point3D, DateTime, bool> alternative)
+            {
+                m_Alternative = alternative;
+                m_Limit = limit;
+                Arrival = goal;
                 m_Actor = actor;
                 m_Graph = For(actor.Map);
                 Origin = actor.Location;
@@ -383,7 +394,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     Finished = true;
                     return;
                 }
-                while (budget-- > 0 && m_Heap.Count > 0 && Expanded < 4096)
+                while (budget-- > 0 && m_Heap.Count > 0 && Expanded < m_Limit)
                 {
                     Visit current = Pop();
                     if (current.Cost != m_Costs[current.Tile])
@@ -392,11 +403,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     ++Expanded;
                     if (current.Tile == Goal)
                     {
-                        Stack<Link> reverse = new Stack<Link>();
-                        for (Visit v = current; v.Step != null; v = v.Previous)
-                            reverse.Push(v.Step);
-                        Path = new Queue<Link>(reverse);
-                        Finished = true;
+                        Complete(current);
+                        return;
+                    }
+
+                    // Give the leased spot first choice. A reachable alternative
+                    // shares this search and is claimed only on the actor's turn.
+                    if (m_Alternative != null && m_Backup == null && current.Step != null &&
+                        m_Alternative(current.Tile, now))
+                        m_Backup = current;
+                    if (m_Backup != null && Expanded >= 56)
+                    {
+                        Complete(m_Backup);
                         return;
                     }
 
@@ -418,7 +436,19 @@ namespace Server.Custom.Confictura.Shardfolk
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
                 }
-                Finished = m_Heap.Count == 0 || Expanded >= 4096;
+                Finished = m_Heap.Count == 0 || Expanded >= m_Limit;
+                if (Finished && m_Backup != null)
+                    Complete(m_Backup);
+            }
+
+            private void Complete(Visit last)
+            {
+                Arrival = last.Tile;
+                Stack<Link> reverse = new Stack<Link>();
+                for (Visit v = last; v.Step != null; v = v.Previous)
+                    reverse.Push(v.Step);
+                Path = new Queue<Link>(reverse);
+                Finished = true;
             }
         }
     }

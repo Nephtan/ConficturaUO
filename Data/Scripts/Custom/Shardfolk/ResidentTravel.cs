@@ -22,6 +22,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal long Binding;
             internal bool Crossing;
             internal int Attempts;
+            internal int NearbyMisses;
+            internal bool Nearby;
             internal int Pauses;
             internal int Legs;
             internal int Steps;
@@ -33,6 +35,11 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Point3D Spot;
             internal List<Item> Avoid = new List<Item>();
             internal List<Point3D> Tried = new List<Point3D>();
+
+            internal bool Alternative(Point3D point, DateTime now)
+            {
+                return StandingSpots.Alternative(Traveler, point, Goal, Reach, Center, Tried, now);
+            }
         }
 
         private static readonly Dictionary<ResidentMobile, Trip> Trips = new Dictionary<ResidentMobile, Trip>();
@@ -266,7 +273,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             trip.Expected = body.Location;
             trip.Reported = false;
-            trip.Route = new RoadGraph.Search(body, trip.Spot);
+            // Nearby work can inspect all viable approaches together. Rebuild once
+            // for a changed doorway. Keep long journeys and explicit travel intact.
+            trip.Nearby = trip.Local && trip.Exit == null && trip.Reach > 0 &&
+                RoadGraph.Distance(body.Location, trip.Goal) <= 12;
+            trip.Route = trip.Nearby ?
+                new RoadGraph.Search(body, trip.Spot, trip.NearbyMisses == 0 ? 224 : 448, trip.Alternative) :
+                new RoadGraph.Search(body, trip.Spot);
             Note(body, "claimed", trip.Reach);
             return true;
         }
@@ -357,7 +370,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Reported = true;
                 Note(body, "search", route.Expanded);
                 if (route.Path == null)
-                    return Retry(body, trip, true, "unreachable");
+                {
+                    if (trip.Nearby && ++trip.NearbyMisses >= 2)
+                    {
+                        Finish(body, trip, "no-route");
+                        return false;
+                    }
+                    return Retry(body, trip, !trip.Nearby, "unreachable");
+                }
+                if (route.Arrival != trip.Spot)
+                {
+                    if (!trip.Nearby || !StandingSpots.Redirect(body, trip.Spot, route.Arrival, trip.Goal,
+                        trip.Reach, trip.Center, trip.Tried, now))
+                        return Retry(body, trip, false, "unavailable");
+                    trip.Spot = route.Arrival;
+                    Note(body, "alternate", route.Expanded);
+                }
+                trip.NearbyMisses = 0;
             }
             if (route.Path.Count == 0)
             {
