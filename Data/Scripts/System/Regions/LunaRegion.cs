@@ -20,6 +20,14 @@ namespace Server.Regions
         public LunaRegion(XmlElement xml, Map map, Region parent)
             : base(xml, map, parent) { }
 
+        // Route planning must use the same base skills as the three lunar entry handlers.
+        internal static bool Qualified(Mobile m)
+        {
+            return m.Skills[SkillName.Elementalism].Base >= 80.0
+                || m.Skills[SkillName.Magery].Base >= 80.0
+                || m.Skills[SkillName.Necromancy].Base >= 80.0;
+        }
+
         public override bool AllowHarmful(Mobile from, Mobile target)
         {
             if (target.Region is HouseRegion)
@@ -33,11 +41,7 @@ namespace Server.Regions
             base.OnEnter(m);
             if (m is PlayerMobile)
             {
-                if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "enter");
                 }
@@ -56,11 +60,7 @@ namespace Server.Regions
             base.OnExit(m);
             if (m is PlayerMobile)
             {
-                if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "exit");
                 }

@@ -151,7 +151,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Consider(Waypoint.For(item));
         }
 
-        internal Waypoint Advance(int budget)
+        internal Waypoint Advance(ResidentMobile actor, int budget)
         {
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget-- > 0)
@@ -181,7 +181,8 @@ namespace Server.Custom.Confictura.Shardfolk
             while (m_Choices.Count > 0)
             {
                 Waypoint site = m_Choices.Dequeue();
-                if (site.Exists() && RoadGraph.PublicFloor(m_Map, site.Focus))
+                if (site.Exists() && RoadGraph.PublicFloor(m_Map, site.Focus) &&
+                    RoadGraph.CanVisit(actor, m_Map, site.Focus))
                     return site;
             }
             return null;

@@ -72,7 +72,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Clear(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
                 World.Saving || World.Loading || reach < 0 || reach > 8 || goal.X < 0 || goal.Y < 0 ||
                 goal.X >= map.Width || goal.Y >= map.Height || goal.Z < -128 || goal.Z > 127 ||
-                PassageIndex.Distance(body.Map, map) > 6 || !RoadGraph.PublicFloor(body.Map, body.Location))
+                PassageIndex.Distance(body.Map, map) > 6 || !RoadGraph.PublicFloor(body.Map, body.Location) ||
+                !RoadGraph.CanVisit(body, map, goal))
                 return false;
 
             long binding;

@@ -100,6 +100,23 @@ namespace Server.Custom.Confictura.Shardfolk
             return BaseHouse.FindHouseAt(p, map, 16) == null && BaseBoat.FindBoatAt(p, map) == null;
         }
 
+        // Keep permission out of the shared geometry cache. Recheck even a previously
+        // planned step if skills or the controlling region change during the walk.
+        internal static bool CanVisit(ResidentMobile actor, Map map, Point3D point)
+        {
+            if (actor == null || !WorldActors.Playable(map) || point.X < 0 || point.Y < 0 ||
+                point.X >= map.Width || point.Y >= map.Height)
+                return false;
+            for (Region r = Region.Find(point, map); r != null; r = r.Parent)
+            {
+                if (r is MoonCore && r.Name == "the Core of the Moon")
+                    return false;
+                if ((r is DawnRegion || r is LunaRegion || r is MoonCore) && !LunaRegion.Qualified(actor))
+                    return false;
+            }
+            return true;
+        }
+
         // Do not path across a movement callback we have not chosen to invoke.
         internal static bool Floor(Map map, Point3D p, Item permitted, out BaseDoor door)
         {
@@ -161,6 +178,12 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal Link Probe(ResidentMobile actor, Point3D from, Direction heading, Item permitted)
+        {
+            Link edge = Geometry(actor, from, heading, permitted);
+            return edge != null && CanVisit(actor, Facet, edge.End) ? edge : null;
+        }
+
+        private Link Geometry(ResidentMobile actor, Point3D from, Direction heading, Item permitted)
         {
             int x = from.X;
             int y = from.Y;
@@ -250,7 +273,7 @@ namespace Server.Custom.Confictura.Shardfolk
             List<Link> edges = new List<Link>(8);
             for (int i = 0; i < 8; ++i)
             {
-                Link step = Probe(actor, p, (Direction)i, null);
+                Link step = Geometry(actor, p, (Direction)i, null);
                 if (step != null)
                     edges.Add(step);
             }
@@ -358,6 +381,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
                     foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
                     {
+                        if (!CanVisit(m_Actor, m_Graph.Facet, edge.End))
+                            continue;
                         int cost = current.Cost + edge.Cost;
                         if (Occupied(m_Graph.Facet, edge.End, m_Actor))
                             cost += 90;

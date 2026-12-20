@@ -95,7 +95,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (option.To == target)
                     cost += RoadGraph.Distance(option.Exit, goal);
                 if (cost >= best || !RoadGraph.PublicFloor(option.From, option.Entrance) ||
-                    !RoadGraph.PublicFloor(option.To, option.Exit) || !option.To.CanFit(option.Exit, 16, true, false))
+                    !RoadGraph.PublicFloor(option.To, option.Exit) || !option.To.CanFit(option.Exit, 16, true, false) ||
+                    !RoadGraph.CanVisit(actor, option.From, option.Entrance) ||
+                    !RoadGraph.CanVisit(actor, option.To, option.Exit))
                     continue;
 
                 best = cost;

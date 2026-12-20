@@ -64,7 +64,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Available(Map map, Point3D point, ResidentMobile actor, DateTime now)
         {
-            return RoadGraph.Standing(map, point) && !RoadGraph.Occupied(map, point, actor) &&
+            return RoadGraph.Standing(map, point) && (actor == null || RoadGraph.CanVisit(actor, map, point)) &&
+                !RoadGraph.Occupied(map, point, actor) &&
                 !Reserved(map, point, actor, now);
         }
 

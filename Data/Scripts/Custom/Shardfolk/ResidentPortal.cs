@@ -109,6 +109,9 @@ namespace Server.Custom.Confictura.Shardfolk
         // A step may be valid on a stair even when the gate is above foot level.
         internal static bool Approach(Crossing trip, ResidentMobile body, Point3D stand)
         {
+            if (trip == null || !RoadGraph.CanVisit(body, trip.From, stand) ||
+                !RoadGraph.CanVisit(body, trip.From, trip.Entrance) || !RoadGraph.CanVisit(body, trip.To, trip.Exit))
+                return false;
             if (trip.Use)
                 return StandingSpots.Near(trip.From, stand, trip.Entrance, 2);
 
@@ -123,7 +126,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Accessible(Map facet, Point3D point, ResidentMobile body)
         {
-            if (!RoadGraph.PublicFloor(facet, point))
+            if (!RoadGraph.PublicFloor(facet, point) || !RoadGraph.CanVisit(body, facet, point))
                 return false;
             for (Region r = Region.Find(point, facet); r != null && r != body.Region; r = r.Parent)
                 if (r is HouseRegion || !r.OnMoveInto(body, body.Direction, point, body.Location))
