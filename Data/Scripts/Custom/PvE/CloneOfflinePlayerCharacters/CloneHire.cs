@@ -181,6 +181,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             PauseClock();
             m_Unused = m_Received = m_HoldGold = 0;
             m_IsHired = false;
+            if (Friends != null)
+                Friends.Clear();
             m_Lease = null;
             m_Hirer = null;
             if (hirer == null)
@@ -190,7 +192,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 m_HireTable.Remove(hirer);
             if (release && ControlMaster == hirer)
                 SetControlMaster(null);
-            if (reason == "expired" || reason == "distance")
+            if (release && !Deleted)
                 CloneOfflinePlayerCharacters.ReturnFree(this);
             Notify(hirer, reason);
         }
@@ -225,6 +227,17 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             ControlTarget = null;
             ControlOrder = OrderType.Stay;
             Internalize();
+        }
+
+        internal static void HirerDeleted(PlayerMobile player)
+        {
+            CharacterClone hire = m_HireTable[player] as CharacterClone;
+            if (hire != null && hire.m_Hirer == player)
+                hire.EndHire("released", true);
+
+            for (int i = Notices.Count - 1; i >= 0; --i)
+                if (Notices[i].Hirer == player.Serial)
+                    Notices.RemoveAt(i);
         }
 
         internal static void Disconnect(Mobile mobile)
@@ -341,12 +354,47 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             state.Services.RemoveAll(s => s.Kind == NoticeKind || s.Kind == HireKind);
         }
 
+        // Automatic stabling used to clear ControlMaster. Retire just the old double's
+        // storage links before the normal startup sweep loses the evidence of its hirer.
+        private static void ReleaseStoredHires(PlayerMobile owner)
+        {
+            if (owner == null || !owner.Player || owner.Deleted || owner.Stabled.Count == 0)
+                return;
+
+            for (int i = owner.Stabled.Count - 1; i >= 0; --i)
+            {
+                CharacterClone body = owner.Stabled[i] as CharacterClone;
+                if (body == null || body.Deleted || body.Paid || body.Original == null
+                    || !body.Original.Player || body.Original.AccessLevel != AccessLevel.Player
+                    || body.Map != Map.Internal || (body.ControlMaster != null && body.ControlMaster != owner))
+                    continue;
+
+                owner.Stabled.RemoveAt(i);
+                while (owner.AutoStabled.Remove(body)) { }
+                for (int j = owner.StableAccounts.Count - 1; j >= 0; --j)
+                    if (owner.StableAccounts[j].Pet == body)
+                        owner.StableAccounts.RemoveAt(j);
+
+                body.IsStabled = false;
+                if (body.StableCustodian == owner)
+                    body.StableCustodian = null;
+                if (body.ControlMaster == owner || body.Controlled)
+                    body.SetControlMaster(null);
+                Notify(owner, "legacy");
+                CloneOfflinePlayerCharacters.ReturnFree(body);
+            }
+        }
+
         internal static void LoadedHires()
         {
             if (ResidentRegistry.Reason != null)
                 return;
 
-            foreach (Mobile m in new List<Mobile>(World.Mobiles.Values))
+            List<Mobile> population = new List<Mobile>(World.Mobiles.Values);
+            foreach (Mobile m in population)
+                ReleaseStoredHires(ResidentRegistry.AsOriginal(m));
+
+            foreach (Mobile m in population)
             {
                 CharacterClone body = m as CharacterClone;
                 if (body == null || body.Deleted)
@@ -369,11 +417,15 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 if (body.Original == null || body.Original.AccessLevel != AccessLevel.Player)
                     continue;
 
+                body.StopDeleteTimer();
+                if (body.Friends != null)
+                    body.Friends.Clear();
                 PlayerMobile prior = body.ControlMaster as PlayerMobile;
                 if (prior != null)
                 {
                     body.SetControlMaster(null);
                     Notify(prior, "legacy");
+                    CloneOfflinePlayerCharacters.ReturnFree(body);
                 }
             }
         }

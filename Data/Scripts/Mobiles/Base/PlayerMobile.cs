@@ -5322,6 +5322,7 @@ namespace Server.Mobiles
         public override void OnAfterDelete()
         {
             base.OnAfterDelete();
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone.HirerDeleted(this);
             Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.DeleteClonesOf(this);
 
             Faction faction = Faction.Find(this);

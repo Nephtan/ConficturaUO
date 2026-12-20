@@ -11724,13 +11724,14 @@ namespace Server.Mobiles
             if (m_Mobile.DeleteOnRelease || m_Mobile.IsDeadPet)
                 m_Mobile.Delete();
 
-            m_Mobile.BeginDeleteTimer();
+            // An eligible offline character remains in the world after a hire ends.
+            CharacterClone releasedClone = m_Mobile as CharacterClone;
+            if (releasedClone == null || releasedClone.Original == null || !releasedClone.Original.Player
+                || releasedClone.Original.AccessLevel != AccessLevel.Player)
+                m_Mobile.BeginDeleteTimer();
 
-            // Check if the mobile is NOT a CharacterClone before dropping the backpack
-            if (!(m_Mobile is CharacterClone))
-            {
+            if (releasedClone == null)
                 m_Mobile.DropBackpack();
-            }
 
             return true;
         }
