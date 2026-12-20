@@ -136,10 +136,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Allowed(Crossing trip, ResidentMobile body, ResidentRecord record)
         {
-            if (trip == null || record == null || ResidentRegistry.Paused || World.Loading || World.Saving ||
-                ResidentRegistry.ActiveProfile(body) != record || body.Map != trip.From || !body.Alive ||
-                body.Frozen || body.Paralyzed || body.Spell != null || body.Target != null || body.Holding != null ||
-                body.Combatant != null || body.Warmode || TurnBasedCombatBridge.IsParticipant(body) ||
+            // A delayed crossing may fire before the next routine checks for a change of control.
+            if (trip == null || World.Loading || World.Saving || !ResidentTravel.CanTravel(body, record) ||
+                ResidentRegistry.ActiveProfile(body) != record || body.Map != trip.From ||
                 !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || Math.Abs(body.Z - trip.Entrance.Z) > 16 ||
                 !trip.Portal.IsAccessibleTo(body) || (trip.Use && (!body.CanSee(trip.Portal) || !body.InLOS(trip.Portal))) ||
                 (trip.Combat && SpellHelper.CheckCombat(body)))

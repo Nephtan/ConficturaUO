@@ -57,7 +57,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 report(body, result, value);
         }
 
-        private static bool Clear(ResidentMobile body, ResidentRecord record)
+        internal static bool CanTravel(ResidentMobile body, ResidentRecord record)
         {
             return record != null && !ResidentRegistry.Paused && body.Alive && !body.CantWalk && !body.Hidden &&
                 !body.Paralyzed && !body.Frozen && !body.Warmode && body.Combatant == null &&
@@ -69,7 +69,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Start(ResidentMobile body, Map map, Point3D goal, int reach, bool center)
         {
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
-            if (!Clear(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
+            if (!CanTravel(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
                 World.Saving || World.Loading || reach < 0 || reach > 8 || goal.X < 0 || goal.Y < 0 ||
                 goal.X >= map.Width || goal.Y >= map.Height || goal.Z < -128 || goal.Z > 127 ||
                 PassageIndex.Distance(body.Map, map) > 6 || !RoadGraph.PublicFloor(body.Map, body.Location) ||
@@ -140,7 +140,7 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (KeyValuePair<ResidentMobile, Trip> pair in Trips)
             {
                 ResidentRecord record = ResidentRegistry.ActiveProfile(pair.Key);
-                if (!populated || !Clear(pair.Key, record) || record.IntentEpoch != pair.Value.Epoch ||
+                if (!populated || !CanTravel(pair.Key, record) || record.IntentEpoch != pair.Value.Epoch ||
                     pair.Value.Deadline <= now)
                     Interrupted.Add(pair.Key);
             }
@@ -312,7 +312,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Advance(ResidentMobile body, ResidentRecord record, DateTime logical)
         {
             Trip trip;
-            if (!Trips.TryGetValue(body, out trip) || !Clear(body, record) || trip.Epoch != record.IntentEpoch)
+            if (!Trips.TryGetValue(body, out trip) || !CanTravel(body, record) || trip.Epoch != record.IntentEpoch)
                 return false;
             DateTime now = DateTime.UtcNow;
             if (trip.Crossing)
