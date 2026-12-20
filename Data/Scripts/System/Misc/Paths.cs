@@ -673,6 +673,7 @@ namespace Server.Movement
         {
             internal Mobile Actor;
             internal int Floor;
+            internal bool PreviewDoor;
             internal int Z { get { return Actor == null ? Floor : Actor.Z; } }
             internal bool CanSwim { get { return Actor != null && Actor.CanSwim; } }
             internal bool CantWalk { get { return Actor != null && Actor.CantWalk; } }
@@ -682,16 +683,22 @@ namespace Server.Movement
             }
             internal bool IgnoresDoors
             {
-                get { return Actor != null && (!Actor.Alive || Actor.Body.BodyID == 0x3DB || Actor.IsDeadBondedPet); }
+                get { return Actor == null ? PreviewDoor : (!Actor.Alive || Actor.Body.BodyID == 0x3DB || Actor.IsDeadBondedPet); }
             }
         }
 
         internal static bool CheckFoot(Map map, Point3D at, Direction d, out int z)
         {
+            return CheckFoot(map, at, d, false, out z);
+        }
+
+        // Preview one verified ordinary door without changing global movement flags.
+        internal static bool CheckFoot(Map map, Point3D at, Direction d, bool previewDoor, out int z)
+        {
             z = at.Z;
             MovementImpl current = Movement.Impl as MovementImpl;
             return current != null && !m_AlwaysIgnoreDoors && !m_IgnoreMovableImpassables &&
-                current.Step(new Walker { Floor = at.Z }, map, at, d, out z);
+                current.Step(new Walker { Floor = at.Z, PreviewDoor = previewDoor }, map, at, d, out z);
         }
 
         public bool CheckMovement(Mobile m, Map map, Point3D loc, Direction d, out int newZ)

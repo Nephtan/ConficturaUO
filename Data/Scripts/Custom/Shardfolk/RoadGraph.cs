@@ -179,6 +179,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Check(Mobile actor, Map map, Point3D from, Direction heading, bool door, out int z)
         {
+            if (actor == null)
+                return Terrain.CheckFoot(map, from, heading, door, out z);
             bool saved = Terrain.AlwaysIgnoreDoors;
             try
             {
@@ -198,15 +200,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return edge != null && CanVisit(actor, Facet, edge.End) ? edge : null;
         }
 
-        // A stationary shopkeeper supplies foot geometry only. Never open a door or cache
-        // the vendor's preview as a resident route. Special door scripts are not surveyed.
+        // A shopkeeper can stop to serve a visitor. The street must still be walkable
+        // by an ordinary pedestrian. This preview never opens doors or caches a route.
         internal bool ShopStep(Server.Mobiles.BaseVendor vendor, Point3D from, Direction heading, out Point3D dest)
         {
             dest = Point3D.Zero;
             if (vendor == null || vendor.Map != Facet || ((int)heading & 1) != 0)
                 return false;
 
-            Link step = Geometry(vendor, from, heading, null);
+            Link step = Geometry(null, from, heading, null);
             if (step == null)
                 return false;
 
@@ -275,7 +277,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 BaseDoor closed;
                 if (diagonal || !Floor(Facet, new Point3D(x, y, from.Z), permitted, out closed) ||
-                    closed == null || !Check(actor, Facet, from, heading, true, out z))
+                    closed == null || (actor == null && !OrdinaryDoor(closed)) ||
+                      !Check(actor, Facet, from, heading, true, out z))
                     return null;
             }
 

@@ -70,7 +70,7 @@ namespace Server.Custom.Confictura.Shardfolk
             long binding;
             return !(shop is PlayerBarkeeper) && !shop.Deleted && shop.Map == Facet && shop.Region.Registered && !shop.Region.Dynamic &&
                 shop.Region.Name == Town.Name && !shop.Hidden && shop.Alive && !shop.Controlled && !shop.Summoned &&
-                shop.ControlMaster == null && shop.SummonMaster == null && !shop.CanSwim && !shop.CantWalk &&
+                shop.ControlMaster == null && shop.SummonMaster == null && !shop.CanSwim &&
                 !shop.IsDeadBondedPet && shop.Body.BodyID != 0x3DB && !shop.Warmode && shop.Combatant == null &&
                 !(shop is BaseGuildmaster) && !(shop is Server.Factions.BaseFactionVendor) &&
                 (shop.IsActiveBuyer || shop.IsActiveSeller) && Math.Abs(shop.Z - Town.Center.Z) <= 32 &&
