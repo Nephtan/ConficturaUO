@@ -170,7 +170,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         // Called only on the game thread. A late answer cannot replace the local line.
-        internal static bool Poll(Request work, out string line)
+        internal static bool Poll(Request work, LocalTalk.Topic topic, string noun, out string line)
         {
             line = null;
             int elapsed = Elapsed(work);
@@ -189,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string code = parts.Length == 2 && Array.IndexOf(Outcomes, parts[0]) >= 0 ? parts[0] : "response";
             if (code == "ok")
             {
-                if (Safe(parts[1]))
+                if (Fits(topic, noun, parts[1]))
                     line = parts[1];
                 else
                     code = "content";
@@ -208,6 +208,55 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Note(code, elapsed);
             return true;
+        }
+
+        // Conservative anchors for narrow questions. A fluent but unrelated answer falls back locally.
+        internal static bool Fits(LocalTalk.Topic topic, string noun, string value)
+        {
+            if (!Safe(value))
+                return false;
+            string[] words = value.Split(new char[] { ' ', ',', '.', '!' }, StringSplitOptions.RemoveEmptyEntries);
+            if (noun != "-")
+                return topic == LocalTalk.Topic.Joy && Array.IndexOf(words, noun) >= 0;
+            string anchors;
+            switch (topic)
+            {
+                case LocalTalk.Topic.Joy:
+                case LocalTalk.Topic.Wish:
+                case LocalTalk.Topic.Rest: return true;
+                case LocalTalk.Topic.Sound:
+                    anchors = "sound sounds song songs singing hum humming hearing listening ring ringing rings crackling crackles echo echoes voices laughter whispers bells rhythm";
+                    break;
+                case LocalTalk.Topic.Taste:
+                    anchors = "bread loaf crust butter honey cheese apple apples fruit berries milk food pie stew soup eating meat fish meal roasted tea coffee taste tastes";
+                    break;
+                case LocalTalk.Topic.Journey:
+                    anchors = "road roads trails trail traveling travel journeys journey camp campfire sky hills fields walking path boots wandering";
+                    break;
+                case LocalTalk.Topic.Craft:
+                    anchors = "craft crafting hands shaping tools gear work working hammer stone iron building making carving cutting forge ore pick wood timber needle thread";
+                    break;
+                case LocalTalk.Topic.Song:
+                    anchors = "music melody songs song singing tune tunes humming rhythm voices";
+                    break;
+                case LocalTalk.Topic.Company:
+                    anchors = "friends friend friendship laughter company sharing stories talking listening voices";
+                    break;
+                case LocalTalk.Topic.Season:
+                    anchors = "summer spring autumn winter";
+                    break;
+                case LocalTalk.Topic.Scent:
+                    anchors = "scent smell smells smelling aroma";
+                    break;
+                case LocalTalk.Topic.Tale:
+                    anchors = "tale tales story stories legends books";
+                    break;
+                default: return false;
+            }
+            foreach (string word in words)
+                if ((" " + anchors + " ").IndexOf(" " + word + " ", StringComparison.Ordinal) >= 0)
+                    return true;
+            return false;
         }
 
         private static bool Safe(string value)

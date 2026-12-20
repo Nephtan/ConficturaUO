@@ -655,7 +655,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Voice Role;
             internal Timer Delay;
             internal DialogueProvider.Request Work;
-            internal string Address, Language, Occupation, Scene;
+            internal string Address, Language, Occupation, Scene, Noun;
             internal bool Partner;
 
             internal void Finish()
@@ -682,19 +682,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
 
                 string reply = null;
-                if (Work != null && !DialogueProvider.Poll(Work, out reply))
+                if (Work != null && !DialogueProvider.Poll(Work, Subject, Noun, out reply))
                 {
                     Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(75), Finish);
                     return;
                 }
                 if (reply == null || (Role == Voice.Double && reply.Length > 103))
-                    reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now) :
+                    reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now, Noun) :
                         CompanionTalk.Reply(actor, visitor, Role, Subject, now);
                 if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
                     reply = "[Offline double] " + reply;
                 bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
                 if (Close(valid) && valid)
-                    Deliver(visitor, actor, Role, Subject, reply, now, Range);
+                    Deliver(visitor, actor, Role, Subject, reply, now, Range, Noun);
             }
 
             internal bool Close(bool answered)
@@ -806,8 +806,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
             }
 
+            // A named preference needs a specific answer. Keep it local unless shared for this question.
+            string noun = topic == Topic.Joy ?
+                Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant()) : "-";
             // ClassicUO also sends IVL for English speech. Only recognized topics reach this point.
             bool external = social && topic != Topic.Why && e.Type == MessageType.Regular && Opted(visitor) &&
+                (noun == "-" || (DialogueProvider.Details && detailUntil > now)) &&
                 (String.Equals(visitor.Language, "ENU", StringComparison.OrdinalIgnoreCase) ||
                 String.Equals(visitor.Language, "IVL", StringComparison.OrdinalIgnoreCase));
             if (companion || external)
@@ -831,30 +835,28 @@ namespace Server.Custom.Confictura.Shardfolk
                 answer.Partner = companion;
                 answer.Range = range;
                 answer.Subject = topic;
+                answer.Noun = noun;
                 answer.Role = voice;
                 Waiting.Add(actor, answer);
                 Waiting.Add(visitor, answer);
                 if (external)
                 {
-                    string detail = "-";
-                    if (DialogueProvider.Details && detailUntil > now)
-                        detail = Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant());
                     answer.Occupation = RoleName(actor, voice);
                     answer.Scene = Mood(actor, voice);
                     if (answer.Occupation != null)
                         answer.Work = DialogueProvider.Start(visitor, actor,
-                            answer.Occupation + "|" + topic + "|" + answer.Scene + "|" + detail);
+                            answer.Occupation + "|" + topic + "|" + answer.Scene + "|" + noun);
                 }
                 answer.Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(companion ? 1250 : 125), answer.Finish);
                 return;
             }
 
-            string reply = social ? Flavor(actor, visitor, voice, topic, now) : Reply(actor, visitor, voice, topic, now);
+            string reply = social ? Flavor(actor, visitor, voice, topic, now, noun) : Reply(actor, visitor, voice, topic, now);
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
             Begin(e, actor, now);
-            Deliver(visitor, actor, voice, topic, reply, now, range);
+            Deliver(visitor, actor, voice, topic, reply, now, range, noun);
         }
 
         private static Pause Begin(SpeechEventArgs e, Mobile actor, DateTime now)
@@ -868,7 +870,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return pause;
         }
 
-        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range)
+        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range, string noun)
         {
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
             actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
@@ -878,7 +880,7 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (voice == Voice.Henchman || voice == Voice.Double)
                 CompanionMemory.Spoke(actor, visitor, now);
             if (!gesture)
-                ContinueWith(visitor, actor, topic, range, now);
+                ContinueWith(visitor, actor, topic, range, now, noun);
             Action<Mobile, Mobile, string> sink = Observed;
             if (sink != null)
                 sink(visitor, actor, voice + "/" + topic);

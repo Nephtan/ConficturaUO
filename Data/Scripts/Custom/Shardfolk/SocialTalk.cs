@@ -17,6 +17,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Region Area;
             internal string Label;
             internal Topic Last;
+            internal string Noun;
             internal int Range;
         }
 
@@ -46,6 +47,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 from.SendMessage(Muted.Contains(from) ? "Personal conversation is muted." :
                     Opted(from) ? "Assisted conversation is on for this login." : "Personal conversation is local.");
                 from.SendMessage("Use [FolkTalk on, local, mute, share or forget. Ask someone by name, for example Mira, what brings you joy?");
+                from.SendMessage("Only you see the answer. People nearby can still hear what you say.");
                 from.SendMessage("On allows a fictional role, mood and question topic. Share adds one approved word for one question.");
                 return;
             }
@@ -186,7 +188,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Detail(words) == "-" ? Topic.None : Topic.Joy;
         }
 
-        private static void ContinueWith(Mobile visitor, Mobile actor, Topic topic, int range, DateTime now)
+        private static void ContinueWith(Mobile visitor, Mobile actor, Topic topic, int range, DateTime now, string noun)
         {
             if (topic == Topic.Why)
                 return;
@@ -199,7 +201,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorldActors.Resolve(actor, out generation);
             if (generation != 0 && (Exchanges.Count < 128 || Exchanges.ContainsKey(visitor)))
                 Exchanges[visitor] = new Exchange { Login = visitor.NetState, Actor = actor, Binding = generation,
-                    Until = now.AddSeconds(45), Last = topic, Area = visitor.Region, Label = actor.Name, Range = range };
+                    Until = now.AddSeconds(45), Last = topic, Noun = noun, Area = visitor.Region, Label = actor.Name, Range = range };
         }
 
         private static Exchange Prior(Mobile visitor, DateTime now)
@@ -239,23 +241,87 @@ namespace Server.Custom.Confictura.Shardfolk
             return "Quiet";
         }
 
-        private static string Flavor(Mobile actor, Mobile visitor, Voice voice, Topic topic, DateTime now)
+        private static string Preference(string noun, bool why)
+        {
+            switch (noun)
+            {
+                case "rain": return why ?
+                    "It makes even a crowded room sound quiet." :
+                    "I love the patter of rain on a roof, once I'm on the dry side of it.";
+                case "bread": return why ?
+                    "The crust is the best part. You get more of it at the end." :
+                    "Yes. Give me the heel of a warm loaf of bread and a little butter.";
+                case "music": return why ?
+                    "It keeps my feet moving at the end of a long day." :
+                    "I like music you can whistle on the way home.";
+                case "stars": return why ?
+                    "It's one small thing I can take my time over." :
+                    "I like looking for the first stars before the sky goes dark.";
+                case "winter": return why ?
+                    "You can sit for hours and listen to the wood crackle." :
+                    "I like winter well enough when there's a warm fire waiting.";
+                case "spring": return why ?
+                    "I've usually had quite enough of grey by then." :
+                    "I love spring, especially the first green tips on the trees.";
+                case "summer": return why ?
+                    "There's still light enough for a good long walk." :
+                    "I like summer evenings, once the stones have cooled.";
+                case "autumn": return why ?
+                    "A good apple and a bit of cheese make a fine lunch." :
+                    "I like autumn best when the apples are crisp.";
+                case "fire": return why ?
+                    "I can spend an hour watching the shapes in the coals." :
+                    "I like a small fire and a chair close enough to warm my toes.";
+                case "wood": return why ?
+                    "It makes me think of a well-kept workshop." :
+                    "I like the smell of freshly cut wood.";
+                case "iron": return why ?
+                    "I can follow the rhythm of a smith's hammer from a street away." :
+                    "I like the clear ring of iron on iron.";
+                case "sea": return why ?
+                    "I like the salt air more than the roll of a deck." :
+                    "I love the sea from the safety of a pier.";
+                case "books": return why ?
+                    "It feels like reading with someone who sat here years ago." :
+                    "I like old books with notes in the margins.";
+                case "tea": return why ?
+                    "A hot cup gives my hands a chance to warm up." :
+                    "I like my tea strong, with just a little honey.";
+                case "flowers": return why ?
+                    "A bit of colour can lift my spirits for miles." :
+                    "I like wild flowers along a rough stretch of road.";
+                case "birds": return why ?
+                    "For a few minutes the whole town belongs to them." :
+                    "I like hearing birds just before sunrise.";
+                case "wind": return why ?
+                    "You can hear the cool air coming before you feel it." :
+                    "I like the wind in the treetops on a hot day.";
+            }
+            return null;
+        }
+
+        private static string Flavor(Mobile actor, Mobile visitor, Voice voice, Topic topic, DateTime now, string noun)
         {
             if (topic == Topic.Why)
             {
                 Exchange prior = Prior(visitor, now);
                 if (prior == null || prior.Actor != actor)
                     return null;
+                if (prior.Noun != "-")
+                    return Preference(prior.Noun, true);
                 switch (prior.Last)
                 {
                     case Topic.Taste: return "Even plain food tastes good after a long walk.";
-                    case Topic.Song: case Topic.Sound: return "A few notes can bring a whole evening back to me.";
+                    case Topic.Sound: return "Sometimes a familiar sound is all it takes to feel at home.";
+                    case Topic.Song: return "A few notes can bring a whole evening back to me.";
                     case Topic.Company: case Topic.Tale: return "A quiet listener notices the bits most folk miss.";
                     case Topic.Craft: return "I like seeing the difference a little practice makes.";
                     case Topic.Journey: return "The same road looks different each time I walk it.";
                     default: return "It takes my mind off the day's worries for a while.";
                 }
             }
+            if (noun != "-")
+                return Preference(noun, false);
             switch (topic)
             {
                 case Topic.Sound: return "I like hearing rain on the roof when I'm warm inside.";
