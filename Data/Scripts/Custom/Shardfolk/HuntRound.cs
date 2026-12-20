@@ -223,7 +223,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Close("ended");
                 return false;
             }
-            if (++m_Pulses > 180 || !Allows() || !m_Hunter.CanBeHarmful(Foe, false) ||
+            if (++m_Pulses > 180 || !ExpeditionKit.Stocked(m_Hunter) || !Allows() || !m_Hunter.CanBeHarmful(Foe, false) ||
                 (m_Hunter.Combatant != null && m_Hunter.Combatant != Foe))
             {
                 Close("withdrew");

@@ -56,7 +56,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 HuntChoice.Exclusive(body, foe);
         }
 
-        private static bool Supply(ResidentMobile body, Item item)
+        internal static bool Supply(ResidentMobile body, Item item)
         {
             return item != null && item.Parent == body.Backpack && item.Movable && item.Visible &&
                 item.HeldBy == null && !item.Deleted && item.Amount > 0 && item.GetBounce() == null &&
@@ -73,12 +73,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ResidentEconomy.Terms.HuntsEnabled || HuntChoice.Watched(road, DungeonRoad.Range))
                 return false;
             bool magic = person.Job == "Mage";
+            Type provision = magic ? null : ExpeditionKit.Supply(body);
             Item first = null;
             Item second = null;
             foreach (Item item in body.Backpack.Items)
             {
                 Type type = item.GetType();
-                if (!(magic ? Errands.IsReagent(type) : type == typeof(Bandage)) || !Supply(body, item))
+                if (!(magic ? Errands.IsReagent(type) : type == provision) || !Supply(body, item))
                     continue;
                 if (first == null)
                     first = item;
@@ -167,6 +168,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (person != round.m_Profile || !round.Uninterrupted(now) || now < round.m_Finish ||
                     !round.m_Road.Permitted(body) || !HuntingTrip.Equipped(body, person) ||
+                    (person.Job == "Adventurer" && round.m_First.GetType() != ExpeditionKit.Supply(body)) ||
                     !Sample(body, round.m_Road, round.m_Sample) || DungeonRoad.Source(round.m_Sample) != round.m_Host)
                     return 0;
                 return round.Pay() ? round.m_Price : 0;

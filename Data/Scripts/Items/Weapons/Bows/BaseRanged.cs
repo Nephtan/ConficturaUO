@@ -272,6 +272,11 @@ namespace Server.Items
 
         public virtual bool OnFired(Mobile attacker, Mobile defender)
         {
+            Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                attacker as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (resident != null && !Server.Custom.Confictura.Shardfolk.ExpeditionKit.Spend(resident, this, defender))
+                return false;
+
             if (this is ThrowingGloves && attacker.Player)
             {
                 string ammoType = "Throwing Stones";

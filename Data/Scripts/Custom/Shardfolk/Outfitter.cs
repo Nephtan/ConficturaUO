@@ -140,7 +140,11 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (row.Kind != "Purchase" || row.State != "Settled")
                     continue;
-                BaseArmor piece = World.FindItem(row.Item) as BaseArmor;
+                Item bought = World.FindItem(row.Item);
+                if (bought is BaseWeapon && person.Job == "Adventurer" &&
+                    ExpeditionKit.Wear(body, person, (BaseWeapon)bought))
+                    return true;
+                BaseArmor piece = bought as BaseArmor;
                 if (piece != null && piece.Parent == body.Backpack && Change(body, person, piece))
                     return true;
             }

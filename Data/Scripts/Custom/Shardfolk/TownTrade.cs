@@ -156,6 +156,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     return null;
 
                 Item bought = order.First;
+                if (person.Job == "Adventurer" && bought is BaseWeapon && purpose == Deal.Purchase &&
+                    (units != 1 || !ExpeditionKit.Fits(body, person, (BaseWeapon)bought)))
+                    return null;
                 if (bought is BaseArmor && (person.Job == "Mage" || person.Job == "Adventurer") &&
                     (units != 1 || !Outfitter.Fits(body, person, (BaseArmor)bought)))
                     return null;

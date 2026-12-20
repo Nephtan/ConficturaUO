@@ -132,8 +132,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (profile.Job == "Adventurer")
             {
-                SkillName[] styles = { SkillName.Swords, SkillName.Fencing, SkillName.Bludgeoning, SkillName.Marksmanship };
-                StartingSkill(body, styles[Trait(profile, 45, styles.Length)], skill, 1);
+                StartingSkill(body, ExpeditionKit.Skill(profile), skill, 1);
                 StartingSkill(body, SkillName.Tactics, skill, 2);
                 StartingSkill(body, SkillName.Healing, skill, 8);
                 StartingSkill(body, SkillName.Anatomy, skill, 9);

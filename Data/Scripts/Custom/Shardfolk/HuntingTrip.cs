@@ -74,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             BaseWeapon arm = body.Weapon as BaseWeapon;
             return arm != null && arm.Parent == body && !arm.Deleted && !(arm is Fists) &&
-                !(arm is IUsesRemaining) && !(arm is Hatchet);
+                !(arm is IUsesRemaining) && !(arm is Hatchet) && ExpeditionKit.Stocked(body);
         }
 
         // The current trip stays local to a resident's home district. Inspect

@@ -216,6 +216,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Lunch(body, person, site, shop, now);
             // A single seller can stock tools, materials and food. Use the
             // purpose rechecked at arrival before considering other goods.
+            if (!leisure && work == WorkRoute.Need.Expedition)
+                return ExpeditionKit.Visit(body, person, site, shop);
             if (!leisure && (work == WorkRoute.Need.TimberTool || work == WorkRoute.Need.DiggingTool ||
                 work == WorkRoute.Need.Supplies))
                 return Supplies(body, person, site, shop);

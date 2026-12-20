@@ -219,7 +219,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             ResidentTravel.Cancel(body);
-            bool fleeing = body.NoAutoAttack || !body.CanBeHarmful(other, false);
+            bool fleeing = body.NoAutoAttack || !ExpeditionKit.Stocked(body) || !body.CanBeHarmful(other, false);
             if (fleeing)
             {
                 if (body.Combatant != null)
