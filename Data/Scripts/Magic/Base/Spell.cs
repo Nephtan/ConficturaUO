@@ -30,6 +30,9 @@ namespace Server.Spells
         private SpellState m_State;
         private DateTime m_StartCastTime;
 
+        // A turn refund may cancel only the cursor created by this cast.
+        internal Target TurnCursor { get; private set; }
+
         public SpellState State
         {
             get { return m_State; }
@@ -811,9 +814,10 @@ namespace Server.Spells
                         {
                             using (TurnBasedCombatBridge.BeginActionScope(turnDecision.Lease))
                             {
-                            CompleteCast();
-                            turnSucceeded = true;
-                            targetPending = m_Caster.Target != null && m_Caster.Target != originalTarget;
+                                CompleteCast();
+                                turnSucceeded = true;
+                                targetPending = m_Caster.Target != null && m_Caster.Target != originalTarget;
+                                TurnCursor = targetPending && turnDecision.Lease != null ? m_Caster.Target : null;
                             }
                         }
                         finally

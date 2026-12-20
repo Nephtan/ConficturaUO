@@ -2664,12 +2664,28 @@ namespace Server.Custom.Confictura
 
         private void RefundPending(TurnParticipant participant, TurnActionPhase phase)
         {
-            if (participant.Pending == null || participant.Pending.SwingOwner != null)
+            TurnPendingAction pending = participant.Pending;
+            if (pending == null || pending.SwingOwner != null)
                 return;
 
+            Mobile actor = participant.Mobile;
+            Server.Spells.Spell spell = pending.Request.Context as Server.Spells.Spell;
+            if (pending.Request.Kind == TurnActionKind.Spell && spell != null && spell.Caster == actor &&
+                spell.TurnCursor != null && actor.Target == spell.TurnCursor &&
+                !TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease))
+            {
+                // Cancel runs the normal spell cleanup and may itself refund
+                // this lease. Leave any replacement target and action alone.
+                spell.TurnCursor.Cancel(actor, TargetCancelType.Canceled);
+                if (actor.Target == null && actor.NetState != null)
+                    Target.Cancel(actor);
+                if (participant.Pending != pending)
+                    return;
+            }
+
             CompleteAction(
-                participant.Pending.Lease,
-                new TurnActionResult(participant.Mobile, null, phase, false)
+                pending.Lease,
+                new TurnActionResult(actor, null, phase, false)
             );
         }
 
