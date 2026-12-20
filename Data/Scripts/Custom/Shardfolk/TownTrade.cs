@@ -243,9 +243,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Sell(ResidentMobile body, ResidentRecord person, Waypoint site, Item product, int count)
         {
             if (product == null || !Admitted(body, person, site) || !Customer(body, site, false) ||
-                IssuedPiece.Recorded(person, product) ||
-                person.Transactions.Exists(t => t.Item == product.Serial &&
-                    (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Deed" || t.Kind == "Meal")))
+                IssuedPiece.Recorded(person, product))
                 return false;
 
             BaseVendor shop = (BaseVendor)site.Entity;

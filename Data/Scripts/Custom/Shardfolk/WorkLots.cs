@@ -93,6 +93,11 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
             if (lot == null || !Held(body, lot) || amount <= 0 || amount > item.Amount || price <= 0)
                 return false;
+            // A number from a consumed purchase can later be assigned to new output.
+            // Require the current lot to establish a later origin, even at a foundry.
+            if (person.Transactions.Exists(t => t.Item == item.Serial && t.CreatedUtc >= lot.MadeUtc &&
+                (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Deed" || t.Kind == "Meal")))
+                return false;
             if (lot.Source == "Listing")
                 return (person.Job == "Merchant" || person.Job == "Socialite") &&
                     amount == lot.Units && lot.Cost > 0 && price > lot.Cost;
