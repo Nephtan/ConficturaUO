@@ -17,6 +17,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal SiteUse Early, Late, Alternate;
         }
 
+        private const int WorkRadius = 48;
+
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
@@ -473,6 +475,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+            if (trip.Choice == 0 && trip.Scan == null && trip.Target == null &&
+                WorkRoute.OrdinaryFirst(body, profile, work, home, WorkRadius))
+            {
+                trip.Choice = 1;
+                work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+                Notice(body, "ordinary", work.ToString());
+            }
             if (trip.Work != work)
             {
                 if (trip.Work == WorkRoute.Need.Build)
@@ -502,7 +511,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
                     {
-                        trip.Scan = new SiteScan(body.Map, home, use, working ? 48 : terrain ? 16 : 40);
+                        trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
                         trip.SearchLimit = working ? 64 : 16;
                     }
                     Waypoint next = trip.Scan.Advance(body, terrain ? (working ? 256 : 96) : 4);
@@ -537,7 +546,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Waypoint site = trip.Target;
             if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site) ||
-                !WorkRoute.Matches(body, profile, site, work, trip.Choice))
+                (work != WorkRoute.Need.Smithy && !WorkRoute.Matches(body, profile, site, work, trip.Choice)))
                 return Alternate(body, profile, trip, now);
 
             int reach = site.Reach;
@@ -553,20 +562,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Point3D destination = site.Focus;
             bool exact = work == WorkRoute.Need.Smithy;
-            if (exact && (!StandingSpots.Near(body.Map, body.Location, site.Focus, reach) ||
-                !Waypoint.Workshop(body.Map, body.Location) || body.Location == site.Focus))
+            if (exact)
             {
-                int best = Int32.MaxValue;
-                foreach (Point3D p in site.Approaches())
-                {
-                    int distance = RoadGraph.Distance(body.Location, p);
-                    if (distance < best && RoadGraph.CanVisit(body, body.Map, p) && Waypoint.Workshop(body.Map, p))
-                    {
-                        best = distance;
-                        destination = p;
-                    }
-                }
-                if (best == Int32.MaxValue)
+                if (!WorkRoute.AnvilSpot(body, site, now, out destination))
                     return Alternate(body, profile, trip, now);
                 reach = 0;
             }

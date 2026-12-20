@@ -10,6 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     public sealed class IronCounter : BaseVendor
     {
         private const int Capacity = 100;
+        private static readonly List<IronCounter> Counters = new List<IronCounter>();
         private readonly List<SBInfo> m_Books = new List<SBInfo>();
         private bool m_Trading;
 
@@ -60,10 +61,28 @@ namespace Server.Custom.Confictura.Shardfolk
         public IronCounter() : base("the iron factor")
         {
             CantWalk = true;
+            Counters.Add(this);
         }
 
         public IronCounter(Serial serial) : base(serial)
         {
+            Counters.Add(this);
+        }
+
+        public override void OnAfterDelete()
+        {
+            Counters.Remove(this);
+            base.OnAfterDelete();
+        }
+
+        // Only a negative answer skips a search. Recheck the live facet and
+        // location so staff can move a counter without rebuilding an index.
+        internal static bool Nearby(Map map, Point3D origin, int radius)
+        {
+            foreach (IronCounter counter in Counters)
+                if (!counter.Deleted && counter.Map == map && RoadGraph.Distance(counter.Location, origin) <= radius)
+                    return true;
+            return false;
         }
 
         public override void Serialize(GenericWriter writer)

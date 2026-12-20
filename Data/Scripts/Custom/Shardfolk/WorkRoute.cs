@@ -105,6 +105,37 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static bool OrdinaryFirst(ResidentMobile body, ResidentRecord person, Need need, Point3D origin, int radius)
+        {
+            // Only the iron trades have a specialist-first pass. The second
+            // pass still has to find a real shop and qualify the actual goods.
+            if (need != Need.Factor && (need != Need.Deliver || person.Job != "Miner" ||
+                !(SaleItem(body, person) is IronIngot)))
+                return false;
+            return !IronCounter.Nearby(body.Map, origin, radius);
+        }
+
+        internal static bool AnvilSpot(ResidentMobile body, Waypoint site, DateTime now, out Point3D spot)
+        {
+            spot = Point3D.Zero;
+            if (site == null || site.Purpose != SiteUse.Anvil || site.Facet != body.Map)
+                return false;
+
+            int best = Int32.MaxValue;
+            foreach (Point3D p in site.Approaches())
+            {
+                int distance = RoadGraph.Distance(body.Location, p);
+                if (distance >= best || !StandingSpots.Available(site.Facet, p, body, now) ||
+                    !Waypoint.Workshop(site.Facet, p))
+                    continue;
+                spot = p;
+                best = distance;
+                if (best == 0)
+                    break;
+            }
+            return best != Int32.MaxValue;
+        }
+
         internal static bool Matches(ResidentMobile body, ResidentRecord person, Waypoint site, Need need, int choice)
         {
             if (site != null && site.Entity is PublicDoor)
@@ -131,10 +162,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.BrowseStalls:
                     return MerchantWork.Browse(body, person, site);
                 case Need.Smithy:
-                    foreach (Point3D p in site.Approaches())
-                        if (RoadGraph.CanVisit(body, site.Facet, p) && Waypoint.Workshop(site.Facet, p))
-                            return true;
-                    return false;
+                    Point3D spot;
+                    return AnvilSpot(body, site, DateTime.UtcNow, out spot);
                 case Need.Mill:
                     return BaseLog.IsMill(site.Entity);
                 case Need.Handwork:
