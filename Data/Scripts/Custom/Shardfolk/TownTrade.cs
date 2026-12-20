@@ -215,7 +215,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Sell(ResidentMobile body, ResidentRecord person, Waypoint site, Item product, int count)
         {
             if (product == null || !Admitted(body, person, site) || !Customer(body, site, false) ||
-                person.Gear.Contains(product.Serial) ||
+                IssuedPiece.Recorded(person, product) ||
                 person.Transactions.Exists(t => t.Item == product.Serial &&
                     (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Deed" || t.Kind == "Meal")))
                 return false;
@@ -314,7 +314,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (product == null)
                 product = WorkRoute.Stash(body, person);
             BankBox bank = body.FindBankNoCreate();
-            if (product == null || product.Parent != body.Backpack || person.Gear.Contains(product.Serial) ||
+            if (product == null || product.Parent != body.Backpack || IssuedPiece.Recorded(person, product) ||
                 !product.Movable || !product.VerifyMove(body) || !product.CheckLift(body) ||
                 !bank.CheckHold(body, product, false))
                 return false;

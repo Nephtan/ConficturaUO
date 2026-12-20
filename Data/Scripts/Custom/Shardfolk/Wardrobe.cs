@@ -14,6 +14,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Wear(ResidentMobile body, ResidentRecord person, BaseClothing piece)
         {
+            piece = IssuedPiece.ForIssue(person, piece, 0);
             if (body.FindItemOnLayer(piece.Layer) == null && body.EquipItem(piece))
             {
                 piece.Movable = false;
@@ -115,7 +116,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             return item != null && item.GetType() == typeof(LongPants) && item.Layer == Layer.Pants &&
                 !item.Deleted && !item.Movable && item.RootParent == body && person.Serial == body.Serial &&
-                person.Gear.Contains(item.Serial);
+                IssuedPiece.Recorded(person, item);
         }
 
         internal static bool PutOnTrousers(ResidentMobile body, ResidentRecord person)

@@ -44,6 +44,33 @@ namespace Server.Custom.Confictura.Shardfolk
             return (IssuedPiece)MemberwiseClone();
         }
 
+        // The native allocator can reuse an absent item's number after a restart.
+        // Keep serial-only protection for the pack and older, unpatterned entries.
+        internal static bool Recorded(ResidentRecord profile, Item item)
+        {
+            if (item == null || !profile.Gear.Contains(item.Serial))
+                return false;
+            foreach (IssuedPiece row in profile.Outfit)
+                if (row.Serial == item.Serial)
+                    return row.Pattern == item.GetType().FullName;
+            return true;
+        }
+
+        // Only for freshly constructed clothing. Skip numbers reserved by other missing layers.
+        internal static BaseClothing ForIssue(ResidentRecord profile, BaseClothing piece, int replacing)
+        {
+            for (int skipped = 0; piece.Serial != replacing && profile.Gear.Contains(piece.Serial); ++skipped)
+            {
+                if (piece.Parent != null || piece.Map != Map.Internal || skipped >= profile.Gear.Count)
+                    throw new InvalidOperationException("Invalid new outfit piece.");
+                Func<int, BaseClothing> create = Patterns[piece.GetType().FullName];
+                int hue = piece.Hue;
+                piece.Delete();
+                piece = create(hue);
+            }
+            return piece;
+        }
+
         internal static void Register(ResidentRecord profile, BaseClothing piece)
         {
             string pattern = piece.GetType().FullName;
@@ -111,17 +138,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (body.FindItemOnLayer((Layer)row.Slot) != null)
                     continue;
                 Item old = World.FindItem(row.Serial);
-                if (old != null)
+                if (old != null && old.GetType().FullName == row.Pattern)
                 {
                     if (row.Matches(body, old) && old.Parent == body.Backpack)
                         body.EquipItem(old);
                     continue;
                 }
-                // A surviving, transferred or reused serial is never replaced. No items on the ground.
+                // A different type cannot be the missing garment. Leave that object untouched.
                 int index = profile.Gear.IndexOf(row.Serial);
                 if (index <= 0)
                     continue;
-                BaseClothing piece = Patterns[row.Pattern](row.Hue);
+                BaseClothing piece = ForIssue(profile, Patterns[row.Pattern](row.Hue), row.Serial);
                 piece.Movable = false;
                 if ((int)piece.Layer == row.Slot && body.EquipItem(piece))
                 {

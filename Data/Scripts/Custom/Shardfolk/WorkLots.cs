@@ -67,7 +67,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Reconcile(body, person);
             if (person.Lots.Count >= Limit || product == null || product.Parent != body.Backpack || product.Deleted ||
-                product.Amount <= 0 || person.Gear.Contains(product.Serial) ||
+                product.Amount <= 0 || IssuedPiece.Recorded(person, product) ||
                 person.Lots.Exists(lot => lot.Serial == product.Serial))
                 throw new InvalidOperationException("Cannot identify resident output.");
 

@@ -119,7 +119,7 @@ namespace Server.Custom.Confictura.Shardfolk
                             piece.Layer == Layer.Hair || piece.Layer == Layer.FacialHair || piece.Layer == Layer.Invalid)
                             continue;
                         ++worn;
-                        if (person.Gear.Contains(piece.Serial))
+                        if (IssuedPiece.Recorded(person, piece))
                             ++issued;
                     }
                 }

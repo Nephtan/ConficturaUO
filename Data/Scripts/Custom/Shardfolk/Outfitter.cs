@@ -74,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             Pattern previous = Find(current.GetType());
             return previous != null && current.Movable && !current.Deleted && previous.Preference < entry.Preference &&
-                !person.Gear.Contains(current.Serial);
+                !IssuedPiece.Recorded(person, current);
         }
 
         private static bool Requirement(int current, StatType stat, BaseArmor item, BaseArmor previous)
