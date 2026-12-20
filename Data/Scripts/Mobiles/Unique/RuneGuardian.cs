@@ -18,6 +18,8 @@ namespace Server.Mobiles
         public int gBrthType;
         public int gVirtue;
         public Mobile gSummoner;
+        // Both guardian and drop expire on load. Never transfer a pending award to another box.
+        internal RuneBox SummoningBox;
 
         public override bool IsScaredOfScaryThings
         {
@@ -412,6 +414,7 @@ namespace Server.Mobiles
                 myRune.ItemID = Utility.RandomList(0x5316, 0x5317);
             }
             myRune.rSummoner = gSummoner;
+            myRune.SummoningBox = SummoningBox;
             myRune.MoveToWorld(Location, Map);
             Server.Misc.IntelligentAction.BurnAway(this);
             return base.OnBeforeDeath();
@@ -446,6 +449,7 @@ namespace Server.Items
     public class RuneOnCorpse : Item
     {
         public Mobile rSummoner;
+        internal RuneBox SummoningBox;
 
         [Constructable]
         public RuneOnCorpse()
@@ -468,52 +472,46 @@ namespace Server.Items
             }
             else if (from.InRange(this.GetWorldLocation(), 5))
             {
-                string say =
-                    "If you had a chest of virtue to put the rune in, it wouldn't have vanished.";
-
-                if (from.Backpack.FindItemByType(typeof(RuneBox)) != null)
+                string say = "Without the chest that awakened the sentinel, the rune fades away.";
+                RuneBox chest = SummoningBox;
+                if (chest != null && !chest.Deleted && chest.RuneBoxOwner == from &&
+                    from.Backpack != null && chest.IsChildOf(from.Backpack))
                 {
-                    Item box = from.Backpack.FindItemByType(typeof(RuneBox));
+                    say = "You take possession of the " + Name + "!";
+                    from.SendSound(0x3D);
+                    LoggingFunctions.LogGeneric(from, "has found the " + Name + ".");
 
-                    if (box is RuneBox)
+                    if (Name == "Rune of Compassion")
                     {
-                        RuneBox chest = (RuneBox)box;
-                        say = "You take possession of the " + Name + "!";
-                        from.SendSound(0x3D);
-                        LoggingFunctions.LogGeneric(from, "has found the " + Name + ".");
-
-                        if (Name == "Rune of Compassion")
-                        {
-                            chest.HasCompassion = 1;
-                        }
-                        else if (Name == "Rune of Honesty")
-                        {
-                            chest.HasHonesty = 1;
-                        }
-                        else if (Name == "Rune of Honor")
-                        {
-                            chest.HasHonor = 1;
-                        }
-                        else if (Name == "Rune of Humility")
-                        {
-                            chest.HasHumility = 1;
-                        }
-                        else if (Name == "Rune of Justice")
-                        {
-                            chest.HasJustice = 1;
-                        }
-                        else if (Name == "Rune of Sacrifice")
-                        {
-                            chest.HasSacrifice = 1;
-                        }
-                        else if (Name == "Rune of Spirituality")
-                        {
-                            chest.HasSpirituality = 1;
-                        }
-                        else
-                        {
-                            chest.HasValor = 1;
-                        }
+                        chest.HasCompassion = 1;
+                    }
+                    else if (Name == "Rune of Honesty")
+                    {
+                        chest.HasHonesty = 1;
+                    }
+                    else if (Name == "Rune of Honor")
+                    {
+                        chest.HasHonor = 1;
+                    }
+                    else if (Name == "Rune of Humility")
+                    {
+                        chest.HasHumility = 1;
+                    }
+                    else if (Name == "Rune of Justice")
+                    {
+                        chest.HasJustice = 1;
+                    }
+                    else if (Name == "Rune of Sacrifice")
+                    {
+                        chest.HasSacrifice = 1;
+                    }
+                    else if (Name == "Rune of Spirituality")
+                    {
+                        chest.HasSpirituality = 1;
+                    }
+                    else
+                    {
+                        chest.HasValor = 1;
                     }
                 }
                 from.SendMessage(say);

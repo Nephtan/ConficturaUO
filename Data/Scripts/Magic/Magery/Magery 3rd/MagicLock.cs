@@ -153,7 +153,8 @@ namespace Server.Spells.Third
                 {
                     Caster.SendMessage("That is under the control of another!");
                 }
-                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100 || bc.Spawner is QuestTome) // SUMMON QUEST AND QUEST MONSTERS
+                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100 || bc.Spawner is QuestTome
+                    || bc is SerpentOfOrder || bc is SerpentOfChaos || bc is RuneGuardian)
                 {
                     Server.Misc.IntelligentAction.FizzleSpell(Caster);
                     Caster.SendMessage("You are not powerful enough to trap that!");
