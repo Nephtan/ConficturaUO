@@ -1598,10 +1598,6 @@ namespace Server.Mobiles
                     {
                         setPrice = true;
                     }
-                    else
-                    {
-                        m_Vendor.SayTo(from, 1043301); // Only the following may be made not-for-sale: books, containers, keyrings, and items in for-sale containers.
-                    }
                 }
                 else
                 {
@@ -1623,8 +1619,7 @@ namespace Server.Mobiles
                 else
                 {
                     m_VI.Description = description;
-                    if (m_VI.Price == VendorItem.PendingPrice)
-                        from.SendMessage("This item remains off sale. Pick it up and put it back to set a price.");
+                    from.SendMessage("This item remains off sale. Pick it up and put it back to set a price.");
                 }
             }
         }
