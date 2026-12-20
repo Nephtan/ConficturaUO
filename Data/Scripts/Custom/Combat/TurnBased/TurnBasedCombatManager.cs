@@ -874,7 +874,7 @@ namespace Server.Custom.Confictura
                 pending.Request.Kind + " AP=" + pending.Cost
             );
 
-            if (participant != current)
+            if (participant != current || !m_Groups.Contains(participant.Group))
                 return;
 
             if (participant.ActionPoints <= 0 && participant.Group.Current == participant)
@@ -2546,7 +2546,7 @@ namespace Server.Custom.Confictura
 
             if (group.Participants.Count == 0 || !HasHostility(group))
             {
-                DissolveGroup(group, reason, false);
+                DissolveGroup(group, reason, false, participant.Mobile);
             }
             else if (wasCurrent && advance)
             {
@@ -2666,10 +2666,24 @@ namespace Server.Custom.Confictura
             );
         }
 
+        // A synchronous spell can remove the last opponent inside Target.Invoke.
+        // A pending cursor by itself is not a paid cast.
+        private static bool FinishedBySpell(TurnParticipant actor, Mobile departed)
+        {
+            TurnPendingAction pending = actor.Pending;
+            return departed != null && departed != actor.Mobile && pending != null
+                && actor.Group.Current == actor && pending.Request.Kind == TurnActionKind.Spell
+                && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease)
+                && TurnBasedCombatBridge.IsTargetIntentValid(actor.Mobile)
+                && departed.Hits == 0 && (departed.Deleted || !departed.Alive)
+                && departed.LastKiller == actor.Mobile;
+        }
+
         private void DissolveGroup(
             TurnCombatGroup group,
             string reason,
-            bool resumeNativeCombat
+            bool resumeNativeCombat,
+            Mobile departed = null
         )
         {
             if (group == null || !m_Groups.Contains(group))
@@ -2682,7 +2696,14 @@ namespace Server.Custom.Confictura
             {
                 TurnParticipant participant = participants[i];
 
-                if (participant.Pending != null)
+                if (FinishedBySpell(participant, departed))
+                {
+                    CompleteAction(
+                        participant.Pending.Lease,
+                        new TurnActionResult(participant.Mobile, departed, TurnActionPhase.Commit, true)
+                    );
+                }
+                else if (participant.Pending != null)
                     RefundPending(participant, TurnActionPhase.Cancel);
 
                 m_Participants.Remove(participant.Mobile);
