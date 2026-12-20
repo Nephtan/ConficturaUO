@@ -125,6 +125,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Passage == null || m_Passage.Gate != trip || body.Map != trip.To || body.Location != trip.Exit)
                 return false;
             body.DungeonEntry = DungeonRoad.Pair(trip);
+            m_Arrival = m_Passage.Notice;
             ForgetPassage();
             return true;
         }
