@@ -1374,11 +1374,11 @@ namespace Server.Mobiles
                 {
                     if (dropped is DrakkhenEggRed)
                     {
-                        Server.Items.DrakkhenEggRed.ProcessDrakkhenEgg(from, this, dropped);
+                        return Server.Items.DrakkhenEggRed.ProcessDrakkhenEgg(from, this, dropped);
                     }
                     else if (dropped is DrakkhenEggBlack)
                     {
-                        Server.Items.DrakkhenEggBlack.ProcessDrakkhenEgg(from, this, dropped);
+                        return Server.Items.DrakkhenEggBlack.ProcessDrakkhenEgg(from, this, dropped);
                     }
                 }
                 else if (dropped is GolemManual && (this is Tinker || this is TinkerGuildmaster))
@@ -1398,15 +1398,15 @@ namespace Server.Mobiles
                 }
                 else if (dropped is AlienEgg && (this is AnimalTrainer || this is Veterinarian))
                 {
-                    Server.Items.AlienEgg.ProcessAlienEgg(from, this, dropped);
+                    return Server.Items.AlienEgg.ProcessAlienEgg(from, this, dropped);
                 }
                 else if (dropped is DragonEgg && (this is AnimalTrainer || this is Veterinarian))
                 {
-                    Server.Items.DragonEgg.ProcessDragonEgg(from, this, dropped);
+                    return Server.Items.DragonEgg.ProcessDragonEgg(from, this, dropped);
                 }
                 else if (dropped is DracolichSkull && (this is NecromancerGuildmaster))
                 {
-                    Server.Items.DracolichSkull.ProcessDracolichSkull(from, this, dropped);
+                    return Server.Items.DracolichSkull.ProcessDracolichSkull(from, this, dropped);
                 }
                 else if (
                     dropped is DemonPrison
@@ -1420,7 +1420,7 @@ namespace Server.Mobiles
                     )
                 )
                 {
-                    Server.Items.DemonPrison.ProcessDemonPrison(from, this, dropped);
+                    return Server.Items.DemonPrison.ProcessDemonPrison(from, this, dropped);
                 }
 
                 if (RelicValue > 0)

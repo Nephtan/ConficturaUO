@@ -44,6 +44,11 @@ namespace Server.Items
             }
         }
 
+        private bool HasCrystals
+        {
+            get { return HaveShardA > 0 && HaveShardB > 0 && HaveShardC > 0 && HaveShardD > 0; }
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (
@@ -60,11 +65,14 @@ namespace Server.Items
 
             if (Weight < 1.5)
             {
-                if (
-                    ((HaveShardB + HaveShardC + HaveShardD + HaveShardA) > 3)
-                    && HaveGold < NeedGold
-                )
+                if (HasCrystals && HaveGold < NeedGold)
                 {
+                    if (from.Backpack == null || !IsChildOf(from.Backpack))
+                    {
+                        from.SendLocalizedMessage(1042001);
+                        return;
+                    }
+
                     int need = NeedGold - HaveGold;
                     from.SendMessage("You still need " + need + " gold.");
                     from.SendMessage("Choose some gold coins to add to the shard.");
@@ -90,6 +98,20 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                if (from == null || from.Deleted || !from.Alive || from.Backpack == null)
+                    return;
+
+                // The shard can be given away or destroyed while the cursor is open.
+                if (m_DemonPrison.Deleted || !m_DemonPrison.IsChildOf(from.Backpack))
+                {
+                    from.SendLocalizedMessage(1042001);
+                    return;
+                }
+
+                if (m_DemonPrison.Weight >= 1.5 || !m_DemonPrison.HasCrystals
+                    || m_DemonPrison.HaveGold >= m_DemonPrison.NeedGold)
+                    return;
+
                 if (targeted is Gold)
                 {
                     Item gold = targeted as Item;
@@ -242,19 +264,10 @@ namespace Server.Items
                 return false;
             }
 
-            int wizardSkill = (int)(m.Skills[SkillName.Magery].Value);
-            if (m.Skills[SkillName.Necromancy].Value > m.Skills[SkillName.Magery].Value)
-            {
-                wizardSkill = (int)(m.Skills[SkillName.Necromancy].Value);
-            }
-            if (m.Skills[SkillName.Elementalism].Value > m.Skills[SkillName.Magery].Value)
-            {
-                wizardSkill = (int)(m.Skills[SkillName.Elementalism].Value);
-            }
-            if (m.Skills[SkillName.Elementalism].Value > m.Skills[SkillName.Necromancy].Value)
-            {
-                wizardSkill = (int)(m.Skills[SkillName.Elementalism].Value);
-            }
+            int wizardSkill = (int)Math.Max(
+                m.Skills[SkillName.Magery].Value,
+                Math.Max(m.Skills[SkillName.Necromancy].Value, m.Skills[SkillName.Elementalism].Value)
+            );
             if (wizardSkill > 100)
             {
                 wizardSkill = 100;
@@ -266,30 +279,7 @@ namespace Server.Items
                 GoldReturn = (int)(shard.NeedGold * (wizardSkill * 0.005));
             }
 
-            int HaveIngredients = 0;
-
-            if (shard.HaveShardB >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (shard.HaveShardC >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (shard.HaveShardD >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (shard.HaveGold >= shard.NeedGold)
-            {
-                HaveIngredients++;
-            }
-            if (shard.HaveShardA >= 0)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 5)
+            if (!shard.HasCrystals || shard.NeedGold <= 0 || shard.HaveGold < shard.NeedGold)
             {
                 return false;
             }
