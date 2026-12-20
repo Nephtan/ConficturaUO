@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7, Operations = 8 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -31,14 +31,14 @@ namespace Server.Custom.Confictura.Shardfolk
             Show(from, Section.Overview, false, null);
         }
 
-        private static void Show(Mobile from, Section page, bool help, string result, Directory filter = null)
+        private static void Show(Mobile from, Section page, bool help, string result, Directory filter = null, string proposal = null)
         {
             if (!Allowed(from))
                 return;
-            if (page == Section.Admin && from.AccessLevel < AccessLevel.Administrator)
+            if (Administrative(page) && from.AccessLevel < AccessLevel.Administrator)
                 page = Section.Overview;
             from.CloseGump(typeof(ResidentDesk));
-            from.SendGump(new ResidentDesk(from, page, help, result, filter));
+            from.SendGump(new ResidentDesk(from, page, help, result, filter, proposal));
         }
 
         private void Link(int x, int y, int action, string label)
@@ -69,8 +69,13 @@ namespace Server.Custom.Confictura.Shardfolk
             AddLabel(32, 94, Gold, "Connections and records");
             AddLabel(296, 94, Gold, "Living actors on the map");
             Count(32, 125, "Humans online", ResidentRegistry.ConnectedHumans());
-            Count(32, 152, "Active profiles", active);
-            Count(32, 179, "Held profiles", Math.Max(0, ResidentRegistry.Count - active));
+            if (ResidentRegistry.Healthy)
+            {
+                Count(32, 152, "Active profiles", active);
+                Count(32, 179, "Held profiles", ResidentRegistry.Count - active);
+            }
+            else
+                AddLabel(32, 152, Amber, "Profiles unverified");
             Count(32, 206, "Living residents", totals.Residents);
             Count(296, 125, "Offline doubles", totals.Clones);
             Count(296, 152, "Henchmen", totals.Contracts);
@@ -97,6 +102,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Assisted ? "Assistance requires a fresh player opt-in each login." : "Only local replies are enabled.");
             if (Drawn == Section.Admin)
             {
+                Link(323, 232, (int)Section.Operations, "Population controls");
                 Link(32, 232, LlmToggle, Assisted ? "Switch to local replies" : "Enable assistance for this run");
                 AddLabel(32, 268, Paper, "Disabling assistance clears existing opt-ins.");
                 AddLabel(32, 294, Paper, "Switching it back on keeps daily limits and waiting times.");
@@ -117,7 +123,7 @@ namespace Server.Custom.Confictura.Shardfolk
             AddLabel(32, 292, Paper, "Refresh for current values. Each view expires in two minutes.");
         }
 
-        private ResidentDesk(Mobile from, Section page, bool help, string result, Directory filter) : base(14, 39)
+        private ResidentDesk(Mobile from, Section page, bool help, string result, Directory filter, string proposal) : base(14, 39)
         {
             Owner = from;
             Session = from.NetState;
@@ -127,6 +133,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Help = help;
             Assisted = DialogueProvider.Available;
             VersionShown = DialogueProvider.Revision;
+            ControlVersion = ResidentRegistry.Revision;
+            Proposal = proposal;
             Expires = DateTime.UtcNow.AddMinutes(2);
             AddPage(0);
             AddBackground(0, 0, Width, Height, 9270);
@@ -149,6 +157,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 DirectoryPage();
             else if (Drawn == Section.Inspect)
                 InspectPage();
+            else if (Drawn == Section.Operations)
+                PopulationPage();
             else
                 Conversation();
             AddImageTiled(30, 332, Width - 60, 2, 10001);
@@ -171,7 +181,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (info.Switches != null && info.Switches.Length != 0) ||
                 !ValidEntries(info))
                 return;
-            if (DateTime.UtcNow >= Expires || (Drawn == Section.Admin && Owner.AccessLevel < AccessLevel.Administrator))
+            if (DateTime.UtcNow >= Expires || (Administrative(Drawn) && Owner.AccessLevel < AccessLevel.Administrator))
             {
                 Show(Owner, Section.Overview, false, "View expired. Check the current settings.");
                 return;
@@ -185,6 +195,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 case (int)Section.Stats:
                 case (int)Section.Admin:
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
+                    return;
+                case (int)Section.Operations:
+                    if (!Help && Drawn == Section.Admin)
+                        Show(Owner, Section.Operations, false, null, Filter);
                     return;
                 case Refresh:
                 case HelpToggle:
@@ -209,7 +223,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     break;
                 default:
-                    RespondDirectory(info);
+                    if (Drawn == Section.Operations && !Help)
+                        AnswerPopulation(info.ButtonID);
+                    else
+                        RespondDirectory(info);
                     return;
             }
             Show(Owner, Drawn, false, result, Filter);

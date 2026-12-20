@@ -30,6 +30,9 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static string Reason { get { return m_Reason ?? ResidentStore.Failure; } }
         internal static bool Paused { get { return !m_Bound || Reason != null || State.Paused; } }
         internal static int Count { get { return Bodies.Count; } }
+        internal static int Capacity { get { return m_Cap; } }
+        internal static long Revision { get; private set; }
+        internal static bool Healthy { get { return m_Bound && Reason == null; } }
         internal static int ActiveCount { get { return State == null ? 0 : State.People.FindAll(r => !r.Retired).Count; } }
 
         [CallPriority(Int32.MinValue)]
@@ -383,6 +386,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (target <= ActiveCount)
                 return "Already at or above that total.";
             m_Batch = new SettlementBatch(m_Plan, target);
+            ++Revision;
             return SettlementStatus;
         }
 
@@ -404,6 +408,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Settlement = "Settlement survey stopped. " + e.GetType().Name;
             }
             m_Batch = null;
+            ++Revision;
             Console.WriteLine("Shardfolk {0}", m_Settlement);
         }
 
@@ -514,6 +519,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ActorRoutine.RegisterResident(body);
                 if (body.Map != map || body.Location != place || !IsResident(body))
                     throw new InvalidDataException();
+                ++Revision;
                 return "Created. " + Inspect(request);
             }
             catch (Exception e)
@@ -578,6 +584,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (State.Paused != pause)
             {
                 State.Paused = pause;
+                ++Revision;
                 if (pause)
                     CompanionParty.Check();
                 if (pause)
@@ -622,6 +629,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BuilderWork.Release(body);
             body.Internalize();
             r.Retired = true;
+            ++Revision;
             ResidentWatch.Retire(body);
             r.Intent = "Custody";
             return r.House != 0 ? "Retired to custody with title, bank and inventory intact." :

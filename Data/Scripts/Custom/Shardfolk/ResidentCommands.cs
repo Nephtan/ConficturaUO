@@ -186,50 +186,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return start == 0 ? "Use BotLlm on or off." : "Use Shardfolk dialogue on or off.";
         }
 
-        [Usage("Shardfolk status|dialogue [on|off]|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
-        [Description("Inspect and manage verified residents and their world snapshots.")]
-        private static void OnCommand(CommandEventArgs e)
+        internal static string Control(Mobile from, string action)
         {
-            if (e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
-                e.Mobile.AccessLevel < AccessLevel.Administrator)
-                return;
+            if (!ResidentDesk.Allowed(from) || from.AccessLevel < AccessLevel.Administrator)
+                return "Population controls unavailable.";
+            if (!ResidentRegistry.Healthy || World.Saving)
+                return ResidentRegistry.Reason ?? "Population controls unavailable.";
 
-            Mobile from = e.Mobile;
-            string action = e.Length == 0 ? "status" : e.GetString(0).ToLowerInvariant();
             string result;
-            if (action == "status")
-            {
-                result = String.Format("Shardfolk {0}, {1} active, {2} held, pair {3}.",
-                    ResidentRegistry.Paused ? "paused" : "running", ResidentRegistry.ActiveCount,
-                    ResidentRegistry.Count - ResidentRegistry.ActiveCount, ResidentStore.Published ?? "initial");
-                result += " " + ResidentRegistry.SettlementStatus;
-                if (ResidentRegistry.Reason != null)
-                    result += " Read-only. " + ResidentRegistry.Reason;
-            }
-            else if (action == "dialogue")
-                result = Dialogue(e, 1);
-            else if (action == "populate" && e.Length == 2)
-            {
-                int total;
-                result = Int32.TryParse(e.GetString(1), out total) ? ResidentRegistry.Populate(from, total) :
-                    "Use populate <total>.";
-            }
-            else if (action == "create" && e.Length == 3)
-                result = ResidentRegistry.Create(from, e.GetString(1), e.GetString(2));
-            else if (action == "walk" && e.Length == 6)
-            {
-                int facet, x, y, z;
-                if (Int32.TryParse(e.GetString(2), out facet) && Int32.TryParse(e.GetString(3), out x) &&
-                    Int32.TryParse(e.GetString(4), out y) && Int32.TryParse(e.GetString(5), out z))
-                    result = ResidentRegistry.Walk(e.GetString(1), facet, new Point3D(x, y, z));
-                else
-                    result = "Use walk <request> <mapIndex> <x> <y> <z>.";
-            }
-            else if (action == "inspect" && e.Length == 2)
-                result = ResidentRegistry.Inspect(e.GetString(1));
-            else if (action == "retire" && e.Length == 2)
-                result = ResidentRegistry.Retire(e.GetString(1));
-            else if (action == "pause" || action == "resume" || action == "drain")
+            if (action == "pause" || action == "resume" || action == "drain")
             {
                 result = ResidentRegistry.Pause(action != "resume");
                 if (action == "drain" && result == "Paused.")
@@ -257,6 +222,58 @@ namespace Server.Custom.Confictura.Shardfolk
                     result = "Export unavailable.";
                 }
             }
+            else
+                return "Unknown population action.";
+            return result;
+        }
+
+        [Usage("Shardfolk status|dialogue [on|off]|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
+        [Description("Inspect and manage verified residents and their world snapshots.")]
+        private static void OnCommand(CommandEventArgs e)
+        {
+            if (e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
+                e.Mobile.AccessLevel < AccessLevel.Administrator)
+                return;
+
+            Mobile from = e.Mobile;
+            string action = e.Length == 0 ? "status" : e.GetString(0).ToLowerInvariant();
+            string result;
+            if (action == "status")
+            {
+                int active = ResidentRegistry.ActiveCount;
+                result = ResidentRegistry.Healthy ? String.Format("Shardfolk {0}, {1} active, {2} held, pair {3}.",
+                    ResidentRegistry.Paused ? "paused" : "running", active,
+                    ResidentRegistry.Count - active, ResidentStore.Published ?? "initial") :
+                    "Shardfolk population unverified.";
+                result += " " + ResidentRegistry.SettlementStatus;
+                if (ResidentRegistry.Reason != null)
+                    result += " Read-only. " + ResidentRegistry.Reason;
+            }
+            else if (action == "dialogue")
+                result = Dialogue(e, 1);
+            else if (action == "populate" && e.Length == 2)
+            {
+                int total;
+                result = Int32.TryParse(e.GetString(1), out total) ? ResidentRegistry.Populate(from, total) :
+                    "Use populate <total>.";
+            }
+            else if (action == "create" && e.Length == 3)
+                result = ResidentRegistry.Create(from, e.GetString(1), e.GetString(2));
+            else if (action == "walk" && e.Length == 6)
+            {
+                int facet, x, y, z;
+                if (Int32.TryParse(e.GetString(2), out facet) && Int32.TryParse(e.GetString(3), out x) &&
+                    Int32.TryParse(e.GetString(4), out y) && Int32.TryParse(e.GetString(5), out z))
+                    result = ResidentRegistry.Walk(e.GetString(1), facet, new Point3D(x, y, z));
+                else
+                    result = "Use walk <request> <mapIndex> <x> <y> <z>.";
+            }
+            else if (action == "inspect" && e.Length == 2)
+                result = ResidentRegistry.Inspect(e.GetString(1));
+            else if (action == "retire" && e.Length == 2)
+                result = ResidentRegistry.Retire(e.GetString(1));
+            else if (e.Length == 1 && (action == "pause" || action == "resume" || action == "drain" || action == "export"))
+                result = Control(from, action);
             else
                 result = "Use status, dialogue, populate <total>, create <job|speciality|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
 

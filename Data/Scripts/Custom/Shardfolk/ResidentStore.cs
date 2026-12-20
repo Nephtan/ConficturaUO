@@ -141,6 +141,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Failure { get { return m_Failure; } }
         internal static string Published { get { return m_Published; } }
+        internal static bool Writing { get { return m_Frozen != null || !Idle.WaitOne(0); } }
 
         internal static void Drain()
         {
