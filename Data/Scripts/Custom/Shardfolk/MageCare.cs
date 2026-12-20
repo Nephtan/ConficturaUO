@@ -186,7 +186,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 (care != null && !care.Valid()) || !Ready(body, spell, patient))
                 cursor.Cancel(body, TargetCancelType.Canceled);
             else
+            {
+                int before = body.Mana;
                 cursor.Invoke(body, patient);
+                if (body.Mana < before)
+                    CompanionParty.Practiced(body, false);
+            }
             return true;
         }
     }

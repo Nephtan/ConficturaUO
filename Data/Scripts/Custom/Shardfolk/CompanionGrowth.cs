@@ -1,0 +1,207 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed partial class CompanionParty
+    {
+        // An entry belongs to one damage list and one membership. A reset to full
+        // health, rehire, fresh invitation or restart cannot carry a lesson over.
+        private sealed class Lesson
+        {
+            internal SkillName Weapon;
+            internal DateTime Strike, Spell;
+        }
+
+        private sealed class Contact : IDisposable
+        {
+            internal CompanionParty Seat;
+            internal BaseCreature Foe;
+            internal SkillName Skill;
+            internal bool Spell;
+            internal Contact Previous;
+
+            public void Dispose()
+            {
+                m_Contact = Previous;
+            }
+        }
+
+        [ThreadStatic]
+        private static Contact m_Contact;
+        private ConditionalWeakTable<DamageEntry, Lesson> m_Lessons;
+        private DateTime m_LastWrap, m_LastRemedy, m_LowMana;
+        private static double m_Growth = 1.0;
+        internal static event Action<ResidentMobile, BaseCreature, int> Learned;
+
+        internal static void LoadGrowth()
+        {
+            const string file = "Data/Shardfolk/PartyGrowth.cfg";
+            double rate;
+            if (!File.Exists(file))
+                rate = 1.0;
+            else if (!Double.TryParse(File.ReadAllText(file).Trim(), NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out rate) || Double.IsNaN(rate) || rate < 0 || rate > 10)
+                throw new InvalidDataException("PartyGrowth.cfg requires a multiplier between 0 and 10.");
+            m_Growth = rate;
+        }
+
+        private static bool Teaches(BaseCreature foe)
+        {
+            return foe != null && !foe.Deleted && !foe.NoKillAwards && !foe.IsBonded && !foe.IsDeadPet &&
+                !foe.Controlled && !foe.Summoned && !foe.IsStabled && !foe.IsPrisoner && foe.Party == null &&
+                foe.ControlMaster == null && foe.SummonMaster == null && (foe.Owners == null || foe.Owners.Count == 0);
+        }
+
+        // Covers the actual damage call only, including instant and delayed spells.
+        // A fizzle, reflected shot or fully absorbed hit earns no participation.
+        internal static IDisposable ContactWith(Mobile from, Mobile defender, BaseWeapon weapon)
+        {
+            BaseCreature foe = defender as BaseCreature;
+            CompanionParty seat;
+            if (!(from is ResidentMobile) || m_Growth == 0 || !Teaches(foe) ||
+                !Seats.TryGetValue(from, out seat) || !seat.LiveOrder(foe))
+                return null;
+            Contact mark = new Contact();
+            mark.Seat = seat;
+            mark.Foe = foe;
+            mark.Spell = weapon == null;
+            mark.Skill = mark.Spell ? SkillName.Magery : weapon.GetUsedSkill(from, true);
+            mark.Previous = m_Contact;
+            m_Contact = mark;
+            return mark;
+        }
+
+        internal static void Contribution(BaseCreature foe, DamageEntry entry)
+        {
+            Contact mark = m_Contact;
+            if (mark == null || mark.Foe != foe || entry == null || entry.Damager != mark.Seat.m_Body)
+                return;
+            CompanionParty seat = mark.Seat;
+            if (seat.m_Lessons == null)
+                seat.m_Lessons = new ConditionalWeakTable<DamageEntry, Lesson>();
+            Lesson lesson;
+            if (!seat.m_Lessons.TryGetValue(entry, out lesson))
+            {
+                lesson = new Lesson();
+                seat.m_Lessons.Add(entry, lesson);
+            }
+            DateTime now = DateTime.UtcNow;
+            if (mark.Spell)
+                lesson.Spell = now;
+            else
+            {
+                lesson.Strike = now;
+                lesson.Weapon = mark.Skill;
+            }
+            seat.ManaUsed(now);
+        }
+
+        private void ManaUsed(DateTime now)
+        {
+            if (m_Body.Mana * 10L < m_Body.ManaMax * 3L)
+                m_LowMana = now;
+        }
+
+        internal static void Practiced(Mobile healer, bool bandaged)
+        {
+            CompanionParty seat;
+            if (!(healer is ResidentMobile) || !Seats.TryGetValue(healer, out seat) || !seat.Bound())
+                return;
+            DateTime now = DateTime.UtcNow;
+            if (bandaged)
+                seat.m_LastWrap = now;
+            else
+                seat.m_LastRemedy = now;
+            seat.ManaUsed(now);
+        }
+
+        private static int Raise(ResidentMobile body, SkillName name, int amount)
+        {
+            Skill skill = body.Skills[name];
+            if (amount < 1 || skill.Lock != SkillLock.Up)
+                return 0;
+            amount = Math.Min(amount, Math.Min(1000, skill.CapFixedPoint) - skill.BaseFixedPoint);
+            amount = Math.Min(amount, Math.Min(7000, body.Skills.Cap) - body.Skills.GetBaseTotal());
+            return amount > 0 && body.Skills.TryGrant(skill, amount, null) ? amount : 0;
+        }
+
+        private static void TrainStat(ResidentMobile body, SkillName skill, double danger)
+        {
+            if (body.RawStatTotal >= Math.Min(225, body.StatCap) ||
+                Utility.RandomDouble() >= Math.Min(0.5, 0.1 * danger) * m_Growth)
+                return;
+            SkillInfo info = body.Skills[skill].Info;
+            SkillCheck.Stat stat = info.IntGain > Math.Max(info.DexGain, info.StrGain) ? SkillCheck.Stat.Int :
+                info.DexGain > info.StrGain ? SkillCheck.Stat.Dex : SkillCheck.Stat.Str;
+            int value = stat == SkillCheck.Stat.Int ? body.RawInt : stat == SkillCheck.Stat.Dex ? body.RawDex : body.RawStr;
+            if (value < 100 && SkillCheck.CanRaise(body, stat))
+                SkillCheck.GainStat(body, stat);
+        }
+
+        private static bool Recent(DateTime when, DateTime now)
+        {
+            return when <= now && now - when < TimeSpan.FromMinutes(2);
+        }
+
+        private void Learn(ResidentMobile body, BaseCreature foe, Lesson lesson)
+        {
+            if (!Bound() || body.Map != foe.Map || body.Map != m_Owner.Map ||
+                !body.InRange(foe, 24) || !m_Owner.InRange(foe, 24))
+                return;
+            DateTime now = DateTime.UtcNow;
+            bool strike = Recent(lesson.Strike, now);
+            bool spell = Recent(lesson.Spell, now);
+            double danger = ResidentDefense.Danger(body, foe);
+            if ((!strike && !spell) || danger < 0.25)
+                return;
+            int gain = (int)Math.Round(Math.Min(2.0, 0.5 * danger * danger) * m_Growth * 10);
+            int added = 0;
+            if (strike)
+            {
+                added += Raise(body, lesson.Weapon, gain);
+                added += Raise(body, SkillName.Tactics, gain);
+            }
+            if ((spell || Recent(m_LastRemedy, now)) && (!strike || lesson.Weapon != SkillName.Magery))
+                added += Raise(body, SkillName.Magery, gain);
+            if (spell)
+                added += Raise(body, SkillName.Psychology, gain);
+            if (Recent(m_LastWrap, now))
+                added += Raise(body, SkillName.Healing, gain);
+            if (gain > 0 && Recent(m_LowMana, now))
+                added += Raise(body, SkillName.Meditation, Math.Max(1, gain / 2));
+
+            TrainStat(body, strike ? lesson.Weapon : SkillName.Magery, danger);
+            if (m_Profile.Experience < Int32.MaxValue)
+                ++m_Profile.Experience;
+            if (danger >= 1.0)
+                Acquaintance.Battle(m_Profile, m_Owner, foe, now);
+            Action<ResidentMobile, BaseCreature, int> sink = Learned;
+            if (sink != null)
+                sink(body, foe, added);
+        }
+
+        internal static void Defeated(BaseCreature foe)
+        {
+            if (Seats.Count == 0 || m_Growth == 0 || World.Saving || World.Loading || !Teaches(foe))
+                return;
+            foreach (DamageEntry entry in foe.DamageEntries.ToArray())
+            {
+                ResidentMobile body = entry.Damager as ResidentMobile;
+                CompanionParty seat;
+                Lesson lesson;
+                if (body == null || entry.HasExpired || entry.DamageGiven <= 0 ||
+                    !Seats.TryGetValue(body, out seat) || seat.m_Lessons == null ||
+                    !seat.m_Lessons.TryGetValue(entry, out lesson))
+                    continue;
+                seat.m_Lessons.Remove(entry);
+                seat.Learn(body, foe, lesson);
+            }
+        }
+    }
+}

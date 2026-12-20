@@ -2886,6 +2886,14 @@ namespace Server.Mobiles
             }
         }
 
+        public override DamageEntry RegisterDamage(int amount, Mobile from)
+        {
+            DamageEntry entry = base.RegisterDamage(amount, from);
+            if (amount > 0 && from is ResidentMobile)
+                CompanionParty.Contribution(this, entry);
+            return entry;
+        }
+
         public override void Damage(int amount, Mobile from)
         {
             int oldHits = this.Hits;
@@ -10778,6 +10786,7 @@ namespace Server.Mobiles
 
         public override void OnDeath(Container c)
         {
+            CompanionParty.Defeated(this);
             PremiumSpawner.ActivateSpawner(this);
 
             Mobile killer = this.LastKiller;

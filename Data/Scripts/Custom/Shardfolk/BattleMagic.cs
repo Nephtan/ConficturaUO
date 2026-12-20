@@ -164,7 +164,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     !Prepared(body, MageCare.Book(body), attempt.m_Spell, attempt.m_Page))
                     cursor.Cancel(body, TargetCancelType.Canceled);
                 else
-                    cursor.Invoke(body, attempt.m_Foe);
+                {
+                    using (CompanionParty.ContactWith(body, attempt.m_Foe, null))
+                        cursor.Invoke(body, attempt.m_Foe);
+                }
             }
             finally
             {
@@ -242,7 +245,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 else if (TurnBasedCombatBridge.IsParticipant(m_Recipient))
                     return;
-                m_Apply();
+                using (CompanionParty.ContactWith(m_Caster, m_Recipient, null))
+                    m_Apply();
             }
             finally
             {

@@ -661,6 +661,7 @@
     <Compile Include="Custom\Shardfolk\CompanionParty.cs" />
     <Compile Include="Custom\Shardfolk\CompanionOrders.cs" />
     <Compile Include="Custom\Shardfolk\CompanionCombat.cs" />
+    <Compile Include="Custom\Shardfolk\CompanionGrowth.cs" />
     <Compile Include="Custom\Shardfolk\CompanionStance.cs" />
     <Compile Include="Custom\Shardfolk\CompanionAid.cs" />
     <Compile Include="Custom\Shardfolk\CompanionPassage.cs" />

@@ -59,6 +59,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 EventSink.ServerStarted += Startup;
                 Locality.Load(Jobs);
                 DailyLife.Load(Jobs);
+                CompanionParty.LoadGrowth();
                 CraftChoice.Load();
                 ResidentEconomy.Load(Jobs);
                 BuilderWork.Load(File.ReadAllLines("Data/Shardfolk/BuilderPlots.cfg"));

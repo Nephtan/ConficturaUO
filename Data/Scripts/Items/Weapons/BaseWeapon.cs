@@ -2528,22 +2528,25 @@ namespace Server.Items
                 || (BladeWeaving && weaponA is ArmorIgnore)
             );
 
-            damageGiven = AOS.Damage(
-                defender,
-                attacker,
-                damage,
-                ignoreArmor,
-                phys,
-                fire,
-                cold,
-                pois,
-                nrgy,
-                chaos,
-                direct,
-                false,
-                this is BaseRanged,
-                false
-            );
+            using (Server.Custom.Confictura.Shardfolk.CompanionParty.ContactWith(attacker, defender, this))
+            {
+                damageGiven = AOS.Damage(
+                    defender,
+                    attacker,
+                    damage,
+                    ignoreArmor,
+                    phys,
+                    fire,
+                    cold,
+                    pois,
+                    nrgy,
+                    chaos,
+                    direct,
+                    false,
+                    this is BaseRanged,
+                    false
+                );
+            }
 
             double propertyBonus = (move == null) ? 1.0 : move.GetPropertyBonus(attacker);
 

@@ -45,7 +45,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (key.StartsWith(Prefix + "aid/", StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
                 return 2;
-            return key.StartsWith(Prefix + "pair/", StringComparison.Ordinal) ? 1 : 0;
+            return key.StartsWith(Prefix + "pair/", StringComparison.Ordinal) ||
+                key.StartsWith(Prefix + "battle/", StringComparison.Ordinal) ? 1 : 0;
         }
 
         // A crowd of passers-by should not displace an actual act of kindness.
@@ -95,6 +96,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 Note(body, visitor, outcome);
         }
 
+        internal static void Battle(ResidentRecord profile, Mobile visitor, Mobile foe, DateTime now)
+        {
+            if (!Recognizable(visitor))
+                return;
+            string key = Prefix + "battle/" + Key(visitor) + "/" + foe.GetType().Name;
+            if (Find(profile, key, now) == null)
+                Save(profile, key, "fought", visitor.Serial, 1, now);
+        }
+
         internal static string Recall(ResidentMobile body, Mobile visitor, DateTime now)
         {
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
@@ -110,6 +120,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (help.Fact == "healed")
                     return "You helped me when I was hurt. Thank you.";
             }
+            string battle = Prefix + "battle/" + Key(visitor) + "/";
+            foreach (ExperienceRecord item in person.Memories)
+                if (item.Subject == visitor.Serial && item.Fact == "fought" && item.Key != null &&
+                    item.Key.StartsWith(battle, StringComparison.Ordinal) &&
+                    item.SeenUtc <= now.Ticks && now.Ticks < item.ExpiresUtc)
+                    return "I remember you. We faced a dangerous foe together.";
             if (Find(person, Prefix + "met/" + Key(visitor), now) != null)
                 return "We've spoken before. It's good to see you again.";
             return null;

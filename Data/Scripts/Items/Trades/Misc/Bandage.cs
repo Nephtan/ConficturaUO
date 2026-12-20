@@ -778,6 +778,8 @@ namespace Server.Items
 
             if (checkSkills)
             {
+                if (primarySkill == SkillName.Healing && m_Healer is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                    Server.Custom.Confictura.Shardfolk.CompanionParty.Practiced(m_Healer, true);
                 m_Healer.CheckSkill(secondarySkill, 0.0, 120.0);
                 m_Healer.CheckSkill(primarySkill, 0.0, 120.0);
             }
