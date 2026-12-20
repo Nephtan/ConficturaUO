@@ -7423,6 +7423,8 @@ namespace Server.Mobiles
             if (m_AI != null)
                 m_AI.m_Timer.Stop();
 
+            // Wander can change speed in the constructor and restart the previous AI.
+            m_AI = null;
             // A forced getter constructs a live timer. Asking twice creates an orphan.
             m_AI = ForcedAI;
             if (m_AI != null)
@@ -7595,6 +7597,8 @@ namespace Server.Mobiles
                     return;
 
                 m_bControlled = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 Delta(MobileDelta.Noto);
 
                 InvalidateProperties();
@@ -7696,6 +7700,8 @@ namespace Server.Mobiles
                 CancelControllerWork();
                 RemoveFollowers();
                 m_ControlMaster = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 AddFollowers();
                 if (m_ControlMaster != null)
                     StopDeleteTimer();
@@ -7716,6 +7722,8 @@ namespace Server.Mobiles
                 CancelControllerWork();
                 RemoveFollowers();
                 m_SummonMaster = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 AddFollowers();
 
                 Delta(MobileDelta.Noto);
@@ -7815,6 +7823,8 @@ namespace Server.Mobiles
                 m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this);
 
                 m_bSummoned = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 Delta(MobileDelta.Noto);
 
                 InvalidateProperties();

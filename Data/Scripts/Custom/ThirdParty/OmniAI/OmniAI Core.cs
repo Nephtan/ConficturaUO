@@ -405,25 +405,52 @@ namespace Server.Mobiles
                 && m_Mobile.Hidden == false
             )
             {
-                if (m_Mobile.Debug)
-                    m_Mobile.DebugSay("I am using a smoke bomb. ");
-
-                --m_SmokeBombs;
-
-                if (m_Mobile.Debug)
-                    m_Mobile.DebugSay("I have {0} smoke bombs left.", m_SmokeBombs.ToString());
-
-                m_Mobile.Mana -= 10;
-                m_Mobile.Hidden = true;
-                Server.SkillHandlers.Stealth.OnUse(m_Mobile);
-                m_Mobile.FixedParticles(0x3709, 1, 30, 9904, 1108, 6, EffectLayer.RightFoot);
-                m_Mobile.PlaySound(0x22F);
+                if (TryConcealment())
+                    return true;
             }
 
             m_Mobile.FocusMob = m_Mobile.Combatant;
             base.DoActionFlee();
 
             return true;
+        }
+
+        private bool TryConcealment()
+        {
+            if (!CurrentController || !Custom.Confictura.Shardfolk.ActorRoutine.OwnsClock(m_Mobile)
+                || m_Mobile.Paralyzed || m_Mobile.Frozen || m_Mobile.Spell != null ||
+                m_Mobile.Target != null || m_Mobile.NextSkillTime > ActorTime)
+                return false;
+
+            TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(new TurnActionRequest(
+                m_Mobile, null, SkillInfo.Table[(int)SkillName.Stealth], TurnActionKind.Skill, -1, false, false));
+            if (!decision.Allowed)
+                return false;
+
+            bool applied = false;
+            try
+            {
+                using (TurnBasedCombatBridge.BeginActionScope(decision.Lease))
+                {
+                    int before = m_Mobile.Mana;
+                    m_Mobile.Mana = before - 10;
+                    if (m_Mobile.Mana != before - 10)
+                        return false;
+
+                    --m_SmokeBombs;
+                    applied = true;
+                    m_Mobile.Hidden = true;
+                    m_Mobile.NextSkillTime = ActorTime + Server.SkillHandlers.Stealth.OnUse(m_Mobile);
+                    m_Mobile.FixedParticles(0x3709, 1, 30, 9904, 1108, 6, EffectLayer.RightFoot);
+                    m_Mobile.PlaySound(0x22F);
+                    return true;
+                }
+            }
+            finally
+            {
+                TurnBasedCombatBridge.CompleteAction(decision.Lease, new TurnActionResult(
+                    m_Mobile, null, applied ? TurnActionPhase.Commit : TurnActionPhase.Refund, applied));
+            }
         }
 
         public override bool MoveTo(Mobile m, bool run, int range)

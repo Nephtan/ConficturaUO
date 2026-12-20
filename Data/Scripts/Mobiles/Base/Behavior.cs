@@ -9703,10 +9703,11 @@ namespace Server.Mobiles
             else
                 activate = true;
 
+            Action = ActionType.Wander;
+            m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m.CurrentSpeed));
+
             if (activate)
                 m_Timer.Start();
-
-            Action = ActionType.Wander;
         }
 
         public ActionType Action
@@ -12113,7 +12114,7 @@ namespace Server.Mobiles
                     m_Mobile.Combatant = m_Mobile.BardTarget;
                     m_Action = ActionType.Combat;
 
-                    m_Mobile.OnThink();
+                    // The pulse already invoked the creature's OnThink before bard handling.
                     Think();
                 }
             }
@@ -13123,9 +13124,10 @@ namespace Server.Mobiles
 
         public virtual void Activate()
         {
-            if (!m_Timer.Running)
+            if (CurrentController && !m_Timer.Running)
             {
                 m_Timer.Delay = TimeSpan.Zero;
+                m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m_Mobile.CurrentSpeed));
                 m_Timer.Start();
             }
         }
@@ -13135,6 +13137,9 @@ namespace Server.Mobiles
          */
         public virtual void OnCurrentSpeedChanged()
         {
+            if (!CurrentController || !m_Timer.Running)
+                return;
+
             m_Timer.Stop();
             m_Timer.Delay = TimeSpan.FromSeconds(Utility.RandomDouble());
             m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m_Mobile.CurrentSpeed));
@@ -13292,6 +13297,8 @@ namespace Server.Mobiles
                     Stop();
                     return;
                 }
+                else if (TurnBasedCombatBridge.IsParticipant(m_Owner.m_Mobile))
+                    return;
                 else if (m_Owner.m_Mobile.PlayerRangeSensitive) //have to check this in the timer....
                 {
                     Sector sect = m_Owner.m_Mobile.Map.GetSector(m_Owner.m_Mobile);
@@ -13312,9 +13319,6 @@ namespace Server.Mobiles
                     }
                     // end PlayerRangeSensitiveMod
                 }
-
-                if (TurnBasedCombatBridge.IsParticipant(m_Owner.m_Mobile))
-                    return;
 
                 if (!m_Owner.ProcessTurnBasedPulse())
                     Stop();

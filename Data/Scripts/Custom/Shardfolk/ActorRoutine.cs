@@ -12,11 +12,27 @@ namespace Server.Custom.Confictura.Shardfolk
         internal delegate void Observer(Mobile actor, BaseAI shell, string decision, DateTime time);
         internal static event Observer Observed;
 
+        internal enum Activity { Travel, Work, Social, Rest }
+        internal delegate bool Step(ResidentMobile body, ResidentRecord profile, DateTime now);
+        internal delegate void Planner(ResidentMobile body, ResidentRecord profile, DateTime now);
+        internal static event Planner Planning;
+
+        private sealed class Request
+        {
+            public Activity Kind;
+            public Step Execute;
+            public Map Map;
+            public Point3D Origin;
+            public long Epoch;
+            public DateTime Expires;
+        }
+
         private sealed class Entry
         {
             public Mobile Actor;
             public DateTime Due;
             public bool Busy;
+            public Request Next;
         }
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
@@ -88,6 +104,72 @@ namespace Server.Custom.Confictura.Shardfolk
             Entry entry;
             if (Entries.TryGetValue(actor, out entry))
                 entry.Due = TurnBasedCombatManager.ComputeRebasedCooldown(entry.Due, logical, wall);
+        }
+
+        internal static bool Offer(ResidentMobile body, Activity kind, Step execute)
+        {
+            Entry entry;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            if (profile == null || execute == null || !Entries.TryGetValue(body, out entry) ||
+                !entry.Busy || entry.Next != null || !Available(body, profile))
+                return false;
+
+            Request request = new Request();
+            request.Map = body.Map;
+            request.Origin = body.Location;
+            request.Kind = kind;
+            request.Execute = execute;
+            request.Epoch = profile.IntentEpoch;
+            request.Expires = TurnBasedCombatBridge.GetTime(body) + TimeSpan.FromSeconds(1);
+            entry.Next = request;
+            return true;
+        }
+
+        private static bool Available(ResidentMobile body, ResidentRecord profile)
+        {
+            return OwnsRoutine(body) && CanAct(body) && !body.Hidden && !body.Warmode &&
+                body.Combatant == null && body.Aggressors.Count == 0 && body.Aggressed.Count == 0 &&
+                profile.Controller == 0 && !TurnBasedCombatBridge.IsParticipant(body) &&
+                !World.Saving && !World.Loading && ResidentRegistry.ActiveProfile(body) == profile;
+        }
+
+        private static bool TryActivity(Entry entry, DateTime now)
+        {
+            Planner plan = Planning;
+            ResidentMobile body = entry.Actor as ResidentMobile;
+            if (plan == null || body == null)
+                return false;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            if (profile == null || !Available(body, profile))
+                return false;
+
+            try
+            {
+                plan(body, profile, now);
+                Request request = entry.Next;
+                if (request == null)
+                    return false;
+
+                if (request.Map != body.Map || request.Origin != body.Location || request.Epoch != profile.IntentEpoch ||
+                    !Available(body, profile) || request.Expires < TurnBasedCombatBridge.GetTime(body))
+                {
+                    Trace(body, null, "cancel");
+                    return true;
+                }
+
+                bool changed = request.Execute(body, profile, now);
+                Trace(body, null, changed ? request.Kind.ToString() : "wait");
+                return true;
+            }
+            catch (Exception error)
+            {
+                ResidentRegistry.Quarantine("Activity stopped. Inspect the last matched save. " + error.GetType().Name);
+                return true;
+            }
+            finally
+            {
+                entry.Next = null;
+            }
         }
 
         private static bool CanAct(Mobile actor)
@@ -205,6 +287,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     Trace(actor, null, defend ? "defend" : "yield");
                     return defend;
                 }
+
+                if (!turn && TryActivity(entry, now))
+                    return false;
 
                 // Service NPCs keep their post, interaction menus and speech ownership.
                 Mobile viewer = Visitor(actor);

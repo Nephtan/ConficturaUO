@@ -1731,8 +1731,12 @@ namespace Server.Custom.Confictura
 
                     Mobile combatant = participant.Mobile.Combatant;
 
-                    if (combatant != null && IsParticipant(combatant) &&
-                        (!routine || Shardfolk.ActorRoutine.MayDefend(participant.Mobile, combatant)))
+                    if (combatant != null && IsParticipant(combatant) && participant.Pending == null &&
+                        oldAP == participant.ActionPoints && oldLocation == participant.Mobile.Location &&
+                        !participant.Mobile.Frozen && !participant.Mobile.Paralyzed &&
+                        participant.Mobile.Spell == null && participant.Mobile.Target == null &&
+                        (routine ? Shardfolk.ActorRoutine.MayDefend(participant.Mobile, combatant) :
+                            !creature.BardPacified && shell.Action != ActionType.Flee && shell.Action != ActionType.Backoff))
                     {
                         string failure;
                         ExecuteWeaponAttack(participant, combatant, out failure);

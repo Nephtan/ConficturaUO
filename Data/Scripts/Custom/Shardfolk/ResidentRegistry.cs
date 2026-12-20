@@ -6,6 +6,7 @@ using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Mobiles;
 using Server.Multis;
+using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -14,6 +15,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<int, ResidentRecord> Bodies = new Dictionary<int, ResidentRecord>();
         private static readonly Dictionary<string, ResidentRecord> Requests = new Dictionary<string, ResidentRecord>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<ResidentMobile> Loaded = new List<ResidentMobile>();
+        private static readonly Dictionary<Mobile, NetState> Present = new Dictionary<Mobile, NetState>();
         private static ResidentState State;
         private static string m_Reason;
         private static bool m_Configured;
@@ -39,6 +41,7 @@ namespace Server.Custom.Confictura.Shardfolk
             World.SnapshotWritten += ResidentStore.Written;
             EventSink.WorldLoad += Bind;
             EventSink.Login += OnLogin;
+            EventSink.Disconnected += OnDisconnected;
 
             try
             {
@@ -56,6 +59,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void OnLogin(LoginEventArgs e)
         {
+            if (Attached(e.Mobile))
+                Present[e.Mobile] = e.Mobile.NetState;
+
             if (Reason != null && e.Mobile != null && e.Mobile.AccessLevel >= AccessLevel.Administrator)
                 e.Mobile.SendMessage("Shardfolk read-only. " + Reason);
         }
@@ -70,10 +76,22 @@ namespace Server.Custom.Confictura.Shardfolk
             return IsBody(m) ? null : m as PlayerMobile;
         }
 
-        public static bool IsHumanOnline(Mobile m)
+        private static void OnDisconnected(DisconnectedEventArgs e)
+        {
+            if (e.Mobile != null)
+                Present.Remove(e.Mobile);
+        }
+
+        private static bool Attached(Mobile m)
         {
             return m != null && m.Player && !m.Deleted && !IsBody(m) && m.Account != null &&
-                m.NetState != null && m.NetState.Mobile == m && m.NetState.Account == m.Account;
+                m.NetState != null && m.NetState.Running && m.NetState.Mobile == m && m.NetState.Account == m.Account;
+        }
+
+        public static bool IsHumanOnline(Mobile m)
+        {
+            NetState session;
+            return Attached(m) && Present.TryGetValue(m, out session) && session == m.NetState;
         }
 
         internal static void Observe(ResidentMobile body)
