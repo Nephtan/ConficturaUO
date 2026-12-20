@@ -482,6 +482,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // A failed search can still suggest a nearby work site. A discovered
             // square is a hint only and never grants movement or a lease.
+            internal IEnumerable<Point3D> DiscoveredTiles { get { return m_Costs.Keys; } }
+
             internal bool Discovered(Point3D point)
             {
                 return m_Costs.ContainsKey(point);

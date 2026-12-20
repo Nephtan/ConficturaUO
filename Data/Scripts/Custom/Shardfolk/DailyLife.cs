@@ -19,6 +19,45 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal const int WorkRadius = 48;
 
+        // Keep only the reached columns around the workplace, never the
+        // search or its links. A different floor still needs a fresh walk.
+        private sealed class FieldReach
+        {
+            private const int Radius = WorkRadius + 8;
+            private const int Size = 2 * Radius + 1;
+            private readonly System.Collections.BitArray m_Seen = new System.Collections.BitArray(Size * Size);
+            private readonly Point3D m_Center;
+            private readonly Point3D m_Start;
+            private readonly Map m_Facet;
+            private readonly DateTime m_Until;
+
+            internal FieldReach(ResidentMobile body, Point3D center, RoadGraph.Search search, DateTime now)
+            {
+                m_Center = center;
+                m_Start = body.Location;
+                m_Facet = body.Map;
+                m_Until = now.AddMinutes(3);
+                foreach (Point3D point in search.DiscoveredTiles)
+                    if (RoadGraph.Distance(point, center) <= Radius)
+                        m_Seen[Index(point)] = true;
+            }
+
+            private int Index(Point3D p)
+            {
+                return (p.Y - m_Center.Y + Radius) * Size + p.X - m_Center.X + Radius;
+            }
+
+            internal bool Current(ResidentMobile body, DateTime now)
+            {
+                return now < m_Until && body.Map == m_Facet && body.Location == m_Start;
+            }
+
+            internal bool MayReach(Point3D spot)
+            {
+                return RoadGraph.Distance(spot, m_Center) > Radius || m_Seen[Index(spot)];
+            }
+        }
+
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
@@ -31,6 +70,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal TextileWork.Supply Textiles;
             internal bool CheckedStalls;
             internal bool TriedFieldEdge;
+            internal FieldReach Field;
             internal bool WorkedField, WorkedForge;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work;
@@ -449,10 +489,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
         }
 
-        private static bool CanStandBeside(ResidentMobile body, Waypoint site)
+        internal static void FieldBoundary(ResidentMobile body, ResidentRecord profile, long epoch, Point3D goal,
+            RoadGraph.Search search, DateTime now)
+        {
+            if (search.Exhausted && search.Origin == body.Location && Gathering(body, epoch, goal))
+            {
+                Days[body].Field = new FieldReach(body, WorkCenter(body, profile), search, now);
+                Notice(body, "field-boundary", search.Expanded.ToString());
+            }
+        }
+
+        private static bool CanStandBeside(ResidentMobile body, Waypoint site, FieldReach field)
         {
             foreach (Point3D spot in site.Approaches())
-                if (RoadGraph.CanVisit(body, site.Facet, spot) && site.HarvestSight(spot))
+                if ((field == null || field.MayReach(spot)) && RoadGraph.CanVisit(body, site.Facet, spot) &&
+                    site.HarvestSight(spot))
                     return true;
             return false;
         }
@@ -660,6 +711,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days[body] = trip;
                 Notice(body, "shift", shift.ToString());
             }
+            if (trip.Field != null && !trip.Field.Current(body, now))
+                trip.Field = null;
             if (trip.Epoch != profile.IntentEpoch)
                 return Alternate(body, profile, trip, now);
 
@@ -788,7 +841,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
                     if (next != null && (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
-                        !CanStandBeside(body, next))
+                        !CanStandBeside(body, next, trip.Field))
                     {
                         Notice(body, "skip", "no-standing-room");
                         next = null;

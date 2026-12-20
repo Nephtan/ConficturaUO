@@ -698,6 +698,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         if (trip.CheckApproaches)
                         {
+                            if (trip.Resource != null && trip.FieldSite == null)
+                                DailyLife.FieldBoundary(body, record, trip.Epoch, trip.Goal, route, now);
                             Finish(body, trip, "no-route");
                             return false;
                         }
