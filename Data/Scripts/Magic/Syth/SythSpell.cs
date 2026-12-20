@@ -459,7 +459,9 @@ namespace Server.Spells.Syth
 
         public override void FinishSequence()
         {
-            DrainCrystals(Caster, RequiredTithing);
+            // Projection pays only when its image is placed. This also runs on cancellation.
+            if (!(this is Projection))
+                DrainCrystals(Caster, RequiredTithing);
             base.FinishSequence();
         }
 

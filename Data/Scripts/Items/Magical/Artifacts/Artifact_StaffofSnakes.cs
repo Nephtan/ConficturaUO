@@ -63,9 +63,8 @@ namespace Server.Items
                 string wait = string.Format("{0:D1} hours and {1:D2} minutes", t.Hours, t.Minutes);
                 from.SendMessage("You can use the magic in " + wait + ".");
             }
-            else
+            else if (new SummonSnakesSpell(from, this).Cast())
             {
-                new SummonSnakesSpell(from, this).Cast();
                 TimeUsed = DateTime.Now;
             }
         }

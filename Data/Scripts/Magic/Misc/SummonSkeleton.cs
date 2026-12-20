@@ -48,10 +48,11 @@ namespace Server.Spells.Magical
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 1, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromMinutes(60);
-                SpellHelper.Summon(new SummonSkeleton(), Caster, 0x48D, duration, false, false);
+                BaseCreature.Summon(new SummonSkeleton(), Caster, place, 0x48D, duration);
             }
 
             FinishSequence();

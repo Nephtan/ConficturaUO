@@ -59,7 +59,11 @@ namespace Server.Spells.Undead
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (
+                SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, Core.SE ? 2 : 1)
+                && CheckSequence()
+            )
             {
                 Point3D from = Caster.Location;
                 TimeSpan duration;
@@ -70,34 +74,36 @@ namespace Server.Spells.Undead
                         + Caster.Skills[CastSkill].Value
                     ) / 2
                 );
-                BaseCreature.Summon(
+                if (BaseCreature.Summon(
                     new dj_nc_decoy(Caster),
                     false,
                     Caster,
                     new Point3D(p),
                     0x657,
                     duration
-                );
-                Effects.SendLocationParticles(
-                    EffectItem.Create(new Point3D(p), Caster.Map, EffectItem.DefaultDuration),
-                    0x3728,
-                    10,
-                    10,
-                    5023
-                );
-                Effects.SendLocationParticles(
-                    EffectItem.Create(from, Caster.Map, EffectItem.DefaultDuration),
-                    0x3728,
-                    10,
-                    10,
-                    5023
-                );
-                Caster.Hidden = true;
-                BuffInfo.RemoveBuff(Caster, BuffIcon.GhostlyImages);
-                BuffInfo.AddBuff(
-                    Caster,
-                    new BuffInfo(BuffIcon.GhostlyImages, 1063500, duration, Caster)
-                );
+                ))
+                {
+                    Effects.SendLocationParticles(
+                        EffectItem.Create(new Point3D(p), Caster.Map, EffectItem.DefaultDuration),
+                        0x3728,
+                        10,
+                        10,
+                        5023
+                    );
+                    Effects.SendLocationParticles(
+                        EffectItem.Create(from, Caster.Map, EffectItem.DefaultDuration),
+                        0x3728,
+                        10,
+                        10,
+                        5023
+                    );
+                    Caster.Hidden = true;
+                    BuffInfo.RemoveBuff(Caster, BuffIcon.GhostlyImages);
+                    BuffInfo.AddBuff(
+                        Caster,
+                        new BuffInfo(BuffIcon.GhostlyImages, 1063500, duration, Caster)
+                    );
+                }
             }
 
             FinishSequence();

@@ -60,14 +60,21 @@ namespace Server.Spells.Shinobi
             return true;
         }
 
+        // ShinobiSpell.CheckCast checks mana and CheckFizzle already deducts it.
+        public override int GetMana()
+        {
+            return 0;
+        }
+
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 2, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromSeconds(
                     (Caster.Skills[SkillName.Ninjitsu].Value * 12)
                 );
-                SpellHelper.Summon(new SummonedTiger(), Caster, 0x217, duration, false, false);
+                BaseCreature.Summon(new SummonedTiger(), Caster, place, 0x217, duration);
             }
 
             FinishSequence();

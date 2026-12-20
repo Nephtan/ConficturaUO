@@ -139,11 +139,8 @@ namespace Server.Items
 
             if (Parent == from)
             {
-                if (Charges > 0)
-                {
-                    OnMagicObjectUse(from);
+                if (Charges > 0 && TryUseMagic(from))
                     ConsumeCharge(from);
-                }
             }
             else
             {
@@ -232,11 +229,27 @@ namespace Server.Items
 
         public void Cast(Spell spell)
         {
-            bool m = Movable;
+            TryCast(spell);
+        }
 
-            Movable = false;
-            spell.Cast();
-            Movable = m;
+        protected bool TryCast(Spell spell)
+        {
+            bool movable = Movable;
+            try
+            {
+                Movable = false;
+                return spell.Cast();
+            }
+            finally
+            {
+                Movable = movable;
+            }
+        }
+
+        protected virtual bool TryUseMagic(Mobile from)
+        {
+            OnMagicObjectUse(from);
+            return true;
         }
 
         public virtual void OnMagicObjectUse(Mobile from)

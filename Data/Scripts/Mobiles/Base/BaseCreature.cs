@@ -9846,7 +9846,7 @@ namespace Server.Mobiles
                 }
             }
 
-            if (isVortex(this) && from == SummonMaster)
+            if ((isVortex(this) || this is Devil_Pact) && from == SummonMaster)
             {
                 Effects.SendLocationParticles(
                     EffectItem.Create(Location, Map, EffectItem.DefaultDuration),

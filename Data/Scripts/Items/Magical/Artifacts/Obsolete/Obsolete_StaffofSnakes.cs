@@ -114,7 +114,12 @@ namespace Server.Items
 
         public override void OnMagicObjectUse(Mobile from)
         {
-            Cast(new SummonSnakesSpell(from, this));
+            TryUseMagic(from);
+        }
+
+        protected override bool TryUseMagic(Mobile from)
+        {
+            return TryCast(new SummonSnakesSpell(from, this));
         }
     }
 }
