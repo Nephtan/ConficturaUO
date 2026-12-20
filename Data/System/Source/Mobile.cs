@@ -4806,6 +4806,29 @@ namespace Server
             }
         }
 
+        private static void SendLiftRejection(NetState state, Item item, LRReason reason)
+        {
+            state.Send(new LiftRej(reason));
+
+            if (item == null)
+                return;
+
+            if (item.Parent is Item)
+            {
+                if (state.ContainerGridLines)
+                    state.Send(new ContainerContentUpdate6017(item));
+                else
+                    state.Send(new ContainerContentUpdate(item));
+            }
+            else if (item.Parent is Mobile)
+                state.Send(new EquipUpdate(item));
+            else
+                item.SendInfoTo(state);
+
+            if (ObjectPropertyList.Enabled && item.Parent != null)
+                state.Send(item.OPLPacket);
+        }
+
         public virtual void Lift(Item item, int amount, out bool rejected, out LRReason reject)
         {
             rejected = true;
@@ -4822,7 +4845,13 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                // The client has already moved the picture onto its cursor. This refusal
+                // precedes all normal lift checks, so only refresh known visible possessions.
+                if (m_NetState != null)
+                    SendLiftRejection(m_NetState, item.RootParent == this && CanSee(item) ? item : null, reject);
                 return;
+            }
 
             try
             {
@@ -4992,24 +5021,7 @@ namespace Server
             }
 
             if (rejected && state != null)
-            {
-                state.Send(new LiftRej(reject));
-
-                if (item.Parent is Item)
-                {
-                    if (state.ContainerGridLines)
-                        state.Send(new ContainerContentUpdate6017(item));
-                    else
-                        state.Send(new ContainerContentUpdate(item));
-                }
-                else if (item.Parent is Mobile)
-                    state.Send(new EquipUpdate(item));
-                else
-                    item.SendInfoTo(state);
-
-                if (ObjectPropertyList.Enabled && item.Parent != null)
-                    state.Send(item.OPLPacket);
-            }
+                SendLiftRejection(state, item, reject);
             }
             finally
             {
@@ -5117,6 +5129,28 @@ namespace Server
             }
         }
 
+        private void ReturnRefusedDrop(Item item)
+        {
+            if (item == null || item != Holding || item.Deleted || item.HeldBy != this
+                || item.Map != Map.Internal || item.Parent != null)
+                return;
+
+            Holding = null;
+            BounceInfo origin = item.GetBounce();
+
+            // Restoring the same worn item is a rollback. A fresh equip request would
+            // spend another action or leave a refused shirt on the ground.
+            if (origin != null && origin.m_Parent == this)
+            {
+                if (!Alive || !item.CanEquip(this) || !TryFinishEquip(item))
+                    AddToBackpack(item);
+
+                item.ClearBounce();
+            }
+            else
+                item.Bounce(this);
+        }
+
         public virtual bool Drop(Item to, Point3D loc)
         {
             Mobile from = this;
@@ -5130,7 +5164,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -5190,7 +5227,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -5250,7 +5290,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -12245,21 +12288,8 @@ namespace Server
 
             try
             {
-
-            if (CheckEquip(item) && OnEquip(item) && item.OnEquip(this))
-            {
-                if (m_Spell != null && !m_Spell.OnCasterEquiping(item))
-                    return false;
-
-                //if ( m_Spell != null && m_Spell.State == SpellState.Casting )
-                //	m_Spell.Disturb( DisturbType.EquipRequest );
-
-                AddItem(item);
-                turnSucceeded = true;
-                return true;
-            }
-
-            return false;
+                turnSucceeded = TryFinishEquip(item);
+                return turnSucceeded;
             }
             finally
             {
@@ -12273,6 +12303,18 @@ namespace Server
                     )
                 );
             }
+        }
+
+        private bool TryFinishEquip(Item item)
+        {
+            if (!CheckEquip(item) || !OnEquip(item) || !item.OnEquip(this))
+                return false;
+
+            if (m_Spell != null && !m_Spell.OnCasterEquiping(item))
+                return false;
+
+            AddItem(item);
+            return true;
         }
 
         internal int m_TypeRef;
