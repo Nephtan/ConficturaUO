@@ -301,6 +301,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Detour = false;
             StandingSpots.Release(body);
             WorldActors.Resolve(body, out trip.Binding);
+            body.DungeonEntry = DungeonRoad.Pair(entry);
             Note(body, "passage", body.Map.MapIndex);
             if (++trip.Legs >= 12)
                 Finish(body, trip, "no-route");

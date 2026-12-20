@@ -1872,6 +1872,14 @@ namespace Server.Mobiles
                 actor is CodexGargoyleA || actor is CodexGargoyleB);
         }
 
+        // Read-only reverse check for observers. Defrag can change custody.
+        internal bool ListsChild(BaseCreature child)
+        {
+            return child != null && (m_Creatures.Contains(child) || m_CreaturesA.Contains(child) ||
+                m_CreaturesB.Contains(child) || m_CreaturesC.Contains(child) ||
+                m_CreaturesD.Contains(child) || m_CreaturesE.Contains(child));
+        }
+
         internal void CollectLivingChildren(Dictionary<Mobile, bool> children)
         {
             CollectLivingChildren(m_Creatures, children);

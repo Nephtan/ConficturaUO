@@ -50,6 +50,44 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static ResidentPortal.Crossing Lookup(Item item)
+        {
+            ResidentPortal.Crossing crossing;
+            return item != null && Known.TryGetValue(item, out crossing) ? crossing : null;
+        }
+
+        // Prefer the actual crossing. After a restart recover only a link in
+        // this region with an ordinary way back and a nearby landing.
+        internal static DungeonRoad Inside(ResidentMobile body)
+        {
+            DungeonRoad walked = body.DungeonEntry;
+            if (walked != null && walked.Contains(body.Map, body.Location) && walked.Current())
+                return walked;
+            Region area = DungeonRoad.Area(body.Map, body.Location);
+            if (area == null)
+                return null;
+
+            int distance = DungeonRoad.Range + 1;
+            DungeonRoad best = null;
+            foreach (ResidentPortal.Crossing gate in Known.Values)
+            {
+                if (gate.To != body.Map)
+                    continue;
+                int away = RoadGraph.Distance(gate.Exit, body.Location);
+                if (away > DungeonRoad.Range || away > distance ||
+                    (away == distance && best != null && gate.Portal.Serial >= best.Inward.Portal.Serial) ||
+                    DungeonRoad.Area(gate.To, gate.Exit) != area)
+                    continue;
+                DungeonRoad road = DungeonRoad.Pair(gate);
+                if (road != null)
+                {
+                    distance = away;
+                    best = road;
+                }
+            }
+            return best;
+        }
+
         internal static int Distance(Map from, Map to)
         {
             if (!WorldActors.Playable(from) || !WorldActors.Playable(to))

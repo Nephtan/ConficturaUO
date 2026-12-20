@@ -38,10 +38,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Max(1.0, actor.HitsMax / 10.0 + (Math.Max(martial, magic) + support) / 4.0);
         }
 
+        internal static double Threat(BaseCreature foe)
+        {
+            return Math.Max(0, foe.HitsMax / 10.0 + foe.DamageMin + foe.DamageMax + foe.Fame / 250.0);
+        }
+
         internal static double Danger(ResidentMobile actor, BaseCreature foe)
         {
-            double threat = foe.HitsMax / 10.0 + foe.DamageMin + foe.DamageMax + foe.Fame / 250.0;
-            return Math.Max(0, threat) / Power(actor);
+            return Threat(foe) / Power(actor);
         }
 
         // Even a disconnected player's damage or a newly controlled

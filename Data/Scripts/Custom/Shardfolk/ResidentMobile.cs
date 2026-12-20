@@ -61,6 +61,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal long TreatmentEpoch;
         internal Map TreatmentMap;
         internal bool UrgentTreatment;
+        internal DungeonRoad DungeonEntry;
         internal BattleMagic Attempt;
         internal BattleMagic Impact;
 

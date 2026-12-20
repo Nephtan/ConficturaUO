@@ -46,8 +46,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.LostGold += remains.GetAmount(typeof(Gold));
             WorkLots.Reconcile(body, profile);
             Schedule(body, profile);
-            RoadDanger.Record(profile, body.Map, DailyLife.LossSite(body), body.LastKiller,
+            DungeonRoad road = PassageIndex.Inside(body);
+            RoadDanger.Record(profile, road == null ? body.Map : road.Inward.From,
+                road == null ? DailyLife.LossSite(body) : road.Inward.Entrance, body.LastKiller,
                 new DateTime(profile.DiedUtc, DateTimeKind.Utc));
+            body.DungeonEntry = null;
         }
 
         private static bool Wrap(ResidentMobile body, Item item)
