@@ -16,7 +16,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Map Map;
             internal DateTime Open, Until, Quiet;
             internal bool Answered;
-            internal string Opening, Reply;
+            internal string Opening, Reply, Topic;
             internal DateTime Forget;
         }
 
@@ -70,7 +70,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case SiteUse.Forge: return "a forge";
                 case SiteUse.Anvil: return "an anvil";
                 case SiteUse.Mountain: return "a seam of rock";
-                case SiteUse.Hangout: return "an inn or tavern";
+                case SiteUse.Hangout: return "a gathering spot";
                 case SiteUse.PlayerShop: return "a local stall";
             }
             return null;
@@ -189,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        private static string News(ResidentMobile body, ResidentRecord profile, ResidentRecord listener, DateTime utc)
+        private static string News(ResidentMobile body, ResidentRecord profile, ResidentRecord listener, DateTime utc, Exchange chat)
         {
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
             {
@@ -202,12 +202,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (listener.Memories.Exists(m => m.Key == Heard + profile.Id && m.Fact == stop.Fact &&
                     m.SeenUtc >= stop.SeenUtc && m.ExpiresUtc > utc.Ticks))
                     continue;
-                string detail = Place(place);
-                string answer = "I stopped by " + detail + ".";
-                if (Repeated(body, answer))
-                    answer = "I've been over to " + detail + ".";
-                if (Repeated(body, answer))
+                if (Recent.Exists(x => x.Map == body.Map && body.InRange(x.Place, 16) && x.Topic == stop.Fact))
                     continue;
+                string detail = Place(place);
+                chat.Topic = stop.Fact;
+                string answer = DailyLife.Trait(profile, 13 + (int)place, 2) == 0 ?
+                    "I stopped by " + detail + "." : "I've been over to " + detail + ".";
                 Remember(listener, Heard + profile.Id, stop.Fact, body.Serial, utc, 5, stop.Value);
                 return answer;
             }
@@ -229,7 +229,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentRecord other = ResidentRegistry.ActiveProfile(chat.First);
                 if (other == null || chat.FirstIntent != other.IntentEpoch)
                     return false;
-                chat.Reply = News(body, profile, other, utc);
+                chat.Reply = News(body, profile, other, utc, chat);
                 if (chat.Reply == null)
                     return false;
                 Remember(profile, Met + other.Id, other.Job, chat.First.Serial, utc, 240, chat.Map.MapIndex);
@@ -263,7 +263,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == body || !Audience(body, other))
                         continue;
                     ResidentRecord peer = ResidentRegistry.ActiveProfile(other);
-                    if (peer.Intent == "Rest" || Recent.Exists(x => now < x.Quiet && (x.First == other || x.Second == other)) ||
+                    int period;
+                    if (!DailyLife.Started(peer, now) || peer.Intent == "Rest" ||
+                        DailyLife.Current(peer, out period) == DailyLife.Shift.Night ||
+                        Recent.Exists(x => now < x.Quiet && (x.First == other || x.Second == other)) ||
                         profile.Memories.Exists(x => x.Key == Met + peer.Id && x.SeenUtc > now.AddMinutes(-8).Ticks) ||
                         peer.Memories.Exists(x => x.Key == Met + profile.Id && x.SeenUtc > now.AddMinutes(-8).Ticks))
                         continue;

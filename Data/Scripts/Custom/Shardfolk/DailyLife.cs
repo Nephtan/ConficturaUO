@@ -24,6 +24,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Waypoint Target, Last;
             internal SiteScan Scan;
             internal bool Walking;
+            internal int SearchLimit;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -166,6 +167,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static bool CivicSlot(Mobile actor, DateTime utc)
+        {
+            if (!Awake || Planned >= MaxPlans || !WorldActors.Playable(actor.Map) ||
+                Facets[actor.Map.MapIndex] >= LocalPlans || utc < FirstLogin.AddSeconds(2 + (int)actor.Serial % 24))
+                return false;
+            ++Planned;
+            ++Facets[actor.Map.MapIndex];
+            return true;
+        }
+
+        internal static bool Started(ResidentRecord profile, DateTime utc)
+        {
+            return Awake && profile != null && utc >= FirstLogin.AddSeconds(2 + Trait(profile, 7, 24));
+        }
+
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             // ActorRoutine supplies the combat bridge's local clock. Durable
@@ -173,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
             now = now.ToUniversalTime();
             if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
                 Facets[body.Map.MapIndex] >= LocalPlans ||
-                now < FirstLogin.AddSeconds(2 + Trait(profile, 7, 24)) ||
+                !Started(profile, now) ||
                 !RoadGraph.PublicFloor(body.Map, body.Location))
                 return;
             if (Neighborhood.Answer(body, now))
@@ -232,10 +248,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             Mobile host = target.Entity as Mobile;
             if (host == null)
-                return true;
+            {
+                Item item = target.Entity as Item;
+                return item == null || (item.Visible && item.IsAccessibleTo(body));
+            }
             long version;
             Capability flags = WorldActors.Resolve(host, out version);
             return !host.Hidden && !host.Warmode && host.Combatant == null && host.Alive &&
+                (!(host is Server.Mobiles.BaseVendor) || (flags & Capability.Trade) != 0 || target.Purpose != SiteUse.Hangout) &&
+                (target.Purpose != SiteUse.Citizen || CivicWalk.Neighbor(host)) &&
                 (flags & (Capability.Controlled | Capability.Summon | Capability.Contract | Capability.Clone)) == 0 &&
                 version == target.Generation;
         }
@@ -246,7 +267,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             int waiting = 0;
-            IPooledEnumerable crowd = target.Facet.GetMobilesInRange(target.Focus, target.Reach);
+            IPooledEnumerable crowd = target.Facet.GetMobilesInRange(target.Focus, Math.Min(2, target.Reach));
             try
             {
                 foreach (Mobile m in crowd)
@@ -329,7 +350,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     bool terrain = use == SiteUse.Tree || use == SiteUse.Mountain ||
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
+                    {
                         trip.Scan = new SiteScan(body.Map, home, use, terrain ? 16 : 40);
+                        trip.SearchLimit = 16;
+                    }
                     Waypoint next = trip.Scan.Advance(body, terrain ? 96 : 4);
                     if (next != null)
                     {
@@ -338,11 +362,16 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
                             trip.Target = next;
                         else
+                        {
+                            // Check more choices in this block. An unavailable
+                            // counter need not hold the whole outing up for a minute.
+                            trip.SearchLimit = Math.Min(trip.SearchLimit, trip.Slices + 3);
                             Notice(body, "skip", repeated ? "repeat" : "unavailable");
+                        }
                     }
                     if (trip.Target == null)
                     {
-                        if (trip.Scan.Finished || ++trip.Slices >= 16)
+                        if (trip.Scan.Finished || ++trip.Slices >= trip.SearchLimit)
                             return Alternate(body, profile, trip, now);
                         if (!near)
                             Wait(profile, now, 12);
@@ -354,10 +383,21 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Eligible(body, site) || BusyCounter(body, site))
                 return Alternate(body, profile, trip, now);
 
-            if (!StandingSpots.Near(body.Map, body.Location, site.Focus, site.Reach) ||
+            int reach = site.Reach;
+            if (site.Entity is Mobile)
+            {
+                reach = Math.Min(reach, 2);
+                // A single tile can be in range of several stalls. Walk up to
+                // the next host rather than turning in place at every visit.
+                if (trip.Last != null && trip.Last.Focus != site.Focus &&
+                    StandingSpots.Near(body.Map, body.Location, trip.Last.Focus, trip.Last.Reach) &&
+                    !trip.Walking && StandingSpots.Near(body.Map, body.Location, site.Focus, reach))
+                    reach = 1;
+            }
+            if (!StandingSpots.Near(body.Map, body.Location, site.Focus, reach) ||
                 (use != SiteUse.Residence && body.Location == site.Focus))
             {
-                if (trip.Walking || !ResidentTravel.StartLocal(body, site.Focus, site.Reach, use == SiteUse.Residence))
+                if (trip.Walking || !ResidentTravel.StartLocal(body, site.Focus, reach, use == SiteUse.Residence))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
@@ -365,7 +405,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
             Mobile host = site.Entity as Mobile;
-            if (host != null && !ActorRoutine.Perceives(body, host, site.Reach))
+            Item fixture = site.Entity as Item;
+            if ((host != null && !ActorRoutine.Perceives(body, host, site.Reach)) ||
+                (fixture != null && (!body.CanSee(fixture) || !body.InLOS(fixture))))
                 return Alternate(body, profile, trip, now);
             if (body.Location != site.Focus)
                 body.Direction = body.GetDirectionTo(site.Focus);

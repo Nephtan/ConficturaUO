@@ -68,6 +68,22 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        // Social use does not replace the native vendor or citizen role.
+        internal static bool GatheringHost(Mobile actor)
+        {
+            return actor is InnKeeper || actor is Barkeeper || actor is TavernKeeper ||
+                actor is TavernPatronEast || actor is TavernPatronWest ||
+                actor is TavernPatronNorth || actor is TavernPatronSouth;
+        }
+
+        internal static Waypoint ForPurpose(Mobile actor, SiteUse use)
+        {
+            Waypoint ordinary = For(actor);
+            if (ordinary != null && use == SiteUse.Hangout && GatheringHost(actor))
+                return new Waypoint(SiteUse.Hangout, actor, 3);
+            return ordinary;
+        }
+
         // Mirrors the stationary CheckAnvilAndForge predicates. Do not call IsForge
         // to survey a location because portable forges can consume a charge.
         internal static bool Anvil(int id)

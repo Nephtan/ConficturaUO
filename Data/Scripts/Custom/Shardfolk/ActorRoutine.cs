@@ -33,6 +33,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public DateTime Due;
             public bool Busy;
             public Request Next;
+            public CivicWalk Walk;
         }
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
@@ -309,7 +310,19 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 // Service NPCs keep their post, interaction menus and speech ownership.
                 Mobile viewer = Visitor(actor);
-                if (viewer != null && !actor.Hidden && !actor.Warmode && (actor is Citizens || actor is ResidentMobile))
+                BaseCreature civilian = actor as BaseCreature;
+                if (!turn && viewer == null && CivicWalk.Eligible(civilian))
+                {
+                    if (entry.Walk == null)
+                        entry.Walk = new CivicWalk();
+                    if (entry.Walk.Step(civilian, now.ToUniversalTime()))
+                    {
+                        Trace(actor, null, "visit");
+                        return false;
+                    }
+                }
+                if (viewer != null && !actor.Hidden && !actor.Warmode &&
+                    (actor is Citizens || actor is ResidentMobile || actor is Courier))
                 {
                     actor.Direction = actor.GetDirectionTo(viewer);
                     Trace(actor, null, "attend");

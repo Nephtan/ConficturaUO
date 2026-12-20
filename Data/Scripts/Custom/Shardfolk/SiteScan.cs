@@ -146,7 +146,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Sector sector = m_Map.GetSector(x, y);
             foreach (Mobile actor in sector.Mobiles)
-                Consider(Waypoint.For(actor));
+                Consider(Waypoint.ForPurpose(actor, m_Purpose));
             foreach (Item item in sector.Items)
                 Consider(Waypoint.For(item));
         }
