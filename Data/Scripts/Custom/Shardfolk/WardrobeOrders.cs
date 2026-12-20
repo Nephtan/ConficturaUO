@@ -249,7 +249,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!TownTrade.Present(body, next.Counter) &&
                 !ResidentTravel.StartLocal(body, next.Counter.Focus, Math.Min(2, next.Counter.Reach), false))
                 return "The counter cannot be reached now.";
-            DailyLife.Forget(body);
+            DailyLife.InterruptTrip(body);
             next.Epoch = person.IntentEpoch;
             next.Until = DateTime.UtcNow.AddMinutes(3);
             body.Fitting = next;

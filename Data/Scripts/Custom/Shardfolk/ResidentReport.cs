@@ -170,7 +170,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Line("Detours", ResidentEvent.Detour, "Doors opened", ResidentEvent.Door);
                 Line("Gate crossings", ResidentEvent.Gate, "Denied", ResidentEvent.Denied);
                 Line("Exit trips", ResidentEvent.Leaving, "Delayed exits", ResidentEvent.NoExit);
-                Line("Rescues", ResidentEvent.Returned, "In view", ResidentEvent.ReturnDeferred);
+                Line("Rescues", ResidentEvent.Returned, "Deferred checks", ResidentEvent.ReturnDeferred);
             }
 
             private void Fights()

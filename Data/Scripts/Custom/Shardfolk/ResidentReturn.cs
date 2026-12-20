@@ -20,6 +20,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly long Version;
         private readonly Queue<ResidentMobile> Pending = new Queue<ResidentMobile>();
         private int Moved, Skipped, Missing;
+        internal ResidentDesk Panel;
         private static ResidentReturn Batch;
         private static bool Surveyed;
 
@@ -62,16 +63,25 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Request(Mobile staff, int range)
         {
+            ResidentReturn request;
+            return Request(staff, range, out request);
+        }
+
+        internal static string Request(Mobile staff, int range, out ResidentReturn accepted)
+        {
+            accepted = null;
             if (!ResidentDesk.Allowed(staff) || !WorldActors.Playable(staff.Map) || range < 1 || range > 200 ||
                 World.Saving || ResidentRegistry.Paused)
                 return "Unavailable. Check the map and population.";
             if (Batch != null)
                 return "A return request is already running.";
             ResidentReturn work = new ResidentReturn(staff, range);
+            string radius = range + (range == 1 ? " tile" : " tiles");
             if (work.Pending.Count == 0)
-                return "No active residents within " + range + " tiles.";
+                return "No active residents within " + radius + ".";
+            accepted = work;
             Batch = work;
-            return String.Format("Reviewing {0} within {1} tiles. Stay here.", work.Pending.Count, range);
+            return String.Format("Reviewing {0} within {1}. Stay here.", work.Pending.Count, radius);
         }
 
         private bool Current()
@@ -116,8 +126,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
                 Batch = null;
                 if (work.Current())
-                    work.Staff.SendMessage("Moved {0}, skipped {1}, no landing {2}, cancelled {3}.",
+                {
+                    string result = String.Format("Moved {0}, skipped {1}, no landing {2}, cancelled {3}.",
                         work.Moved, work.Skipped, work.Missing, work.Pending.Count);
+                    work.Staff.SendMessage(result);
+                    if (work.Panel != null)
+                        work.Panel.FinishReturn(result);
+                }
             }
             catch (Exception error)
             {
@@ -276,7 +291,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             ResidentTravel.Cancel(body);
             LocalTalk.Interrupt(body);
-            DailyLife.Forget(body);
+            DailyLife.InterruptTrip(body);
             ++person.IntentEpoch;
             person.Intent = "Rest";
             body.MoveToWorld(point, map);
@@ -327,6 +342,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             int range;
             string result;
+            ResidentReturn request = null;
             if (ControlVersion != ResidentRegistry.Revision || ReturnMap != Owner.Map || ReturnCenter != Owner.Location)
                 result = "Location or population changed. Review again.";
             else if (!ResidentReturn.Parse(info.GetTextEntry(ReturnRange).Text, out range))
@@ -334,9 +350,19 @@ namespace Server.Custom.Confictura.Shardfolk
             else
             {
                 Filter.ReturnTiles = range.ToString();
-                result = ResidentReturn.Request(Owner, range);
+                result = ResidentReturn.Request(Owner, range, out request);
             }
             Show(Owner, Section.Return, false, result, Filter);
+            if (request != null)
+                request.Panel = Owner.FindGump(typeof(ResidentDesk)) as ResidentDesk;
+        }
+
+        internal void FinishReturn(string result)
+        {
+            // Never reopen a closed form or replace another view while the queue drains.
+            if (!Closed && Drawn == Section.Return && !Help && Owner.NetState == Session && Allowed(Owner) &&
+                Owner.FindGump(typeof(ResidentDesk)) == this)
+                Show(Owner, Section.Return, false, result, Filter);
         }
     }
 }

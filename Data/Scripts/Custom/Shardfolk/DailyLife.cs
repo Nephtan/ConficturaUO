@@ -98,10 +98,16 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile resident = actor as ResidentMobile;
             if (resident != null)
             {
-                resident.Fitting = null;
+                InterruptTrip(resident);
                 Errands.Forget(resident);
-                Days.Remove(resident);
             }
+        }
+
+        // A detour cancels a quote and route plan, not the resident's meal clock.
+        internal static void InterruptTrip(ResidentMobile resident)
+        {
+            resident.Fitting = null;
+            Days.Remove(resident);
         }
 
         // The stable profile, not the order of registration or the system hash seed,
