@@ -732,7 +732,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Heard(SpeechEventArgs e)
         {
-            if (ResidentRegistry.Paused || !ResidentRegistry.IsHumanOnline(e.Mobile))
+            if (ResidentRegistry.Paused || !ResidentRegistry.IsHumanOnline(e.Mobile) || CompanionParty.Spoken(e))
                 return;
             string name;
             Topic topic = Parse(e, out name);

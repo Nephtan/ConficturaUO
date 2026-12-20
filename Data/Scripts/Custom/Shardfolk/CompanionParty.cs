@@ -12,7 +12,7 @@ using Server.Network;
 namespace Server.Custom.Confictura.Shardfolk
 {
     // A seat is transient. It never replaces the contract, owner or control slots of a hire.
-    internal sealed class CompanionParty
+    internal sealed partial class CompanionParty
     {
         private static readonly Dictionary<Mobile, CompanionParty> Seats = new Dictionary<Mobile, CompanionParty>();
         private static CompanionParty[] m_View;
@@ -389,8 +389,17 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Seats.TryGetValue(body, out seat))
                 return false;
 
-            if (seat.m_Joined && seat.Current() && body.Map == seat.m_Owner.Map && !body.InRange(seat.m_Owner, 2) &&
-                ActorRoutine.Perceives(body, seat.m_Owner, 18))
+            if (!seat.m_Joined || !seat.Current())
+                return true;
+            if (seat.m_PostMap != null)
+            {
+                if (seat.m_PostMap == body.Map && body.Location != seat.m_Post && body.InRange(seat.m_Post, 12))
+                    moved = ResidentDefense.Approach(body, seat.m_Post);
+                return true;
+            }
+            if (seat.m_Regroup && body.Map == seat.m_Owner.Map && body.InRange(seat.m_Owner, 1))
+                seat.m_Regroup = false;
+            if (!body.InRange(seat.m_Owner, seat.m_Regroup ? 1 : 2) && ActorRoutine.Perceives(body, seat.m_Owner, 18))
                 moved = ResidentDefense.Approach(body, seat.m_Owner.Location);
             return true;
         }

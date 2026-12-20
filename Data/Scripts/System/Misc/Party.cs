@@ -189,7 +189,10 @@ namespace Server.Engines.PartySystem
             Party p = Party.Get(from);
 
             if (p != null && p.Contains(target))
+            {
                 p.SendPrivateMessage(from, target, text);
+                CompanionParty.Chat(p, from, target, text);
+            }
             else
                 from.SendLocalizedMessage(3000211); // You are not in a party.
         }
@@ -202,7 +205,10 @@ namespace Server.Engines.PartySystem
             Party p = Party.Get(from);
 
             if (p != null)
+            {
                 p.SendPublicMessage(from, text);
+                CompanionParty.Chat(p, from, null, text);
+            }
             else
                 from.SendLocalizedMessage(3000211); // You are not in a party.
         }

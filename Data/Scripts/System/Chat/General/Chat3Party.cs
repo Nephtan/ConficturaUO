@@ -1,5 +1,6 @@
 using System;
 using Knives.Chat3;
+using Server.Custom.Confictura.Shardfolk;
 using Server;
 using Server.Network;
 
@@ -58,7 +59,10 @@ namespace Server.Engines.PartySystem
             Party p = Party.Get(from);
 
             if (p != null && p.Contains(target))
+            {
                 p.SendPrivateMessage(from, target, text);
+                CompanionParty.Chat(p, from, target, text);
+            }
             else
                 from.SendLocalizedMessage(3000211); // You are not in a party.
         }
@@ -82,6 +86,7 @@ namespace Server.Engines.PartySystem
                             from.Name,
                             text
                         );
+                CompanionParty.Chat(p, from, null, text);
             }
             else
                 from.SendLocalizedMessage(3000211); // You are not in a party.
