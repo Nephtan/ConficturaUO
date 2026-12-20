@@ -1570,7 +1570,7 @@ namespace Server.Engines.Harvest
 
                         // ------------------------------------------------------------------------
 
-                        BaseCreature creature = new DeepSeaSerpent();
+                        BaseCreature creature;
                         string Screature = "Shipwreck Serpent";
 
                         int monster = Utility.RandomMinMax(16, 19);
@@ -1594,6 +1594,7 @@ namespace Server.Engines.Harvest
 
                         switch (monster)
                         {
+                            default:
                             case 0:
                                 creature = new Jellyfish();
                                 Screature = "Shipwreck Jellyfish";
@@ -1778,7 +1779,7 @@ namespace Server.Engines.Harvest
                 || item is NeptunesFishingNet
             )
             {
-                BaseCreature serp = new DeepSeaSerpent();
+                BaseCreature serp;
 
                 switch (Utility.Random(5))
                 {
@@ -1791,6 +1792,7 @@ namespace Server.Engines.Harvest
                     case 2:
                         serp = new SeaSerpent();
                         break;
+                    default:
                     case 3:
                         serp = new DeepSeaSerpent();
                         break;

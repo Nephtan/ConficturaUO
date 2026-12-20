@@ -8,6 +8,7 @@ namespace Server.Items
 {
     public class NeptunesFishingNet : Item
     {
+        private const double RequiredSeafaring = 100.0;
         private bool m_InUse;
 
         [Constructable]
@@ -65,32 +66,16 @@ namespace Server.Items
             {
                 from.SendLocalizedMessage(1010483); // Someone is already using that net!
             }
-            else if (from.Skills[SkillName.Seafaring].Value < 100.0)
-            {
-                from.SendMessage("You are not skilled enough at seafaring to use this net.");
-            }
-            else if (Worlds.IsOnBoat(from) == false)
-            {
-                from.SendMessage("You'll need to be on your boat to use this net.");
-            }
-            else if (Worlds.BoatToCloseToTown(from) == true)
-            {
-                from.SendMessage("You'll need to go out to deeper waters to use this net.");
-            }
-            else if (IsChildOf(from.Backpack))
+            else if (FishingNetCast.CanCast(this, from, RequiredSeafaring))
             {
                 from.SendLocalizedMessage(1010484); // Where do you wish to use the net?
                 from.BeginTarget(-1, true, TargetFlags.None, new TargetCallback(OnTarget));
-            }
-            else
-            {
-                from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
             }
         }
 
         public void OnTarget(Mobile from, object obj)
         {
-            if (Deleted || m_InUse)
+            if (m_InUse || !FishingNetCast.CanCast(this, from, RequiredSeafaring))
                 return;
 
             IPoint3D p3D = obj as IPoint3D;
@@ -105,6 +90,9 @@ namespace Server.Items
 
             int x = p3D.X,
                 y = p3D.Y;
+
+            if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                return;
 
             LandTile landTile = map.Tiles.GetLandTile(x, y);
             StaticTile[] tiles = map.Tiles.GetStaticTiles(x, y, true);
@@ -143,7 +131,7 @@ namespace Server.Items
                     TimeSpan.FromSeconds(1.0),
                     20,
                     new TimerStateCallback(DoEffect),
-                    new object[] { p, 0, from }
+                    new object[] { p, 0, from, map }
                 );
 
                 from.SendLocalizedMessage(1010487); // You plunge the net into the sea...
@@ -164,6 +152,13 @@ namespace Server.Items
             Point3D p = (Point3D)states[0];
             int index = (int)states[1];
             Mobile from = (Mobile)states[2];
+
+            Map water = (Map)states[3];
+            if (Parent != null || Map != water || X != p.X || Y != p.Y)
+            {
+                Delete();
+                return;
+            }
 
             states[1] = ++index;
 
@@ -228,7 +223,12 @@ namespace Server.Items
                 Effects.PlaySound(p, Map, 0x364);
 
                 if (index == 20)
-                    FinishEffect(p, Map, from);
+                {
+                    if (FishingNetCast.CanFinish(this, p, water, from))
+                        FinishEffect(p, water, from);
+                    else
+                        Delete();
+                }
                 else
                     this.Z -= 1;
             }
@@ -311,7 +311,7 @@ namespace Server.Items
 
             for (int i = 0; map != null && i < count; ++i)
             {
-                BaseCreature spawn = new WaterNaga();
+                BaseCreature spawn = null;
 
                 if (monster == "StormGiant")
                 {
@@ -341,6 +341,9 @@ namespace Server.Items
                 {
                     spawn = new DeepSeaDragon();
                 }
+
+                if (spawn == null)
+                    spawn = new WaterNaga();
 
                 Spawn(SpawnAt, map, spawn, onBoat);
 
