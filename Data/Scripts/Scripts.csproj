@@ -711,6 +711,9 @@
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDesk.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentDirectory.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentTiming.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentWatch.cs" />
     <Compile Include="Custom\Shardfolk\WorldActors.cs" />
     <Compile Include="Custom\Shardfolk\HomeQuotas.cs" />
     <Compile Include="Custom\Shardfolk\ResidentPortal.cs" />

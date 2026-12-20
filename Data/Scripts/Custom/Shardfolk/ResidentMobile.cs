@@ -68,6 +68,10 @@ namespace Server.Custom.Confictura.Shardfolk
         internal UnseenHunt Unseen;
         internal int HuntCycles;
 
+        // Staff observations are scoped to this run, never part of a world save.
+        internal string LastDecision, LastStep;
+        internal DateTime LastStepAt;
+
         internal bool WorldPermits(BaseCreature target)
         {
             return base.CanBeHarmful(target, false, false);

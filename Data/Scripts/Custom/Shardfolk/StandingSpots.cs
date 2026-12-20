@@ -17,6 +17,15 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly List<ResidentMobile> Expired = new List<ResidentMobile>();
         internal static int Count { get { return Claims.Count; } }
 
+        internal static string Describe(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            Lease lease;
+            if (!Claims.TryGetValue(body, out lease) || lease.Until <= now || lease.Map != body.Map ||
+                lease.Epoch != person.IntentEpoch || ResidentRegistry.Paused || !body.Alive)
+                return "No standing spot reserved.";
+            return String.Format("Reserved {0} on {1} until {2:HH:mm:ss} UTC.", lease.Position, lease.Map, lease.Until);
+        }
+
         internal static void Release(Mobile actor)
         {
             ResidentMobile resident = actor as ResidentMobile;

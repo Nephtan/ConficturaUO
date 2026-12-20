@@ -535,6 +535,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 "Journey requested." : "Journey unavailable. Check route, pause, activity and restrictions.";
         }
 
+        internal static List<ResidentMobile> DirectoryBodies()
+        {
+            List<ResidentMobile> list = new List<ResidentMobile>();
+            if (m_Bound && Reason == null)
+            {
+                foreach (ResidentRecord row in State.People)
+                {
+                    if (row.Retired)
+                        continue;
+                    ResidentMobile body = World.FindMobile(row.Serial) as ResidentMobile;
+                    if (ActiveProfile(body) == row)
+                        list.Add(body);
+                }
+            }
+            return list;
+        }
+
         internal static string Inspect(string request)
         {
             ResidentRecord r;
@@ -605,6 +622,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BuilderWork.Release(body);
             body.Internalize();
             r.Retired = true;
+            ResidentWatch.Retire(body);
             r.Intent = "Custody";
             return r.House != 0 ? "Retired to custody with title, bank and inventory intact." :
                 "Retired to custody with bank and inventory intact.";

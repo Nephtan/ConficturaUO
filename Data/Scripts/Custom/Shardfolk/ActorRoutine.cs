@@ -52,6 +52,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Trace(Mobile actor, BaseAI shell, string decision)
         {
+            ResidentMobile resident = actor as ResidentMobile;
+            if (resident != null && shell == null)
+                ResidentWatch.Observe(resident, decision);
             Observer sink = Observed;
             if (sink != null)
                 sink(actor, shell, decision, TurnBasedCombatBridge.GetTime(actor));
@@ -433,6 +436,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             entry.Busy = true;
+            long began = actor is ResidentMobile ? ResidentTiming.Start() : -1;
             try
             {
                 ResidentMobile resident = actor as ResidentMobile;
@@ -525,6 +529,8 @@ namespace Server.Custom.Confictura.Shardfolk
             finally
             {
                 entry.Busy = false;
+                if (began >= 0)
+                    ResidentTiming.Record(began);
             }
         }
     }

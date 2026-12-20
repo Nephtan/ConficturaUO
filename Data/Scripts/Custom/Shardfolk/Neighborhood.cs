@@ -271,7 +271,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return (Manner)DailyLife.Trait(profile, 701, 4);
         }
 
-        internal static bool Initiates(ResidentRecord profile)
+        internal static int OpeningChance(ResidentRecord profile)
         {
             int chance;
             switch (Disposition(profile))
@@ -283,7 +283,12 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (profile.Job == "Socialite")
                 chance = Math.Min(96, chance + 24);
-            return DailyLife.Trait(profile, unchecked(703 + (int)profile.IntentEpoch), 100) < chance;
+            return chance;
+        }
+
+        internal static bool Initiates(ResidentRecord profile)
+        {
+            return DailyLife.Trait(profile, unchecked(703 + (int)profile.IntentEpoch), 100) < OpeningChance(profile);
         }
 
         internal static int Preference(ResidentRecord self, ResidentRecord other, int distance, DateTime utc)

@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Stats = 6, Admin = 7 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -20,7 +20,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly List<int> Offered = new List<int>();
         private bool Closed;
 
-        private static bool Allowed(Mobile from)
+        internal static bool Allowed(Mobile from)
         {
             return !Core.Closing && !World.Loading && ResidentRegistry.IsHumanOnline(from) &&
                 from.AccessLevel >= AccessLevel.GameMaster;
@@ -31,14 +31,14 @@ namespace Server.Custom.Confictura.Shardfolk
             Show(from, Section.Overview, false, null);
         }
 
-        private static void Show(Mobile from, Section page, bool help, string result)
+        private static void Show(Mobile from, Section page, bool help, string result, Directory filter = null)
         {
             if (!Allowed(from))
                 return;
             if (page == Section.Admin && from.AccessLevel < AccessLevel.Administrator)
                 page = Section.Overview;
             from.CloseGump(typeof(ResidentDesk));
-            from.SendGump(new ResidentDesk(from, page, help, result));
+            from.SendGump(new ResidentDesk(from, page, help, result, filter));
         }
 
         private void Link(int x, int y, int action, string label)
@@ -117,10 +117,12 @@ namespace Server.Custom.Confictura.Shardfolk
             AddLabel(32, 292, Paper, "Refresh for current values. Each view expires in two minutes.");
         }
 
-        private ResidentDesk(Mobile from, Section page, bool help, string result) : base(14, 39)
+        private ResidentDesk(Mobile from, Section page, bool help, string result, Directory filter) : base(14, 39)
         {
             Owner = from;
             Session = from.NetState;
+            Filter = filter ?? new Directory();
+            WatchAtOpen = ResidentWatch.Current(from);
             Drawn = page;
             Help = help;
             Assisted = DialogueProvider.Available;
@@ -134,14 +136,19 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(309, 22, Refresh, "Refresh");
             Link(442, 22, HelpToggle, help ? "Back" : "Help");
             Tab(32, Section.Overview, "Overview");
-            Tab(196, Section.Stats, "Statistics");
+            Tab(161, Section.Residents, "Residents");
+            Tab(294, Section.Stats, "Statistics");
             if (Owner.AccessLevel >= AccessLevel.Administrator)
-                Tab(360, Section.Admin, "Admin");
+                Tab(427, Section.Admin, "Admin");
             AddImageTiled(30, 82, Width - 60, 2, 10001);
             if (Help)
                 Guide();
             else if (Drawn == Section.Overview)
                 Overview();
+            else if (Drawn == Section.Residents)
+                DirectoryPage();
+            else if (Drawn == Section.Inspect)
+                InspectPage();
             else
                 Conversation();
             AddImageTiled(30, 332, Width - 60, 2, 10001);
@@ -162,7 +169,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (info == null || info.ButtonID == 0 || sender == null || sender != Session || sender.Mobile != Owner ||
                 Owner.NetState != sender || !Allowed(Owner) || !Offered.Contains(info.ButtonID) ||
                 (info.Switches != null && info.Switches.Length != 0) ||
-                (info.TextEntries != null && info.TextEntries.Length != 0))
+                !ValidEntries(info))
                 return;
             if (DateTime.UtcNow >= Expires || (Drawn == Section.Admin && Owner.AccessLevel < AccessLevel.Administrator))
             {
@@ -174,13 +181,14 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (info.ButtonID)
             {
                 case (int)Section.Overview:
+                case (int)Section.Residents:
                 case (int)Section.Stats:
                 case (int)Section.Admin:
-                    Show(Owner, (Section)info.ButtonID, false, null);
+                    Show(Owner, (Section)info.ButtonID, false, null, Filter);
                     return;
                 case Refresh:
                 case HelpToggle:
-                    Show(Owner, Drawn, info.ButtonID == Refresh ? Help : !Help, null);
+                    Show(Owner, Drawn, info.ButtonID == Refresh ? Help : !Help, null, Filter);
                     return;
                 case ChatTest:
                     if (Help || Drawn != Section.Stats || !ResidentCommands.Development)
@@ -201,9 +209,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     break;
                 default:
+                    RespondDirectory(info);
                     return;
             }
-            Show(Owner, Drawn, false, result);
+            Show(Owner, Drawn, false, result, Filter);
         }
     }
 }

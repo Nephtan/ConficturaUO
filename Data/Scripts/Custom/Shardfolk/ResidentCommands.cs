@@ -11,10 +11,19 @@ namespace Server.Custom.Confictura.Shardfolk
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
             if (!CommandSystem.Entries.ContainsKey("Bots"))
                 CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
+            if (!CommandSystem.Entries.ContainsKey("BotList"))
+                CommandSystem.Register("BotList", AccessLevel.GameMaster, OnList);
             if (!CommandSystem.Entries.ContainsKey("BotLlm"))
                 CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
             if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
                 CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
+        }
+
+        [Usage("BotList")]
+        [Description("Review resident decisions, then filter and inspect the active population.")]
+        private static void OnList(CommandEventArgs e)
+        {
+            ResidentDesk.ListResidents(e);
         }
 
         [Usage("Bots")]
