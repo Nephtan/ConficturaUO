@@ -906,8 +906,15 @@ namespace Server.Misc
             if (mobile != null && mobile.Deleted)
                 return false;
 
+            return SameArea(from, destination.Location);
+        }
+
+        internal static bool SameArea(Mobile from, Point3D point)
+        {
+            if (from == null || from.Deleted || from.Map == null || from.Map == Map.Internal)
+                return false;
+
             // Land boundaries use sea level on the destination side. Region names use actual Z.
-            Point3D point = destination.Location;
             Point3D land = new Point3D(point.X, point.Y, 0);
             if (Worlds.IsPlayerInTheLand(from.Map, from.Location, from.X, from.Y)
                 && Worlds.IsPlayerInTheLand(from.Map, land, land.X, land.Y))

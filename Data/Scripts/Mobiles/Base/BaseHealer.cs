@@ -90,8 +90,16 @@ namespace Server.Mobiles
 
         public virtual bool CheckResurrect(Mobile m)
         {
-            Region reg = Region.Find(m.Location, m.Map);
+            if (AcceptsGhost(m, Region.Find(m.Location, m.Map)))
+                return true;
 
+            Say(m.Criminal ? 501222 : 501223);
+            return false;
+        }
+
+        // Planning an arrival must not make a healer speak to a distant player.
+        internal bool AcceptsGhost(Mobile m, Region reg)
+        {
             if (this is WanderingHealer || this is EvilHealer)
             {
                 return true;
@@ -106,18 +114,7 @@ namespace Server.Mobiles
             {
                 return true;
             }
-            else if (m.Criminal)
-            {
-                Say(501222); // Thou art a criminal.  I shall not resurrect thee.
-                return false;
-            }
-            else if (m.Kills > 0 || m.Karma < 0)
-            {
-                Say(501223); // Thou'rt not a decent and good person. I shall not resurrect thee.
-                return false;
-            }
-
-            return true;
+            return !m.Criminal && m.Kills <= 0 && m.Karma >= 0;
         }
 
         private DateTime m_NextResurrect;
@@ -155,6 +152,11 @@ namespace Server.Mobiles
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
+            // A registered ghost has its own deadline. It cannot use the player
+            // confirmation dialog or take the next player's two-second slot.
+            if (!m.Alive && m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return;
+
             if (
                 !m.Frozen
                 && m is PlayerMobile
