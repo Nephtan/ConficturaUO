@@ -82,6 +82,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 Register(creature);
         }
 
+        internal static void Activating(BaseCreature creature)
+        {
+            // Sector.Activate calls OnSectorActivate before setting Active.
+            // Enqueue only. Tick verifies actual sector state before acting.
+            if (!World.Loading && OwnsRoutine(creature))
+                Register(creature);
+        }
+
         internal static void RegisterResident(ResidentMobile body)
         {
             if (OwnsRoutine(body))

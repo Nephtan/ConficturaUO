@@ -12337,7 +12337,7 @@ namespace Server.Mobiles
                 m_AI.Activate();
 
             if (m_AI == null && AI == AIType.AI_Citizen)
-                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
+                Custom.Confictura.Shardfolk.ActorRoutine.Activating(this);
 
             base.OnSectorActivate();
         }
