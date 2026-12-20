@@ -45,7 +45,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Note(string action)
         {
-            ResidentWatch.Record(m_Hunter, "hunt " + action);
+            ResidentWatch.Record(m_Hunter, action == "gold" ? "hunt collected " + m_Loot.LastGold + " gold" :
+                "hunt " + action);
             Action<ResidentMobile, BaseCreature, string> observe = Observed;
             if (observe != null)
                 observe(m_Hunter, Foe, action);

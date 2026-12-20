@@ -28,6 +28,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private int m_Index;
         private Item m_Lifting;
         private bool m_Collected;
+        internal int LastGold { get; private set; }
 
         private void Collected()
         {
@@ -129,7 +130,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         Deal.Spoils, m_Remains.Serial, item.Serial, stack.Amount, stack.Amount, 0,
                         delegate { return Lift(stack); });
                     if (settled)
+                    {
+                        LastGold = stack.Amount;
                         Collected();
+                    }
                     return settled ? "gold" : "left-gold";
                 }
                 WorkLots.Reconcile(m_Actor, m_Profile);

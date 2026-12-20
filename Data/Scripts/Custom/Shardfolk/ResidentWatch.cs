@@ -126,7 +126,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (note.Key == HuntingTrip.Key)
                     from.SendMessage(HuntingTrip.Underway(profile) ? "Dungeon trip in progress." : "Past dungeon trip.");
             }
-            from.SendMessage("{0} current memories. {1}", count, StandingSpots.Describe(body, profile, now));
+            from.SendMessage(count == 1 ? "1 current memory. {1}" : "{0} current memories. {1}",
+                count, StandingSpots.Describe(body, profile, now));
         }
 
         internal static string ShowLog(Mobile from)
