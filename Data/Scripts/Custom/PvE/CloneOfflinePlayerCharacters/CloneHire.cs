@@ -20,6 +20,16 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal bool Paid { get { return m_Hirer != null; } }
 
+        internal bool HeldForHirer
+        {
+            get
+            {
+                return Paid && m_Started == 0 && m_Unused > 0 && !m_Hirer.Deleted && Controlled
+                    && ControlMaster == m_Hirer && m_HireTable[m_Hirer] == this
+                    && Original != null && !Original.Deleted && Map == Map.Internal;
+            }
+        }
+
         private long Remaining(long now)
         {
             if (m_Started == 0)

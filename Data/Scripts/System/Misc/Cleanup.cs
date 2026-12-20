@@ -138,6 +138,11 @@ namespace Server.Misc
             {
                 if (creature is BaseCreature && creature.Map == Map.Internal && !possessed.Contains(creature))
                 {
+                    Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone hire =
+                        creature as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+                    if (hire != null && hire.HeldForHirer)
+                        continue;
+
                     if (((BaseCreature)creature).IsStabled) { } // DO NOTHING
                     else if (creature is BaseMount && ((BaseMount)creature).Rider != null) { } // DO NOTHING
                     else
