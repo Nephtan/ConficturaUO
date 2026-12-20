@@ -958,8 +958,12 @@ namespace Server.Items
             if (!base.CheckItemUse(from, item))
                 return false;
 
-            if (item != this)
-                return CanLoot(from, item);
+            if (item != this && !CanLoot(from, item))
+            {
+                if (IsCharacterCopy && from != null)
+                    from.SendMessage("You cannot use an offline double's belongings.");
+                return false;
+            }
 
             return true;
         }
