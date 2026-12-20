@@ -306,6 +306,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (fleeing)
             {
+                if (CompanionParty.FallBack(body, other, out continueTurn))
+                    return continueTurn ? "party-follow" : "party-wait";
                 continueTurn = Step(body, other, true);
                 return continueTurn ? "flee" : "shelter";
             }

@@ -60,7 +60,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (hire != null)
                     {
                         // A named pet command can fail its initial control check. Never reroll it here.
-                        if (speech != null && (speech.HasKeyword(0x15D) || speech.HasKeyword(0x15E)) &&
+                        if (speech != null && speech.Keywords != null && (speech.HasKeyword(0x15D) || speech.HasKeyword(0x15E)) &&
                             hire.AIObject.WasNamed(speech.Speech) && !shared)
                             continue;
                         if (shared && !cursor.Take(hire.AIObject))
@@ -291,6 +291,37 @@ namespace Server.Custom.Confictura.Shardfolk
             if ((hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
                 !LiveOrder(m_OrderedFoe))
                 EndAttack();
+        }
+
+        // Once clear of immediate melee danger a withdrawing resident should
+        // use the formation, not keep fleeing past a visible, safe rally point.
+        internal static bool FallBack(ResidentMobile body, Mobile threat, out bool moved)
+        {
+            moved = false;
+            CompanionParty seat;
+            if (!Seats.TryGetValue(body, out seat) || !seat.Bound() || seat.m_OrderedFoe != null ||
+                seat.m_PostMap != null || body.InRange(threat, 3) || seat.m_Owner.InRange(threat, 4) ||
+                !ActorRoutine.Perceives(body, seat.m_Owner, 18) || !ActorRoutine.OwnsClock(body))
+                return false;
+
+            if (body.InRange(threat, 4))
+            {
+                int x = body.X, y = body.Y;
+                Server.Movement.Movement.Offset(body.GetDirectionTo(seat.m_Owner), ref x, ref y);
+                if (Math.Max(Math.Abs(x - threat.X), Math.Abs(y - threat.Y)) < 4)
+                    return false;
+            }
+
+            moved = seat.March(body);
+            return true;
+        }
+
+        internal static bool Closing(BaseCreature hire)
+        {
+            CompanionParty seat;
+            return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) &&
+                seat.m_OrderedFoe != null && hire.ControlTarget == seat.m_OrderedFoe &&
+                hire.Combatant == seat.m_OrderedFoe && seat.LiveOrder(seat.m_OrderedFoe);
         }
 
         internal static bool BlocksOrder(BaseCreature hire, Mobile target)

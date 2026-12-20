@@ -12218,6 +12218,10 @@ namespace Server.Mobiles
             else if (!CheckMove())
                 return MoveResult.BadState;
 
+            bool hold = false;
+            if (!exact && Custom.Confictura.Shardfolk.CompanionFormation.Divert(m_Mobile, ref d, out hold))
+                exact = true;
+
             // This makes them always move one step, never any direction changes
             m_Mobile.Direction = d;
 
@@ -12229,6 +12233,9 @@ namespace Server.Mobiles
                 m_NextMove = ActorTime;
 
             m_Mobile.Pushing = false;
+
+            if (hold)
+                return MoveResult.BadState;
 
             // Formation checked one specific square. A refusal must never turn
             // into a different step, an opened door or a destroyed obstacle.

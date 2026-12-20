@@ -5,8 +5,8 @@ using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // The last few steps of a peaceful order to the owner. BaseAI still owns the
-    // movement clock, distant path, combat, and every order directed at someone else.
+    // Choose open steps during formation movement and an ordered approach.
+    // BaseAI still owns each hire's movement clock, path and combat decisions.
     internal static class CompanionFormation
     {
         private enum Place
@@ -221,6 +221,54 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             return Region.Find(next, body.Map) == body.Region && body.InLOS(next) &&
                 StandingSpots.Available(body.Map, next, null, now);
+        }
+
+        // Preserve native pursuit unless the next step would overwrite another
+        // combatant's position. BaseAI pays for at most one step on its own clock.
+        internal static bool Divert(BaseCreature body, ref Direction heading, out bool hold)
+        {
+            hold = false;
+            if (body.ControlOrder != OrderType.Attack || body.ControlTarget == null ||
+                body.Party == null || body.WalkRegion != null || body.Map == null ||
+                !CompanionParty.Closing(body))
+                return false;
+
+            Mobile foe = body.ControlTarget;
+            int x = body.X, y = body.Y, z;
+            Server.Movement.Movement.Offset(heading, ref x, ref y);
+            if (!body.CheckMovement(heading, out z) || !RoadGraph.Occupied(body.Map, new Point3D(x, y, z), body))
+                return false;
+
+            hold = true;
+            int before = RoadGraph.Distance(body.Location, foe.Location);
+            int intended = Math.Max(Math.Abs(x - foe.X), Math.Abs(y - foe.Y));
+            if (intended >= before || before <= 1 || !ActorRoutine.OwnsClock(body))
+                return true;
+
+            DateTime now = DateTime.UtcNow;
+            int best = Int32.MaxValue;
+            Direction chosen = heading;
+            for (int i = 0; i < 8; ++i)
+            {
+                Direction step = (Direction)i;
+                x = body.X;
+                y = body.Y;
+                Server.Movement.Movement.Offset(step, ref x, ref y);
+                int next = Math.Max(Math.Abs(x - foe.X), Math.Abs(y - foe.Y));
+                int score = Distance(x, y, foe.X, foe.Y);
+                if (next == 0 || next >= before || score >= best || !body.CheckMovement(step, out z))
+                    continue;
+
+                Point3D point = new Point3D(x, y, z);
+                if (!Clear(body, point, now) || !StandingSpots.Near(body.Map, point, foe.Location, next))
+                    continue;
+
+                best = score;
+                chosen = step | (heading & Direction.Running);
+                hold = false;
+            }
+            heading = chosen;
+            return true;
         }
 
         private struct Step
