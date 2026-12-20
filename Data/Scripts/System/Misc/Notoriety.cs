@@ -133,6 +133,46 @@ namespace Server.Misc
             return true;
         }
 
+        // Follow current custody, including a hired clone's own summons. An offline
+        // original and an NPC's team are not controlling players.
+        private static bool TryCombatOwner(Mobile body, out PlayerMobile owner)
+        {
+            owner = null;
+            Mobile slow = body;
+            bool advance = false;
+
+            while (body is BaseCreature)
+            {
+                body = ((BaseCreature)body).GetMaster();
+
+                if (advance)
+                    slow = ((BaseCreature)slow).GetMaster();
+
+                advance = !advance;
+                if (body != null && body == slow)
+                    return false;
+            }
+
+            owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body);
+            return true;
+        }
+
+        internal static bool BlocksFollowerHarm(Mobile attacker, Mobile target)
+        {
+            if (!(attacker is BaseCreature) && !(target is BaseCreature))
+                return false;
+
+            PlayerMobile from, to;
+            if (!TryCombatOwner(attacker, out from) || !TryCombatOwner(target, out to))
+                return true;
+
+            if (from == null || to == null || from == to ||
+                from.AccessLevel > AccessLevel.Player || to.AccessLevel > AccessLevel.Player)
+                return false;
+
+            return from.NONPK == NONPK.NONPK || to.NONPK == NONPK.NONPK;
+        }
+
         public static bool Mobile_AllowHarmful(Mobile attacker, Mobile target)
         {
             // If either attacker or target are null return false
@@ -206,6 +246,9 @@ namespace Server.Misc
             // Ensure that if attacker and target are opponents in an Xml Event they may harm each other
             if (XmlPoints.AreChallengers(attacker, target))
                 return true;
+
+            if (BlocksFollowerHarm(attacker, target))
+                return false;
 
             // Ensure bard provoked creatures can harm their targets but not if a player is provoking them onto a NONPK target
             if (bcAttacker != null && bcAttacker.BardProvoked && bcAttacker.BardTarget == target)

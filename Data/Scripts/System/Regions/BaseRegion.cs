@@ -124,26 +124,7 @@ namespace Server.Regions
         {
             if (from is PlayerMobile && target is PlayerMobile)
             {
-                // Check if the creature is provoked and allow it to attack
-                if (from is BaseCreature)
-                {
-                    BaseCreature bc = from as BaseCreature;
-                    if (bc.BardProvoked && bc.BardTarget == target)
-                        return true;
-                }
-
-                BaseCreature attackerCreature = from as BaseCreature;
-                Mobile attackerController =
-                    attackerCreature != null
-                    && (attackerCreature.Controlled || attackerCreature.Summoned)
-                        ? (attackerCreature.ControlMaster ?? attackerCreature.SummonMaster)
-                        : null;
-
-                bool fromIsNonPk =
-                    (
-                        attackerController is PlayerMobile
-                        && ((PlayerMobile)attackerController).NONPK == NONPK.NONPK
-                    ) || (from is PlayerMobile && ((PlayerMobile)from).NONPK == NONPK.NONPK);
+                bool fromIsNonPk = ((PlayerMobile)from).NONPK == NONPK.NONPK;
                 bool targetIsNonPk =
                     target is PlayerMobile && ((PlayerMobile)target).NONPK == NONPK.NONPK;
                 bool targetIsNeutral =
@@ -153,7 +134,7 @@ namespace Server.Regions
 
                 if (fromIsNonPk && (targetIsPk || targetIsNeutral))
                 {
-                    (attackerController ?? from).SendMessage(
+                    from.SendMessage(
                         33,
                         "You have chosen the path of [PvE] and cannot attack players."
                     );
@@ -162,13 +143,15 @@ namespace Server.Regions
 
                 if (targetIsNonPk)
                 {
-                    (attackerController ?? from).SendMessage(
+                    from.SendMessage(
                         33,
                         "You cannot attack [PvE] players."
                     );
                     return false;
                 }
             }
+            else if (NotorietyHandlers.BlocksFollowerHarm(from, target))
+                return false;
 
             if (from is Warriors && !(target is Warriors))
                 return false;
