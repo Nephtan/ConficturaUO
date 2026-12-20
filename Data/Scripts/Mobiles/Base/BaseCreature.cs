@@ -286,6 +286,9 @@ namespace Server.Mobiles
 
         private bool m_IsStabled;
 
+        // Runtime only. Rebuilt from the owner's existing stable ledger during reconciliation.
+        internal PlayerMobile StableCustodian;
+
         private bool m_HasGeneratedLoot; // have we generated our loot yet?
 
         private bool m_Paragon;
@@ -8155,6 +8158,18 @@ namespace Server.Mobiles
             //	Spells.Necromancy.AnimateDeadSpell.Unregister( m_SummonMaster, this );
 
             base.OnAfterDelete();
+
+            PlayerMobile owner = StableCustodian;
+            StableCustodian = null;
+            if (owner == null || owner.Deleted)
+                return;
+
+            while (owner.Stabled.Remove(this)) { }
+            while (owner.AutoStabled.Remove(this)) { }
+            for (int i = owner.StableAccounts.Count - 1; i >= 0; --i)
+                if (owner.StableAccounts[i].Pet == this)
+                    owner.StableAccounts.RemoveAt(i);
+            IsStabled = false;
         }
 
         public void DebugSay(string text)

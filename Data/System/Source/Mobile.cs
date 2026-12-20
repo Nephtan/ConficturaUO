@@ -4114,8 +4114,13 @@ namespace Server
                 if (i < m_Items.Count)
                     m_Items[i].OnParentDeleted(this);
 
-            for (int i = 0; i < m_Stabled.Count; i++)
-                m_Stabled[i].Delete();
+            // A pet can unregister itself from the stable during its deletion.
+            if (m_Stabled.Count > 0)
+            {
+                foreach (Mobile pet in m_Stabled.ToArray())
+                    if (pet != null && !pet.Deleted)
+                        pet.Delete();
+            }
 
             SendRemovePacket();
 
