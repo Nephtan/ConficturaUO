@@ -226,6 +226,33 @@ namespace Server.Custom.Confictura.Shardfolk
             return Awake && profile != null && utc >= FirstLogin.AddSeconds(2 + Trait(profile, 7, 24));
         }
 
+        internal static void Survey(ResidentMobile body)
+        {
+            Outing trip;
+            if (!Awake || Planned >= MaxPlans || World.Loading || World.Saving || body.Deleted ||
+                !Days.TryGetValue(body, out trip) || trip.Target != null || trip.Scan == null ||
+                !trip.Scan.CanSurvey(body.Map) || !WorldActors.Playable(body.Map) ||
+                Facets[body.Map.MapIndex] >= LocalPlans || !Locality.Available(body))
+                return;
+
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            DateTime now = DateTime.UtcNow;
+            if (!ResidentTravel.CanTravel(body, profile) || trip.Epoch != profile.IntentEpoch ||
+                now.Ticks < profile.ResumeUtc || !Started(profile, now) || ResidentTravel.Busy(body) ||
+                ResidentPortal.Waiting(body) || FieldWork.Busy(body) || CraftWork.Busy(body) || !Nearby(body))
+                return;
+
+            int period;
+            Current(profile, out period);
+            if (trip.Period != period || !RoadGraph.PublicFloor(body.Map, body.Location))
+                return;
+
+            ++Planned;
+            ++Facets[body.Map.MapIndex];
+            Locality.Charge(body);
+            trip.Scan.Survey(body.Map);
+        }
+
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             // ActorRoutine supplies the combat bridge's local clock. Durable

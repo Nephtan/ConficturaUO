@@ -38,6 +38,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
         private static readonly Queue<Entry> Waiting = new Queue<Entry>();
+        private static readonly List<ResidentMobile> Surveys = new List<ResidentMobile>(48);
         private static Timer m_Timer;
 
         public static void Initialize()
@@ -277,6 +278,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool populated = HasPlayer();
             DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);
+            Surveys.Clear();
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)
             {
@@ -290,7 +292,28 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 Waiting.Enqueue(entry);
                 if (populated && !TurnBasedCombatBridge.IsParticipant(actor))
-                    Decide(entry, false);
+                {
+                    if (actor is ResidentMobile && !entry.Busy && TurnBasedCombatBridge.GetTime(actor) < entry.Due)
+                        Surveys.Add((ResidentMobile)actor);
+                    else
+                        Decide(entry, false);
+                }
+            }
+
+            // Only spare planning slots can survey nearby venues. The actor's
+            // deadline and all movement, trade and combat clocks stay unchanged.
+            try
+            {
+                foreach (ResidentMobile body in Surveys)
+                    DailyLife.Survey(body);
+            }
+            catch (Exception error)
+            {
+                ResidentRegistry.Quarantine("Venue survey stopped. Inspect the last matched save. " + error.GetType().Name);
+            }
+            finally
+            {
+                Surveys.Clear();
             }
         }
 

@@ -147,11 +147,27 @@ namespace Server.Custom.Confictura.Shardfolk
             Sector sector = m_Map.GetSector(x, y);
             foreach (Mobile actor in sector.Mobiles)
                 Consider(Waypoint.ForPurpose(actor, m_Purpose));
+            if (m_Purpose == SiteUse.Shop || m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Healer ||
+                m_Purpose == SiteUse.Hangout || m_Purpose == SiteUse.Citizen)
+                return;
             foreach (Item item in sector.Items)
                 Consider(Waypoint.For(item));
         }
 
-        internal Waypoint Advance(ResidentMobile actor, int budget)
+        internal bool CanSurvey(Map map)
+        {
+            return map == m_Map && !m_Tiles && m_Ring <= m_Limit && m_Choices.Count == 0;
+        }
+
+        // Between decisions, gather at most one block of possibilities. A queued
+        // site grants no rights. Advance checks existence and access again.
+        internal void Survey(Map map)
+        {
+            if (CanSurvey(map))
+                Gather(4);
+        }
+
+        private void Gather(int budget)
         {
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget-- > 0)
@@ -177,7 +193,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     SectorAt(((m_Origin.X >> Map.SectorShift) + dx) << Map.SectorShift,
                         ((m_Origin.Y >> Map.SectorShift) + dy) << Map.SectorShift);
             }
+        }
 
+        internal Waypoint Advance(ResidentMobile actor, int budget)
+        {
+            Gather(budget);
             while (m_Choices.Count > 0)
             {
                 Waypoint site = m_Choices.Dequeue();
