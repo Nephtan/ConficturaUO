@@ -139,8 +139,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseVendor shop = (BaseVendor)site.Entity;
             bool instrument = row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed);
             if ((purpose == Deal.Deed) != instrument || (instrument && (!(shop is DeedOffice) ||
-                person.Job != "Builder" || person.PaidDeed != 0 || person.House != 0 ||
-                units != 1 || BuilderWork.Next(body, person) != WorkRoute.Need.Deed)))
+                !shop.CantWalk || units != 1 || person.PaidDeed != 0 || person.House != 0)))
                 return null;
             int price = row.Price;
             shop.RefreshShop(body);
@@ -148,6 +147,10 @@ namespace Server.Custom.Confictura.Shardfolk
             int total = 0;
             if (Find(shop, row.Type) != row || price != row.Price ||
                 !ShopOrder.AddCost(price, units, ref total) || Balance(body) - total < TradeBook.Reserve(person))
+                return null;
+
+            Point3D center = Point3D.Zero;
+            if (instrument && !BuilderWork.CanPurchase(body, person, total, out center))
                 return null;
 
             using (ShopOrder order = new ShopOrder(shop, body, true))
@@ -166,11 +169,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!ResidentEconomy.Settle(body, person, ticket, purpose, shop.Serial, bought.Serial, units, total, 0,
                     delegate
                     {
+                        Point3D current;
                         if (!Customer(body, site, true) || Balance(body) - total < TradeBook.Reserve(person) ||
+                            (instrument && (row.Price != total || !shop.CantWalk ||
+                            !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;
                         if (instrument)
+                        {
                             person.PaidDeed = bought.Serial;
+                            person.PlotX = center.X;
+                            person.PlotY = center.Y;
+                            person.PlotZ = center.Z;
+                        }
                         return true;
                     }))
                     return null;
@@ -197,6 +208,23 @@ namespace Server.Custom.Confictura.Shardfolk
             IronCounter foundry = shop as IronCounter;
             if (foundry != null && (count != product.Amount || !foundry.RoomFor(product)))
                 return 0;
+            return Quote(shop, seller, product, count);
+        }
+
+        // Compare a visible listing against a nearby buyer without moving the
+        // item. A sale still requires Offer on the seller's own backpack.
+        internal static int Estimate(BaseVendor shop, ResidentMobile seller, Item product)
+        {
+            if (!Regular(shop) || !shop.IsActiveBuyer || shop is IronCounter ||
+                product == null || product.Deleted || product is Container || product.Amount <= 0 ||
+                product.Amount > Int16.MaxValue || BaseVendor.BeggingPose(seller) != 0)
+                return 0;
+            return Quote(shop, seller, product, product.Amount);
+        }
+
+        private static int Quote(BaseVendor shop, Mobile seller, Item product, int count)
+        {
+            IronCounter foundry = shop as IronCounter;
             bool begging;
             int skill = shop.SaleBarter(seller, out begging);
             foreach (IShopSellInfo line in shop.GetSellInfo())

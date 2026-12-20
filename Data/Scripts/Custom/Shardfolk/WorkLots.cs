@@ -43,7 +43,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     lot.Units <= 0 || lot.Units > 60000 || lot.Cost < 0 || String.IsNullOrEmpty(lot.Type) ||
                     lot.MadeUtc <= 0 || lot.MadeUtc > DateTime.MaxValue.Ticks ||
                     (lot.Source != "Gather" && lot.Source != "Smelt" && lot.Source != "Craft" &&
-                        lot.Source != "Listing" && lot.Source != "Spoils"))
+                        lot.Source != "Listing" && lot.Source != "Spoils" &&
+                        lot.Source != "Supper" && lot.Source != "Home"))
                     throw new InvalidDataException("Invalid resident stock record.");
                 serials.Add(lot.Serial);
             }
@@ -58,7 +59,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Reconcile(ResidentMobile body, ResidentRecord person)
         {
-            person.Lots.RemoveAll(lot => !Held(body, lot));
+            person.Lots.RemoveAll(lot => !Held(body, lot) && HomeLife.Display(body, person, lot) == null);
             foreach (WorkLot lot in person.Lots)
                 lot.Units = World.FindItem(lot.Serial).Amount;
         }
@@ -93,7 +94,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (lot == null || !Held(body, lot) || amount <= 0 || amount > item.Amount || price <= 0)
                 return false;
             if (lot.Source == "Listing")
-                return person.Job == "Merchant" && amount == lot.Units && lot.Cost > 0 && price > lot.Cost;
+                return (person.Job == "Merchant" || person.Job == "Socialite") &&
+                    amount == lot.Units && lot.Cost > 0 && price > lot.Cost;
             if (lot.Source == "Smelt")
                 return person.Job == "Miner" && item is BaseIngot;
             if (lot.Source == "Craft")

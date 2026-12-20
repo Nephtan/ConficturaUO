@@ -18,6 +18,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Reach;
             internal bool Center;
             internal bool Local;
+            internal bool Commute;
+            internal bool Hauling;
             internal long Epoch;
             internal long Binding;
             internal bool Crossing;
@@ -95,6 +97,38 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
         {
             return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
+        internal static bool Haul(ResidentMobile body, Point3D goal, int reach)
+        {
+            if (!StartLocal(body, goal, reach, false))
+                return false;
+            Trips[body].Hauling = true;
+            return true;
+        }
+
+        // Save only a reason to replan. The current shift, paper, title and
+        // map must still allow the trip after any interruption.
+        internal const string CottageRoad = "On the cottage road";
+
+        internal static bool WalkHomeRoad(ResidentMobile body, Point3D goal, int reach)
+        {
+            if (!StartLocal(body, goal, reach, true))
+                return false;
+            Trips[body].Commute = true;
+            ResidentRegistry.ActiveProfile(body).Intent = CottageRoad;
+            return true;
+        }
+
+        // Prospective buyers share the travel budget with actual walkers.
+        internal static void Survey(RoadGraph.Search route, DateTime now)
+        {
+            int work = Math.Min(28, m_Budget);
+            if (work > 0)
+            {
+                m_Budget -= work;
+                route.Advance(work, now);
+            }
         }
 
         internal static bool Start(ResidentMobile body, Map map, Point3D goal, int reach, bool center)
@@ -179,6 +213,15 @@ namespace Server.Custom.Confictura.Shardfolk
             if (record != null && record.IntentEpoch == trip.Epoch)
             {
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
+                if (trip.Commute && result != "arrived")
+                {
+                    record.Intent = CottageRoad;
+                    if (result == "no-route")
+                    {
+                        record.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
+                        record.ResumeUtc = record.BuildAfterUtc;
+                    }
+                }
                 if (!trip.Local)
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
@@ -231,12 +274,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Queued)
                 return;
 
-            int work = Math.Min(28, m_Budget);
-            if (work > 0)
-            {
-                m_Budget -= work;
-                trip.Route.Advance(work, now);
-            }
+            Survey(trip.Route, now);
             if (!trip.Route.Finished)
             {
                 trip.Queued = true;
@@ -337,7 +375,14 @@ namespace Server.Custom.Confictura.Shardfolk
             // A wall may separate two valid sides of the same entrance. Share
             // one search, then recheck the actual gate and lease before moving.
             if (trip.Nearby)
-                trip.Route = new RoadGraph.Search(body, trip.Spot, trip.NearbyMisses == 0 ? 224 : 448, trip.Alternative);
+            {
+                // A field just outside the workshop wall may require a full walk
+                // around the block. Share the ordinary travel budget on retry.
+                int limit = trip.NearbyMisses == 0 ? 224 : trip.Hauling ? 4096 : 448;
+                trip.Route = new RoadGraph.Search(body, trip.Spot, limit, trip.Alternative);
+            }
+            else if (trip.Commute)
+                trip.Route = RoadGraph.Search.Commute(body, body.Location, trip.Spot, Point3D.Zero);
             else if (trip.Pinned != null && trip.Exit != null)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
             else

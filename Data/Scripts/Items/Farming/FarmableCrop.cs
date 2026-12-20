@@ -44,7 +44,8 @@ namespace Server.Items
 
         public override bool OnMoveOver(Mobile m)
         {
-            if (m is PlayerMobile && m.Alive)
+            // A resident passing through a field has no harvest order.
+            if (m is PlayerMobile && m.Alive && !(m is Server.Custom.Confictura.Shardfolk.ResidentMobile))
             {
                 this.OnDoubleClick(m);
             }

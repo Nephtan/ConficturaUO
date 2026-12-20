@@ -4,6 +4,7 @@ using Server;
 using Server.Gumps;
 using Server.Mobiles;
 using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
 
 namespace Server.Items
 {
@@ -25,14 +26,14 @@ namespace Server.Items
         public Mobile RunnerOne
         {
             get { return m_Mob1; }
-            set { m_Mob1 = value; }
+            set { if (value == null || CityHomes.PlayerOffice(value)) m_Mob1 = value; }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile RunnerTwo
         {
             get { return m_Mob2; }
-            set { m_Mob2 = value; }
+            set { if (value == null || CityHomes.PlayerOffice(value)) m_Mob2 = value; }
         }
 
         public int RunnerOneVotes
@@ -72,6 +73,8 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
+            if (!CityHomes.PlayerOffice(from))
+                return;
             if (!from.InRange(this.GetWorldLocation(), 2))
             {
                 from.SendMessage("You are too far away to access that.");
@@ -135,6 +138,14 @@ namespace Server.Items
         public void TallyVotes()
         {
             this.Stone.mayorchange = false;
+            if ((RunnerOne != null && !CityHomes.PlayerOffice(RunnerOne)) ||
+                (RunnerTwo != null && !CityHomes.PlayerOffice(RunnerTwo)))
+            {
+                RunnerOne = RunnerTwo = null;
+                RunnerOneVotes = RunnerTwoVotes = 0;
+                Voters = new ArrayList();
+                return;
+            }
             PlayerMobile pm1 = (PlayerMobile)this.RunnerOne;
             PlayerMobile pm2 = (PlayerMobile)this.RunnerTwo;
             if (this.RunnerOne != null && this.RunnerTwo != null)

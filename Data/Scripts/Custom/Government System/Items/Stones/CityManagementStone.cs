@@ -17,6 +17,7 @@ using Server.Targeting;
 using Knives.Chat3;
 #endif
 using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
 
 namespace Server.Items
 {
@@ -195,14 +196,14 @@ namespace Server.Items
         public Mobile Mayor
         {
             get { return m_Mayor; }
-            set { m_Mayor = value; }
+            set { if (value == null || CityHomes.PlayerOffice(value)) m_Mayor = value; }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile AssistMayor
         {
             get { return m_AssistMayor; }
-            set { m_AssistMayor = value; }
+            set { if (value == null || CityHomes.PlayerOffice(value)) m_AssistMayor = value; }
         }
 
         public CityResurrectionStone ResStone
@@ -611,6 +612,8 @@ namespace Server.Items
 
         public void DoJoin(Mobile mayor, Mobile from)
         {
+            if (!CityHomes.MayJoin(this, from))
+                return;
             bool isBanned = false;
 
             foreach (Mobile mob in this.Banned)
@@ -687,6 +690,11 @@ namespace Server.Items
 
         public void AdminDoJoin(Mobile admin, Mobile from)
         {
+            if (!CityHomes.MayJoin(this, from))
+            {
+                admin.SendMessage("Check resident ownership, city capacity and existing membership.");
+                return;
+            }
             bool isBanned = false;
 
             foreach (Mobile mob in this.Banned)
@@ -854,6 +862,24 @@ namespace Server.Items
             }
         }
 
+        // A confirmation may outlive the roster and office assignments it displayed.
+        internal bool RemoveCitizen(PlayerMobile member)
+        {
+            if (Deleted || member == null || member.Deleted || member.City != this ||
+                m_Members == null || !m_Members.Contains(member))
+                return false;
+
+            m_Members.Remove(member);
+            if (AssistMayor == member)
+                AssistMayor = null;
+            if (Mayor == member)
+                Mayor = null;
+            member.City = null;
+            member.CityTitle = null;
+            member.ShowCityTitle = false;
+            return true;
+        }
+
         public void PitchMembers()
         {
             ArrayList removelist = new ArrayList();
@@ -901,42 +927,19 @@ namespace Server.Items
 
         public bool CheckMayorExist(Mobile mayor)
         {
-            try
-            {
-                Account a = (Account)mayor.Account;
-                for (int i = 0; i < a.Count; i++)
-                {
-                    if (a[i] == mayor)
+            if (!CityHomes.PlayerOffice(mayor))
+                return false;
+            Account account = mayor.Account as Account;
+            if (account != null)
+                for (int i = 0; i < account.Length; ++i)
+                    if (account[i] == mayor)
                         return true;
-                }
-                return false;
-            }
-            catch
-            {
-                return false;
-            }
+            return false;
         }
 
         public bool CheckAsstMayorExist(Mobile astmayor)
         {
-            if (this.AssistMayor != null)
-            {
-                try
-                {
-                    Account a = (Account)astmayor.Account;
-                    for (int i = 0; i < a.Count; i++)
-                    {
-                        if (a[i] == astmayor)
-                            return true;
-                    }
-                    return false;
-                }
-                catch
-                {
-                    return false;
-                }
-            }
-            return false;
+            return astmayor != null && astmayor == AssistMayor && CheckMayorExist(astmayor);
         }
 
         public bool CheckVendorOwnerExist(Mobile owner, CityPlayerVendor vendor)
@@ -959,13 +962,15 @@ namespace Server.Items
 
         public void PickRandomNewMayor()
         {
-            if (m_Members.Count > 0)
+            List<Mobile> candidates = new List<Mobile>();
+            foreach (Mobile member in m_Members)
+                if (CheckMayorExist(member) && ((PlayerMobile)member).City == this)
+                    candidates.Add(member);
+            if (candidates.Count > 0)
             {
-                int index = Utility.Random(0, m_Members.Count - 1);
-                object newmayor = m_Members[index];
-                Mobile mob = (Mobile)newmayor;
+                Mobile mob = candidates[Utility.Random(candidates.Count)];
                 this.Mayor = mob;
-                PlayerMobile mayor = (PlayerMobile)newmayor;
+                PlayerMobile mayor = (PlayerMobile)mob;
                 mayor.CityTitle = "Mayor";
                 this.Mayor.SendMessage(
                     "You are the new mayor since the other has moved on! Because you were picked at random an election will take place in 24 hours!"
@@ -995,50 +1000,42 @@ namespace Server.Items
 #endif
                 }
 
-                this.VoteStone.RestartTimer(GovernmentTestingMode.Adjust(TimeSpan.FromDays(1.0)));
+                if (VoteStone != null && !VoteStone.Deleted)
+                    VoteStone.RestartTimer(GovernmentTestingMode.Adjust(TimeSpan.FromDays(1.0)));
             }
         }
 
         public bool DeadMayor()
         {
-            if (
-                (this.Mayor == null || !CheckMayorExist(this.Mayor))
-                && (m_AssistMayor == null || !CheckAsstMayorExist(this.AssistMayor))
-            )
-            {
-                PickRandomNewMayor();
-                return true;
-            }
+            PlayerMobile incumbent = Mayor as PlayerMobile;
+            if (CheckMayorExist(incumbent) && incumbent.City == this)
+                return false;
 
-            PlayerMobile incumbant = (PlayerMobile)this.Mayor;
-            if (incumbant.City == null || incumbant.City != this)
+            Mayor = null;
+            PlayerMobile assistant = AssistMayor as PlayerMobile;
+            if (CheckAsstMayorExist(assistant) && assistant.City == this)
             {
-                if (m_AssistMayor != null && CheckAsstMayorExist(m_AssistMayor))
-                {
-                    this.Mayor = m_AssistMayor;
-                    PlayerMobile newmayor = (PlayerMobile)m_AssistMayor;
-                    newmayor.CityTitle = "Mayor";
-                    m_AssistMayor.SendMessage(
-                        "You are the new mayor since the other has moved on! Please remember to pick a new Assistant Mayor."
-                    );
-                    m_AssistMayor = null;
+                this.Mayor = m_AssistMayor;
+                PlayerMobile newmayor = (PlayerMobile)m_AssistMayor;
+                newmayor.CityTitle = "Mayor";
+                m_AssistMayor.SendMessage(
+                    "You are the new mayor since the other has moved on! Please remember to pick a new Assistant Mayor."
+                );
+                m_AssistMayor = null;
 #if (ChatEnabled)
-                    InternalChatMessage.SendInternalChatMsg(
-                        this.Mayor,
-                        "City System Message",
-                        "You are the new mayor since the other has moved on! Please remember to pick a new Assistant Mayor."
-                    );
+                InternalChatMessage.SendInternalChatMsg(
+                    this.Mayor,
+                    "City System Message",
+                    "You are the new mayor since the other has moved on! Please remember to pick a new Assistant Mayor."
+                );
 #endif
-                    return true;
-                }
-                else
-                {
-                    PickRandomNewMayor();
-                    return true;
-                }
             }
             else
-                return false;
+            {
+                AssistMayor = null;
+                PickRandomNewMayor();
+            }
+            return true;
         }
 
         public void VerifyAddons()
@@ -1852,8 +1849,20 @@ namespace Server.Items
             base.OnDelete();
         }
 
+        public override void OnMapChange()
+        {
+            base.OnMapChange();
+            CityHomes.Founded(this);
+        }
+
         public void UpdateRegion()
         {
+            UpdateRegion(true);
+        }
+
+        private void UpdateRegion(bool applyCitizenship)
+        {
+            Dictionary<ResidentMobile, bool> former = applyCitizenship ? CityHomes.Before(this) : null;
             if (m_Region != null)
                 m_Region.Unregister();
 
@@ -1869,6 +1878,7 @@ namespace Server.Items
                 this.PCRegion = reg;
 
                 reg.Register();
+                CityHomes.Changed(this, former);
             }
         }
 
@@ -1921,7 +1931,7 @@ namespace Server.Items
 
             writer.Write((int)6); // version
 
-            UpdateRegion();
+            UpdateRegion(false);
 
             //2.1.1
             writer.WriteItemList(m_Addons, true);
@@ -2106,7 +2116,7 @@ namespace Server.Items
                 PlayerGovernmentSystem.AllCityStones.Add(this);
             }
 
-            UpdateRegion();
+            UpdateRegion(false);
         }
 
         private class CityUpdateTimer : Timer

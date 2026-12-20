@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Engines.Craft;
 using Server.Items;
 using Server.Mobiles;
@@ -110,6 +111,122 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static bool PlainMaterial(Item item)
+        {
+            Type type = item.GetType();
+            if (type == typeof(Cloth))
+                return item.Hue == 0 && item.Name == "cut cloth";
+            if (type == typeof(UncutCloth))
+                return item.Hue == 0 && item.Name == "folded cloth";
+
+            CraftResource resource;
+            string name;
+            if (type == typeof(IronIngot) && ((IronIngot)item).Resource == CraftResource.Iron)
+            {
+                resource = CraftResource.Iron;
+                name = "ingot";
+            }
+            else if (type == typeof(Leather) && ((Leather)item).Resource == CraftResource.RegularLeather)
+            {
+                resource = CraftResource.RegularLeather;
+                name = "leather";
+            }
+            else if (type == typeof(Board) && ((Board)item).Resource == CraftResource.RegularWood)
+            {
+                resource = CraftResource.RegularWood;
+                name = "board";
+            }
+            else if (type == typeof(Log) && ((Log)item).Resource == CraftResource.RegularWood)
+            {
+                resource = CraftResource.RegularWood;
+                name = "log";
+            }
+            else
+                return false;
+            return item.Hue == CraftResources.GetHue(resource) &&
+                item.Name == Server.Misc.MaterialInfo.GetResourceName(resource) + name;
+        }
+
+        // Only a complete, ordinary recipe can justify buying a whole listing.
+        // Unidentified partial stock cannot be assumed free. A nonstandard
+        // resource, exceptional output or a dynamic buyer adds no forecast value.
+        internal static bool NeedsInputs(ResidentMobile body, ResidentRecord person)
+        {
+            Order order = Select(body, person);
+            return order != null && order.Short > 0 && order.Tool != null && order.Tool.CraftSystem == order.System &&
+                CraftWork.TimeLeft(person, DateTime.UtcNow);
+        }
+
+        internal static double Margin(ResidentMobile body, ResidentRecord person, VendorItem offer,
+            List<BaseVendor> buyers)
+        {
+            Item item = offer.Item;
+            Order order = Select(body, person);
+            if (order == null || order.Tool == null || order.Tool.UsesRemaining <= 0 || order.Short <= 0 ||
+                order.Tool.CraftSystem != order.System || !CraftWork.TimeLeft(person, DateTime.UtcNow) ||
+                !PlainMaterial(item) || !item.Stackable || item.BlessedFor != null ||
+                item.InSecureTrade || item.Spawner != null || item.Items.Count != 0 || item.Insured || item.QuestItem ||
+                BaseVendor.BeggingPose(body) != 0)
+                return 0;
+
+            Type type = item.GetType();
+            if (person.Trade == "Tailoring" && type == typeof(Leather) && body.Skills.Tailoring.Value >= 55)
+                order = Plan(body, DefTailoring.CraftSystem, Tailor, typeof(LeatherGloves));
+            else if (person.Trade == "Blacksmith" && type == typeof(IronIngot) &&
+                body.Backpack.GetAmount(type) + item.Amount >= 10 && body.Skills.Blacksmith.Value >= 35)
+                order = Plan(body, DefBlacksmithy.CraftSystem, Smith, typeof(RingmailGloves));
+
+            if (order == null || order.Short <= 0 || item.Amount < order.Short ||
+                (type != order.Material && !(type == typeof(UncutCloth) && order.Material == typeof(Cloth))) ||
+                (type == typeof(Log) && item.Amount != 1))
+                return 0;
+
+            int additional = order.Recipe.Resources.GetAt(0).Amount - order.Short;
+            if (additional > 0)
+            {
+                foreach (WorkLot lot in person.Lots)
+                    if (lot.Source == "Smelt" && lot.Cost == 0 && lot.Type == order.Material.FullName &&
+                        WorkLots.Held(body, lot))
+                        additional -= World.FindItem(lot.Serial).Amount;
+                if (additional > 0)
+                    return 0;
+            }
+
+            int replacement = MerchantWork.Ask(order.Tool.GetType());
+            SettlementRecord paid = person.Transactions.FindLast(t => t.Kind == "Practice" &&
+                t.Item == order.Tool.Serial && t.State == "Settled");
+            if (paid != null)
+                replacement = (int)paid.Gold;
+            if (replacement <= 0)
+                return 0;
+            bool qualified = true;
+            double chance = order.Recipe.GetSuccessChance(body, order.Material, order.System, false, ref qualified);
+            if (!qualified || !(chance > 0))
+                return 0;
+
+            int price = 0;
+            foreach (BaseVendor buyer in buyers)
+            {
+                bool begging;
+                int skill = buyer.SaleBarter(body, out begging);
+                if (begging || !buyer.CanSee(body) || !buyer.InLOS(body))
+                    continue;
+                foreach (IShopSellInfo line in buyer.GetSellInfo())
+                {
+                    GenericSellInfo normal = line as GenericSellInfo;
+                    if (normal == null)
+                        break;
+                    int quote = normal.PlainWorkshopQuote(order.Recipe.ItemType, skill);
+                    if (quote <= 0)
+                        continue;
+                    if (quote <= 60000)
+                        price = Math.Max(price, quote);
+                    break;
+                }
+            }
+            return Math.Min(1.0, chance) * price - offer.Price - (double)replacement / order.Tool.UsesRemaining;
+        }
+
         private static GenericBuyInfo Line(BaseVendor shop, Order order)
         {
             if (order.Tool == null)
@@ -127,6 +244,46 @@ namespace Server.Custom.Confictura.Shardfolk
             return row;
         }
 
+        // A metalworker looks for a public vein and a forge before paying
+        // for a pick. Keep the bounded terrain survey on one outing only.
+        internal sealed class MetalSupply
+        {
+            private SiteScan Scan;
+            private bool FoundMine, FoundForge;
+            private int Slices;
+            internal bool Exhausted;
+
+            internal bool Inspect(ResidentMobile body, Point3D origin, ref WorkRoute.Need work)
+            {
+                if (Exhausted || body.Skills.Mining.Value <= 0)
+                    return true;
+                if (!FoundForge)
+                {
+                    SiteUse use = FoundMine ? SiteUse.Forge : SiteUse.Mountain;
+                    if (Scan == null)
+                        Scan = new SiteScan(body.Map, origin, use, DailyLife.WorkRadius);
+                    Waypoint site = Scan.Advance(body, 256);
+                    if (site != null && DailyLife.Eligible(body, site) &&
+                        WorkRoute.Matches(body, ResidentRegistry.ActiveProfile(body), site,
+                            FoundMine ? WorkRoute.Need.Forge : WorkRoute.Need.Mine, 0))
+                    {
+                        FoundForge = FoundMine;
+                        FoundMine = true;
+                        Scan = null;
+                        Slices = 0;
+                    }
+                    else if (Scan.Finished || ++Slices >= 64)
+                    {
+                        Exhausted = true;
+                        return true;
+                    }
+                    return false;
+                }
+                work = FieldWork.Tool(body, true) == null ? WorkRoute.Need.DiggingTool : WorkRoute.Need.Mine;
+                return true;
+            }
+        }
+
         internal static WorkRoute.Need Next(ResidentMobile body, ResidentRecord person, int choice)
         {
             Order order = Select(body, person);
@@ -136,6 +293,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return WorkRoute.Need.WorkshopSupply;
             if (order.Short == 0)
                 return order.Tools == Smith ? WorkRoute.Need.Smithy : WorkRoute.Need.Handwork;
+
+            if (order.Material == typeof(IronIngot) && FieldWork.Metalworker(person) && choice == 0 &&
+                FieldWork.Ore(body, person) != null)
+                return WorkRoute.Need.Forge;
 
             if (choice == 0)
             {

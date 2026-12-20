@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal enum SiteUse
     {
         Bank, Shop, PlayerShop, Healer, Hangout, Citizen, Forge, Anvil, Dock,
-        Portal, Special, Door, Mountain, Tree, Residence, Plot, Mill
+        Portal, Special, Door, Mountain, Tree, Residence, Plot, Mill, Fibre, Wheel, Loom
     }
 
     // Keep a target separate from the square a visitor needs to stand on.
@@ -131,6 +131,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 item is ObsidianGate || item is QuestTeleporter || item is RuneStoneGate ||
                 item is GolemPorterItem || item is PrisonExit || item is RandomExit)
                 return new Waypoint(SiteUse.Special, item, 1);
+            if (!item.Movable)
+            {
+                if (item is FarmableCotton || item is FarmableFlax)
+                    return new Waypoint(SiteUse.Fibre, item, 2);
+                AddonComponent part = item as AddonComponent;
+                if (part != null && part.Addon is ISpinningWheel)
+                    return new Waypoint(SiteUse.Wheel, item, 3);
+                if (part != null && part.Addon is ILoom)
+                    return new Waypoint(SiteUse.Loom, item, 3);
+            }
             if (!item.Movable && BaseLog.IsMill(item))
                 return new Waypoint(SiteUse.Mill, item, 2);
             if (IsForge(item))

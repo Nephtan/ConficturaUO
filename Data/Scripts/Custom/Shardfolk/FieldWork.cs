@@ -29,7 +29,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Busy(ResidentMobile body)
         {
-            return body != null && Pending.ContainsKey(body);
+            return body != null && (Pending.ContainsKey(body) || TextileWork.Busy(body));
+        }
+
+        internal static bool Metalworker(ResidentRecord person)
+        {
+            return person.Job == "Crafter" && (person.Trade == "Blacksmith" || person.Trade == "Tinkering");
+        }
+
+        internal static bool Digger(ResidentRecord person)
+        {
+            return person.Job == "Miner" || Metalworker(person);
         }
 
         internal static bool Woodworker(ResidentRecord person)
@@ -123,7 +133,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static string Gather(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
             bool mining = site.Purpose == SiteUse.Mountain;
-            if (!(mining ? person.Job == "Miner" : site.Purpose == SiteUse.Tree && Woodworker(person)) ||
+            if (!(mining ? Digger(person) : site.Purpose == SiteUse.Tree && Woodworker(person)) ||
                 Busy(body) || CraftWork.Busy(body) || !ResidentEconomy.Ready(body, person) || !DailyLife.Eligible(body, site) ||
                 !body.InRange(site.Focus, site.Reach) || !body.CanBeginAction(typeof(HarvestSystem)))
                 return null;
@@ -207,7 +217,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Smelt(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            if (person.Job != "Miner" || site.Purpose != SiteUse.Forge || Busy(body) ||
+            if (!Digger(person) || site.Purpose != SiteUse.Forge || Busy(body) ||
                 !ResidentEconomy.Ready(body, person))
                 return null;
             BaseOre piece;

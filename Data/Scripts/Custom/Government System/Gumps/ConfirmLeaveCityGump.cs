@@ -16,6 +16,7 @@ namespace Server.Gumps
         public ConfirmLeaveCityGump(CityManagementStone stone, Mobile from)
             : base(50, 50)
         {
+            from.CloseGump(typeof(ConfirmLeaveCityGump));
             m_Stone = stone;
 
             Closable = true;
@@ -31,9 +32,11 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
-
-            if (from == null)
+            PlayerMobile from = state == null ? null : state.Mobile as PlayerMobile;
+            if (info == null || info.ButtonID <= 0 || from == null || from.Deleted ||
+                m_Stone == null || m_Stone.Deleted || from.City != m_Stone || from == m_Stone.Mayor ||
+                !m_Stone.Citizens.Contains(from) || from.Map != m_Stone.Map ||
+                !from.InRange(m_Stone.GetWorldLocation(), 2))
                 return;
 
             if (info.ButtonID == 1)
@@ -41,14 +44,8 @@ namespace Server.Gumps
                 from.SendGump(new CityCitizenGump(m_Stone, from));
             }
 
-            if (info.ButtonID == 2)
+            if (info.ButtonID == 2 && m_Stone.RemoveCitizen(from))
             {
-                PlayerMobile pm = (PlayerMobile)from;
-                pm.City = null;
-                pm.CityTitle = null;
-                pm.ShowCityTitle = false;
-
-                m_Stone.Citizens.Remove(from);
                 from.SendMessage("You have left the city.");
 
                 foreach (Mobile m in m_Stone.Citizens)

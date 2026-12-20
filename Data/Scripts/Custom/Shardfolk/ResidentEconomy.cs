@@ -44,6 +44,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     WeightOverloading.GetMaxWeight(body);
         }
 
+        internal static long HomeSavings(ResidentMobile body, ResidentRecord profile)
+        {
+            if (m_Book == null || !Terms.Enabled || profile == null || profile.Transactions.Count == 0 ||
+                profile.Job == "Builder" || profile.Retired || ResidentRegistry.ActiveProfile(body) != profile)
+                return 0;
+
+            // A gift alone cannot establish earnings. Lost coins and healer costs
+            // also reduce what is available above the original starting allowance.
+            long liquid = TownTrade.Balance(body) - profile.Transactions[0].Gold;
+            return liquid <= 0 ? 0 : (long)Math.Max(0M, Math.Min(liquid, m_Book.NetEarned(profile)));
+        }
+
         internal static string Next(ResidentRecord profile)
         {
             return m_Book.Next(profile);
@@ -83,6 +95,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             int amount = Terms.Grant(profile);
+            if (amount <= 0)
+                return false;
             return Settle(body, profile, Next(profile), Deal.Grant, 0, 0, 1, amount, 0, delegate
             {
                 int carried = Math.Min(1000, amount);

@@ -92,6 +92,18 @@ namespace Server.Custom.Confictura.Shardfolk
         // Test terrain only. Ownership, deed and transaction permission remain separate.
         internal static bool EmptyPlot(ResidentMobile builder, Point3D center)
         {
+            return CheckPlot(builder, center, true);
+        }
+
+        // A preview never places anything. The native target still requires the
+        // resident to walk up and pass all checks a second time with the deed.
+        internal static bool PreviewPlot(ResidentMobile builder, Point3D center)
+        {
+            return CheckPlot(builder, center, false);
+        }
+
+        private static bool CheckPlot(ResidentMobile builder, Point3D center, bool atSite)
+        {
             if (ResidentRegistry.ActiveProfile(builder) == null || builder.AccessLevel != AccessLevel.Player ||
                 !builder.Alive || !WorldActors.Playable(builder.Map))
                 return false;
@@ -102,7 +114,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             Point3D target = new Point3D(center.X, center.Y + 4, center.Z);
-            if (!builder.InRange(target, 10) || !builder.InLOS(target) || !RoadGraph.PublicFloor(map, target) ||
+            if ((atSite && (!builder.InRange(target, 10) || !builder.InLOS(target))) || !RoadGraph.PublicFloor(map, target) ||
                 !RoadGraph.PublicFloor(map, center) || !Region.Find(target, map).AllowHousing(builder, target))
                 return false;
 

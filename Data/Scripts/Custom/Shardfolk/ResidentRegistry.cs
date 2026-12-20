@@ -25,7 +25,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static SettlementBatch m_Batch;
         private static string m_Settlement = "No settlement batch.";
         internal static string SettlementStatus { get { return m_Batch == null ? m_Settlement : m_Batch.Status; } }
-        private static readonly string[] Jobs = { "Miner", "Crafter", "Merchant", "Adventurer", "Mage", "Builder", "Socialite" };
+        // Legacy jobs still have schedules and identities. Only JobOrder is eligible for admission.
+        private static readonly string[] SavedJobs = { "Miner", "Crafter", "Merchant", "Adventurer", "Mage", "Builder", "Socialite" };
 
         internal static string Reason { get { return m_Reason ?? ResidentStore.Failure; } }
         internal static bool Paused { get { return !m_Bound || Reason != null || State.Paused; } }
@@ -59,13 +60,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     throw new InvalidDataException();
 
                 HomeQuotas.Load();
-                m_Plan = new SettlementPlan(File.ReadAllLines("Data/Shardfolk/Settlements.cfg"), Jobs);
+                m_Plan = new SettlementPlan(File.ReadAllLines("Data/Shardfolk/Settlements.cfg"), SavedJobs);
                 EventSink.ServerStarted += Startup;
-                Locality.Load(Jobs);
-                DailyLife.Load(Jobs);
+                Locality.Load(JobOrder);
+                DailyLife.Load(SavedJobs);
                 CompanionParty.LoadGrowth();
                 CraftChoice.Load();
-                ResidentEconomy.Load(Jobs);
+                ResidentEconomy.Load(JobOrder);
                 BuilderWork.Load(File.ReadAllLines("Data/Shardfolk/BuilderPlots.cfg"));
                 State = ResidentStore.Open();
             }
@@ -168,11 +169,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (ResidentRecord profile in State.People)
                 {
                     if (!Unique(profile.Id, keys) || !Unique(profile.Incarnation, keys) ||
-                        !ValidRequest(profile.Request) || Array.IndexOf(Jobs, profile.Job) < 0 ||
+                        !ValidRequest(profile.Request) || Array.IndexOf(SavedJobs, profile.Job) < 0 ||
                         profile.MapIndex < 0 || profile.MapIndex >= 7 ||
                         !Match(profile, World.FindMobile(profile.Serial) as ResidentMobile))
                         throw new InvalidDataException();
 
+                    if (profile.Job == "Builder")
+                        Console.WriteLine("Shardfolk legacy Builder {0} retained. Review trade mapping for {1}.",
+                            (Serial)profile.Serial, profile.Request);
                     // Membership belongs to this server session alone, including older sidecars.
                     profile.Controller = 0;
                     if (profile.Intent == "Party")
@@ -360,15 +364,15 @@ namespace Server.Custom.Confictura.Shardfolk
             int craft = CraftChoice.Requested(job);
             if (craft >= 0)
                 job = "Crafter";
-            int index = Array.FindIndex(Jobs, j => String.Equals(job, j, StringComparison.OrdinalIgnoreCase));
+            int index = Array.FindIndex(JobOrder, j => String.Equals(job, j, StringComparison.OrdinalIgnoreCase));
             Point3D place;
             bool local = String.Equals(job, "local", StringComparison.OrdinalIgnoreCase);
             if (!local && index < 0)
-                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Builder, Socialite, blacksmith, tailor, carpenter, tinker or bowyer.";
+                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Socialite, blacksmith, tailor, carpenter, tinker or bowyer.";
             if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
                 return "Check pause state, global and local home limits and a clear nearby tile.";
 
-            string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : Jobs[index];
+            string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : JobOrder[index];
             if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
                 return "No opening. Check district density and enabled professions.";
             return Admit(from.Map, place, occupation, request, craft, name);
@@ -480,7 +484,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string Admit(Map map, Point3D place, string occupation, string request, int craft, string name)
         {
             if (!CanChange() || Paused || ActiveCount >= m_Cap || !ValidRequest(request) ||
-                Requests.ContainsKey(request) || Array.IndexOf(Jobs, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
+                Requests.ContainsKey(request) || Array.IndexOf(JobOrder, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
                 !HomeQuotas.Available(State.People, map, place) || !SiteScan.Home(map, place) ||
                 !StandingSpots.Available(map, place, null, DateTime.UtcNow))
                 return "No longer available.";
@@ -607,6 +611,8 @@ namespace Server.Custom.Confictura.Shardfolk
             string role = r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Job + "/" + r.Trade : r.Job;
             string result = String.Format("{0} {1} {2} {3} {4} {5}", r.Request, role, r.Id, m.Serial,
                 r.Retired ? "held" : r.Intent, m.Map);
+            if (r.Job == "Builder")
+                result += " Legacy profession retained. Review trade mapping.";
             if (r.House != 0)
                 result += String.Format(" House {0} on facet {1} at {2} {3} {4}.", (Serial)r.House, r.MapIndex,
                     r.PlotX, r.PlotY, r.PlotZ);

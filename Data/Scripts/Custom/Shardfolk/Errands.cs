@@ -68,7 +68,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Hungry(ResidentMobile body, ResidentRecord person, DateTime now)
         {
-            if (body.Hunger > 10)
+            if (body.Hunger > 10 || WorkLots.First(body, person, "Supper", typeof(Food)) != null)
                 return false;
             long cutoff = now.AddMinutes(-3).Ticks;
             return !person.Transactions.Exists(r => r.Kind == "Meal" && r.CreatedUtc > cutoff);
@@ -87,7 +87,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string Lunch(ResidentMobile body, ResidentRecord person, Waypoint site,
             BaseVendor shop, DateTime now)
         {
-            if (body.Hunger >= 20 || (RecentMeal(person, now) && !Hungry(body, person, now)))
+            if (body.Hunger >= 20 || WorkLots.First(body, person, "Supper", typeof(Food)) != null ||
+                (RecentMeal(person, now) && !Hungry(body, person, now)))
                 return null;
             GenericBuyInfo[] menu = FoodList.Check(shop);
             int favorite = DailyLife.Trait(person, 520, Fare.Length);
@@ -102,6 +103,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Food food = TownTrade.Buy(body, person, site, line, 1, Deal.Meal) as Food;
                 if (food == null)
                     return "I looked at the food, but left it on the shelf.";
+                if (HomeLife.PackSupper(body, person, food, line.Price))
+                    return "I bought something for supper at home.";
                 bool ate = food.Parent == body.Backpack && food.Poison == null && food.Eat(body);
                 if (!ate)
                     return "I bought a little food to take with me.";
@@ -131,7 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static TownTrade.ShoppingList ListFor(ResidentRecord person)
         {
             return person.Job == "Mage" ? Studies : person.Job == "Adventurer" ? Remedies :
-                person.Job == "Miner" ? Digging : FieldWork.Woodworker(person) ? Timber : null;
+                FieldWork.Digger(person) ? Digging : FieldWork.Woodworker(person) ? Timber : null;
         }
 
         internal static bool Shopping(ResidentMobile body, ResidentRecord person, BaseVendor shop)
@@ -159,7 +162,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 int need = Need(body, type);
                 if (need <= 0)
                     continue;
-                if (TownTrade.Buy(body, person, site, line, Math.Min(line.Amount, need), Deal.Purchase) == null)
+                Deal reason = choices == Digging && FieldWork.Metalworker(person) ? Deal.Practice : Deal.Purchase;
+                if (TownTrade.Buy(body, person, site, line, Math.Min(line.Amount, need), reason) == null)
                     return "I found some supplies, but I couldn't bring them back.";
                 if (choices == Timber)
                     return "I bought an axe for cutting timber.";
@@ -178,10 +182,20 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Visit(ResidentMobile body, ResidentRecord person, Waypoint site, DateTime now, bool leisure, WorkRoute.Need work)
         {
+            if (!leisure && TextileWork.Task(work))
+                return TextileWork.Visit(body, person, site, work);
+            if (!leisure && site.Purpose == SiteUse.Residence && person.Trade == "Tailoring")
+            {
+                string cut = TextileWork.Cut(body, person);
+                if (cut != null)
+                    return cut;
+            }
             if (!leisure && site.Purpose == SiteUse.Plot)
                 return BuilderWork.Visit(body, person, site);
             if (!leisure && site.Purpose == SiteUse.PlayerShop)
                 return MerchantWork.Visit(body, person, site);
+            if (!leisure && work == WorkRoute.Need.Forge && FieldWork.Metalworker(person))
+                return FieldWork.Smelt(body, person, site);
             if (!leisure && person.Job == "Crafter" && (site.Purpose == SiteUse.Residence ||
                 site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil))
                 return CraftWork.Start(body, person, site);
@@ -216,6 +230,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Lunch(body, person, site, shop, now);
             // A single seller can stock tools, materials and food. Use the
             // purpose rechecked at arrival before considering other goods.
+            if (!leisure && work == WorkRoute.Need.Music)
+                return ResidentMusic.Shop(body, person, site, shop);
+            if (!leisure && work == WorkRoute.Need.Furnish)
+                return HomeLife.Shop(body, person, site, shop);
             if (!leisure && work == WorkRoute.Need.Expedition)
                 return ExpeditionKit.Visit(body, person, site, shop);
             if (!leisure && (work == WorkRoute.Need.TimberTool || work == WorkRoute.Need.DiggingTool ||
@@ -223,7 +241,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Supplies(body, person, site, shop);
             if (work == WorkRoute.Need.None && Hungry(body, person, now) && ServesFood(body, shop))
                 return Lunch(body, person, site, shop, now);
-            if (!leisure && person.Job == "Builder" && shop is DeedOffice)
+            if (!leisure && work == WorkRoute.Need.Deed && shop is DeedOffice)
                 return BuilderWork.Buy(body, person, site, (DeedOffice)shop);
             if (!leisure && person.Job == "Crafter")
             {
@@ -231,6 +249,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (stock != null)
                     return stock;
             }
+            if (!leisure && FieldWork.Metalworker(person))
+                return null;
             string result = leisure || person.Job == "Socialite" ?
                 Lunch(body, person, site, shop, now) : Supplies(body, person, site, shop);
             if (result != null)

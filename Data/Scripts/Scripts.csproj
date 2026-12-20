@@ -695,12 +695,16 @@
     <Compile Include="Custom\Shardfolk\HuntLoot.cs" />
     <Compile Include="Custom\Shardfolk\UnseenHunt.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
+    <Compile Include="Custom\Shardfolk\TextileWork.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
     <Compile Include="Custom\Shardfolk\CraftWork.cs" />
     <Compile Include="Custom\Shardfolk\IronCounter.cs" />
     <Compile Include="Custom\Shardfolk\DeedOffice.cs" />
     <Compile Include="Custom\Shardfolk\BuilderWork.cs" />
+    <Compile Include="Custom\Shardfolk\HomeLife.cs" />
+    <Compile Include="Custom\Shardfolk\CityHomes.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentMusic.cs" />
     <Compile Include="Custom\Shardfolk\TradeTerms.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
     <Compile Include="Custom\Shardfolk\ResidentDefense.cs" />

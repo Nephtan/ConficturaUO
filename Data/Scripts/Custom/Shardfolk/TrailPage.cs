@@ -23,7 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
             AddLabel(32, 209, Paper, "Filter by kind or facet prefix. Numbers use the full list from 0.");
             AddLabel(32, 237, Paper, "Clear kind affects all facets. Check lists faults in your journal.");
             AddLabel(32, 265, Paper, "Fix asks about the first 16 faults. Del removes one marker.");
-            AddLabel(32, 293, Paper, "Administrator only for Auto and changes to builder plots.");
+            AddLabel(32, 293, Paper, "Administrator only for Auto and changes to home plots.");
         }
 
         private void TrailPage()
@@ -36,12 +36,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 MarkReview edit = Filter.TrailEdit;
                 TrailMark first = edit.Rows[0];
                 bool add = edit.Action == "add";
-                AddLabel(32, 104, Gold, add ? "Approve a new builder plot?" : "Remove these waypoints?");
+                AddLabel(32, 104, Gold, add ? "Approve a new home plot?" : "Remove these waypoints?");
                 AddLabelCropped(32, 140, 500, 24, Paper, edit.Rows.Count == 1 ?
                     first.Kind + "  " + first.Land.Name + " " + first.Spot + "  " + first.Label :
                     edit.Rows.Count + (edit.Action == "fix" ? " failed checks, in journal order." :
                     " " + first.Kind + " markers across all facets."));
-                AddLabel(32, 174, Paper, add ? "A builder still needs a paid deed and legal placement." :
+                AddLabel(32, 174, Paper, add ? "Every owner needs a paid deed and legal placement." :
                     "Existing homes, owners, contents and public services stay.");
                 AddLabel(32, 208, Gold, edit.Protected ? "Administrator confirmation required." : "Only markers will be removed.");
                 Link(32, 269, CancelMark, "Cancel");
@@ -217,7 +217,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         [Usage("BotAddWaypoint <kind> [label] [this] | BotListWaypoints | BotRemoveWaypoint <number> | BotClearWaypoints <kind> | BotCheckWaypoints [fix] | BotAutoWaypoints [trees]")]
-        [Description("Manage facet-specific resident destinations. Administrator for automatic surveys and builder plots.")]
+        [Description("Manage facet-specific resident destinations. Administrator for automatic surveys and home plots.")]
         internal static void TrailCommand(CommandEventArgs e)
         {
             if (e == null || !Allowed(e.Mobile))

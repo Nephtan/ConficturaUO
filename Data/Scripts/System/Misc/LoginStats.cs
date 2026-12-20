@@ -13,6 +13,31 @@ namespace Server.Misc
             EventSink.Login += new LoginEventHandler(EventSink_Login);
         }
 
+        internal static void CollectBackTaxes(PlayerMobile pm)
+        {
+            if (pm == null || pm.Deleted || !pm.OwesBackTaxes)
+                return;
+
+            if (pm.City == null || pm.City.Deleted)
+            {
+                pm.OwesBackTaxes = false;
+                pm.BackTaxesAmount = 0;
+                return;
+            }
+
+            int paid = Math.Min(Banker.GetBalance(pm), pm.BackTaxesAmount);
+            if (paid <= 0 || pm.City.CityTreasury > Int32.MaxValue - paid || !Banker.Withdraw(pm, paid))
+                return;
+
+            pm.City.CityTreasury += paid;
+            pm.BackTaxesAmount -= paid;
+            pm.OwesBackTaxes = pm.BackTaxesAmount > 0;
+            if (pm.OwesBackTaxes)
+                pm.SendMessage("You have paid {0} in back taxes. You still owe {1}.", paid, pm.BackTaxesAmount);
+            else
+                pm.SendMessage("You have paid your back taxes in full from the money in your bank account.");
+        }
+
         private static void EventSink_Login(LoginEventArgs args)
         {
             if (args == null || args.Mobile == null || args.Mobile.Deleted)
@@ -36,41 +61,7 @@ namespace Server.Misc
             if (pm == null)
                 return;
 
-            if (pm.OwesBackTaxes == true)
-            {
-                if (pm.City != null)
-                {
-                    if (Banker.Withdraw(m, pm.BackTaxesAmount))
-                    {
-                        m.SendMessage(
-                            "You have paid your back taxes in full from the money in your bank account."
-                        );
-                        pm.City.CityTreasury += pm.BackTaxesAmount;
-                        pm.OwesBackTaxes = false;
-                        pm.BackTaxesAmount = 0;
-                    }
-                    else
-                    {
-                        int balance = Banker.GetBalance(m);
-
-                        if (Banker.Withdraw(m, balance))
-                        {
-                            pm.City.CityTreasury += balance;
-                            pm.BackTaxesAmount -= 0;
-                            m.SendMessage(
-                                "You have made a payment on your back taxes of {0} you now owe {1} in back taxes.",
-                                balance,
-                                pm.BackTaxesAmount
-                            );
-                        }
-                    }
-                }
-                else
-                {
-                    pm.OwesBackTaxes = false;
-                    pm.BackTaxesAmount = 0;
-                }
-            }
+            CollectBackTaxes(pm);
 
             //Unique Naming System//
             #region CheckName

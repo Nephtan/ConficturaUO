@@ -276,6 +276,18 @@ namespace Server.Mobiles
                     price = price2;
             }
 
+            return AdjustedPrice(price, barter);
+        }
+
+        // Price the normal, undecorated output without creating a sample in the world.
+        internal int PlainWorkshopQuote(Type product, int barter)
+        {
+            int price;
+            return m_Table.TryGetValue(product, out price) ? AdjustedPrice(price, barter) : 0;
+        }
+
+        private static int AdjustedPrice(int price, int barter)
+        {
             price = (int)(price / 2);
             if (barter > 0)
             {

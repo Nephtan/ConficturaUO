@@ -60,6 +60,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal int Grant(ResidentRecord profile)
         {
+            // Earlier awards stay in the ledger. Never fund an unassigned legacy role.
+            if (profile.Job == "Builder")
+                return 0;
             int[] band = m_Rules[profile.Job];
             return band[0] + DailyLife.Trait(profile, 37, band[1] - band[0] + 1);
         }

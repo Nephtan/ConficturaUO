@@ -92,11 +92,65 @@ namespace Server.Custom.Confictura.Shardfolk
             Plots.AddRange(sites);
         }
 
+        // A town can consist of many rectangles. Use tile distance from the
+        // whole 8 by 8 cottage footprint. Region end coordinates are exclusive.
+        internal static int TownDistance(Rectangle3D area, Point3D center)
+        {
+            int dx = Math.Max(area.Start.X - (center.X + 4), center.X - 3 - (area.End.X - 1));
+            int dy = Math.Max(area.Start.Y - (center.Y + 4), center.Y - 3 - (area.End.Y - 1));
+            return Math.Max(0, Math.Max(dx, dy));
+        }
+
+        internal static bool NpcTown(Region region)
+        {
+            if (region is PlayerCityRegion || region is CityMarketRegion || region is HouseRegion)
+                return false;
+            if (region is VillageRegion || region is TownRegion || region is BardTownRegion ||
+                region is DawnRegion || region is LunaRegion || region is UmbraRegion)
+                return true;
+            // The remaining settlement classes also cover mines, forests or
+            // dungeons. Include only their actual towns and Worlds.IsSeaTown sites.
+            if (region is GargoyleRegion)
+                return region.Name == "the City of Furnace";
+            if (region is NecromancerRegion)
+                return region.Name == "the Village of Ravendark";
+            if (region is PublicRegion)
+                return region.Name == "the Port";
+            if (region is SafeRegion)
+            {
+                switch (region.Name)
+                {
+                    case "the Fort of Tenebrae":
+                    case "Anchor Rock Docks":
+                    case "Kraken Reef Docks":
+                    case "Savage Sea Docks":
+                    case "the Lankhmar Lighthouse":
+                    case "Serpent Sail Docks":
+                    case "the Forgotten Lighthouse":
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        internal static Region ReservedForPlayers(Map map, Point3D center)
+        {
+            foreach (Region region in Region.Regions)
+                if (region.Registered && region.Map == map && NpcTown(region))
+                    foreach (Rectangle3D area in region.Area)
+                        if (TownDistance(area, center) <= 200)
+                            return region;
+            return null;
+        }
+
         internal static string CheckMarker(TrailMark mark)
         {
             Map map = mark.Land;
             Point3D center = mark.Spot;
-            if (!Fits(map, center) || !SiteScan.HomeGround(map, center) || SiteScan.Guarded(map, center) ||
+            Region town = ReservedForPlayers(map, center);
+            if (town != null)
+                return "within 200 tiles of " + town.Name;
+            if (!Fits(map, center) || !SiteScan.HomeGround(map, center) ||
                 !RoadGraph.PreviewFloor(map, Front(map, center)) ||
                 new LandTarget(new Point3D(center.X, center.Y + 4, center.Z), map).Z != center.Z)
                 return "check plot edges, district and front step";
@@ -107,7 +161,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return DistrictAllows(map, center, null) ? null : "reserved housing district";
         }
 
-        private static SmallOldHouse Home(ResidentMobile body, ResidentRecord person)
+        internal static SmallOldHouse Home(ResidentMobile body, ResidentRecord person)
         {
             SmallOldHouse house = World.FindItem(person.House) as SmallOldHouse;
             if (house == null || house.Deleted || house.Owner != body || house.ItemID != 0x64 ||
@@ -123,7 +177,7 @@ namespace Server.Custom.Confictura.Shardfolk
             List<BaseHouse> owned = BaseHouse.GetHouses(body);
             if (person.House == 0)
                 return owned.Count == 0;
-            return person.Job == "Builder" && person.PaidDeed != 0 && owned.Count == 1 &&
+            return person.PaidDeed != 0 && owned.Count == 1 &&
                 owned[0] == Home(body, person);
         }
 
@@ -156,7 +210,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     throw new InvalidDataException("Unreconciled house purchase.");
                 if (person.PaidDeed != 0)
                 {
-                    if (person.Job != "Builder" || person.PaidDeed < 0x40000000)
+                    if (person.PaidDeed < 0x40000000)
                         throw new InvalidDataException("Invalid deed record.");
                     // Serial.NewItem can reuse a deleted deed's number on a later boot.
                     // Only a still outstanding instrument is a live ownership claim.
@@ -200,15 +254,103 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool District(ResidentMobile body, ResidentRecord person, Point3D center)
         {
             Map map = body.Map;
-            return map != null && map.MapIndex == person.MapIndex && center.X < map.Width - 8 && center.Y < map.Height - 8 &&
-                RoadGraph.Distance(new Point3D(person.X, person.Y, person.Z), center) <= 48 &&
-                RoadGraph.Distance(body.Location, center) <= 96;
+            return map != null && map.MapIndex == person.MapIndex && Fits(map, center);
+        }
+
+        private static bool Nearby(ResidentMobile body, ResidentRecord person, Point3D center)
+        {
+            return body.InRange(center, 96) &&
+                RoadGraph.Distance(new Point3D(person.X, person.Y, person.Z), center) <= DailyLife.WorkRadius;
+        }
+
+        // This is a transient inquiry at the deed counter. No gold, item or
+        // reservation changes hands while a route is being considered.
+        internal sealed class Inquiry
+        {
+            private readonly ResidentMobile Buyer;
+            private readonly Point3D Counter, Town;
+            private readonly Map Facet;
+            private readonly long Epoch;
+            private readonly List<Plot> Candidates;
+            private int Leg;
+            private RoadGraph.Search Route;
+            private Plot Choice;
+
+            internal Inquiry(ResidentMobile body, ResidentRecord person)
+            {
+                Buyer = body;
+                Facet = body.Map;
+                Counter = body.Location;
+                Town = new Point3D(person.X, person.Y, person.Z);
+                Epoch = person.IntentEpoch;
+                Candidates = Plots.FindAll(p => p.Facet == person.MapIndex);
+                Candidates.Sort(delegate(Plot a, Plot b)
+                {
+                    return RoadGraph.Distance(Town, a.Center).CompareTo(RoadGraph.Distance(Town, b.Center));
+                });
+            }
+
+            private bool Current(ResidentMobile body, ResidentRecord person)
+            {
+                return body == Buyer && body.Map == Facet && body.Location == Counter &&
+                    person.IntentEpoch == Epoch && person.MapIndex == Facet.MapIndex &&
+                    Town == new Point3D(person.X, person.Y, person.Z);
+            }
+
+            internal Point3D? Approved(ResidentMobile body, ResidentRecord person)
+            {
+                if (Choice == null || !Current(body, person) || !Plots.Contains(Choice) ||
+                    !Clear(Choice, body, person))
+                    return null;
+                return Choice.Center;
+            }
+
+            internal bool Finished(ResidentMobile body, ResidentRecord person, DateTime now)
+            {
+                if (!Current(body, person) || Candidates.Count == 0)
+                    return true;
+                Plot plot = Candidates[0];
+                if (Route == null)
+                {
+                    if (!Plots.Contains(plot) || !Clear(plot, body, person))
+                    {
+                        Candidates.RemoveAt(0);
+                        Leg = 0;
+                        return Candidates.Count == 0;
+                    }
+                    if (Nearby(body, person, plot.Center))
+                    {
+                        Choice = plot;
+                        return true;
+                    }
+                    Point3D front = Front(Facet, plot.Center);
+                    // Counter to sign, sign to work, then work to sign. Never
+                    // rely on a shortcut across the footprint of the future house.
+                    Route = RoadGraph.Search.Commute(body, Leg == 0 ? Counter : Leg == 1 ? front : Town,
+                        Leg == 1 ? Town : front, plot.Center);
+                }
+                ResidentTravel.Survey(Route, now);
+                if (!Route.Finished)
+                    return false;
+                bool connected = Route.Path != null;
+                Route = null;
+                if (!connected)
+                {
+                    Candidates.RemoveAt(0);
+                    Leg = 0;
+                    return Candidates.Count == 0;
+                }
+                if (++Leg < 3)
+                    return false;
+                Choice = plot;
+                return true;
+            }
         }
 
         private static bool Permitted(ResidentMobile body, Point3D center)
         {
             Map map = body.Map;
-            if (!SiteScan.Home(map, center) || SiteScan.Guarded(map, center) ||
+            if (ReservedForPlayers(map, center) != null || !SiteScan.Home(map, center) ||
                 !RoadGraph.PublicFloor(map, center))
                 return false;
             return DistrictAllows(map, center, body);
@@ -216,20 +358,68 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool DistrictAllows(Map map, Point3D center, ResidentMobile body)
         {
+            PlayerCityRegion city = Region.Find(center, map).GetRegion(typeof(PlayerCityRegion)) as PlayerCityRegion;
+            if (city != null && !CityHomes.Allows(city, body))
+                return false;
             for (int dx = -3; dx <= 4; ++dx)
             {
                 for (int dy = -3; dy <= 4; ++dy)
                 {
                     Point3D p = new Point3D(center.X + dx, center.Y + dy, center.Z);
                     Region area = Region.Find(p, map);
-                    if (body != null && !area.AllowHousing(body, p))
+                    if (area.GetRegion(typeof(PlayerCityRegion)) != city ||
+                        (body != null && !area.AllowHousing(body, p)))
                         return false;
                     for (Region r = area; r != null; r = r.Parent)
-                        if (r is HouseRaffleRegion || r is PlayerCityRegion || r is CityMarketRegion || r is HouseRegion)
+                        if (r is HouseRaffleRegion || r is CityMarketRegion || r is HouseRegion ||
+                            (r is GuardedRegion && r != city && !((GuardedRegion)r).IsDisabled()))
                             return false;
                 }
             }
-            return true;
+            // Native membership checks the tile just beyond the sign.
+            Region sign = Region.Find(new Point3D(center.X + 2, center.Y + 5, center.Z + 5), map);
+            return city == null ? sign.GetRegion(typeof(PlayerCityRegion)) == null : sign == city;
+        }
+
+        // A paid site stays with the paper while in the buyer's custody, even
+        // during retirement. Only the original pack path may spend the deed.
+        private static bool Claimed(ResidentMobile buyer, Point3D center)
+        {
+            List<ResidentMobile> residents = ResidentRegistry.DirectoryBodies();
+            residents.AddRange(ResidentRegistry.HeldBodies());
+            foreach (ResidentMobile other in residents)
+            {
+                if (other == buyer)
+                    continue;
+                ResidentRecord owner = ResidentRegistry.ActiveProfile(other) ?? ResidentRegistry.HeldProfile(other);
+                if (owner == null || owner.MapIndex != buyer.Map.MapIndex || owner.House != 0 ||
+                    owner.PaidDeed == 0 || owner.DeedMissing || !PaidSite(owner, center))
+                    continue;
+                Item deed = World.FindItem(owner.PaidDeed);
+                if (deed == null || deed.Deleted || deed.GetType() != typeof(StonePlasterHouseDeed) || deed.Amount != 1)
+                    continue;
+                BankBox bank = other.FindBankNoCreate();
+                if ((other.Backpack != null && deed.IsChildOf(other.Backpack)) ||
+                    (bank != null && deed.IsChildOf(bank)))
+                    return true;
+            }
+            return false;
+        }
+
+        private static bool PaidSite(ResidentRecord person, Point3D center)
+        {
+            return person.PlotX == center.X && person.PlotY == center.Y && person.PlotZ == center.Z;
+        }
+
+        private static bool Clear(Plot plot, ResidentMobile body, ResidentRecord person)
+        {
+            Map map = body.Map;
+            Point3D center = plot.Center;
+            return plot.Facet == person.MapIndex && plot.Free(body) && District(body, person, center) &&
+                (plot.Mark == null || (plot.Mark.Ground() && CheckMarker(plot.Mark) == null)) &&
+                RoadGraph.PreviewFloor(map, Front(map, center)) &&
+                new LandTarget(new Point3D(center.X, center.Y + 4, center.Z), map).Z == center.Z &&
+                Permitted(body, center) && !Claimed(body, center) && SiteScan.PreviewPlot(body, center);
         }
 
         private static Plot Available(ResidentMobile body, ResidentRecord person)
@@ -237,12 +427,50 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body.Map == null || body.Map.MapIndex != person.MapIndex || person.House != 0 ||
                 !Title(body, person) || BaseHouse.HasAccountHouse(body))
                 return null;
+            // Losing access to the surveyed site does not approve another one.
             foreach (Plot plot in Plots)
-                if (plot.Facet == person.MapIndex && plot.Free(body) && District(body, person, plot.Center) &&
-                    RoadGraph.PublicFloor(body.Map, plot.Center) &&
-                    (plot.Mark == null || (plot.Mark.Ground() && CheckMarker(plot.Mark) == null)))
+                if ((person.PaidDeed == 0 || PaidSite(person, plot.Center)) && Clear(plot, body, person))
                     return plot;
             return null;
+        }
+
+        private static bool Funded(ResidentMobile body, ResidentRecord person, int quote)
+        {
+            if (person.PaidDeed != 0 || person.House != 0 || quote < DeedOffice.Price ||
+                person.BuildAfterUtc > DateTime.UtcNow.Ticks || ResidentEconomy.HomeSavings(body, person) < quote)
+                return false;
+            BankBox bank = body.FindBankNoCreate();
+            return bank != null && body.Backpack.FindItemByType(typeof(HouseDeed)) == null &&
+                bank.FindItemByType(typeof(HouseDeed)) == null;
+        }
+
+        internal static bool CanPurchase(ResidentMobile body, ResidentRecord person, int quote, out Point3D center)
+        {
+            center = Point3D.Zero;
+            if (Busy || !Funded(body, person, quote))
+                return false;
+            Inquiry inquiry = DailyLife.HousingInquiry(body);
+            if (inquiry != null)
+            {
+                Point3D? approved = inquiry.Approved(body, person);
+                if (!approved.HasValue || !Title(body, person) || BaseHouse.HasAccountHouse(body))
+                    return false;
+                center = approved.Value;
+                return true;
+            }
+            Plot plot = Available(body, person);
+            if (plot == null || !Nearby(body, person, plot.Center))
+                return false;
+            center = plot.Center;
+            return true;
+        }
+
+        internal static bool Offered(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+        {
+            if (!(shop is DeedOffice) || !shop.CantWalk)
+                return false;
+            GenericBuyInfo deed = TownTrade.Find(shop, typeof(StonePlasterHouseDeed));
+            return deed != null && Funded(body, person, deed.Price);
         }
 
         internal static WorkRoute.Need Next(ResidentMobile body, ResidentRecord person)
@@ -250,25 +478,30 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.House != 0)
                 return person.TendedUtc <= DateTime.UtcNow.AddHours(-2).Ticks && Title(body, person) ?
                     WorkRoute.Need.Tend : WorkRoute.Need.None;
-            if (person.BuildAfterUtc > DateTime.UtcNow.Ticks || Available(body, person) == null)
+            if (person.BuildAfterUtc > DateTime.UtcNow.Ticks ||
+                (person.PaidDeed == 0 ? !Funded(body, person, DeedOffice.Price) : Paper(body, person) == null))
                 return WorkRoute.Need.None;
-            if (person.PaidDeed != 0)
-                return Paper(body, person) != null ? WorkRoute.Need.Build : WorkRoute.Need.None;
-            return TownTrade.Balance(body) - TradeBook.Reserve(person) >= DeedOffice.Price ?
-                WorkRoute.Need.Deed : WorkRoute.Need.None;
+            if (Available(body, person) == null)
+            {
+                person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
+                return WorkRoute.Need.None;
+            }
+            return person.PaidDeed == 0 ? WorkRoute.Need.Deed : WorkRoute.Need.Build;
         }
 
         internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, DeedOffice office)
         {
-            if (person.Job != "Builder" || Next(body, person) != WorkRoute.Need.Deed || office != site.Entity ||
-                body.Backpack.FindItemByType(typeof(HouseDeed)) != null)
+            if (site == null || office != site.Entity || !Offered(body, person, office))
                 return null;
             GenericBuyInfo offer = TownTrade.Find(office, typeof(StonePlasterHouseDeed));
             if (offer == null)
                 return "The house agent had no deeds left.";
             Item deed = TownTrade.Buy(body, person, site, offer, 1, Deal.Deed);
             if (deed == null)
+            {
+                person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 return "I couldn't pay for the deed today.";
+            }
             return "I paid the house agent for a stone and plaster cottage.";
         }
 
@@ -288,7 +521,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return null;
                 center = plot.Center;
                 plot.Worker = body;
-                plot.Until = DateTime.UtcNow.AddMinutes(3);
+                plot.Until = DateTime.UtcNow.AddMinutes(Nearby(body, person, center) ? 3 : 35);
             }
             else
             {
@@ -319,10 +552,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Matches(ResidentMobile body, ResidentRecord person, Waypoint goal)
         {
             if (goal == null || goal.Purpose != SiteUse.Plot || goal.Facet != body.Map ||
-                person.Job != "Builder" || !Title(body, person))
+                ResidentRegistry.ActiveProfile(body) != person || !Title(body, person))
                 return false;
             if (person.House == 0)
-                return Held(body, goal) != null && Paper(body, person) != null;
+            {
+                Plot plot = Held(body, goal);
+                return plot != null && PaidSite(person, plot.Center) && Paper(body, person) != null;
+            }
             SmallOldHouse house = Home(body, person);
             return house != null && house.Map == body.Map && Front(house.Map, house.Location) == goal.Focus;
         }
@@ -334,7 +570,7 @@ namespace Server.Custom.Confictura.Shardfolk
             LandTarget land = new LandTarget(aim, body.Map);
             StonePlasterHouseDeed deed = Paper(body, person);
             if (deed == null || BaseHouse.HasAccountHouse(body) || !District(body, person, center) ||
-                land.Z != center.Z || !Permitted(body, center) || !SiteScan.EmptyPlot(body, center))
+                land.Z != center.Z || Claimed(body, center) || !Permitted(body, center) || !SiteScan.EmptyPlot(body, center))
                 return "The plot isn't clear. I've kept the deed.";
 
             deed.OnDoubleClick(body);
@@ -355,6 +591,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Title(body, person))
                 throw new InvalidOperationException("Missing cottage or sign.");
             person.TendedUtc = DateTime.UtcNow.Ticks;
+            person.BuildAfterUtc = 0;
+            CityHomes.Built(body);
             return "I've finished my little stone and plaster cottage.";
         }
 

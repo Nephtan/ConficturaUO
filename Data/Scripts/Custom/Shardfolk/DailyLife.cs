@@ -26,6 +26,10 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Waypoint Target, Last, Fallback;
             internal List<Serial> VisitedStalls;
             internal SiteScan Scan;
+            internal BuilderWork.Inquiry Inquiry;
+            internal WorkshopOrders.MetalSupply Metal;
+            internal TextileWork.Supply Textiles;
+            internal bool CheckedStalls;
             internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
@@ -131,6 +135,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Utility.AssignRandomHair(body);
             body.Skills[skill].Base = 25 + Trait(profile, 4, 51);
+            if (FieldWork.Metalworker(profile))
+                StartingSkill(body, SkillName.Mining, skill, 10);
             if (FieldWork.Woodworker(profile))
             {
                 body.Skills.Lumberjacking.Base = 25 + Trait(profile, 5, 36);
@@ -146,6 +152,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (profile.Job == "Mage")
                 StartingSkill(body, SkillName.Meditation, skill, 4);
+            else if (profile.Job == "Socialite")
+                StartingSkill(body, SkillName.Begging, skill, 10);
             return role.Hue;
         }
 
@@ -268,10 +276,12 @@ namespace Server.Custom.Confictura.Shardfolk
             now = now.ToUniversalTime();
             if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
                 Facets[body.Map.MapIndex] >= LocalPlans ||
-                !Started(profile, now) || !Locality.Available(body) ||
-                !RoadGraph.PublicFloor(body.Map, body.Location))
+                !Started(profile, now))
                 return;
-            if (Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now))
+            bool privateSteps = HomeLife.Passage(body, profile);
+            if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
+                return;
+            if (!privateSteps && (Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now)))
             {
                 ++Planned;
                 Locality.Charge(body);
@@ -420,7 +430,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 seen(body, what, detail);
         }
 
-        private static void Wait(ResidentRecord profile, DateTime now, int seconds)
+        internal static void Wait(ResidentRecord profile, DateTime now, int seconds)
         {
             // A long wait at night or at an unwatched stop must not eat into
             // the next work period. Travel and combat delays are independent.
@@ -430,15 +440,45 @@ namespace Server.Custom.Confictura.Shardfolk
             profile.ResumeUtc = now.AddSeconds(Math.Min(seconds, left * Clock.SecondsPerUOMinute)).Ticks;
         }
 
+        internal static BuilderWork.Inquiry HousingInquiry(ResidentMobile body)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
+        }
+
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
+            trip.Inquiry = null;
             trip.Target = null;
             trip.Scan = null;
             trip.Slices = 0;
             trip.Walking = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
-            if (trip.Work == WorkRoute.Need.Inn)
+            if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
+                trip.CheckedStalls = true;
+            else if (TextileWork.Task(trip.Work))
+            {
+                if (trip.Textiles != null)
+                    trip.Textiles.Exhausted = true;
+                trip.Choice = 1;
+            }
+            else if (FieldWork.Metalworker(profile) && (trip.Work == WorkRoute.Need.DiggingTool ||
+                trip.Work == WorkRoute.Need.Mine || trip.Work == WorkRoute.Need.Forge))
+            {
+                if (trip.Metal == null)
+                    trip.Metal = new WorkshopOrders.MetalSupply();
+                trip.Metal.Exhausted = true;
+                trip.Choice = 1;
+            }
+            else if (trip.Work == WorkRoute.Need.Deed || trip.Work == WorkRoute.Need.Build ||
+                trip.Work == WorkRoute.Need.Furnish)
+            {
+                profile.BuildAfterUtc = now.AddMinutes(3).Ticks;
+                trip.Choice = 0;
+                trip.Work = WorkRoute.Need.None;
+            }
+            else if (trip.Work == WorkRoute.Need.Inn)
             {
                 // Both food searches failed. Continue the shift without claiming
                 // a meal or lifting the native restrictions on a hungry worker.
@@ -482,6 +522,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Remove(body);
                 return BankVisit.Continue(body, profile, now);
             }
+            if (HomeLife.Passage(body, profile))
+            {
+                Days.Remove(body);
+                return HomeLife.Advance(body, profile, now, shift == Shift.Night);
+            }
             if (profile.DressVersion == 0)
                 Wardrobe.Finish(body, profile);
             if (HuntingTrip.Continue(body, profile, now))
@@ -489,9 +534,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Remove(body);
                 return true;
             }
+            if (profile.Intent == ResidentTravel.CottageRoad)
+                Days.Remove(body);
+            if (HomeLife.BackToTown(body, profile, now, shift))
+            {
+                Days.Remove(body);
+                return true;
+            }
             if (shift != Shift.Night && (ResidentEconomy.Establish(body, profile) ||
                 MageCare.Treat(body, profile) || RoadCare.Treat(body, profile) ||
                 MageCare.Learn(body, profile) ||
+                (body.Hunger < 5 && HomeLife.Supper(body, profile, now)) ||
                 Errands.Appetite(body, profile, now) || Outfitter.UsePurchase(body, profile)))
                 return true;
 
@@ -525,11 +578,38 @@ namespace Server.Custom.Confictura.Shardfolk
                 work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
                 Notice(body, "ordinary", work.ToString());
             }
+            if (profile.Job == "Crafter" && !trip.CheckedStalls &&
+                (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.TimberTool ||
+                work == WorkRoute.Need.Timber) && WorkshopOrders.NeedsInputs(body, profile))
+                work = WorkRoute.Need.BrowseStalls;
+            if (work == WorkRoute.Need.WorkshopSupply && profile.Trade == "Tailoring")
+            {
+                WorkshopOrders.Order order = WorkshopOrders.Select(body, profile);
+                if (order != null && order.Tool != null && order.Short > 0 && order.Material == typeof(Server.Items.Cloth))
+                {
+                    if (trip.Textiles == null)
+                        trip.Textiles = new TextileWork.Supply();
+                    if (!trip.Textiles.Inspect(body, profile, home, ref work))
+                        return false;
+                }
+            }
+            if (work == WorkRoute.Need.WorkshopSupply && FieldWork.Metalworker(profile))
+            {
+                WorkshopOrders.Order order = WorkshopOrders.Select(body, profile);
+                if (order != null && order.Tool != null && order.Short > 0 && order.Material == typeof(Server.Items.IronIngot))
+                {
+                    if (trip.Metal == null)
+                        trip.Metal = new WorkshopOrders.MetalSupply();
+                    if (!trip.Metal.Inspect(body, home, ref work))
+                        return false;
+                }
+            }
             if (trip.Work != work)
             {
                 if (trip.Work == WorkRoute.Need.Build)
                     BuilderWork.Release(body);
                 trip.Work = work;
+                trip.Inquiry = null;
                 trip.Scan = null;
                 trip.Slices = 0;
                 trip.Target = null;
@@ -537,6 +617,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             bool working = work != WorkRoute.Need.None;
             SiteUse use = working ? WorkRoute.Purpose(work) : Stop(profile, shift, trip, area);
+            if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
+                use = SiteUse.Plot;
             bool near = Nearby(body);
             if (trip.Target == null)
             {
@@ -629,7 +711,12 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!StandingSpots.Near(body.Map, body.Location, destination, reach) ||
                 (use != SiteUse.Residence && use != SiteUse.Plot && body.Location == site.Focus))
             {
-                if (trip.Walking || !ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot))
+                bool distant = use == SiteUse.Plot && !body.InRange(destination, WorkRadius);
+                bool hauling = work == WorkRoute.Need.Spin || work == WorkRoute.Need.Weave ||
+                    work == WorkRoute.Need.Mill || work == WorkRoute.Need.Forge;
+                if (trip.Walking || !(distant ? ResidentTravel.WalkHomeRoad(body, destination, reach) :
+                    hauling ? ResidentTravel.Haul(body, destination, reach) :
+                    ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot)))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
@@ -654,6 +741,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 Notice(body, "entrance", "Bank");
                 return true;
             }
+            if (work == WorkRoute.Need.Deed)
+            {
+                if (trip.Inquiry == null)
+                    trip.Inquiry = new BuilderWork.Inquiry(body, profile);
+                if (!trip.Inquiry.Finished(body, profile, now))
+                {
+                    profile.Intent = "Checking the roads to a cottage";
+                    return true;
+                }
+                if (!trip.Inquiry.Approved(body, profile).HasValue)
+                    return Alternate(body, profile, trip, now);
+            }
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));
@@ -676,6 +775,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);
                 Errands.Arrive(body, profile, site, now, off, work);
+                if (off && work == WorkRoute.Need.None && host != null)
+                    Neighborhood.AskForAlms(body, profile, host, now);
             }
             Notice(body, "stop", profile.Intent);
             if (work == WorkRoute.Need.BrowseStalls)
@@ -684,6 +785,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     trip.VisitedStalls = new List<Serial>();
                 trip.VisitedStalls.Add(site.Entity.Serial);
             }
+            trip.Inquiry = null;
             trip.Last = site;
             ++trip.Visits;
             trip.Choice = 0;

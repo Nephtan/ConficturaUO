@@ -85,6 +85,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Role(ResidentRecord r)
         {
+            if (r.Job == "Builder")
+                return "Builder (legacy)";
             return r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Trade : r.Job;
         }
 

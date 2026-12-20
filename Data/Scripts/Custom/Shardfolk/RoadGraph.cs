@@ -394,6 +394,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly Point3D Goal;
             private readonly Func<Point3D, DateTime, bool> m_Alternative;
             private readonly int m_Limit;
+            private readonly Point3D m_ActorStart;
+            private bool m_Commute;
+            private Point3D m_Footprint;
             private Visit m_Backup;
             internal bool ClearApproach;
             internal bool LeavingLanding;
@@ -417,7 +420,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
             }
 
-            private Search(Mobile actor, ResidentMobile resident, Point3D goal, int limit, Func<Point3D, DateTime, bool> alternative)
+            // A cottage can be several hundred tiles outside the working town.
+            // Test either leg from its own endpoint without moving the purchaser.
+            internal static Search Commute(ResidentMobile actor, Point3D start, Point3D goal, Point3D footprint)
+            {
+                return new Search(actor, actor, goal, 4096, null, start)
+                    { m_Commute = true, PublicDoorsOnly = true, m_Footprint = footprint };
+            }
+
+            private Search(Mobile actor, ResidentMobile resident, Point3D goal, int limit,
+                Func<Point3D, DateTime, bool> alternative, Point3D? start = null)
             {
                 m_Resident = resident;
                 m_Alternative = alternative;
@@ -427,7 +439,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Graph = For(actor.Map);
                 if (m_Graph != null)
                     ++m_Graph.Searches;
-                Origin = actor.Location;
+                m_ActorStart = actor.Location;
+                Origin = start ?? m_ActorStart;
                 Goal = goal;
                 m_Costs.Add(Origin, 0);
                 m_Heap.Add(new Visit { Tile = Origin });
@@ -474,7 +487,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal void Advance(int budget, DateTime now)
             {
-                if (Finished || m_Graph == null || m_Actor.Map != m_Graph.Facet || Origin != m_Actor.Location)
+                if (Finished || m_Graph == null || m_Actor.Map != m_Graph.Facet || m_ActorStart != m_Actor.Location)
                 {
                     Finished = true;
                     return;
@@ -509,6 +522,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
                             !Access(m_Resident, m_Graph.Facet, edge.End))
                             continue;
+                        if (m_Commute && m_Footprint != Point3D.Zero &&
+                            edge.End.X >= m_Footprint.X - 3 && edge.End.X <= m_Footprint.X + 4 &&
+                            edge.End.Y >= m_Footprint.Y - 3 && edge.End.Y <= m_Footprint.Y + 4)
+                            continue;
                         int cost = current.Cost + edge.Cost;
                         bool occupied = Occupied(m_Graph.Facet, edge.End, m_Actor);
                         // After waiting for a blocked step, try one route out of the
@@ -530,7 +547,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Costs[edge.End] = cost;
                         int dx = Math.Abs(edge.End.X - Goal.X);
                         int dy = Math.Abs(edge.End.Y - Goal.Y);
-                        int rank = cost + 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+                        // Weighted A* for home travel only. Favor a usable walk
+                        // within the normal search budget over a least-cost route.
+                        int remaining = 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+                        int rank = cost + (m_Commute ? remaining * 2 : remaining);
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
                 }

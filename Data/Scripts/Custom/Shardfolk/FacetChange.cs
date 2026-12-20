@@ -174,6 +174,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return "away from home facet";
                 if (person.House != 0)
                     return "homeowner";
+                if (person.PaidDeed != 0)
+                    return "deed awaiting placement";
                 if (ResidentTravel.Busy(body) || body.DungeonEntry != null)
                     return "travelling";
                 if (body.Assistance != null || body.Fitting != null || !AvailableForRemoval(body, person) ||

@@ -45,7 +45,8 @@ namespace Server.Gumps
 
                 foreach (Mobile person in total)
                 {
-                    a.Add(person);
+                    if (Server.Custom.Confictura.Shardfolk.CityHomes.PlayerOffice(person))
+                        a.Add(person);
                 }
 
                 m_List = a;
@@ -94,9 +95,10 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
+            Mobile from = state == null ? null : state.Mobile;
 
-            if (from == null)
+            if (info == null || !CityManagementGump.CanManage(m_Stone, from) ||
+                from.Map != m_Stone.Map || !from.InRange(m_Stone.GetWorldLocation(), 2))
                 return;
 
             if (info.ButtonID == 0) // Close
@@ -122,8 +124,15 @@ namespace Server.Gumps
 
             if (info.ButtonID >= 100) // Pick Assistant Mayor
             {
-                Mobile mob = m_List[info.ButtonID - 100] as Mobile;
+                int index = info.ButtonID - 100;
+                if (index >= m_List.Count || m_Stone == null || m_Stone.Deleted)
+                    return;
+                Mobile mob = m_List[index] as Mobile;
+                if (!Server.Custom.Confictura.Shardfolk.CityHomes.PlayerOffice(mob) || !m_Stone.Citizens.Contains(mob))
+                    return;
                 PlayerMobile pm = (PlayerMobile)mob;
+                if (pm.City != m_Stone)
+                    return;
 
                 if (m_Stone.AssistMayor != null)
                 {

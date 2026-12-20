@@ -215,7 +215,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 checked
                 {
-                    // One paid instrument per builder. Preserve the original serial
+                    // One paid instrument per owner. Preserve the original serial
                     // after the detail rows expire, including when it has been used.
                     if (row.Kind == "Deed")
                         total.Item = row.Item;
@@ -231,6 +231,34 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Archived[person.Serial] = Archived(person) + n - 1;
                 rows.RemoveRange(1, n - 1);
             }
+        }
+
+        // A folded receipt replaces its detail. Transfers move the same coins and
+        // listing tax is already part of the buyer's gross payment.
+        private static readonly string[] Earnings = { "Sale", "Spoils", "Expedition" };
+        private static readonly string[] Expenses = { "Purchase", "Listing", "Practice", "Meal", "Deed" };
+
+        private decimal Sum(ResidentRecord person, string[] kinds)
+        {
+            decimal value = 0;
+            if (Archived(person) != 0)
+            {
+                foreach (string kind in kinds)
+                {
+                    SettlementRecord total;
+                    if (m_Totals.TryGetValue(person.Id + "/" + kind, out total))
+                        value += total.Gold;
+                }
+            }
+            foreach (SettlementRecord row in person.Transactions)
+                if (row.State == "Settled" && Array.IndexOf(kinds, row.Kind) >= 0)
+                    value += row.Gold;
+            return value;
+        }
+
+        internal decimal NetEarned(ResidentRecord person)
+        {
+            return Sum(person, Earnings) - Sum(person, Expenses);
         }
 
         internal static int Reserve(ResidentRecord person)
@@ -309,7 +337,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 for (int i = 1; i < rows.Count; ++i)
                 {
                     SettlementRecord row = rows[i];
-                    if (person == actor && row.Kind == "Practice")
+                    if (person == actor && (row.Kind == "Practice" || (row.Kind == "Listing" && actor.Job == "Crafter")))
                         practice += row.Gold;
                     if (row.CreatedUtc <= now - Hour || Interior(row.Kind))
                         continue;
@@ -338,7 +366,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 (kind != Deal.Expedition || (((Serial)host).IsItem &&
                     m_Terms.WithinHuntBudget(huntSource + gold, huntDistrict + gold, huntWorld + gold))) &&
                 (kind != Deal.Listing || player + gold <= m_Terms.Hourly) &&
-                (kind != Deal.Practice || practice + gold <= m_Terms.Practice);
+                ((kind != Deal.Practice && (kind != Deal.Listing || actor.Job != "Crafter")) ||
+                    practice + gold <= m_Terms.Practice);
         }
 
         internal string Next(ResidentRecord actor)

@@ -71,6 +71,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly SmallOldHouse House;
             internal readonly HouseSign Sign;
             internal readonly BaseHouseDoor Door;
+            private readonly Item Display;
+            private readonly CityManagementStone Citizenship;
             internal readonly List<string> Lines = new List<string>();
             internal long Bank, Carried;
             internal string Block;
@@ -87,6 +89,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 Request = person.Request;
                 Held = person.Retired;
                 Deed = person.PaidDeed;
+                Citizenship = body.City;
+                if (body.OwesBackTaxes || body.BackTaxesAmount > 0)
+                    Block = "Settle city property taxes before full removal.";
+                if (Citizenship != null)
+                {
+                    Lines.Add("City " + Citizenship.CityName);
+                    if (Citizenship.Citizens == null || !Citizenship.Citizens.Contains(body) ||
+                        Citizenship.Mayor == body || Citizenship.AssistMayor == body)
+                        Block = "Review the city roster before full removal.";
+                }
                 foreach (Item item in body.Items)
                     InspectItem(item, body, item == body.FindBankNoCreate(), 0);
 
@@ -97,6 +109,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         throw new InvalidDataException();
                     Sign = House.Sign;
                     Door = House.Doors.Count == 1 ? House.Doors[0] as BaseHouseDoor : null;
+                    WorkLot lot = person.Lots.Find(l => l.Source == "Home");
+                    Display = lot == null ? null : HomeLife.Display(Body, person, lot);
+                    if (Display != null)
+                    {
+                        Goods.Add(Display.Serial, new Holding { Asset = Display, Parent = House, Amount = 1,
+                            Name = Display.Name, Art = Display.ItemID, Hue = Display.Hue });
+                        Lines.Add(String.Format("Cottage  {0}  {1}", Display.Serial, Display.GetType().Name));
+                    }
                     if (!ClearHome())
                         Block = "Check house occupants, storage, vendors and title.";
                     Lines.Add(String.Format("Home {0} on {1} {2}", House.Serial, House.Map, House.Location));
@@ -143,14 +163,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     House.Access.Count == 0 && House.PlayerVendors.Count == 0 && House.PlayerBarkeepers.Count == 0 &&
                     House.VendorRentalContracts.Count == 0 && House.VendorInventories.Count == 0 &&
                     House.InternalizedVendors.Count == 0 && House.RelocatedEntities.Count == 0 &&
-                    House.MovingCrate == null && House.Addons.Count == 0 && House.LockDowns.Count == 0 &&
-                    House.Secures.Count == 0 && House.GetHouseEntities().Count == 0 &&
+                    House.MovingCrate == null && House.Addons.Count == 0 &&
+                    House.LockDowns.Count == (Display == null ? 0 : 1) &&
+                    (Display == null || House.LockDowns.Contains(Display)) &&
+                    House.Secures.Count == 0 && House.GetHouseEntities().TrueForAll(i => i == Display) &&
                     House.GetItems().Count == 0 && House.GetMobiles().TrueForAll(m => m == Body);
             }
 
             internal bool Same(Estate other)
             {
-                if (Body != other.Body || Person != other.Person || Key != other.Key || Life != other.Life ||
+                if (Citizenship != other.Citizenship ||
+                    Body != other.Body || Person != other.Person || Key != other.Key || Life != other.Life ||
                     Name != other.Name || Held != other.Held || Request != other.Request || House != other.House ||
                     Sign != other.Sign || Door != other.Door || Deed != other.Deed || Items != other.Items || Block != other.Block)
                     return false;
@@ -165,8 +188,18 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal void Erase()
             {
+                CityHomes.Leave(Body);
                 if (House != null)
                 {
+                    // The fresh review above binds the one recorded decoration to
+                    // its actual house and owner. Unknown goods block full removal.
+                    if (Display != null)
+                    {
+                        House.Release(Body, Display);
+                        if (Display.IsLockedDown || Display.Parent != null || !Display.Movable)
+                            throw new InvalidDataException();
+                        Display.Delete();
+                    }
                     House.Delete();
                     if (!House.Deleted || !Sign.Deleted || !Door.Deleted || BaseHouse.GetHouses(Body).Count != 0)
                         throw new InvalidDataException();

@@ -9,7 +9,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     public static partial class ResidentRegistry
     {
-        internal static readonly string[] JobOrder = { "Socialite", "Crafter", "Merchant", "Adventurer", "Mage", "Miner", "Builder" };
+        internal static readonly string[] JobOrder = { "Socialite", "Crafter", "Merchant", "Adventurer", "Mage", "Miner" };
 
         internal static bool CanName(string name)
         {

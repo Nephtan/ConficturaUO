@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class WorkRoute
     {
         internal enum Need { None, Cash, DiggingTool, Mine, Forge, Deliver, Supplies, TimberTool, Timber,
-            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition }
+            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears }
 
         internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice, bool seekFood = true)
         {
@@ -31,10 +31,19 @@ namespace Server.Custom.Confictura.Shardfolk
             if (parcel != null)
                 return choice == 1 && person.Job != "Miner" ? Need.Store : Need.Deliver;
 
-            if (choice == 0 && person.Job == "Builder")
-                return BuilderWork.Next(body, person);
-            if (choice == 0 && person.Job == "Merchant")
+            if (choice == 0)
+            {
+                Need housing = BuilderWork.Next(body, person);
+                if (housing != Need.None)
+                    return housing;
+                if (HomeLife.Furnishing(body, person))
+                    return Need.Furnish;
+            }
+            if (choice == 0 && (person.Job == "Merchant" ||
+                (shift == DailyLife.Shift.Early && MerchantWork.Occasional(person))))
                 return Need.BrowseStalls;
+            if (choice == 0 && shift == DailyLife.Shift.Late && ResidentMusic.Missing(body, person) != null)
+                return Need.Music;
             if (choice == 0 && Stash(body, person) != null)
                 return Need.Store;
             if (person.Job == "Miner")
@@ -65,6 +74,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.Tend: return SiteUse.Plot;
                 case Need.Store:
                 case Need.Cash: return SiteUse.Bank;
+                case Need.PickFibre: return SiteUse.Fibre;
+                case Need.Spin: return SiteUse.Wheel;
+                case Need.Weave: return SiteUse.Loom;
                 case Need.Mill: return SiteUse.Mill;
                 case Need.Smithy: return SiteUse.Anvil;
                 case Need.BrowseStalls: return SiteUse.PlayerShop;
@@ -82,6 +94,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 case "Miner": return WorkLots.First(body, person, "Smelt", typeof(BaseIngot));
                 case "Crafter": return WorkLots.First(body, person, "Craft", typeof(Item));
+                case "Socialite":
                 case "Merchant": return WorkLots.First(body, person, "Listing", typeof(Item));
                 case "Adventurer":
                 case "Mage": return WorkLots.First(body, person, "Spoils", typeof(Item));
@@ -91,7 +104,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Item Stash(ResidentMobile body, ResidentRecord person)
         {
-            if (person.Job != "Miner" && !FieldWork.Woodworker(person))
+            if (!FieldWork.Digger(person) && !FieldWork.Woodworker(person))
                 return null;
             foreach (WorkLot lot in person.Lots)
             {
@@ -146,6 +159,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     body.CharacterPublicDoor == null && BankVisit.Entrance((PublicDoor)site.Entity);
             if (need == Need.None)
                 return true;
+            if (TextileWork.Task(need))
+                return TextileWork.Matches(body, person, site, need);
             if (site.Purpose != Purpose(need))
                 return false;
 
@@ -159,8 +174,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     return shop != null && ExpeditionKit.Shopping(body, person, shop);
                 case Need.Outfit:
                     return shop != null && Outfitter.Shopping(body, person, shop);
+                case Need.Music:
+                    return shop != null && TownTrade.Find(shop, ResidentMusic.Missing(body, person)) != null;
+                case Need.Furnish:
+                    return shop != null && HomeLife.Furnishing(body, person) &&
+                        TownTrade.Find(shop, HomeLife.Piece(person)) != null;
                 case Need.Deed:
-                    return shop is DeedOffice && TownTrade.Find(shop, typeof(Server.Multis.Deeds.StonePlasterHouseDeed)) != null;
+                    return BuilderWork.Offered(body, person, shop);
                 case Need.Build:
                 case Need.Tend:
                     return BuilderWork.Matches(body, person, site);
@@ -210,7 +230,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "I didn't make a sale at that counter.";
             if (site.Entity is IronCounter)
                 return "I sold iron to the factor. A smith can ask there for it.";
-            if (person.Job == "Merchant")
+            if (person.Job == "Merchant" || person.Job == "Socialite")
                 return "I resold my parcel at a profit.";
             if (product is BaseIngot)
                 return "I sold the ingots I smelted.";

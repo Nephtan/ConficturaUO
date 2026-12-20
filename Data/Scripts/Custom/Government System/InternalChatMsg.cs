@@ -10,6 +10,9 @@ namespace Knives.Chat3
     {
         public static void SendInternalChatMsg(Mobile to, string subject, string message)
         {
+            // Resident taxpayers have no chat account or player inbox.
+            if (to is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return;
             Data.GetData(to).AddMessage(new Message(to, subject, message, MsgType.Normal));
             General.PmNotify(to);
 

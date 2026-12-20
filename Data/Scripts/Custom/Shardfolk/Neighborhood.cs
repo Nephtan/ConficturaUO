@@ -47,7 +47,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool PrivateNote(string key)
         {
-            return key.StartsWith(Heard, StringComparison.Ordinal) || key.StartsWith(Met, StringComparison.Ordinal);
+            return key == Alms || key.StartsWith(Heard, StringComparison.Ordinal) || key.StartsWith(Met, StringComparison.Ordinal);
         }
 
         // Only a firsthand visit is public. Remember who supplied hearsay for
@@ -64,6 +64,77 @@ namespace Server.Custom.Confictura.Shardfolk
             Acquaintance.Store(person, memory);
         }
 
+        private const string Alms = "alms-request";
+
+        private static bool MayAsk(ResidentMobile body, ResidentRecord person, Mobile host)
+        {
+            if (person == null || person.Job != "Socialite" || !ResidentEconomy.Terms.Enabled ||
+                World.Saving || World.Loading || !ResidentTravel.CanTravel(body, person) ||
+                ResidentTravel.Busy(body) || ResidentPortal.Waiting(body) || body.Squelched ||
+                host == null || host.Deleted || host.Player || host.AccessLevel != AccessLevel.Player ||
+                !host.Body.IsHuman || host.Combatant != null || host.Warmode || host.Hidden ||
+                host.Aggressors.Count != 0 || host.Aggressed.Count != 0 || host.Backpack == null ||
+                body.Backpack == null || host.Backpack.GetAmount(typeof(Server.Items.Gold)) < 10 ||
+                TurnBasedCombatBridge.IsParticipant(host) || !ActorRoutine.Perceives(body, host, 2) ||
+                !host.CanSee(body) || !host.InLOS(body))
+                return false;
+
+            Server.Mobiles.BaseVendor shop = host as Server.Mobiles.BaseVendor;
+            Waypoint place = Waypoint.For(host);
+            if (place == null || !DailyLife.Eligible(body, place) ||
+                !((place.Purpose == SiteUse.Citizen && CivicWalk.Neighbor(host)) ||
+                    ((place.Purpose == SiteUse.Shop || place.Purpose == SiteUse.Hangout) &&
+                    TownTrade.Regular(shop) && shop.CheckVendorAccess(body))))
+                return false;
+
+            Server.Items.Gold sample = new Server.Items.Gold(14);
+            try { return ResidentEconomy.CanCarry(body, sample); }
+            finally { sample.Delete(); }
+        }
+
+        internal static bool AskForAlms(ResidentMobile body, ResidentRecord person, Mobile host, DateTime now)
+        {
+            if (person.Job != "Socialite" || !ActorRoutine.OwnsStep(body) ||
+                ResidentRegistry.ActiveProfile(body) != person || Acquaintance.Find(person, Alms, now) != null ||
+                !HasTime(person, now) || !FreeToGreet(body, now) || !MayAsk(body, person, host) ||
+                body.NextSkillTime > TurnBasedCombatBridge.GetTime(body))
+                return false;
+
+            // An attempt, including refusal, uses the hour. No public fact or trade income.
+            Remember(person, Alms, "Asked", host.Serial, now, 60, body.Map.MapIndex);
+            if (Acquaintance.Find(person, Alms, now) == null ||
+                !body.UseSkill(SkillName.Begging) || body.Target == null)
+                return false;
+            body.Target.Invoke(body, host);
+            return true;
+        }
+
+        internal static bool FinishAlms(ResidentMobile body, Mobile host, long epoch)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || host == null)
+                return false;
+            ExperienceRecord attempt = Acquaintance.Find(person, Alms, DateTime.UtcNow);
+            if (attempt == null || attempt.Subject != host.Serial || attempt.Fact != "Asked")
+                return false;
+            attempt.Fact = "Interrupted";
+            if (person.IntentEpoch != epoch || !MayAsk(body, person, host) || attempt.Value != body.Map.MapIndex)
+                return false;
+            attempt.Fact = "Attempted";
+            return true;
+        }
+
+        internal static void AlmsReceived(ResidentMobile body, int amount)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            ExperienceRecord attempt = person == null ? null : Acquaintance.Find(person, Alms, DateTime.UtcNow);
+            if (attempt != null && attempt.Fact == "Attempted")
+            {
+                attempt.Fact = "Received";
+                attempt.Value = amount;
+            }
+        }
+
         private static string Place(SiteUse use)
         {
             switch (use)
@@ -76,6 +147,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 case SiteUse.Healer: return "a healer";
                 case SiteUse.Forge: return "a forge";
                 case SiteUse.Anvil: return "an anvil";
+                case SiteUse.Fibre: return "a field of fibre crops";
+                case SiteUse.Wheel: return "the spinning wheel";
+                case SiteUse.Loom: return "the loom";
                 case SiteUse.Mill: return "the sawmill";
                 case SiteUse.Mountain: return "a seam of rock";
                 case SiteUse.Hangout: return "a gathering spot";
