@@ -178,6 +178,7 @@ namespace Server.Commands
         {
             return item is BankBox
                 || CloneThings.IsQuestRecord(item)
+                || CloneThings.IsCompanionRecord(item)
                 || item is CloneItem
                 || item is ControlItem
                 || item is BackpackClone

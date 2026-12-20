@@ -948,7 +948,7 @@ namespace Server.Commands
             if (item == null || item.Deleted)
                 return true;
 
-            if (IsControlArtifact(item))
+            if (IsControlArtifact(item) || CloneThings.IsCompanionRecord(item))
                 return true;
 
             clone = CloneThings.CloneItem(item);

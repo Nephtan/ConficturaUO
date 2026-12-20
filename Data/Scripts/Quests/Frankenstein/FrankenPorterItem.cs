@@ -250,27 +250,9 @@ namespace Server.Items
 
         public static void Stash(Mobile m)
         {
-            ArrayList targets = new ArrayList();
-            foreach (Item item in World.Items.Values)
-                if (item is FrankenPorterItem)
-                {
-                    FrankenPorterItem henchItem = (FrankenPorterItem)item;
-                    if (henchItem.PorterSerial == m.Serial)
-                    {
-                        targets.Add(item);
-                    }
-                }
-            for (int i = 0; i < targets.Count; ++i)
-            {
-                Item item = (Item)targets[i];
-                FrankenPorterItem henchThing = (FrankenPorterItem)item;
-                henchThing.LootType = LootType.Regular;
-                henchThing.PorterSerial = 0;
-                henchThing.PorterName = m.Name;
-                henchThing.Visible = true;
-                henchThing.Hue = m.Hue;
-                henchThing.InvalidateProperties();
-            }
+            BaseCreature pet = m as BaseCreature;
+            if (pet is FrankenPorter || pet is FrankenFighter)
+                Server.Misc.HenchmanFunctions.ReturnToken(pet);
 
             if (m is FrankenPorter)
             {

@@ -11510,145 +11510,28 @@ namespace Server.Mobiles
 
         public virtual bool DoOrderRelease()
         {
-            if (
-                m_Mobile is HenchmanArcher
-                || m_Mobile is HenchmanMonster
-                || m_Mobile is HenchmanFighter
-                || m_Mobile is HenchmanWizard
-            )
+            // Follow the item that summoned this body. A copied serial is not a second agreement.
+            if (m_Mobile is HenchmanArcher || m_Mobile is HenchmanMonster
+                || m_Mobile is HenchmanFighter || m_Mobile is HenchmanWizard)
             {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is HenchmanItem)
-                    {
-                        HenchmanItem henchItem = (HenchmanItem)item;
-                        if (henchItem.HenchSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    HenchmanItem henchThing = (HenchmanItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.HenchSerial = 0;
-                    henchThing.Visible = true;
-                    henchThing.HenchTimer = m_Mobile.Fame;
-                    henchThing.HenchBandages = m_Mobile.Hunger;
-                    henchThing.InvalidateProperties();
-                }
-            }
-            else if (m_Mobile is HenchmanFamiliar)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is HenchmanFamiliarItem)
-                    {
-                        HenchmanFamiliarItem henchItem = (HenchmanFamiliarItem)item;
-                        if (henchItem.FamiliarSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    HenchmanFamiliarItem henchThing = (HenchmanFamiliarItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.FamiliarSerial = 0;
-                    henchThing.FamiliarName = m_Mobile.Name;
-                    henchThing.FamiliarType = m_Mobile.Body;
-                    henchThing.Hue = m_Mobile.Hue;
-                    henchThing.Visible = true;
-                    henchThing.InvalidateProperties();
-                }
-
-                ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
-                foreach (Item item in bagitems)
-                {
-                    if (
-                        (item.Layer != Layer.Bank)
-                        && (item.Layer != Layer.Backpack)
-                        && (item.Layer != Layer.Hair)
-                        && (item.Layer != Layer.FacialHair)
-                        && (item.Layer != Layer.Mount)
-                    )
-                    {
-                        item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
-                    }
-                }
-            }
-            else if (m_Mobile is PackBeast)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is PackBeastItem)
-                    {
-                        PackBeastItem henchItem = (PackBeastItem)item;
-                        if (henchItem.PorterSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    PackBeastItem henchThing = (PackBeastItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.PorterSerial = 0;
-                    henchThing.PorterName = m_Mobile.Name;
-                    henchThing.PorterType = m_Mobile.Body;
-                    henchThing.Hue = m_Mobile.Hue;
-                    henchThing.Visible = true;
-                    henchThing.InvalidateProperties();
-                }
-
-                ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
-                foreach (Item item in bagitems)
-                {
-                    if (
-                        (item.Layer != Layer.Bank)
-                        && (item.Layer != Layer.Backpack)
-                        && (item.Layer != Layer.Hair)
-                        && (item.Layer != Layer.FacialHair)
-                        && (item.Layer != Layer.Mount)
-                    )
-                    {
-                        item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
-                    }
-                }
+                Server.Misc.HenchmanFunctions.ReturnToken(m_Mobile);
             }
             else if (m_Mobile is FrankenPorter || m_Mobile is FrankenFighter)
             {
                 Server.Items.FrankenPorterItem.Stash(m_Mobile);
             }
-            else if (m_Mobile is GolemPorter || m_Mobile is GolemFighter)
+            else if (m_Mobile is HenchmanFamiliar || m_Mobile is PackBeast
+                || m_Mobile is GolemPorter || m_Mobile is GolemFighter || m_Mobile is Robot)
             {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is GolemPorterItem)
-                    {
-                        GolemPorterItem henchItem = (GolemPorterItem)item;
-                        if (henchItem.PorterSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    GolemPorterItem henchThing = (GolemPorterItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.PorterSerial = 0;
-                    henchThing.PorterName = m_Mobile.Name;
-                    henchThing.Visible = true;
-                    henchThing.Hue = m_Mobile.Hue;
-                    m_Mobile.PlaySound(0x665);
-                    henchThing.InvalidateProperties();
-                }
+                bool hasItem = m_Mobile.CompanionToken != null && !m_Mobile.CompanionToken.Deleted;
+                Server.Misc.HenchmanFunctions.ReturnToken(m_Mobile);
 
-                if (m_Mobile is GolemPorter)
+                if (hasItem && (m_Mobile is GolemPorter || m_Mobile is GolemFighter))
+                    m_Mobile.PlaySound(0x665);
+                else if (hasItem && m_Mobile is Robot)
+                    m_Mobile.PlaySound(0x559);
+
+                if (m_Mobile is HenchmanFamiliar || m_Mobile is PackBeast || m_Mobile is GolemPorter)
                 {
                     ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
                     foreach (Item item in bagitems)
@@ -11664,31 +11547,6 @@ namespace Server.Mobiles
                             item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
                         }
                     }
-                }
-            }
-            else if (m_Mobile is Robot)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is RobotItem)
-                    {
-                        RobotItem robotItem = (RobotItem)item;
-                        if (robotItem.RobotSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    RobotItem robotThing = (RobotItem)item;
-                    robotThing.LootType = LootType.Regular;
-                    robotThing.RobotSerial = 0;
-                    robotThing.RobotName = m_Mobile.Name;
-                    robotThing.Visible = true;
-                    robotThing.Hue = m_Mobile.Hue;
-                    m_Mobile.PlaySound(0x559);
-                    robotThing.InvalidateProperties();
                 }
             }
             else if (

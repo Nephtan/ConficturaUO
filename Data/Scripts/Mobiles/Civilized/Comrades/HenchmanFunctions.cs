@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Commands;
 using Server.Commands.Generic;
 using Server.Items;
@@ -16,7 +17,15 @@ namespace Server.Misc
 {
     class HenchmanFunctions
     {
-        // World.Load deserializes mobiles before items. Never bind a visible, stale or duplicate deed.
+        private static readonly Dictionary<BaseCreature, List<Item>> LoadingTokens =
+            new Dictionary<BaseCreature, List<Item>>();
+
+        public static void Configure()
+        {
+            EventSink.WorldLoad += ResolveTokens;
+        }
+
+        // Items can deserialize before their parent bags. Only choose a deployed deed after the whole tree loads.
         internal static bool RestoreToken(Item item, int serial)
         {
             if (item.Visible || serial <= 0)
@@ -38,8 +47,94 @@ namespace Server.Misc
             if (!match)
                 return false;
 
+            if (World.Loading)
+            {
+                List<Item> list;
+                if (!LoadingTokens.TryGetValue(pet, out list))
+                    LoadingTokens.Add(pet, list = new List<Item>());
+                list.Add(item);
+                return true;
+            }
+
+            if (!BelongsTo(item, pet))
+                return false;
+
             pet.CompanionToken = item;
             return true;
+        }
+
+        private static bool BelongsTo(Item item, BaseCreature pet)
+        {
+            if (item.Deleted || pet.Deleted || item.Visible || CloneThings.IsReplica(item))
+                return false;
+
+            Mobile owner = pet.ControlMaster ?? pet.SummonMaster ?? pet.StableCustodian;
+            if (owner == null && pet.Map == Map.Internal)
+            {
+                // StableCustodian is rebuilt later by PlayerMobile.CheckPets. Use the stored roster here.
+                PlayerMobile holder = item.RootParent as PlayerMobile;
+                if (holder != null && holder.Stabled.Contains(pet))
+                    owner = holder;
+            }
+
+            return owner != null && !owner.Deleted && owner.Backpack != null && item.IsChildOf(owner.Backpack);
+        }
+
+        private static void ResolveTokens()
+        {
+            foreach (KeyValuePair<BaseCreature, List<Item>> pair in LoadingTokens)
+            {
+                BaseCreature pet = pair.Key;
+                Item found = null;
+                foreach (Item item in pair.Value)
+                {
+                    if (!BelongsTo(item, pet))
+                        continue;
+
+                    if (found != null)
+                    {
+                        // An ambiguous copy cannot receive another contract's death fee or remaining supplies.
+                        found = null;
+                        break;
+                    }
+
+                    found = item;
+                }
+
+                pet.CompanionToken = found;
+                foreach (Item item in pair.Value)
+                {
+                    if (item == found || item.Deleted)
+                        continue;
+
+                    if (item is HenchmanItem)
+                        ((HenchmanItem)item).HenchSerial = 0;
+                    else if (item is HenchmanFamiliarItem)
+                        ((HenchmanFamiliarItem)item).FamiliarSerial = 0;
+                    else if (item is PackBeastItem)
+                        ((PackBeastItem)item).PorterSerial = 0;
+                    else if (item is GolemPorterItem)
+                        ((GolemPorterItem)item).PorterSerial = 0;
+                    else if (item is FrankenPorterItem)
+                        ((FrankenPorterItem)item).PorterSerial = 0;
+                    else if (item is RobotItem)
+                        ((RobotItem)item).RobotSerial = 0;
+
+                    item.LootType = LootType.Regular;
+                    item.Visible = true;
+                }
+            }
+            LoadingTokens.Clear();
+        }
+
+        private static HenchmanItem ActiveHire(Mobile from)
+        {
+            BaseCreature pet = from as BaseCreature;
+            HenchmanItem hire = pet == null ? null : pet.CompanionToken as HenchmanItem;
+            if (hire == null || hire.Deleted || hire.Visible || hire.HenchSerial != pet.Serial || CloneThings.IsReplica(hire))
+                return null;
+
+            return hire;
         }
 
         // Automatic removal can bypass DoOrderRelease. Preserve its contract state without issuing a
@@ -274,20 +369,10 @@ namespace Server.Misc
                     if (from.Fame < 0)
                     {
                         from.Fame = 0;
-                        ArrayList targets = new ArrayList();
-                        foreach (Item item in World.Items.Values)
-                            if (item is HenchmanItem)
-                            {
-                                HenchmanItem henchItem = (HenchmanItem)item;
-                                if (henchItem.HenchSerial == from.Serial)
-                                {
-                                    targets.Add(item);
-                                }
-                            }
-                        for (int i = 0; i < targets.Count; ++i)
+                        HenchmanItem henchThing = ActiveHire(from);
+                        if (henchThing != null)
                         {
-                            Item item = (Item)targets[i];
-                            HenchmanItem henchThing = (HenchmanItem)item;
+                            Item item = henchThing;
                             henchThing.HenchTimer = from.Fame;
                             henchThing.HenchBandages = from.Hunger;
                             henchThing.LootType = LootType.Regular;
@@ -675,20 +760,10 @@ namespace Server.Misc
 
         public static void OnDead(Mobile from)
         {
-            ArrayList targets = new ArrayList();
-            foreach (Item item in World.Items.Values)
-                if (item is HenchmanItem)
-                {
-                    HenchmanItem henchItem = (HenchmanItem)item;
-                    if (henchItem.HenchSerial == from.Serial)
-                    {
-                        targets.Add(item);
-                    }
-                }
-            for (int i = 0; i < targets.Count; ++i)
+            HenchmanItem henchThing = ActiveHire(from);
+            if (henchThing != null)
             {
-                Item item = (Item)targets[i];
-                HenchmanItem henchThing = (HenchmanItem)item;
+                Item item = henchThing;
                 henchThing.HenchDead = (from.RawStr + from.RawInt + from.RawDex) * 2;
                 henchThing.HenchTimer = from.Fame;
                 henchThing.HenchBandages = from.Hunger;

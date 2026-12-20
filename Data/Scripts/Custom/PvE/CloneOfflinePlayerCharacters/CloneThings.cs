@@ -207,6 +207,12 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
         }
 
+        internal static bool IsCompanionRecord(Item item)
+        {
+            return item is HenchmanItem || item is HenchmanFamiliarItem || item is PackBeastItem
+                || item is FrankenPorterItem || item is GolemPorterItem || item is RobotItem;
+        }
+
         internal static bool IsQuestRecord(Item item)
         {
             // Owner lookups search the entire world. A restricted backpack does not stop a
@@ -233,7 +239,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static Item CloneItem(Item item)
         {
-            if (item == null || item.Deleted || item is BankBox || IsQuestRecord(item))
+            if (item == null || item.Deleted || item is BankBox || IsQuestRecord(item) || IsCompanionRecord(item))
                 return null;
 
             Type itemType = item.GetType();
