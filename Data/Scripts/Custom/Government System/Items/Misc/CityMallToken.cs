@@ -37,9 +37,16 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted || !from.Alive)
+                return;
+
             if (!IsChildOf(from.Backpack))
             {
                 from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
+            }
+            else if (Owner != from)
+            {
+                from.SendMessage("Only the buyer can use this market token.");
             }
             else
             {
@@ -47,10 +54,12 @@ namespace Server.Items
                 if (r is CityMarketRegion)
                 {
                     CityMarketRegion cityreg = (CityMarketRegion)r;
-                    if (cityreg.Sign == this.Sign)
+                    if (m_Sign != null && !m_Sign.Deleted && cityreg.Sign == m_Sign)
                     {
                         CityLandLord keeper = Lord;
-                        if (keeper == null || cityreg.LandLord != keeper)
+                        if (keeper == null || cityreg.LandLord != keeper || keeper.Sign != m_Sign
+                            || m_Sign.Stone == null || m_Sign.Stone.Deleted || keeper.Stone != m_Sign.Stone
+                            || cityreg.Stone != m_Sign.Stone || m_Sign.Stone.Vendors == null)
                         {
                             from.SendMessage("The marketkeeper is unavailable. Please try again later.");
                             return;

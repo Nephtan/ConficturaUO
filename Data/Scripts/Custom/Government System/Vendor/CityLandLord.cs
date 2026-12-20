@@ -162,7 +162,11 @@ namespace Server.Mobiles
 
         public override bool OnGoldGiven(Mobile from, Gold dropped)
         {
-            PlayerMobile pm = (PlayerMobile)from;
+            PlayerMobile pm = from as PlayerMobile;
+            if (Deleted || pm == null || pm.Deleted || !pm.Alive || dropped == null || dropped.Deleted
+                || m_Stone == null || m_Stone.Deleted || m_Sign == null || m_Sign.ActiveMarketKeeper != this)
+                return false;
+
             if (m_Stone == pm.City)
             {
                 from.SendMessage(
@@ -172,6 +176,12 @@ namespace Server.Mobiles
             }
             else if (dropped.Amount == RentCost)
             {
+                if (m_Stone.CityTreasury > Int32.MaxValue - dropped.Amount)
+                {
+                    from.SendMessage("The city cannot accept payment at this time.");
+                    return false;
+                }
+
                 CityMallToken token = new CityMallToken(
                     this,
                     m_Sign,
@@ -179,12 +189,14 @@ namespace Server.Mobiles
                     this.Duration,
                     RentCost
                 );
-                from.AddToBackpack(token);
+                if (!DeliverMarketToken(from, dropped, token))
+                    return false;
+
                 SayTo(
                     from,
                     "You have purchased a spot for your vendor.  Stand in the place you wish to place them and doubleclick the token."
                 );
-                this.Stone.CityTreasury += dropped.Amount;
+                m_Stone.CityTreasury += token.Rent;
                 return true;
             }
             else

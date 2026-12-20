@@ -150,6 +150,7 @@ namespace Server.Mobiles
         {
             Owner = owner;
             m_stone = stone;
+            m_original = stone;
         }
 
         public CityPlayerVendor(Serial serial)
@@ -292,6 +293,9 @@ namespace Server.Mobiles
 
         public void Dismiss(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted)
+                return;
+
             Container pack = this.Backpack;
 
             if (pack != null && pack.Items.Count > 0)
@@ -308,26 +312,34 @@ namespace Server.Mobiles
                     return;
             }
 
-            if (IncomeTax > 0 && m_original != null)
-            {
-                m_original.CityTreasury += IncomeTax;
-                from.SendMessage("I have deposited your income tax into the town treasury.");
-            }
-
-            if (m_original != null)
-                m_original.Vendors.Remove(this);
+            bool depositing = IncomeTax > 0 && m_original != null && !m_original.Deleted;
             Destroy(true);
+            if (depositing && Deleted && IncomeTax == 0)
+                from.SendMessage("I have deposited your income tax into the town treasury.");
         }
 
         public void Dismiss()
         {
-            if (IncomeTax > 0 && m_original != null)
-                m_original.CityTreasury += IncomeTax;
+            if (!Deleted)
+                Destroy(true);
+        }
 
-            if (m_original != null)
-                m_original.Vendors.Remove(this);
+        public override void OnAfterDelete()
+        {
+            // Direct dismissal, rental expiry and deletion all release the same city entry.
+            CityManagementStone stone = m_original ?? m_stone;
+            if (stone != null && !stone.Deleted && stone.Vendors != null && stone.Vendors.Contains(this))
+            {
+                if (IncomeTax > 0)
+                {
+                    stone.CityTreasury += IncomeTax;
+                    IncomeTax = 0;
+                }
 
-            Destroy(true);
+                stone.Vendors.Remove(this);
+            }
+
+            base.OnAfterDelete();
         }
 
         public override void OnSpeech(SpeechEventArgs e)
