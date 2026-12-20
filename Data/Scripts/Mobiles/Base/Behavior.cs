@@ -10947,6 +10947,18 @@ namespace Server.Mobiles
             return true;
         }
 
+        private bool WalkWithLeader(Mobile leader, bool run)
+        {
+            bool arrived;
+            if (Custom.Confictura.Shardfolk.CompanionFormation.Approach(this, m_Mobile, leader, out arrived))
+            {
+                m_Path = null;
+                return arrived;
+            }
+
+            return WalkMobileRange(leader, 1, run, 0, 1);
+        }
+
         public virtual bool DoOrderCome()
         {
             if (m_Mobile.ControlMaster != null && !m_Mobile.ControlMaster.Deleted)
@@ -10966,7 +10978,7 @@ namespace Server.Mobiles
                     // Not exactly OSI style, but better than nothing.
                     bool bRun = (iCurrDist > 5);
 
-                    if (WalkMobileRange(m_Mobile.ControlMaster, 1, bRun, 0, 1))
+                    if (WalkWithLeader(m_Mobile.ControlMaster, bRun))
                     {
                         if (
                             m_Mobile.Combatant != null
@@ -11082,7 +11094,7 @@ namespace Server.Mobiles
                     // Not exactly OSI style, but better than nothing.
                     bool bRun = (iCurrDist > 5);
 
-                    if (WalkMobileRange(m_Mobile.ControlTarget, 1, bRun, 0, 1))
+                    if (WalkWithLeader(m_Mobile.ControlTarget, bRun))
                     {
                         if (
                             m_Mobile.Combatant != null
@@ -11408,7 +11420,7 @@ namespace Server.Mobiles
                 m_Mobile.Warmode = false;
                 m_Mobile.CurrentSpeed = 0.1;
 
-                WalkMobileRange(controlMaster, 1, false, 0, 1);
+                WalkWithLeader(controlMaster, false);
             }
 
             return true;
