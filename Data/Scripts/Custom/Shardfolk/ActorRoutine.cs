@@ -348,7 +348,10 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Mobile actor = entry.Actor;
             DateTime now = TurnBasedCombatBridge.GetTime(actor);
-            if (entry.Busy || now < entry.Due || !CanAct(actor))
+            // LogicalTime stays fixed throughout a turn. The manager already
+            // budgets each defensive pulse and pays movement or attack AP.
+            bool defending = turn && actor is ResidentMobile && actor.Aggressors.Count != 0;
+            if (entry.Busy || (!defending && now < entry.Due) || !CanAct(actor))
                 return false;
 
             entry.Busy = true;
