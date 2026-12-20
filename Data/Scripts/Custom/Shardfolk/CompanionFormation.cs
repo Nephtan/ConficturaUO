@@ -65,7 +65,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Place place = Position(member);
             int rank = 0;
-            if (first.Serial.Value < member.Serial.Value && Position(first) == place)
+            if (first != null && first.Serial.Value < member.Serial.Value && Position(first) == place)
                 ++rank;
             if (second != null && second.Serial.Value < member.Serial.Value && Position(second) == place)
                 ++rank;
@@ -160,6 +160,8 @@ namespace Server.Custom.Confictura.Shardfolk
             int side, DateTime now, out int state)
         {
             state = 0;
+            if (first == null)
+                return null;
             int a = Side(owner, body.X, body.Y);
             int b = Side(owner, first.X, first.Y);
             if (a < 0 || b < 0 || a == b)
@@ -282,6 +284,63 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // Measure progress around the ring. Straight-line distance cannot guide
+        // a companion around the owner after an about-face.
+        private static int Score(Mobile owner, int x, int y, int side, int radius)
+        {
+            int dx = x - owner.X, dy = y - owner.Y;
+            int range = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            if (range == 0 || range > 3)
+                return Int32.MaxValue;
+            int perimeter = range * 8;
+            int index = dy == -range ? (dx + perimeter) % perimeter :
+                dx == range ? range * 2 + dy :
+                dy == range ? range * 4 - dx : range * 6 - dy;
+            int difference = Math.Abs(index - side * range);
+            return Math.Abs(range - radius) * 16 + Math.Min(difference, perimeter - difference);
+        }
+
+        // The resident scheduler owns the clock. Evaluate one step on the real
+        // floor, checking again after a hire, a player or another resident moves.
+        internal static bool TakePlace(ResidentMobile body, Mobile owner, int side, int radius)
+        {
+            Map map = body.Map;
+            RoadGraph road = RoadGraph.For(map);
+            if (road == null || body.CantWalk || body.Mount != null || body.Spell != null ||
+                body.Target != null || body.Holding != null || body.Frozen || body.Paralyzed ||
+                !RoadGraph.PublicFloor(map, body.Location))
+                return false;
+
+            int best = RoadGraph.Occupied(map, body.Location, body) ?
+                Int32.MaxValue : Score(owner, body.X, body.Y, side, radius);
+            if (best == 0)
+                return false;
+
+            DateTime now = DateTime.UtcNow;
+            RoadGraph.Link chosen = null;
+            for (int i = 0; i < 8; ++i)
+            {
+                Direction heading = (Direction)i;
+                int a = body.X, b = body.Y;
+                Server.Movement.Movement.Offset(heading, ref a, ref b);
+                int score = Score(owner, a, b, side, radius);
+                if (score >= best)
+                    continue;
+                RoadGraph.Link step = road.Probe(body, body.Location, heading, null);
+                if (step == null || step.Door != null || !StandingSpots.Available(map, step.End, body, now) ||
+                    !StandingSpots.Near(map, step.End, owner.Location, 3))
+                    continue;
+
+                chosen = step;
+                best = score;
+            }
+            if (chosen == null)
+                return false;
+
+            body.Direction = chosen.Heading;
+            return body.Move(chosen.Heading) && body.Map == map && body.Location == chosen.End;
+        }
+
         internal static bool Approach(BaseAI ai, BaseCreature body, Mobile target, out bool arrived)
         {
             arrived = false;
@@ -290,7 +349,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             PlayerMobile owner = target as PlayerMobile;
             if (owner == null || body.ControlMaster != owner || owner.Deleted || !owner.Alive || owner.Hidden ||
-                owner.Combatant != null || owner.AllFollowers.Count < 2 || body.AIObject != ai ||
+                owner.Combatant != null || body.AIObject != ai ||
                 !body.InRange(owner, 3) || World.Loading || World.Saving || ResidentRegistry.Paused ||
                 MyServerSettings.FriendsAvoidHeels() || !ResidentRegistry.IsHumanOnline(owner) ||
                 TurnBasedCombatBridge.IsParticipant(owner) || !Traveling(body, owner) || !body.InLOS(owner) ||
@@ -316,7 +375,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                     return false;
             }
-            if (!listed || first == null)
+            if (!listed || (first == null && !CompanionParty.NearbyResident(owner)))
                 return false;
 
             int x = owner.X, y = owner.Y;

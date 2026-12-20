@@ -241,6 +241,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_PostMap = order == Instruction.Stay ? m_Body.Map : null;
                         m_Post = m_Body.Location;
                         m_Regroup = order == Instruction.Come;
+                        m_RallyMap = null;
                     }
                     answer = order == Instruction.Stay ? "I'll hold here." :
                         order == Instruction.Come ? "On my way." : "Right behind you.";

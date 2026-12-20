@@ -382,6 +382,70 @@ namespace Server.Custom.Confictura.Shardfolk
                     seat.Withdraw();
         }
 
+        // A resident has no native follower slot. A lone hire nevertheless needs to
+        // check the other places in the party before stepping alongside its owner.
+        internal static bool NearbyResident(PlayerMobile owner)
+        {
+            Party group = Party.Get(owner);
+            if (group == null || group.Leader != owner)
+                return false;
+
+            foreach (PartyMemberInfo member in group.Members)
+            {
+                CompanionParty seat;
+                Mobile actor = member.Mobile;
+                if (actor is ResidentMobile && Seats.TryGetValue(actor, out seat) && seat.m_Joined &&
+                    seat.m_Owner == owner && seat.m_Group == group && actor.Alive && actor.Map == owner.Map &&
+                    actor.InRange(owner, 4) && owner.CanSee(actor))
+                    return true;
+            }
+            return false;
+        }
+
+        private Point3D m_Rally;
+        private Map m_RallyMap;
+
+        private int Station()
+        {
+            // Keep the leading square free. Give mages the rear and let the
+            // others approach from opposite sides, using party order to break ties.
+            int index = 0;
+            foreach (PartyMemberInfo member in m_Group.Members)
+            {
+                CompanionParty other;
+                if (member.Mobile == m_Body)
+                    break;
+                if (member.Mobile is ResidentMobile && Seats.TryGetValue(member.Mobile, out other) &&
+                    other.m_Owner == m_Owner && other.m_Joined && (other.m_Profile.Job == "Mage") == (m_Profile.Job == "Mage"))
+                    ++index;
+            }
+            int offset = m_Profile.Job == "Mage" ? (index == 0 ? 4 : index == 1 ? 3 : 5) :
+                (index == 0 ? 6 : index == 1 ? 2 : 5);
+            return ((int)m_Owner.Direction + offset) & 7;
+        }
+
+        private bool March(ResidentMobile body)
+        {
+            if (!ActorRoutine.Perceives(body, m_Owner, 18) || !ActorRoutine.OwnsClock(body))
+                return false;
+
+            if (m_RallyMap != m_Owner.Map || m_Rally != m_Owner.Location)
+                m_RallyMap = null;
+            if (!body.InRange(m_Owner, 3))
+                return ResidentDefense.Approach(body, m_Owner.Location);
+
+            bool close = m_Regroup || m_RallyMap != null;
+            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2);
+            if (m_Regroup && !body.Deleted && body.Map == m_Owner.Map && body.InRange(m_Owner, 1) &&
+                !RoadGraph.Occupied(body.Map, body.Location, body))
+            {
+                m_Regroup = false;
+                m_RallyMap = m_Owner.Map;
+                m_Rally = m_Owner.Location;
+            }
+            return moved;
+        }
+
         internal static bool Follow(ResidentMobile body, out bool moved)
         {
             moved = false;
@@ -397,10 +461,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     moved = ResidentDefense.Approach(body, seat.m_Post);
                 return true;
             }
-            if (seat.m_Regroup && body.Map == seat.m_Owner.Map && body.InRange(seat.m_Owner, 1))
-                seat.m_Regroup = false;
-            if (!body.InRange(seat.m_Owner, seat.m_Regroup ? 1 : 2) && ActorRoutine.Perceives(body, seat.m_Owner, 18))
-                moved = ResidentDefense.Approach(body, seat.m_Owner.Location);
+            moved = seat.March(body);
             return true;
         }
     }
