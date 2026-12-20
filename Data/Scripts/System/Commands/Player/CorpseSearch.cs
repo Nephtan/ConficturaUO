@@ -46,83 +46,51 @@ namespace Server.Misc
             if (map == null)
                 return;
 
-            int range = 1000; // 1000 TILES AWAY
-            int HowFarAway = 0;
-            int TheClosest = 1000000;
-            int IsClosest = 0;
-            int distchk = 0;
-            int distpck = 0;
-
-            ArrayList bodies = new ArrayList();
-            ArrayList empty = new ArrayList();
-            ArrayList mice = new ArrayList();
-            IPooledEnumerable eable = from.GetItemsInRange(range);
+            Corpse nearest = null;
+            int distance = Int32.MaxValue;
+            List<Corpse> empty = new List<Corpse>();
+            IPooledEnumerable nearby = from.GetItemsInRange(1000);
             try
             {
-                foreach (Item body in eable)
-                    if (body is Corpse)
+                foreach (Item item in nearby)
+                {
+                    Corpse body = item as Corpse;
+                    if (body == null || body.Deleted || body.Owner != from)
+                        continue;
+
+                    if (body.Items.Count == 0)
                     {
-                        Corpse cadaver = (Corpse)body;
-
-                        if (cadaver.Owner == from)
-                        {
-                            int carrying = body.GetTotal(TotalType.Items);
-
-                            Mobile mSp = new CorpseCritter();
-                            mSp.MoveToWorld(new Point3D(body.X, body.Y, body.Z), body.Map);
-
-                            if (
-                                GhostHelper.SameArea(from, mSp) == true
-                                && cadaver.Owner == from
-                                && carrying > 0
-                            )
-                            {
-                                distchk++;
-                                bodies.Add(mSp);
-                                if (GhostHelper.HowFar(from.X, from.Y, mSp.X, mSp.Y) < TheClosest)
-                                {
-                                    TheClosest = GhostHelper.HowFar(from.X, from.Y, mSp.X, mSp.Y);
-                                    IsClosest = distchk;
-                                }
-                            }
-                            else
-                            {
-                                mice.Add(mSp);
-                                empty.Add(cadaver);
-                            }
-                        }
+                        empty.Add(body);
+                        continue;
                     }
+
+                    if (!GhostHelper.SameArea(from, body))
+                        continue;
+
+                    int current = GhostHelper.HowFar(from.X, from.Y, body.X, body.Y);
+                    if (current < distance)
+                    {
+                        nearest = body;
+                        distance = current;
+                    }
+                }
             }
             finally
             {
-                eable.Free();
+                nearby.Free();
             }
 
-            for (int h = 0; h < bodies.Count; ++h)
+            // An unreachable corpse can still contain the player's belongings.
+            foreach (Corpse body in empty)
             {
-                distpck++;
-                if (distpck == IsClosest)
-                {
-                    Mobile theBody = (Mobile)bodies[h];
-                    HowFarAway = GhostHelper.HowFar(from.X, from.Y, theBody.X, theBody.Y);
-                    from.QuestArrow = new CorpseArrow(from, theBody, HowFarAway * 2);
-                }
+                if (!body.Deleted && body.Owner == from && body.Items.Count == 0)
+                    body.Delete();
             }
 
-            for (int u = 0; u < empty.Count; ++u)
-            {
-                Item theEmpty = (Item)empty[u];
-                theEmpty.Delete();
-            }
-            for (int m = 0; m < mice.Count; ++m)
-            {
-                Mobile theMouse = (Mobile)mice[m];
-                theMouse.Delete();
-            }
-            if (distchk == 0)
-            {
+            if (nearest != null && !nearest.Deleted)
+                from.QuestArrow = new CorpseArrow(from, nearest, distance * 2);
+            else
                 from.SendMessage("You have no nearby corpse in this area!");
-            }
         }
     }
 
@@ -184,13 +152,14 @@ namespace Server.Misc
     {
         private Mobile m_From;
         private Timer m_Timer;
-        private Mobile m_Target;
 
         public CorpseArrow(Mobile from, Mobile target, int range)
+            : this(from, (IEntity)target, range) { }
+
+        internal CorpseArrow(Mobile from, IEntity target, int range)
             : base(from, target)
         {
             m_From = from;
-            m_Target = target;
             m_Timer = new CorpseTimer(from, target, range, this);
             m_Timer.Start();
         }
@@ -212,18 +181,23 @@ namespace Server.Misc
 
     public class CorpseTimer : Timer
     {
-        private Mobile m_From,
-            m_Target;
+        private Mobile m_From;
+        private IEntity m_Target;
+        private DateTime m_Expires;
         private int m_Range;
-        private int m_LastX,
-            m_LastY;
+        private int m_LastX = -1,
+            m_LastY = -1;
         private QuestArrow m_Arrow;
 
         public CorpseTimer(Mobile from, Mobile target, int range, QuestArrow arrow)
+            : this(from, (IEntity)target, range, arrow) { }
+
+        internal CorpseTimer(Mobile from, IEntity target, int range, QuestArrow arrow)
             : base(TimeSpan.FromSeconds(0.25), TimeSpan.FromSeconds(2.5))
         {
             m_From = from;
             m_Target = target;
+            m_Expires = target is Item ? DateTime.UtcNow.AddMinutes(10) : DateTime.MaxValue;
             m_Range = range;
 
             m_Arrow = arrow;
@@ -240,9 +214,11 @@ namespace Server.Misc
                 m_From.NetState == null
                 || !m_From.Alive
                 || m_From.Deleted
-                || m_Target.Deleted
-                || !m_From.InRange(m_Target, m_Range)
-                || GhostHelper.SameArea(m_From, m_Target) == false
+                || DateTime.UtcNow >= m_Expires
+                || !GhostHelper.SameArea(m_From, m_Target)
+                || !m_From.InRange(m_Target.Location, m_Range)
+                || (m_Target is Corpse && (((Corpse)m_Target).Owner != m_From
+                    || ((Corpse)m_Target).Items.Count == 0))
             )
             {
                 m_Arrow.Stop();

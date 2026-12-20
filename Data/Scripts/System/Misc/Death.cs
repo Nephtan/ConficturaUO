@@ -782,13 +782,8 @@ namespace Server.Misc
                 return;
 
             int range = 1000; // 1000 TILES AWAY
-            int HowFarAway = 0;
-            int TheClosest = 1000000;
-            int IsClosest = 0;
-            int distchk = 0;
-            int distpck = 0;
-
-            ArrayList healers = new ArrayList();
+            IEntity nearest = null;
+            int distance = Int32.MaxValue;
             IPooledEnumerable eable1 = from.GetMobilesInRange(range);
             try
             {
@@ -817,14 +812,13 @@ namespace Server.Misc
                             WillResurrectMe = false;
                         }
 
-                        if (SameArea(from, healer) == true && WillResurrectMe == true)
+                        if (WillResurrectMe && SameArea(from, healer))
                         {
-                            distchk++;
-                            healers.Add(healer);
-                            if (HowFar(from.X, from.Y, healer.X, healer.Y) < TheClosest)
+                            int current = HowFar(from.X, from.Y, healer.X, healer.Y);
+                            if (current < distance)
                             {
-                                TheClosest = HowFar(from.X, from.Y, healer.X, healer.Y);
-                                IsClosest = distchk;
+                                nearest = healer;
+                                distance = current;
                             }
                         }
                     }
@@ -867,19 +861,13 @@ namespace Server.Misc
                             crim = 1;
                         }
 
-                        if (crim == 0)
+                        if (crim == 0 && SameArea(from, shrine))
                         {
-                            Mobile mSp = new ShrineCritter();
-                            mSp.MoveToWorld(new Point3D(shrine.X, shrine.Y, shrine.Z), shrine.Map);
-                            if (SameArea(from, mSp) == true)
+                            int current = HowFar(from.X, from.Y, shrine.X, shrine.Y);
+                            if (current < distance)
                             {
-                                distchk++;
-                                healers.Add(mSp);
-                                if (HowFar(from.X, from.Y, mSp.X, mSp.Y) < TheClosest)
-                                {
-                                    TheClosest = HowFar(from.X, from.Y, mSp.X, mSp.Y);
-                                    IsClosest = distchk;
-                                }
+                                nearest = shrine;
+                                distance = current;
                             }
                         }
                     }
@@ -889,16 +877,8 @@ namespace Server.Misc
                 eable2.Free();
             }
 
-            for (int h = 0; h < healers.Count; ++h)
-            {
-                distpck++;
-                if (distpck == IsClosest)
-                {
-                    Mobile theHealer = (Mobile)healers[h];
-                    HowFarAway = HowFar(from.X, from.Y, theHealer.X, theHealer.Y);
-                    from.QuestArrow = new GhostArrow(from, theHealer, HowFarAway * 2);
-                }
-            }
+            if (nearest != null)
+                from.QuestArrow = new GhostArrow(from, nearest, distance * 2);
         }
 
         public static int HowFar(int x1, int y1, int x2, int y2)
@@ -910,34 +890,30 @@ namespace Server.Misc
 
         public static bool SameArea(Mobile from, Mobile healer)
         {
-            Map map = from.Map;
-            Map mup = Map.Internal;
+            return SameArea(from, (IEntity)healer);
+        }
 
-            int x = 9000;
-            int y = 9000;
-            string region = "";
+        internal static bool SameArea(Mobile from, IEntity destination)
+        {
+            if (from == null || from.Deleted || from.Map == null || from.Map == Map.Internal
+                || destination == null || destination.Map != from.Map)
+                return false;
 
-            if (healer != null)
-            {
-                x = healer.X;
-                y = healer.Y;
-                region = Server.Misc.Worlds.GetRegionName(healer.Map, healer.Location);
-                mup = healer.Map;
-            }
+            Item item = destination as Item;
+            Mobile mobile = destination as Mobile;
+            if (item != null && (item.Deleted || item.Parent != null))
+                return false;
+            if (mobile != null && mobile.Deleted)
+                return false;
 
-            Point3D location = new Point3D(from.X, from.Y, from.Z);
-            Point3D loc = new Point3D(x, y, 0);
-
-            if (
-                Worlds.IsPlayerInTheLand(map, location, from.X, from.Y) == true
-                && Worlds.IsPlayerInTheLand(mup, loc, loc.X, loc.Y) == true
-                && map == mup
-            ) // THEY ARE IN THE SAME LAND
-                return true;
-            else if (region == Server.Misc.Worlds.GetRegionName(from.Map, from.Location)) // THEY ARE IN THE SAME REGION
+            // Land boundaries use sea level on the destination side. Region names use actual Z.
+            Point3D point = destination.Location;
+            Point3D land = new Point3D(point.X, point.Y, 0);
+            if (Worlds.IsPlayerInTheLand(from.Map, from.Location, from.X, from.Y)
+                && Worlds.IsPlayerInTheLand(from.Map, land, land.X, land.Y))
                 return true;
 
-            return false;
+            return Worlds.GetRegionName(from.Map, point) == Worlds.GetRegionName(from.Map, from.Location);
         }
     }
 
@@ -945,13 +921,14 @@ namespace Server.Misc
     {
         private Mobile m_From;
         private Timer m_Timer;
-        private Mobile m_Target;
 
         public GhostArrow(Mobile from, Mobile target, int range)
+            : this(from, (IEntity)target, range) { }
+
+        internal GhostArrow(Mobile from, IEntity target, int range)
             : base(from, target)
         {
             m_From = from;
-            m_Target = target;
             m_Timer = new GhostTimer(from, target, range, this);
             m_Timer.Start();
         }
@@ -973,18 +950,23 @@ namespace Server.Misc
 
     public class GhostTimer : Timer
     {
-        private Mobile m_From,
-            m_Target;
+        private Mobile m_From;
+        private IEntity m_Target;
+        private DateTime m_Expires;
         private int m_Range;
-        private int m_LastX,
-            m_LastY;
+        private int m_LastX = -1,
+            m_LastY = -1;
         private QuestArrow m_Arrow;
 
         public GhostTimer(Mobile from, Mobile target, int range, QuestArrow arrow)
+            : this(from, (IEntity)target, range, arrow) { }
+
+        internal GhostTimer(Mobile from, IEntity target, int range, QuestArrow arrow)
             : base(TimeSpan.FromSeconds(0.25), TimeSpan.FromSeconds(2.5))
         {
             m_From = from;
             m_Target = target;
+            m_Expires = target is Item ? DateTime.UtcNow.AddMinutes(10) : DateTime.MaxValue;
             m_Range = range;
 
             m_Arrow = arrow;
@@ -1001,14 +983,14 @@ namespace Server.Misc
                 m_From.NetState == null
                 || m_From.Alive
                 || m_From.Deleted
-                || m_Target.Deleted
-                || !m_From.InRange(m_Target, m_Range)
-                || GhostHelper.SameArea(m_From, m_Target) == false
+                || DateTime.UtcNow >= m_Expires
+                || !GhostHelper.SameArea(m_From, m_Target)
+                || !m_From.InRange(m_Target.Location, m_Range)
             )
             {
                 m_Arrow.Stop();
                 Stop();
-                if (!m_From.Alive)
+                if (!m_From.Alive && !m_From.Deleted && m_From.NetState != null)
                 {
                     GhostHelper.OnGhostWalking(m_From);
                 }
