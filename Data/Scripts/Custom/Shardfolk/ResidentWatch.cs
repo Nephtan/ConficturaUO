@@ -132,7 +132,8 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (string line in watch.Lines)
                 from.SendMessage(line);
             Notes(from, watch.Body);
-            return watch.Lines.Count == 0 ? "No decisions yet." : watch.Lines.Count + " decisions shown.";
+            return watch.Lines.Count == 0 ? "No decisions yet." :
+                watch.Lines.Count == 1 ? "1 decision shown." : watch.Lines.Count + " decisions shown.";
         }
 
         [Usage("BotWatch [<name>|off]")]

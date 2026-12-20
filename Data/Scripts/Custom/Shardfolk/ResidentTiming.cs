@@ -57,8 +57,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             double ms = 1000.0 / Stopwatch.Frequency;
-            return String.Format("Resident decisions, last minute. {0} calls, {1:F1} ms total, {2:F1} us average, busiest second {3:F1} ms, slowest call {4:F2} ms.",
-                calls, total * ms, calls == 0 ? 0.0 : total * ms * 1000.0 / calls, busiest * ms, slowest * ms);
+            return String.Format("Resident decisions, last minute. {0} call{5}, {1:F1} ms total, {2:F1} us average, busiest second {3:F1} ms, slowest call {4:F2} ms.",
+                calls, total * ms, calls == 0 ? 0.0 : total * ms * 1000.0 / calls, busiest * ms, slowest * ms, calls == 1 ? "" : "s");
         }
     }
 }

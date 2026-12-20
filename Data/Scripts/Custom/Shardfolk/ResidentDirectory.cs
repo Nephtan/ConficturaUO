@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal sealed partial class ResidentDesk
     {
         private const int FilterApply = 20, FilterClear = 21, Prev = 22, Next = 23, SelectActor = 27;
-        private const int Watch = 31, Log = 32, Stop = 33, ReturnList = 35, FirstRow = 100, RowCount = 6;
+        private const int Watch = 31, Log = 32, Stop = 33, Visit = 34, ReturnList = 35, FirstRow = 100, RowCount = 6;
         private const int FilterName = 6, FilterJob = 7, FilterFacet = 8;
 
         private sealed class Directory
@@ -108,8 +108,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private void Field(int x, int w, int id, string label, string value)
         {
             AddLabel(x, 90, Gold, label);
-            AddImageTiled(x, 112, w, 23, 2624);
-            AddTextEntry(x + 2, 112, w - 4, 22, Paper, id, value, 32);
+            AddBackground(x, 110, w, 26, 0x2486);
+            AddTextEntry(x + 5, 112, w - 10, 22, 0, id, value, 32);
         }
 
         private void DirectoryPage()
@@ -183,6 +183,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 r.Gear.Count, r.Outfit.Count));
             Detail(225, StandingSpots.Describe(body, r, DateTime.UtcNow));
             Detail(247, String.Format("Request {0}    Intent {1}", r.Request, r.Intent));
+            Link(367, 289, Visit, "Go to resident");
             if (WatchAtOpen != null && WatchAtOpen.Body == body)
             {
                 Link(32, 289, Stop, "Watch off");
@@ -271,15 +272,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                 {
                     page = Section.Inspect;
-                    if (WatchAtOpen != ResidentWatch.Current(Owner))
+                    if (id == Visit)
+                        note = ResidentCommands.Visit(Owner, Filter.Selected);
+                    else if (WatchAtOpen != ResidentWatch.Current(Owner))
                         note = "Watch changed. Review your selection.";
                     else if (id == Watch)
+                    {
                         note = ResidentWatch.Change(Owner, Filter.Selected);
+                        ResidentWatch current = ResidentWatch.Current(Owner);
+                        if (current != null && current.Body == Filter.Selected)
+                            note = "Watching this resident. History holds 20 decisions.";
+                    }
                     else if (id == Stop || id == Log)
                     {
                         if (WatchAtOpen == null || WatchAtOpen.Body != Filter.Selected)
                             return;
                         note = id == Stop ? ResidentWatch.Change(Owner, null) : ResidentWatch.ShowLog(Owner);
+                        if (id == Log)
+                            note += " See your journal.";
                     }
                     else
                         return;

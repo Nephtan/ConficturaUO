@@ -15,8 +15,71 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotList", AccessLevel.GameMaster, OnList);
             if (!CommandSystem.Entries.ContainsKey("BotLlm"))
                 CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
+            if (Development && !CommandSystem.Entries.ContainsKey("GoBot"))
+                CommandSystem.Register("GoBot", AccessLevel.GameMaster, OnVisit);
             if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
                 CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
+        }
+
+        private static bool CanVisit(Mobile from, ResidentMobile body)
+        {
+            return ResidentRegistry.ActiveProfile(body) != null && World.FindMobile(body.Serial) == body &&
+                WorldActors.Playable(body.Map) && body.X >= 0 && body.X < body.Map.Width &&
+                body.Y >= 0 && body.Y < body.Map.Height && Server.Commands.Generic.BaseCommand.IsAccessible(from, body);
+        }
+
+        // The shared Go handler retains its access checks and command event. Supply only a verified serial.
+        internal static string Visit(Mobile from, ResidentMobile body)
+        {
+            CommandEntry go;
+            if (!ResidentDesk.Allowed(from) || World.Saving || !CanVisit(from, body) ||
+                !CommandSystem.Entries.TryGetValue("Go", out go) || go.Handler == null ||
+                go.Handler.Method.DeclaringType != typeof(CommandHandlers) || from.AccessLevel < go.AccessLevel)
+                return "This visit is unavailable.";
+
+            Map map = body.Map;
+            Point3D place = body.Location;
+            if (!CommandSystem.Handle(from, CommandSystem.Prefix + "Go " + (int)body.Serial) ||
+                from.Map != map || from.Location != place)
+                return "The visit did not reach its destination.";
+
+            from.SendMessage("Visited {0} ({1}) at {2} {3}.", body.Name, body.Serial, map, place);
+            return "You reached this resident.";
+        }
+
+        [Usage("GoBot [name]")]
+        [Description("Visit the nearest available resident, optionally by exact name. Development only.")]
+        private static void OnVisit(CommandEventArgs e)
+        {
+            if (e == null || !Development || !ResidentDesk.Allowed(e.Mobile))
+                return;
+            Mobile from = e.Mobile;
+            string name = e.ArgString.Trim();
+            ResidentMobile chosen = null;
+            double best = Double.MaxValue;
+            int matches = 0;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                if ((name.Length != 0 && !String.Equals(name, body.Name, StringComparison.OrdinalIgnoreCase)) ||
+                    !CanVisit(from, body))
+                    continue;
+                ++matches;
+                double distance = body.Map == from.Map ? from.GetDistanceToSqrt(body) : Double.MaxValue;
+                if (chosen == null || distance < best || (distance == best && (int)body.Serial < (int)chosen.Serial))
+                {
+                    chosen = body;
+                    best = distance;
+                }
+            }
+            if (chosen == null)
+            {
+                from.SendMessage(name.Length == 0 ? "No resident available to visit." : "No available resident by that name.");
+                return;
+            }
+            if (name.Length != 0 && matches > 1)
+                from.SendMessage(best == Double.MaxValue ? "No local match. First by serial of {0} matches." :
+                    "Nearest on this facet of {0} matches.", matches);
+            from.SendMessage(Visit(from, chosen));
         }
 
         [Usage("BotList")]
