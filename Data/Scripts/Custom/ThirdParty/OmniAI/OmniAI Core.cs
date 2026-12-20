@@ -133,6 +133,20 @@ namespace Server.Mobiles
         public OmniAI(BaseCreature m)
             : base(m) { }
 
+        public override bool Obey()
+        {
+            // Let the order select a replacement opponent before deciding a fight ended.
+            bool result = base.Obey();
+            if (m_Mobile.Target != null && CurrentController)
+            {
+                Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone body =
+                    m_Mobile as Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+                if (body != null)
+                    body.FinishIdleCast();
+            }
+            return result;
+        }
+
         #region getoutofmyway
         public override bool Think()
         {

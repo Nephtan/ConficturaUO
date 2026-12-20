@@ -66,6 +66,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
             Shardfolk.CompanionMemory.Forget(this);
             Outing = null;
+            if (!Paid)
+                CancelPendingCast();
             CloneOfflinePlayerCharacters.Unlink(this, Original);
             if (Paid)
                 EndHire(Original != null && Original.NetState != null ? "return" : "released", false);

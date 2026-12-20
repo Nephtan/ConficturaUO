@@ -4,6 +4,8 @@ using System.IO;
 using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Mobiles;
+using Server.Spells;
+using Server.Targeting;
 
 namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 {
@@ -24,12 +26,46 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal bool InService
         {
+            get { return ActiveHire && ResidentRegistry.IsHumanOnline(m_Hirer); }
+        }
+
+        private bool ActiveHire
+        {
             get
             {
                 return Paid && IsHired && Controlled && ControlMaster == m_Hirer && m_HireTable[m_Hirer] == this
-                    && m_Started != 0 && PaidTicks > 0 && ResidentRegistry.IsHumanOnline(m_Hirer)
+                    && m_Started != 0 && PaidTicks > 0
                     && m_Hirer.Map == Map && m_Hirer.InRange(this, 30);
             }
+        }
+
+        internal void FinishIdleCast()
+        {
+            Target cursor = Target;
+            Spell cast = Spell as Spell;
+            if (cursor == null || cast == null || cast.Caster != this || cast.State != SpellState.Sequencing
+                || ControlOrder == OrderType.Attack || (ControlOrder == OrderType.Guard ? Warmode : Combatant != null)
+                || !ActiveHire || !CloneOfflinePlayerCharacters.IsCurrent(this) || TurnBasedCombatBridge.IsParticipant(this))
+                return;
+
+            // OmniAI directs beneficial magic at itself. An ended fight supplies no
+            // destination, corpse or enemy for any other unfinished spell.
+            if ((cursor.Flags & TargetFlags.Beneficial) != 0)
+                cursor.Invoke(this, this);
+            else
+                cursor.Cancel(this, TargetCancelType.Canceled);
+        }
+
+        private void CancelPendingCast()
+        {
+            Spell cast = Spell as Spell;
+            if (cast == null || cast.Caster != this || TurnBasedCombatBridge.IsParticipant(this))
+                return;
+
+            if (cast.State == SpellState.Sequencing && Target != null)
+                Target.Cancel(this, TargetCancelType.Canceled);
+            if (Spell == cast)
+                cast.FinishSequence();
         }
 
         internal bool HeldForHirer
@@ -190,6 +226,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private void EndHire(string reason, bool release)
         {
             PlayerMobile hirer = m_Hirer;
+            CancelPendingCast();
             PauseClock();
             m_Unused = m_Received = m_HoldGold = 0;
             m_IsHired = false;
@@ -212,6 +249,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         internal void ControlChanging(Mobile next)
         {
             Outing = null;
+            if (!Paid && next != null)
+                CancelPendingCast();
             if (Paid && m_Hirer != next)
                 EndHire("released", false);
         }
@@ -233,6 +272,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return;
             }
 
+            CancelPendingCast();
             PauseClock();
             LogoutLocation = Location;
             LogoutMap = Map;
