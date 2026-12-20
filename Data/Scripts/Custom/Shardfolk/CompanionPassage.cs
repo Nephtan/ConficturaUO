@@ -246,6 +246,42 @@ namespace Server.Custom.Confictura.Shardfolk
             return WalkRoute(body, path, now);
         }
 
+        // Some returns land on a row of step gates. The best rear position can
+        // be a sealed alcove across that row, with no way to walk back to town.
+        // While on the trigger, take just one step of a real route to the leader.
+        private bool LeaveLanding(ResidentMobile body, out bool moved)
+        {
+            moved = false;
+            if (m_Arrival == null || m_Arrival.Destination != body.Map || m_Arrival.Landing != body.Location ||
+                RoadGraph.Standing(body.Map, body.Location))
+                return false;
+            if (!CanWalk(body) || !ActorRoutine.OwnsClock(body) || m_Owner.Map != body.Map ||
+                !body.CanSee(m_Owner) || !RoadGraph.PublicFloor(body.Map, body.Location) ||
+                !RoadGraph.PublicFloor(body.Map, m_Owner.Location) ||
+                !RoadGraph.CanVisit(body, body.Map, m_Owner.Location))
+                return true;
+
+            DateTime now = DateTime.UtcNow;
+            FootRoute path = m_Rejoin;
+            if (path == null || path.Facet != body.Map || path.Expected != body.Location)
+                path = m_Rejoin = new FootRoute { Facet = body.Map, Expected = body.Location };
+            if (now < path.Retry)
+                return true;
+
+            if (path.Route == null || !path.Route.LeavingLanding ||
+                RoadGraph.Distance(path.Route.Goal, m_Owner.Location) > 8 ||
+                Math.Abs(path.Route.Goal.Z - m_Owner.Z) > 16)
+            {
+                path.Route = new RoadGraph.Search(body, m_Owner.Location, 448, null);
+                path.Route.PublicDoorsOnly = true;
+                path.Route.LeavingLanding = true;
+            }
+            moved = WalkRoute(body, path, now);
+            if (moved)
+                m_Rejoin = null;
+            return true;
+        }
+
         private static bool WalkToGate(ResidentMobile body, Passage path, DateTime now)
         {
             ResidentPortal.Crossing trip = path.Gate;

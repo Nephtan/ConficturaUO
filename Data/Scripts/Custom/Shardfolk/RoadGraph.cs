@@ -396,6 +396,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly int m_Limit;
             private Visit m_Backup;
             internal bool ClearApproach;
+            internal bool LeavingLanding;
             internal bool PublicDoorsOnly;
             internal Point3D Arrival;
             internal Queue<Link> Path;
@@ -515,7 +516,12 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (ClearApproach && Distance(Origin, edge.End) <= 2 &&
                             (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Resident, now)))
                             continue;
-                        if (occupied)
+                        // Prove a way off a one-way landing to the leader's actual floor.
+                        // Only the first step will be walked. The leader is never a free step.
+                        if (LeavingLanding && current.Previous == null &&
+                            (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Resident, now)))
+                            continue;
+                        if (occupied && !(LeavingLanding && edge.End == Goal))
                             cost += 90;
                         int known;
                         if (m_Costs.TryGetValue(edge.End, out known) && known <= cost)

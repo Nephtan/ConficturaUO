@@ -514,6 +514,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     moved = ResidentDefense.Approach(body, seat.m_Post);
                 return true;
             }
+            if (seat.LeaveLanding(body, out moved))
+                return true;
             bool visible = ActorRoutine.Perceives(body, seat.m_Owner, 18);
             bool close = visible && body.InRange(seat.m_Owner, 3);
             if (!visible || (!close && seat.m_Rejoin != null))
