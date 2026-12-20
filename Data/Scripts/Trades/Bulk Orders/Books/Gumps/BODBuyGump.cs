@@ -37,7 +37,7 @@ namespace Server.Engines.BulkOrders
 
             VendorItem vi = pv.GetVendorItem(m_Book);
             int price = 0;
-            if (vi != null && !vi.IsForSale)
+            if (vi != null && vi.IsDisplay)
             {
                 if (m_Object is BOBLargeEntry)
                     price = ((BOBLargeEntry)m_Object).Price;

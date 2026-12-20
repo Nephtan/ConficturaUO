@@ -22,6 +22,15 @@ namespace Server.Mobiles
 
     public class VendorItem
     {
+        // Keep the existing signed price field. -1 is an explicitly chosen display
+        // item, which can offer its contents. Unanswered prompts cannot do that.
+        internal const int PendingPrice = -2;
+
+        internal bool IsDisplay
+        {
+            get { return Price < 0 && Price != PendingPrice; }
+        }
+
         private Item m_Item;
         private int m_Price;
         private string m_Description;
@@ -311,7 +320,7 @@ namespace Server.Mobiles
         }
     }
 
-    public class PlayerVendor : Mobile
+    public class PlayerVendor : Mobile, IIndividualListings
     {
         public override ObjectPropertyList GetPropertyListFor(Mobile viewer)
         {
@@ -803,6 +812,11 @@ namespace Server.Mobiles
             }
         }
 
+        bool IIndividualListings.HasListing(Item item)
+        {
+            return m_SellItems != null && GetVendorItem(item) != null;
+        }
+
         public VendorItem GetVendorItem(Item item)
         {
             return (VendorItem)m_SellItems[item];
@@ -855,7 +869,7 @@ namespace Server.Mobiles
                 VendorItem parentVI = GetVendorItem(parent);
 
                 if (parentVI != null)
-                    return !parentVI.IsForSale;
+                    return parentVI.IsDisplay;
             }
 
             return false;
@@ -867,8 +881,7 @@ namespace Server.Mobiles
 
             if (GetVendorItem(item) == null && CanBeVendorItem(item))
             {
-                // TODO: default price should be dependent to the type of object
-                SetVendorItem(item, 999, "");
+                SetVendorItem(item, VendorItem.PendingPrice, "");
             }
         }
 
@@ -950,7 +963,8 @@ namespace Server.Mobiles
             }
             else
             {
-                bool newItem = (GetVendorItem(item) == null);
+                VendorItem existing = GetVendorItem(item);
+                bool newItem = existing == null || existing.Price == VendorItem.PendingPrice;
 
                 if (this.Backpack != null && this.Backpack.TryDropItem(from, item, false))
                 {
@@ -971,7 +985,25 @@ namespace Server.Mobiles
         {
             if (IsOwner(from))
             {
-                if (GetVendorItem(item) == null)
+                // Keep a priced bundle intact. Only an explicit display container
+                // can hold additional listings. Permit a failed lift to bounce back.
+                Item parent = target is Container ? target : target.Parent as Item;
+                if (parent != Backpack)
+                {
+                    VendorItem container = parent == null ? null : GetVendorItem(parent);
+                    if (container == null || !container.IsDisplay)
+                    {
+                        BounceInfo bounce = item.GetBounce();
+                        if (bounce != null && bounce.m_Parent == target && target is Container)
+                            return true;
+
+                        from.SendMessage("Place the new goods in my backpack or in a display container.");
+                        return false;
+                    }
+                }
+
+                VendorItem current = GetVendorItem(item);
+                if (current == null || current.Price == VendorItem.PendingPrice)
                 {
                     // We must wait until the item is added
                     Timer.DelayCall(
@@ -1004,7 +1036,8 @@ namespace Server.Mobiles
         {
             VendorItem vi = GetVendorItem(item);
 
-            if (vi != null)
+            if (vi != null && vi.Price == VendorItem.PendingPrice && vi.Valid && !item.Deleted &&
+                item.RootParent == this && CanBeVendorItem(item) && !Deleted && IsOwner(from))
             {
                 string name;
                 if (!String.IsNullOrEmpty(item.Name))
@@ -1496,7 +1529,7 @@ namespace Server.Mobiles
 
             public override void OnResponse(Mobile from, string text)
             {
-                if (!m_VI.Valid || !m_Vendor.CanInteractWith(from, true))
+                if (!CanPrice(from))
                     return;
 
                 string firstWord;
@@ -1526,9 +1559,17 @@ namespace Server.Mobiles
                 SetInfo(from, price, Utility.FixHtml(description));
             }
 
+            private bool CanPrice(Mobile from)
+            {
+                Item item = m_VI.Item;
+                return m_VI.Valid && !m_Vendor.Deleted && !item.Deleted && item.RootParent == m_Vendor &&
+                    m_Vendor.GetVendorItem(item) == m_VI && m_Vendor.CanBeVendorItem(item) &&
+                    m_Vendor.CanInteractWith(from, true);
+            }
+
             public override void OnCancel(Mobile from)
             {
-                if (!m_VI.Valid || !m_Vendor.CanInteractWith(from, true))
+                if (!CanPrice(from))
                     return;
 
                 SetInfo(from, -1, "");
@@ -1582,6 +1623,8 @@ namespace Server.Mobiles
                 else
                 {
                     m_VI.Description = description;
+                    if (m_VI.Price == VendorItem.PendingPrice)
+                        from.SendMessage("This item remains off sale. Pick it up and put it back to set a price.");
                 }
             }
         }

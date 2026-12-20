@@ -1852,6 +1852,12 @@ namespace Server
                 && (dropped.Amount + Amount) <= 60000
             )
             {
+                // The existing quote covers exactly this stack. Automatic container
+                // drops must continue to the normal new-item path instead.
+                IIndividualListings seller = RootParent as IIndividualListings;
+                if (seller != null && seller.HasListing(this))
+                    return false;
+
                 if (m_LootType != dropped.m_LootType)
                     m_LootType = LootType.Regular;
 

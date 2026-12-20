@@ -38,6 +38,11 @@ namespace Server.Mobiles
 
 namespace Server
 {
+    public interface IIndividualListings
+    {
+        bool HasListing(Item item);
+    }
+
     public interface IVendor
     {
         bool OnBuyItems(Mobile from, List<BuyItemResponse> list);
