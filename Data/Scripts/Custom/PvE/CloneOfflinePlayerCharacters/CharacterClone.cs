@@ -235,13 +235,14 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public override bool OnDragDrop(Mobile from, Item item)
         {
-            if (TryTrainSkill(from, item))
-            {
-                return true;
-            }
-
             if (item is Gold)
+            {
+                // Failed tuition must never turn into a hire.
+                if (CheckTeachingMatch(from))
+                    return TryTrainSkill(from, item);
+
                 return Payment(from as PlayerMobile, (Gold)item);
+            }
 
             if (!Controlled)
                 SayTo(from, 1043268);
@@ -383,16 +384,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public bool TryTrainSkill(Mobile from, Item item)
         {
-            if (item is Gold && CheckTeachingMatch(from))
-            {
-                if (Teach(TeachingSkillFor(from), from, item.Amount, true))
-                {
-                    item.Delete();
-                    return true;
-                }
-            }
-
-            return false;
+            return AcceptLessonGold(from, item as Gold);
         }
 
         private static int CalculateRangeFight(Mobile original)
@@ -490,16 +482,31 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private sealed class HireEntry : ContextMenuEntry
         {
             private readonly CharacterClone m_Hire;
+            private readonly Mobile m_From;
 
             public HireEntry(Mobile from, CharacterClone hire)
                 : base(6120, 12)
             {
+                m_From = from;
                 m_Hire = hire;
             }
 
             public override void OnClick()
             {
+                if (m_From == null || m_From.Deleted || !m_From.Alive || m_Hire.Deleted || !m_Hire.Alive
+                    || m_Hire.Controlled || m_Hire.Paid || m_From.Map != m_Hire.Map || !m_From.InRange(m_Hire, 12)
+                    || !m_From.CanSee(m_Hire) || !m_From.InLOS(m_Hire))
+                    return;
+
                 m_Hire.Payday(m_Hire);
+                PlayerMobile pupil = m_From as PlayerMobile;
+                if (m_Hire.Pay > 0 && pupil != null && pupil.TrainingQuote != null && m_Hire.CheckTeachingMatch(pupil))
+                {
+                    pupil.CloseGump(typeof(TrainingQuoteGump));
+                    pupil.TrainingQuote = null;
+                    pupil.Learning = (SkillName)(-1);
+                    pupil.SendMessage("You have set aside the lesson to discuss hiring.");
+                }
                 m_Hire.SayHireCost();
             }
         }

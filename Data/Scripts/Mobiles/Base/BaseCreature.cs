@@ -7046,13 +7046,7 @@ namespace Server.Mobiles
         public virtual bool OnGoldGiven(Mobile from, Gold dropped)
         {
             if (CheckTeachingMatch(from))
-            {
-                if (Teach(TeachingSkillFor(from), from, dropped.Amount, true))
-                {
-                    dropped.Delete();
-                    return true;
-                }
-            }
+                return AcceptLessonGold(from, dropped);
             else if (IsHumanInTown())
             {
                 Direction = GetDirectionTo(from);
@@ -8464,6 +8458,55 @@ namespace Server.Mobiles
             return TeachResult.Success;
         }
 
+        protected bool AcceptLessonGold(Mobile from, Gold dropped)
+        {
+            if (dropped == null || dropped.Deleted || dropped.Amount <= 0 || from == null || from.Deleted
+                || Deleted || !Alive || !from.Alive || !CheckTeachingMatch(from))
+                return false;
+
+            SkillName skill = TeachingSkillFor(from);
+            PlayerMobile pupil = from as PlayerMobile;
+            int limit = dropped.Amount;
+            if (pupil != null && pupil.TrainingQuote != null)
+                limit = Math.Min(limit, pupil.TrainingQuote.Price);
+
+            // A pending lesson can shrink as the pupil gains skill. Reserve space before committing the grant.
+            int price = 0;
+            TeachResult result = CheckTeachSkills(skill, from, limit, ref price, false);
+            if (result != TeachResult.Success)
+                return ReportLesson(skill, from, true, price, result);
+
+            if (price <= 0 || price > limit)
+                return false;
+
+            Gold change = null;
+            if (dropped.Amount > price)
+            {
+                change = new Gold(dropped.Amount - price);
+                if (from.Backpack == null || from.Backpack.Deleted || !from.Backpack.CheckHold(from, change, true))
+                {
+                    change.Delete();
+                    from.SendMessage("Make room for your change or offer the exact lesson price.");
+                    return false;
+                }
+            }
+
+            if (!Teach(skill, from, price, true))
+            {
+                if (change != null)
+                    change.Delete();
+                return false;
+            }
+
+            dropped.Delete();
+            if (change != null)
+            {
+                from.Backpack.DropItem(change);
+                from.SendMessage("You receive {0} gold in change.", change.Amount);
+            }
+            return true;
+        }
+
         protected SkillName TeachingSkillFor(Mobile pupil)
         {
             PlayerMobile player = pupil as PlayerMobile;
@@ -8498,6 +8541,11 @@ namespace Server.Mobiles
                 doTeach
             );
 
+            return ReportLesson(skill, m, doTeach, pointsToLearn, res);
+        }
+
+        private bool ReportLesson(SkillName skill, Mobile m, bool doTeach, int pointsToLearn, TeachResult res)
+        {
             switch (res)
             {
                 case TeachResult.KnowsMoreThanMe:

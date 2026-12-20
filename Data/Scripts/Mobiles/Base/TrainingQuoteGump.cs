@@ -35,6 +35,8 @@ namespace Server.Mobiles
             AddInk(294, 240, 115, Ink, "Close");
         }
 
+        internal int Price { get { return m_Price; } }
+
         internal bool Matches(BaseCreature trainer, SkillName learning)
         {
             return trainer == m_Trainer && learning == m_Skill;
