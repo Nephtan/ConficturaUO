@@ -143,6 +143,13 @@ namespace Server.Items
             }
         }
 
+        internal bool IsHomeFor(CTFGauntlet game)
+        {
+            return !Deleted && game != null && m_gauntlet == game && Map == game.Map && Parent == null &&
+                HasFlag && Flag != null && !Flag.Deleted && Flag.HomeBase == this && Flag.Parent == null &&
+                Flag.Map == Map && Flag.Location == new Point3D(X + 1, Y, Z + 4);
+        }
+
         public override bool HandlesOnMovement
         {
             get { return m_gauntlet != null; }
@@ -150,10 +157,9 @@ namespace Server.Items
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            if (m == null || m_gauntlet == null)
-                return;
-
-            if (m == null || m.AccessLevel > AccessLevel.Player)
+            if (m == null || m.Deleted || !m.Player || !m.Alive || m.AccessLevel > AccessLevel.Player ||
+                m_gauntlet == null || !m_gauntlet.GameInProgress || m.Map != Map || Map != m_gauntlet.Map ||
+                m_Flag == null || m_Flag.Deleted || !m_gauntlet.InCourt(m.Location) || !m_gauntlet.InCourt(Location))
                 return;
 
             // look for players within range of the base
@@ -184,7 +190,8 @@ namespace Server.Items
                 // have a flag then give them the flag
                 if (entry.Team != Team && HasFlag && !carryingflag)
                 {
-                    m.AddToBackpack(m_Flag);
+                    if (m.Backpack == null || !m.Backpack.TryDropItem(m, m_Flag, false))
+                        return;
                     HasFlag = false;
                     m_gauntlet.GameBroadcast(100420, entry.Team, Team); // "Team {0} has the Team {1} flag"
                     m_gauntlet.GameBroadcastSound(513);
@@ -324,7 +331,7 @@ namespace Server.Items
 
         private static TimeSpan RespawnTime = TimeSpan.FromSeconds(6); // delay until autores if autores is enabled
 
-        public static bool OnlyInChallengeGameRegion = false; // if this is true, then the game can only be set up in a challenge game region
+        public static bool OnlyInChallengeGameRegion = true; // if this is true, then the game can only be set up in a challenge game region
 
         private Mobile m_Challenger;
 
@@ -388,7 +395,7 @@ namespace Server.Items
 
         public bool AllowOnlyInChallengeRegions
         {
-            get { return false; }
+            get { return OnlyInChallengeGameRegion; }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -646,18 +653,7 @@ namespace Server.Items
                     }
                 }
                 else
-                // make a range check
-                if (
-                    m_ArenaSize > 0
-                        && !Utility.InRange(entry.Participant.Location, Location, m_ArenaSize)
-                    || (
-                        IsInChallengeGameRegion
-                        && !(
-                            Region.Find(entry.Participant.Location, entry.Participant.Map)
-                            is ChallengeGameRegion
-                        )
-                    )
-                )
+                if (!InCourt(entry.Participant.Location))
                 {
                     if (entry.Caution == ChallengeStatus.OutOfBounds)
                     {
@@ -735,6 +731,97 @@ namespace Server.Items
             CheckForGameEnd();
         }
 
+        internal bool InCourt(Point3D point)
+        {
+            if (Deleted || Parent != null || !IsInChallengeGameRegion || Map == null || Map == Map.Internal ||
+                point.X < 0 || point.Y < 0 || point.X >= Map.Width || point.Y >= Map.Height ||
+                (ArenaSize > 0 && !Utility.InRange(point, Location, ArenaSize)))
+                return false;
+
+            ChallengeGameRegion court = Region.Find(Location, Map) as ChallengeGameRegion;
+            return court != null && court.ChallengeGame == this && Region.Find(point, Map) == court;
+        }
+
+        internal bool CanOrganize(Mobile from)
+        {
+            return from != null && from == Challenger && IsOrganizer(from) && !from.Deleted &&
+                from.Alive && from.Player && from.NetState != null && !GameLocked && !GameInProgress &&
+                !GameCompleted && from.Map == Map && InCourt(from.Location);
+        }
+
+        private bool ValidSite(int team, Point3D site, bool placing)
+        {
+            // The base art (0x1183) blocks movement. The team stands at the flag's foot.
+            Point3D arrival = new Point3D(site.X + 1, site.Y, site.Z);
+            Point3D banner = new Point3D(arrival.X, arrival.Y, site.Z + 4);
+            if (team <= 0 || HomeBases == null || !InCourt(site) || !InCourt(arrival) ||
+                !InCourt(banner) || !Map.CanFit(arrival, 16, true, false) ||
+                (placing && (!Map.CanFit(site, 16, true, true) || site == Location)))
+                return false;
+
+            foreach (CTFBase other in HomeBases)
+            {
+                if (other == null || other.Deleted)
+                    return false;
+                if (other.Team != team && Utility.InRange(site, other.Location, 2))
+                    return false;
+            }
+            return true;
+        }
+
+        internal bool PlaceBase(Mobile from, int team, object target)
+        {
+            if (!CanOrganize(from) || team <= 0 || GetTeam(team) == null ||
+                (!(target is LandTarget) && !(target is StaticTarget)))
+                return false;
+
+            Point3D site = new Point3D((IPoint3D)target);
+            if (!from.InRange(site, 30) || !ValidSite(team, site, true) || !from.InLOS(site))
+                return false;
+
+            CTFBase marker = FindBase(team);
+            if (marker == null)
+            {
+                marker = new CTFBase(this, team);
+                HomeBases.Add(marker);
+            }
+            else if (!marker.IsHomeFor(this))
+                return false;
+
+            marker.MoveToWorld(site, Map);
+            ResetAcceptance();
+            return true;
+        }
+
+        internal bool ReadyToPlaceTeams()
+        {
+            if (Participants == null || HomeBases == null || Participants.Count < 2 ||
+                HomeBases.Count < 2 || EntryFee < 0 || (long)EntryFee * Participants.Count > Int32.MaxValue)
+                return false;
+
+            ArrayList players = new ArrayList();
+            ArrayList teams = new ArrayList();
+            foreach (ChallengeEntry entry in Participants)
+            {
+                if (entry == null || !entry.Accepted || entry.Team <= 0)
+                    return false;
+                Mobile player = entry.Participant;
+                if (player == null || player.Deleted || !player.Player || player.NetState == null ||
+                    !player.Alive || player.Map != Map || !InCourt(player.Location) || players.Contains(player))
+                    return false;
+
+                players.Add(player);
+                if (!teams.Contains(entry.Team))
+                {
+                    CTFBase marker = FindBase(entry.Team);
+                    if (marker == null || !marker.IsHomeFor(this) || !ValidSite(entry.Team, marker.Location, false))
+                        return false;
+                    teams.Add(entry.Team);
+                }
+            }
+            return teams.Count == HomeBases.Count;
+        }
+
         public CTFBase FindBase(int team)
         {
             // go through the current bases and see if there is one for this team
@@ -742,7 +829,7 @@ namespace Server.Items
             {
                 foreach (CTFBase b in HomeBases)
                 {
-                    if (b.Team == team)
+                    if (b != null && !b.Deleted && b.Team == team)
                     {
                         // found one
                         return b;
@@ -759,7 +846,8 @@ namespace Server.Items
             {
                 foreach (CTFBase b in HomeBases)
                 {
-                    b.Delete();
+                    if (b != null && !b.Deleted)
+                        b.Delete();
                 }
 
                 HomeBases = new ArrayList();
@@ -789,6 +877,9 @@ namespace Server.Items
 
         public override void StartGame()
         {
+            if (GameLocked || GameInProgress || !ReadyToPlaceTeams())
+                return;
+
             base.StartGame();
 
             MatchStart = DateTime.Now;
@@ -801,18 +892,13 @@ namespace Server.Items
 
         public void TeleportPlayersToBase()
         {
-            // teleport players to the base
-            if (Participants != null)
-            {
-                foreach (ChallengeEntry entry in Participants)
-                {
-                    CTFBase teambase = FindBase(entry.Team);
+            if (!GameInProgress || !ReadyToPlaceTeams())
+                return;
 
-                    if (entry.Participant != null && teambase != null)
-                    {
-                        entry.Participant.MoveToWorld(teambase.Location, teambase.Map);
-                    }
-                }
+            foreach (ChallengeEntry entry in Participants)
+            {
+                CTFBase marker = FindBase(entry.Team);
+                entry.Participant.MoveToWorld(new Point3D(marker.X + 1, marker.Y, marker.Z), Map);
             }
         }
 

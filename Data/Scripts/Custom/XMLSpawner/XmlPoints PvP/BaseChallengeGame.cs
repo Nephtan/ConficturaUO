@@ -478,7 +478,8 @@ namespace Server.Engines.XmlSpawner2
                         cgr.ChallengeGame != null
                         && !cgr.ChallengeGame.Deleted
                         && !cgr.ChallengeGame.GameCompleted
-                        && !cgr.ChallengeGame.IsOrganizer(from)
+                        && (!cgr.ChallengeGame.IsOrganizer(from) || (cgr.ChallengeGame.GameInProgress
+                            && (gametype == typeof(CTFGauntlet) || cgr.ChallengeGame is CTFGauntlet)))
                     )
                     {
                         from.SendMessage(

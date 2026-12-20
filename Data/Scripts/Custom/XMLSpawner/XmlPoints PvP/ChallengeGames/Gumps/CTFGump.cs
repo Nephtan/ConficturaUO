@@ -465,7 +465,43 @@ namespace Server.Gumps
             )
                 return;
 
-            XmlPoints afrom = (XmlPoints)XmlAttach.FindAttachment(state.Mobile, typeof(XmlPoints));
+            if (m_gauntlet.Deleted || state.Mobile.Deleted || state.Mobile.NetState != state)
+                return;
+
+            int action = info.ButtonID;
+            if (action == 10 || action == 11 || action == 20 || action == 30 || action == 40 ||
+                action == 100 || action == 300)
+            {
+                if (!m_gauntlet.CanOrganize(state.Mobile))
+                {
+                    state.Mobile.SendMessage("Only the organizer in this challenge court may change or start this match.");
+                    return;
+                }
+            }
+            if (action >= 1000)
+            {
+                bool forfeit = action >= 4000;
+                bool remove = !forfeit && action >= 2000;
+                int index = action - (forfeit ? 4000 : remove ? 2000 : 1000);
+                if (m_WorkingList == null || index >= m_WorkingList.Count || m_gauntlet.Participants == null)
+                    return;
+                CTFGauntlet.ChallengeEntry selected = m_WorkingList[index] as CTFGauntlet.ChallengeEntry;
+                if (selected == null || !m_gauntlet.Participants.Contains(selected) ||
+                    (selected.Participant != state.Mobile && !(remove && m_gauntlet.CanOrganize(state.Mobile))))
+                    return;
+
+                if (forfeit)
+                {
+                    if (!m_gauntlet.GameInProgress || selected.Status != ChallengeStatus.Active)
+                        return;
+                    selected.Status = ChallengeStatus.Forfeit;
+                    m_gauntlet.Forfeit(selected.Participant);
+                    RefreshAllGumps(m_gauntlet, true);
+                    return;
+                }
+                if (m_gauntlet.GameLocked)
+                    return;
+            }
 
             switch (info.ButtonID)
             {
@@ -682,161 +718,77 @@ namespace Server.Gumps
                     break;
 
                 case 300:
-                    // Start game
-                    if (m_WorkingList == null)
+                    if (m_WorkingList == null || m_gauntlet.Participants == null ||
+                        m_WorkingList.Count != m_gauntlet.Participants.Count || m_gauntlet.TotalPurse != 0)
                         return;
 
                     bool complete = true;
                     foreach (CTFGauntlet.ChallengeEntry entry in m_WorkingList)
                     {
-                        if (entry != null)
+                        if (entry == null || !m_gauntlet.Participants.Contains(entry) ||
+                            entry.Participant == null || entry.Participant.Deleted)
+                            return;
+
+                        Mobile player = entry.Participant;
+                        if (!m_gauntlet.CheckQualify(player))
                         {
-                            Mobile m = entry.Participant;
-
-                            if (m == null)
-                                continue;
-
-                            if (!m_gauntlet.CheckQualify(m))
-                            {
-                                complete = false;
-                                break;
-                            }
-
-                            if (!entry.Accepted)
-                            {
-                                XmlPoints.SendText(m_gauntlet.Challenger, 100539, m.Name); // "{0} has not accepted yet."
-                                complete = false;
-                                break;
-                            }
-
-                            // and they have a team
-                            if (entry.Team <= 0)
-                            {
-                                XmlPoints.SendText(m_gauntlet.Challenger, 100594, m.Name); // "{0} has not been assigned a team."
-                                complete = false;
-                            }
+                            complete = false;
+                            break;
+                        }
+                        if (!entry.Accepted)
+                        {
+                            XmlPoints.SendText(state.Mobile, 100539, player.Name);
+                            complete = false;
+                            break;
                         }
                     }
 
-                    if (m_WorkingList.Count < 2)
+                    if (!complete || !m_gauntlet.ReadyToPlaceTeams())
                     {
-                        XmlPoints.SendText(m_gauntlet.Challenger, 100540); // "Insufficient number of players."
-                        complete = false;
-                    }
-
-                    // make sure all the bases have been defined
-                    ArrayList Teams = m_gauntlet.GetTeams();
-
-                    // make sure that all bases have teams defined
-                    if (Teams != null)
-                    {
-                        foreach (TeamInfo t in Teams)
-                        {
-                            bool hasteam = false;
-                            foreach (CTFBase b in m_gauntlet.HomeBases)
-                            {
-                                if (t.ID == b.Team)
-                                {
-                                    hasteam = true;
-                                    break;
-                                }
-                            }
-
-                            if (!hasteam)
-                            {
-                                XmlPoints.SendText(m_gauntlet.Challenger, 100621, t.ID); // "Team {0} base not defined."
-                                complete = false;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        complete = false;
-                    }
-
-                    if (complete)
-                    {
-                        m_gauntlet.Participants = new ArrayList();
-
-                        foreach (CTFGauntlet.ChallengeEntry entry in m_WorkingList)
-                        {
-                            if (entry != null)
-                            {
-                                Mobile m = entry.Participant;
-
-                                if (m == null)
-                                    continue;
-
-                                // try to collect any entry fee
-                                if (!m_gauntlet.CollectEntryFee(m, m_gauntlet.EntryFee))
-                                    continue;
-
-                                // set up the challenge on each player
-                                XmlPoints a = (XmlPoints)
-                                    XmlAttach.FindAttachment(m, typeof(XmlPoints));
-                                if (a != null)
-                                {
-                                    a.ChallengeGame = m_gauntlet;
-                                }
-
-                                entry.Status = ChallengeStatus.Active;
-
-                                m_gauntlet.Participants.Add(entry);
-                            }
-                        }
-
-                        // and lock the game
-                        m_gauntlet.StartGame();
-
-                        // refresh all gumps
-                        RefreshAllGumps(m_gauntlet, true);
-                    }
-                    else
-                    {
+                        if (complete)
+                            state.Mobile.SendMessage("Start requires two or more teams, everyone here, and a clear base and flag site for each team.");
                         state.Mobile.SendGump(new CTFGump(m_gauntlet, state.Mobile, viewpage));
+                        return;
                     }
 
+                    // Check the entire court and roster before collecting. A failed withdrawal
+                    // must not leave a partial purse or enroll only part of a team.
+                    ArrayList paid = new ArrayList();
+                    foreach (CTFGauntlet.ChallengeEntry entry in m_WorkingList)
+                    {
+                        if (!m_gauntlet.CollectEntryFee(entry.Participant, m_gauntlet.EntryFee))
+                        {
+                            foreach (Mobile payer in paid)
+                            {
+                                int amount = m_gauntlet.EntryFee;
+                                while (amount > 0)
+                                {
+                                    int stack = Math.Min(amount, 60000);
+                                    payer.BankBox.DropItem(new Gold(stack));
+                                    amount -= stack;
+                                }
+                                m_gauntlet.TotalPurse -= m_gauntlet.EntryFee;
+                                payer.SendMessage("The match could not start. Your entry fee was returned.");
+                            }
+                            state.Mobile.SendGump(new CTFGump(m_gauntlet, state.Mobile, viewpage));
+                            return;
+                        }
+                        paid.Add(entry.Participant);
+                    }
+
+                    foreach (CTFGauntlet.ChallengeEntry entry in m_WorkingList)
+                    {
+                        XmlPoints points = (XmlPoints)XmlAttach.FindAttachment(entry.Participant, typeof(XmlPoints));
+                        points.ChallengeGame = m_gauntlet;
+                        entry.Status = ChallengeStatus.Active;
+                    }
+
+                    m_gauntlet.StartGame();
+                    RefreshAllGumps(m_gauntlet, true);
                     break;
 
                 default:
                 {
-                    // forfeit buttons
-                    if (info.ButtonID >= 4000)
-                    {
-                        int selection = info.ButtonID - 4000;
-
-                        if (selection < m_WorkingList.Count)
-                        {
-                            CTFGauntlet.ChallengeEntry entry = (CTFGauntlet.ChallengeEntry)
-                                m_WorkingList[selection];
-
-                            // find the master participants list entry with the same participant
-                            if (m_gauntlet.Participants != null)
-                            {
-                                CTFGauntlet.ChallengeEntry forfeitentry = null;
-
-                                foreach (
-                                    CTFGauntlet.ChallengeEntry masterentry in m_gauntlet.Participants
-                                )
-                                {
-                                    if (entry == masterentry)
-                                    {
-                                        forfeitentry = masterentry;
-                                        break;
-                                    }
-                                }
-
-                                // and remove it
-                                if (forfeitentry != null)
-                                {
-                                    forfeitentry.Status = ChallengeStatus.Forfeit;
-
-                                    // inform him that he has been kicked
-                                    m_gauntlet.Forfeit(forfeitentry.Participant);
-                                }
-                            }
-                        }
-                    }
                     // kick buttons
                     if (info.ButtonID >= 2000)
                     {
@@ -957,6 +909,9 @@ namespace Server.Gumps
                 if (from == null || targeted == null || m_gauntlet == null || m_list == null)
                     return;
 
+                if (!m_gauntlet.CanOrganize(from) || m_list != m_gauntlet.Participants)
+                    return;
+
                 if (targeted is Mobile && ((Mobile)targeted).Player)
                 {
                     Mobile pm = targeted as Mobile;
@@ -1012,30 +967,16 @@ namespace Server.Gumps
                 if (from == null || targeted == null || m_gauntlet == null || m_team == 0)
                     return;
 
-                if (targeted is IPoint3D)
+                if (!m_gauntlet.PlaceBase(from, m_team, targeted))
                 {
-                    IPoint3D p = targeted as IPoint3D;
-
-                    CTFBase newbase = m_gauntlet.FindBase(m_team);
-
-                    if (newbase == null)
-                    {
-                        newbase = new CTFBase(m_gauntlet, m_team);
-                        // add the base to the gauntlet list
-                        m_gauntlet.HomeBases.Add(newbase);
-                    }
-
-                    newbase.MoveToWorld(new Point3D(p), from.Map);
-
-                    // clear all acceptances
-                    m_gauntlet.ResetAcceptance();
-
-                    // refresh all gumps
-                    RefreshAllGumps(m_gauntlet, true);
-
-                    // refresh the gump with the new member
-                    //from.SendGump( new CTFGump( m_gauntlet, from));
+                    from.SendMessage("Choose clear ground in this court, away from other bases, with a clear tile east for the flag.");
+                    if (m_gauntlet.CanOrganize(from))
+                        from.SendGump(new CTFGump(m_gauntlet, from));
+                    return;
                 }
+
+                from.SendMessage("Team {0} base placed. Each player must confirm the new layout.", m_team);
+                RefreshAllGumps(m_gauntlet, true);
             }
         }
 
@@ -1064,7 +1005,7 @@ namespace Server.Gumps
                     {
                         foreach (TeamInfo t in Teams)
                         {
-                            if (t.ID == b.Team)
+                            if (b != null && !b.Deleted && t.ID == b.Team)
                             {
                                 hasteam = true;
                                 break;
@@ -1122,7 +1063,7 @@ namespace Server.Gumps
                     AddLabel(185, yoffset, teamhue, t.Score.ToString());
 
                     // organizer gets the base placement buttons
-                    if (from == m_gauntlet.Challenger && !m_gauntlet.GameLocked && t.ID > 0)
+                    if (from == m_gauntlet.Challenger && !m_gauntlet.GameLocked && t.ID > 0 && t.ID <= Int32.MaxValue - 1000)
                     {
                         AddButton(240, yoffset, 0xFAE, 0xFAF, 1000 + t.ID, GumpButtonType.Reply, 0);
                     }
@@ -1144,44 +1085,11 @@ namespace Server.Gumps
                         if (info.ButtonID >= 1000)
                         {
                             int team = info.ButtonID - 1000;
-                            //state.Mobile.Target = new CTFBaseTarget(m_gauntlet, team);
+                            if (team <= 0 || !m_gauntlet.CanOrganize(state.Mobile) || m_gauntlet.GetTeam(team) == null)
+                                return;
 
-                            //   for hardcoded base locations instead of manually placed
-                            // comment out the Target line above  and uncomment the code below
-                            //
-
-                            Point3D baseloc = Point3D.Zero;
-                            switch (team)
-                            {
-                                // hardcode the base locations for as many teams as you would like
-                                case 1:
-                                    baseloc = new Point3D(5450, 1150, 0);
-                                    break;
-                                case 2:
-                                    baseloc = new Point3D(5500, 1150, 0);
-                                    break;
-                                case 3:
-                                    baseloc = new Point3D(5450, 1150, 0);
-                                    break;
-                                case 4:
-                                    baseloc = new Point3D(5500, 1150, 0);
-                                    break;
-                            }
-                            CTFBase newbase = m_gauntlet.FindBase(team);
-
-                            if (baseloc != Point3D.Zero)
-                            {
-                                if (newbase == null)
-                                {
-                                    newbase = new CTFBase(m_gauntlet, team);
-                                    // add the base to the gauntlet list
-                                    m_gauntlet.HomeBases.Add(newbase);
-                                }
-
-                                newbase.MoveToWorld(new Point3D(baseloc), state.Mobile.Map);
-                            }
-
-                            state.Mobile.SendGump(new TeamsGump(m_gauntlet, state.Mobile));
+                            state.Mobile.SendMessage("Select the floor for Team {0}. The flag and team will stand one tile east.", team);
+                            state.Mobile.Target = new CTFBaseTarget(m_gauntlet, team);
                         }
                         break;
                     }
