@@ -115,6 +115,7 @@ namespace Server.Spells.Elementalism
                 InternalItem firstDoor = new InternalItem(loc, map, 0);
                 firstGate.Name = elm + " gate";
                 firstDoor.Name = elm + " gate";
+                firstDoor.Face = firstGate;
                 Point3D gate1 = new Point3D(
                     Caster.Location.X,
                     Caster.Location.Y,
@@ -136,6 +137,7 @@ namespace Server.Spells.Elementalism
                     secondDoor.MoveToWorld(loc, map);
                     secondGate.Name = elm + " gate";
                     secondDoor.Name = elm + " gate";
+                    secondDoor.Face = secondGate;
                 }
             }
 
@@ -145,6 +147,13 @@ namespace Server.Spells.Elementalism
         [DispellableField]
         private class InternalItem : Moongate
         {
+            // The invisible floor of an elemental gate is paired with its visible effect.
+            internal Moongate Face;
+            internal override Moongate TravelEntrance
+            {
+                get { return Visible ? this : Face; }
+            }
+
             public override bool ShowLodorWarning
             {
                 get { return false; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Misc;
 using Server.Mobiles;
@@ -69,8 +70,22 @@ namespace Server.Items
         public Moongate(Serial serial)
             : base(serial) { }
 
+        internal static readonly TimeSpan UseDelay = TimeSpan.FromSeconds(1.0);
+
+        // Only the four travel spells opt in. Confirmation and scripted gates stay separate.
+        internal virtual Moongate TravelEntrance
+        {
+            get { return null; }
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
+            if (from is ResidentMobile && TravelEntrance == this)
+            {
+                ResidentPortal.Enter(this, (ResidentMobile)from);
+                return;
+            }
+
             if (!from.Player)
                 return;
 
@@ -128,6 +143,8 @@ namespace Server.Items
             }
             else if (m_TargetMap != null && m_TargetMap != Map.Internal)
             {
+                Map origin = m.Map;
+                Point3D departure = m.Location;
                 BaseCreature.TeleportPets(m, m_Target, m_TargetMap);
 
                 m.MoveToWorld(m_Target, m_TargetMap);
@@ -136,6 +153,12 @@ namespace Server.Items
                     m.PlaySound(0x1FE);
 
                 OnGateUsed(m);
+
+                Moongate entrance = TravelEntrance;
+                if (m.Player && entrance != null && !Deleted && Map == origin && Utility.InRange(Location, departure, 1) &&
+                    entrance.Map == origin && entrance.X == X && entrance.Y == Y && Math.Abs(entrance.Z - Z) <= 5 &&
+                    entrance.TargetMap == m_TargetMap && entrance.Target == m_Target)
+                    CompanionParty.Crossed(entrance, m, origin, departure);
             }
             else
             {
@@ -234,7 +257,7 @@ namespace Server.Items
             private int m_Range;
 
             public DelayTimer(Mobile from, Moongate gate, int range)
-                : base(TimeSpan.FromSeconds(1.0))
+                : base(UseDelay)
             {
                 m_From = from;
                 m_Gate = gate;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Regions;
 using Server.Spells;
@@ -66,6 +67,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Combat = gate.CombatCheck;
                 trip.Delay = gate.Delay;
             }
+            else if (item is Moongate)
+            {
+                Moongate gate = (Moongate)item;
+                if (gate.TravelEntrance != gate || !gate.Visible || gate.Name == "Mangar's Gate" ||
+                    gate.ShowLodorWarning || !WorldActors.Playable(gate.TargetMap))
+                    return null;
+                trip.Use = true;
+                trip.To = gate.TargetMap;
+                trip.Exit = gate.Target;
+                trip.Delay = Moongate.UseDelay;
+            }
             else if (item.GetType() == typeof(DoorTeleporter))
             {
                 DoorTeleporter gate = (DoorTeleporter)item;
@@ -113,7 +125,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !RoadGraph.CanVisit(body, trip.From, trip.Entrance) || !RoadGraph.CanVisit(body, trip.To, trip.Exit))
                 return false;
             if (trip.Use)
-                return StandingSpots.Near(trip.From, stand, trip.Entrance, 2);
+                return StandingSpots.Near(trip.From, stand, trip.Entrance, trip.Portal is Moongate ? 1 : 2);
 
             Point3D p = trip.Entrance;
             if (RoadGraph.Distance(stand, p) != 1)
@@ -144,6 +156,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || Math.Abs(body.Z - trip.Entrance.Z) > 16 ||
                 !trip.Portal.IsAccessibleTo(body) || (trip.Use && (!body.CanSee(trip.Portal) || !body.InLOS(trip.Portal))) ||
                 (trip.Combat && SpellHelper.CheckCombat(body)))
+                return false;
+
+            if (trip.Portal is Moongate && (!CompanionParty.PermitsPassage(body, trip) ||
+                !body.InRange(trip.Entrance, 1) || !SpellHelper.CheckTravel(body, TravelCheckType.GateFrom) ||
+                !Worlds.RegionAllowedRecall(body.Map, body.Location, body.X, body.Y) ||
+                !Worlds.RegionAllowedTeleport(trip.To, trip.Exit, trip.Exit.X, trip.Exit.Y) ||
+                !SpellHelper.CheckTravel(body, trip.To, trip.Exit, TravelCheckType.GateTo) ||
+                SpellHelper.CheckMulti(trip.Exit, trip.To)))
                 return false;
 
             return trip.To.CanFit(trip.Exit, 16, true, true) &&
@@ -186,7 +206,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Transfer(Crossing trip, ResidentMobile body)
         {
             // Use the original travel action so effects, pet rules and region hooks remain authoritative.
-            if (trip.Use)
+            if (trip.Portal is Moongate)
+                ((Moongate)trip.Portal).DelayCallback(body, 1);
+            else if (trip.Use)
                 ((DoorTeleporter)trip.Portal).DoTeleport(body);
             else if (trip.Portal is Teleporter)
                 ((Teleporter)trip.Portal).DoTeleport(body);
