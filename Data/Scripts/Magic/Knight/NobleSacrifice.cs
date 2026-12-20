@@ -103,8 +103,8 @@ namespace Server.Spells.Chivalry
                         if (resChance > Utility.RandomDouble())
                         {
                             m.FixedParticles(0x375A, 1, 15, 5005, 5, 3, EffectLayer.Head);
-                            m.CloseGump(typeof(ResurrectGump));
-                            m.SendGump(new ResurrectGump(m, Caster));
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 3))
+                                continue;
 
                             Server.Items.HenchmanItem.ResurrectHenchman(m);
 

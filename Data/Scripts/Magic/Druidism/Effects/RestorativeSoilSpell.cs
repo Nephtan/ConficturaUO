@@ -105,8 +105,7 @@ namespace Server.Spells.Herbalist
                 m.PlaySound(0x5C9);
                 m.FixedEffect(0x54F4, 10, 16, 0, 0);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
             else if (m is BaseCreature && CheckBSequence(m, true))
             {

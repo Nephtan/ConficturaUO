@@ -1,0 +1,45 @@
+using Server.Gumps;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class ResidentRescue
+    {
+        // Called at the existing offer point, after the source action's checks. Ordinary
+        // characters still choose through their own gump, even if they are disconnected.
+        internal static bool Offer(Mobile patient, Mobile helper, int range)
+        {
+            ResidentMobile body = patient as ResidentMobile;
+            if (body == null)
+            {
+                patient.CloseGump(typeof(ResurrectGump));
+                patient.SendGump(new ResurrectGump(patient, helper));
+                return true;
+            }
+
+            return Aid(body, helper, range);
+        }
+
+        internal static bool Aid(ResidentMobile body, Mobile helper, int range)
+        {
+            if (!ResidentLoss.Eligible(body, ResidentRegistry.ActiveProfile(body)) ||
+                helper == null || helper == body || helper.Deleted || !helper.Alive ||
+                helper.Map != body.Map || !helper.InRange(body, range) || !helper.InLOS(body) ||
+                !body.Map.CanFit(body.Location, 16, false, false) || !helper.CanBeBeneficial(body, false, true))
+                return false;
+
+            body.Resurrect();
+            if (!body.Alive)
+                return false;
+            Acquaintance.Help(body, helper, "revived", 1);
+            return true;
+        }
+
+        internal static bool HasPotion(Mobile from, Item potion)
+        {
+            return potion != null && !potion.Deleted && potion.Movable && potion.Amount > 0 &&
+                potion.Map == from.Map && from.InRange(potion.GetWorldLocation(), 1) &&
+                (potion.IsChildOf(from.Backpack) || (potion.Parent == null && from.CanSee(potion) &&
+                    from.InLOS(potion) && potion.IsAccessibleTo(from)));
+        }
+    }
+}

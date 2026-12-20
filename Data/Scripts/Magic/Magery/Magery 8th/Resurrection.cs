@@ -106,8 +106,7 @@ namespace Server.Spells.Eighth
                     0
                 );
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
             else if (m is BaseCreature && CheckBSequence(m, true))
             {

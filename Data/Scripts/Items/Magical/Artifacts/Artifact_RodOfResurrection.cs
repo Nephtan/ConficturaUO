@@ -57,11 +57,14 @@ namespace Server.Items
             }
             else if (m is PlayerMobile)
             {
+                if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile &&
+                    (rod != this || rod.Deleted || rod.Parent != from))
+                    return;
+
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, from));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2);
             }
             else if (m is BaseCreature)
             {

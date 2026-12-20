@@ -637,8 +637,8 @@ namespace Server.Items
                         }
                         else
                         {
-                            m_Patient.CloseGump(typeof(ResurrectGump));
-                            m_Patient.SendGump(new ResurrectGump(m_Patient, m_Healer));
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m_Patient, m_Healer, Bandage.Range))
+                                healerNumber = 500966;
                         }
                     }
                 }

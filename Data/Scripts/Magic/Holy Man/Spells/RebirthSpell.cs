@@ -99,9 +99,8 @@ namespace Server.Spells.HolyMan
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
-                DrainSoulsInSymbol(Caster, RequiredTithing);
+                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2))
+                    DrainSoulsInSymbol(Caster, RequiredTithing);
             }
             else if (m is BaseCreature)
             {

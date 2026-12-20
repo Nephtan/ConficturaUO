@@ -118,8 +118,7 @@ namespace Server.Spells.Elementalism
                 m.PlaySound(0x214);
                 m.FixedEffect(0x3039, 10, 16, hue, 0);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
             else if (m is BaseCreature && CheckBSequence(m, true))
             {

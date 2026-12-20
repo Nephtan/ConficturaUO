@@ -98,8 +98,7 @@ namespace Server.Spells.Undead
                 m.FixedParticles(0x375A, 1, 17, 9919, 33, 7, EffectLayer.Waist);
                 m.FixedParticles(0x3728, 1, 13, 9502, 33, 7, (EffectLayer)255);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
             else if (m is BaseCreature && CheckBSequence(m, true))
             {

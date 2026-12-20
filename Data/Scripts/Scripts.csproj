@@ -680,6 +680,7 @@
     <Compile Include="Custom\Shardfolk\TradeTerms.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
     <Compile Include="Custom\Shardfolk\ResidentLoss.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentRescue.cs" />
     <Compile Include="Custom\Shardfolk\IssuedPiece.cs" />
     <Compile Include="Custom\Shardfolk\ResidentRegistry.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />

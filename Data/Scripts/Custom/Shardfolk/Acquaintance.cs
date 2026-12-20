@@ -85,7 +85,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (visitor == null || visitor == body || amount <= 0 || !Recognizable(visitor) ||
                 World.Loading || World.Saving || ResidentRegistry.Paused ||
-                !ActorRoutine.Perceives(body, visitor, 12) || (outcome != "healed" && outcome != "cured"))
+                !ActorRoutine.Perceives(body, visitor, 12) || (outcome != "healed" && outcome != "cured" && outcome != "revived"))
                 return;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
             if (profile != null && Save(profile, Prefix + "aid/" + Key(visitor), outcome, visitor.Serial, amount, DateTime.UtcNow))
@@ -100,6 +100,8 @@ namespace Server.Custom.Confictura.Shardfolk
             ExperienceRecord help = Find(person, Prefix + "aid/" + Key(visitor), now);
             if (help != null && help.Subject == visitor.Serial && help.Value > 0)
             {
+                if (help.Fact == "revived")
+                    return "You brought me back. I won't forget that.";
                 if (help.Fact == "cured")
                     return "You cured my poisoning. I haven't forgotten.";
                 if (help.Fact == "healed")

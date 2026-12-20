@@ -293,6 +293,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 Waiting.Enqueue(entry);
                 if (populated && !TurnBasedCombatBridge.IsParticipant(actor))
                 {
+                    ResidentMobile resident = actor as ResidentMobile;
+                    if (resident != null && !resident.Alive)
+                    {
+                        // Manifest by the ordinary ghost rule. Dead actors never plan jobs or surveys.
+                        if (!ResidentRegistry.Paused && !resident.Hidden && !resident.Warmode)
+                            resident.Warmode = true;
+                        continue;
+                    }
                     if (actor is ResidentMobile && !entry.Busy && TurnBasedCombatBridge.GetTime(actor) < entry.Due)
                         Surveys.Add((ResidentMobile)actor);
                     else

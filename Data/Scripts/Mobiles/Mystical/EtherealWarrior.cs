@@ -85,8 +85,14 @@ namespace Server.Mobiles
                             Direction = GetDirectionTo(from);
                             from.PlaySound(0x1F2);
                             from.FixedEffect(0x376A, 10, 16);
-                            from.CloseGump(typeof(ResurrectGump));
-                            from.SendGump(new ResurrectGump(from, ResurrectMessage.Healer));
+                            if (from is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                                Server.Custom.Confictura.Shardfolk.ResidentRescue.Aid(
+                                    (Server.Custom.Confictura.Shardfolk.ResidentMobile)from, this, 4);
+                            else
+                            {
+                                from.CloseGump(typeof(ResurrectGump));
+                                from.SendGump(new ResurrectGump(from, ResurrectMessage.Healer));
+                            }
                         }
                     }
                 }
