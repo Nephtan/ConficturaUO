@@ -158,7 +158,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Point3D home = new Point3D(person.X, person.Y, person.Z);
             if (body.Map.MapIndex == person.MapIndex && RoadGraph.Distance(body.Location, home) > 6 &&
-                ResidentTravel.StartLocal(body, home, 5, true))
+                ResidentTravel.ReturnFromHunt(body, home))
             {
                 Change(body, person, note, "homeward", "walk", now, 0);
                 return true;
@@ -167,6 +167,15 @@ namespace Server.Custom.Confictura.Shardfolk
             person.Intent = "Rest";
             Change(body, person, note, arrived ? "returned" : "interrupted", null, now, 12);
             return true;
+        }
+
+        // An exhausted walk must stop. A logout or cold restart loses only
+        // the transient route and may replan from the actual tile.
+        internal static void ReturnBlocked(ResidentRecord person)
+        {
+            ExperienceRecord note = Journal(person);
+            if (note != null && note.Fact == "homeward|walk")
+                note.Fact = "homeward|blocked";
         }
 
         internal static bool Continue(ResidentMobile body, ResidentRecord person, DateTime now)
@@ -180,6 +189,9 @@ namespace Server.Custom.Confictura.Shardfolk
             string phase = route[0];
             if (phase == "homeward")
             {
+                if (note.Fact == "homeward|walk" && now.Ticks < note.ExpiresUtc &&
+                    body.Map.MapIndex == person.MapIndex && DungeonRoad.Area(body.Map, body.Location) == null)
+                    return Home(body, person, note, now);
                 bool arrived = body.Map.MapIndex == person.MapIndex &&
                     RoadGraph.Distance(body.Location, new Point3D(person.X, person.Y, person.Z)) <= 6;
                 Change(body, person, note, arrived ? "returned" : "interrupted", null, now, 12);

@@ -19,6 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Center;
             internal bool Local;
             internal bool Commute;
+            internal bool HuntReturn;
             internal bool Hauling;
             internal long Epoch;
             internal long Binding;
@@ -60,7 +61,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return (Nearby || CheckApproaches) && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
+                return (Nearby || CheckApproaches || HuntReturn) && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
 
@@ -104,6 +105,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
         {
             return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
+        internal static bool ReturnFromHunt(ResidentMobile body, Point3D home)
+        {
+            if (!StartLocal(body, home, 5, true))
+                return false;
+            Trips[body].HuntReturn = true;
+            return true;
         }
 
         internal static bool Haul(ResidentMobile body, Point3D goal, int reach)
@@ -233,6 +242,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
+                if (trip.HuntReturn && result == "no-route")
+                    HuntingTrip.ReturnBlocked(record);
                 if (result == "no-route" && trip.FieldSite != null && body.Map == trip.Destination)
                     DailyLife.FieldMiss(body, record, trip.Epoch, trip.Goal, trip.FieldSite);
             }
@@ -417,7 +428,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (trip.Commute)
                 trip.Route = RoadGraph.Search.Commute(body, body.Location, trip.Spot, Point3D.Zero);
-            else if (trip.Pinned != null && trip.Exit != null)
+            else if ((trip.Pinned != null && trip.Exit != null) ||
+                (trip.HuntReturn && RoadGraph.Distance(body.Location, trip.Spot) > 48))
                 trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
