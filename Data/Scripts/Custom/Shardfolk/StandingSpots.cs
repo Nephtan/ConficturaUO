@@ -155,7 +155,8 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static bool Claim(ResidentMobile actor, Point3D anchor, int reach, bool center,
-            List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen)
+            List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen,
+            Waypoint resource = null)
         {
             chosen = Point3D.Zero;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(actor);
@@ -179,7 +180,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         int score = 12 * RoadGraph.Distance(p, actor.Location) + 6 * RoadGraph.Distance(p, anchor) +
                             Math.Abs(p.Z - anchor.Z) + (((int)actor.Serial ^ (x * 17 + y * 29)) & 7);
                         if (score >= best || excluded.Contains(p) || !Available(facet, p, actor, now) ||
-                            (passage == null ? !Near(facet, p, anchor, reach) : !ResidentPortal.Approach(passage, actor, p)))
+                            (passage == null ? !Near(facet, p, anchor, reach) : !ResidentPortal.Approach(passage, actor, p)) ||
+                            (resource != null && !resource.HarvestSight(p)))
                             continue;
                         chosen = p;
                         best = score;

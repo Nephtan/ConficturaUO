@@ -243,6 +243,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // The mining or chopping target may be above the generic tile center.
+        // Match Map.LineOfSight(Mobile, object) when considering a future stand.
+        internal bool HarvestSight(Point3D stand)
+        {
+            object target = HarvestTarget();
+            return target != null && Facet.LineOfSight(new Point3D(stand.X, stand.Y, stand.Z + 14),
+                Facet.GetPoint(target, false));
+        }
+
         internal object HarvestTarget()
         {
             if (!Exists() || (Purpose != SiteUse.Tree && Purpose != SiteUse.Mountain))

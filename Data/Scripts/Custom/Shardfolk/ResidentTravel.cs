@@ -27,7 +27,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Attempts;
             internal int NearbyMisses;
             internal bool CheckedField;
-            internal Waypoint FieldSite;
+            internal Waypoint FieldSite, Resource;
             internal bool Nearby;
             internal bool CheckApproaches;
             internal int Pauses;
@@ -53,7 +53,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Exit != null)
                     return StandingSpots.Alternative(Traveler, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return StandingSpots.Alternative(Traveler, point, Goal, Reach, Center, Tried, now);
+                return StandingSpots.Alternative(Traveler, point, Goal, Reach, Center, Tried, now) &&
+                    (Resource == null || Resource.HarvestSight(point));
             }
 
             internal bool Redirect(Point3D point, DateTime now)
@@ -61,7 +62,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return (Nearby || CheckApproaches || HuntReturn) && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
+                return (Nearby || CheckApproaches || HuntReturn) && (Resource == null || Resource.HarvestSight(point)) &&
+                    StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
 
@@ -112,6 +114,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!StartLocal(body, home, 5, true))
                 return false;
             Trips[body].HuntReturn = true;
+            return true;
+        }
+
+        internal static bool WalkToResource(ResidentMobile body, Waypoint site)
+        {
+            if (body == null || site == null || site.Facet != body.Map ||
+                (site.Purpose != SiteUse.Mountain && site.Purpose != SiteUse.Tree) ||
+                !StartLocal(body, site.Focus, site.Reach, false))
+                return false;
+            Trips[body].Resource = site;
             return true;
         }
 
@@ -375,7 +387,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Point3D anchor = trip.Exit == null ? trip.Goal : trip.Exit.Entrance;
             int reach = trip.Exit == null ? trip.Reach : (trip.Exit.Use ? 2 : 1);
-            if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, trip.Exit, out trip.Spot))
+            if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, trip.Exit,
+                out trip.Spot, trip.Exit == null ? trip.Resource : null))
             {
                 ResidentStats.Add(ResidentEvent.NoSpot);
                 if (trip.Exit != null)

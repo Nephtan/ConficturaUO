@@ -452,7 +452,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool CanStandBeside(ResidentMobile body, Waypoint site)
         {
             foreach (Point3D spot in site.Approaches())
-                if (RoadGraph.CanVisit(body, site.Facet, spot))
+                if (RoadGraph.CanVisit(body, site.Facet, spot) && site.HarvestSight(spot))
                     return true;
             return false;
         }
@@ -486,6 +486,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         foreach (Point3D edge in site.Approaches())
                         {
                             if (route.Discovered(edge) && StandingSpots.Available(body.Map, edge, body, now) &&
+                                site.HarvestSight(edge) &&
                                 WorkRoute.Matches(body, profile, site, trip.Work, trip.Choice))
                                 return site;
                         }
@@ -608,7 +609,8 @@ namespace Server.Custom.Confictura.Shardfolk
             return last != null && last.Purpose == use && last.Facet == body.Map &&
                 RoadGraph.Distance(last.Focus, home) <= WorkRadius && body.Location != last.Focus &&
                 StandingSpots.Near(body.Map, body.Location, last.Focus, last.Reach) &&
-                Eligible(body, last) && !RoadDanger.Avoid(profile, body.Map, last.Focus, now);
+                Eligible(body, last) && !RoadDanger.Avoid(profile, body.Map, last.Focus, now) &&
+                ((use != SiteUse.Mountain && use != SiteUse.Tree) || last.HarvestSight(body.Location));
         }
 
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
@@ -881,13 +883,16 @@ namespace Server.Custom.Confictura.Shardfolk
                     return Alternate(body, profile, trip, now);
                 reach = 0;
             }
+            bool gathering = work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber;
             if (!StandingSpots.Near(body.Map, body.Location, destination, reach) ||
+                (gathering && !site.HarvestSight(body.Location)) ||
                 (use != SiteUse.Residence && use != SiteUse.Plot && body.Location == site.Focus))
             {
                 bool distant = use == SiteUse.Plot && !body.InRange(destination, WorkRadius);
                 bool hauling = work == WorkRoute.Need.Spin || work == WorkRoute.Need.Weave ||
                     work == WorkRoute.Need.Mill || work == WorkRoute.Need.Forge;
                 if (trip.Walking || !(distant ? ResidentTravel.WalkHomeRoad(body, destination, reach) :
+                    gathering ? ResidentTravel.WalkToResource(body, site) :
                     hauling ? ResidentTravel.Haul(body, destination, reach) :
                     ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot)))
                     return Alternate(body, profile, trip, now);
