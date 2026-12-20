@@ -290,8 +290,18 @@ namespace Server.Engines.XmlSpawner2
                 }
             }
 
-            // refresh the region
-            Timer.DelayCall(TimeSpan.Zero, new TimerCallback(RefreshRegions));
+            // XmlPoints.Initialize reconnects saved games before the first timer slice.
+            if (World.Loading)
+                EventSink.WorldLoad += RestoreCourt;
+            else
+                Timer.DelayCall(TimeSpan.Zero, new TimerCallback(RefreshRegions));
+        }
+
+        private void RestoreCourt()
+        {
+            EventSink.WorldLoad -= RestoreCourt;
+            if (!Deleted)
+                RefreshRegions();
         }
 
         public static Region FindRegion(string name)
