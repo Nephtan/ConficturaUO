@@ -9,13 +9,18 @@ namespace Server.Custom.Confictura.Shardfolk
     // permitted material substitutions, stations, tool wear and success.
     internal static class WorkshopOrders
     {
-        private static readonly Type[] Smith = { typeof(Tongs), typeof(SmithHammer), typeof(SledgeHammer) };
-        private static readonly Type[] Tailor = { typeof(SewingKit) };
-        private static readonly Type[] Tinker = { typeof(TinkerTools), typeof(TinkersTools) };
-        private static readonly Type[] Carpenter = { typeof(Saw), typeof(DovetailSaw), typeof(Hammer),
+        private static readonly TownTrade.ShoppingList Smith = new TownTrade.ShoppingList(
+            typeof(Tongs), typeof(SmithHammer), typeof(SledgeHammer));
+        private static readonly TownTrade.ShoppingList Tailor = new TownTrade.ShoppingList(
+            typeof(SewingKit));
+        private static readonly TownTrade.ShoppingList Tinker = new TownTrade.ShoppingList(
+            typeof(TinkerTools), typeof(TinkersTools));
+        private static readonly TownTrade.ShoppingList Carpenter = new TownTrade.ShoppingList(
+            typeof(Saw), typeof(DovetailSaw), typeof(Hammer),
             typeof(DrawKnife), typeof(Froe), typeof(Inshave), typeof(JointingPlane), typeof(MouldingPlane),
-            typeof(Nails), typeof(Scorp), typeof(SmoothingPlane) };
-        private static readonly Type[] Fletcher = { typeof(FletcherTools) };
+            typeof(Nails), typeof(Scorp), typeof(SmoothingPlane));
+        private static readonly TownTrade.ShoppingList Fletcher = new TownTrade.ShoppingList(
+            typeof(FletcherTools));
 
         internal sealed class Order
         {
@@ -24,7 +29,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Type Material;
             internal int Short;
             internal BaseTool Tool;
-            internal Type[] Tools;
+            internal TownTrade.ShoppingList Tools;
         }
 
         private static int Held(Container pack, Type kind)
@@ -35,7 +40,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return amount;
         }
 
-        private static Order Plan(ResidentMobile body, CraftSystem system, Type[] tools, Type product)
+        private static Order Plan(ResidentMobile body, CraftSystem system, TownTrade.ShoppingList tools, Type product)
         {
             CraftItem recipe = system.CraftItems.SearchFor(product);
             if (recipe == null || recipe.RequiredExpansion != Expansion.None || recipe.Recipe != null ||
@@ -75,7 +80,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!allowed || !(chance > 0) || input.Amount < 1)
                 return null;
             return new Order { System = system, Recipe = recipe, Tools = tools, Material = material,
-                Tool = WorkGear.Tool(body, tools) as BaseTool,
+                Tool = WorkGear.Tool(body, tools.Types) as BaseTool,
                 Short = Math.Max(0, input.Amount - Held(body.Backpack, material)) };
         }
 
@@ -109,12 +114,9 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (order.Tool == null)
             {
-                foreach (Type kind in order.Tools)
-                {
-                    GenericBuyInfo tool = TownTrade.Find(shop, kind);
+                foreach (GenericBuyInfo tool in order.Tools.Check(shop))
                     if (tool != null)
                         return tool;
-                }
                 return null;
             }
             if (order.Short == 0)

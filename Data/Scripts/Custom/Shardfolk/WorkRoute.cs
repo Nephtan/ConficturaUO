@@ -10,21 +10,31 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class WorkRoute
     {
         internal enum Need { None, Cash, DiggingTool, Mine, Forge, Deliver, Supplies, TimberTool, Timber,
-            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store }
+            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn }
 
-        internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice)
+        internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice, bool seekFood = true)
         {
             if (choice > 1 || (shift != DailyLife.Shift.Early && shift != DailyLife.Shift.Late) ||
                 person.Transactions.Count == 0 || !ResidentEconomy.Terms.Enabled)
                 return Need.None;
 
             WorkLots.Reconcile(body, person);
-            if (choice == 0 && TownTrade.BankDue(body, person))
+            // A large purchase can leave pocket cash below the refill threshold.
+            // Keep its parcel available until we have looked for a buyer.
+            Item parcel = SaleItem(body, person);
+            if (choice == 0 && parcel == null && TownTrade.BankDue(body, person))
                 return Need.Cash;
 
-            if (SaleItem(body, person) != null)
-                return choice == 1 && person.Job == "Crafter" ? Need.Store : Need.Deliver;
+            if (seekFood && Errands.Hungry(body, person, DateTime.UtcNow))
+                return choice == 0 ? Need.Meal : Need.Inn;
 
+            if (parcel != null)
+                return choice == 1 && person.Job != "Miner" ? Need.Store : Need.Deliver;
+
+            if (choice == 0 && person.Job == "Builder")
+                return BuilderWork.Next(body, person);
+            if (choice == 0 && person.Job == "Merchant")
+                return Need.BrowseStalls;
             if (choice == 0 && Stash(body, person) != null)
                 return Need.Store;
             if (person.Job == "Miner")
@@ -38,6 +48,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choice == 0 && (person.Job == "Mage" || person.Job == "Adventurer") &&
                 Errands.Shopping(body, person, null))
                 return Need.Supplies;
+            if ((person.Job == "Mage" || person.Job == "Adventurer") && Outfitter.Shopping(body, person, null))
+                return Need.Outfit;
             return Need.None;
         }
 
@@ -45,10 +57,14 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (need)
             {
+                case Need.Inn: return SiteUse.Hangout;
+                case Need.Build:
+                case Need.Tend: return SiteUse.Plot;
                 case Need.Store:
                 case Need.Cash: return SiteUse.Bank;
                 case Need.Mill: return SiteUse.Mill;
                 case Need.Smithy: return SiteUse.Anvil;
+                case Need.BrowseStalls: return SiteUse.PlayerShop;
                 case Need.Handwork: return SiteUse.Residence;
                 case Need.Mine: return SiteUse.Mountain;
                 case Need.Timber: return SiteUse.Tree;
@@ -99,6 +115,18 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseVendor shop = site.Entity as BaseVendor;
             switch (need)
             {
+                case Need.Meal:
+                case Need.Inn:
+                    return Errands.ServesFood(body, shop);
+                case Need.Outfit:
+                    return shop != null && Outfitter.Shopping(body, person, shop);
+                case Need.Deed:
+                    return shop is DeedOffice && TownTrade.Find(shop, typeof(Server.Multis.Deeds.StonePlasterHouseDeed)) != null;
+                case Need.Build:
+                case Need.Tend:
+                    return BuilderWork.Matches(body, person, site);
+                case Need.BrowseStalls:
+                    return MerchantWork.Browse(body, person, site);
                 case Need.Smithy:
                     foreach (Point3D p in site.Approaches())
                         if (RoadGraph.CanVisit(body, site.Facet, p) && Waypoint.Workshop(site.Facet, p))
@@ -125,7 +153,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     Item product = SaleItem(body, person);
                     if (shop == null || product == null)
                         return false;
-                    if (product is IronIngot && choice == 0 && !(shop is IronCounter))
+                    if (shop is IronCounter && person.Job != "Miner")
+                        return false;
+                    if (person.Job == "Miner" && product is IronIngot && choice == 0 && !(shop is IronCounter))
                         return false;
                     int offer = TownTrade.Offer(shop, body, product, product.Amount);
                     return WorkLots.ForSale(body, person, product, product.Amount, offer);
@@ -143,6 +173,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "I didn't make a sale at that counter.";
             if (site.Entity is IronCounter)
                 return "I sold iron to the factor. A smith can ask there for it.";
+            if (person.Job == "Merchant")
+                return "I resold my parcel at a profit.";
             if (product is BaseIngot)
                 return "I sold the ingots I smelted.";
             return "I made a sale in town.";

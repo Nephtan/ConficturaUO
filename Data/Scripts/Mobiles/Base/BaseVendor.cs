@@ -355,6 +355,7 @@ namespace Server.Mobiles
                 SBInfo sbInfo = (SBInfo)SBInfos[i];
                 m_ArmorBuyInfo.AddRange(sbInfo.BuyInfo);
                 m_ArmorSellInfo.Add(sbInfo.SellInfo);
+                Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
             }
         }
 

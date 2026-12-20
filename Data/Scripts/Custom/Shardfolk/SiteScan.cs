@@ -111,7 +111,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private void Consider(Waypoint site)
         {
             if (site == null || site.Purpose != m_Purpose || RoadGraph.Distance(site.Focus, m_Origin) > m_Range ||
-                !site.Exists() || !RoadGraph.PublicFloor(m_Map, site.Focus))
+                !site.Exists() || !MerchantWork.StreetAccess(site))
                 return;
             m_Choices.Enqueue(site);
         }
@@ -181,7 +181,7 @@ namespace Server.Custom.Confictura.Shardfolk
             while (m_Choices.Count > 0)
             {
                 Waypoint site = m_Choices.Dequeue();
-                if (site.Exists() && RoadGraph.PublicFloor(m_Map, site.Focus) &&
+                if (site.Exists() && MerchantWork.StreetAccess(site) &&
                     RoadGraph.CanVisit(actor, m_Map, site.Focus))
                     return site;
             }

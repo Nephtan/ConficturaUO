@@ -51,25 +51,70 @@ namespace Server.Custom.Confictura.Shardfolk
             return cash < 0 || bank < 0 ? 0 : (long)cash + bank;
         }
 
-        internal static GenericBuyInfo Find(BaseVendor shop, Type product)
+        // One decision reads a single shelf. GetBuyInfo copies the entire
+        // catalogue. Never retain this view across turns or trust it for payment.
+        private static IEnumerable<GenericBuyInfo> Visible(BaseVendor shop)
         {
-            if (product == null || !typeof(Item).IsAssignableFrom(product) || !Regular(shop) || !shop.IsActiveSeller)
-                return null;
-            int left = shop.ShelfLimit;
-            GenericBuyInfo best = null;
-            foreach (IBuyItemInfo entry in shop.GetBuyInfo())
+            if (Regular(shop) && shop.IsActiveSeller)
+                foreach (GenericBuyInfo line in Listed(shop.GetBuyInfo(), shop.ShelfLimit))
+                    yield return line;
+        }
+
+        internal static IEnumerable<GenericBuyInfo> Listed(IBuyItemInfo[] catalog, int left)
+        {
+            foreach (IBuyItemInfo entry in catalog)
             {
                 if (entry.Amount < 1)
                     continue;
                 if (--left < 0)
                     break;
                 GenericBuyInfo line = entry as GenericBuyInfo;
-                if (line != null && line.Type == product && line.GetType() == typeof(GenericBuyInfo) &&
-                    line.Price > 0 && line.ControlSlots == 0 && (line.Args == null || line.Args.Length == 0) &&
-                    (best == null || line.Price < best.Price))
-                    best = line;
+                if (line != null && line.GetType() == typeof(GenericBuyInfo) && line.ControlSlots == 0 &&
+                    (line.Args == null || line.Args.Length == 0))
+                    yield return line;
             }
+        }
+
+        internal static GenericBuyInfo Find(BaseVendor shop, Type product)
+        {
+            if (product == null || !typeof(Item).IsAssignableFrom(product))
+                return null;
+            GenericBuyInfo best = null;
+            foreach (GenericBuyInfo line in Visible(shop))
+                if (line.Type == product && line.Price > 0 && (best == null || line.Price < best.Price))
+                    best = line;
             return best;
+        }
+
+        internal sealed class ShoppingList
+        {
+            private readonly Dictionary<Type, int> m_Indices = new Dictionary<Type, int>();
+
+            internal readonly Type[] Types;
+
+            internal ShoppingList(params Type[] choices)
+            {
+                Types = choices;
+                for (int i = 0; i < choices.Length; ++i)
+                {
+                    if (!typeof(Item).IsAssignableFrom(choices[i]))
+                        throw new ArgumentException("Expected merchandise.");
+                    m_Indices.Add(choices[i], i);
+                }
+            }
+
+            internal GenericBuyInfo[] Check(BaseVendor shop)
+            {
+                GenericBuyInfo[] results = new GenericBuyInfo[m_Indices.Count];
+                foreach (GenericBuyInfo line in Visible(shop))
+                {
+                    int index;
+                    if (line.Type != null && m_Indices.TryGetValue(line.Type, out index) &&
+                        line.Price > 0 && (results[index] == null || line.Price < results[index].Price))
+                        results[index] = line;
+                }
+                return results;
+            }
         }
 
         // Looking at a catalogue from afar never advances its restock clock.
@@ -92,6 +137,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             BaseVendor shop = (BaseVendor)site.Entity;
+            bool instrument = row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed);
+            if ((purpose == Deal.Deed) != instrument || (instrument && (!(shop is DeedOffice) ||
+                person.Job != "Builder" || person.PaidDeed != 0 || person.House != 0 ||
+                units != 1 || BuilderWork.Next(body, person) != WorkRoute.Need.Deed)))
+                return null;
             int price = row.Price;
             shop.RefreshShop(body);
             shop.UpdateBuyInfo();
@@ -106,12 +156,19 @@ namespace Server.Custom.Confictura.Shardfolk
                     return null;
 
                 Item bought = order.First;
+                if (bought is BaseArmor && (person.Job == "Mage" || person.Job == "Adventurer") &&
+                    (units != 1 || !Outfitter.Fits(body, person, (BaseArmor)bought)))
+                    return null;
                 string ticket = ResidentEconomy.Next(person);
                 if (!ResidentEconomy.Settle(body, person, ticket, purpose, shop.Serial, bought.Serial, units, total, 0,
                     delegate
                     {
-                        return Customer(body, site, true) && Balance(body) - total >= TradeBook.Reserve(person) &&
-                            order.Complete();
+                        if (!Customer(body, site, true) || Balance(body) - total < TradeBook.Reserve(person) ||
+                            !order.Complete())
+                            return false;
+                        if (instrument)
+                            person.PaidDeed = bought.Serial;
+                        return true;
                     }))
                     return null;
                 body.PlaySound(0x32);
@@ -243,7 +300,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Banker teller = site.Entity as Banker;
             if (teller != null && (!Regular(teller) || !teller.CheckVendorAccess(body)))
                 return false;
-            Item product = person.Job == "Crafter" ? WorkRoute.SaleItem(body, person) : null;
+            Item product = person.Job == "Miner" ? null : WorkRoute.SaleItem(body, person);
             if (product == null)
                 product = WorkRoute.Stash(body, person);
             BankBox bank = body.FindBankNoCreate();
@@ -274,6 +331,10 @@ namespace Server.Custom.Confictura.Shardfolk
             bool deposit = carried > Float || (Proceeds(person) > 0 && carried > Proceeds(person));
             int amount = deposit ? Math.Min(60000, Math.Min(carried, Math.Max(carried - Float, Proceeds(person)))) :
                 Math.Min(Float - carried, bank.GetAmount(typeof(Gold)));
+            // A large sale can refill a depleted purse on its own. Bank only
+            // the surplus if a full deposit would trigger an immediate refill.
+            if (deposit && carried > Float && carried - amount < Float / 2)
+                amount = carried - Float;
             if (amount <= 0)
                 return false;
             Gold coins = new Gold(amount);

@@ -61,11 +61,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 DailyLife.Load(Jobs);
                 CraftChoice.Load();
                 ResidentEconomy.Load(Jobs);
+                BuilderWork.Load(File.ReadAllLines("Data/Shardfolk/BuilderPlots.cfg"));
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg, Crafters.cfg, Commerce.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg, Crafters.cfg, Commerce.cfg, BuilderPlots.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -162,7 +163,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!Bodies.ContainsKey(body.Serial))
                         throw new InvalidDataException();
                 }
+                StallOrder.Bind(State);
                 ResidentEconomy.Bind(State);
+                BuilderWork.Verify(State);
                 ShipCompany.Restore(State.Voyages);
                 State.Voyages = null;
                 QuestTome.RestoreVillains(State.Villains);
@@ -234,14 +237,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Ready()
         {
-            if (Reason != null || !m_Bound || ResidentEconomy.Busy)
+            if (Reason != null || !m_Bound || ResidentEconomy.Busy || StallOrder.Busy || BuilderWork.Busy)
                 return false;
             foreach (ResidentRecord record in State.People)
             {
                 ResidentMobile body = World.FindMobile(record.Serial) as ResidentMobile;
                 if (!Match(record, body) || body.Backpack == null || body.Backpack.Parent != body ||
                     body.FindBankNoCreate() == null || body.FindBankNoCreate().Owner != body ||
-                    body.FindBankNoCreate().Parent != body)
+                    body.FindBankNoCreate().Parent != body || (record.House != 0 && !BuilderWork.Title(body, record)))
                 {
                     Quarantine("Identity or inventory ownership changed. Restore a complete pair.");
                     return false;
@@ -473,13 +476,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.RawStr = 70;
                 body.RawDex = 55;
                 body.RawInt = 50;
+                // Same starting needs as CharacterCreation. Never refill on login or restart.
+                body.Hunger = body.Thirst = 20;
                 body.Hits = body.HitsMax;
                 body.Stam = body.StamMax;
                 body.Mana = body.ManaMax;
                 Dress(body, r, new Backpack());
-                Dress(body, r, new FancyShirt(DailyLife.Prepare(body, r, craft)));
-                Dress(body, r, new LongPants(Utility.RandomNeutralHue()));
-                Dress(body, r, new Boots());
+                Wardrobe.Start(body, r, DailyLife.Prepare(body, r, craft));
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
                     throw new InvalidDataException();
                 body.MoveToWorld(place, map);
@@ -516,8 +519,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!IsResident(m))
                 return "Identity check failed.";
             string role = r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Job + "/" + r.Trade : r.Job;
-            return String.Format("{0} {1} {2} {3} {4} {5}", r.Request, role, r.Id, m.Serial,
+            string result = String.Format("{0} {1} {2} {3} {4} {5}", r.Request, role, r.Id, m.Serial,
                 r.Retired ? "held" : r.Intent, m.Map);
+            if (r.House != 0)
+                result += String.Format(" House {0} on facet {1} at {2} {3} {4}.", (Serial)r.House, r.MapIndex,
+                    r.PlotX, r.PlotY, r.PlotZ);
+            else if (r.PaidDeed != 0)
+                result += " Paid deed " + (Serial)r.PaidDeed + (r.DeedMissing ? " missing. Check custody." : ".");
+            return result;
         }
 
         internal static string Pause(bool pause)
@@ -558,16 +567,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Already held.";
             ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
             if (!IsResident(body) || !body.Alive || body.Combatant != null || body.Mount != null ||
-                body.Followers > 0 || Party.Get(body) != null || r.Controller != 0 || r.House != 0 ||
-                FieldWork.Busy(body) || CraftWork.Busy(body) || r.HeldItem != 0 || BaseHouse.GetHouses(body).Count != 0 || body.Holding != null ||
+                BandageContext.GetContext(body) != null || body.Followers > 0 || Party.Get(body) != null || r.Controller != 0 || !BuilderWork.Title(body, r) ||
+                FieldWork.Busy(body) || CraftWork.Busy(body) || r.HeldItem != 0 || body.Holding != null ||
                 r.Transactions.Exists(t => t.State == "Pending"))
                 return "Resolve ownership, danger or outstanding obligations first.";
 
             ++r.IntentEpoch;
+            BuilderWork.Release(body);
             body.Internalize();
             r.Retired = true;
             r.Intent = "Custody";
-            return "Retired to custody with bank and inventory intact.";
+            return r.House != 0 ? "Retired to custody with title, bank and inventory intact." :
+                "Retired to custody with bank and inventory intact.";
         }
     }
 }

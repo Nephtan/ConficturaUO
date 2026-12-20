@@ -11,11 +11,19 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private static readonly Type[] Fare = { typeof(Apple), typeof(Pear), typeof(BreadLoaf),
             typeof(FrenchBread), typeof(Grapes), typeof(Peach), typeof(Muffins), typeof(CheeseSlice) };
+        private static readonly TownTrade.ShoppingList Studies = new TownTrade.ShoppingList(
+            typeof(Spellbook), typeof(HealScroll), typeof(CureScroll),
+            typeof(Garlic), typeof(Ginseng), typeof(SpidersSilk), typeof(MandrakeRoot),
+            typeof(Bloodmoss), typeof(SulfurousAsh), typeof(BlackPearl), typeof(Nightshade));
         private static readonly Type[] Reagents = { typeof(Garlic), typeof(Ginseng), typeof(Bloodmoss),
             typeof(SpidersSilk), typeof(SulfurousAsh), typeof(BlackPearl), typeof(MandrakeRoot), typeof(Nightshade) };
-        private static readonly Type[] Remedies = { typeof(Bandage), typeof(CurePotion), typeof(HealPotion) };
-        private static readonly Type[] Timber = { typeof(Hatchet), typeof(Axe) };
-        private static readonly Type[] Digging = { typeof(Pickaxe), typeof(Shovel) };
+        private static readonly TownTrade.ShoppingList Remedies = new TownTrade.ShoppingList(
+            typeof(Bandage), typeof(CurePotion), typeof(HealPotion));
+        private static readonly TownTrade.ShoppingList Timber = new TownTrade.ShoppingList(
+            typeof(Hatchet), typeof(Axe));
+        private static readonly TownTrade.ShoppingList Digging = new TownTrade.ShoppingList(
+            typeof(Pickaxe), typeof(Shovel));
+        private static readonly TownTrade.ShoppingList FoodList = new TownTrade.ShoppingList(Fare);
         private static readonly Dictionary<ResidentMobile, DateTime> Appetites =
             new Dictionary<ResidentMobile, DateTime>();
 
@@ -52,16 +60,36 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.Transactions.Exists(r => r.Kind == "Meal" && r.CreatedUtc > cutoff);
         }
 
+        internal static bool Hungry(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (body.Hunger > 10)
+                return false;
+            long cutoff = now.AddMinutes(-3).Ticks;
+            return !person.Transactions.Exists(r => r.Kind == "Meal" && r.CreatedUtc > cutoff);
+        }
+
+        internal static bool ServesFood(ResidentMobile body, BaseVendor shop)
+        {
+            if (shop == null)
+                return false;
+            foreach (GenericBuyInfo line in FoodList.Check(shop))
+                if (line != null && line.Price <= 25 && body.Backpack.GetAmount(line.Type) == 0)
+                    return true;
+            return false;
+        }
+
         private static string Lunch(ResidentMobile body, ResidentRecord person, Waypoint site,
             BaseVendor shop, DateTime now)
         {
-            if (body.Hunger >= 20 || RecentMeal(person, now))
+            if (body.Hunger >= 20 || (RecentMeal(person, now) && !Hungry(body, person, now)))
                 return null;
+            GenericBuyInfo[] menu = FoodList.Check(shop);
             int favorite = DailyLife.Trait(person, 520, Fare.Length);
             for (int i = 0; i < Fare.Length; ++i)
             {
-                Type kind = Fare[(favorite + i) % Fare.Length];
-                GenericBuyInfo line = TownTrade.Find(shop, kind);
+                int index = (favorite + i) % Fare.Length;
+                Type kind = Fare[index];
+                GenericBuyInfo line = menu[index];
                 if (line == null || line.Price > 25 || body.Backpack.GetAmount(kind) > 0)
                     continue;
 
@@ -83,43 +111,47 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static int Need(ResidentMobile body, Type product)
         {
             Container pack = body.Backpack;
-            if (Array.IndexOf(Digging, product) >= 0)
-                return WorkGear.Tool(body, Digging) == null ? 1 : 0;
-            if (Array.IndexOf(Timber, product) >= 0)
-                return WorkGear.Tool(body, Timber) == null ? 1 : 0;
-            int goal = Array.IndexOf(Reagents, product) >= 0 ? 8 : product == typeof(Bandage) ? 10 :
+            if (Array.IndexOf(Digging.Types, product) >= 0)
+                return WorkGear.Tool(body, Digging.Types) == null ? 1 : 0;
+            if (Array.IndexOf(Timber.Types, product) >= 0)
+                return WorkGear.Tool(body, Timber.Types) == null ? 1 : 0;
+            if (product == typeof(Spellbook) || typeof(SpellScroll).IsAssignableFrom(product))
+                return MageCare.Need(body, product);
+            int goal = Array.IndexOf(Reagents, product) >= 0 ? 20 : product == typeof(Bandage) ? 10 :
                 product == typeof(CurePotion) || product == typeof(HealPotion) ? 2 : 0;
             return Math.Max(0, goal - pack.GetAmount(product));
         }
 
-        private static Type[] ListFor(ResidentRecord person)
+        private static TownTrade.ShoppingList ListFor(ResidentRecord person)
         {
-            return person.Job == "Mage" ? Reagents : person.Job == "Adventurer" ? Remedies :
+            return person.Job == "Mage" ? Studies : person.Job == "Adventurer" ? Remedies :
                 person.Job == "Miner" ? Digging : FieldWork.Woodworker(person) ? Timber : null;
         }
 
         internal static bool Shopping(ResidentMobile body, ResidentRecord person, BaseVendor shop)
         {
-            Type[] choices = ListFor(person);
-            if (choices != null)
-                foreach (Type type in choices)
-                    if (Need(body, type) > 0 && (shop == null || TownTrade.Find(shop, type) != null))
-                        return true;
+            TownTrade.ShoppingList choices = ListFor(person);
+            if (choices == null)
+                return false;
+            GenericBuyInfo[] rows = shop == null ? null : choices.Check(shop);
+            for (int i = 0; i < choices.Types.Length; ++i)
+                if ((rows == null || rows[i] != null) && Need(body, choices.Types[i]) > 0)
+                    return true;
             return false;
         }
 
         private static string Supplies(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor shop)
         {
-            Type[] choices = ListFor(person);
+            TownTrade.ShoppingList choices = ListFor(person);
             if (choices == null)
                 return null;
-            foreach (Type type in choices)
+            foreach (GenericBuyInfo line in choices.Check(shop))
             {
+                if (line == null)
+                    continue;
+                Type type = line.Type;
                 int need = Need(body, type);
                 if (need <= 0)
-                    continue;
-                GenericBuyInfo line = TownTrade.Find(shop, type);
-                if (line == null)
                     continue;
                 if (TownTrade.Buy(body, person, site, line, Math.Min(line.Amount, need), Deal.Purchase) == null)
                     return "I found some supplies, but I couldn't bring them back.";
@@ -129,13 +161,21 @@ namespace Server.Custom.Confictura.Shardfolk
                     return type == typeof(Pickaxe) ? "I bought a pick for my next trip." : "I've paid for a shovel.";
                 if (choices == Remedies)
                     return type == typeof(Bandage) ? "I've bought bandages for the road." : "I bought medicine for the road.";
+                if (type == typeof(Spellbook))
+                    return "I've bought a spellbook for my travels.";
+                if (typeof(SpellScroll).IsAssignableFrom(type))
+                    return MageCare.Learn(body, person) ? "I've added a spell to my book." : "I bought a scroll.";
                 return "I bought reagents for my spellbook.";
             }
             return null;
         }
 
-        private static string Visit(ResidentMobile body, ResidentRecord person, Waypoint site, DateTime now, bool leisure)
+        private static string Visit(ResidentMobile body, ResidentRecord person, Waypoint site, DateTime now, bool leisure, WorkRoute.Need work)
         {
+            if (!leisure && site.Purpose == SiteUse.Plot)
+                return BuilderWork.Visit(body, person, site);
+            if (!leisure && site.Purpose == SiteUse.PlayerShop)
+                return MerchantWork.Visit(body, person, site);
             if (!leisure && person.Job == "Crafter" && (site.Purpose == SiteUse.Residence ||
                 site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil))
                 return CraftWork.Start(body, person, site);
@@ -147,7 +187,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return FieldWork.Smelt(body, person, site);
             if (site.Purpose == SiteUse.Bank)
             {
-                if (!leisure && TownTrade.StoreOutput(body, person, site))
+                if (!leisure && work == WorkRoute.Need.Store && TownTrade.StoreOutput(body, person, site))
                     return "I put some of my work away at the bank.";
                 if (!TownTrade.Bank(body, person, site))
                     return null;
@@ -156,7 +196,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (site.Purpose != SiteUse.Shop && site.Purpose != SiteUse.Hangout)
                 return null;
-            if (!leisure && site.Purpose == SiteUse.Shop)
+            bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
+            if (!leisure && !food && site.Purpose == SiteUse.Shop)
             {
                 string delivery = WorkRoute.Deliver(body, person, site);
                 if (delivery != null)
@@ -165,6 +206,17 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseVendor shop = TownTrade.Browse(body, person, site);
             if (shop == null)
                 return null;
+            if (food)
+                return Lunch(body, person, site, shop, now);
+            // A single seller can stock tools, materials and food. Use the
+            // purpose rechecked at arrival before considering other goods.
+            if (!leisure && (work == WorkRoute.Need.TimberTool || work == WorkRoute.Need.DiggingTool ||
+                work == WorkRoute.Need.Supplies))
+                return Supplies(body, person, site, shop);
+            if (work == WorkRoute.Need.None && Hungry(body, person, now) && ServesFood(body, shop))
+                return Lunch(body, person, site, shop, now);
+            if (!leisure && person.Job == "Builder" && shop is DeedOffice)
+                return BuilderWork.Buy(body, person, site, (DeedOffice)shop);
             if (!leisure && person.Job == "Crafter")
             {
                 string stock = WorkshopOrders.Buy(body, person, site, shop);
@@ -175,16 +227,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 Lunch(body, person, site, shop, now) : Supplies(body, person, site, shop);
             if (result != null)
                 return result;
+            if (!leisure && (person.Job == "Adventurer" || person.Job == "Mage"))
+                return Outfitter.Visit(body, person, site, shop);
             if (person.Job == "Socialite" || leisure)
                 return "I had a look around the shop and kept my coins.";
             return null;
         }
 
-        internal static void Arrive(ResidentMobile body, ResidentRecord person, Waypoint site, DateTime now, bool leisure)
+        internal static void Arrive(ResidentMobile body, ResidentRecord person, Waypoint site, DateTime now,
+            bool leisure, WorkRoute.Need work = WorkRoute.Need.None)
         {
             if (person.Transactions.Count == 0 || !ResidentEconomy.Terms.Enabled)
                 return;
-            string news = Visit(body, person, site, now, leisure);
+            string news = Visit(body, person, site, now, leisure, work);
             if (news != null)
                 Neighborhood.Outcome(person, site, now, news);
         }

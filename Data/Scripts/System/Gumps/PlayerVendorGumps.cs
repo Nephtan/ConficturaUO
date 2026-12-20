@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Server;
 using Server.HuePickers;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Mobiles;
 using Server.Multis;
@@ -13,15 +14,20 @@ namespace Server.Gumps
 {
     public class PlayerVendorBuyGump : Gump
     {
-        private PlayerVendor m_Vendor;
-        private VendorItem m_VI;
+        private const int Confirm = 1;
+        private readonly PlayerVendor m_Vendor;
+        private readonly Mobile m_Customer;
+        private readonly StallOrder m_Order;
 
-        public PlayerVendorBuyGump(PlayerVendor vendor, VendorItem vi)
+        public PlayerVendorBuyGump(Mobile from, PlayerVendor vendor, VendorItem vi)
             : base(100, 200)
         {
+            from.CloseGump(typeof(PlayerVendorBuyGump));
             m_Vendor = vendor;
-            m_VI = vi;
+            m_Customer = from;
+            m_Order = new StallOrder(vendor, vi);
 
+            AddPage(0);
             AddBackground(100, 10, 300, 150, 5054);
 
             AddHtmlLocalized(125, 20, 250, 24, 1019070, false, false); // You have agreed to purchase:
@@ -37,76 +43,46 @@ namespace Server.Gumps
             AddButton(250, 130, 4005, 4007, 0, GumpButtonType.Reply, 0);
             AddHtmlLocalized(282, 130, 100, 24, 1011012, false, false); // CANCEL
 
-            AddButton(120, 130, 4005, 4007, 1, GumpButtonType.Reply, 0);
+            AddButton(120, 130, 4005, 4007, Confirm, GumpButtonType.Reply, 0);
             AddHtmlLocalized(152, 130, 100, 24, 1011036, false, false); // OKAY
         }
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (state == null || info == null)
+                return;
             Mobile from = state.Mobile;
-
-            if (!m_Vendor.CanInteractWith(from, false))
+            if (from == null || from != m_Customer || from.Deleted || from.NetState != state)
                 return;
 
-            if (m_Vendor.IsOwner(from))
-            {
-                m_Vendor.SayTo(from, 503212); // You own this shop, just take what you want.
-                return;
-            }
-
-            if (info.ButtonID == 1)
-            {
-                m_Vendor.Say(from.Name);
-
-                if (!m_VI.Valid || !m_VI.Item.IsChildOf(m_Vendor.Backpack))
-                {
-                    m_Vendor.SayTo(from, 503216); // You can't buy that.
-                    return;
-                }
-
-                int totalGold = 0;
-
-                if (from.Backpack != null)
-                    totalGold += from.Backpack.GetAmount(typeof(Gold));
-
-                totalGold += Banker.GetBalance(from);
-
-                if (totalGold < m_VI.Price)
-                {
-                    m_Vendor.SayTo(from, 503205); // You cannot afford this item.
-                }
-                else if (!from.PlaceInBackpack(m_VI.Item))
-                {
-                    m_Vendor.SayTo(from, 503204); // You do not have room in your backpack for this.
-                }
-                else
-                {
-                    int leftPrice = m_VI.Price;
-
-                    if (from.Backpack != null)
-                        leftPrice -= from.Backpack.ConsumeUpTo(typeof(Gold), leftPrice);
-
-                    if (leftPrice > 0)
-                        Banker.Withdraw(from, leftPrice);
-
-                    if (m_Vendor is CityPlayerVendor)
-                    {
-                        CityPlayerVendor vend = (CityPlayerVendor)m_Vendor;
-                        double rate = Convert.ToDouble(vend.TaxRate) / 100.0;
-                        double tax = Convert.ToDouble(m_VI.Price) * rate;
-                        int taxx = Convert.ToInt32(tax);
-                        vend.IncomeTax += taxx;
-                        vend.HoldGold += (m_VI.Price - taxx);
-                    }
-                    else
-                        m_Vendor.HoldGold += m_VI.Price;
-
-                    from.SendLocalizedMessage(503201); // You take the item.
-                }
-            }
-            else
+            if (info.ButtonID <= 0)
             {
                 from.SendLocalizedMessage(503207); // Cancelled purchase.
+                return;
+            }
+            if (info.ButtonID != Confirm || m_Vendor.Deleted || !m_Vendor.CanInteractWith(from, false))
+                return;
+
+            // The shared checkout revalidates the whole parcel and its owner,
+            // then settles the seller's balance and any municipal income tax.
+            switch (m_Order.Purchase(from, null, null))
+            {
+                case StallOrder.Result.Sold:
+                    m_Vendor.Say(from.Name);
+                    from.SendLocalizedMessage(503201);
+                    break;
+                case StallOrder.Result.Owner:
+                    m_Vendor.SayTo(from, 503212);
+                    break;
+                case StallOrder.Result.Funds:
+                    m_Vendor.SayTo(from, 503205);
+                    break;
+                case StallOrder.Result.Space:
+                    m_Vendor.SayTo(from, 503204);
+                    break;
+                default:
+                    m_Vendor.SayTo(from, 503216);
+                    break;
             }
         }
     }

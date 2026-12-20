@@ -22,10 +22,12 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Period, Choice, Slices, Visits;
             internal long Epoch;
             internal Waypoint Target, Last;
+            internal List<Serial> VisitedStalls;
             internal SiteScan Scan;
             internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
+            internal DateTime TryFoodAfter;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -126,7 +128,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (skill == SkillName.Bowcraft && body.Skills[skill].Base < 30)
                     body.Skills[skill].Base = 30;
             }
+            if (profile.Job == "Adventurer")
+            {
+                SkillName[] styles = { SkillName.Swords, SkillName.Fencing, SkillName.Bludgeoning, SkillName.Marksmanship };
+                StartingSkill(body, styles[Trait(profile, 45, styles.Length)], skill, 1);
+                StartingSkill(body, SkillName.Tactics, skill, 2);
+                StartingSkill(body, SkillName.Healing, skill, 8);
+                StartingSkill(body, SkillName.Anatomy, skill, 9);
+            }
+            else if (profile.Job == "Mage")
+                StartingSkill(body, SkillName.Meditation, skill, 4);
             return role.Hue;
+        }
+
+        private static void StartingSkill(ResidentMobile body, SkillName supporting, SkillName main, int gap)
+        {
+            Skill skill = body.Skills[supporting];
+            int target = Math.Min(skill.CapFixedPoint, body.Skills[main].BaseFixedPoint - gap * 10);
+            if (target > skill.BaseFixedPoint)
+                body.Skills.TryGrant(skill, target - skill.BaseFixedPoint, null);
         }
 
         internal static Shift Schedule(ResidentRecord profile, int minutes, out int period)
@@ -283,7 +303,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Eligible(ResidentMobile body, Waypoint target)
         {
             if (body == null || body.Deleted || target == null || !target.Exists() || target.Facet != body.Map ||
-                !RoadGraph.PublicFloor(target.Facet, target.Focus) ||
+                !MerchantWork.StreetAccess(target) ||
                 !RoadGraph.CanVisit(body, target.Facet, target.Focus))
                 return false;
             Mobile host = target.Entity as Mobile;
@@ -361,7 +381,17 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Slices = 0;
             trip.Walking = false;
             trip.Epoch = profile.IntentEpoch;
-            ++trip.Choice;
+            BuilderWork.Release(body);
+            if (trip.Work == WorkRoute.Need.Inn)
+            {
+                // Both food searches failed. Continue the shift without claiming
+                // a meal or lifting the native restrictions on a hungry worker.
+                trip.TryFoodAfter = now.AddMinutes(3);
+                trip.Choice = 0;
+                trip.Work = WorkRoute.Need.None;
+            }
+            else
+                ++trip.Choice;
             if (trip.Choice > 4)
             {
                 trip.Choice = 0;
@@ -379,8 +409,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             int period;
             Shift shift = Current(profile, out period);
+            if (profile.DressVersion == 0)
+                Wardrobe.Finish(body, profile);
             if (shift != Shift.Night && (ResidentEconomy.Establish(body, profile) ||
-                Errands.Appetite(body, profile, now)))
+                MageCare.Treat(body, profile) || RoadCare.Treat(body, profile) ||
+                MageCare.Learn(body, profile) ||
+                Errands.Appetite(body, profile, now) || Outfitter.UsePurchase(body, profile)))
                 return true;
 
             Outing trip;
@@ -404,9 +438,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             Locality area = Locality.At(body.Map, home);
-            WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice);
+            WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
             if (trip.Work != work)
             {
+                if (trip.Work == WorkRoute.Need.Build)
+                    BuilderWork.Release(body);
                 trip.Work = work;
                 trip.Scan = null;
                 trip.Slices = 0;
@@ -418,7 +454,13 @@ namespace Server.Custom.Confictura.Shardfolk
             bool near = Nearby(body);
             if (trip.Target == null)
             {
-                if (use == SiteUse.Residence)
+                if (use == SiteUse.Plot)
+                {
+                    trip.Target = BuilderWork.Destination(body, profile);
+                    if (trip.Target == null)
+                        return Alternate(body, profile, trip, now);
+                }
+                else if (use == SiteUse.Residence)
                     trip.Target = new Waypoint(use, body.Map, home, 2, 0, false);
                 else
                 {
@@ -430,6 +472,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.SearchLimit = working ? 64 : 16;
                     }
                     Waypoint next = trip.Scan.Advance(body, terrain ? (working ? 256 : 96) : 4);
+                    if (next != null && work == WorkRoute.Need.BrowseStalls &&
+                        trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
+                        next = null;
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                         next = null;
                     if (next != null)
@@ -462,7 +507,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
 
             int reach = site.Reach;
-            if (site.Entity is Mobile)
+            if (site.Entity is Mobile && use != SiteUse.PlayerShop)
             {
                 reach = Math.Min(reach, 2);
                 // A single tile can be in range of several stalls. Walk up to
@@ -492,9 +537,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 reach = 0;
             }
             if (!StandingSpots.Near(body.Map, body.Location, destination, reach) ||
-                (use != SiteUse.Residence && body.Location == site.Focus))
+                (use != SiteUse.Residence && use != SiteUse.Plot && body.Location == site.Focus))
             {
-                if (trip.Walking || !ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence))
+                if (trip.Walking || !ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
@@ -526,9 +571,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (near && host != null && (use == SiteUse.Citizen || use == SiteUse.Hangout))
                     body.Animate(32, 5, 1, true, false, 0);
                 Neighborhood.Arrive(body, profile, site, now, near);
-                Errands.Arrive(body, profile, site, now, off);
+                bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
+                if (food)
+                    trip.TryFoodAfter = now.AddMinutes(3);
+                Errands.Arrive(body, profile, site, now, off, work);
             }
             Notice(body, "stop", profile.Intent);
+            if (work == WorkRoute.Need.BrowseStalls)
+            {
+                if (trip.VisitedStalls == null)
+                    trip.VisitedStalls = new List<Serial>();
+                trip.VisitedStalls.Add(site.Entity.Serial);
+            }
             trip.Last = site;
             ++trip.Visits;
             trip.Choice = 0;

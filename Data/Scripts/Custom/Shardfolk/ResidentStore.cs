@@ -15,7 +15,9 @@ namespace Server.Custom.Confictura.Shardfolk
         public string Id, Incarnation, Request, Job, Trade, Territory, Intent;
         public int Serial, MapIndex, X, Y, Z, Experience, Controller, House, HeldItem;
         public long ResumeUtc, IntentEpoch, WindowUtc, Spent;
-        public bool Retired;
+        public int PaidDeed, PlotX, PlotY, PlotZ, DressVersion;
+        public long BuildAfterUtc, TendedUtc, FitAfterUtc;
+        public bool Retired, DeedMissing;
         public List<ExperienceRecord> Memories = new List<ExperienceRecord>();
         public List<SettlementRecord> Transactions = new List<SettlementRecord>();
         public List<int> Gear = new List<int>();
@@ -87,6 +89,7 @@ namespace Server.Custom.Confictura.Shardfolk
         public bool Paused;
         public List<ResidentRecord> People = new List<ResidentRecord>();
         public List<ServiceRecord> Services = new List<ServiceRecord>();
+        public StallLedger Stalls = new StallLedger();
         public List<SettlementRecord> Ledger = new List<SettlementRecord>();
 
         public List<VoyageRecord> Voyages = new List<VoyageRecord>();
@@ -99,6 +102,7 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Villains = Server.Items.QuestTome.CaptureVillains();
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
+            result.Stalls = Stalls.Snapshot();
             result.Ledger = Ledger.ConvertAll<SettlementRecord>(t => t.Snapshot());
             return result;
         }

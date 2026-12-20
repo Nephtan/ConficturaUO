@@ -1139,7 +1139,7 @@ namespace Server.Mobiles
             {
                 vendor.SayTo(from, 503202); // This item is not for sale.
             }
-            else if (vi.Created + TimeSpan.FromMinutes(1.0) > DateTime.Now)
+            else if (!Server.Custom.Confictura.Shardfolk.StallOrder.Mature(vi))
             {
                 from.SendMessage(
                     "You cannot buy this item right now.  Please wait one minute and try again."
@@ -1147,8 +1147,7 @@ namespace Server.Mobiles
             }
             else
             {
-                from.CloseGump(typeof(PlayerVendorBuyGump));
-                from.SendGump(new PlayerVendorBuyGump(vendor, vi));
+                from.SendGump(new PlayerVendorBuyGump(from, vendor, vi));
             }
         }
 

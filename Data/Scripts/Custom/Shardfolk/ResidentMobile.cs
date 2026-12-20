@@ -56,6 +56,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 Acquaintance.Arrival(this, m);
         }
 
+        internal Server.Spells.Spell Treatment;
+        internal long TreatmentEpoch;
+        internal Map TreatmentMap;
+
+        protected override void OnTargetChange()
+        {
+            base.OnTargetChange();
+            if (Treatment != null && Target != null)
+                MageCare.Prompt(this);
+        }
+
         public override void Delete()
         {
             // Only the staff retirement path may withdraw a registered resident.

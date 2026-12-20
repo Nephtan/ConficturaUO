@@ -54,7 +54,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             if (actor is PlayerVendor)
-                return new Waypoint(SiteUse.PlayerShop, actor, 2);
+                return new Waypoint(SiteUse.PlayerShop, actor, 3); // PlayerVendor.PVBuyTarget
             if (actor is Banker)
                 return new Waypoint(SiteUse.Bank, actor, 2);
             if (actor is BaseHealer)

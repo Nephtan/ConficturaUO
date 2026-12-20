@@ -317,7 +317,8 @@ namespace Server.Spells
 
         public virtual bool ConsumeReagents()
         {
-            if (m_Scroll != null || !m_Caster.Player)
+            if (m_Scroll != null || (!m_Caster.Player &&
+                !Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsResident(m_Caster)))
                 return true;
 
             if (AosAttributes.GetValue(m_Caster, AosAttribute.LowerRegCost) > Utility.Random(100))

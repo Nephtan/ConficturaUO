@@ -111,6 +111,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 checked
                 {
+                    // One paid instrument per builder. Preserve the original serial
+                    // after the detail rows expire, including when it has been used.
+                    if (row.Kind == "Deed")
+                        total.Item = row.Item;
                     ++total.Quantity;
                     total.Gold += row.Gold;
                     total.Tax += row.Tax;
