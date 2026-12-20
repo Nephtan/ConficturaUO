@@ -447,6 +447,8 @@ namespace Server.Custom.Confictura.Stabling
             PlayerMobile owner = from as PlayerMobile;
             if (owner == null || owner.Deleted || pet == null || pet.Deleted || pet.Summoned)
                 return false;
+            if (pet is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
+                return false;
             if (owner.Stabled.Contains(pet))
                 return pet.Map == Map.Internal && pet.IsStabled;
             if (!pet.Controlled || pet.ControlMaster != owner || (pet is IMount && ((IMount)pet).Rider != null))

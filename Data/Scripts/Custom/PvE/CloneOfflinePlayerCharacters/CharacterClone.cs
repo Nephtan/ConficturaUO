@@ -16,11 +16,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
     /// Replica of a logged-out <see cref="PlayerMobile"/>. Handles combat,
     /// equipment replication, and temporary hireling functionality.
     /// </summary>
-    public class CharacterClone : BaseCreature
+    public partial class CharacterClone : BaseCreature
     {
         private int m_Pay = 1;
         private bool m_IsHired;
-        private int m_HoldGold = 8;
+        private int m_HoldGold;
         private Timer m_PayTimer;
         private static readonly Hashtable m_HireTable = new Hashtable();
 
@@ -63,11 +63,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         public override void OnDelete()
         {
             CloneOfflinePlayerCharacters.Unlink(this, Original);
-            if (m_PayTimer != null)
-                m_PayTimer.Stop();
-            Mobile owner = ControlMaster;
-            if (owner != null && m_HireTable[owner] == this)
-                m_HireTable.Remove(owner);
+            if (Paid)
+                EndHire(Original != null && Original.NetState != null ? "return" : "released", false);
 
             IMount mount = Mount;
             if (mount != null && mount.Rider == this)
@@ -182,6 +179,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public override void OnDeath(Server.Items.Container container)
         {
+            if (Paid)
+                EndHire("death", true);
             base.OnDeath(container);
 
             if (container != null)
@@ -200,6 +199,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (Original != null)
             {
                 Original.GetProperties(list);
+                if (Original.Player && Original.AccessLevel == AccessLevel.Player)
+                    list.Add("Offline double");
             }
             else
             {
@@ -239,72 +240,13 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return true;
             }
 
-            if (m_Pay <= 0)
-            {
-                SayTo(from, "I am not skilled enough to be hired.");
-                return false;
-            }
+            if (item is Gold)
+                return Payment(from as PlayerMobile, (Gold)item);
 
-            if (m_Pay != 0)
-            {
-                if (!Controlled)
-                {
-                    if (item is Gold)
-                    {
-                        BankBox originalPlayerBank = Original != null ? Original.BankBox : null;
-
-                        if (originalPlayerBank == null)
-                        {
-                            return false;
-                        }
-
-                        if (item.Amount >= m_Pay)
-                        {
-                            CharacterClone hire = (CharacterClone)m_HireTable[from];
-
-                            if (hire != null && !hire.Deleted && hire.GetOwner() == from)
-                            {
-                                SayTo(from, 500896);
-                                return false;
-                            }
-
-                            if (AddHire(from))
-                            {
-                                SayTo(
-                                    from,
-                                    string.Format(
-                                        "I thank thee for paying me. I will work for thee for {0} hours.",
-                                        (int)item.Amount / m_Pay
-                                    )
-                                );
-                                m_HireTable[from] = this;
-                                m_HoldGold += item.Amount;
-                                originalPlayerBank.DropItem(item);
-                                m_PayTimer = new PayTimer(this);
-                                m_PayTimer.Start();
-                                return true;
-                            }
-
-                            return false;
-                        }
-
-                        SayHireCost();
-                    }
-                    else
-                    {
-                        SayTo(from, 1043268);
-                    }
-                }
-                else
-                {
-                    Say(1042495);
-                }
-            }
+            if (!Controlled)
+                SayTo(from, 1043268);
             else
-            {
-                SayTo(from, 500200);
-            }
-
+                Say(1042495);
             return base.OnDragDrop(from, item);
         }
 
@@ -348,6 +290,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public virtual bool Payday(CharacterClone clone)
         {
+            if (Paid)
+                return true;
+
             SkillName[] skills = new SkillName[]
             {
                 SkillName.Anatomy,
@@ -401,6 +346,12 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public virtual Mobile GetOwner()
         {
+            if (Paid)
+            {
+                CheckLease();
+                return m_Hirer;
+            }
+
             if (!Controlled)
             {
                 return null;
@@ -534,45 +485,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
 
             item.Movable = false;
-        }
-
-        private sealed class PayTimer : Timer
-        {
-            private readonly CharacterClone m_Hire;
-
-            public PayTimer(CharacterClone vend)
-                : base(TimeSpan.FromMinutes(60.0), TimeSpan.FromMinutes(60.0))
-            {
-                m_Hire = vend;
-                Priority = TimerPriority.OneMinute;
-            }
-
-            protected override void OnTick()
-            {
-                if (m_Hire != null && !m_Hire.Deleted)
-                {
-                    int pay = m_Hire.Pay;
-
-                    if (m_Hire.HoldGold <= pay)
-                    {
-                        Mobile owner = m_Hire.GetOwner();
-
-                        if (owner != null)
-                        {
-                            m_Hire.Say(
-                                "Ah, my purse grows light, and I must depart. Replenish it, and I shall return. Farewell!"
-                            );
-                            m_Hire.SetControlMaster(null);
-                            m_Hire.IsHired = false;
-                            HireTable.Remove(owner);
-                        }
-                    }
-                    else
-                    {
-                        m_Hire.HoldGold -= pay;
-                    }
-                }
-            }
         }
 
         private sealed class HireEntry : ContextMenuEntry

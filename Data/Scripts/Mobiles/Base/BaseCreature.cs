@@ -7734,6 +7734,10 @@ namespace Server.Mobiles
 
                 CancelControllerWork();
                 RemoveFollowers();
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone hire =
+                    this as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+                if (hire != null)
+                    hire.ControlChanging(value);
                 m_ControlMaster = value;
                 if (m_AI == null && AI == AIType.AI_Citizen)
                     Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);

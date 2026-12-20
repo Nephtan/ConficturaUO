@@ -45,7 +45,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void Initialize()
         {
+            CharacterClone.LoadedHires();
             EventSink.Logout += OnLogout;
+            EventSink.Disconnected += OnDisconnected;
             EventSink.Connected += OnConnected;
             EventSink.Login += OnLogin;
             CheckFirstRun();
@@ -205,6 +207,12 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 Reconcile(e.Mobile, true);
         }
 
+        private static void OnDisconnected(DisconnectedEventArgs e)
+        {
+            if (e != null && e.Mobile != null)
+                CharacterClone.Disconnect(e.Mobile);
+        }
+
         private static void OnConnected(ConnectedEventArgs e)
         {
             if (e != null && e.Mobile != null)
@@ -213,8 +221,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         private static void OnLogin(LoginEventArgs e)
         {
-            if (e != null && e.Mobile != null)
-                DeleteClonesOf(e.Mobile);
+            if (e == null || e.Mobile == null)
+                return;
+
+            DeleteClonesOf(e.Mobile);
+            CharacterClone.ReturnToService(e.Mobile);
         }
     }
 }
