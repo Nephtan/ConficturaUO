@@ -102,6 +102,24 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        // A vein can yield both iron and a second metal. A refusal on one
+        // stack must not hide other smelted lots from this particular buyer.
+        private static Item MetalFor(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+        {
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (lot.Source != "Smelt" || !WorkLots.Held(body, lot))
+                    continue;
+                BaseIngot product = World.FindItem(lot.Serial) as BaseIngot;
+                if (product == null || IssuedPiece.Recorded(person, product))
+                    continue;
+                int total = TownTrade.Offer(shop, body, product, product.Amount);
+                if (total > 0 && WorkLots.ForSale(body, person, product, product.Amount, total))
+                    return product;
+            }
+            return null;
+        }
+
         internal static Item Stash(ResidentMobile body, ResidentRecord person)
         {
             if (!FieldWork.Digger(person) && !FieldWork.Woodworker(person))
@@ -213,12 +231,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     HarvestBank bank = def.GetBank(site.Facet, site.Focus.X, site.Focus.Y);
                     return bank != null && bank.Current > 0;
                 case Need.Deliver:
+                    if (shop == null)
+                        return false;
+                    if (person.Job == "Miner")
+                    {
+                        Item metal = MetalFor(body, person, shop);
+                        return metal != null && (!(metal is IronIngot) || choice != 0 || shop is IronCounter);
+                    }
                     Item product = SaleItem(body, person);
-                    if (shop == null || product == null)
-                        return false;
-                    if (shop is IronCounter && person.Job != "Miner")
-                        return false;
-                    if (person.Job == "Miner" && product is IronIngot && choice == 0 && !(shop is IronCounter))
+                    if (product == null || shop is IronCounter)
                         return false;
                     int offer = TownTrade.Offer(shop, body, product, product.Amount);
                     return WorkLots.ForSale(body, person, product, product.Amount, offer);
@@ -232,7 +253,9 @@ namespace Server.Custom.Confictura.Shardfolk
             Item product = SaleItem(body, person);
             if (product == null)
                 return null;
-            if (!TownTrade.Sell(body, person, site, product, product.Amount))
+            if (person.Job == "Miner")
+                product = MetalFor(body, person, site == null ? null : site.Entity as BaseVendor);
+            if (product == null || !TownTrade.Sell(body, person, site, product, product.Amount))
                 return "I didn't make a sale at that counter.";
             if (site.Entity is IronCounter)
                 return "I sold iron to the factor. A smith can ask there for it.";
