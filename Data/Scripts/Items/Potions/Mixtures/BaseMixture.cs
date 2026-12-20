@@ -207,68 +207,60 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object targeted)
             {
-                if (from == null || from.Deleted)
+                if (from == null || from.Deleted || !from.Alive || from.Map == null || from.Map == Map.Internal)
                     return;
 
-                if (m_Potion == null || m_Potion.Deleted || m_Potion.Map == Map.Internal)
+                if (m_Potion == null || m_Potion.Deleted)
                     return;
+
+                if (from.Backpack == null || !m_Potion.IsChildOf(from.Backpack) || !m_Potion.Movable)
+                {
+                    from.SendLocalizedMessage(1060640);
+                    return;
+                }
+
+                int available = from.FollowersMax - from.Followers;
+                if (available < 1)
+                {
+                    from.SendMessage("You have too many followers to control the slime.");
+                    return;
+                }
 
                 IPoint3D p = targeted as IPoint3D;
-
-                if (p == null || from.Map == null)
+                if (p == null)
                     return;
 
-                Point3D d = new Point3D(p);
-
                 SpellHelper.GetSurfaceTop(ref p);
-
-                int nThrown = 1;
+                Point3D d = new Point3D(p);
 
                 if (from.GetDistanceToSqrt(d) > 8)
                 {
-                    nThrown = 0;
                     from.SendMessage("That is too far away.");
+                    return;
                 }
-                else if (!from.CanSee(d))
+                if (!from.CanSee(d) || !from.InLOS(d))
                 {
-                    nThrown = 0;
-                    from.SendLocalizedMessage(500237); // Target can not be seen.
+                    from.SendLocalizedMessage(500237);
+                    return;
                 }
-                else if (
-                    (
-                        from.Paralyzed
-                        || from.Blessed
-                        || from.Frozen
-                        || (from.Spell != null && from.Spell.IsCasting)
-                    )
-                )
+                if (from.Paralyzed || from.Blessed || from.Frozen || (from.Spell != null && from.Spell.IsCasting))
                 {
-                    nThrown = 0;
                     from.SendMessage("You cannot do that yet.");
+                    return;
                 }
-                else
+
+                int count = 1;
+                if (EnhancePotions(from) >= Utility.RandomMinMax(1, 120))
+                    ++count;
+                if (from.Skills[SkillName.Cooking].Value >= Utility.RandomMinMax(1, 200))
+                    ++count;
+                if (from.Skills[SkillName.Tasting].Value >= Utility.RandomMinMax(1, 200))
+                    ++count;
+
+                count = Math.Min(count, available);
+                for (int i = 0; i < count; ++i)
                 {
-                    Effects.PlaySound(d, from.Map, 0x026);
-
-                    int slimy = 0;
-
-                    if (EnhancePotions(from) >= Utility.RandomMinMax(1, 120))
-                    {
-                        slimy++;
-                    }
-                    if (from.Skills[SkillName.Cooking].Value >= Utility.RandomMinMax(1, 200))
-                    {
-                        slimy++;
-                    }
-                    if (from.Skills[SkillName.Tasting].Value >= Utility.RandomMinMax(1, 200))
-                    {
-                        slimy++;
-                    }
-
-                    if (slimy > ((from.FollowersMax - from.Followers - 1)))
-                        slimy = from.FollowersMax - from.Followers;
-
-                    Server.Mobiles.AlchemicSlime.MakeSlime(
+                    if (!AlchemicSlime.MakeSlime(
                         from,
                         d,
                         m_Potion.SlimeMagery,
@@ -282,69 +274,21 @@ namespace Server.Items
                         m_Potion.SlimeEngy,
                         m_Potion.SlimeGlow,
                         m_Potion.SlimeHate
-                    );
-                    if (slimy > 0)
+                    ))
                     {
-                        Server.Mobiles.AlchemicSlime.MakeSlime(
-                            from,
-                            d,
-                            m_Potion.SlimeMagery,
-                            m_Potion.SlimePoisons,
-                            m_Potion.SlimeName,
-                            m_Potion.SlimeHue,
-                            m_Potion.SlimePhys,
-                            m_Potion.SlimeCold,
-                            m_Potion.SlimeFire,
-                            m_Potion.SlimePois,
-                            m_Potion.SlimeEngy,
-                            m_Potion.SlimeGlow,
-                            m_Potion.SlimeHate
-                        );
-                    }
-                    if (slimy > 1)
-                    {
-                        Server.Mobiles.AlchemicSlime.MakeSlime(
-                            from,
-                            d,
-                            m_Potion.SlimeMagery,
-                            m_Potion.SlimePoisons,
-                            m_Potion.SlimeName,
-                            m_Potion.SlimeHue,
-                            m_Potion.SlimePhys,
-                            m_Potion.SlimeCold,
-                            m_Potion.SlimeFire,
-                            m_Potion.SlimePois,
-                            m_Potion.SlimeEngy,
-                            m_Potion.SlimeGlow,
-                            m_Potion.SlimeHate
-                        );
-                    }
-                    if (slimy > 2)
-                    {
-                        Server.Mobiles.AlchemicSlime.MakeSlime(
-                            from,
-                            d,
-                            m_Potion.SlimeMagery,
-                            m_Potion.SlimePoisons,
-                            m_Potion.SlimeName,
-                            m_Potion.SlimeHue,
-                            m_Potion.SlimePhys,
-                            m_Potion.SlimeCold,
-                            m_Potion.SlimeFire,
-                            m_Potion.SlimePois,
-                            m_Potion.SlimeEngy,
-                            m_Potion.SlimeGlow,
-                            m_Potion.SlimeHate
-                        );
+                        if (i == 0)
+                        {
+                            from.SendMessage("There is no room for the slime there.");
+                            return;
+                        }
+                        break;
                     }
                 }
 
-                if (nThrown > 0)
-                {
-                    from.RevealingAction();
-                    m_Potion.Consume();
-                    from.AddToBackpack(new Jar());
-                }
+                Effects.PlaySound(d, from.Map, 0x026);
+                from.RevealingAction();
+                m_Potion.Consume();
+                from.AddToBackpack(new Jar());
             }
         }
 
