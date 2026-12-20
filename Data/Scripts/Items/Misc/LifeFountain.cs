@@ -28,23 +28,28 @@ namespace Server.Items
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            if (m == null || m.Deleted)
+            if (m == null || m.Deleted || Deleted || Parent != null || Map == null ||
+                Map == Map.Internal || m.Map != Map)
                 return;
 
             if (Utility.InRange(Location, m.Location, 15) && m is PlayerMobile && !m.Alive)
             {
+                if (!Map.CanFit(m.Location, 16, false, false))
+                    return;
+
                 if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                 {
-                    if (!Deleted && Parent == null && m.Map == Map && Map != null &&
-                        Map.CanFit(m.Location, 16, false, false))
-                        Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
+                    Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
+                        (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
                     return;
                 }
 
+                m.Resurrect();
+                if (m.Deleted || !m.Alive)
+                    return;
+
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
-                m.Resurrect();
                 Server.Misc.Death.Penalty(m, false);
                 m.Hidden = true;
                 m.SendMessage("The magic of the fountain has returned your life to you.");
@@ -57,8 +62,8 @@ namespace Server.Items
             if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m))
                 return;
 
+            // The shrine only offers a choice. Its response owns the cost.
             Ankhs.Resurrect(m, this);
-            Server.Misc.Death.Penalty(m, false);
         }
 
         public override void Serialize(GenericWriter writer)
