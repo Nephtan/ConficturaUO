@@ -69,6 +69,67 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static Spell AttackSpell(ResidentMobile body, int page)
+        {
+            switch (page)
+            {
+                case 41: return new EnergyBoltSpell(body, null);
+                case 29: return new LightningSpell(body, null);
+                case 17: return new FireballSpell(body, null);
+                case 11: return new HarmSpell(body, null);
+                default: return new MagicArrowSpell(body, null);
+            }
+        }
+
+        // At the counter, complete one usable spell before stocking spare reagents.
+        // Read the same pages, skill thresholds and spell ingredients as combat.
+        internal static int StudyFirst(ResidentMobile body, GenericBuyInfo[] offers)
+        {
+            Spellbook book = MageCare.Book(body);
+            if (book == null)
+                return -1;
+
+            int best = -1, fewest = Int32.MaxValue;
+            foreach (int page in Preference)
+            {
+                if (body.Skills.Magery.Value < Minimum(page))
+                    continue;
+                bool learned = book.HasSpell(page);
+                Type scroll = learned ? null : MageCare.Lesson(body, page);
+                if (!learned && scroll == null)
+                    continue;
+
+                int index = learned ? -1 : Offered(offers, scroll);
+                if (!learned && index < 0)
+                    continue;
+                int missing = learned ? 0 : 1;
+                foreach (Type ingredient in AttackSpell(body, page).Reagents)
+                {
+                    if (body.Backpack.GetAmount(ingredient) > 0)
+                        continue;
+                    ++missing;
+                    if (index < 0)
+                        index = Offered(offers, ingredient);
+                }
+                if (missing == 0)
+                    return -1;
+                if (index >= 0 && missing < fewest)
+                {
+                    fewest = missing;
+                    best = index;
+                }
+            }
+            return best;
+        }
+
+        private static int Offered(GenericBuyInfo[] offers, Type product)
+        {
+            for (int i = 0; i < offers.Length; ++i)
+                if (offers[i] != null && offers[i].Type == product)
+                    return i;
+            return -1;
+        }
+
         private static BattleMagic Choose(ResidentMobile body, ResidentRecord person, Mobile foe)
         {
             Spellbook book = MageCare.Book(body);
@@ -79,15 +140,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!book.HasSpell(page) || body.Skills.Magery.Value < Minimum(page))
                     continue;
-                Spell spell;
-                switch (page)
-                {
-                    case 41: spell = new EnergyBoltSpell(body, null); break;
-                    case 29: spell = new LightningSpell(body, null); break;
-                    case 17: spell = new FireballSpell(body, null); break;
-                    case 11: spell = new HarmSpell(body, null); break;
-                    default: spell = new MagicArrowSpell(body, null); break;
-                }
+                Spell spell = AttackSpell(body, page);
                 if (Prepared(body, book, spell, page))
                     return new BattleMagic(body, person, foe, spell, page);
             }

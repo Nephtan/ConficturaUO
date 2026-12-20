@@ -154,7 +154,19 @@ namespace Server.Custom.Confictura.Shardfolk
             TownTrade.ShoppingList choices = ListFor(person);
             if (choices == null)
                 return null;
-            foreach (GenericBuyInfo line in choices.Check(shop))
+            GenericBuyInfo[] offers = choices.Check(shop);
+            if (choices == Studies)
+            {
+                int first = BattleMagic.StudyFirst(body, offers);
+                if (first > 0 && (long)offers[first].Price * Math.Min(offers[first].Amount, Need(body, offers[first].Type))
+                    <= TownTrade.Balance(body) - TradeBook.Reserve(person))
+                {
+                    GenericBuyInfo preferred = offers[first];
+                    offers[first] = offers[0];
+                    offers[0] = preferred;
+                }
+            }
+            foreach (GenericBuyInfo line in offers)
             {
                 if (line == null)
                     continue;

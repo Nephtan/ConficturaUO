@@ -27,6 +27,12 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static Type Lesson(ResidentMobile mage, int page)
+        {
+            int i = Array.IndexOf(Numbers, page);
+            return i >= 0 && Need(mage, Pages[i]) > 0 ? Pages[i] : null;
+        }
+
         internal static int Need(ResidentMobile mage, Type product)
         {
             Spellbook book = Book(mage);
