@@ -182,6 +182,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return deed;
         }
 
+        internal static string Interest(ResidentRecord person)
+        {
+            ResidentMobile body = World.FindMobile(person.Serial) as ResidentMobile;
+            if (body != null && ResidentRegistry.ActiveProfile(body) == person && Title(body, person))
+            {
+                if (person.House != 0)
+                    return "I built a little stone and plaster cottage. I look after it myself.";
+                if (person.PaidDeed == 0)
+                    return "I'm keeping an eye out for a good building site.";
+                if (body.Backpack != null && Paper(body, person) != null)
+                    return "I've got the deed for a stone and plaster cottage. I still need to build it.";
+            }
+            return "I like working with stone and plaster.";
+        }
+
         private static bool District(ResidentMobile body, ResidentRecord person, Point3D center)
         {
             Map map = body.Map;

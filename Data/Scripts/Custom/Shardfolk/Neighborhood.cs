@@ -229,7 +229,7 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (r.Job)
             {
                 case "Miner": return "I like to know where the nearest forge is.";
-                case "Builder": return "I'm keeping an eye out for a good building site.";
+                case "Builder": return BuilderWork.Interest(r);
                 case "Merchant": return "I'm curious what folks are buying.";
                 case "Mage": return "I'm always on the lookout for reagents.";
                 case "Adventurer": return "I'm thinking about my next journey.";
