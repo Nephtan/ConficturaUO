@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using Server;
 using Server.Gumps;
 using Server.Items;
@@ -29,9 +28,7 @@ namespace Server.Spells.HolyMan
         }
 
         private int m_NewBody;
-        private int m_OldBody;
         private int m_NewHue;
-        private int m_OldHue;
 
         public SeanceSpell(Mobile caster, Item scroll)
             : base(caster, scroll, m_Info) { }
@@ -53,7 +50,7 @@ namespace Server.Spells.HolyMan
                 Caster.SendMessage("You cannot enter the realm of the dead while disguised.");
                 return false;
             }
-            else if (!Caster.CanBeginAction(typeof(SeanceSpell)))
+            else if (Caster.HasSpiritForm || !Caster.CanBeginAction(typeof(SeanceSpell)))
             {
                 Caster.SendLocalizedMessage(1005559); // This spell is already in effect.
                 return false;
@@ -63,14 +60,12 @@ namespace Server.Spells.HolyMan
                 m_NewBody = 970;
                 m_NewHue = 0x9C4;
             }
-            m_OldBody = Caster.Body;
-            m_OldHue = Caster.Hue;
             return base.CheckCast();
         }
 
         public override void OnCast()
         {
-            if (!Caster.CanBeginAction(typeof(SeanceSpell)))
+            if (Caster.HasSpiritForm || !Caster.CanBeginAction(typeof(SeanceSpell)))
             {
                 Caster.SendLocalizedMessage(1005559); // This spell is already in effect.
             }
@@ -92,25 +87,13 @@ namespace Server.Spells.HolyMan
             }
             else if (CheckSequence())
             {
-                if (Caster.BeginAction(typeof(SeanceSpell)))
+                InternalTimer timer = new InternalTimer(Caster);
+                if (m_NewBody != 0 && Caster.BeginSpiritForm(typeof(SeanceSpell), m_NewBody, m_NewHue, timer))
                 {
-                    if (m_NewBody != 0)
-                    {
-                        Caster.PlaySound(0x379);
-                        Caster.BodyValue = m_NewBody;
-                        Caster.Hue = m_NewHue;
-                        Caster.SendMessage("You enter the realm of the dead.");
-                        Caster.Blessed = true;
-
-                        StopTimer(Caster);
-
-                        Timer t = new InternalTimer(Caster, m_OldBody, m_OldHue);
-
-                        m_Timers[Caster] = t;
-
-                        t.Start();
-                        DrainSoulsInSymbol(Caster, RequiredTithing);
-                    }
+                    timer.ShowBuff();
+                    Caster.PlaySound(0x379);
+                    Caster.SendMessage("You enter the realm of the dead.");
+                    DrainSoulsInSymbol(Caster, RequiredTithing);
                 }
                 else
                 {
@@ -121,33 +104,28 @@ namespace Server.Spells.HolyMan
             FinishSequence();
         }
 
-        private static Hashtable m_Timers = new Hashtable();
-
         public static bool StopTimer(Mobile m)
         {
-            Timer t = (Timer)m_Timers[m];
+            return StopTimer(m, null);
+        }
 
-            if (t != null)
-            {
-                t.Stop();
-                m_Timers.Remove(m);
-            }
+        private static bool StopTimer(Mobile m, Timer expected)
+        {
+            if (m == null || !m.EndSpiritForm(typeof(SeanceSpell), expected))
+                return false;
 
-            return (t != null);
+            BuffInfo.RemoveBuff(m, BuffIcon.Seance);
+            return true;
         }
 
         private class InternalTimer : Timer
         {
-            private Mobile m_Owner;
-            private int m_OldBody;
-            private int m_OldHue;
+            private readonly Mobile m_Owner;
 
-            public InternalTimer(Mobile owner, int body, int hue)
+            public InternalTimer(Mobile owner)
                 : base(TimeSpan.FromSeconds(0))
             {
                 m_Owner = owner;
-                m_OldBody = body;
-                m_OldHue = hue;
 
                 int val = (int)(
                     owner.Skills[SkillName.Healing].Value
@@ -159,22 +137,18 @@ namespace Server.Spells.HolyMan
 
                 Delay = TimeSpan.FromSeconds(val);
                 Priority = TimerPriority.TwoFiftyMS;
+            }
 
+            public void ShowBuff()
+            {
+                Mobile owner = m_Owner;
                 BuffInfo.RemoveBuff(owner, BuffIcon.Seance);
                 BuffInfo.AddBuff(owner, new BuffInfo(BuffIcon.Seance, 1063538, Delay, owner));
             }
 
             protected override void OnTick()
             {
-                if (!m_Owner.CanBeginAction(typeof(SeanceSpell)))
-                {
-                    m_Owner.BodyValue = m_OldBody;
-                    m_Owner.Hue = m_OldHue;
-                    m_Owner.RaceBody();
-                    m_Owner.Blessed = false;
-                    m_Owner.EndAction(typeof(SeanceSpell));
-                    BuffInfo.RemoveBuff(m_Owner, BuffIcon.Seance);
-                }
+                StopTimer(m_Owner, this);
             }
         }
     }
