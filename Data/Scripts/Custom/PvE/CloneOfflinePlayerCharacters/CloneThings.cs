@@ -209,7 +209,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static Item CloneItem(Item item)
         {
-            if (item == null || item.Deleted || IsQuestRecord(item))
+            if (item == null || item.Deleted || item is BankBox || IsQuestRecord(item))
                 return null;
 
             Type itemType = item.GetType();

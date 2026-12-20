@@ -176,7 +176,9 @@ namespace Server.Commands
 
         private static bool IsSystemCloneItem(Item item)
         {
-            return item is CloneItem
+            return item is BankBox
+                || CloneThings.IsQuestRecord(item)
+                || item is CloneItem
                 || item is ControlItem
                 || item is BackpackClone
                 || item is EtherealMountClone;

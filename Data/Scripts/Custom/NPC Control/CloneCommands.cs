@@ -431,7 +431,7 @@ namespace Server.Commands
             if (oldPlayer != null && !oldPlayer.Deleted)
             {
                 RestorePlayerFromBackup(from, oldPlayer, controlItem.OriginalMap, controlItem.OriginalLocation, controlItem.OriginalDirection);
-                oldPlayer.Delete();
+                ReleaseBackup(from, oldPlayer);
             }
             else
             {
@@ -467,7 +467,7 @@ namespace Server.Commands
                     from.MoveToWorld(currentLocation, currentMap);
 
                 from.Direction = currentDirection;
-                oldPlayer.Delete();
+                ReleaseBackup(from, oldPlayer);
             }
             else
             {
@@ -599,6 +599,10 @@ namespace Server.Commands
             if (source == null || target == null)
                 return;
 
+            // Mobile.Body ignores assignments while an earlier possession's BodyMod is active.
+            if (target is PlayerMobile)
+                target.BodyMod = 0;
+
             CloneThings.CloneMobileProperties(source, target);
 
             if (source is PlayerMobile || source.Player)
@@ -666,6 +670,47 @@ namespace Server.Commands
             return pack;
         }
 
+        private static void ReleaseBackup(Mobile controller, Mobile backup)
+        {
+            if (backup.FindBankNoCreate() != null)
+            {
+                backup.Internalize();
+                controller.SendMessage("Unresolved bank ownership. Retained backup {0} for staff review.", backup.Serial);
+                Console.WriteLine("NPC Control retained backup {0} for bank review.", backup.Serial);
+                return;
+            }
+
+            backup.Delete();
+        }
+
+        // Older control tokens moved the owner's virtual bank onto the backup or controller.
+        // Return only that exact owner's bank. Deposits made in the meantime must survive too.
+        private static void ReturnHeldBank(Mobile source, Mobile target)
+        {
+            BankBox held = source.FindBankNoCreate();
+            if (held == null || held.Deleted || held.Owner != target || held.Parent != source)
+                return;
+
+            BankBox current = target.FindBankNoCreate();
+            if (current != null && current != held)
+            {
+                if (current.Owner != target)
+                    throw new InvalidOperationException("Unexpected bank owner during NPC restoration.");
+
+                current.Close();
+                foreach (Item deposit in new List<Item>(current.Items))
+                    held.DropItem(deposit);
+
+                if (current.Items.Count != 0)
+                    throw new InvalidOperationException("Incomplete bank transfer during NPC restoration.");
+
+                current.Delete();
+            }
+
+            held.Close();
+            target.AddItem(held);
+        }
+
         private static bool MoveMobileInventory(Mobile source, Mobile target, bool skipControlArtifacts)
         {
             if (source == null || target == null || source == target)
@@ -673,6 +718,7 @@ namespace Server.Commands
 
             try
             {
+                ReturnHeldBank(source, target);
                 ClearMobileInventory(target, skipControlArtifacts);
 
                 List<Item> sourceItems = new List<Item>(source.Items);
@@ -995,7 +1041,8 @@ namespace Server.Commands
 
         private static bool IsControlArtifact(Item item)
         {
-            return CloneThings.IsQuestRecord(item)
+            return item is BankBox
+                || CloneThings.IsQuestRecord(item)
                 || item is CloneItem
                 || item is ControlItem
                 || item is BackpackClone
