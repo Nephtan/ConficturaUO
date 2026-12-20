@@ -438,7 +438,34 @@ namespace Server.Custom.Confictura.Shardfolk
             return ((int)m_Owner.Direction + offset) & 7;
         }
 
-        private bool March(ResidentMobile body, Mobile avoid)
+        private DateTime m_RoomUntil;
+
+        // A companion at its preferred station can block a one-tile doorway.
+        // Ask only a fellow resident on the actual inward step to yield. It
+        // will choose a legal neighboring square on its own next walking pulse.
+        private void AskForRoom(ResidentMobile body)
+        {
+            if (!CanWalk(body))
+                return;
+            RoadGraph.Link next = RoadGraph.For(body.Map).Probe(body, body.Location, body.GetDirectionTo(m_Owner), null);
+            if (next == null || next.Door != null || RoadGraph.Distance(next.End, m_Owner.Location) != 2)
+                return;
+
+            foreach (PartyMemberInfo member in m_Group.Members)
+            {
+                ResidentMobile other = member.Mobile as ResidentMobile;
+                CompanionParty ahead;
+                if (other != null && other.Map == body.Map && other.Location == next.End &&
+                    Seats.TryGetValue(other, out ahead) && ahead.m_Owner == m_Owner && ahead.m_Group == m_Group &&
+                    ahead.m_Passage == null && ahead.CanWalk(other))
+                {
+                    ahead.m_RoomUntil = DateTime.UtcNow.AddSeconds(1);
+                    return;
+                }
+            }
+        }
+
+        private bool March(ResidentMobile body, Mobile avoid, bool yieldSpace = false)
         {
             if (!ActorRoutine.Perceives(body, m_Owner, 18) || !ActorRoutine.OwnsClock(body))
                 return false;
@@ -449,7 +476,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return ResidentDefense.Approach(body, m_Owner.Location);
 
             bool close = m_Regroup || m_RallyMap != null;
-            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2, avoid, SharedLanding());
+            Point3D? clear = SharedLanding();
+            if (yieldSpace && clear == null && CanWalk(body))
+                clear = body.Location;
+            bool moved = CompanionFormation.TakePlace(body, m_Owner, Station(), close ? 1 : 2, avoid, clear);
             if (m_Regroup && !body.Deleted && body.Map == m_Owner.Map && body.InRange(m_Owner, 1) &&
                 !RoadGraph.Occupied(body.Map, body.Location, body))
             {
@@ -469,6 +499,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (!seat.m_Joined || !seat.Current() || Finishing(body))
                 return true;
+            bool yieldSpace = DateTime.UtcNow < seat.m_RoomUntil;
+            seat.m_RoomUntil = DateTime.MinValue;
             if (seat.m_Passage != null && seat.OnTheWay(body, out moved))
                 return true;
             if (seat.m_PostMap != null)
@@ -484,7 +516,9 @@ namespace Server.Custom.Confictura.Shardfolk
             else
             {
                 seat.m_Rejoin = null;
-                moved = seat.March(body, null);
+                moved = seat.March(body, null, yieldSpace && body.InRange(seat.m_Owner, 2));
+                if (!moved && close && !body.InRange(seat.m_Owner, 2))
+                    seat.AskForRoom(body);
                 // If a straight approach failed, start a detour on the next
                 // pulse. Never attempt two moves on the same actor clock.
                 if (!moved && !close && seat.CanWalk(body))

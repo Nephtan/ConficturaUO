@@ -53,6 +53,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private void ForgetPassage()
         {
             m_Rejoin = null;
+            m_RoomUntil = DateTime.MinValue;
             if (m_Passage == null)
                 return;
             if (m_Passage.Entering)
@@ -238,7 +239,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             StandingSpots.Near(map, tile, goal, 2);
                         return near && StandingSpots.Available(map, tile, body, at);
                     });
-                path.Route.ClearApproach = true;
+                // A fellow walker may be about to clear a doorway. Let the
+                // search price occupied tiles. WalkRoute still requires a free step.
                 path.Route.PublicDoorsOnly = true;
             }
             return WalkRoute(body, path, now);
