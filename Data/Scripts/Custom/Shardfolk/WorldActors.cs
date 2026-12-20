@@ -53,6 +53,39 @@ namespace Server.Custom.Confictura.Shardfolk
                 map.MapIndex < Populated.Length && Map.Maps[map.MapIndex] == map;
         }
 
+        // Look from the user's actual floor. The item's Z may be a container offset.
+        internal static bool TryAdjacentRelease(Mobile from, out Point3D site)
+        {
+            site = Point3D.Zero;
+            if (from == null || from.Deleted || !from.Alive || !Playable(from.Map))
+                return false;
+
+            int first = Utility.Random(8);
+            for (int i = 0; i < 8; ++i)
+            {
+                Direction direction = (Direction)((first + i) & 7);
+                int x = from.X, y = from.Y, z;
+                Server.Movement.Movement.Offset(direction, ref x, ref y);
+                if (x < 0 || y < 0 || x >= from.Map.Width || y >= from.Map.Height ||
+                    !Server.Movement.Movement.CheckMovement(from, direction, out z))
+                    continue;
+
+                Point3D p = new Point3D(x, y, z);
+                if (ReleaseSite(from, p))
+                {
+                    site = p;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        internal static bool ReleaseSite(Mobile from, Point3D p)
+        {
+            return Region.Find(p, from.Map) == from.Region && from.Region.AllowSpawn()
+                && from.Map.CanFit(p, 16, true, true);
+        }
+
         private static bool Eligible(Mobile actor)
         {
             if (actor == null || actor.Deleted || actor.Player || actor.Account != null || actor.NetState != null ||
