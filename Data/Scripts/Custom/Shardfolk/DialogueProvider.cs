@@ -83,7 +83,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Enabled = on;
                 ++Epoch;
                 if (Active != null)
-                    Active.Cancelled = true;
+                    Cancel(Active);
                 LocalTalk.InterruptAll();
             }
             return Report();
@@ -147,6 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Actors[actor] = now + 6 * Stopwatch.Frequency;
             Active = work;
             ++Attempts;
+            Note(facts.EndsWith("|-", StringComparison.Ordinal) ? "topic" : "detail", 0);
             try
             {
                 if (ThreadPool.QueueUserWorkItem(Invoke, work))

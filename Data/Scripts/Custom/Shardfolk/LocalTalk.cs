@@ -765,6 +765,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             string name;
             Topic topic = Parse(e, out name);
+            DateTime detailUntil = DateTime.MinValue;
+            if (topic != Topic.None && OneDetail.TryGetValue(e.Mobile, out detailUntil))
+                OneDetail.Remove(e.Mobile);
             int range = e.Type == MessageType.Whisper ? 1 : 6;
             Mobile visitor = e.Mobile;
             DateTime now = DateTime.UtcNow;
@@ -803,8 +806,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
             }
 
+            // ClassicUO also sends IVL for English speech. Only recognized topics reach this point.
             bool external = social && topic != Topic.Why && e.Type == MessageType.Regular && Opted(visitor) &&
-                String.Equals(visitor.Language, "ENU", StringComparison.OrdinalIgnoreCase);
+                (String.Equals(visitor.Language, "ENU", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(visitor.Language, "IVL", StringComparison.OrdinalIgnoreCase));
             if (companion || external)
             {
                 long binding;
@@ -832,13 +837,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (external)
                 {
                     string detail = "-";
-                    DateTime until;
-                    if (OneDetail.TryGetValue(visitor, out until))
-                    {
-                        OneDetail.Remove(visitor);
-                        if (DialogueProvider.Details && until > now)
-                            detail = Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant());
-                    }
+                    if (DialogueProvider.Details && detailUntil > now)
+                        detail = Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant());
                     answer.Occupation = RoleName(actor, voice);
                     answer.Scene = Mood(actor, voice);
                     if (answer.Occupation != null)
