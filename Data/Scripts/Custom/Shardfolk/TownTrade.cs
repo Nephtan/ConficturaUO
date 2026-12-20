@@ -314,8 +314,19 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (person.Transactions.Count == 0)
                 return 0;
-            SettlementRecord last = person.Transactions[person.Transactions.Count - 1];
-            return last.Kind == "Sale" ? (int)last.Gold : 0;
+            // One mining trip can now settle several separate ingot lots.
+            // Stop at the first other receipt, including a previous deposit.
+            long total = 0;
+            for (int i = person.Transactions.Count - 1; i >= 0; --i)
+            {
+                SettlementRecord row = person.Transactions[i];
+                if (row.Kind != "Sale" || row.State != "Settled")
+                    break;
+                total += row.Gold;
+                if (person.Job != "Miner" || total >= 60000)
+                    break;
+            }
+            return (int)Math.Min(60000L, total);
         }
 
         internal static bool BankDue(ResidentMobile body, ResidentRecord person)
