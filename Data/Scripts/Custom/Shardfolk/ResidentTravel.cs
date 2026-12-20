@@ -25,6 +25,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Crossing;
             internal int Attempts;
             internal int NearbyMisses;
+            internal bool CheckedField;
+            internal Waypoint FieldSite;
             internal bool Nearby;
             internal bool CheckApproaches;
             internal int Pauses;
@@ -229,6 +231,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
+                if (result == "no-route" && trip.FieldSite != null && body.Map == trip.Destination)
+                    DailyLife.FieldMiss(body, record, trip.Epoch, trip.Goal, trip.FieldSite);
             }
             Note(body, result, trip.Steps);
         }
@@ -565,6 +569,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     // for a normal retry within the existing attempt budget.
                     if (route.ClearApproach)
                         return Retry(body, trip, false, "waiting");
+                    if (trip.Local && trip.Exit == null && !trip.Center && !trip.Hauling && !trip.Commute &&
+                        !trip.CheckedField && DailyLife.Gathering(body, trip.Epoch, trip.Goal))
+                    {
+                        trip.CheckedField = true;
+                        trip.FieldSite = DailyLife.OtherResource(body, record, trip.Goal, route, now);
+                    }
                     // If a local walk ran out of tiles, try all legal approaches together
                     // once more in case a door changed. A search cut short by its budget
                     // cannot establish that the other side is disconnected.

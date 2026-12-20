@@ -30,6 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
             internal bool CheckedStalls;
+            internal bool TriedFieldEdge;
             internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
@@ -446,6 +447,58 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
         }
 
+        internal static bool Gathering(ResidentMobile body, long epoch, Point3D goal)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Epoch == epoch && trip.Walking && !trip.TriedFieldEdge &&
+                (trip.Work == WorkRoute.Need.Mine || trip.Work == WorkRoute.Need.Timber) &&
+                trip.Target != null && trip.Target.Facet == body.Map && trip.Target.Focus == goal;
+        }
+
+        // Survey at most 13 by 13 tiles, once on a failed field route. A
+        // reachable edge may be to either side of the closest point on a cliff.
+        internal static Waypoint OtherResource(ResidentMobile body, ResidentRecord profile, Point3D goal,
+            RoadGraph.Search route, DateTime now)
+        {
+            Outing trip = Days[body];
+            Point3D home = WorkCenter(body, profile);
+            const int radius = 6;
+            for (int x = goal.X - radius; x <= goal.X + radius; ++x)
+            {
+                for (int y = goal.Y - radius; y <= goal.Y + radius; ++y)
+                {
+                    foreach (Waypoint site in Waypoint.Terrain(body.Map, x, y))
+                    {
+                        if (site.Purpose != trip.Target.Purpose || site.Focus == goal ||
+                            RoadGraph.Distance(site.Focus, home) > WorkRadius || !Eligible(body, site) ||
+                            RoadDanger.Avoid(profile, body.Map, site.Focus, now))
+                            continue;
+                        foreach (Point3D edge in site.Approaches())
+                        {
+                            if (route.Discovered(edge) && StandingSpots.Available(body.Map, edge, body, now) &&
+                                WorkRoute.Matches(body, profile, site, trip.Work, trip.Choice))
+                                return site;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Interruptions and unrelated trips never change a worker's target.
+        // Recheck the shift, site and normal travel permissions on the next turn.
+        internal static void FieldMiss(ResidentMobile body, ResidentRecord profile, long epoch, Point3D goal, Waypoint site)
+        {
+            if (!Gathering(body, epoch, goal))
+                return;
+            Outing trip = Days[body];
+            trip.Target = site;
+            trip.Walking = false;
+            trip.TriedFieldEdge = true;
+            trip.Epoch = profile.IntentEpoch;
+            Notice(body, "field-edge", site.Purpose.ToString());
+        }
+
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
             trip.Inquiry = null;
@@ -609,6 +662,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Work == WorkRoute.Need.Build)
                     BuilderWork.Release(body);
                 trip.Work = work;
+                trip.TriedFieldEdge = false;
                 trip.Inquiry = null;
                 trip.Scan = null;
                 trip.Slices = 0;
@@ -802,6 +856,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             trip.Inquiry = null;
             trip.Last = site;
+            trip.TriedFieldEdge = false;
             ++trip.Visits;
             trip.Choice = 0;
             trip.Target = null;

@@ -432,6 +432,13 @@ namespace Server.Custom.Confictura.Shardfolk
             {
             }
 
+            // A failed search can still suggest a nearby work site. A discovered
+            // square is a hint only and never grants movement or a lease.
+            internal bool Discovered(Point3D point)
+            {
+                return m_Costs.ContainsKey(point);
+            }
+
             internal static Search Preview(Mobile staff, Point3D goal)
             {
                 return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
