@@ -240,6 +240,11 @@ namespace Server.Items
 
         public override void OnComponentUsed(AddonComponent ac, Mobile from)
         {
+            if (Deleted || Parent != null || Map == null || Map == Map.Internal
+                || from == null || from.Deleted || from.Map != Map || ac == null
+                || ac.Deleted || ac.Addon != this)
+                return;
+
             if (from.Blessed)
             {
                 from.SendMessage("You cannot drink from the pool while in this state.");
@@ -651,40 +656,49 @@ namespace Server.Items
                     else if (effectRoll <= 60) // Water Elemental
                     {
                         from.PlaySound(Utility.RandomList(0x30, 0x2D6));
-                        try
+                        Map map = Map;
+                        Point3D origin = Location;
+                        Point3D spawnLoc = origin;
+
+                        for (int i = 0; i < 10; i++)
                         {
-                            Map map = this.Map;
-                            BaseCreature bc = (BaseCreature)
-                                Activator.CreateInstance(typeof(WaterElemental));
+                            int x = origin.X + Utility.Random(4);
+                            int y = origin.Y + Utility.Random(4);
+                            int z = map.GetAverageZ(x, y);
 
-                            Point3D spawnLoc = this.Location;
+                            if (map.CanSpawnMobile(x, y, origin.Z))
+                                spawnLoc = new Point3D(x, y, origin.Z);
+                            else if (map.CanSpawnMobile(x, y, z))
+                                spawnLoc = new Point3D(x, y, z);
+                        }
 
-                            for (int i = 0; i < 10; i++)
-                            {
-                                int x = Location.X + Utility.Random(4);
-                                int y = Location.Y + Utility.Random(4);
-                                int z = Map.GetAverageZ(x, y);
-
-                                if (Map.CanSpawnMobile(new Point2D(x, y), this.Z))
-                                    spawnLoc = new Point3D(x, y, this.Z);
-                                else if (Map.CanSpawnMobile(new Point2D(x, y), z))
-                                    spawnLoc = new Point3D(x, y, z);
-                            }
-
+                        // Keep only coordinates pending. A save cannot orphan an unplaced creature.
+                        if (map.CanSpawnMobile(spawnLoc))
+                        {
+                            from.SendMessage("The water begins to churn!");
                             Timer.DelayCall(
                                 TimeSpan.FromSeconds(1),
                                 delegate()
                                 {
-                                    bc.Home = Location;
+                                    if (Deleted || Parent != null || Map != map || Location != origin
+                                        || !map.CanSpawnMobile(spawnLoc))
+                                        return;
+
+                                    WaterElemental bc = new WaterElemental();
+                                    bc.Home = origin;
                                     bc.RangeHome = 5;
                                     bc.FightMode = FightMode.Closest;
                                     bc.MoveToWorld(spawnLoc, map);
                                     bc.ForceReacquire();
+                                    if (!from.Deleted && from.Map == map && from.InRange(origin, 3))
+                                        from.SendMessage("A water elemental emerges from the pool!");
                                 }
                             );
                         }
-                        catch { }
-                        from.SendMessage("A water elemental emerges from the pool!");
+                        else
+                        {
+                            from.SendMessage("The water churns, then settles.");
+                        }
                         this.m_Uses = this.m_Uses - 1;
                     } // Water Elemental
                     else if (effectRoll <= 80) // Poison

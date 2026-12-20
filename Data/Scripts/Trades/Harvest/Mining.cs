@@ -426,9 +426,12 @@ namespace Server.Engines.Harvest
                         if (map == null)
                             return;
 
+                        // The Dwarven vein uses an ordinary earth elemental with its own loot.
                         BaseCreature spawned =
-                            Activator.CreateInstance(res.Types[2], new object[] { 25 })
-                            as BaseCreature;
+                            res.Types[2] == typeof(EarthElemental)
+                                ? new EarthElemental()
+                                : Activator.CreateInstance(res.Types[2], new object[] { 25 })
+                                    as BaseCreature;
 
                         if (spawned != null)
                         {
