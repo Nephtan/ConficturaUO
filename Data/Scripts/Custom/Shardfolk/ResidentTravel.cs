@@ -40,7 +40,18 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Alternative(Point3D point, DateTime now)
             {
+                if (Exit != null)
+                    return StandingSpots.Alternative(Traveler, point, Exit.Entrance, Exit.Use ? 2 : 1,
+                        false, Tried, now, Exit);
                 return StandingSpots.Alternative(Traveler, point, Goal, Reach, Center, Tried, now);
+            }
+
+            internal bool Redirect(Point3D point, DateTime now)
+            {
+                if (Pinned != null && Exit != null)
+                    return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
+                        false, Tried, now, Exit);
+                return Nearby && StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
 
@@ -317,9 +328,14 @@ namespace Server.Custom.Confictura.Shardfolk
             // for a changed doorway. Keep long journeys and explicit travel intact.
             trip.Nearby = trip.Local && trip.Exit == null && trip.Reach > 0 &&
                 RoadGraph.Distance(body.Location, trip.Goal) <= 12;
-            trip.Route = trip.Nearby ?
-                new RoadGraph.Search(body, trip.Spot, trip.NearbyMisses == 0 ? 224 : 448, trip.Alternative) :
-                new RoadGraph.Search(body, trip.Spot);
+            // A wall may separate two valid sides of the same entrance. Share
+            // one search, then recheck the actual gate and lease before moving.
+            if (trip.Nearby)
+                trip.Route = new RoadGraph.Search(body, trip.Spot, trip.NearbyMisses == 0 ? 224 : 448, trip.Alternative);
+            else if (trip.Pinned != null && trip.Exit != null)
+                trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
+            else
+                trip.Route = new RoadGraph.Search(body, trip.Spot);
             trip.Route.ClearApproach = trip.ClearApproach;
             trip.ClearApproach = false;
             Note(body, "claimed", trip.Reach);
@@ -429,8 +445,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 if (route.Arrival != trip.Spot)
                 {
-                    if (!trip.Nearby || !StandingSpots.Redirect(body, trip.Spot, route.Arrival, trip.Goal,
-                        trip.Reach, trip.Center, trip.Tried, now))
+                    if (!trip.Redirect(route.Arrival, now))
                         return Retry(body, trip, false, "unavailable");
                     trip.Spot = route.Arrival;
                     Note(body, "alternate", route.Expanded);

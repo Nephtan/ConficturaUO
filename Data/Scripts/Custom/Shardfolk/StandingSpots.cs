@@ -119,11 +119,14 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static bool Alternative(ResidentMobile actor, Point3D point, Point3D anchor,
-            int reach, bool center, List<Point3D> excluded, DateTime now)
+            int reach, bool center, List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage = null)
         {
             if (RoadGraph.Distance(point, anchor) > reach ||
                 (!center && point.X == anchor.X && point.Y == anchor.Y) || excluded.Contains(point) ||
-                !Near(actor.Map, point, anchor, reach) || !Available(actor.Map, point, actor, now))
+                !Available(actor.Map, point, actor, now) ||
+                (passage == null ? !Near(actor.Map, point, anchor, reach) :
+                    passage.From != actor.Map || passage.Entrance != anchor ||
+                    !DungeonRoad.Available(passage) || !ResidentPortal.Approach(passage, actor, point)))
                 return false;
 
             foreach (Point3D p in Levels(actor.Map, point.X, point.Y, anchor.Z))
@@ -133,9 +136,9 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static bool Redirect(ResidentMobile actor, Point3D previous, Point3D point, Point3D anchor,
-            int reach, bool center, List<Point3D> excluded, DateTime now)
+            int reach, bool center, List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage = null)
         {
-            if (!Renew(actor, previous, now) || !Alternative(actor, point, anchor, reach, center, excluded, now))
+            if (!Renew(actor, previous, now) || !Alternative(actor, point, anchor, reach, center, excluded, now, passage))
                 return false;
 
             Claims[actor].Position = point;
