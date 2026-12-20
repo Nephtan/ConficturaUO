@@ -203,7 +203,7 @@ namespace Server.Mobiles
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            Timer.DelayCall(TimeSpan.FromSeconds(5.0), new TimerCallback(Delete));
+            HenchmanFunctions.ReturnAfterLoad(this);
         }
     }
 }

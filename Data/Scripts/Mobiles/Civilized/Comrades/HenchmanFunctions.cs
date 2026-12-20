@@ -200,6 +200,35 @@ namespace Server.Misc
             LoadingTokens.Clear();
         }
 
+        // A loaded body retires even if its owner logs in before the five-second callback.
+        // Keep that body out of stable claims until deletion has returned the original contract.
+        private static readonly Dictionary<BaseCreature, bool> ReturningToContract = new Dictionary<BaseCreature, bool>();
+
+        internal static bool IsReturningToContract(BaseCreature pet)
+        {
+            return ReturningToContract.ContainsKey(pet);
+        }
+
+        internal static void ReturnAfterLoad(BaseCreature pet)
+        {
+            if (ReturningToContract.ContainsKey(pet))
+                return;
+
+            ReturningToContract.Add(pet, true);
+            Timer.DelayCall(TimeSpan.FromSeconds(5.0), delegate
+            {
+                try
+                {
+                    if (!pet.Deleted)
+                        pet.Delete();
+                }
+                finally
+                {
+                    ReturningToContract.Remove(pet);
+                }
+            });
+        }
+
         internal static bool IsHenchman(BaseCreature pet)
         {
             return pet is HenchmanMonster || pet is HenchmanArcher ||

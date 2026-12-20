@@ -424,7 +424,8 @@ namespace Server.Custom.Confictura.Stabling
                     from.Stabled.RemoveAt(i--);
                     continue;
                 }
-                if (!pet.IsStabled || (pet.ControlMaster != null && pet.ControlMaster != from))
+                if (!pet.IsStabled || HenchmanFunctions.IsReturningToContract(pet)
+                    || (pet.ControlMaster != null && pet.ControlMaster != from))
                     continue;
                 if (showAccounts)
                     ShowAccount(from, pet);
@@ -563,6 +564,13 @@ namespace Server.Custom.Confictura.Stabling
                 || pet == null || pet.Deleted || !owner.Stabled.Contains(pet) || !pet.IsStabled
                 || (pet.ControlMaster != null && pet.ControlMaster != owner))
                 return false;
+
+            if (HenchmanFunctions.IsReturningToContract(pet))
+            {
+                if (explicitClaim)
+                    owner.SendMessage("{0} is returning to the contract. Use it again in a moment.", pet.Name);
+                return false;
+            }
 
             if (owner.Followers + (pet.ControlMaster == owner ? 0 : pet.ControlSlots) > owner.FollowersMax)
             {
