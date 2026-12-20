@@ -10806,6 +10806,9 @@ namespace Server.Mobiles
             if (m_Mobile.Deleted)
                 return false;
 
+            if (Custom.Confictura.Shardfolk.CompanionParty.AidHire(m_Mobile))
+                return true;
+
             Mobile foe;
             if (Custom.Confictura.Shardfolk.CompanionParty.Guard(m_Mobile, out foe))
             {

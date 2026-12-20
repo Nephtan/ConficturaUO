@@ -120,7 +120,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private static Mobile Attacker(ResidentMobile actor)
+        internal static Mobile Attacker(ResidentMobile actor)
         {
             Mobile latest = null;
             DateTime mostRecent = DateTime.MinValue;

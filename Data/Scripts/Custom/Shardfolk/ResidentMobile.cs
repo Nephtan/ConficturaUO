@@ -59,6 +59,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal Server.Spells.Spell Treatment;
+        internal CompanionParty.Care Assistance;
         internal long TreatmentEpoch;
         internal Map TreatmentMap;
         internal bool UrgentTreatment;

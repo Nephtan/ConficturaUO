@@ -148,6 +148,12 @@ namespace Server.Items
 
         public static bool TryApply(Mobile from, Mobile patient, Bandage bandage)
         {
+            return TryApplyStock(from, patient, bandage);
+        }
+
+        // A hired henchman's paid supply is recorded on its contract.
+        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage)
+        {
             TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(
                 new TurnActionRequest(
                     from,
@@ -530,6 +536,8 @@ namespace Server.Items
                 return SkillName.Anatomy;
         }
 
+        internal Func<bool> CompanionPermit;
+
         public void EndHeal()
         {
             if (!IsCurrent || m_TurnBasedSuspended)
@@ -537,7 +545,7 @@ namespace Server.Items
 
             StopHeal();
 
-            if (m_Healer.Deleted || m_Patient.Deleted)
+            if (m_Healer.Deleted || m_Patient.Deleted || (CompanionPermit != null && !CompanionPermit()))
                 return;
 
             int healerNumber = -1,

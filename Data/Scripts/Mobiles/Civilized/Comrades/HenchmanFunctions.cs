@@ -670,10 +670,24 @@ namespace Server.Misc
                 SetHealingDeadline(pet, TurnBasedCombatManager.ComputeRebasedCooldown(deadline, logical, wall));
         }
 
+        internal static bool ReadyToBandage(Mobile m)
+        {
+            return TurnBasedCombatBridge.GetTime(m) >= HealingDeadline(m) &&
+                BandageContext.GetClockContext(m) == null;
+        }
+
+        internal static void SpendBandage(Mobile m, HenchmanItem contract)
+        {
+            --m.Hunger;
+            contract.HenchBandages = m.Hunger;
+            m.RevealingAction();
+            SetHealingDeadline(m, TurnBasedCombatBridge.GetTime(m).AddSeconds(Utility.RandomMinMax(4, 8)));
+        }
+
         public static void BandageMySelf(Mobile m)
         {
             DateTime now = TurnBasedCombatBridge.GetTime(m);
-            if (now >= HealingDeadline(m))
+            if (now >= HealingDeadline(m) && BandageContext.GetClockContext(m) == null)
             {
                 int nHealing = (int)(m.Skills[SkillName.Healing].Value);
 

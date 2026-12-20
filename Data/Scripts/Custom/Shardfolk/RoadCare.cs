@@ -6,7 +6,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal static class RoadCare
     {
-        private static Item Carried(ResidentMobile body, Type kind)
+        internal static Item Carried(Mobile body, Type kind)
         {
             foreach (Item item in body.Backpack.Items)
                 if (!item.Deleted && item.GetType() == kind && item.Amount > 0 && item.Movable &&

@@ -62,7 +62,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private static bool Ready(ResidentMobile body, Spell spell)
+        private static bool Ready(ResidentMobile body, Spell spell, Mobile patient)
         {
             Spellbook book = Book(body);
             Container pack = body.Backpack;
@@ -71,10 +71,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (book == null || garlic < 1 || ginseng < 1 || body.Mana < needed)
                 return false;
             if (spell is CureSpell)
-                return body.Poisoned && book.HasSpell(Cure);
+                return patient.Poisoned && book.HasSpell(Cure);
 
             // Leave one complete cure even if no supplier is open at the next stop.
-            if (body.Poisoned || body.HitsMax - body.Hits < 8 || MortalStrike.IsWounded(body) ||
+            if (patient.Poisoned || patient.HitsMax - patient.Hits < (patient == body ? 8 : 1) ||
+                MortalStrike.IsWounded(patient) ||
                 garlic < 2 || ginseng < 2 || pack.GetAmount(typeof(SpidersSilk)) == 0 ||
                 body.Mana - needed < spell.ScaleMana(new CureSpell(body, null).GetMana()))
                 return false;
@@ -94,21 +95,38 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.TargetLocked || (urgent ? !ResidentDefense.Supplied(body, person) :
                     !ResidentEconomy.Ready(body, person)))
                 return false;
+            return Start(body, person, urgent, null);
+        }
+
+        internal static Spell Choice(ResidentMobile body, Mobile patient)
+        {
             Spell spell;
-            if (body.Poisoned)
+            if (patient.Poisoned)
                 spell = new CureSpell(body, null);
             else
             {
-                spell = new HealSpell(body, null);
-                if (body.HitsMax - body.Hits >= 25 && body.Skills.Magery.Base >= 55)
+                if (patient.HitsMax - patient.Hits >= 25 && body.Skills.Magery.Base >= 55)
                 {
                     Spell greater = new GreaterHealSpell(body, null);
-                    if (Ready(body, greater))
-                        spell = greater;
+                    if (Ready(body, greater, patient))
+                        return greater;
                 }
+                spell = new HealSpell(body, null);
             }
-            if (!Ready(body, spell))
+            return Ready(body, spell, patient) ? spell : null;
+        }
+
+        internal static bool Treat(ResidentMobile body, ResidentRecord person, CompanionParty.Care care)
+        {
+            return care.Valid() && ResidentDefense.Supplied(body, person) && Start(body, person, true, care);
+        }
+
+        private static bool Start(ResidentMobile body, ResidentRecord person, bool urgent, CompanionParty.Care care)
+        {
+            Spell spell = Choice(body, care == null ? body : care.Patient);
+            if (spell == null)
                 return false;
+            body.Assistance = care;
             body.UrgentTreatment = urgent;
             body.Treatment = spell;
             body.TreatmentEpoch = person.IntentEpoch;
@@ -120,6 +138,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
             body.Treatment = null;
+            body.Assistance = null;
             return false;
         }
 
@@ -153,7 +172,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Matching(body, spell, cursor) || !ActorRoutine.OwnsClock(body))
                 return false;
 
+            CompanionParty.Care care = body.Assistance;
+            Mobile patient = care == null ? body : care.Patient;
             body.Treatment = null;
+            body.Assistance = null;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             if (World.Saving || World.Loading || ResidentRegistry.Paused || person == null ||
                 person.IntentEpoch != body.TreatmentEpoch || body.Deleted || !body.Alive ||
@@ -161,10 +183,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Frozen || body.Paralyzed || body.TargetLocked || body.Backpack == null ||
                 (body.UrgentTreatment ? !ResidentDefense.Supplied(body, person) :
                     !DailyLife.Started(person, DateTime.UtcNow) || !ResidentEconomy.Terms.Enabled) ||
-                !Ready(body, spell))
+                (care != null && !care.Valid()) || !Ready(body, spell, patient))
                 cursor.Cancel(body, TargetCancelType.Canceled);
             else
-                cursor.Invoke(body, body);
+                cursor.Invoke(body, patient);
             return true;
         }
     }

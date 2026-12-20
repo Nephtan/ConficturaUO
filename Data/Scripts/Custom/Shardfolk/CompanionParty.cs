@@ -324,6 +324,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Seats.Remove(body);
             m_View = null;
             seat.DropPick();
+            if (seat.m_Care != null)
+                seat.m_Care.Cancel();
             seat.EndAttack();
             ResidentMobile resident = body as ResidentMobile;
             if (resident != null)
@@ -362,8 +364,12 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Seats.Count == 0 || person == null)
                 return;
             foreach (CompanionParty seat in View())
+            {
+                if (seat.m_Care != null && seat.m_Care.Patient == person)
+                    seat.m_Care.Cancel();
                 if (seat.m_Body == person || seat.m_Owner == person || seat.m_Leader == person)
                     seat.Withdraw();
+            }
         }
 
         private bool Current()

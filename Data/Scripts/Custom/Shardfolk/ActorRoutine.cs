@@ -453,7 +453,16 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 }
                 if (resident != null)
+                {
                     CompanionParty.Assess(resident);
+                    string treatment = CompanionParty.Aid(resident, ref entry.NextCare);
+                    if (treatment != null)
+                    {
+                        entry.Due = now.AddMilliseconds(400);
+                        Trace(actor, null, treatment);
+                        return true;
+                    }
+                }
                 bool hunting = resident != null && resident.Hunt != null && resident.Hunt.Pulse();
                 if (resident != null && (hunting || resident.Aggressors.Count != 0 || resident.Aggressed.Count != 0 ||
                     CompanionParty.OrderFor(resident) != null))

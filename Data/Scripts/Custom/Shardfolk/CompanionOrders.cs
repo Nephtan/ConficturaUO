@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private enum Instruction
         {
-            None, Follow, Stay, Come, Status, Leave, Help, Attack, Aggressive, Defensive, Passive
+            None, Follow, Stay, Come, Status, Leave, Help, Attack, Heal, Aggressive, Defensive, Passive
         }
 
         private Point3D m_Post;
@@ -46,6 +46,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 case "get them":
                 case "attack this":
                     return Instruction.Attack;
+                case "heal":
+                case "heal me":
+                case "cure":
+                case "cure me":
+                    return Instruction.Heal;
                 case "aggressive":
                 case "attack at will":
                     return Instruction.Aggressive;
@@ -248,8 +253,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Instruction.Passive:
                     SetStance(order, speech, channel);
                     return;
+                case Instruction.Heal:
+                    AskForAid(channel);
+                    return;
                 case Instruction.Help:
-                    answer = "Try follow, stay, come, attack, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
+                    answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
                     break;
                 case Instruction.Status:
                     answer = Status();
