@@ -130,6 +130,24 @@ namespace Server.Custom.Confictura.Shardfolk
                     mostRecent = entry.LastCombatTime;
                 }
             }
+            // Mobile.AggressiveAction refreshes the original pair on retaliation.
+            // A hunt that yielded to a player can still leave its former target in
+            // Aggressed. Recognize active pursuit for escape only. Respond still
+            // requires an exclusive hunt or an actual Aggressors entry.
+            foreach (AggressorInfo entry in actor.Aggressed)
+            {
+                Mobile other = entry.Defender;
+                if (entry.Expired || entry.Attacker != actor || other == null || other.Combatant != actor ||
+                    !ActorRoutine.Perceives(actor, other, 16))
+                    continue;
+
+                if (latest == null || entry.LastCombatTime > mostRecent ||
+                    (entry.LastCombatTime == mostRecent && other.Serial < latest.Serial))
+                {
+                    latest = other;
+                    mostRecent = entry.LastCombatTime;
+                }
+            }
             return latest;
         }
 

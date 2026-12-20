@@ -130,13 +130,20 @@ namespace Server.Items
             }
         }
 
+        // Ammo creates a registered world item. Only request it for an actual recovery.
+        private static bool OrdinaryAmmunition(Type type)
+        {
+            return type != null && !typeof(Krystal).IsAssignableFrom(type)
+                && !typeof(HarpoonRope).IsAssignableFrom(type)
+                && !typeof(MageEye).IsAssignableFrom(type)
+                && !typeof(ThrowingWeapon).IsAssignableFrom(type);
+        }
+
         public override void OnHit(Mobile attacker, Mobile defender, double damageBonus)
         {
+            Type ammoType = AmmoType;
             if (
-                !(Ammo is Krystal)
-                && !(Ammo is HarpoonRope)
-                && !(Ammo is MageEye)
-                && !(Ammo is ThrowingWeapon)
+                OrdinaryAmmunition(ammoType)
                 && attacker.Player
                 && !defender.Player
                 && (defender.Body.IsAnimal || defender.Body.IsMonster)
@@ -144,7 +151,7 @@ namespace Server.Items
             )
                 defender.AddToBackpack(Ammo);
 
-            if (defender is BaseCreature && Ammo is ThrowingWeapon && attacker.Player)
+            if (defender is BaseCreature && typeof(ThrowingWeapon).IsAssignableFrom(ammoType) && attacker.Player)
             {
                 BaseCreature bc = (BaseCreature)defender;
 
@@ -234,19 +241,13 @@ namespace Server.Items
         {
             if (attacker.Player && 0.4 >= Utility.RandomDouble())
             {
-                if (
-                    !(Ammo is ThrowingWeapon)
-                    && !(Ammo is MageEye)
-                    && !(Ammo is HarpoonRope)
-                    && !(Ammo is Krystal)
-                )
+                Type ammo = AmmoType;
+                if (OrdinaryAmmunition(ammo))
                 {
                     PlayerMobile p = attacker as PlayerMobile;
 
                     if (p != null)
                     {
-                        Type ammo = AmmoType;
-
                         if (p.RecoverableAmmo.ContainsKey(ammo))
                             p.RecoverableAmmo[ammo]++;
                         else

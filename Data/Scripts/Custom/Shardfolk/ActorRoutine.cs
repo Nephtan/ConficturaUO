@@ -396,7 +396,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // LogicalTime stays fixed throughout a turn. The manager already
             // budgets each defensive pulse and pays movement or attack AP.
             bool defending = turn && actor is ResidentMobile &&
-                (actor.Aggressors.Count != 0 || ((ResidentMobile)actor).Hunt != null);
+                (actor.Aggressors.Count != 0 || actor.Aggressed.Count != 0 || ((ResidentMobile)actor).Hunt != null);
             if (entry.Busy || (!defending && now < entry.Due))
                 return false;
 
@@ -422,7 +422,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 }
                 bool hunting = resident != null && resident.Hunt != null && resident.Hunt.Pulse();
-                if (resident != null && (hunting || resident.Aggressors.Count != 0))
+                if (resident != null && (hunting || resident.Aggressors.Count != 0 || resident.Aggressed.Count != 0))
                 {
                     bool continueTurn;
                     string response = ResidentDefense.React(resident, ref entry.NextCare, ref entry.NextCast, out continueTurn);
