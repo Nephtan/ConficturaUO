@@ -1251,6 +1251,8 @@ namespace Server.Custom.Confictura
                     "EndOfTurn"
                 );
                 participant.PendingEndEffectElapsed = TimeSpan.Zero;
+                if (GetParticipant(mobile) != participant || participant.Group.Current != participant)
+                    return true;
             }
 
             participant.ActionPoints = 0;
@@ -1586,6 +1588,11 @@ namespace Server.Custom.Confictura
                 next.LogicalTime += elapsed;
                 next.PendingEndEffectElapsed = elapsed;
                 ProcessActorEffects(next, elapsed, "StartOfTurn");
+
+                // A delayed effect may remove the last hostile, or move the
+                // turn to another participant, while its caster remains alive.
+                if (group.Current != next || next.Group != group || GetParticipant(next.Mobile) != next)
+                    return;
 
                 if (!IsActive(next.Mobile))
                 {
