@@ -79,9 +79,12 @@ namespace Server.Custom.Confictura.Shardfolk
         public List<ServiceRecord> Services = new List<ServiceRecord>();
         public List<SettlementRecord> Ledger = new List<SettlementRecord>();
 
+        public List<VoyageRecord> Voyages = new List<VoyageRecord>();
+
         internal ResidentState Snapshot()
         {
             ResidentState result = (ResidentState)MemberwiseClone();
+            result.Voyages = ShipCompany.Capture();
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
             result.Ledger = Ledger.ConvertAll<SettlementRecord>(t => t.Snapshot());

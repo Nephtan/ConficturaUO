@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.Shardfolk;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -325,6 +326,7 @@ namespace Server.Mobiles
                 for (int i = 0; i < 5; ++i)
                 {
                     PirateCrewInvader m_PirateCrewInvader = new PirateCrewInvader();
+                    ShipCompany.Enlist(m_PirateShip_Boat, m_PirateCrewInvader);
                     m_PirateCrewInvader.MoveToWorld(loccrew, map);
                 }
             }
@@ -356,7 +358,7 @@ namespace Server.Mobiles
                         {
                             foreach (Mobile m in enemyMobiles)
                             {
-                                if (m is PlayerMobile)
+                                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
                                     targets.Add(m);
                             }
                         }
@@ -448,18 +450,9 @@ namespace Server.Mobiles
 
         public override void OnDelete()
         {
-            if (m_PirateShip_Boat != null)
-            {
-                new SinkTimer(m_PirateShip_Boat, this).Start();
-
-                #region Pirate Can Say Random Phrases From A [.txt] File
-            }
-            {
-                CloseStream();
-                base.OnDelete();
-
-                #endregion Pirate Can Say Random Phrases From A [.txt] File
-            }
+            ShipCompany.Depart(m_PirateShip_Boat);
+            CloseStream();
+            base.OnDelete();
         }
 
         public override void OnDamagedBySpell(Mobile caster)
@@ -496,7 +489,7 @@ namespace Server.Mobiles
 
             if (pirates < 10 && Utility.RandomDouble() <= 0.25)
             {
-                BaseCreature PirateCrewInvader = new PirateCrewInvader();
+                PirateCrewInvader reinforcement = new PirateCrewInvader();
 
                 Point3D loc = target.Location;
                 bool validLocation = false;
@@ -513,86 +506,17 @@ namespace Server.Mobiles
                         loc = new Point3D(x, y, z);
                 }
 
-                PirateCrewInvader.MoveToWorld(loc, map);
+                ShipCompany.Enlist(m_PirateShip_Boat, reinforcement);
+                reinforcement.MoveToWorld(loc, map);
 
-                PirateCrewInvader.Combatant = target;
+                reinforcement.Combatant = target;
             }
         }
 
         public override bool OnBeforeDeath()
         {
-            if (m_PirateShip_Boat != null)
-            {
-                new SinkTimer(m_PirateShip_Boat, this).Start();
-            }
+            // OnDelete starts sinking once after death is committed.
             return true;
-        }
-
-        private class SinkTimer : Timer
-        {
-            private BaseBoat m_Boat;
-            private int m_Count;
-            private Mobile m_mobile;
-
-            public SinkTimer(BaseBoat boat, Mobile m)
-                : base(TimeSpan.FromSeconds(1.0), TimeSpan.FromSeconds(4.0))
-            {
-                m_Boat = boat;
-                m_mobile = m;
-
-                Priority = TimerPriority.TwoFiftyMS;
-            }
-
-            protected override void OnTick()
-            {
-                if (m_Count == 4)
-                {
-                    List<Mobile> targets = new List<Mobile>();
-                    IPooledEnumerable eable = m_Boat.GetMobilesInRange(16);
-
-                    try
-                    {
-                        foreach (Mobile m in eable)
-                        {
-                            if (m is PirateCrewInvader)
-                                targets.Add(m);
-                        }
-                    }
-                    finally
-                    {
-                        eable.Free();
-                    }
-
-                    if (targets.Count > 0)
-                    {
-                        for (int i = 0; i < targets.Count; ++i)
-                        {
-                            Mobile m = targets[i];
-                            m.Kill();
-                        }
-                    }
-                }
-                if (m_Count >= 15)
-                {
-                    m_Boat.Delete();
-                    Stop();
-                }
-                else
-                {
-                    if (m_Count < 5)
-                    {
-                        m_Boat.Location = new Point3D(m_Boat.X, m_Boat.Y, m_Boat.Z - 1);
-
-                        if (m_Boat.TillerMan != null && m_Count < 5)
-                            m_Boat.TillerMan.Say(1007168 + m_Count);
-                    }
-                    else
-                    {
-                        m_Boat.Location = new Point3D(m_Boat.X, m_Boat.Y, m_Boat.Z - 3);
-                    }
-                    ++m_Count;
-                }
-            }
         }
 
         public PirateCaptainInvader(Serial serial)

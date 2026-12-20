@@ -519,7 +519,7 @@ namespace Server.Engines.CannedEvil
                         if (killer is BaseCreature)
                             killer = ((BaseCreature)killer).GetMaster();
 
-                        if (killer is PlayerMobile)
+                        if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(killer) != null)
                         {
                             #region Scroll of Transcendence
                             if (Core.ML)

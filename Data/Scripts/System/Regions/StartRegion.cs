@@ -69,7 +69,7 @@ namespace Server.Regions
 
         public override void OnEnter(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 m.CloseGump(typeof(NameAlterGump));
                 m.CloseGump(typeof(WelcomeGump));
@@ -85,7 +85,7 @@ namespace Server.Regions
 
         public override void OnExit(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 m.CloseGump(typeof(NameAlterGump));
                 m.CloseGump(typeof(WelcomeGump));

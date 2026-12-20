@@ -56,7 +56,7 @@ namespace Server.Misc
                 if (killer is BaseCreature)
                     killer = ((BaseCreature)killer).GetMaster();
 
-                if (killer is PlayerMobile)
+                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(killer) != null)
                 {
                     Lucky = GetPlayerInfo.LuckyKiller(killer.Luck);
                 }

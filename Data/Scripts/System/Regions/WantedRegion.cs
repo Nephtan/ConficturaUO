@@ -58,7 +58,7 @@ namespace Server.Regions
                 m.SendMessage("You wake up in a Britain jail cell.");
                 m.SendMessage("Perhaps there is a secret way out.");
             }
-            if (m is PlayerMobile && m.AccessLevel < AccessLevel.GameMaster)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null && m.AccessLevel < AccessLevel.GameMaster)
             {
                 Server.Misc.PlayerSettings.SetWanted(m);
             }

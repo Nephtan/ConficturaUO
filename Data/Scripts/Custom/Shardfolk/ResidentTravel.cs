@@ -10,6 +10,9 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private sealed class Trip
         {
+            internal ResidentMobile Traveler;
+            internal bool Queued;
+            internal bool Reported;
             internal Map Destination;
             internal Point3D Goal;
             internal int Reach;
@@ -33,6 +36,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static readonly Dictionary<ResidentMobile, Trip> Trips = new Dictionary<ResidentMobile, Trip>();
         private static readonly List<ResidentMobile> Interrupted = new List<ResidentMobile>();
+        private static readonly Queue<Trip> Pending = new Queue<Trip>();
         private static int m_Budget;
         internal static event Action<ResidentMobile, string, int> Progress;
 
@@ -76,6 +80,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             StandingSpots.Release(body);
             Trip trip = new Trip();
+            trip.Traveler = body;
             trip.Goal = goal;
             trip.Reach = reach;
             trip.Center = center;
@@ -140,6 +145,37 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (ResidentMobile actor in Interrupted)
                 Cancel(actor);
             Interrupted.Clear();
+
+            // Give unfinished searches a turn before a fresh request can spend the slice.
+            // Only route geometry is computed here. ActorRoutine owns every world action.
+            int left = Pending.Count;
+            while (left-- > 0 && m_Budget > 0)
+            {
+                Trip trip = Pending.Dequeue();
+                trip.Queued = false;
+                Trip current;
+                if (Trips.TryGetValue(trip.Traveler, out current) && current == trip &&
+                    trip.Route != null && !trip.Route.Finished)
+                    Search(trip, now);
+            }
+        }
+
+        private static void Search(Trip trip, DateTime now)
+        {
+            if (trip.Queued)
+                return;
+
+            int work = Math.Min(28, m_Budget);
+            if (work > 0)
+            {
+                m_Budget -= work;
+                trip.Route.Advance(work, now);
+            }
+            if (!trip.Route.Finished)
+            {
+                trip.Queued = true;
+                Pending.Enqueue(trip);
+            }
         }
 
         internal static bool Plan(ResidentMobile body)
@@ -190,8 +226,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             Point3D anchor = trip.Exit == null ? trip.Goal : trip.Exit.Entrance;
-            int reach = trip.Exit == null ? trip.Reach : 1;
-            if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, out trip.Spot))
+            int reach = trip.Exit == null ? trip.Reach : (trip.Exit.Use ? 2 : 1);
+            if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, trip.Exit, out trip.Spot))
             {
                 if (trip.Exit != null)
                 {
@@ -213,6 +249,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             trip.Expected = body.Location;
+            trip.Reported = false;
             trip.Route = new RoadGraph.Search(body, trip.Spot);
             Note(body, "claimed", trip.Reach);
             return true;
@@ -251,9 +288,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                 {
                     Direction heading = body.GetDirectionTo(entry.Entrance);
-                    RoadGraph.Link step = RoadGraph.For(body.Map).Probe(body, body.Location, heading, entry.Portal);
-                    if (step != null && step.Door == null && step.End == entry.Entrance &&
-                        !RoadGraph.Occupied(body.Map, step.End, body))
+                    if (ResidentPortal.Approach(current, body, body.Location) &&
+                        !RoadGraph.Occupied(body.Map, current.Entrance, body))
                     {
                         body.Direction = heading;
                         body.Move(heading);
@@ -296,11 +332,13 @@ namespace Server.Custom.Confictura.Shardfolk
             RoadGraph.Search route = trip.Route;
             if (!route.Finished)
             {
-                int work = Math.Min(28, m_Budget);
-                m_Budget -= work;
-                route.Advance(work, now);
+                Search(trip, now);
                 if (!route.Finished)
                     return false;
+            }
+            if (!trip.Reported)
+            {
+                trip.Reported = true;
                 Note(body, "search", route.Expanded);
                 if (route.Path == null)
                     return Retry(body, trip, true, "unreachable");

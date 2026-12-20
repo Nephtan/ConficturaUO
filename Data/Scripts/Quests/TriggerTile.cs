@@ -18,7 +18,7 @@ namespace Server.Items
             if (m == null || m.Deleted)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 PlayerSettings.SetBardsTaleQuest(m, this.Name, true);
             }

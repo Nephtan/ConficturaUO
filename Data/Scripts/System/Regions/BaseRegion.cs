@@ -233,7 +233,7 @@ namespace Server.Regions
 
         public override void OnEnter(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 BuffInfo.CleanupIcons(m, false);
 
@@ -258,7 +258,7 @@ namespace Server.Regions
 
         public override void OnExit(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 BuffInfo.CleanupIcons(m, false);
 
@@ -275,18 +275,22 @@ namespace Server.Regions
                     if (this is DungeonRegion || this is BardDungeonRegion)
                     {
                         foreach (Item item in World.Items.Values)
-                            if (item is BaseDoor)
-                            {
-                                if (((BaseDoor)item).Locked)
-                                {
-                                    ((BaseDoor)item).Locked = false;
-                                }
-                            }
+                        {
+                            // Only the dungeon being vacated can reset its own locks.
+                            BaseDoor door = item as BaseDoor;
+                            if (door == null || !door.Locked || door.Deleted || door.Parent != null ||
+                                door.Map != Map || door is BaseHouseDoor || door is ShantyDoor || door is LawnGate)
+                                continue;
+
+                            if (Region.Find(door.Location, Map) == this &&
+                                Server.Multis.BaseHouse.FindHouseAt(door.Location, Map, 16) == null &&
+                                Server.Multis.BaseBoat.FindBoatAt(door.Location, Map) == null)
+                                door.Locked = false;
+                        }
                         foreach (Mobile creature in World.Mobiles.Values)
                             if (
-                                Server.Misc.Worlds.GetRegionName(creature.Map, creature.Location)
-                                    == this.Name
-                                && creature is BaseCreature
+                                creature is BaseCreature && creature.Map == Map && creature.Region == this
+                                && Server.Misc.Worlds.GetRegionName(creature.Map, creature.Location) == this.Name
                             )
                             {
                                 BaseCreature dweller = (BaseCreature)creature;

@@ -11,7 +11,7 @@ namespace Server.Misc
     {
         public static void MusicRegion(Mobile from, Region reg)
         {
-            if (from is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(from) != null)
             {
                 string tunes = ((PlayerMobile)from).CharMusical;
                 MusicName toPlay = LandMusic[Utility.Random(LandMusic.Length)];

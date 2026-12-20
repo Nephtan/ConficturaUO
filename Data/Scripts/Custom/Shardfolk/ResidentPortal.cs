@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Server.Items;
 using Server.Mobiles;
-using Server.Multis;
 using Server.Regions;
 using Server.Spells;
 
@@ -89,10 +88,42 @@ namespace Server.Custom.Confictura.Shardfolk
             return trip;
         }
 
+        // Some saved entrances contain two copies. The first callback consumes
+        // the step. Never permit a different handler, restriction or landing.
+        internal static bool EquivalentStep(Item first, Item second)
+        {
+            if (first == null || second == null || first.GetType() != typeof(Teleporter) ||
+                second.GetType() != typeof(Teleporter) || first.Map != second.Map || first.Location != second.Location)
+                return false;
+
+            Teleporter a = (Teleporter)first;
+            Teleporter b = (Teleporter)second;
+            return a.Active && b.Active && a.ItemID == b.ItemID && a.MapDest == b.MapDest &&
+                a.PointDest == b.PointDest && a.Creatures == b.Creatures && a.CombatCheck == b.CombatCheck &&
+                a.Delay == b.Delay && a.SourceEffect == b.SourceEffect && a.DestEffect == b.DestEffect &&
+                a.SoundID == b.SoundID && a.Visible == b.Visible && !a.Deleted && !b.Deleted &&
+                a.Parent == null && b.Parent == null;
+        }
+
+        // Use the same vertical overlap as Mobile.Move. LOS applies to a click.
+        // A step may be valid on a stair even when the gate is above foot level.
+        internal static bool Approach(Crossing trip, ResidentMobile body, Point3D stand)
+        {
+            if (trip.Use)
+                return StandingSpots.Near(trip.From, stand, trip.Entrance, 2);
+
+            Point3D p = trip.Entrance;
+            if (RoadGraph.Distance(stand, p) != 1)
+                return false;
+            Direction direction = Utility.GetDirection(stand, p);
+            RoadGraph.Link step = RoadGraph.For(trip.From).Probe(body, stand, direction, trip.Portal);
+            return step != null && step.Door == null && step.End.X == p.X && step.End.Y == p.Y &&
+                (p.Z == step.End.Z || (p.Z + trip.Portal.ItemData.Height > step.End.Z && step.End.Z + 15 > p.Z));
+        }
+
         private static bool Accessible(Map facet, Point3D point, ResidentMobile body)
         {
-            if (!WorldActors.Playable(facet) || point.X < 0 || point.Y < 0 ||
-                point.X >= facet.Width || point.Y >= facet.Height || BaseHouse.FindHouseAt(point, facet, 16) != null)
+            if (!RoadGraph.PublicFloor(facet, point))
                 return false;
             for (Region r = Region.Find(point, facet); r != null && r != body.Region; r = r.Parent)
                 if (r is HouseRegion || !r.OnMoveInto(body, body.Direction, point, body.Location))

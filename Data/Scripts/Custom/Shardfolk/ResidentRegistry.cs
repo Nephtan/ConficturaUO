@@ -151,6 +151,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!Bodies.ContainsKey(body.Serial))
                         throw new InvalidDataException();
                 }
+                ShipCompany.Restore(State.Voyages);
+                State.Voyages = null;
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                     ActorRoutine.RegisterResident(body);
@@ -244,7 +246,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
                         Point3D p = new Point3D(operatorMobile.X + dx, operatorMobile.Y + dy, operatorMobile.Z);
                         if (map.CanSpawnMobile(p) && operatorMobile.InLOS(p) && HomeQuotas.Available(State.People, map, p) &&
-                            BaseHouse.FindHouseAt(p, map, 16) == null && Region.Find(p, map) == operatorMobile.Region)
+                            StandingSpots.Available(map, p, null, DateTime.UtcNow) &&
+                            Region.Find(p, map) == operatorMobile.Region)
                         {
                             point = p;
                             return true;

@@ -76,8 +76,49 @@ namespace Server.Custom.Confictura.Shardfolk
                 new Point3D(anchor.X, anchor.Y, anchor.Z + 1));
         }
 
+        internal static IEnumerable<Point3D> Levels(Map map, int x, int y, int target)
+        {
+            int land = map.GetAverageZ(x, y);
+            yield return new Point3D(x, y, target);
+            if (land != target && Math.Abs(land - target) <= 16)
+                yield return new Point3D(x, y, land);
+
+            // A bridge, stair landing or raised shop floor may not share either Z.
+            long seen = 0;
+            foreach (StaticTile tile in map.Tiles.GetStaticTiles(x, y, true))
+            {
+                ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
+                int z = tile.Z + data.CalcHeight;
+                if (!data.Surface || data.Impassable || z == target || z == land || Math.Abs(z - target) > 16)
+                    continue;
+
+                long bit = 1L << (z - target + 16);
+                if ((seen & bit) == 0)
+                {
+                    seen |= bit;
+                    yield return new Point3D(x, y, z);
+                }
+            }
+            foreach (Item item in map.GetSector(x, y).Items)
+            {
+                if (item.X != x || item.Y != y || item.Movable || item.Deleted || item is Server.Items.BaseMulti)
+                    continue;
+                ItemData data = item.ItemData;
+                int z = item.Z + data.CalcHeight;
+                if (!data.Surface || data.Impassable || z == target || z == land || Math.Abs(z - target) > 16)
+                    continue;
+
+                long bit = 1L << (z - target + 16);
+                if ((seen & bit) == 0)
+                {
+                    seen |= bit;
+                    yield return new Point3D(x, y, z);
+                }
+            }
+        }
+
         internal static bool Claim(ResidentMobile actor, Point3D anchor, int reach, bool center,
-            List<Point3D> excluded, DateTime now, out Point3D chosen)
+            List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen)
         {
             chosen = Point3D.Zero;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(actor);
@@ -96,16 +137,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     int y = anchor.Y + dy;
                     if ((dx == 0 && dy == 0 && !center) || x < 0 || y < 0 || x >= facet.Width || y >= facet.Height)
                         continue;
-                    int land = facet.GetAverageZ(x, y);
-                    for (int level = 0; level < 2; ++level)
+                    foreach (Point3D p in Levels(facet, x, y, anchor.Z))
                     {
-                        if (level == 1 && land == anchor.Z)
-                            break;
-                        Point3D p = new Point3D(x, y, level == 0 ? anchor.Z : land);
                         int score = 12 * RoadGraph.Distance(p, actor.Location) + 6 * RoadGraph.Distance(p, anchor) +
                             Math.Abs(p.Z - anchor.Z) + (((int)actor.Serial ^ (x * 17 + y * 29)) & 7);
                         if (score >= best || excluded.Contains(p) || !Available(facet, p, actor, now) ||
-                            !Near(facet, p, anchor, reach))
+                            (passage == null ? !Near(facet, p, anchor, reach) : !ResidentPortal.Approach(passage, actor, p)))
                             continue;
                         chosen = p;
                         best = score;

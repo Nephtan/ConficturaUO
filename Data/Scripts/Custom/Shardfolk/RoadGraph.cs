@@ -89,8 +89,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!WorldActors.Playable(map) || p.X < 0 || p.Y < 0 || p.X >= map.Width || p.Y >= map.Height)
                 return false;
-            return !Region.Find(p, map).IsPartOf(typeof(HouseRegion)) &&
-                BaseHouse.FindHouseAt(p, map, 16) == null && BaseBoat.FindBoatAt(p, map) == null;
+            for (Region region = Region.Find(p, map); region != null; region = region.Parent)
+                if (region is HouseRegion || region is StartRegion || region is PrisonArea ||
+                    region is WantedRegion || region is CrashRegion || region is SavageRegion)
+                    return false;
+            return BaseHouse.FindHouseAt(p, map, 16) == null && BaseBoat.FindBoatAt(p, map) == null;
         }
 
         // Do not path across a movement callback we have not chosen to invoke.
@@ -114,7 +117,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         return false;
                     door = leaf;
                 }
-                else if (Trigger(item) || item.BlocksFit)
+                else if (item.BlocksFit || (Trigger(item) && !ResidentPortal.EquivalentStep(permitted, item)))
                     return false;
             }
             return true;
