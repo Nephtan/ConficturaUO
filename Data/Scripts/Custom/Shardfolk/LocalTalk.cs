@@ -7,9 +7,10 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     // Only the final, unclaimed utterance may start one exchange. Authored
     // answers are private to the questioner and never execute a game command.
-    internal static class LocalTalk
+    internal static partial class LocalTalk
     {
-        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil, Supplies }
+        internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil, Supplies,
+            Joy, Sound, Taste, Rest, Journey, Craft, Song, Company, Season, Wish, Scent, Tale, Why }
         internal enum Voice
         {
             None, Resident, Tavern, Patron, Shop, Teacher, Healer, Guard, Herald, Trainer, Bank,
@@ -27,6 +28,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         public static void Initialize()
         {
+            ConfigureTalk();
             EventSink.SpeechResolved += Heard;
             EventSink.Disconnected += Disconnected;
             EventSink.AggressiveAction += Contact;
@@ -67,6 +69,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 case "who taught you?":
                 case "how did you learn?": return Topic.Study;
             }
+            Topic interest = Interest(words);
+            if (interest != Topic.None)
+                return interest;
             if (words.EndsWith("!") || words.EndsWith("."))
                 words = words.Substring(0, words.Length - 1).TrimEnd();
             switch (words)
@@ -471,7 +476,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (ResidentRegistry.Paused || World.Loading || World.Saving ||
                 !ResidentRegistry.IsHumanOnline(visitor) || visitor.Hidden || !visitor.Alive ||
                 visitor.Squelched || visitor.Warmode || visitor.Combatant != null ||
-                actor == null || actor.Deleted || actor.Hidden || actor.Squelched || actor.Warmode ||
+                actor == null || actor.Deleted || Ignored(visitor, actor) || actor.Hidden || actor.Squelched || actor.Warmode ||
                 actor.Frozen || actor.Paralyzed || !actor.Alive || actor.Combatant != null ||
                 actor.Spell != null || actor.Target != null || actor.Holding != null ||
                 actor.Region != visitor.Region || !ActorRoutine.Perceives(visitor, actor, range) ||
@@ -530,6 +535,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Sweep(DateTime utc)
         {
+            ClearConversations(utc);
             CompanionMemory.Sweep(utc);
             for (int i = Recent.Count - 1; i >= 0; --i)
             {
@@ -648,6 +654,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Topic Subject;
             internal Voice Role;
             internal Timer Delay;
+            internal DialogueProvider.Request Work;
+            internal string Address, Language, Occupation, Scene;
+            internal bool Partner;
 
             internal void Finish()
             {
@@ -659,23 +668,33 @@ namespace Server.Custom.Confictura.Shardfolk
                 DateTime now = DateTime.UtcNow;
                 long binding;
                 WorldActors.Resolve(actor, out binding);
-                BaseCreature companion = (BaseCreature)actor;
+                BaseCreature companion = actor as BaseCreature;
                 if (Core.Closing || now >= Window.Until || binding != Generation ||
                     visitor.NetState != Session || visitor.Region != Place ||
-                    companion.ControlMaster != Controller || companion.CompanionToken != Token ||
-                    actor.Name != Name || !Eligible(visitor, actor, Range) ||
-                    CompanionTalk.Identify(actor) != Role || Addressed(visitor, Name, Range) != actor)
+                    (companion != null && (companion.ControlMaster != Controller || companion.CompanionToken != Token)) ||
+                    actor.Name != Name || visitor.Language != Language || !Eligible(visitor, actor, Range) ||
+                    (Partner ? CompanionTalk.Identify(actor) : Identify(actor)) != Role ||
+                    Addressed(visitor, Address, Range) != actor || (Work != null && (!Opted(visitor) ||
+                    RoleName(actor, Role) != Occupation || Mood(actor, Role) != Scene)))
                 {
                     Close(false);
                     return;
                 }
 
-                string reply = CompanionTalk.Reply(actor, visitor, Role, Subject, now);
+                string reply = null;
+                if (Work != null && !DialogueProvider.Poll(Work, out reply))
+                {
+                    Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(75), Finish);
+                    return;
+                }
+                if (reply == null || (Role == Voice.Double && reply.Length > 103))
+                    reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now) :
+                        CompanionTalk.Reply(actor, visitor, Role, Subject, now);
                 if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
                     reply = "[Offline double] " + reply;
                 bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
                 if (Close(valid) && valid)
-                    Deliver(visitor, actor, Role, Subject, reply, now);
+                    Deliver(visitor, actor, Role, Subject, reply, now, Range);
             }
 
             internal bool Close(bool answered)
@@ -687,6 +706,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Waiting.Remove(Window.Actor);
                 Waiting.Remove(Window.Visitor);
                 Delay.Stop();
+                DialogueProvider.Cancel(Work);
                 if (!answered)
                     Recent.Remove(Window);
                 return true;
@@ -712,6 +732,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void InterruptAll()
         {
+            Exchanges.Clear();
+            OptedIn.Clear();
+            OneDetail.Clear();
             if (Waiting.Count == 0)
                 return;
 
@@ -723,25 +746,43 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Interrupt(e.Aggressor);
             Interrupt(e.Aggressed);
+            if (e.Aggressor != null)
+                Exchanges.Remove(e.Aggressor);
+            if (e.Aggressed != null)
+                Exchanges.Remove(e.Aggressed);
         }
 
         private static void Disconnected(DisconnectedEventArgs e)
         {
-            Interrupt(e.Mobile);
+            Reset(e.Mobile);
         }
 
         private static void Heard(SpeechEventArgs e)
         {
             if (ResidentRegistry.Paused || !ResidentRegistry.IsHumanOnline(e.Mobile) || CompanionParty.Spoken(e))
                 return;
+            if (Muted.Contains(e.Mobile))
+                return;
             string name;
             Topic topic = Parse(e, out name);
-            if (topic == Topic.None)
-                return;
-
             int range = e.Type == MessageType.Whisper ? 1 : 6;
             Mobile visitor = e.Mobile;
             DateTime now = DateTime.UtcNow;
+            bool follow = false;
+            if (topic == Topic.None)
+            {
+                if (e.Claimed || e.Handled || e.Blocked || (e.Type != MessageType.Regular &&
+                    e.Type != MessageType.Whisper) || String.IsNullOrEmpty(e.Speech) || e.Speech.Length > 16 ||
+                    (e.Keywords != null && e.Keywords.Length != 0) || Question(e.Speech) != Topic.Why)
+                    return;
+                Exchange prior = Prior(visitor, now);
+                if (prior == null)
+                    return;
+                topic = Topic.Why;
+                name = prior.Label;
+                range = Math.Min(range, prior.Range);
+                follow = true;
+            }
             if (Recent.Count >= 128 || Recent.Exists(x => x.Visitor == visitor && x.Until > now))
                 return;
             Mobile actor = Addressed(visitor, name, range);
@@ -752,38 +793,68 @@ namespace Server.Custom.Confictura.Shardfolk
                 voice = CompanionTalk.Identify(actor);
             if (voice == Voice.None || (topic == Topic.Supplies && voice != Voice.Double) || !Eligible(visitor, actor, range))
                 return;
+
             bool companion = voice == Voice.Double || voice == Voice.Henchman;
-            if (companion)
+            bool social = Personal(topic) && voice != Voice.Animal && voice != Voice.Hostile;
+            if (topic == Topic.Why)
+            {
+                Exchange prior = Prior(visitor, now);
+                if (!social || prior == null || prior.Actor != actor || (!follow && prior.Range < range))
+                    return;
+            }
+
+            bool external = social && topic != Topic.Why && e.Type == MessageType.Regular && Opted(visitor) &&
+                String.Equals(visitor.Language, "ENU", StringComparison.OrdinalIgnoreCase);
+            if (companion || external)
             {
                 long binding;
                 WorldActors.Resolve(actor, out binding);
                 if (binding == 0 || Pending(actor) || Pending(visitor))
                     return;
 
-                BaseCreature body = (BaseCreature)actor;
+                BaseCreature body = actor as BaseCreature;
                 CompanionReply answer = new CompanionReply();
                 answer.Window = Begin(e, actor, now);
                 answer.Session = visitor.NetState;
-                answer.Controller = body.ControlMaster;
-                answer.Token = body.CompanionToken;
+                answer.Controller = body == null ? null : body.ControlMaster;
+                answer.Token = body == null ? null : body.CompanionToken;
                 answer.Place = visitor.Region;
                 answer.Generation = binding;
                 answer.Name = actor.Name;
+                answer.Address = name;
+                answer.Language = visitor.Language;
+                answer.Partner = companion;
                 answer.Range = range;
                 answer.Subject = topic;
                 answer.Role = voice;
                 Waiting.Add(actor, answer);
                 Waiting.Add(visitor, answer);
-                answer.Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(1250), answer.Finish);
+                if (external)
+                {
+                    string detail = "-";
+                    DateTime until;
+                    if (OneDetail.TryGetValue(visitor, out until))
+                    {
+                        OneDetail.Remove(visitor);
+                        if (DialogueProvider.Details && until > now)
+                            detail = Detail(e.Speech.Substring(e.Speech.IndexOf(',') + 1).Trim().ToLowerInvariant());
+                    }
+                    answer.Occupation = RoleName(actor, voice);
+                    answer.Scene = Mood(actor, voice);
+                    if (answer.Occupation != null)
+                        answer.Work = DialogueProvider.Start(visitor, actor,
+                            answer.Occupation + "|" + topic + "|" + answer.Scene + "|" + detail);
+                }
+                answer.Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(companion ? 1250 : 125), answer.Finish);
                 return;
             }
 
-            string reply = Reply(actor, visitor, voice, topic, now);
+            string reply = social ? Flavor(actor, visitor, voice, topic, now) : Reply(actor, visitor, voice, topic, now);
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
             Begin(e, actor, now);
-            Deliver(visitor, actor, voice, topic, reply, now);
+            Deliver(visitor, actor, voice, topic, reply, now, range);
         }
 
         private static Pause Begin(SpeechEventArgs e, Mobile actor, DateTime now)
@@ -797,7 +868,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return pause;
         }
 
-        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now)
+        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range)
         {
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
             actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
@@ -806,6 +877,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Acquaintance.Spoke((ResidentMobile)actor, visitor, now);
             else if (voice == Voice.Henchman || voice == Voice.Double)
                 CompanionMemory.Spoke(actor, visitor, now);
+            if (!gesture)
+                ContinueWith(visitor, actor, topic, range, now);
             Action<Mobile, Mobile, string> sink = Observed;
             if (sink != null)
                 sink(visitor, actor, voice + "/" + topic);

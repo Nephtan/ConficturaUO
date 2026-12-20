@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // Exactly one child can own the private pipes. The worker never receives a
+    // Mobile, a name, chat text, a save path, or a reference to the world thread.
+    internal static class DialogueProvider
+    {
+        internal sealed class Request
+        {
+            internal string Frame;
+            internal long Start;
+            internal volatile string Result;
+            internal volatile bool Cancelled;
+            internal int Epoch;
+        }
+
+        private const string Root = @"D:\ConficturaUOTestTools\Research\Shardfolk";
+        private static readonly string[] Modes = { "good", "empty", "length", "malformed", "oversized",
+            "rate", "error", "redirect", "drop", "stall", "unsafe", "denied", "workers-free" };
+        private static readonly string[] Outcomes = { "ok", "input", "busy", "timeout", "limit", "backoff",
+            "credentials", "capacity", "response", "content", "unavailable" };
+        private static readonly Dictionary<Mobile, long> Players = new Dictionary<Mobile, long>();
+        private static readonly Dictionary<Mobile, long> Actors = new Dictionary<Mobile, long>();
+        private static Request Active;
+        private static string Mode;
+        private static string Scope;
+        private static string Python;
+        private static long Retry;
+        private static int Failures;
+        private static int Epoch;
+        private static bool Enabled;
+        private static bool Words;
+        private static int Attempts, Accepted, Fallback, Discarded;
+        private static string Last = "local";
+        internal static event Action<string, int> Observed;
+
+        internal static void Open()
+        {
+            string mode = Environment.GetEnvironmentVariable("SF_DIALOGUE_MODE");
+            if (Array.IndexOf(Modes, mode) < 0)
+                return;
+
+            string run = Environment.GetEnvironmentVariable("SF_LAB_ROOT");
+            string python = Environment.GetEnvironmentVariable("SF_DIALOGUE_PYTHON");
+            if (run == null || Directory.GetCurrentDirectory() != run || Path.GetDirectoryName(run) != Root + @"\Runs" ||
+                !File.Exists(Path.Combine(run, @"_lab\synthetic.dpapi")) || File.Exists(Path.Combine(run, @"_lab\origin")) ||
+                Environment.GetEnvironmentVariable("SF_LAB_FIXTURE") != "synthetic" ||
+                python != @"C:\Python313\python.exe" || !File.Exists(python) ||
+                !File.Exists(Root + @"\Dialogue\worker.py"))
+                return;
+
+            Python = python;
+            Mode = mode;
+            Scope = Mode == "workers-free" ? "synthetic" : "trial-" + Path.GetFileName(run);
+            Words = Environment.GetEnvironmentVariable("SF_DIALOGUE_DETAIL") == "approved-noun";
+            Enabled = true;
+        }
+
+        internal static bool Details { get { return Enabled && Words; } }
+        internal static bool Available { get { return Enabled && Mode != null; } }
+
+        internal static string Report()
+        {
+            return String.Format("Dialogue {0}. Started {1}, valid {2}, fallback {3}, dropped {4}, last {5}, active {6}.",
+                !Available ? "local" : Mode == "workers-free" ? "Free" : "test", Attempts, Accepted,
+                Fallback, Discarded, Last, Active != null);
+        }
+
+        internal static string Toggle(bool on)
+        {
+            if (on && Mode == null)
+                return "Start a reviewed dialogue session before enabling inference.";
+
+            if (Enabled != on)
+            {
+                Enabled = on;
+                ++Epoch;
+                if (Active != null)
+                    Active.Cancelled = true;
+                LocalTalk.InterruptAll();
+            }
+            return Report();
+        }
+
+        private static void ClearExpired(Dictionary<Mobile, long> users, long now)
+        {
+            List<Mobile> done = null;
+            foreach (KeyValuePair<Mobile, long> item in users)
+                if (item.Value <= now || item.Key.Deleted)
+                {
+                    if (done == null)
+                        done = new List<Mobile>();
+                    done.Add(item.Key);
+                }
+            if (done != null)
+                foreach (Mobile actor in done)
+                    users.Remove(actor);
+        }
+
+        private static int Elapsed(Request work)
+        {
+            return (int)Math.Min(60000L, (Stopwatch.GetTimestamp() - work.Start) * 1000L / Stopwatch.Frequency);
+        }
+
+        internal static void Sweep()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (Players.Count != 0)
+                ClearExpired(Players, now);
+            if (Actors.Count != 0)
+                ClearExpired(Actors, now);
+            if (Active != null && Active.Cancelled && Active.Result != null)
+                Active = null;
+        }
+
+        private static void Note(string reason, int ms)
+        {
+            Last = reason;
+            Action<string, int> observer = Observed;
+            if (observer != null)
+                observer(reason, ms);
+        }
+
+        internal static Request Start(Mobile visitor, Mobile actor, string facts)
+        {
+            if (!Available || visitor.AccessLevel != AccessLevel.Player || String.IsNullOrEmpty(facts))
+                return null;
+            Sweep();
+            long now = Stopwatch.GetTimestamp();
+            if (Active != null || now < Retry || Players.ContainsKey(visitor) || Actors.ContainsKey(actor) ||
+                Players.Count >= 128 || Actors.Count >= 128)
+            {
+                ++Fallback;
+                Note(Active != null ? "busy" : now < Retry ? "backoff" : "cooldown", 0);
+                return null;
+            }
+
+            Request work = new Request { Frame = Mode + "|" + Scope + "|" + facts, Start = now, Epoch = Epoch };
+            Players[visitor] = now + 10 * Stopwatch.Frequency;
+            Actors[actor] = now + 6 * Stopwatch.Frequency;
+            Active = work;
+            ++Attempts;
+            try
+            {
+                if (ThreadPool.QueueUserWorkItem(Invoke, work))
+                    return work;
+            }
+            catch (Exception) { }
+            work.Result = "unavailable|";
+            return work;
+        }
+
+        internal static void Cancel(Request work)
+        {
+            if (work == null || work.Cancelled || Active != work)
+                return;
+            work.Cancelled = true;
+            ++Discarded;
+            Note("discarded", Elapsed(work));
+            if (work.Result != null)
+                Active = null;
+        }
+
+        // Called only on the game thread. A late answer cannot replace the local line.
+        internal static bool Poll(Request work, out string line)
+        {
+            line = null;
+            int elapsed = Elapsed(work);
+            string data = work.Result;
+            if (data == null && elapsed < 4000 && !work.Cancelled)
+                return false;
+
+            if (work.Epoch != Epoch || work.Cancelled || Active != work)
+                return true;
+            if (data != null)
+                Active = null;
+            else
+                work.Cancelled = true;
+
+            string[] parts = (elapsed >= 4000 || data == null ? "timeout|" : data).Split('|');
+            string code = parts.Length == 2 && Array.IndexOf(Outcomes, parts[0]) >= 0 ? parts[0] : "response";
+            if (code == "ok")
+            {
+                if (Safe(parts[1]))
+                    line = parts[1];
+                else
+                    code = "content";
+            }
+            if (line == null)
+            {
+                ++Fallback;
+                Failures = Math.Min(6, Failures + 1);
+                int wait = code == "capacity" ? 300 : Math.Min(300, 30 << Failures);
+                Retry = Stopwatch.GetTimestamp() + wait * Stopwatch.Frequency;
+            }
+            else
+            {
+                ++Accepted;
+                Failures = 0;
+            }
+            Note(code, elapsed);
+            return true;
+        }
+
+        private static bool Safe(string value)
+        {
+            if (value.Length < 8 || value.Length > 120 || !value.StartsWith("I ", StringComparison.Ordinal) ||
+                (value[value.Length - 1] != '.' && value[value.Length - 1] != '!'))
+                return false;
+            for (int i = 1; i < value.Length - 1; ++i)
+            {
+                char c = value[i];
+                if ((c < 'a' || c > 'z') && c != ',' && c != ' ')
+                    return false;
+            }
+            return true;
+        }
+
+        private static void Invoke(object state)
+        {
+            Request work = (Request)state;
+            string result = "unavailable|";
+            try
+            {
+                if (work.Cancelled || Elapsed(work) >= 4000)
+                    return;
+                ProcessStartInfo info = new ProcessStartInfo(Python,
+                    "-I -S -B \"" + Root + "\\Dialogue\\worker.py\"");
+                info.WorkingDirectory = Root;
+                info.UseShellExecute = false;
+                info.CreateNoWindow = true;
+                info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;
+                info.EnvironmentVariables.Clear();
+                foreach (string key in new string[] { "SystemRoot", "WINDIR", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA" })
+                {
+                    string value = Environment.GetEnvironmentVariable(key);
+                    if (!String.IsNullOrEmpty(value))
+                        info.EnvironmentVariables[key] = value;
+                }
+                using (Process child = new Process())
+                {
+                    child.StartInfo = info;
+                    if (!child.Start())
+                        return;
+                    try
+                    {
+                        if (work.Cancelled || Elapsed(work) >= 4000)
+                            return;
+                        byte[] bytes = Encoding.ASCII.GetBytes(work.Frame + "\n");
+                        child.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
+                        child.StandardInput.BaseStream.Close();
+                        // No transcript or error text is read into a game log.
+                        while (!work.Cancelled && Elapsed(work) < 4000 && !child.WaitForExit(25)) { }
+                        if (!child.HasExited || child.ExitCode == 24)
+                            result = "timeout|";
+                        else if (child.ExitCode == 0 && !work.Cancelled)
+                        {
+                            char[] buffer = new char[145];
+                            int n = child.StandardOutput.ReadBlock(buffer, 0, buffer.Length);
+                            if (n > 1 && n < buffer.Length && buffer[n - 1] == '\n')
+                                result = new string(buffer, 0, n - 1);
+                        }
+                    }
+                    finally
+                    {
+                        if (!child.HasExited)
+                        {
+                            child.Kill();
+                            child.WaitForExit(500);
+                        }
+                    }
+                }
+            }
+            catch (Exception) { result = "unavailable|"; }
+            finally { work.Result = result; }
+        }
+    }
+}

@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using Server.Commands;
+using Server.Mobiles;
+using Server.Network;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class LocalTalk
+    {
+        private sealed class Exchange
+        {
+            internal NetState Login;
+            internal Mobile Actor;
+            internal long Binding;
+            internal DateTime Until;
+            internal Region Area;
+            internal string Label;
+            internal Topic Last;
+            internal int Range;
+        }
+
+        private static readonly Dictionary<Mobile, Exchange> Exchanges = new Dictionary<Mobile, Exchange>();
+        private static readonly Dictionary<Mobile, NetState> OptedIn = new Dictionary<Mobile, NetState>();
+        private static readonly Dictionary<Mobile, DateTime> OneDetail = new Dictionary<Mobile, DateTime>();
+        private static readonly List<Mobile> Muted = new List<Mobile>();
+        private static readonly string[] Nouns = { "rain", "bread", "music", "stars", "winter", "spring",
+            "summer", "autumn", "fire", "wood", "iron", "sea", "books", "tea", "flowers", "birds", "wind" };
+
+        private static void ConfigureTalk()
+        {
+            DialogueProvider.Open();
+            CommandSystem.Register("FolkTalk", AccessLevel.Player, SetTalk);
+        }
+
+        [Usage("FolkTalk [on|local|mute|share|forget]")]
+        [Description("Manage personal conversations for this login. Game commands and service windows are unchanged.")]
+        private static void SetTalk(CommandEventArgs e)
+        {
+            if (e == null || !ResidentRegistry.IsHumanOnline(e.Mobile))
+                return;
+            Mobile from = e.Mobile;
+            string setting = e.Length == 0 ? "status" : e.Length == 1 ? e.GetString(0).ToLowerInvariant() : "";
+            if (setting == "status")
+            {
+                from.SendMessage(Muted.Contains(from) ? "Personal conversation is muted." :
+                    Opted(from) ? "Assisted conversation is on for this login." : "Personal conversation is local.");
+                from.SendMessage("Use [FolkTalk on, local, mute, share or forget. Ask someone by name, for example Mira, what brings you joy?");
+                from.SendMessage("On allows a fictional role, mood and question topic. Share adds one approved word for one question.");
+                return;
+            }
+            if (setting == "forget")
+            {
+                Interrupt(from);
+                Exchanges.Remove(from);
+                OneDetail.Remove(from);
+                from.SendMessage("Your current conversation is closed. Shared adventures are still remembered.");
+                return;
+            }
+            if (setting == "share")
+            {
+                if (!Opted(from) || !DialogueProvider.Details)
+                    from.SendMessage("Sharing a detail requires both assisted conversation and the operator's permission.");
+                else
+                {
+                    OneDetail[from] = DateTime.UtcNow.AddSeconds(45);
+                    from.SendMessage("For one addressed question within 45 seconds I can include a word like rain or music. Your sentence stays here.");
+                }
+                return;
+            }
+            if (setting != "on" && setting != "local" && setting != "mute")
+            {
+                from.SendMessage("Use [FolkTalk for your conversation options.");
+                return;
+            }
+            Reset(from);
+            if (setting == "mute")
+            {
+                Muted.Add(from);
+                from.SendMessage("Personal conversation muted for this login.");
+            }
+            else if (setting == "on" && DialogueProvider.Available && from.AccessLevel == AccessLevel.Player)
+            {
+                OptedIn[from] = from.NetState;
+                from.SendMessage("Assisted conversation enabled for this login. Only fictional roles, moods and topics may go to the service.");
+                from.SendMessage("Use [FolkTalk local to stop. Whispers, commands, personal memories and trades stay here.");
+            }
+            else
+                from.SendMessage("Personal conversation is local.");
+        }
+
+        private static bool Opted(Mobile visitor)
+        {
+            NetState session;
+            return DialogueProvider.Available && OptedIn.TryGetValue(visitor, out session) &&
+                session != null && session == visitor.NetState && visitor.AccessLevel == AccessLevel.Player;
+        }
+
+        private static void Reset(Mobile person)
+        {
+            if (person == null)
+                return;
+            Interrupt(person);
+            Exchanges.Remove(person);
+            OptedIn.Remove(person);
+            OneDetail.Remove(person);
+            Muted.Remove(person);
+        }
+
+        private static bool Ignored(Mobile person, Mobile actor)
+        {
+            if (Muted.Contains(person))
+                return true;
+            Knives.Chat3.Data data = Knives.Chat3.Data.Datas[person] as Knives.Chat3.Data;
+            return data != null && (data.Banned || data.Ignores.Contains(actor) || data.GIgnores.Contains(actor));
+        }
+
+        private static void ClearConversations(DateTime now)
+        {
+            DialogueProvider.Sweep();
+            if (Exchanges.Count == 0)
+                return;
+
+            List<Mobile> done = null;
+            foreach (KeyValuePair<Mobile, Exchange> pair in Exchanges)
+            {
+                Exchange exchange = pair.Value;
+                if (exchange.Until <= now || exchange.Actor.Deleted || pair.Key.NetState != exchange.Login)
+                {
+                    if (done == null)
+                        done = new List<Mobile>();
+                    done.Add(pair.Key);
+                }
+            }
+            if (done != null)
+                foreach (Mobile visitor in done)
+                    Exchanges.Remove(visitor);
+        }
+
+        private static bool Personal(Topic topic)
+        {
+            return (int)topic >= (int)Topic.Joy;
+        }
+
+        private static string Detail(string words)
+        {
+            if (words.StartsWith("do you like ", StringComparison.Ordinal) && words.EndsWith("?"))
+            {
+                string noun = words.Substring(12, words.Length - 13);
+                if (Array.IndexOf(Nouns, noun) >= 0)
+                    return noun;
+            }
+            return "-";
+        }
+
+        private static Topic Interest(string words)
+        {
+            switch (words)
+            {
+                case "what brings you joy?":
+                case "what makes you happy?":
+                case "what do you like?": return Topic.Joy;
+                case "what sound do you like?":
+                case "what is your favorite sound?":
+                case "what sound do you enjoy most?": return Topic.Sound;
+                case "what is your favorite food?":
+                case "what do you like to eat?":
+                case "what's for supper?": return Topic.Taste;
+                case "how do you relax?":
+                case "how do you unwind?": return Topic.Rest;
+                case "what do you like about traveling?":
+                case "what do you like about the road?": return Topic.Journey;
+                case "do you like your work?":
+                case "what do you like about your craft?": return Topic.Craft;
+                case "what is your favorite song?":
+                case "what music do you like?": return Topic.Song;
+                case "what makes good company?": return Topic.Company;
+                case "what is your favorite season?": return Topic.Season;
+                case "what do you dream about?": return Topic.Wish;
+                case "what is your favorite smell?": return Topic.Scent;
+                case "what kind of tale do you enjoy?":
+                case "what stories do you like?": return Topic.Tale;
+                case "why?":
+                case "how so?": return Topic.Why;
+            }
+            return Detail(words) == "-" ? Topic.None : Topic.Joy;
+        }
+
+        private static void ContinueWith(Mobile visitor, Mobile actor, Topic topic, int range, DateTime now)
+        {
+            if (topic == Topic.Why)
+                return;
+            if (!Personal(topic))
+            {
+                Exchanges.Remove(visitor);
+                return;
+            }
+            long generation;
+            WorldActors.Resolve(actor, out generation);
+            if (generation != 0 && (Exchanges.Count < 128 || Exchanges.ContainsKey(visitor)))
+                Exchanges[visitor] = new Exchange { Login = visitor.NetState, Actor = actor, Binding = generation,
+                    Until = now.AddSeconds(45), Last = topic, Area = visitor.Region, Label = actor.Name, Range = range };
+        }
+
+        private static Exchange Prior(Mobile visitor, DateTime now)
+        {
+            Exchange context;
+            if (!Exchanges.TryGetValue(visitor, out context) || context.Login != visitor.NetState ||
+                context.Until <= now || visitor.Region != context.Area || context.Actor.Deleted ||
+                context.Label != context.Actor.Name)
+                return null;
+            long current;
+            WorldActors.Resolve(context.Actor, out current);
+            return current == context.Binding ? context : null;
+        }
+
+        private static string RoleName(Mobile actor, Voice role)
+        {
+            if (role != Voice.Resident)
+                return role.ToString();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor as ResidentMobile);
+            if (p == null)
+                return null;
+            return p.Job == "Crafter" && !String.IsNullOrEmpty(p.Trade) ? p.Trade : p.Job;
+        }
+
+        private static string Mood(Mobile actor, Voice role)
+        {
+            if (role == Voice.Double || role == Voice.Henchman || role == Voice.Guard)
+                return "Duty";
+            if (role == Voice.EnRoute || role == Voice.Traveler)
+                return "Road";
+            if (role == Voice.Tavern || role == Voice.Patron)
+                return "Tavern";
+            if (role == Voice.Shop || Locality.Here(actor).Kind == "Market")
+                return "Market";
+            if (actor.Party != null)
+                return "Company";
+            return "Quiet";
+        }
+
+        private static string Flavor(Mobile actor, Mobile visitor, Voice voice, Topic topic, DateTime now)
+        {
+            if (topic == Topic.Why)
+            {
+                Exchange prior = Prior(visitor, now);
+                if (prior == null || prior.Actor != actor)
+                    return null;
+                switch (prior.Last)
+                {
+                    case Topic.Taste: return "Even plain food tastes good after a long walk.";
+                    case Topic.Song: case Topic.Sound: return "A few notes can bring a whole evening back to me.";
+                    case Topic.Company: case Topic.Tale: return "A quiet listener notices the bits most folk miss.";
+                    case Topic.Craft: return "I like seeing the difference a little practice makes.";
+                    case Topic.Journey: return "The same road looks different each time I walk it.";
+                    default: return "It takes my mind off the day's worries for a while.";
+                }
+            }
+            switch (topic)
+            {
+                case Topic.Sound: return "I like hearing rain on the roof when I'm warm inside.";
+                case Topic.Taste: return "Fresh bread. I always want the first slice while the crust is still hot.";
+                case Topic.Rest: return "Give me a quiet corner and a good story and I'm happy.";
+                case Topic.Journey: return "The first glimpse of chimney smoke after a long day on the road.";
+                case Topic.Song: return "I love a tune the whole room can join in on.";
+                case Topic.Company: return "Someone who knows when to tell a story and when to listen.";
+                case Topic.Season: return "Autumn. I like the smell of fallen leaves.";
+                case Topic.Wish: return "A warm hearth and a day with nowhere I have to be.";
+                case Topic.Scent: return "Wood smoke on a cold morning.";
+                case Topic.Tale: return "I like a tale where the fool gets the last laugh.";
+            }
+            switch (RoleName(actor, voice))
+            {
+                case "Miner": return "There's a note a pick makes when it strikes good ore. That sound makes my day.";
+                case "Blacksmith": return "I like the moment the iron begins to yield under my hammer.";
+                case "Tailoring": return "I love seeing the final stitch disappear into a neat seam.";
+                case "Tinkering": return "Hearing a stubborn gear turn smoothly at last.";
+                case "Bowcraft": return "I love the feel of a bow bending evenly for the first time.";
+                case "Carpentry": return "The smell of fresh shavings and a joint that fits on the first try.";
+                case "Builder": return "I like seeing a roof go up before the rain comes.";
+                case "Merchant": case "Shop": return "I enjoy meeting people from places I've never seen.";
+                case "Socialite": case "Tavern": return "I like hearing a table of strangers start laughing together.";
+                case "Mage": return "I love finding a little note another reader left in the margin.";
+                case "Adventurer": case "Henchman": case "Double": return "Dry boots and good company make a long road much shorter.";
+                default: return "A little time to myself at the end of the day, with the kettle on.";
+            }
+        }
+    }
+}

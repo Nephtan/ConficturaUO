@@ -654,6 +654,8 @@
     <Compile Include="Custom\Shardfolk\Acquaintance.cs" />
     <Compile Include="Custom\Shardfolk\LocalGuide.cs" />
     <Compile Include="Custom\Shardfolk\LocalTalk.cs" />
+    <Compile Include="Custom\Shardfolk\SocialTalk.cs" />
+    <Compile Include="Custom\Shardfolk\DialogueProvider.cs" />
     <Compile Include="Custom\Shardfolk\CompanionFormation.cs" />
     <Compile Include="Custom\Shardfolk\CompanionLife.cs" />
     <Compile Include="Custom\Shardfolk\CompanionTalk.cs" />

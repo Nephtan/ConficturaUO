@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
         }
 
-        [Usage("Shardfolk status|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
+        [Usage("Shardfolk status|dialogue [on|off]|populate <total>|create <profession|speciality|local> <request>|inspect <request>|walk <request> <mapIndex> <x> <y> <z>|pause|resume|drain|export|retire <request>")]
         [Description("Inspect and manage verified residents and their world snapshots.")]
         private static void OnCommand(CommandEventArgs e)
         {
@@ -30,6 +30,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 result += " " + ResidentRegistry.SettlementStatus;
                 if (ResidentRegistry.Reason != null)
                     result += " Read-only. " + ResidentRegistry.Reason;
+            }
+            else if (action == "dialogue" && e.Length == 1)
+                result = DialogueProvider.Report();
+            else if (action == "dialogue" && e.Length == 2)
+            {
+                string mode = e.GetString(1).ToLowerInvariant();
+                result = mode == "on" || mode == "off" ? DialogueProvider.Toggle(mode == "on") :
+                    "Use Shardfolk dialogue on or off.";
             }
             else if (action == "populate" && e.Length == 2)
             {
@@ -81,7 +89,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             else
-                result = "Use status, populate <total>, create <job|speciality|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
+                result = "Use status, dialogue, populate <total>, create <job|speciality|local> <key>, inspect <key>, walk <key> <mapIndex> <x> <y> <z>, pause, resume, drain, export or retire <key>.";
 
             from.SendMessage(result);
         }
