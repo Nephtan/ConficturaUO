@@ -6019,49 +6019,38 @@ namespace Server.Mobiles
             return s.Split(null, 2)[0];
         }
 
+        private bool OwnsSpawn(ISpawnable entry)
+        {
+            if (entry == null || entry.Spawner != this)
+                return false;
+
+            Item item = entry as Item;
+            if (item != null)
+                return !item.Deleted && item.Parent == null && !item.IsLockedDown && !item.IsSecure;
+
+            Mobile mobile = entry as Mobile;
+            if (mobile == null || mobile.Deleted || mobile.Player || mobile.Account != null || mobile.NetState != null ||
+                mobile is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return false;
+
+            BaseCreature creature = mobile as BaseCreature;
+            return creature == null || (!creature.Controlled && !creature.IsStabled &&
+                !creature.Summoned && creature.ControlMaster == null && creature.SummonMaster == null);
+        }
+
         public void Defrag()
         {
             bool removed = false;
-
-            for (int i = 0; i < m_Spawned.Count; ++i)
+            for (int i = m_Spawned.Count - 1; i >= 0; --i)
             {
-                ISpawnable e = m_Spawned[i];
+                ISpawnable entry = m_Spawned[i];
+                if (OwnsSpawn(entry))
+                    continue;
 
-                bool toRemove = false;
-
-                if (e is Item)
-                {
-                    Item item = (Item)e;
-
-                    if (item.Deleted || item.Parent != null)
-                        toRemove = true;
-                }
-                else if (e is Mobile)
-                {
-                    Mobile m = (Mobile)e;
-
-                    if (m.Deleted)
-                    {
-                        toRemove = true;
-                    }
-                    else if (m is BaseCreature)
-                    {
-                        BaseCreature bc = (BaseCreature)m;
-
-                        if (bc.Controlled || bc.IsStabled)
-                        {
-                            bc.SpawnerID = 0;
-                            toRemove = true;
-                        }
-                    }
-                }
-
-                if (toRemove)
-                {
-                    m_Spawned.RemoveAt(i);
-                    --i;
-                    removed = true;
-                }
+                if (entry != null && entry.Spawner == this)
+                    entry.Spawner = null;
+                m_Spawned.RemoveAt(i);
+                removed = true;
             }
 
             if (removed)
@@ -6424,26 +6413,28 @@ namespace Server.Mobiles
 
         public void RemoveSpawned(string creatureName)
         {
-            Defrag();
-
-            for (int i = 0; i < m_Spawned.Count; ++i)
-            {
-                IEntity e = m_Spawned[i];
-
-                if (Insensitive.Equals(creatureName, e.GetType().Name))
-                    e.Delete();
-            }
-
-            InvalidateProperties();
+            RemoveSpawned(creatureName, true);
         }
 
         public void RemoveSpawned()
         {
+            RemoveSpawned(null, false);
+        }
+
+        private void RemoveSpawned(string creatureName, bool filter)
+        {
             Defrag();
 
-            for (int i = 0; i < m_Spawned.Count; ++i)
-                m_Spawned[i].Delete();
+            // Item and mobile deletion immediately unlink from this list. A callback
+            // can also release another entry or pass it to a player before its turn.
+            ISpawnable[] members = m_Spawned.ToArray();
+            foreach (ISpawnable entry in members)
+            {
+                if ((!filter || Insensitive.Equals(creatureName, entry.GetType().Name)) && OwnsSpawn(entry))
+                    entry.Delete();
+            }
 
+            Defrag();
             InvalidateProperties();
         }
 
