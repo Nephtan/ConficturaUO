@@ -44,12 +44,12 @@ namespace Server.Spells.Elementalism
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 3, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromMinutes((Caster.Skills[CastSkill].Value * 9) / 60);
 
-                BaseCreature m_Creature = new ElementalSteed();
-                m_Creature.Delete();
+                BaseCreature m_Creature;
 
                 string elm = ElementalSpell.GetElement(Caster);
                 int hue = 0;
@@ -69,13 +69,17 @@ namespace Server.Spells.Elementalism
                     m_Creature = new ElementalLordFire();
                     hue = 0x981;
                 }
-                else if (elm == "water")
+                else
                 {
                     m_Creature = new ElementalLordWater();
                     hue = 0xB3E;
                 }
 
-                SpellHelper.Summon(m_Creature, Caster, 0x216, duration, false, false);
+                if (!BaseCreature.Summon(m_Creature, Caster, place, 0x216, duration))
+                {
+                    FinishSequence();
+                    return;
+                }
 
                 Point3D loc = new Point3D(m_Creature.X + 1, m_Creature.Y + 1, m_Creature.Z + 10);
                 Item gate = new ElementalEffect(0x3EED, 5.0, null);

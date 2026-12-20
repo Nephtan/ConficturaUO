@@ -498,6 +498,33 @@ namespace Server.Spells
             1
         };
 
+        // Called on the world thread after the cast delay, before committing spell costs.
+        public static bool CheckSummonSlots(Mobile caster, int slots)
+        {
+            if (caster == null || caster.Deleted || caster.Map == null || caster.Map == Map.Internal)
+                return false;
+
+            if (caster.Followers + slots <= caster.FollowersMax)
+                return true;
+
+            caster.SendLocalizedMessage(1049645);
+            return false;
+        }
+
+        public static bool TrySummonLocation(Mobile caster, int slots, out Point3D location)
+        {
+            location = Point3D.Zero;
+            if (!CheckSummonSlots(caster, slots))
+                return false;
+
+            location = caster.Location;
+            if (FindValidSpawnLocation(caster.Map, ref location, true))
+                return true;
+
+            caster.SendLocalizedMessage(501942);
+            return false;
+        }
+
         public static void Summon(
             BaseCreature creature,
             Mobile caster,

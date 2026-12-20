@@ -39,7 +39,8 @@ namespace Server.Spells.Elementalism
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 1, out place) && CheckSequence())
             {
                 double time = Caster.Skills[CastSkill].Value * 6;
                 if (time > 1500)
@@ -90,7 +91,11 @@ namespace Server.Spells.Elementalism
                     ((BaseMount)m_Creature).ItemID = 0x3E95;
                 }
 
-                SpellHelper.Summon(m_Creature, Caster, 0x216, duration, false, false);
+                if (!BaseCreature.Summon(m_Creature, Caster, place, 0x216, duration))
+                {
+                    FinishSequence();
+                    return;
+                }
                 m_Creature.FixedParticles(0x3728, 8, 20, 5042, 0, 0, EffectLayer.Head);
 
                 if (elm == "water")

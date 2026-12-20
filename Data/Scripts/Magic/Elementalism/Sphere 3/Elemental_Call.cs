@@ -43,14 +43,14 @@ namespace Server.Spells.Elementalism
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 1, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromMinutes(
                     (Caster.Skills[CastSkill].Value * 27) / 60
                 );
 
-                BaseCreature m_Creature = new ElementalSteed();
-                m_Creature.Delete();
+                BaseCreature m_Creature;
 
                 string elm = ElementalSpell.GetElement(Caster);
 
@@ -60,10 +60,14 @@ namespace Server.Spells.Elementalism
                     m_Creature = new ElementalCalledEarth();
                 else if (elm == "fire")
                     m_Creature = new ElementalCalledFire();
-                else if (elm == "water")
+                else
                     m_Creature = new ElementalCalledWater();
 
-                SpellHelper.Summon(m_Creature, Caster, 0x216, duration, false, false);
+                if (!BaseCreature.Summon(m_Creature, Caster, place, 0x216, duration))
+                {
+                    FinishSequence();
+                    return;
+                }
                 m_Creature.FixedParticles(0x3728, 8, 20, 5042, 0, 0, EffectLayer.Head);
 
                 if (elm == "water")
