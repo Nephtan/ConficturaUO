@@ -821,6 +821,7 @@ namespace Server.Multis
                 m_MoveTimer.Stop();
 
             m_Instances.Remove(this);
+            ReleaseCompany();
         }
 
         public static SunkenShip CreateSunkenShip(Mobile from, Mobile killer)
@@ -957,33 +958,111 @@ namespace Server.Multis
             return ShipWreck;
         }
 
+        // Rebuild this runtime index from the existing hull reference and crew
+        // serial on load. EmoteHue on its own is never authority to move or delete.
+        private BaseCreature m_SkipOnSink;
+        private BaseCreature m_Skipper;
+        private List<BaseCreature> m_Shipmates;
+
+        private static bool Independent(BaseCreature m)
+        {
+            return m != null && !m.Deleted && !m.Player && m.Account == null && m.NetState == null &&
+                m.AccessLevel == AccessLevel.Player && !m.Controlled && m.ControlMaster == null &&
+                !m.Summoned && m.SummonMaster == null && !m.IsStabled && !m.IsBonded &&
+                m.LastOwner == null && !m.IsDeadBondedPet;
+        }
+
+        private bool IsSkipper(BaseCreature m)
+        {
+            BasePirate pirate = m as BasePirate;
+            BaseSailor sailor = m as BaseSailor;
+            return (pirate != null && pirate.ship == this) || (sailor != null && sailor.Vessel == this);
+        }
+
+        private bool Owns(BaseCreature m)
+        {
+            return Independent(m) && m.EmoteHue == Serial &&
+                ((m == m_Skipper && IsSkipper(m)) ||
+                (m_Shipmates != null && m.Spawner == null && m_Shipmates.Contains(m)));
+        }
+
+        internal void AssignSkipper(BaseCreature m)
+        {
+            if (Independent(m) && IsSkipper(m) && !Deleted && IsNPCBoat(this) && m.EmoteHue == Serial)
+                m_Skipper = m;
+        }
+
+        internal void AddShipmate(BaseCreature skipper, BaseCreature m)
+        {
+            if (skipper == null || skipper != m_Skipper || !Owns(skipper) || Deleted ||
+                !Independent(m) || m.Spawner != null || m.EmoteHue != Serial || m == skipper)
+                return;
+            if (m_Shipmates == null)
+                m_Shipmates = new List<BaseCreature>();
+            if (!m_Shipmates.Contains(m))
+                m_Shipmates.Add(m);
+        }
+
+        private static void RestoreCompanies()
+        {
+            List<BaseCreature> crew = new List<BaseCreature>();
+            foreach (Mobile mobile in World.Mobiles.Values)
+            {
+                BaseCreature m = mobile as BaseCreature;
+                if (m == null || !((Serial)m.EmoteHue).IsItem || !Independent(m))
+                    continue;
+                BaseBoat hull = World.FindItem(m.EmoteHue) as BaseBoat;
+                if (hull == null || hull.Deleted || !IsNPCBoat(hull) || m.Map == Map.Internal || hull.Map != m.Map)
+                    continue;
+
+                if (hull.IsSkipper(m))
+                    hull.AssignSkipper(m);
+                else if (m.Spawner == null && m.VirtualArmor == 32 &&
+                    (m.Name == "a sailor" || m.Name == "a follower" || m.Name == "a pirate"))
+                    crew.Add(m);
+            }
+
+            foreach (BaseCreature m in crew)
+            {
+                BaseBoat hull = World.FindItem(m.EmoteHue) as BaseBoat;
+                if (hull != null && hull.m_Skipper is BasePirate)
+                    hull.AddShipmate(hull.m_Skipper, m);
+            }
+        }
+
+        internal static bool BeyondLeash(BaseCreature m)
+        {
+            BaseBoat hull = World.FindItem(m.EmoteHue) as BaseBoat;
+            return hull != null && hull.Owns(m) && (hull.Map != m.Map || !m.InRange(hull, 20));
+        }
+
+        internal bool Defends(BaseCreature captain, BaseCreature m)
+        {
+            return m_Skipper == captain && m != captain && Owns(m) && m.Alive;
+        }
+
+        private void ReleaseCompany()
+        {
+            BaseCreature skipper = m_Skipper;
+            bool remove = skipper != null && skipper != m_SkipOnSink && Owns(skipper);
+            m_Skipper = null;
+            if (m_Shipmates != null)
+            {
+                foreach (BaseCreature m in m_Shipmates)
+                    if (Owns(m))
+                        m.Delete();
+                m_Shipmates.Clear();
+            }
+            if (remove)
+                skipper.Delete();
+            m_SkipOnSink = null;
+        }
+
         public static void SinkShip(BaseBoat boat, Mobile captain)
         {
-            if (boat != null)
+            if (boat != null && !boat.Deleted)
             {
-                ArrayList crew = new ArrayList();
-                foreach (Mobile sailors in World.Mobiles.Values)
-                {
-                    if (
-                        sailors.EmoteHue == boat.Serial
-                        && sailors != captain
-                        && (
-                            sailors is BasePirate
-                            || sailors.Name == "a follower"
-                            || sailors.Name == "a sailor"
-                            || sailors.Name == "a pirate"
-                        )
-                    )
-                    {
-                        crew.Add(sailors);
-                    }
-                }
-                for (int i = 0; i < crew.Count; ++i)
-                {
-                    Mobile sailors = (Mobile)crew[i];
-                    sailors.Delete();
-                }
-
+                boat.m_SkipOnSink = captain as BaseCreature;
                 int splash = 30;
                 int radius = 15;
                 if (boat is TinyBoat)
@@ -1028,6 +1107,7 @@ namespace Server.Multis
                 m.Z = BoatDeckZ(boat);
                 boat.MoveToWorld(loc, m.Map);
                 m.EmoteHue = boat.Serial;
+                boat.AssignSkipper(m as BaseCreature);
             }
         }
 
@@ -1145,38 +1225,6 @@ namespace Server.Multis
                 }
             }
 
-            bool keepMe = false;
-            ArrayList crew = new ArrayList();
-            foreach (Mobile sailors in World.Mobiles.Values)
-            {
-                if (sailors.EmoteHue > 10000)
-                {
-                    keepMe = false;
-                    IPooledEnumerable eable = sailors.GetItemsInRange(20);
-
-                    try
-                    {
-                        foreach (Item i in eable)
-                        {
-                            if (i is BaseBoat && i.Serial == sailors.EmoteHue)
-                                keepMe = true;
-                        }
-                    }
-                    finally
-                    {
-                        eable.Free();
-                    }
-
-                    if (!keepMe)
-                        crew.Add(sailors);
-                }
-            }
-            for (int i = 0; i < crew.Count; ++i)
-            {
-                Mobile sailors = (Mobile)crew[i];
-                sailors.EmoteHue = 0;
-                sailors.Delete();
-            }
         }
 
         public static bool IsNPCBoat(Item boat)
@@ -1313,61 +1361,38 @@ namespace Server.Multis
 
         public static bool IsNearOtherShip(Mobile from)
         {
-            int obstacle = 0;
-            IPooledEnumerable eable = from.GetMobilesInRange(20);
+            if (from == null || from.Deleted || from.Map == null || from.Map == Map.Internal)
+                return false;
 
+            IPooledEnumerable nearby = from.GetItemsInRange(20);
             try
             {
-                foreach (Mobile m in eable)
-                {
-                    if (
-                        m is BaseCreature
-                        && m != from
-                        && m.YellHue != from.YellHue
-                        && m.EmoteHue != m.EmoteHue
-                    )
-                    {
-                        BaseCreature bc = (BaseCreature)m;
-                        if (bc.ControlMaster == null && !bc.CanSwim)
-                            ++obstacle;
-                    }
-                }
+                foreach (Item item in nearby)
+                    if (item.Serial != from.EmoteHue && !item.Deleted && IsNPCBoat(item))
+                        return true;
             }
             finally
             {
-                eable.Free();
+                nearby.Free();
             }
-
-            if (obstacle > 0)
-                return true;
-
             return false;
         }
 
         public static Point3D GetPirateShip(BaseCreature bc)
         {
-            Point3D loc = new Point3D(0, 0, 0);
+            if (bc == null || bc.Deleted || !bc.Alive || bc.Map == null || bc.Map == Map.Internal)
+                return Point3D.Zero;
 
-            if (bc.ControlMaster == null && bc.EmoteHue > 0)
-            {
-                IPooledEnumerable eable = bc.GetItemsInRange(10);
+            BaseBoat hull = World.FindItem(bc.EmoteHue) as BaseBoat;
+            if (hull == null || hull.Deleted || hull.Map != bc.Map || !hull.Owns(bc))
+                return Point3D.Zero;
 
-                try
-                {
-                    foreach (Item i in eable)
-                    {
-                        if (i is BoatDoor && i.Name == "enemy ship")
-                        {
-                            loc = new Point3D(i.X, i.Y, i.Z);
-                        }
-                    }
-                }
-                finally
-                {
-                    eable.Free();
-                }
-            }
-            return loc;
+            BoatDoor door = hull.BoatDoor;
+            if (door == null || door.Deleted || door.Map != bc.Map || door.Name != "enemy ship" ||
+                !bc.InRange(door, 10) || !hull.Contains(door.X, door.Y))
+                return Point3D.Zero;
+
+            return door.Location;
         }
 
         public override void OnMapChange()
@@ -2906,6 +2931,7 @@ namespace Server.Multis
         public static void Initialize()
         {
             new UpdateAllTimer().Start();
+            RestoreCompanies();
             EventSink.WorldSave += new WorldSaveEventHandler(EventSink_WorldSave);
         }
 

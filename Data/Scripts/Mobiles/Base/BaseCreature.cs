@@ -11610,26 +11610,10 @@ namespace Server.Mobiles
 
         public virtual void OnThink()
         {
-            if (EmoteHue > 10000)
+            if (((Serial)EmoteHue).IsItem && BaseBoat.BeyondLeash(this))
             {
-                bool keepMe = false;
-                IPooledEnumerable eable = GetItemsInRange(20);
-
-                try
-                {
-                    foreach (Item i in eable)
-                    {
-                        if (i is BaseBoat && i.Serial == EmoteHue)
-                            keepMe = true;
-                    }
-                }
-                finally
-                {
-                    eable.Free();
-                }
-
-                if (!keepMe)
-                    this.Delete();
+                Delete();
+                return;
             }
 
             if ((Summoned || Controlled) && SpawnerID > 0)

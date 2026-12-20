@@ -701,7 +701,13 @@ namespace Server.Mobiles
 
         public void GrappleEnemy(Mobile enemy, Mobile me)
         {
-            if (me != null && me.Hits > 0 && Utility.RandomBool() && me.Z < 0)
+            if (me != this || Deleted || !Alive || Hits <= 0 || Z >= 0 || ship == null || ship.Deleted ||
+                ship.Map != Map || Map == null || Map == Map.Internal || !ship.Contains(X, Y) ||
+                enemy == null || enemy == this || enemy.Deleted || !enemy.Alive || enemy.Map != Map ||
+                !InRange(enemy, 20) || !InLOS(enemy) || !CanBeHarmful(enemy, false))
+                return;
+
+            if (Utility.RandomBool())
             {
                 Effects.SendLocationParticles(
                     EffectItem.Create(enemy.Location, enemy.Map, EffectItem.DefaultDuration),
@@ -1371,6 +1377,8 @@ namespace Server.Mobiles
 
             bc.Title = null;
             bc.EmoteHue = link;
+            if (ship != null)
+                ship.AddShipmate(captain as BaseCreature, bc);
 
             if (toss == "stones")
             {
@@ -1502,7 +1510,7 @@ namespace Server.Mobiles
             {
                 foreach (Mobile m in eable1)
                 {
-                    if (m is BaseCreature && m.EmoteHue == this.EmoteHue && m != this && m.Alive)
+                    if (ship != null && ship.Defends(this, m as BaseCreature))
                     {
                         return false;
                     }

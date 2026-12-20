@@ -34,26 +34,37 @@ namespace Server.Items
             else
             {
                 from.SendMessage("Target a crew member to board their ship.");
-                t = new HookTarget();
+                t = new HookTarget(this);
                 from.Target = t;
             }
         }
 
         private class HookTarget : Target
         {
-            public HookTarget()
-                : base(20, false, TargetFlags.None) { }
+            private readonly GrapplingHook m_Hook;
+
+            public HookTarget(GrapplingHook hook)
+                : base(20, false, TargetFlags.None)
+            {
+                m_Hook = hook;
+            }
 
             protected override void OnTarget(Mobile from, object targeted)
             {
                 if (from == null || from.Deleted || from.Map == null)
                     return;
 
+                if (!from.Alive || m_Hook.Deleted || from.Backpack == null || !m_Hook.IsChildOf(from.Backpack))
+                {
+                    from.SendLocalizedMessage(1060640);
+                    return;
+                }
+
                 if (targeted is BaseCreature)
                 {
                     BaseCreature pirate = targeted as BaseCreature;
 
-                    if (pirate.Deleted)
+                    if (pirate.Deleted || pirate.Map != from.Map || !from.InRange(pirate, 20))
                     {
                         from.SendMessage("You cannot use the hook on this.");
                         return;
