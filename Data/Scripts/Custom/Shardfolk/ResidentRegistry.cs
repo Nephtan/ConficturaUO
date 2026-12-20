@@ -40,6 +40,7 @@ namespace Server.Custom.Confictura.Shardfolk
             World.SnapshotStarting += Snapshot;
             World.SnapshotWritten += ResidentStore.Written;
             EventSink.WorldLoad += Bind;
+            Mobile.WorldPresenceChanged += PresenceChanged;
             EventSink.Login += OnLogin;
             EventSink.Disconnected += OnDisconnected;
 
@@ -155,7 +156,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 State.Voyages = null;
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
+                {
+                    ReconcileActivity(body, true);
                     ActorRoutine.RegisterResident(body);
+                }
                 Console.WriteLine("Shardfolk restored {0} active, {1} held.", ActiveCount, Count - ActiveCount);
             }
             catch (Exception)
@@ -180,6 +184,34 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!IsResident(body) || Bodies[body.Serial].Retired)
                 return null;
             return Bodies[body.Serial];
+        }
+
+        private static void PresenceChanged(Mobile mobile)
+        {
+            ResidentMobile body = mobile as ResidentMobile;
+            if (body != null)
+                ReconcileActivity(body, false);
+        }
+
+        private static void ReconcileActivity(ResidentMobile body, bool loading)
+        {
+            ResidentRecord record = ActiveProfile(body);
+            if (record == null)
+                return;
+
+            // Trips and tile leases are transient. Never resume a pre-death request.
+            if (!body.Alive)
+            {
+                if (record.Intent != "Ghost")
+                    ++record.IntentEpoch;
+                record.Intent = "Ghost";
+                ResidentTravel.Cancel(body);
+            }
+            else if (record.Intent == "Ghost" || (loading && record.Intent == "Travel"))
+            {
+                ++record.IntentEpoch;
+                record.Intent = "Rest";
+            }
         }
 
         internal static bool MayDie(ResidentMobile body)
@@ -370,6 +402,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (pause && body != null)
                     {
                         ResidentTravel.Cancel((ResidentMobile)body);
+                        if (record.Intent == "Travel")
+                            record.Intent = body.Alive ? "Rest" : "Ghost";
                         body.Combatant = null;
                         body.Warmode = false;
                     }

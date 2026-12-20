@@ -25,7 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorldActors.Released += Release;
         }
 
-        private static void Release(Mobile actor)
+        internal static void Release(Mobile actor)
         {
             ResidentMobile body = actor as ResidentMobile;
             if (body != null)

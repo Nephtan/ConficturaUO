@@ -125,6 +125,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Cancel(ResidentMobile body)
         {
+            ResidentPortal.Release(body);
             Trip trip;
             if (Trips.TryGetValue(body, out trip))
                 Finish(body, trip, "interrupted");
