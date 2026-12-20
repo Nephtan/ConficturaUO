@@ -143,10 +143,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Available(ResidentMobile body, ResidentRecord profile)
         {
-            return OwnsRoutine(body) && CanAct(body) && !ResidentPortal.Waiting(body) && !body.Hidden && !body.Warmode &&
+            return OwnsRoutine(body) && CanAct(body) && !FieldWork.Busy(body) && !CraftWork.Busy(body) && !ResidentPortal.Waiting(body) && !body.Hidden && !body.Warmode &&
                 body.Combatant == null && body.Aggressors.Count == 0 && body.Aggressed.Count == 0 &&
                 profile.Controller == 0 && !TurnBasedCombatBridge.IsParticipant(body) &&
                 !World.Saving && !World.Loading && ResidentRegistry.ActiveProfile(body) == profile;
+        }
+
+        internal static bool OwnsStep(ResidentMobile body)
+        {
+            Entry entry;
+            return Entries.TryGetValue(body, out entry) && entry.Busy && entry.Next != null &&
+                (entry.Next.Kind == Activity.Work || entry.Next.Kind == Activity.Social);
         }
 
         private static bool TryActivity(Entry entry, DateTime now)

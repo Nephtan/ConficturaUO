@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal enum Deal
+    {
+        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal
+    }
+
+    // Owned by the world thread. A receipt is identified by its resident and a non-repeating sequence.
+    // The grant remains first even after retirement. Older completed sequences fold into per-kind totals.
+    internal sealed class TradeBook
+    {
+        private readonly ResidentState m_State;
+        private readonly TradeTerms m_Terms;
+        private readonly Dictionary<int, long> m_Archived = new Dictionary<int, long>();
+        private readonly Dictionary<string, SettlementRecord> m_Totals = new Dictionary<string, SettlementRecord>();
+        private const int PerPerson = 64;
+        private const int PerWorld = 8192;
+        private const long Hour = TimeSpan.TicksPerHour;
+        private const long Retention = 2 * Hour;
+        internal bool Busy { get; private set; }
+
+        private static bool Valid(SettlementRecord row)
+        {
+            Deal deal;
+            return row != null && Enum.TryParse(row.Kind, out deal) && Enum.IsDefined(typeof(Deal), deal) &&
+                deal.ToString() == row.Kind && row.Gold > 0 && row.Quantity > 0 && row.Tax >= 0 &&
+                row.Tax <= row.Gold && (deal == Deal.Listing || row.Tax == 0) &&
+                row.CreatedUtc > 0 && row.CreatedUtc <= DateTime.MaxValue.Ticks;
+        }
+
+        private static string Ticket(ResidentRecord person, long number)
+        {
+            return person.Id + "/" + number.ToString(CultureInfo.InvariantCulture);
+        }
+
+        internal TradeBook(ResidentState state, TradeTerms terms)
+        {
+            m_State = state;
+            m_Terms = terms;
+            Dictionary<int, ResidentRecord> people = new Dictionary<int, ResidentRecord>();
+            foreach (ResidentRecord person in state.People)
+            {
+                WorkLots.Validate(person);
+                people.Add(person.Serial, person);
+                m_Archived.Add(person.Serial, 0);
+            }
+
+            foreach (SettlementRecord total in state.Ledger)
+            {
+                ResidentRecord person;
+                if (!Valid(total) || total.Kind == "Grant" || total.State != "Total" ||
+                    !people.TryGetValue(total.Counterparty, out person) || total.Id != person.Id + "/" + total.Kind)
+                    throw new InvalidDataException("Invalid archived commerce balance.");
+
+                m_Totals.Add(total.Id, total);
+                m_Archived[person.Serial] = checked(m_Archived[person.Serial] + total.Quantity);
+            }
+
+            int active = 0;
+            foreach (ResidentRecord person in state.People)
+            {
+                List<SettlementRecord> entries = person.Transactions;
+                long old = m_Archived[person.Serial];
+                if (entries == null || entries.Count > PerPerson + 1 || (old != 0 && entries.Count == 0))
+                    throw new InvalidDataException("Missing commerce history.");
+
+                long previous = 0;
+                for (int i = 0; i < entries.Count; ++i)
+                {
+                    SettlementRecord row = entries[i];
+                    if (!Valid(row) || row.Gold > Int32.MaxValue || row.State != "Settled" ||
+                        row.Id != Ticket(person, i == 0 ? 1 : old + i + 1) || row.CreatedUtc < previous ||
+                        (i == 0) != (row.Kind == "Grant") || (i == 0 && (row.Gold > 60000 || row.Quantity != 1)))
+                        throw new InvalidDataException("Invalid commerce receipt.");
+                    previous = row.CreatedUtc;
+                    if (i > 0)
+                        ++active;
+                }
+            }
+            if (active > PerWorld)
+                throw new InvalidDataException("Excess commerce history.");
+        }
+
+        private long Archived(ResidentRecord person)
+        {
+            long count;
+            m_Archived.TryGetValue(person.Serial, out count);
+            return count;
+        }
+
+        private void Fold(ResidentRecord person, long cutoff)
+        {
+            List<SettlementRecord> rows = person.Transactions;
+            int n = 1;
+            while (n < rows.Count && rows[n].CreatedUtc <= cutoff)
+            {
+                SettlementRecord row = rows[n++];
+                string id = person.Id + "/" + row.Kind;
+                SettlementRecord total;
+                if (!m_Totals.TryGetValue(id, out total))
+                {
+                    total = new SettlementRecord { Id = id, Counterparty = person.Serial, Kind = row.Kind, State = "Total" };
+                    m_Totals.Add(id, total);
+                    m_State.Ledger.Add(total);
+                }
+
+                checked
+                {
+                    ++total.Quantity;
+                    total.Gold += row.Gold;
+                    total.Tax += row.Tax;
+                }
+                total.CreatedUtc = row.CreatedUtc;
+            }
+
+            if (n > 1)
+            {
+                m_Archived[person.Serial] = Archived(person) + n - 1;
+                rows.RemoveRange(1, n - 1);
+            }
+        }
+
+        internal static int Reserve(ResidentRecord person)
+        {
+            return person.Transactions.Count == 0 ? Int32.MaxValue : (int)(person.Transactions[0].Gold / 4);
+        }
+
+        private static bool Interior(string kind)
+        {
+            return kind == "Deposit" || kind == "Withdrawal";
+        }
+
+        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now)
+        {
+            if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
+                !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
+                return false;
+            bool grant = kind == Deal.Grant;
+            if (grant != (actor.Transactions.Count == 0) || (grant && gold != m_Terms.Grant(actor)))
+                return false;
+
+            int active = 0;
+            long world = 0, district = 0, player = 0, practice = 0;
+            foreach (ResidentRecord person in m_State.People)
+            {
+                List<SettlementRecord> rows = person.Transactions;
+                if (rows.Count == 0)
+                    continue;
+                if (rows[rows.Count - 1].CreatedUtc > now)
+                    return false;
+
+                bool local = actor.MapIndex == person.MapIndex && actor.Territory == person.Territory;
+                if (grant)
+                {
+                    world += rows[0].Gold;
+                    if (local)
+                        district += rows[0].Gold;
+                    continue;
+                }
+
+                Fold(person, now - Retention);
+                active += rows.Count - 1;
+                for (int i = 1; i < rows.Count; ++i)
+                {
+                    SettlementRecord row = rows[i];
+                    if (person == actor && row.Kind == "Practice")
+                        practice += row.Gold;
+                    if (row.CreatedUtc <= now - Hour || Interior(row.Kind))
+                        continue;
+                    world += row.Gold;
+                    if (local)
+                        district += row.Gold;
+                    if (person == actor && row.Kind == "Listing")
+                        player += row.Gold;
+                }
+            }
+
+            if (!grant && (active >= PerWorld || actor.Transactions.Count > PerPerson))
+                return false;
+            if (kind == Deal.Deposit || kind == Deal.Withdrawal)
+                return true;
+            return world + gold <= m_Terms.Limit(grant, false) && district + gold <= m_Terms.Limit(grant, true) &&
+                (kind != Deal.Listing || player + gold <= m_Terms.Hourly) &&
+                (kind != Deal.Practice || practice + gold <= m_Terms.Practice);
+        }
+
+        internal string Next(ResidentRecord actor)
+        {
+            return Ticket(actor, Archived(actor) + actor.Transactions.Count + 1);
+        }
+
+        // Effects must return false only after leaving the original goods and payment intact.
+        // An exception leaves Pending in place, closing both trade and saving until recovery.
+        internal bool Apply(ResidentRecord actor, string id, Deal kind, int host, int item, int quantity,
+            int gold, int tax, long now, Func<bool> effect)
+        {
+            if (effect == null || actor == null || Busy || id != Next(actor) || quantity <= 0 ||
+                (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now))
+                return false;
+
+            SettlementRecord receipt = new SettlementRecord
+            {
+                Id = id, State = "Pending", Kind = kind.ToString(), Counterparty = host,
+                Item = item, Quantity = quantity, Gold = gold, Tax = tax, CreatedUtc = now
+            };
+            if (!Valid(receipt))
+                return false;
+
+            Busy = true;
+            actor.Transactions.Add(receipt);
+            bool success = effect();
+            if (success)
+                receipt.State = "Settled";
+            else
+                actor.Transactions.RemoveAt(actor.Transactions.Count - 1);
+            Busy = false;
+            return success;
+        }
+    }
+}

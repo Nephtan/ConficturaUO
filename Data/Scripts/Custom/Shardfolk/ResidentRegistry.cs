@@ -60,11 +60,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 Locality.Load(Jobs);
                 DailyLife.Load(Jobs);
                 CraftChoice.Load();
+                ResidentEconomy.Load(Jobs);
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg, Crafters.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg, Settlements.cfg, Places.cfg, Routines.cfg, Crafters.cfg, Commerce.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -161,6 +162,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!Bodies.ContainsKey(body.Serial))
                         throw new InvalidDataException();
                 }
+                ResidentEconomy.Bind(State);
                 ShipCompany.Restore(State.Voyages);
                 State.Voyages = null;
                 QuestTome.RestoreVillains(State.Villains);
@@ -232,7 +234,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Ready()
         {
-            if (Reason != null || !m_Bound)
+            if (Reason != null || !m_Bound || ResidentEconomy.Busy)
                 return false;
             foreach (ResidentRecord record in State.People)
             {
@@ -557,7 +559,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
             if (!IsResident(body) || !body.Alive || body.Combatant != null || body.Mount != null ||
                 body.Followers > 0 || Party.Get(body) != null || r.Controller != 0 || r.House != 0 ||
-                r.HeldItem != 0 || BaseHouse.GetHouses(body).Count != 0 || body.Holding != null ||
+                FieldWork.Busy(body) || CraftWork.Busy(body) || r.HeldItem != 0 || BaseHouse.GetHouses(body).Count != 0 || body.Holding != null ||
                 r.Transactions.Exists(t => t.State == "Pending"))
                 return "Resolve ownership, danger or outstanding obligations first.";
 

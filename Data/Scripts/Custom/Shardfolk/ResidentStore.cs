@@ -19,6 +19,8 @@ namespace Server.Custom.Confictura.Shardfolk
         public List<ExperienceRecord> Memories = new List<ExperienceRecord>();
         public List<SettlementRecord> Transactions = new List<SettlementRecord>();
         public List<int> Gear = new List<int>();
+        public List<WorkLot> Lots = new List<WorkLot>();
+        public List<long> WorkStarts = new List<long>();
 
         internal ResidentRecord Snapshot()
         {
@@ -26,6 +28,8 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Memories = Memories.ConvertAll<ExperienceRecord>(m => m.Snapshot());
             result.Transactions = Transactions.ConvertAll<SettlementRecord>(t => t.Snapshot());
             result.Gear = new List<int>(Gear);
+            result.WorkStarts = new List<long>(WorkStarts);
+            result.Lots = Lots.ConvertAll<WorkLot>(lot => lot.Snapshot());
             return result;
         }
     }

@@ -1,4 +1,5 @@
 using Server.Custom.Confictura.Inventory;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using Server.Engines.Craft;
 using Server.Items;
@@ -105,6 +106,44 @@ namespace Server.Items
             else
             {
                 from.SendLocalizedMessage(501976); // The ore is too far away.
+            }
+        }
+
+        internal double SmeltingDifficulty
+        {
+            get
+            {
+                switch (Resource)
+                {
+                    default:
+                        return 50.0;
+                    case CraftResource.DullCopper:
+                        return 65.0;
+                    case CraftResource.ShadowIron:
+                        return 70.0;
+                    case CraftResource.Copper:
+                        return 75.0;
+                    case CraftResource.Bronze:
+                        return 80.0;
+                    case CraftResource.Gold:
+                        return 85.0;
+                    case CraftResource.Agapite:
+                        return 90.0;
+                    case CraftResource.Verite:
+                        return 95.0;
+                    case CraftResource.Valorite:
+                        return 99.0;
+                    case CraftResource.Nepturite:
+                        return 99.0;
+                    case CraftResource.Obsidian:
+                        return 99.0;
+                    case CraftResource.Mithril:
+                        return 99.0;
+                    case CraftResource.Xormite:
+                        return 99.0;
+                    case CraftResource.Dwarven:
+                        return 101.0;
+                }
             }
         }
 
@@ -223,54 +262,7 @@ namespace Server.Items
 
                 if (Server.Engines.Craft.DefBlacksmithy.IsForge(targeted))
                 {
-                    double difficulty;
-
-                    switch (m_Ore.Resource)
-                    {
-                        default:
-                            difficulty = 50.0;
-                            break;
-                        case CraftResource.DullCopper:
-                            difficulty = 65.0;
-                            break;
-                        case CraftResource.ShadowIron:
-                            difficulty = 70.0;
-                            break;
-                        case CraftResource.Copper:
-                            difficulty = 75.0;
-                            break;
-                        case CraftResource.Bronze:
-                            difficulty = 80.0;
-                            break;
-                        case CraftResource.Gold:
-                            difficulty = 85.0;
-                            break;
-                        case CraftResource.Agapite:
-                            difficulty = 90.0;
-                            break;
-                        case CraftResource.Verite:
-                            difficulty = 95.0;
-                            break;
-                        case CraftResource.Valorite:
-                            difficulty = 99.0;
-                            break;
-                        case CraftResource.Nepturite:
-                            difficulty = 99.0;
-                            break;
-                        case CraftResource.Obsidian:
-                            difficulty = 99.0;
-                            break;
-                        case CraftResource.Mithril:
-                            difficulty = 99.0;
-                            break;
-                        case CraftResource.Xormite:
-                            difficulty = 99.0;
-                            break;
-                        case CraftResource.Dwarven:
-                            difficulty = 101.0;
-                            break;
-                    }
-
+                    double difficulty = m_Ore.SmeltingDifficulty;
                     double minSkill = difficulty - 25.0;
                     double maxSkill = difficulty + 25.0;
 
@@ -325,7 +317,10 @@ namespace Server.Items
                             }
 
                             ingot.Amount = amount;
-                            PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
+                            if (from is ResidentMobile)
+                                FieldWork.ReceiveIngots((ResidentMobile)from, ingot);
+                            else
+                                PlayerOutputBags.AddToPack(from, OutputKind.Craft, ingot);
                             from.PlaySound(0x208);
 
                             from.SendLocalizedMessage(501988); // You smelt the ore removing the impurities and put the metal in your backpack.

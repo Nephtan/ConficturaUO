@@ -26,10 +26,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private const string Visit = "public-visit/";
         private const string Heard = "neighbor/";
         private const string Met = "met/";
+        private const string Work = "public-errand";
 
         private static bool Social(ExperienceRecord memory)
         {
-            return memory.Key != null && (memory.Key.StartsWith(Visit, StringComparison.Ordinal) ||
+            return memory.Key != null && (memory.Key == Work || memory.Key.StartsWith(Visit, StringComparison.Ordinal) ||
                 memory.Key.StartsWith(Heard, StringComparison.Ordinal) || memory.Key.StartsWith(Met, StringComparison.Ordinal));
         }
 
@@ -72,6 +73,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case SiteUse.Healer: return "a healer";
                 case SiteUse.Forge: return "a forge";
                 case SiteUse.Anvil: return "an anvil";
+                case SiteUse.Mill: return "the sawmill";
                 case SiteUse.Mountain: return "a seam of rock";
                 case SiteUse.Hangout: return "a gathering spot";
                 case SiteUse.PlayerShop: return "a local stall";
@@ -244,12 +246,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 use.ToString() == stop.Fact && Place(use) != null;
         }
 
+        internal static void Outcome(ResidentRecord profile, Waypoint site, DateTime now, string report)
+        {
+            Remember(profile, Work, report, site.Entity == null ? 0 : (int)site.Entity.Serial,
+                now, 12, site.Facet.MapIndex);
+        }
+
         internal static string LastVisit(Mobile actor, ResidentRecord profile, DateTime utc)
         {
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
             {
                 SiteUse place;
                 ExperienceRecord stop = profile.Memories[i];
+                if (stop.Key == Work && stop.Value == actor.Map.MapIndex && stop.SeenUtc <= utc.Ticks &&
+                    stop.ExpiresUtc > utc.Ticks)
+                    return stop.Fact;
                 if (Firsthand(actor.Map.MapIndex, stop, utc, out place))
                     return ReportVisit(profile, place, stop);
             }

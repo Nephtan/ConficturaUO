@@ -647,6 +647,7 @@
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
     <Compile Include="Custom\Shardfolk\CraftChoice.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
+    <Compile Include="Custom\Shardfolk\Errands.cs" />
     <Compile Include="Custom\Shardfolk\Locality.cs" />
     <Compile Include="Custom\Shardfolk\Acquaintance.cs" />
     <Compile Include="Custom\Shardfolk\LocalGuide.cs" />
@@ -656,6 +657,17 @@
     <Compile Include="Custom\Shardfolk\SettlementBatch.cs" />
     <Compile Include="Custom\Shardfolk\Neighborhood.cs" />
     <Compile Include="Custom\Shardfolk\CreatureEffect.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentEconomy.cs" />
+    <Compile Include="Custom\Shardfolk\TradeBook.cs" />
+    <Compile Include="Custom\Shardfolk\TownTrade.cs" />
+    <Compile Include="Custom\Shardfolk\WorkLots.cs" />
+    <Compile Include="Custom\Shardfolk\WorkGear.cs" />
+    <Compile Include="Custom\Shardfolk\FieldWork.cs" />
+    <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
+    <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
+    <Compile Include="Custom\Shardfolk\CraftWork.cs" />
+    <Compile Include="Custom\Shardfolk\IronCounter.cs" />
+    <Compile Include="Custom\Shardfolk\TradeTerms.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
     <Compile Include="Custom\Shardfolk\ResidentRegistry.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
@@ -5014,6 +5026,7 @@
     <Compile Include="Mobiles\Base\PresetMapBuy.cs" />
     <Compile Include="Mobiles\Base\RentedVendor.cs" />
     <Compile Include="Mobiles\Base\ShopShortages.cs" />
+    <Compile Include="Mobiles\Base\ShopOrder.cs" />
     <Compile Include="Mobiles\Base\StoreSalesList.cs" />
     <Compile Include="Mobiles\Base\VendorInventory.cs" />
     <Compile Include="Mobiles\Civilized\Actions.cs" />

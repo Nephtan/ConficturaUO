@@ -23,6 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal long Epoch;
             internal Waypoint Target, Last;
             internal SiteScan Scan;
+            internal WorkRoute.Need Work;
             internal bool Walking;
             internal int SearchLimit;
         }
@@ -92,7 +93,10 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             ResidentMobile resident = actor as ResidentMobile;
             if (resident != null)
+            {
+                Errands.Forget(resident);
                 Days.Remove(resident);
+            }
         }
 
         // The stable profile, not the order of registration or the system hash seed,
@@ -116,6 +120,12 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Utility.AssignRandomHair(body);
             body.Skills[skill].Base = 25 + Trait(profile, 4, 51);
+            if (FieldWork.Woodworker(profile))
+            {
+                body.Skills.Lumberjacking.Base = 25 + Trait(profile, 5, 36);
+                if (skill == SkillName.Bowcraft && body.Skills[skill].Base < 30)
+                    body.Skills[skill].Base = 30;
+            }
             return role.Hue;
         }
 
@@ -154,7 +164,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (populated && !Awake)
                 FirstLogin = DateTime.UtcNow;
             if (!populated && Awake)
+            {
+                Errands.Sleep();
                 Days.Clear();
+            }
             Awake = populated;
             Neighborhood.Sweep(DateTime.UtcNow, populated);
         }
@@ -281,7 +294,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return true;
                 if (!item.Visible || !item.IsAccessibleTo(body))
                     return false;
-                if (target.Purpose != SiteUse.Forge && target.Purpose != SiteUse.Anvil)
+                if (target.Purpose != SiteUse.Forge && target.Purpose != SiteUse.Anvil && target.Purpose != SiteUse.Mill)
                     return true;
                 // A station can be picked up or change form without moving.
                 Waypoint current = item.Movable ? null : Waypoint.For(item);
@@ -366,6 +379,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             int period;
             Shift shift = Current(profile, out period);
+            if (shift != Shift.Night && (ResidentEconomy.Establish(body, profile) ||
+                Errands.Appetite(body, profile, now)))
+                return true;
+
             Outing trip;
             if (!Days.TryGetValue(body, out trip) || trip.Period != period)
             {
@@ -387,7 +404,17 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             Locality area = Locality.At(body.Map, home);
-            SiteUse use = Stop(profile, shift, trip, area);
+            WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice);
+            if (trip.Work != work)
+            {
+                trip.Work = work;
+                trip.Scan = null;
+                trip.Slices = 0;
+                trip.Target = null;
+                trip.Walking = false;
+            }
+            bool working = work != WorkRoute.Need.None;
+            SiteUse use = working ? WorkRoute.Purpose(work) : Stop(profile, shift, trip, area);
             bool near = Nearby(body);
             if (trip.Target == null)
             {
@@ -399,13 +426,15 @@ namespace Server.Custom.Confictura.Shardfolk
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
                     {
-                        trip.Scan = new SiteScan(body.Map, home, use, terrain ? 16 : 40);
-                        trip.SearchLimit = 16;
+                        trip.Scan = new SiteScan(body.Map, home, use, working ? 48 : terrain ? 16 : 40);
+                        trip.SearchLimit = working ? 64 : 16;
                     }
-                    Waypoint next = trip.Scan.Advance(body, terrain ? 96 : 4);
+                    Waypoint next = trip.Scan.Advance(body, terrain ? (working ? 256 : 96) : 4);
+                    if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
+                        next = null;
                     if (next != null)
                     {
-                        bool repeated = trip.Last != null && trip.Last.Purpose == use &&
+                        bool repeated = !working && trip.Last != null && trip.Last.Purpose == use &&
                             trip.Last.Facet == next.Facet && trip.Last.Focus == next.Focus;
                         if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
                             trip.Target = next;
@@ -428,7 +457,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             Waypoint site = trip.Target;
-            if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site))
+            if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site) ||
+                !WorkRoute.Matches(body, profile, site, work, trip.Choice))
                 return Alternate(body, profile, trip, now);
 
             int reach = site.Reach;
@@ -442,10 +472,29 @@ namespace Server.Custom.Confictura.Shardfolk
                     !trip.Walking && StandingSpots.Near(body.Map, body.Location, site.Focus, reach))
                     reach = 1;
             }
-            if (!StandingSpots.Near(body.Map, body.Location, site.Focus, reach) ||
+            Point3D destination = site.Focus;
+            bool exact = work == WorkRoute.Need.Smithy;
+            if (exact && (!StandingSpots.Near(body.Map, body.Location, site.Focus, reach) ||
+                !Waypoint.Workshop(body.Map, body.Location) || body.Location == site.Focus))
+            {
+                int best = Int32.MaxValue;
+                foreach (Point3D p in site.Approaches())
+                {
+                    int distance = RoadGraph.Distance(body.Location, p);
+                    if (distance < best && RoadGraph.CanVisit(body, body.Map, p) && Waypoint.Workshop(body.Map, p))
+                    {
+                        best = distance;
+                        destination = p;
+                    }
+                }
+                if (best == Int32.MaxValue)
+                    return Alternate(body, profile, trip, now);
+                reach = 0;
+            }
+            if (!StandingSpots.Near(body.Map, body.Location, destination, reach) ||
                 (use != SiteUse.Residence && body.Location == site.Focus))
             {
-                if (trip.Walking || !ResidentTravel.StartLocal(body, site.Focus, reach, use == SiteUse.Residence))
+                if (trip.Walking || !ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
@@ -464,6 +513,11 @@ namespace Server.Custom.Confictura.Shardfolk
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
+            else if (work == WorkRoute.Need.Handwork)
+            {
+                profile.Intent = "Working at home";
+                Errands.Arrive(body, profile, site, now, false);
+            }
             else if (use == SiteUse.Residence)
                 profile.Intent = "Home";
             else
@@ -472,6 +526,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (near && host != null && (use == SiteUse.Citizen || use == SiteUse.Hangout))
                     body.Animate(32, 5, 1, true, false, 0);
                 Neighborhood.Arrive(body, profile, site, now, near);
+                Errands.Arrive(body, profile, site, now, off);
             }
             Notice(body, "stop", profile.Intent);
             trip.Last = site;

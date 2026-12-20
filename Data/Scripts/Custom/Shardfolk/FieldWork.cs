@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Server.Engines.Harvest;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Targeting;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class FieldWork
+    {
+        private sealed class Attempt
+        {
+            internal ResidentRecord Person;
+            internal Item Tool;
+            internal object Target;
+            internal HarvestSystem System;
+            internal Waypoint Site;
+            internal Point3D Start;
+            internal long Epoch;
+            internal DateTime Expires;
+            internal bool Started, Delivered;
+        }
+
+        private static readonly Dictionary<ResidentMobile, Attempt> Pending =
+            new Dictionary<ResidentMobile, Attempt>();
+
+        internal static bool Busy(ResidentMobile body)
+        {
+            return body != null && Pending.ContainsKey(body);
+        }
+
+        internal static bool Woodworker(ResidentRecord person)
+        {
+            return person.Job == "Crafter" && (person.Trade == "Carpentry" || person.Trade == "Bowcraft");
+        }
+
+        internal static Item Tool(ResidentMobile body, bool mining)
+        {
+            return mining ? WorkGear.Tool(body, typeof(Pickaxe), typeof(Shovel)) :
+                WorkGear.Tool(body, typeof(Hatchet), typeof(Axe));
+        }
+
+        private static bool Space(ResidentMobile body)
+        {
+            Container pack = body.Backpack;
+            return pack != null && !pack.Deleted && pack.Parent == body &&
+                (pack.MaxItems == 0 || pack.TotalItems + 2 <= pack.MaxItems) &&
+                Mobile.BodyWeight + body.TotalWeight + 4 <= WeightOverloading.GetMaxWeight(body);
+        }
+
+        internal static bool Allowed(ResidentMobile body, Item tool, HarvestSystem system, object target)
+        {
+            Attempt job;
+            return Pending.TryGetValue(body, out job) && job.Tool == tool && job.Target == target &&
+                job.System == system && job.Start == body.Location && job.Epoch == job.Person.IntentEpoch &&
+                job.Expires > DateTime.UtcNow && ResidentRegistry.ActiveProfile(body) == job.Person &&
+                DailyLife.Started(job.Person, DateTime.UtcNow) && ResidentEconomy.Terms.Enabled &&
+                !ResidentEconomy.Busy && !World.Saving && !World.Loading && Thread.CurrentThread == Core.Thread &&
+                ResidentTravel.CanTravel(body, job.Person) && !ResidentTravel.Busy(body) &&
+                Tool(body, system == Mining.System) == tool &&
+                (tool.Parent == body || (tool is Shovel && tool.Parent == body.Backpack)) &&
+                Space(body) && DailyLife.Eligible(body, job.Site) &&
+                body.InRange(job.Site.Focus, job.Site.Reach) && body.CanSee(target) && body.InLOS(target);
+        }
+
+        internal static void Started(ResidentMobile body)
+        {
+            Pending[body].Started = true;
+        }
+
+        internal static void End(ResidentMobile body, object target)
+        {
+            Attempt job;
+            if (!Pending.TryGetValue(body, out job) || job.Target != target)
+                return;
+            Pending.Remove(body);
+            if (ResidentRegistry.ActiveProfile(body) != job.Person || !body.Alive || !job.Started ||
+                job.Epoch != job.Person.IntentEpoch || job.Site.Facet != body.Map)
+                return;
+            string words = job.Delivered ? job.System == Mining.System ?
+                "I brought ore out of the mine." : "I cut some timber." :
+                "I came away empty-handed that time.";
+            Neighborhood.Outcome(job.Person, job.Site, DateTime.UtcNow, words);
+        }
+
+        internal static bool Accept(ResidentMobile body, Item resource)
+        {
+            Attempt job;
+            if (!Pending.TryGetValue(body, out job) || job.Delivered ||
+                !ResidentEconomy.CanCarry(body, resource) || job.Person.Lots.Count >= WorkLots.Limit)
+                return false;
+
+            if (job.Person.Lots.Count + 2 > WorkLots.Limit ||
+                (body.Backpack.MaxItems > 0 && body.Backpack.TotalItems + resource.TotalItems + 2 > body.Backpack.MaxItems) ||
+                (body.Backpack.MaxWeight > 0 && body.Backpack.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
+                    body.Backpack.MaxWeight) ||
+                Mobile.BodyWeight + body.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
+                    WeightOverloading.GetMaxWeight(body))
+                return false;
+            body.Backpack.DropItem(resource);
+            WorkLots.Record(body, job.Person, resource, "Gather", 0);
+            job.Delivered = true;
+            if (job.Person.Experience < Int32.MaxValue)
+                ++job.Person.Experience;
+            return true;
+        }
+
+        internal static bool Bonus(ResidentMobile body, Item extra)
+        {
+            Attempt job;
+            if (!Pending.TryGetValue(body, out job) || !job.Delivered || extra == null || extra.Deleted ||
+                extra.Parent != null || job.Person.Lots.Count >= WorkLots.Limit || !ResidentEconomy.CanCarry(body, extra))
+                return false;
+
+            body.Backpack.DropItem(extra);
+            WorkLots.Record(body, job.Person, extra, "Gather", 0);
+            return true;
+        }
+
+        internal static string Gather(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            bool mining = site.Purpose == SiteUse.Mountain;
+            if (!(mining ? person.Job == "Miner" : site.Purpose == SiteUse.Tree && Woodworker(person)) ||
+                Busy(body) || CraftWork.Busy(body) || !ResidentEconomy.Ready(body, person) || !DailyLife.Eligible(body, site) ||
+                !body.InRange(site.Focus, site.Reach) || !body.CanBeginAction(typeof(HarvestSystem)))
+                return null;
+
+            Item tool = Tool(body, mining);
+            if (tool == null)
+                return mining ? "I need a digging tool before I can get to work." : "I need an axe for this timber.";
+            WorkLots.Reconcile(body, person);
+            if (!Space(body) || person.Lots.Count + 2 > WorkLots.Limit)
+                return "I need to lighten my pack before I gather more.";
+            if (!WorkGear.ReadyTool(body, tool))
+                return "I couldn't get my tools ready.";
+
+            object target = site.HarvestTarget();
+            if (target == null || !body.CanSee(target) || !body.InLOS(target))
+                return "I couldn't reach the spot I wanted to work.";
+            HarvestSystem system = mining ? (HarvestSystem)Mining.System : Lumberjacking.System;
+            HarvestDefinition definition = mining ? Mining.System.OreAndStone : Lumberjacking.System.Definition;
+            if (!system.CheckResources(body, tool, definition, site.Facet, site.Focus, false))
+                return mining ? "The seam I tried was worked out." : "There was no timber left to cut.";
+
+            Attempt job = new Attempt { Person = person, Tool = tool, Target = target,
+                System = system, Site = site, Start = body.Location, Epoch = person.IntentEpoch,
+                Expires = DateTime.UtcNow.AddSeconds(15) };
+            Pending.Add(body, job);
+            try
+            {
+                // A single NPC work action goes through the normal target, region,
+                // range, resource, tool, skill, effect and wear rules.
+                new HarvestTarget(tool, system).Invoke(body, target);
+            }
+            finally
+            {
+                if (!job.Started)
+                    Pending.Remove(body);
+            }
+            return job.Started ? null : "I couldn't start work there.";
+        }
+
+        internal static bool Skilled(ResidentMobile body, BaseOre ore)
+        {
+            return ore.SmeltingDifficulty <= 50.0 || body.Skills.Mining.Value >= ore.SmeltingDifficulty;
+        }
+
+        // A single small fragment cannot produce an ingot. Keep it until a
+        // second worked fragment of the same metal can be combined with it.
+        private static BaseOre SelectOre(ResidentMobile body, ResidentRecord person, out BaseOre piece)
+        {
+            piece = null;
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (lot.Source != "Gather" || !WorkLots.Held(body, lot))
+                    continue;
+                BaseOre ore = World.FindItem(lot.Serial) as BaseOre;
+                if (ore == null || !Skilled(body, ore) || !ore.Movable || !ore.IsAccessibleTo(body))
+                    continue;
+                if (ore.ItemID != 0x19B7 || ore.Amount > 1)
+                    return ore;
+                foreach (WorkLot other in person.Lots)
+                {
+                    if (other == lot || other.Source != "Gather" || other.Type != lot.Type ||
+                        other.Units != 1 || !WorkLots.Held(body, other))
+                        continue;
+                    BaseOre extra = World.FindItem(other.Serial) as BaseOre;
+                    if (extra != null && extra.Resource == ore.Resource && extra.ItemID == ore.ItemID &&
+                        extra.Amount == 1 && extra.Movable && extra.IsAccessibleTo(body))
+                    {
+                        piece = extra;
+                        return ore;
+                    }
+                }
+            }
+            return null;
+        }
+
+        internal static BaseOre Ore(ResidentMobile body, ResidentRecord person)
+        {
+            BaseOre piece;
+            return SelectOre(body, person, out piece);
+        }
+
+        internal static string Smelt(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            if (person.Job != "Miner" || site.Purpose != SiteUse.Forge || Busy(body) ||
+                !ResidentEconomy.Ready(body, person))
+                return null;
+            BaseOre piece;
+            BaseOre ore = SelectOre(body, person, out piece);
+            if (ore == null)
+                return null;
+            if (!DailyLife.Eligible(body, site) || !body.InRange(site.Focus, 2) || !ore.Movable ||
+                !ore.IsAccessibleTo(body) || !WorkGear.ClearHands(body, null))
+                return "I still need a clear spot at a forge.";
+
+            object furnace = site.Entity as Item;
+            if (furnace == null && site.Static && Waypoint.Forge(site.Art))
+                furnace = new StaticTarget(site.Focus, site.Art);
+            if (furnace == null || !body.CanSee(furnace) || !body.InLOS(furnace))
+                return "I couldn't reach the forge.";
+
+            BaseIngot example = ore.GetIngot();
+            try
+            {
+                example.Amount = ore.ItemID == 0x19B7 ? (ore.Amount + (piece == null ? 0 : 1)) / 2 :
+                    Math.Min(ore.Amount, 30000) * (ore.ItemID == 0x19B9 ? 2 : 1);
+                if (ore.Amount > 30000 || !ResidentEconomy.CanCarry(body, example) ||
+                    person.Lots.Count >= WorkLots.Limit)
+                    return "I need room for the ingots.";
+            }
+            finally
+            {
+                example.Delete();
+            }
+
+            if (piece != null)
+            {
+                piece.OnDoubleClick(body);
+                Target combine = body.Target;
+                if (combine != null)
+                    combine.Invoke(body, ore);
+                if (!piece.Deleted || ore.Deleted || ore.Parent != body.Backpack || ore.Amount != 2)
+                    return "I couldn't combine my ore.";
+                // This is a verified two-serial combination, not a gift.
+                person.Lots.Find(l => l.Serial == ore.Serial).Units = 2;
+                WorkLots.Reconcile(body, person);
+            }
+            int ingots = person.Lots.FindAll(l => l.Source == "Smelt").Count;
+            ore.OnDoubleClick(body);
+            Target hammer = body.Target;
+            if (hammer != null)
+                hammer.Invoke(body, furnace);
+            WorkLots.Reconcile(body, person);
+            return person.Lots.FindAll(l => l.Source == "Smelt").Count > ingots ?
+                "I smelted some ore into ingots." : "I tried the forge, but made no ingots.";
+        }
+
+        internal static BaseLog Logs(ResidentMobile body, ResidentRecord person)
+        {
+            return WorkLots.First(body, person, "Gather", typeof(BaseLog)) as BaseLog;
+        }
+
+        internal static string Mill(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            Item saw = site.Entity as Item;
+            BaseLog logs = Logs(body, person);
+            if (!Woodworker(person) || logs == null || Busy(body) || CraftWork.Busy(body) ||
+                !ResidentEconomy.Ready(body, person) || site.Purpose != SiteUse.Mill ||
+                !DailyLife.Eligible(body, site) || !BaseLog.IsMill(saw) || saw.Movable ||
+                !body.InRange(site.Focus, site.Reach) || !body.CanSee(saw) || !body.InLOS(saw) ||
+                !logs.Movable || !logs.IsAccessibleTo(body))
+                return null;
+
+            int count = logs.Amount;
+            BaseWoodBoard sample = logs.GetLog();
+            Type material = sample.GetType();
+            try
+            {
+                sample.Amount = count;
+                if (!ResidentEconomy.CanCarry(body, sample) || !WorkGear.ClearHands(body, null) ||
+                    !ResidentEconomy.CanCarry(body, sample))
+                    return "I need space before I can saw my timber.";
+            }
+            finally
+            {
+                sample.Delete();
+            }
+
+            int previous = body.Backpack.GetAmount(material);
+            logs.OnDoubleClick(body);
+            Target target = body.Target;
+            if (target != null)
+                target.Invoke(body, saw);
+            WorkLots.Reconcile(body, person);
+            if (logs.Deleted && body.Backpack.GetAmount(material) - previous == count)
+                return "I sawed some logs into boards.";
+            if (logs.Deleted || logs.Amount < count)
+                return "I lost some timber at the mill.";
+            return "I couldn't cut that timber here.";
+        }
+
+        internal static void ReceiveIngots(ResidentMobile body, BaseIngot product)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || !ActorRoutine.OwnsStep(body) || !ResidentEconomy.CanCarry(body, product))
+                throw new InvalidOperationException("Unmatched resident smelting result.");
+
+            body.Backpack.DropItem(product);
+            WorkLots.Record(body, person, product, "Smelt", 0);
+        }
+    }
+}

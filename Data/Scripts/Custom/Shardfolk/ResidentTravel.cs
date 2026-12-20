@@ -80,7 +80,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Begin(ResidentMobile body, Map map, Point3D goal, int reach, bool center, bool local)
         {
             ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
-            if (!CanTravel(body, profile) || !WorldActors.Playable(map) || Busy(body) || ResidentPortal.Waiting(body) ||
+            if (!CanTravel(body, profile) || !WorldActors.Playable(map) || FieldWork.Busy(body) || CraftWork.Busy(body) || Busy(body) || ResidentPortal.Waiting(body) ||
                 World.Saving || World.Loading || reach < 0 || reach > 8 || goal.X < 0 || goal.Y < 0 ||
                 goal.X >= map.Width || goal.Y >= map.Height || goal.Z < -128 || goal.Z > 127 ||
                 PassageIndex.Distance(body.Map, map) > 6 || !RoadGraph.PublicFloor(body.Map, body.Location) ||

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Custom.Confictura.Inventory;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -172,6 +173,21 @@ namespace Server.Engines.Harvest
         )
         {
             from.EndAction(locked);
+            ResidentMobile worker = from as ResidentMobile;
+            try
+            {
+                if (worker == null || FieldWork.Allowed(worker, tool, this, toHarvest))
+                    ResolveHarvest(from, tool, def, toHarvest);
+            }
+            finally
+            {
+                if (worker != null)
+                    FieldWork.End(worker, toHarvest);
+            }
+        }
+
+        private void ResolveHarvest(Mobile from, Item tool, HarvestDefinition def, object toHarvest)
+        {
             bool continueLoop = true;
 
             if (!CheckHarvest(from, tool))
@@ -815,9 +831,17 @@ namespace Server.Engines.Harvest
                             }
                         }
 
+                        ResidentMobile resident = from as ResidentMobile;
+                        if (resident != null && !FieldWork.Accept(resident, item))
+                        {
+                            // The unissued roll stays in the vein. Do not drop
+                            // unattended resident stock on a public tile.
+                            item.Delete();
+                            return;
+                        }
                         bank.Consume(item.Amount, from);
 
-                        if (Give(from, item, def.PlaceAtFeetIfFull))
+                        if (resident != null || Give(from, item, def.PlaceAtFeetIfFull))
                         {
                             SendSuccessTo(from, item, resource);
                         }
@@ -837,8 +861,8 @@ namespace Server.Engines.Harvest
 
                             if (
                                 bonusItem != null
-                                && Give(from, bonusItem, true)
-                            ) //Bonuses always allow placing at feet, even if pack is full irregrdless of def
+                                && (resident == null ? Give(from, bonusItem, true) : FieldWork.Bonus(resident, bonusItem))
+                            )
                             {
                                 bonus.SendSuccessTo(from);
                             }
@@ -1039,6 +1063,13 @@ namespace Server.Engines.Harvest
             return primary;
         }
 
+        private static void ReleaseHarvest(Mobile from, object locked, object toHarvest)
+        {
+            from.EndAction(locked);
+            if (from is ResidentMobile)
+                FieldWork.End((ResidentMobile)from, toHarvest);
+        }
+
         public virtual bool OnHarvesting(
             Mobile from,
             Item tool,
@@ -1048,9 +1079,10 @@ namespace Server.Engines.Harvest
             bool last
         )
         {
-            if (!CheckHarvest(from, tool))
+            if ((from is ResidentMobile && !FieldWork.Allowed((ResidentMobile)from, tool, this, toHarvest)) ||
+                !CheckHarvest(from, tool))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
@@ -1061,33 +1093,33 @@ namespace Server.Engines.Harvest
 
             if (!GetHarvestDetails(from, tool, toHarvest, out tileID, out map, out loc))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 OnBadHarvestTarget(from, tool, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
             else if (!def.Validate(tileID))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 OnBadHarvestTarget(from, tool, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
             else if (!CheckRange(from, tool, def, map, loc, true))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
             else if (!CheckResources(from, tool, def, map, loc, true))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
             else if (!CheckHarvest(from, tool, def, toHarvest))
             {
-                from.EndAction(locked);
+                ReleaseHarvest(from, locked, toHarvest);
                 HarvestLoopController.StopLoop(from);
                 return false;
             }
@@ -1144,7 +1176,15 @@ namespace Server.Engines.Harvest
             Map map;
             Point3D loc;
 
-            if (TryStartHarvesting(from, tool, toHarvest, out map, out loc))
+            ResidentMobile worker = from as ResidentMobile;
+            if (worker != null && !FieldWork.Allowed(worker, tool, this, toHarvest))
+                return;
+
+            if (!TryStartHarvesting(from, tool, toHarvest, out map, out loc))
+                return;
+            if (worker != null)
+                FieldWork.Started(worker);
+            else
                 HarvestLoopController.BeginLoop(from, tool, this, toHarvest, from.Map, from.Location);
         }
 

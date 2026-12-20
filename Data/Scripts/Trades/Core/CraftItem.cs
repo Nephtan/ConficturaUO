@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Factions;
 using Server.Items;
 using Server.Misc;
@@ -4265,7 +4266,10 @@ namespace Server.Engines.Craft
                         item.ItemID = 0xEC3;
                     }
 
-                    if (!CraftContainerUtility.PlaceCraftResult(from, context, item))
+                    ResidentMobile worker = from as ResidentMobile;
+                    if (worker != null && CraftWork.Busy(worker))
+                        CraftWork.Accept(worker, item, endquality);
+                    else if (!CraftContainerUtility.PlaceCraftResult(from, context, item))
                     {
                         if (context != null && context.CraftQueueRunning)
                         {
@@ -4376,7 +4380,8 @@ namespace Server.Engines.Craft
                     }
                     else
                     {
-                        from.SendGump(new CraftGump(from, craftSystem, tool, num));
+                        if (!(from is ResidentMobile))
+                            from.SendGump(new CraftGump(from, craftSystem, tool, num));
                         ContinueMakeAmountBatch(from, craftSystem, typeRes, tool);
                     }
                 }
@@ -4488,7 +4493,8 @@ namespace Server.Engines.Craft
                     }
                     else
                     {
-                        from.SendGump(new CraftGump(from, craftSystem, tool, num));
+                        if (!(from is ResidentMobile))
+                            from.SendGump(new CraftGump(from, craftSystem, tool, num));
                         ContinueMakeAmountBatch(from, craftSystem, typeRes, tool);
                     }
                 }
@@ -4545,6 +4551,36 @@ namespace Server.Engines.Craft
             }
 
             protected override void OnTick()
+            {
+                ResidentMobile worker = m_From as ResidentMobile;
+                if (worker == null)
+                {
+                    AdvanceCraft();
+                    return;
+                }
+
+                bool finished = false;
+                bool interrupted = true;
+                try
+                {
+                    if (!CraftWork.Continue(worker, m_CraftSystem, m_CraftItem, m_TypeRes, m_Tool))
+                        return;
+                    AdvanceCraft();
+                    finished = m_iCount >= m_iCountMax;
+                    interrupted = false;
+                }
+                finally
+                {
+                    if (interrupted || finished)
+                    {
+                        Stop();
+                        worker.EndAction(typeof(CraftSystem));
+                        CraftWork.End(worker, interrupted);
+                    }
+                }
+            }
+
+            private void AdvanceCraft()
             {
                 m_iCount++;
 

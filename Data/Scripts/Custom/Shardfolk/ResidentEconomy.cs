@@ -1,0 +1,109 @@
+using System;
+using System.IO;
+using System.Threading;
+using Server.Items;
+using Server.Misc;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class ResidentEconomy
+    {
+        private static TradeBook m_Book;
+        internal static TradeTerms Terms { get; private set; }
+        internal static bool Busy { get { return m_Book != null && m_Book.Busy; } }
+
+        internal static void Load(string[] jobs)
+        {
+            Terms = new TradeTerms(File.ReadAllLines("Data/Shardfolk/Commerce.cfg"), jobs);
+        }
+
+        internal static void Bind(ResidentState state)
+        {
+            m_Book = new TradeBook(state, Terms);
+        }
+
+        internal static bool Ready(ResidentMobile body, ResidentRecord profile)
+        {
+            if (m_Book == null || !Terms.Enabled || Busy || Thread.CurrentThread != Core.Thread ||
+                World.Loading || World.Saving || body == null || profile == null ||
+                ResidentRegistry.ActiveProfile(body) != profile || !ActorRoutine.OwnsStep(body) ||
+                !DailyLife.Started(profile, DateTime.UtcNow) || !ResidentTravel.CanTravel(body, profile) ||
+                ResidentTravel.Busy(body) || !RoadGraph.PublicFloor(body.Map, body.Location))
+                return false;
+
+            BankBox bank = body.FindBankNoCreate();
+            return body.Backpack != null && body.Backpack.Parent == body && !body.Backpack.Deleted &&
+                bank != null && !bank.Deleted && bank.Owner == body && bank.Parent == body;
+        }
+
+        internal static bool CanCarry(ResidentMobile body, Item item)
+        {
+            return item != null && !item.Deleted && body.Backpack != null &&
+                body.Backpack.CheckHold(body, item, false) &&
+                (long)Mobile.BodyWeight + body.TotalWeight + item.TotalWeight + item.PileWeight <=
+                    WeightOverloading.GetMaxWeight(body);
+        }
+
+        internal static string Next(ResidentRecord profile)
+        {
+            return m_Book.Next(profile);
+        }
+
+        internal static bool Settle(ResidentMobile body, ResidentRecord profile, string ticket, Deal kind,
+            int host, int item, int quantity, int gold, int tax, Func<bool> apply)
+        {
+            if (!Ready(body, profile))
+                return false;
+
+            try
+            {
+                return m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax, DateTime.UtcNow.Ticks, apply);
+            }
+            catch (Exception)
+            {
+                ResidentRegistry.Quarantine("Trade interrupted. Inspect the last matched generation before recovery.");
+                throw;
+            }
+        }
+
+        // This is the sole source of starting funds. Retrying an unfunded visit never refills a spent purse.
+        internal static bool Establish(ResidentMobile body, ResidentRecord profile)
+        {
+            if (profile.Transactions.Count != 0 || !Ready(body, profile))
+                return false;
+
+            int amount = Terms.Grant(profile);
+            return Settle(body, profile, Next(profile), Deal.Grant, 0, 0, 1, amount, 0, delegate
+            {
+                int carried = Math.Min(1000, amount);
+                Container pack = body.Backpack;
+                BankBox bank = body.FindBankNoCreate();
+                Gold cash = new Gold(carried);
+                Gold savings = amount == carried ? null : new Gold(amount - carried);
+                bool issued = false;
+                try
+                {
+                    if (!CanCarry(body, cash) || (savings != null && !bank.CheckHold(body, savings, false)))
+                        return false;
+
+                    // Use separate checked stacks so either leg can be removed without touching old gold.
+                    if (savings != null)
+                        bank.DropItem(savings);
+                    pack.DropItem(cash);
+                    issued = cash.Parent == pack && cash.Amount == carried &&
+                        (savings == null || (savings.Parent == bank && savings.Amount == amount - carried));
+                    return issued;
+                }
+                finally
+                {
+                    if (!issued)
+                    {
+                        cash.Delete();
+                        if (savings != null)
+                            savings.Delete();
+                    }
+                }
+            });
+        }
+    }
+}

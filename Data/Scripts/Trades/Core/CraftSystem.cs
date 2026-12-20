@@ -82,6 +82,11 @@ namespace Server.Engines.Craft
             return false;
         }
 
+        internal void ReleaseWorkshop(Server.Custom.Confictura.Shardfolk.ResidentMobile worker)
+        {
+            m_ContextTable.Remove(worker);
+        }
+
         public CraftContext GetContext(Mobile m)
         {
             if (m == null)
