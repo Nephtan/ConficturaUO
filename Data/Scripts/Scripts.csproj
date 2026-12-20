@@ -654,6 +654,7 @@
     <Compile Include="Custom\Shardfolk\ResidentTravel.cs" />
     <Compile Include="Custom\Shardfolk\Waypoint.cs" />
     <Compile Include="Custom\Shardfolk\ShipCompany.cs" />
+    <Compile Include="Custom\Shardfolk\SiteScan.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddAnimation.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddArch.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddCooking.cs" />

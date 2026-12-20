@@ -89,7 +89,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!WorldActors.Playable(map) || p.X < 0 || p.Y < 0 || p.X >= map.Width || p.Y >= map.Height)
                 return false;
-            for (Region region = Region.Find(p, map); region != null; region = region.Parent)
+            Region active = Region.Find(p, map);
+            // Atlantis shares Sosaria's terrain file outside its defined playable area.
+            if (map == Map.Atlantis && active.IsDefault)
+                return false;
+            for (Region region = active; region != null; region = region.Parent)
                 if (region is HouseRegion || region is StartRegion || region is PrisonArea ||
                     region is WantedRegion || region is CrashRegion || region is SavageRegion)
                     return false;

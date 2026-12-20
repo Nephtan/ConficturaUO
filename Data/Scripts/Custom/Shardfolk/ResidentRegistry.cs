@@ -245,7 +245,7 @@ namespace Server.Custom.Confictura.Shardfolk
                             continue;
 
                         Point3D p = new Point3D(operatorMobile.X + dx, operatorMobile.Y + dy, operatorMobile.Z);
-                        if (map.CanSpawnMobile(p) && operatorMobile.InLOS(p) && HomeQuotas.Available(State.People, map, p) &&
+                        if (SiteScan.Home(map, p) && operatorMobile.InLOS(p) && HomeQuotas.Available(State.People, map, p) &&
                             StandingSpots.Available(map, p, null, DateTime.UtcNow) &&
                             Region.Find(p, map) == operatorMobile.Region)
                         {
