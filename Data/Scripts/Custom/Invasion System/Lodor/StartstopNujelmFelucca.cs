@@ -4,6 +4,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Custom.Confictura;
 
 namespace Server.Gumps
 {
@@ -30,6 +31,9 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {
@@ -41,17 +45,18 @@ namespace Server.Gumps
                 }
                 case 1:
                 {
+                    InvasionWave wave = new InvasionWave("NujelmLodor");
                     Point3D loc = new Point3D(568, 1311, 0);
-                    WayPoint point = new WayPoint();
-                    WayPoint point1 = new WayPoint();
-                    WayPoint point2 = new WayPoint();
+                    WayPoint point = wave.CreateWayPoint();
+                    WayPoint point1 = wave.CreateWayPoint();
+                    WayPoint point2 = wave.CreateWayPoint();
                     //WayPoint point3 = new WayPoint();
 
                     point.Name = "NujelmInvasionLodor";
                     point1.Name = "NujelmInvasionLodor";
                     point2.Name = "NujelmInvasionLodor";
 
-                    Spawner spawner1 = new Spawner(1, 1440, 1441, 0, 6, "HeadlessOne");
+                    Spawner spawner1 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "HeadlessOne");
                     spawner1.MoveToWorld(new Point3D(950, 284, -90), Map.Lodor);
                     spawner1.WayPoint = point;
                     point.MoveToWorld(new Point3D(950, 265, -90), Map.Lodor);
@@ -60,20 +65,20 @@ namespace Server.Gumps
                     spawner1.Name = "NujelmInvasionLodor";
                     spawner1.Respawn();
 
-                    Spawner spawner2 = new Spawner(1, 1440, 1441, 0, 6, "Mongbat");
+                    Spawner spawner2 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "Mongbat");
                     spawner2.MoveToWorld(new Point3D(952, 284, -90), Map.Lodor);
                     spawner2.WayPoint = point1;
                     point1.MoveToWorld(new Point3D(952, 265, -90), Map.Lodor);
                     spawner2.Name = "NujelmInvasionLodor";
                     spawner2.Respawn();
 
-                    Spawner spawner3 = new Spawner(1, 1440, 1441, 0, 6, "Skeleton");
+                    Spawner spawner3 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "Skeleton");
                     spawner3.MoveToWorld(new Point3D(950, 244, -90), Map.Lodor);
                     spawner3.WayPoint = point;
                     spawner3.Name = "NujelmInvasionLodor";
                     spawner3.Respawn();
 
-                    Spawner spawner4 = new Spawner(1, 1440, 1441, 0, 6, "Shade");
+                    Spawner spawner4 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "Shade");
                     spawner4.MoveToWorld(new Point3D(952, 244, -90), Map.Lodor);
                     spawner4.WayPoint = point1;
                     spawner4.Name = "NujelmInvasionLodor";
@@ -85,8 +90,13 @@ namespace Server.Gumps
                 }
                 case 2:
                 {
-                    NujelmInvasionStone nujelmfel = new NujelmInvasionStone();
-                    nujelmfel.StopNujelmLodor();
+                    if (!InvasionWave.Stop("NujelmLodor"))
+                    {
+                        from.SendMessage("No active invasion is registered here.");
+                        from.SendGump(new CityInvasion(from));
+                        break;
+                    }
+
                     World.Broadcast(
                         33,
                         true,

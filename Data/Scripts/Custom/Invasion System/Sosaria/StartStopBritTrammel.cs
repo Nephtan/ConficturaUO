@@ -5,6 +5,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Custom.Confictura;
 
 namespace Server.Gumps
 {
@@ -32,7 +33,8 @@ namespace Server.Gumps
         }
 
         // CreateEntry method is responsible for creating waypoints and spawners for invasions
-        public void CreateEntry(
+        private static void CreateEntry(
+            InvasionWave wave,
             List<Point3D> waypointCoordinates,
             string waypointName,
             int amount,
@@ -69,7 +71,7 @@ namespace Server.Gumps
                 // Start from the second coordinate for WayPoints
                 for (int i = 1; i < waypointCoordinates.Count; i++)
                 {
-                    WayPoint wp = new WayPoint();
+                    WayPoint wp = wave.CreateWayPoint();
                     wp.Name = waypointName;
                     wp.MoveToWorld(waypointCoordinates[i], Map.Sosaria);
                     waypoints.Add(wp);
@@ -83,7 +85,7 @@ namespace Server.Gumps
             }
 
             // Creating a spawner at the first coordinate
-            Spawner spawner = new Spawner(
+            Spawner spawner = wave.CreateSpawner(
                 amount,
                 minDelay,
                 maxDelay,
@@ -114,6 +116,9 @@ namespace Server.Gumps
         // Handling responses from the Gump's buttons
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {
@@ -127,6 +132,7 @@ namespace Server.Gumps
                 // Handling the 'Start an Invasion' button
                 case 1:
                 {
+                    InvasionWave wave = new InvasionWave("BritSosaria");
                     // Define the central location for the invasion
                     Point3D loc = new Point3D(2999, 1053, 0);
 
@@ -145,6 +151,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry1Coordinates,
                         "BritInvasionSosaria",
                         2,
@@ -173,6 +180,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry2Coordinates,
                         "BritInvasionSosaria",
                         2,
@@ -197,6 +205,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry3Coordinates,
                         "BritInvasionSosaria",
                         2,
@@ -217,6 +226,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry4Coordinates,
                         "BritInvasionSosaria",
                         2,
@@ -238,6 +248,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry5Coordinates,
                         "BritInvasionSosaria",
                         1,
@@ -258,6 +269,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry6Coordinates,
                         "BritInvasionSosaria",
                         1,
@@ -278,6 +290,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry7Coordinates,
                         "BritInvasionSosaria",
                         1,
@@ -298,6 +311,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry8Coordinates,
                         "BritInvasionSosaria",
                         30,
@@ -318,6 +332,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry9Coordinates,
                         "BritInvasionSosaria",
                         6,
@@ -338,6 +353,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry10Coordinates,
                         "BritInvasionSosaria",
                         6,
@@ -358,6 +374,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry11Coordinates,
                         "BritInvasionSosaria",
                         15,
@@ -378,6 +395,7 @@ namespace Server.Gumps
 
                     // Creating the invasion entry
                     CreateEntry(
+                        wave,
                         entry12Coordinates,
                         "BritInvasionSosaria",
                         1,
@@ -396,8 +414,13 @@ namespace Server.Gumps
                 // Handling the 'Stop an Invasion' button
                 case 2:
                 {
-                    BritInvasionStone brittram = new BritInvasionStone();
-                    brittram.StopBritSosaria();
+                    if (!InvasionWave.Stop("BritSosaria"))
+                    {
+                        from.SendMessage("No active invasion is registered here.");
+                        from.SendGump(new CityInvasion(from));
+                        break;
+                    }
+
                     World.Broadcast(
                         33,
                         true,

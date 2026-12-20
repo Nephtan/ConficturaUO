@@ -2,6 +2,7 @@ using System;
 using Server;
 using Server.Commands;
 using Server.Network;
+using Server.Custom.Confictura;
 
 namespace Server.Gumps
 {
@@ -193,6 +194,9 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {

@@ -4,6 +4,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Custom.Confictura;
 
 namespace Server.Gumps
 {
@@ -30,6 +31,9 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {
@@ -41,17 +45,18 @@ namespace Server.Gumps
                 }
                 case 1:
                 {
+                    InvasionWave wave = new InvasionWave("RegVolonUnderworld");
                     Point3D loc = new Point3D(568, 1311, 0);
-                    WayPoint point = new WayPoint();
-                    WayPoint point1 = new WayPoint();
-                    WayPoint point2 = new WayPoint();
+                    WayPoint point = wave.CreateWayPoint();
+                    WayPoint point1 = wave.CreateWayPoint();
+                    WayPoint point2 = wave.CreateWayPoint();
                     //WayPoint point3 = new WayPoint();
 
                     point.Name = "RegVolonInvasionUnderworld";
                     point1.Name = "RegVolonInvasionUnderworld";
                     point2.Name = "RegVolonInvasionUnderworld";
 
-                    Spawner spawner1 = new Spawner(1, 1440, 1441, 0, 6, "OrcBrute");
+                    Spawner spawner1 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "OrcBrute");
                     spawner1.MoveToWorld(new Point3D(950, 284, -90), Map.SerpentIsland);
                     spawner1.WayPoint = point;
                     point.MoveToWorld(new Point3D(950, 265, -90), Map.SerpentIsland);
@@ -60,20 +65,20 @@ namespace Server.Gumps
                     spawner1.Name = "RegVolonInvasionUnderworld";
                     spawner1.Respawn();
 
-                    Spawner spawner2 = new Spawner(1, 1440, 1441, 0, 6, "OrcBomber");
+                    Spawner spawner2 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "OrcBomber");
                     spawner2.MoveToWorld(new Point3D(952, 284, -90), Map.SerpentIsland);
                     spawner2.WayPoint = point1;
                     point1.MoveToWorld(new Point3D(952, 265, -90), Map.SerpentIsland);
                     spawner2.Name = "RegVolonInvasionUnderworld";
                     spawner2.Respawn();
 
-                    Spawner spawner3 = new Spawner(1, 1440, 1441, 0, 6, "Savage");
+                    Spawner spawner3 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "Savage");
                     spawner3.MoveToWorld(new Point3D(950, 244, -90), Map.SerpentIsland);
                     spawner3.WayPoint = point;
                     spawner3.Name = "RegVolonInvasionUnderworld";
                     spawner3.Respawn();
 
-                    Spawner spawner4 = new Spawner(1, 1440, 1441, 0, 6, "SavageRider");
+                    Spawner spawner4 = wave.CreateSpawner(1, 1440, 1441, 0, 6, "SavageRider");
                     spawner4.MoveToWorld(new Point3D(952, 244, -90), Map.SerpentIsland);
                     spawner4.WayPoint = point1;
                     spawner4.Name = "RegVolonInvasionUnderworld";
@@ -85,8 +90,13 @@ namespace Server.Gumps
                 }
                 case 2:
                 {
-                    RegVolonInvasionStone regilsh = new RegVolonInvasionStone();
-                    regilsh.StopRegVolonUnderworld();
+                    if (!InvasionWave.Stop("RegVolonUnderworld"))
+                    {
+                        from.SendMessage("No active invasion is registered here.");
+                        from.SendGump(new CityInvasion(from));
+                        break;
+                    }
+
                     World.Broadcast(
                         33,
                         true,

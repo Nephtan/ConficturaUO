@@ -4,6 +4,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Custom.Confictura;
 using Server.Regions;
 
 namespace Server.Gumps
@@ -33,6 +34,9 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {
@@ -44,139 +48,140 @@ namespace Server.Gumps
                 }
                 case 1:
                 {
+                    InvasionWave wave = new InvasionWave("MaginciaLodor");
                     Point3D loc = new Point3D(568, 1311, 0);
 
-                    WayPoint point = new WayPoint();
-                    WayPoint point1 = new WayPoint();
-                    WayPoint point2 = new WayPoint();
-                    WayPoint point3 = new WayPoint();
-                    WayPoint point4 = new WayPoint();
-                    WayPoint point5 = new WayPoint();
-                    WayPoint point6 = new WayPoint();
-                    WayPoint point7 = new WayPoint();
-                    WayPoint point8 = new WayPoint();
-                    WayPoint point9 = new WayPoint();
+                    WayPoint point = wave.CreateWayPoint();
+                    WayPoint point1 = wave.CreateWayPoint();
+                    WayPoint point2 = wave.CreateWayPoint();
+                    WayPoint point3 = wave.CreateWayPoint();
+                    WayPoint point4 = wave.CreateWayPoint();
+                    WayPoint point5 = wave.CreateWayPoint();
+                    WayPoint point6 = wave.CreateWayPoint();
+                    WayPoint point7 = wave.CreateWayPoint();
+                    WayPoint point8 = wave.CreateWayPoint();
+                    WayPoint point9 = wave.CreateWayPoint();
 
-                    WayPoint point10 = new WayPoint();
-                    WayPoint point11 = new WayPoint();
+                    WayPoint point10 = wave.CreateWayPoint();
+                    WayPoint point11 = wave.CreateWayPoint();
                     /*WayPoint point12 = new WayPoint();
-                    WayPoint point13 = new WayPoint();
-                    WayPoint point14 = new WayPoint();
-                    WayPoint point15 = new WayPoint();
-                    WayPoint point16 = new WayPoint();
-                    WayPoint point17 = new WayPoint();
-                    WayPoint point18 = new WayPoint();
-                    WayPoint point19 = new WayPoint();
+                    WayPoint point13 = wave.CreateWayPoint();
+                    WayPoint point14 = wave.CreateWayPoint();
+                    WayPoint point15 = wave.CreateWayPoint();
+                    WayPoint point16 = wave.CreateWayPoint();
+                    WayPoint point17 = wave.CreateWayPoint();
+                    WayPoint point18 = wave.CreateWayPoint();
+                    WayPoint point19 = wave.CreateWayPoint();
         
-                    WayPoint point20 = new WayPoint();
-                    WayPoint point21 = new WayPoint();
-                    WayPoint point22 = new WayPoint();
-                    WayPoint point23 = new WayPoint();
-                    WayPoint point24 = new WayPoint();
-                    WayPoint point25 = new WayPoint();
-                    WayPoint point26 = new WayPoint();
-                    WayPoint point27 = new WayPoint();
-                    WayPoint point28 = new WayPoint();
-                    WayPoint point29 = new WayPoint();
+                    WayPoint point20 = wave.CreateWayPoint();
+                    WayPoint point21 = wave.CreateWayPoint();
+                    WayPoint point22 = wave.CreateWayPoint();
+                    WayPoint point23 = wave.CreateWayPoint();
+                    WayPoint point24 = wave.CreateWayPoint();
+                    WayPoint point25 = wave.CreateWayPoint();
+                    WayPoint point26 = wave.CreateWayPoint();
+                    WayPoint point27 = wave.CreateWayPoint();
+                    WayPoint point28 = wave.CreateWayPoint();
+                    WayPoint point29 = wave.CreateWayPoint();
         
-                    WayPoint point30 = new WayPoint();
-                    WayPoint point31 = new WayPoint();
-                    WayPoint point32 = new WayPoint();
-                    WayPoint point33 = new WayPoint();
-                    WayPoint point34 = new WayPoint();
-                    WayPoint point35 = new WayPoint();
-                    WayPoint point36 = new WayPoint();
-                    WayPoint point37 = new WayPoint();
-                    WayPoint point38 = new WayPoint();
-                    WayPoint point39 = new WayPoint();
+                    WayPoint point30 = wave.CreateWayPoint();
+                    WayPoint point31 = wave.CreateWayPoint();
+                    WayPoint point32 = wave.CreateWayPoint();
+                    WayPoint point33 = wave.CreateWayPoint();
+                    WayPoint point34 = wave.CreateWayPoint();
+                    WayPoint point35 = wave.CreateWayPoint();
+                    WayPoint point36 = wave.CreateWayPoint();
+                    WayPoint point37 = wave.CreateWayPoint();
+                    WayPoint point38 = wave.CreateWayPoint();
+                    WayPoint point39 = wave.CreateWayPoint();
         
-                    WayPoint point40 = new WayPoint();
-                    WayPoint point41 = new WayPoint();
-                    WayPoint point42 = new WayPoint();
-                    WayPoint point43 = new WayPoint();
-                    WayPoint point44 = new WayPoint();
-                    WayPoint point45 = new WayPoint();
-                    WayPoint point46 = new WayPoint();
-                    WayPoint point47 = new WayPoint();
-                    WayPoint point48 = new WayPoint();
-                    WayPoint point49 = new WayPoint();
+                    WayPoint point40 = wave.CreateWayPoint();
+                    WayPoint point41 = wave.CreateWayPoint();
+                    WayPoint point42 = wave.CreateWayPoint();
+                    WayPoint point43 = wave.CreateWayPoint();
+                    WayPoint point44 = wave.CreateWayPoint();
+                    WayPoint point45 = wave.CreateWayPoint();
+                    WayPoint point46 = wave.CreateWayPoint();
+                    WayPoint point47 = wave.CreateWayPoint();
+                    WayPoint point48 = wave.CreateWayPoint();
+                    WayPoint point49 = wave.CreateWayPoint();
         
-                    WayPoint point50 = new WayPoint();
-                    WayPoint point51 = new WayPoint();
-                    WayPoint point52 = new WayPoint();
-                    WayPoint point53 = new WayPoint();
-                    WayPoint point54 = new WayPoint();
-                    WayPoint point55 = new WayPoint();
-                    WayPoint point56 = new WayPoint();
-                    WayPoint point57 = new WayPoint();
-                    WayPoint point58 = new WayPoint();
-                    WayPoint point59 = new WayPoint();
+                    WayPoint point50 = wave.CreateWayPoint();
+                    WayPoint point51 = wave.CreateWayPoint();
+                    WayPoint point52 = wave.CreateWayPoint();
+                    WayPoint point53 = wave.CreateWayPoint();
+                    WayPoint point54 = wave.CreateWayPoint();
+                    WayPoint point55 = wave.CreateWayPoint();
+                    WayPoint point56 = wave.CreateWayPoint();
+                    WayPoint point57 = wave.CreateWayPoint();
+                    WayPoint point58 = wave.CreateWayPoint();
+                    WayPoint point59 = wave.CreateWayPoint();
         
-                    WayPoint point60 = new WayPoint();
-                    WayPoint point61 = new WayPoint();
-                    WayPoint point62 = new WayPoint();
-                    WayPoint point63 = new WayPoint();
-                    WayPoint point64 = new WayPoint();
-                    WayPoint point65 = new WayPoint();
-                    WayPoint point66 = new WayPoint();
-                    WayPoint point67 = new WayPoint();
-                    WayPoint point68 = new WayPoint();
-                    WayPoint point69 = new WayPoint();
+                    WayPoint point60 = wave.CreateWayPoint();
+                    WayPoint point61 = wave.CreateWayPoint();
+                    WayPoint point62 = wave.CreateWayPoint();
+                    WayPoint point63 = wave.CreateWayPoint();
+                    WayPoint point64 = wave.CreateWayPoint();
+                    WayPoint point65 = wave.CreateWayPoint();
+                    WayPoint point66 = wave.CreateWayPoint();
+                    WayPoint point67 = wave.CreateWayPoint();
+                    WayPoint point68 = wave.CreateWayPoint();
+                    WayPoint point69 = wave.CreateWayPoint();
         
-                    WayPoint point70 = new WayPoint();
-                    WayPoint point71 = new WayPoint();
-                    WayPoint point72 = new WayPoint();
-                    WayPoint point73 = new WayPoint();
-                    WayPoint point74 = new WayPoint();
-                    WayPoint point75 = new WayPoint();
-                    WayPoint point76 = new WayPoint();
-                    WayPoint point77 = new WayPoint();
-                    WayPoint point78 = new WayPoint();
-                    WayPoint point79 = new WayPoint();
-                    WayPoint point80 = new WayPoint();
-                    WayPoint point81 = new WayPoint();
+                    WayPoint point70 = wave.CreateWayPoint();
+                    WayPoint point71 = wave.CreateWayPoint();
+                    WayPoint point72 = wave.CreateWayPoint();
+                    WayPoint point73 = wave.CreateWayPoint();
+                    WayPoint point74 = wave.CreateWayPoint();
+                    WayPoint point75 = wave.CreateWayPoint();
+                    WayPoint point76 = wave.CreateWayPoint();
+                    WayPoint point77 = wave.CreateWayPoint();
+                    WayPoint point78 = wave.CreateWayPoint();
+                    WayPoint point79 = wave.CreateWayPoint();
+                    WayPoint point80 = wave.CreateWayPoint();
+                    WayPoint point81 = wave.CreateWayPoint();
         
-                    WayPoint point82 = new WayPoint();
-                    WayPoint point83 = new WayPoint();
-                    WayPoint point84 = new WayPoint();
-                    WayPoint point85 = new WayPoint();
-                    WayPoint point86 = new WayPoint();
-                    WayPoint point87 = new WayPoint();
-                    WayPoint point88 = new WayPoint();
-                    WayPoint point89 = new WayPoint();
-                    WayPoint point90 = new WayPoint();
-                    WayPoint point91 = new WayPoint();
-                    WayPoint point92 = new WayPoint();
-                    WayPoint point93 = new WayPoint();
+                    WayPoint point82 = wave.CreateWayPoint();
+                    WayPoint point83 = wave.CreateWayPoint();
+                    WayPoint point84 = wave.CreateWayPoint();
+                    WayPoint point85 = wave.CreateWayPoint();
+                    WayPoint point86 = wave.CreateWayPoint();
+                    WayPoint point87 = wave.CreateWayPoint();
+                    WayPoint point88 = wave.CreateWayPoint();
+                    WayPoint point89 = wave.CreateWayPoint();
+                    WayPoint point90 = wave.CreateWayPoint();
+                    WayPoint point91 = wave.CreateWayPoint();
+                    WayPoint point92 = wave.CreateWayPoint();
+                    WayPoint point93 = wave.CreateWayPoint();
         
-                    WayPoint point94 = new WayPoint();
-                    WayPoint point95 = new WayPoint();
-                    WayPoint point96 = new WayPoint();
-                    WayPoint point97 = new WayPoint();
-                    WayPoint point98 = new WayPoint();
-                    WayPoint point99 = new WayPoint();
-                    WayPoint point100 = new WayPoint();
-                    WayPoint point101 = new WayPoint();
-                    WayPoint point102 = new WayPoint();
-                    WayPoint point103 = new WayPoint();
-                    WayPoint point104 = new WayPoint();
-                    WayPoint point105 = new WayPoint();
+                    WayPoint point94 = wave.CreateWayPoint();
+                    WayPoint point95 = wave.CreateWayPoint();
+                    WayPoint point96 = wave.CreateWayPoint();
+                    WayPoint point97 = wave.CreateWayPoint();
+                    WayPoint point98 = wave.CreateWayPoint();
+                    WayPoint point99 = wave.CreateWayPoint();
+                    WayPoint point100 = wave.CreateWayPoint();
+                    WayPoint point101 = wave.CreateWayPoint();
+                    WayPoint point102 = wave.CreateWayPoint();
+                    WayPoint point103 = wave.CreateWayPoint();
+                    WayPoint point104 = wave.CreateWayPoint();
+                    WayPoint point105 = wave.CreateWayPoint();
         
-                    WayPoint point106 = new WayPoint();
-                    WayPoint point107 = new WayPoint();
-                    WayPoint point108 = new WayPoint();
-                    WayPoint point109 = new WayPoint();
-                    WayPoint point110 = new WayPoint();
-                    WayPoint point111 = new WayPoint();
-                    WayPoint point112 = new WayPoint();
-                    WayPoint point113 = new WayPoint();
-                    WayPoint point114 = new WayPoint();
-                    WayPoint point115 = new WayPoint();
-                    WayPoint point116 = new WayPoint();
-                    WayPoint point117 = new WayPoint();
-                    WayPoint point118 = new WayPoint();
-                    WayPoint point119 = new WayPoint();
-                    WayPoint point120 = new WayPoint();*/
+                    WayPoint point106 = wave.CreateWayPoint();
+                    WayPoint point107 = wave.CreateWayPoint();
+                    WayPoint point108 = wave.CreateWayPoint();
+                    WayPoint point109 = wave.CreateWayPoint();
+                    WayPoint point110 = wave.CreateWayPoint();
+                    WayPoint point111 = wave.CreateWayPoint();
+                    WayPoint point112 = wave.CreateWayPoint();
+                    WayPoint point113 = wave.CreateWayPoint();
+                    WayPoint point114 = wave.CreateWayPoint();
+                    WayPoint point115 = wave.CreateWayPoint();
+                    WayPoint point116 = wave.CreateWayPoint();
+                    WayPoint point117 = wave.CreateWayPoint();
+                    WayPoint point118 = wave.CreateWayPoint();
+                    WayPoint point119 = wave.CreateWayPoint();
+                    WayPoint point120 = wave.CreateWayPoint();*/
 
                     point.Name = "MaginciaInvasionLodor";
                     point1.Name = "MaginciaInvasionLodor";
@@ -340,7 +345,7 @@ namespace Server.Gumps
                             "You will have to go there and use [toggleguarded to turn the guards off."
                         );
                     }
-                    Spawner spawner1 = new Spawner(4, 5, 15, 0, 10, "OrcBomber");
+                    Spawner spawner1 = wave.CreateSpawner(4, 5, 15, 0, 10, "OrcBomber");
                     spawner1.MoveToWorld(new Point3D(3654, 2070, 20), Map.Lodor);
                     spawner1.WayPoint = point;
                     point.MoveToWorld(new Point3D(3708, 2090, 5), Map.Lodor);
@@ -370,242 +375,242 @@ namespace Server.Gumps
                     spawner1.Name = "MaginciaInvasionLodor";
                     spawner1.Respawn();
 
-                    Spawner spawner2 = new Spawner(4, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner2 = wave.CreateSpawner(4, 5, 15, 0, 8, "OrcishLord");
                     spawner2.MoveToWorld(new Point3D(3797, 2263, 40), Map.Lodor);
                     spawner2.Name = "MaginciaInvasionLodor";
                     spawner2.Respawn();
 
-                    Spawner spawner3 = new Spawner(4, 5, 15, 0, 8, "OrcCaptain");
+                    Spawner spawner3 = wave.CreateSpawner(4, 5, 15, 0, 8, "OrcCaptain");
                     spawner3.MoveToWorld(new Point3D(3796, 2262, 40), Map.Lodor);
                     spawner3.Name = "MaginciaInvasionLodor";
                     spawner3.Respawn();
 
-                    Spawner spawner4 = new Spawner(4, 5, 15, 0, 8, "OrcSoldier");
+                    Spawner spawner4 = wave.CreateSpawner(4, 5, 15, 0, 8, "OrcSoldier");
                     spawner4.MoveToWorld(new Point3D(3797, 2262, 40), Map.Lodor);
                     spawner4.Name = "MaginciaInvasionLodor";
                     spawner4.Respawn();
 
-                    Spawner spawner5 = new Spawner(4, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner5 = wave.CreateSpawner(4, 5, 15, 0, 8, "OrcishMage");
                     spawner5.MoveToWorld(new Point3D(3798, 2262, 40), Map.Lodor);
                     spawner5.Name = "MaginciaInvasionLodor";
                     spawner5.Respawn();
 
-                    Spawner spawner6 = new Spawner(1, 2, 2, 0, 2, "OrcKing");
+                    Spawner spawner6 = wave.CreateSpawner(1, 2, 2, 0, 2, "OrcKing");
                     spawner6.MoveToWorld(new Point3D(3799, 2262, 40), Map.Lodor);
                     spawner6.Name = "MaginciaInvasionLodor";
                     spawner6.Respawn();
 
-                    Spawner spawner7 = new Spawner(10, 5, 15, 0, 8, "Orc");
+                    Spawner spawner7 = wave.CreateSpawner(10, 5, 15, 0, 8, "Orc");
                     spawner7.MoveToWorld(new Point3D(3798, 2262, 40), Map.Lodor);
                     spawner7.Name = "MaginciaInvasionLodor";
                     spawner7.Respawn();
 
-                    Spawner spawner8 = new Spawner(1, 5, 15, 0, 1, "OrcCamp");
+                    Spawner spawner8 = wave.CreateSpawner(1, 5, 15, 0, 1, "OrcCamp");
                     spawner8.MoveToWorld(new Point3D(3739, 2255, 20), Map.Lodor);
                     spawner8.Name = "MaginciaInvasionLodor";
                     spawner8.Respawn();
 
-                    Spawner spawner41 = new Spawner(1, 5, 15, 0, 1, "OrcCamp");
+                    Spawner spawner41 = wave.CreateSpawner(1, 5, 15, 0, 1, "OrcCamp");
                     spawner41.MoveToWorld(new Point3D(3752, 2237, 20), Map.Lodor);
                     spawner41.Name = "MaginciaInvasionLodor";
                     spawner41.Respawn();
 
-                    Spawner spawner9 = new Spawner(2, 5, 15, 0, 5, "OrcBomber");
+                    Spawner spawner9 = wave.CreateSpawner(2, 5, 15, 0, 5, "OrcBomber");
                     spawner9.MoveToWorld(new Point3D(3744, 2237, 20), Map.Lodor);
                     spawner9.Name = "MaginciaInvasionLodor";
                     spawner9.Respawn();
 
-                    Spawner spawner10 = new Spawner(2, 5, 15, 0, 5, "OrcBomber");
+                    Spawner spawner10 = wave.CreateSpawner(2, 5, 15, 0, 5, "OrcBomber");
                     spawner10.MoveToWorld(new Point3D(3739, 2251, 20), Map.Lodor);
                     spawner10.Name = "MaginciaInvasionLodor";
                     spawner10.Respawn();
 
-                    Spawner spawner11 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner11 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner11.MoveToWorld(new Point3D(3727, 2224, 20), Map.Lodor);
                     spawner11.Name = "MaginciaInvasionLodor";
                     spawner11.Respawn();
 
-                    Spawner spawner12 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner12 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner12.MoveToWorld(new Point3D(3727, 2224, 20), Map.Lodor);
                     spawner12.Name = "MaginciaInvasionLodor";
                     spawner12.Respawn();
 
-                    Spawner spawner13 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner13 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner13.MoveToWorld(new Point3D(3727, 2220, 20), Map.Lodor);
                     spawner13.Name = "MaginciaInvasionLodor";
                     spawner13.Respawn();
 
-                    Spawner spawner14 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner14 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner14.MoveToWorld(new Point3D(3727, 2220, 20), Map.Lodor);
                     spawner14.Name = "MaginciaInvasionLodor";
                     spawner14.Respawn();
 
-                    Spawner spawner15 = new Spawner(3, 5, 15, 0, 20, "OrcScout");
+                    Spawner spawner15 = wave.CreateSpawner(3, 5, 15, 0, 20, "OrcScout");
                     spawner15.MoveToWorld(new Point3D(3764, 2237, 30), Map.Lodor);
                     spawner15.Name = "MaginciaInvasionLodor";
                     spawner15.Respawn();
 
-                    Spawner spawner16 = new Spawner(3, 5, 15, 0, 20, "OrcScout");
+                    Spawner spawner16 = wave.CreateSpawner(3, 5, 15, 0, 20, "OrcScout");
                     spawner16.MoveToWorld(new Point3D(3752, 2260, 30), Map.Lodor);
                     spawner16.Name = "MaginciaInvasionLodor";
                     spawner16.Respawn();
 
-                    Spawner spawner17 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner17 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner17.MoveToWorld(new Point3D(3700, 2250, 20), Map.Lodor);
                     spawner17.Name = "MaginciaInvasionLodor";
                     spawner17.Respawn();
 
-                    Spawner spawner18 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner18 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner18.MoveToWorld(new Point3D(3700, 2250, 20), Map.Lodor);
                     spawner18.Name = "MaginciaInvasionLodor";
                     spawner18.Respawn();
 
-                    Spawner spawner19 = new Spawner(20, 5, 15, 0, 8, "Orc");
+                    Spawner spawner19 = wave.CreateSpawner(20, 5, 15, 0, 8, "Orc");
                     spawner19.MoveToWorld(new Point3D(3715, 2235, 20), Map.Lodor);
                     spawner19.Name = "MaginciaInvasionLodor";
                     spawner19.Respawn();
 
-                    Spawner spawner20 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner20 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner20.MoveToWorld(new Point3D(3700, 2221, 41), Map.Lodor);
                     spawner20.Name = "MaginciaInvasionLodor";
                     spawner20.Respawn();
 
-                    Spawner spawner21 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner21 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner21.MoveToWorld(new Point3D(3700, 2221, 41), Map.Lodor);
                     spawner21.Name = "MaginciaInvasionLodor";
                     spawner21.Respawn();
 
-                    Spawner spawner22 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner22 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner22.MoveToWorld(new Point3D(3700, 2221, 20), Map.Lodor);
                     spawner22.Name = "MaginciaInvasionLodor";
                     spawner22.Respawn();
 
-                    Spawner spawner23 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner23 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner23.MoveToWorld(new Point3D(3700, 2221, 20), Map.Lodor);
                     spawner23.Name = "MaginciaInvasionLodor";
                     spawner23.Respawn();
 
-                    Spawner spawner24 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner24 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner24.MoveToWorld(new Point3D(3690, 2226, 20), Map.Lodor);
                     spawner24.Name = "MaginciaInvasionLodor";
                     spawner24.Respawn();
 
-                    Spawner spawner25 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner25 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner25.MoveToWorld(new Point3D(3690, 2226, 20), Map.Lodor);
                     spawner25.Name = "MaginciaInvasionLodor";
                     spawner25.Respawn();
 
-                    Spawner spawner26 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner26 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner26.MoveToWorld(new Point3D(3666, 2234, 20), Map.Lodor);
                     spawner26.Name = "MaginciaInvasionLodor";
                     spawner26.Respawn();
 
-                    Spawner spawner27 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner27 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner27.MoveToWorld(new Point3D(3666, 2234, 20), Map.Lodor);
                     spawner27.Name = "MaginciaInvasionLodor";
                     spawner27.Respawn();
 
-                    Spawner spawner28 = new Spawner(20, 5, 15, 0, 8, "Orc");
+                    Spawner spawner28 = wave.CreateSpawner(20, 5, 15, 0, 8, "Orc");
                     spawner28.MoveToWorld(new Point3D(3676, 2238, 20), Map.Lodor);
                     spawner28.Name = "MaginciaInvasionLodor";
                     spawner28.Respawn();
 
-                    Spawner spawner29 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner29 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner29.MoveToWorld(new Point3D(3667, 2254, 20), Map.Lodor);
                     spawner29.Name = "MaginciaInvasionLodor";
                     spawner29.Respawn();
 
-                    Spawner spawner30 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner30 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner30.MoveToWorld(new Point3D(3667, 2254, 20), Map.Lodor);
                     spawner30.Name = "MaginciaInvasionLodor";
                     spawner30.Respawn();
 
-                    Spawner spawner31 = new Spawner(2, 5, 15, 0, 5, "OrcBomber");
+                    Spawner spawner31 = wave.CreateSpawner(2, 5, 15, 0, 5, "OrcBomber");
                     spawner31.MoveToWorld(new Point3D(3676, 2238, 20), Map.Lodor);
                     spawner31.Name = "MaginciaInvasionLodor";
                     spawner31.Respawn();
 
-                    Spawner spawner32 = new Spawner(2, 5, 15, 0, 5, "OrcBomber");
+                    Spawner spawner32 = wave.CreateSpawner(2, 5, 15, 0, 5, "OrcBomber");
                     spawner32.MoveToWorld(new Point3D(3715, 2235, 20), Map.Lodor);
                     spawner32.Name = "MaginciaInvasionLodor";
                     spawner32.Respawn();
 
-                    Spawner spawner33 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner33 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner33.MoveToWorld(new Point3D(3684, 2252, 20), Map.Lodor);
                     spawner33.Name = "MaginciaInvasionLodor";
                     spawner33.Respawn();
 
-                    Spawner spawner34 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner34 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner34.MoveToWorld(new Point3D(3684, 2252, 20), Map.Lodor);
                     spawner34.Name = "MaginciaInvasionLodor";
                     spawner34.Respawn();
 
-                    Spawner spawner35 = new Spawner(20, 5, 15, 0, 8, "Orc");
+                    Spawner spawner35 = wave.CreateSpawner(20, 5, 15, 0, 8, "Orc");
                     spawner35.MoveToWorld(new Point3D(3674, 2286, -2), Map.Lodor);
                     spawner35.Name = "MaginciaInvasionLodor";
                     spawner35.Respawn();
 
-                    Spawner spawner36 = new Spawner(3, 5, 15, 0, 20, "OrcScout");
+                    Spawner spawner36 = wave.CreateSpawner(3, 5, 15, 0, 20, "OrcScout");
                     spawner36.MoveToWorld(new Point3D(3674, 2286, -2), Map.Lodor);
                     spawner36.Name = "MaginciaInvasionLodor";
                     spawner36.Respawn();
 
-                    Spawner spawner37 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner37 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner37.MoveToWorld(new Point3D(3660, 2188, 20), Map.Lodor);
                     spawner37.Name = "MaginciaInvasionLodor";
                     spawner37.Respawn();
 
-                    Spawner spawner38 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner38 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner38.MoveToWorld(new Point3D(3660, 2188, 20), Map.Lodor);
                     spawner38.Name = "MaginciaInvasionLodor";
                     spawner38.Respawn();
 
-                    Spawner spawner39 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner39 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner39.MoveToWorld(new Point3D(3694, 2163, 20), Map.Lodor);
                     spawner39.Name = "MaginciaInvasionLodor";
                     spawner39.Respawn();
 
-                    Spawner spawner40 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner40 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner40.MoveToWorld(new Point3D(3694, 2163, 20), Map.Lodor);
                     spawner40.Name = "MaginciaInvasionLodor";
                     spawner40.Respawn();
 
-                    Spawner spawner42 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner42 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner42.MoveToWorld(new Point3D(3731, 2149, 20), Map.Lodor);
                     spawner42.Name = "MaginciaInvasionLodor";
                     spawner42.Respawn();
 
-                    Spawner spawner43 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner43 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner43.MoveToWorld(new Point3D(3731, 2149, 20), Map.Lodor);
                     spawner43.Name = "MaginciaInvasionLodor";
                     spawner43.Respawn();
 
-                    Spawner spawner44 = new Spawner(20, 5, 15, 0, 8, "Orc");
+                    Spawner spawner44 = wave.CreateSpawner(20, 5, 15, 0, 8, "Orc");
                     spawner44.MoveToWorld(new Point3D(3710, 2162, 20), Map.Lodor);
                     spawner44.Name = "MaginciaInvasionLodor";
                     spawner44.Respawn();
 
-                    Spawner spawner45 = new Spawner(1, 5, 15, 0, 1, "OrcCamp");
+                    Spawner spawner45 = wave.CreateSpawner(1, 5, 15, 0, 1, "OrcCamp");
                     spawner45.MoveToWorld(new Point3D(3715, 2147, 20), Map.Lodor);
                     spawner45.Name = "MaginciaInvasionLodor";
                     spawner45.Respawn();
 
-                    Spawner spawner46 = new Spawner(2, 5, 15, 0, 8, "OrcishMage");
+                    Spawner spawner46 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishMage");
                     spawner46.MoveToWorld(new Point3D(3718, 2127, 20), Map.Lodor);
                     spawner46.Name = "MaginciaInvasionLodor";
                     spawner46.Respawn();
 
-                    Spawner spawner47 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner47 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner47.MoveToWorld(new Point3D(3718, 2127, 20), Map.Lodor);
                     spawner47.Name = "MaginciaInvasionLodor";
                     spawner47.Respawn();
 
-                    Spawner spawner48 = new Spawner(20, 5, 15, 0, 8, "Orc");
+                    Spawner spawner48 = wave.CreateSpawner(20, 5, 15, 0, 8, "Orc");
                     spawner48.MoveToWorld(new Point3D(3698, 2108, 20), Map.Lodor);
                     spawner48.Name = "MaginciaInvasionLodor";
                     spawner48.Respawn();
 
-                    Spawner spawner49 = new Spawner(3, 5, 15, 0, 10, "OrcCamp");
+                    Spawner spawner49 = wave.CreateSpawner(3, 5, 15, 0, 10, "OrcCamp");
                     spawner49.MoveToWorld(new Point3D(3667, 2107, 20), Map.Lodor);
                     spawner49.Name = "MaginciaInvasionLodor";
                     spawner49.Respawn();
@@ -615,7 +620,7 @@ namespace Server.Gumps
                     spawner50.Name = "MaginciaInvasionLodor";
                     spawner50.Respawn();
         
-                    Spawner spawner51 = new Spawner(2, 5, 15, 0, 8, "OrcishLord");
+                    Spawner spawner51 = wave.CreateSpawner(2, 5, 15, 0, 8, "OrcishLord");
                     spawner51.MoveToWorld(new Point3D(3718, 2127, 20), Map.Lodor);
                     spawner51.Name = "MaginciaInvasionLodor";
                     spawner51.Respawn();
@@ -678,7 +683,7 @@ namespace Server.Gumps
                     spawner2.Name = "MaginciaInvasionLodor";
                     spawner2.Respawn();
         
-                    Spawner spawner3 = new Spawner( 6, 5, 15, 0, 10, "Orc" );
+                    Spawner spawner3 = wave.CreateSpawner( 6, 5, 15, 0, 10, "Orc" );
                     spawner3.MoveToWorld( new Point3D(  2555, 370, 15  ), Map.Lodor );
                     spawner3.WayPoint = point38;
                     point38.MoveToWorld( new Point3D(  2532, 389, 15  ), Map.Lodor );
@@ -712,7 +717,7 @@ namespace Server.Gumps
                     spawner3.Name = "MaginciaInvasionLodor";
                     spawner3.Respawn();
         
-                    Spawner spawner4 = new Spawner( 4, 5, 15, 0, 50, "Orc" );
+                    Spawner spawner4 = wave.CreateSpawner( 4, 5, 15, 0, 50, "Orc" );
                     spawner4.MoveToWorld( new Point3D(  2598, 747, 0  ), Map.Lodor );
                     spawner4.WayPoint = point52;
                     point52.MoveToWorld( new Point3D(  2579, 690, 0  ), Map.Lodor );
@@ -742,7 +747,7 @@ namespace Server.Gumps
                     spawner4.Name = "MaginciaInvasionLodor";
                     spawner4.Respawn();
         
-                    Spawner spawner5 = new Spawner( 6, 5, 15, 0, 4, "Orc" );
+                    Spawner spawner5 = wave.CreateSpawner( 6, 5, 15, 0, 4, "Orc" );
                     spawner5.MoveToWorld( new Point3D(  2579, 376, 5  ), Map.Lodor );
                     spawner5.WayPoint = point65;
                     point64.MoveToWorld( new Point3D(  2579, 398, 15  ), Map.Lodor );
@@ -780,7 +785,7 @@ namespace Server.Gumps
                     spawner5.Name = "MaginciaInvasionLodor";
                     spawner5.Respawn();
         
-                    Spawner spawner6 = new Spawner( 1, 5, 15, 0, 0, "OrcishLord" );
+                    Spawner spawner6 = wave.CreateSpawner( 1, 5, 15, 0, 0, "OrcishLord" );
                     spawner6.MoveToWorld( new Point3D(  2420, 420, 15  ), Map.Lodor );
                     spawner6.WayPoint = point80;
                     point80.MoveToWorld( new Point3D(  2489, 419, 15  ), Map.Lodor );
@@ -812,7 +817,7 @@ namespace Server.Gumps
                     spawner6.Name = "MaginciaInvasionLodor";
                     spawner6.Respawn();
         
-                    Spawner spawner7 = new Spawner( 1, 5, 15, 0, 0, "OrcCaptain" );
+                    Spawner spawner7 = wave.CreateSpawner( 1, 5, 15, 0, 0, "OrcCaptain" );
                     spawner7.MoveToWorld( new Point3D(  1351, 1757, 17  ), Map.Lodor );
                     spawner7.WayPoint = point93;
                     point93.MoveToWorld( new Point3D(  2491, 419, 15  ), Map.Lodor );
@@ -838,7 +843,7 @@ namespace Server.Gumps
                     spawner7.Name = "MaginciaInvasionLodor";
                     spawner7.Respawn();
         
-                    Spawner spawner8 = new Spawner( 1, 10, 20, 0, 10, "OrcBrute" );
+                    Spawner spawner8 = wave.CreateSpawner( 1, 10, 20, 0, 10, "OrcBrute" );
                     spawner8.MoveToWorld( new Point3D(  1370, 1749, 3  ), Map.Lodor );
                     spawner8.WayPoint = point103;
                     point103.MoveToWorld( new Point3D(  2491, 419, 15  ), Map.Lodor );
@@ -886,6 +891,13 @@ namespace Server.Gumps
                 }
                 case 2:
                 {
+                    if (!InvasionWave.Stop("MaginciaLodor"))
+                    {
+                        from.SendMessage("No active invasion is registered here.");
+                        from.SendGump(new CityInvasion(from));
+                        break;
+                    }
+
                     GuardedRegion reg = from.Region as GuardedRegion;
 
                     if (reg == null)
@@ -919,8 +931,6 @@ namespace Server.Gumps
                             "You will have to go there and use [toggleguarded to turn the guards on."
                         );
                     }
-                    MaginciaInvasionStone maginciafel = new MaginciaInvasionStone();
-                    maginciafel.StopMaginciaLodor();
                     World.Broadcast(
                         33,
                         true,

@@ -4,6 +4,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Custom.Confictura;
 
 namespace Server.Gumps
 {
@@ -30,6 +31,9 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
+            if (info == null || !InvasionWave.Authorized(state, m_Mobile))
+                return;
+
             Mobile from = state.Mobile;
             switch (info.ButtonID)
             {
@@ -41,97 +45,98 @@ namespace Server.Gumps
                 }
                 case 1:
                 {
+                    InvasionWave wave = new InvasionWave("BuccaneersDenSosaria");
                     Point3D loc = new Point3D(568, 1311, 0);
 
-                    WayPoint point = new WayPoint();
-                    WayPoint point1 = new WayPoint();
-                    WayPoint point2 = new WayPoint();
-                    WayPoint point3 = new WayPoint();
-                    WayPoint point4 = new WayPoint();
-                    WayPoint point5 = new WayPoint();
-                    WayPoint point6 = new WayPoint();
-                    WayPoint point7 = new WayPoint();
-                    WayPoint point8 = new WayPoint();
-                    WayPoint point9 = new WayPoint();
+                    WayPoint point = wave.CreateWayPoint();
+                    WayPoint point1 = wave.CreateWayPoint();
+                    WayPoint point2 = wave.CreateWayPoint();
+                    WayPoint point3 = wave.CreateWayPoint();
+                    WayPoint point4 = wave.CreateWayPoint();
+                    WayPoint point5 = wave.CreateWayPoint();
+                    WayPoint point6 = wave.CreateWayPoint();
+                    WayPoint point7 = wave.CreateWayPoint();
+                    WayPoint point8 = wave.CreateWayPoint();
+                    WayPoint point9 = wave.CreateWayPoint();
 
-                    WayPoint point10 = new WayPoint();
-                    WayPoint point11 = new WayPoint();
-                    WayPoint point12 = new WayPoint();
-                    WayPoint point13 = new WayPoint();
-                    WayPoint point14 = new WayPoint();
-                    WayPoint point15 = new WayPoint();
-                    WayPoint point16 = new WayPoint();
-                    WayPoint point17 = new WayPoint();
-                    WayPoint point18 = new WayPoint();
-                    WayPoint point19 = new WayPoint();
+                    WayPoint point10 = wave.CreateWayPoint();
+                    WayPoint point11 = wave.CreateWayPoint();
+                    WayPoint point12 = wave.CreateWayPoint();
+                    WayPoint point13 = wave.CreateWayPoint();
+                    WayPoint point14 = wave.CreateWayPoint();
+                    WayPoint point15 = wave.CreateWayPoint();
+                    WayPoint point16 = wave.CreateWayPoint();
+                    WayPoint point17 = wave.CreateWayPoint();
+                    WayPoint point18 = wave.CreateWayPoint();
+                    WayPoint point19 = wave.CreateWayPoint();
 
-                    WayPoint point20 = new WayPoint();
-                    WayPoint point21 = new WayPoint();
-                    WayPoint point22 = new WayPoint();
-                    WayPoint point23 = new WayPoint();
-                    WayPoint point24 = new WayPoint();
-                    WayPoint point25 = new WayPoint();
-                    WayPoint point26 = new WayPoint();
-                    WayPoint point27 = new WayPoint();
-                    WayPoint point28 = new WayPoint();
-                    WayPoint point29 = new WayPoint();
+                    WayPoint point20 = wave.CreateWayPoint();
+                    WayPoint point21 = wave.CreateWayPoint();
+                    WayPoint point22 = wave.CreateWayPoint();
+                    WayPoint point23 = wave.CreateWayPoint();
+                    WayPoint point24 = wave.CreateWayPoint();
+                    WayPoint point25 = wave.CreateWayPoint();
+                    WayPoint point26 = wave.CreateWayPoint();
+                    WayPoint point27 = wave.CreateWayPoint();
+                    WayPoint point28 = wave.CreateWayPoint();
+                    WayPoint point29 = wave.CreateWayPoint();
 
-                    WayPoint point30 = new WayPoint();
-                    WayPoint point31 = new WayPoint();
-                    WayPoint point32 = new WayPoint();
-                    WayPoint point33 = new WayPoint();
-                    WayPoint point34 = new WayPoint();
-                    WayPoint point35 = new WayPoint();
-                    WayPoint point36 = new WayPoint();
-                    WayPoint point37 = new WayPoint();
-                    WayPoint point38 = new WayPoint();
-                    WayPoint point39 = new WayPoint();
+                    WayPoint point30 = wave.CreateWayPoint();
+                    WayPoint point31 = wave.CreateWayPoint();
+                    WayPoint point32 = wave.CreateWayPoint();
+                    WayPoint point33 = wave.CreateWayPoint();
+                    WayPoint point34 = wave.CreateWayPoint();
+                    WayPoint point35 = wave.CreateWayPoint();
+                    WayPoint point36 = wave.CreateWayPoint();
+                    WayPoint point37 = wave.CreateWayPoint();
+                    WayPoint point38 = wave.CreateWayPoint();
+                    WayPoint point39 = wave.CreateWayPoint();
 
-                    WayPoint point40 = new WayPoint();
-                    WayPoint point41 = new WayPoint();
-                    WayPoint point42 = new WayPoint();
-                    WayPoint point43 = new WayPoint();
-                    WayPoint point44 = new WayPoint();
-                    WayPoint point45 = new WayPoint();
-                    WayPoint point46 = new WayPoint();
-                    WayPoint point47 = new WayPoint();
-                    WayPoint point48 = new WayPoint();
-                    WayPoint point49 = new WayPoint();
+                    WayPoint point40 = wave.CreateWayPoint();
+                    WayPoint point41 = wave.CreateWayPoint();
+                    WayPoint point42 = wave.CreateWayPoint();
+                    WayPoint point43 = wave.CreateWayPoint();
+                    WayPoint point44 = wave.CreateWayPoint();
+                    WayPoint point45 = wave.CreateWayPoint();
+                    WayPoint point46 = wave.CreateWayPoint();
+                    WayPoint point47 = wave.CreateWayPoint();
+                    WayPoint point48 = wave.CreateWayPoint();
+                    WayPoint point49 = wave.CreateWayPoint();
 
-                    WayPoint point50 = new WayPoint();
-                    WayPoint point51 = new WayPoint();
-                    WayPoint point52 = new WayPoint();
-                    WayPoint point53 = new WayPoint();
-                    WayPoint point54 = new WayPoint();
-                    WayPoint point55 = new WayPoint();
-                    WayPoint point56 = new WayPoint();
-                    WayPoint point57 = new WayPoint();
-                    WayPoint point58 = new WayPoint();
-                    WayPoint point59 = new WayPoint();
+                    WayPoint point50 = wave.CreateWayPoint();
+                    WayPoint point51 = wave.CreateWayPoint();
+                    WayPoint point52 = wave.CreateWayPoint();
+                    WayPoint point53 = wave.CreateWayPoint();
+                    WayPoint point54 = wave.CreateWayPoint();
+                    WayPoint point55 = wave.CreateWayPoint();
+                    WayPoint point56 = wave.CreateWayPoint();
+                    WayPoint point57 = wave.CreateWayPoint();
+                    WayPoint point58 = wave.CreateWayPoint();
+                    WayPoint point59 = wave.CreateWayPoint();
 
-                    WayPoint point60 = new WayPoint();
-                    WayPoint point61 = new WayPoint();
-                    WayPoint point62 = new WayPoint();
-                    WayPoint point63 = new WayPoint();
-                    WayPoint point64 = new WayPoint();
-                    WayPoint point65 = new WayPoint();
-                    WayPoint point66 = new WayPoint();
-                    WayPoint point67 = new WayPoint();
-                    WayPoint point68 = new WayPoint();
-                    WayPoint point69 = new WayPoint();
+                    WayPoint point60 = wave.CreateWayPoint();
+                    WayPoint point61 = wave.CreateWayPoint();
+                    WayPoint point62 = wave.CreateWayPoint();
+                    WayPoint point63 = wave.CreateWayPoint();
+                    WayPoint point64 = wave.CreateWayPoint();
+                    WayPoint point65 = wave.CreateWayPoint();
+                    WayPoint point66 = wave.CreateWayPoint();
+                    WayPoint point67 = wave.CreateWayPoint();
+                    WayPoint point68 = wave.CreateWayPoint();
+                    WayPoint point69 = wave.CreateWayPoint();
 
-                    WayPoint point70 = new WayPoint();
-                    WayPoint point71 = new WayPoint();
-                    WayPoint point72 = new WayPoint();
-                    WayPoint point73 = new WayPoint();
-                    WayPoint point74 = new WayPoint();
-                    WayPoint point75 = new WayPoint();
-                    WayPoint point76 = new WayPoint();
-                    WayPoint point77 = new WayPoint();
-                    WayPoint point78 = new WayPoint();
-                    WayPoint point79 = new WayPoint();
-                    WayPoint point80 = new WayPoint();
-                    WayPoint point81 = new WayPoint();
+                    WayPoint point70 = wave.CreateWayPoint();
+                    WayPoint point71 = wave.CreateWayPoint();
+                    WayPoint point72 = wave.CreateWayPoint();
+                    WayPoint point73 = wave.CreateWayPoint();
+                    WayPoint point74 = wave.CreateWayPoint();
+                    WayPoint point75 = wave.CreateWayPoint();
+                    WayPoint point76 = wave.CreateWayPoint();
+                    WayPoint point77 = wave.CreateWayPoint();
+                    WayPoint point78 = wave.CreateWayPoint();
+                    WayPoint point79 = wave.CreateWayPoint();
+                    WayPoint point80 = wave.CreateWayPoint();
+                    WayPoint point81 = wave.CreateWayPoint();
 
                     point.Name = "BuccaneersDenInvasionSosaria";
                     point1.Name = "BuccaneersDenInvasionSosaria";
@@ -223,7 +228,7 @@ namespace Server.Gumps
                     point80.Name = "BuccaneersDenInvasionSosaria";
                     point81.Name = "BuccaneersDenInvasionSosaria";
 
-                    Spawner spawner1 = new Spawner(4, 5, 15, 0, 4, "OrcBomber");
+                    Spawner spawner1 = wave.CreateSpawner(4, 5, 15, 0, 4, "OrcBomber");
                     spawner1.MoveToWorld(new Point3D(2734, 1978, 0), Map.Sosaria);
                     spawner1.WayPoint = point;
                     point.MoveToWorld(new Point3D(2744, 2098, 15), Map.Sosaria);
@@ -249,7 +254,7 @@ namespace Server.Gumps
                     spawner1.Name = "BuccaneersDenInvasionSosaria";
                     spawner1.Respawn();
 
-                    Spawner spawner2 = new Spawner(4, 5, 15, 0, 20, "Orc");
+                    Spawner spawner2 = wave.CreateSpawner(4, 5, 15, 0, 20, "Orc");
                     spawner2.MoveToWorld(new Point3D(2809, 2253, 0), Map.Sosaria);
                     spawner2.WayPoint = point10;
                     point10.MoveToWorld(new Point3D(2746, 2237, 0), Map.Sosaria);
@@ -275,7 +280,7 @@ namespace Server.Gumps
                     spawner2.Name = "BuccaneersDenInvasionSosaria";
                     spawner2.Respawn();
 
-                    Spawner spawner3 = new Spawner(6, 5, 15, 0, 20, "Orc");
+                    Spawner spawner3 = wave.CreateSpawner(6, 5, 15, 0, 20, "Orc");
                     spawner3.MoveToWorld(new Point3D(2622, 2315, 0), Map.Sosaria);
                     spawner3.WayPoint = point20;
                     point20.MoveToWorld(new Point3D(2717, 2237, 0), Map.Sosaria);
@@ -303,7 +308,7 @@ namespace Server.Gumps
                     spawner3.Name = "BuccaneersDenInvasionSosaria";
                     spawner3.Respawn();
 
-                    Spawner spawner4 = new Spawner(6, 5, 15, 0, 40, "Orc");
+                    Spawner spawner4 = wave.CreateSpawner(6, 5, 15, 0, 40, "Orc");
                     spawner4.MoveToWorld(new Point3D(2812, 2322, 0), Map.Sosaria);
                     spawner4.WayPoint = point31;
                     point31.MoveToWorld(new Point3D(2757, 2234, 0), Map.Sosaria);
@@ -333,7 +338,7 @@ namespace Server.Gumps
                     spawner4.Name = "BuccaneersDenInvasionSosaria";
                     spawner4.Respawn();
 
-                    Spawner spawner5 = new Spawner(5, 5, 15, 0, 30, "Orc");
+                    Spawner spawner5 = wave.CreateSpawner(5, 5, 15, 0, 30, "Orc");
                     spawner5.MoveToWorld(new Point3D(2600, 2048, 0), Map.Sosaria);
                     spawner5.WayPoint = point43;
                     point43.MoveToWorld(new Point3D(2634, 2094, 10), Map.Sosaria);
@@ -359,7 +364,7 @@ namespace Server.Gumps
                     spawner5.Name = "BuccaneersDenInvasionSosaria";
                     spawner5.Respawn();
 
-                    Spawner spawner6 = new Spawner(1, 5, 15, 0, 10, "OrcishLord");
+                    Spawner spawner6 = wave.CreateSpawner(1, 5, 15, 0, 10, "OrcishLord");
                     spawner6.MoveToWorld(new Point3D(2840, 2112, 0), Map.Sosaria);
                     spawner6.WayPoint = point53;
                     point53.MoveToWorld(new Point3D(2759, 2126, 0), Map.Sosaria);
@@ -399,7 +404,7 @@ namespace Server.Gumps
                     spawner6.Name = "BuccaneersDenInvasionSosaria";
                     spawner6.Respawn();
 
-                    Spawner spawner7 = new Spawner(1, 5, 15, 0, 0, "OrcCaptain");
+                    Spawner spawner7 = wave.CreateSpawner(1, 5, 15, 0, 0, "OrcCaptain");
                     spawner7.MoveToWorld(new Point3D(2734, 2039, 0), Map.Sosaria);
                     spawner7.WayPoint = point70;
                     point70.MoveToWorld(new Point3D(2721, 2186, 0), Map.Sosaria);
@@ -417,7 +422,7 @@ namespace Server.Gumps
                     spawner7.Name = "BuccaneersDenInvasionSosaria";
                     spawner7.Respawn();
 
-                    Spawner spawner8 = new Spawner(1, 10, 20, 0, 10, "OrcBrute");
+                    Spawner spawner8 = wave.CreateSpawner(1, 10, 20, 0, 10, "OrcBrute");
                     spawner8.MoveToWorld(new Point3D(2750, 1972, 0), Map.Sosaria);
                     spawner8.WayPoint = point76;
                     point76.MoveToWorld(new Point3D(2720, 2185, 0), Map.Sosaria);
@@ -435,12 +440,12 @@ namespace Server.Gumps
                     spawner8.Name = "BuccaneersDenInvasionSosaria";
                     spawner8.Respawn();
 
-                    Spawner spawner9 = new Spawner(1, 5, 15, 0, 1, "OrcCamp");
+                    Spawner spawner9 = wave.CreateSpawner(1, 5, 15, 0, 1, "OrcCamp");
                     spawner9.MoveToWorld(new Point3D(2642, 2170, 16), Map.Sosaria);
                     spawner9.Name = "BuccaneersDenInvasionSosaria";
                     spawner9.Respawn();
 
-                    Spawner spawner10 = new Spawner(1, 5, 15, 0, 1, "OrcCamp");
+                    Spawner spawner10 = wave.CreateSpawner(1, 5, 15, 0, 1, "OrcCamp");
                     spawner10.MoveToWorld(new Point3D(2722, 2158, 0), Map.Sosaria);
                     spawner10.Name = "BuccaneersDenInvasionSosaria";
                     spawner10.Respawn();
@@ -451,8 +456,13 @@ namespace Server.Gumps
                 }
                 case 2:
                 {
-                    BuccaneersDenInvasionStone buctram = new BuccaneersDenInvasionStone();
-                    buctram.StopBuccaneersDenSosaria();
+                    if (!InvasionWave.Stop("BuccaneersDenSosaria"))
+                    {
+                        from.SendMessage("No active invasion is registered here.");
+                        from.SendGump(new CityInvasion(from));
+                        break;
+                    }
+
                     World.Broadcast(
                         33,
                         true,
