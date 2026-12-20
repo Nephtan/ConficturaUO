@@ -75,14 +75,16 @@ namespace Server.Custom.Confictura.Shardfolk
         private bool BothWays(Point3D from, int facing, out Point3D point)
         {
             point = Point3D.Zero;
-            int x = from.X, y = from.Y, z, back;
+            int x = from.X, y = from.Y;
             Walk.Offset((Direction)facing, ref x, ref y);
-            if (x < 1 || y < 1 || x >= Facet.Width - 1 || y >= Facet.Height - 1 ||
-                !Walk.CheckMovement(m_Anchor, Facet, from, (Direction)facing, out z))
+            if (x < 1 || y < 1 || x >= Facet.Width - 1 || y >= Facet.Height - 1)
                 return false;
-            point = new Point3D(x, y, z);
-            return Region.Find(point, Facet) == m_Anchor.Region && RoadGraph.Standing(Facet, point) &&
-                Walk.CheckMovement(m_Anchor, Facet, point, (Direction)((facing + 4) & 7), out back) && back == from.Z;
+
+            RoadGraph graph = RoadGraph.For(Facet);
+            Point3D back;
+            return graph != null && graph.ShopStep(m_Anchor, from, (Direction)facing, out point) &&
+                Region.Find(point, Facet) == m_Anchor.Region &&
+                graph.ShopStep(m_Anchor, point, (Direction)((facing + 4) & 7), out back) && back == from;
         }
 
         // Keep clear of service queues, entrances, movement callbacks and spawner posts.

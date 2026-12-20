@@ -162,7 +162,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Floor(map, p, null, out door) && door == null && map.CanFit(p, 16, true, false);
         }
 
-        private static bool Check(ResidentMobile actor, Map map, Point3D from, Direction heading, bool door, out int z)
+        private static bool Check(Mobile actor, Map map, Point3D from, Direction heading, bool door, out int z)
         {
             bool saved = Terrain.AlwaysIgnoreDoors;
             try
@@ -183,7 +183,28 @@ namespace Server.Custom.Confictura.Shardfolk
             return edge != null && CanVisit(actor, Facet, edge.End) ? edge : null;
         }
 
-        private Link Geometry(ResidentMobile actor, Point3D from, Direction heading, Item permitted)
+        // A stationary shopkeeper supplies foot geometry only. Never open a door or cache
+        // the vendor's preview as a resident route. Special door scripts are not surveyed.
+        internal bool ShopStep(Server.Mobiles.BaseVendor vendor, Point3D from, Direction heading, out Point3D dest)
+        {
+            dest = Point3D.Zero;
+            if (vendor == null || vendor.Map != Facet || ((int)heading & 1) != 0)
+                return false;
+
+            Link step = Geometry(vendor, from, heading, null);
+            if (step == null)
+                return false;
+
+            dest = step.End;
+            if (step.Door == null)
+                return Standing(Facet, dest);
+
+            Type type = step.Door.GetType();
+            return dest.Z == from.Z && type.GetMethod("Use", MoveSignature).DeclaringType == typeof(BaseDoor)
+                && type.GetMethod("OnDoubleClick", MoveSignature).DeclaringType == typeof(BaseDoor);
+        }
+
+        private Link Geometry(Mobile actor, Point3D from, Direction heading, Item permitted)
         {
             int x = from.X;
             int y = from.Y;
