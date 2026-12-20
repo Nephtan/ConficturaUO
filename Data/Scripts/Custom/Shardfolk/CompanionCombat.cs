@@ -85,9 +85,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (from == m_From && from.NetState == m_Session && from.Map == m_Facet &&
                     DateTime.UtcNow < m_Until && m_Cursor.Companions == this)
                 {
+                    List<CompanionParty> warnings = new List<CompanionParty>();
                     foreach (CompanionParty seat in m_Actors.ToArray())
                         if (seat.m_Pick == this && seat.CanDirect(from, 14))
-                            seat.Attack(foe as BaseCreature, m_Channel);
+                            seat.Attack(foe as BaseCreature, m_Channel, warnings);
+                    if (warnings.Count > 0)
+                    {
+                        string line = "That could kill us. Repeat on the same foe within twenty seconds.";
+                        if (warnings.Count > 1)
+                        {
+                            List<string> names = new List<string>();
+                            foreach (CompanionParty ally in warnings)
+                                names.Add(ally.m_Body.Name);
+                            line = String.Join(", ", names.ToArray()) + " need confirmation. Repeat on the same foe within twenty seconds.";
+                        }
+                        if (warnings.Count > 1 && m_Channel == "spoken")
+                            from.SendMessage(line);
+                        else
+                            warnings[0].Reply(line, m_Channel == "spoken", m_Channel == "private");
+                    }
                 }
             }
 
@@ -199,25 +215,28 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             return foe != null && m_OrderedFoe == foe && Bound() && Legal(foe) &&
                 ActorRoutine.Perceives(m_Body, foe, 16) &&
+                (!m_Automatic || (Interested(foe, Threatens(foe)) && m_PostMap == null &&
+                    (m_Profile != null || PatrolOrder((BaseCreature)m_Body)))) &&
                 (m_Confirmed || ResidentDefense.Threat(foe) < 3.0 * ResidentDefense.Power(m_Body));
         }
 
         private void Answer(string channel, string order, string response)
         {
-            Reply(response, channel == "spoken", channel == "private");
+            if (response != null)
+                Reply(response, channel == "spoken", channel == "private");
             Action<Mobile, Mobile, string> sink = Ordered;
             if (sink != null)
                 sink(m_Owner, m_Body, channel + "/" + order);
         }
 
-        private void Attack(BaseCreature foe, string channel)
+        private void Attack(BaseCreature foe, string channel, List<CompanionParty> warnings)
         {
             BaseCreature hire = m_Body as BaseCreature;
             ResidentMobile body = m_Body as ResidentMobile;
             if (!Legal(foe) || !ActorRoutine.Perceives(m_Owner, foe, 12) ||
                 !ActorRoutine.Perceives(m_Body, foe, 16) ||
                 (hire == null ? !body.WorldPermits(foe) || body.NoAutoAttack ||
-                    !ExpeditionKit.Stocked(body) : !hire.CanBeHarmful(foe, false)))
+                    !ExpeditionKit.Stocked(body) : !hire.PartyWorldPermits(foe, false, false)))
             {
                 m_Confirm = null;
                 Answer(channel, "Refuse", "I can't attack that.");
@@ -229,7 +248,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 m_Confirm = foe;
                 m_ConfirmUntil = now.AddSeconds(20);
-                Answer(channel, "Warn", "That could kill us. Order me to attack the same foe again within twenty seconds.");
+                warnings.Add(this);
+                Answer(channel, "Warn", null);
                 return;
             }
 
@@ -247,6 +267,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Regroup = false;
                 ActorRoutine.Alert(body);
             }
+            m_Automatic = false;
             m_OrderedFoe = foe;
             m_Confirmed = danger >= 3.0;
             Answer(channel, "Attack", m_Confirmed ? "As you wish. Stay close!" :
@@ -256,16 +277,29 @@ namespace Server.Custom.Confictura.Shardfolk
         private void EndAttack()
         {
             BaseCreature previous = m_OrderedFoe;
+            bool automatic = m_Automatic;
             m_OrderedFoe = null;
+            m_Automatic = false;
             m_Confirmed = false;
-            m_Confirm = null;
+            if (!automatic)
+                m_Confirm = null;
             if (previous == null || m_Body.Deleted)
                 return;
 
             BaseCreature hire = m_Body as BaseCreature;
             if (hire != null)
             {
-                if (hire.ControlMaster == m_Owner && hire.ControlOrder == OrderType.Attack && hire.ControlTarget == previous)
+                if (automatic)
+                {
+                    if (hire.FocusMob == previous)
+                        hire.FocusMob = null;
+                    if (hire.Combatant == previous)
+                    {
+                        hire.Combatant = null;
+                        hire.Warmode = false;
+                    }
+                }
+                else if (hire.ControlMaster == m_Owner && hire.ControlOrder == OrderType.Attack && hire.ControlTarget == previous)
                 {
                     hire.ControlTarget = m_Owner;
                     hire.ControlOrder = OrderType.Follow;
@@ -288,7 +322,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             BaseCreature hire = m_Body as BaseCreature;
-            if ((hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
+            if ((!m_Automatic && hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
                 !LiveOrder(m_OrderedFoe))
                 EndAttack();
         }
@@ -320,15 +354,18 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionParty seat;
             return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) &&
-                seat.m_OrderedFoe != null && hire.ControlTarget == seat.m_OrderedFoe &&
+                seat.m_OrderedFoe != null && (seat.m_Automatic || hire.ControlTarget == seat.m_OrderedFoe) &&
                 hire.Combatant == seat.m_OrderedFoe && seat.LiveOrder(seat.m_OrderedFoe);
         }
 
         internal static bool BlocksOrder(BaseCreature hire, Mobile target)
         {
             CompanionParty seat;
-            return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) && seat.m_OrderedFoe != null &&
-                seat.m_OrderedFoe == target && !seat.LiveOrder(seat.m_OrderedFoe);
+            if (Seats.Count == 0 || !Seats.TryGetValue(hire, out seat) || target == hire)
+                return false;
+            if (Watches(hire))
+                return !seat.m_Automatic || target != seat.m_OrderedFoe || !seat.LiveOrder(seat.m_OrderedFoe);
+            return seat.m_OrderedFoe != null && seat.m_OrderedFoe == target && !seat.LiveOrder(seat.m_OrderedFoe);
         }
 
         internal static bool Assigned(ResidentMobile body)

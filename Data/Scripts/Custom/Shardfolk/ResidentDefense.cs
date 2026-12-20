@@ -106,8 +106,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 foe == null || !ActorRoutine.Perceives(actor, foe, 16))
                 return false;
 
-            if (person.Controller != 0 && CompanionParty.OrderFor(actor) == foe)
-                return true;
+            if (person.Controller != 0)
+                return CompanionParty.OrderFor(actor) == foe;
             if (!Opponent(actor, foe) || Retreat(actor, person, foe))
                 return false;
 

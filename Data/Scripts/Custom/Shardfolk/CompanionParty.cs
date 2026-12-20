@@ -47,6 +47,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Leader = group.Leader;
             m_Offer = offer;
             m_Profile = ResidentRegistry.ActiveProfile(body as ResidentMobile);
+            m_Stance = m_Profile == null ? Stance.Native : Stance.Aggressive;
             BaseCreature hire = body as BaseCreature;
             if (hire != null)
                 m_Contract = hire.CompanionToken;

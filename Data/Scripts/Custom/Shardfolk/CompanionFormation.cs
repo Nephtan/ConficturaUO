@@ -228,12 +228,12 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Divert(BaseCreature body, ref Direction heading, out bool hold)
         {
             hold = false;
-            if (body.ControlOrder != OrderType.Attack || body.ControlTarget == null ||
+            if (body.Combatant == null ||
                 body.Party == null || body.WalkRegion != null || body.Map == null ||
                 !CompanionParty.Closing(body))
                 return false;
 
-            Mobile foe = body.ControlTarget;
+            Mobile foe = body.Combatant;
             int x = body.X, y = body.Y, z;
             Server.Movement.Movement.Offset(heading, ref x, ref y);
             if (!body.CheckMovement(heading, out z) || !RoadGraph.Occupied(body.Map, new Point3D(x, y, z), body))

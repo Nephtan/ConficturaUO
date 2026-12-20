@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private enum Instruction
         {
-            None, Follow, Stay, Come, Status, Leave, Help, Attack
+            None, Follow, Stay, Come, Status, Leave, Help, Attack, Aggressive, Defensive, Passive
         }
 
         private Point3D m_Post;
@@ -46,6 +46,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 case "get them":
                 case "attack this":
                     return Instruction.Attack;
+                case "aggressive":
+                case "attack at will":
+                    return Instruction.Aggressive;
+                case "defensive":
+                case "guard":
+                case "guard me":
+                case "defend":
+                case "protect me":
+                    return Instruction.Defensive;
+                case "passive":
+                case "hold fire":
+                case "peace":
+                    return Instruction.Passive;
                 case "report":
                 case "status":
                     return Instruction.Status;
@@ -191,8 +204,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Body.Backpack == null ? 0 : m_Body.Backpack.GetAmount(typeof(Bandage));
             string action = hire != null ? hire.ControlOrder.ToString() :
                 m_OrderedFoe != null ? "Attacking" : m_PostMap != null ? "Holding position" : m_Regroup ? "Regrouping" : "Following";
-            return String.Format("HP {0}/{1}, mana {2}/{3}, {4} bandages. {5}.",
-                m_Body.Hits, m_Body.HitsMax, m_Body.Mana, m_Body.ManaMax, wraps, action);
+            return String.Format("HP {0}/{1}, mana {2}/{3}, {4} bandages. {5}. {6}.",
+                m_Body.Hits, m_Body.HitsMax, m_Body.Mana, m_Body.ManaMax, wraps, action, m_Stance);
         }
 
         private void Reply(string message, bool spoken, bool direct)
@@ -230,8 +243,13 @@ namespace Server.Custom.Confictura.Shardfolk
             string answer;
             switch (order)
             {
+                case Instruction.Aggressive:
+                case Instruction.Defensive:
+                case Instruction.Passive:
+                    SetStance(order, speech, channel);
+                    return;
                 case Instruction.Help:
-                    answer = "Try follow, stay, come, attack, status or leave. Say my name or all before an order, or use party chat.";
+                    answer = "Try follow, stay, come, attack, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
                     break;
                 case Instruction.Status:
                     answer = Status();
@@ -266,7 +284,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Regroup = order == Instruction.Come;
                         m_RallyMap = null;
                     }
+                    m_RegroupUntil = order == Instruction.Come ? DateTime.UtcNow.AddSeconds(15) : DateTime.MinValue;
                     DropPick();
+                    m_Confirm = null;
                     EndAttack();
                     answer = order == Instruction.Stay ? "I'll hold here." :
                         order == Instruction.Come ? "On my way." : "Right behind you.";

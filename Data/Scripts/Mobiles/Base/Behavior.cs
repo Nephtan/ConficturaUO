@@ -10318,7 +10318,7 @@ namespace Server.Mobiles
                             case 0x168: // all kill
                             case 0x169: // all attack
                                 {
-                                    if (!isOwner)
+                                    if (!isOwner || Custom.Confictura.Shardfolk.CompanionParty.StanceSpeech(e.Mobile, m_Mobile, speech))
                                         break;
 
                                     BeginAttackPick(e);
@@ -10427,7 +10427,7 @@ namespace Server.Mobiles
                             case 0x15D: // *kill
                             case 0x15E: // *attack
                                 {
-                                    if (!isOwner)
+                                    if (!isOwner || Custom.Confictura.Shardfolk.CompanionParty.StanceSpeech(e.Mobile, m_Mobile, speech))
                                         break;
 
                                     if (
@@ -10805,6 +10805,27 @@ namespace Server.Mobiles
         {
             if (m_Mobile.Deleted)
                 return false;
+
+            Mobile foe;
+            if (Custom.Confictura.Shardfolk.CompanionParty.Guard(m_Mobile, out foe))
+            {
+                if (foe == null)
+                {
+                    m_Mobile.Warmode = false;
+                    WalkWithLeader(m_Mobile.ControlMaster, false);
+                }
+                else
+                {
+                    m_Mobile.Combatant = foe;
+                    m_Mobile.FocusMob = foe;
+                    if (m_Mobile.Combatant == foe)
+                    {
+                        Action = ActionType.Combat;
+                        Think();
+                    }
+                }
+                return true;
+            }
 
             switch (m_Mobile.ControlOrder)
             {
@@ -12723,6 +12744,11 @@ namespace Server.Mobiles
             }
             else if (m_Mobile.Controlled)
             {
+                if (Custom.Confictura.Shardfolk.CompanionParty.Watches(m_Mobile))
+                {
+                    m_Mobile.FocusMob = Custom.Confictura.Shardfolk.CompanionParty.GuardTarget(m_Mobile);
+                    return m_Mobile.FocusMob != null;
+                }
                 if (
                     m_Mobile.ControlTarget == null
                     || m_Mobile.ControlTarget.Deleted

@@ -452,6 +452,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     Trace(actor, null, "gather");
                     return false;
                 }
+                if (resident != null)
+                    CompanionParty.Assess(resident);
                 bool hunting = resident != null && resident.Hunt != null && resident.Hunt.Pulse();
                 if (resident != null && (hunting || resident.Aggressors.Count != 0 || resident.Aggressed.Count != 0 ||
                     CompanionParty.OrderFor(resident) != null))

@@ -8647,6 +8647,10 @@ namespace Server.Mobiles
                 if (NotorietyHandlers.CheckAggressor(this.ControlMaster.Aggressors, aggressor))
                     aggressor.Aggressors.Add(AggressorInfo.Create(this, aggressor, true));
 
+            // Record aggression normally. Party stance decisions use the existing AI pulse.
+            if (Custom.Confictura.Shardfolk.CompanionParty.Watches(this))
+                return;
+
             OrderType ct = m_ControlOrder;
 
             if (m_AI != null)
@@ -11163,8 +11167,15 @@ namespace Server.Mobiles
 
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
         {
-            if (NotorietyHandlers.BlocksResidentAttack(this, target) ||
-                Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target))
+            return !Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target) &&
+                PartyWorldPermits(target, message, ignoreOurBlessedness);
+        }
+
+        // Evaluate ordinary eligibility before a companion accepts a new order.
+        // Actual attacks still require CanBeHarmful and DoHarmful.
+        internal bool PartyWorldPermits(Mobile target, bool message, bool ignoreOurBlessedness)
+        {
+            if (NotorietyHandlers.BlocksResidentAttack(this, target))
                 return false;
 
             if (target is BaseFactionGuard)
