@@ -16,6 +16,7 @@ namespace Server.Custom.Confictura
         // OnSwing may kill the last opponent and dissolve the group before
         // the native attack returns. Its finally block still owns settlement.
         internal TurnParticipant SwingOwner;
+        internal Target PreviousCursor;
     }
 
     public sealed class TurnHostilityEdge
@@ -829,6 +830,7 @@ namespace Server.Custom.Confictura
             pending.Lease = lease;
             pending.Request = request;
             pending.Cost = cost;
+            pending.PreviousCursor = request.Actor.Target;
 
             participant.ActionPoints -= cost;
             participant.Pending = pending;
@@ -1019,8 +1021,14 @@ namespace Server.Custom.Confictura
             if (participant == null || participant.Pending == null)
                 return;
 
+            // Assigning a new cursor cancels the old one synchronously.
+            // Its callback must not settle the new action.
+            TurnPendingAction pending = participant.Pending;
+            if (target == pending.PreviousCursor || (pending.Lease.Cursor != null && target != pending.Lease.Cursor))
+                return;
+
             CompleteAction(
-                participant.Pending.Lease,
+                pending.Lease,
                 new TurnActionResult(
                     mobile,
                     target,
@@ -2669,14 +2677,13 @@ namespace Server.Custom.Confictura
                 return;
 
             Mobile actor = participant.Mobile;
-            Server.Spells.Spell spell = pending.Request.Context as Server.Spells.Spell;
-            if (pending.Request.Kind == TurnActionKind.Spell && spell != null && spell.Caster == actor &&
-                spell.TurnCursor != null && actor.Target == spell.TurnCursor &&
+            Target cursor = pending.Lease.Cursor;
+            if (cursor != null && actor.Target == cursor &&
                 !TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease))
             {
-                // Cancel runs the normal spell cleanup and may itself refund
+                // Cancel runs the normal target cleanup and may itself refund
                 // this lease. Leave any replacement target and action alone.
-                spell.TurnCursor.Cancel(actor, TargetCancelType.Canceled);
+                cursor.Cancel(actor, TargetCancelType.Canceled);
                 if (actor.Target == null && actor.NetState != null)
                     Target.Cancel(actor);
                 if (participant.Pending != pending)
@@ -2689,13 +2696,14 @@ namespace Server.Custom.Confictura
             );
         }
 
-        // A synchronous spell can remove the last opponent inside Target.Invoke.
-        // A pending cursor by itself is not a paid cast.
-        private static bool FinishedBySpell(TurnParticipant actor, Mobile departed)
+        // A synchronous hit can remove the last opponent inside Target.Invoke.
+        // An open cursor by itself is not a completed action.
+        private static bool FinishedByAction(TurnParticipant actor, Mobile departed)
         {
             TurnPendingAction pending = actor.Pending;
             return departed != null && departed != actor.Mobile && pending != null
-                && actor.Group.Current == actor && pending.Request.Kind == TurnActionKind.Spell
+                && actor.Group.Current == actor
+                && (pending.Request.Kind == TurnActionKind.Spell || pending.Lease.Cursor != null)
                 && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease)
                 && TurnBasedCombatBridge.IsTargetIntentValid(actor.Mobile)
                 && departed.Hits == 0 && (departed.Deleted || !departed.Alive)
@@ -2719,7 +2727,7 @@ namespace Server.Custom.Confictura
             {
                 TurnParticipant participant = participants[i];
 
-                if (FinishedBySpell(participant, departed))
+                if (FinishedByAction(participant, departed))
                 {
                     CompleteAction(
                         participant.Pending.Lease,

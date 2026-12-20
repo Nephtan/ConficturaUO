@@ -79,6 +79,8 @@ namespace Server
     {
         private readonly long m_ID;
 
+        public Target Cursor { get; internal set; }
+
         public long ID
         {
             get { return m_ID; }
@@ -146,6 +148,18 @@ namespace Server
             m_Handled = handled;
             m_Lease = lease;
             m_Message = message;
+        }
+
+        // Nested actions can create the cursor, but only the outer reservation
+        // owns it. Never adopt a cursor that predated the current action.
+        public bool HoldTarget(object previous, Target current)
+        {
+            if (current == null || Object.ReferenceEquals(previous, current))
+                return false;
+
+            if (m_Lease != null)
+                m_Lease.Cursor = current;
+            return true;
         }
 
         public static TurnActionDecision Allow()

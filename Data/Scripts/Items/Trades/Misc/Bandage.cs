@@ -141,7 +141,9 @@ namespace Server.Items
                 return;
 
             from.SendLocalizedMessage(500948); // Who will you use the bandages on?
+            Target previous = from.Target;
             from.Target = new InternalTarget(bandage);
+            decision.HoldTarget(previous, from.Target);
         }
 
         public static bool TryApply(Mobile from, Mobile patient, Bandage bandage)

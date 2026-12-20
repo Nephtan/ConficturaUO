@@ -4724,7 +4724,7 @@ namespace Server
                 turnSucceeded = true;
             }
 
-            targetPending = Target != null && Target != originalTarget;
+            targetPending = turnDecision.HoldTarget(originalTarget, Target);
             }
             }
             finally
@@ -4786,7 +4786,7 @@ namespace Server
                 turnSucceeded = true;
             }
 
-            targetPending = Target != null && Target != originalTarget;
+            targetPending = turnDecision.HoldTarget(originalTarget, Target);
             }
             }
             finally
