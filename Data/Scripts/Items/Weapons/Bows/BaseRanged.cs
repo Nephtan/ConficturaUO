@@ -74,19 +74,18 @@ namespace Server.Items
         public BaseRanged(Serial serial)
             : base(serial) { }
 
+        internal static bool ReadyAfterMoving(Mobile attacker)
+        {
+            double delay = Core.SE ? 0.25 : (Core.AOS ? 0.5 : 1.0);
+            return DateTime.Now > attacker.LastMoveTime + TimeSpan.FromSeconds(delay) ||
+                (Core.AOS && WeaponAbility.GetCurrentAbility(attacker) is MovingShot);
+        }
+
         public override TimeSpan OnSwing(Mobile attacker, Mobile defender)
         {
             WeaponAbility a = WeaponAbility.GetCurrentAbility(attacker);
 
-            // Make sure we've been standing still for .25/.5/1 second depending on Era
-            if (
-                DateTime.Now
-                    > (
-                        attacker.LastMoveTime
-                        + TimeSpan.FromSeconds(Core.SE ? 0.25 : (Core.AOS ? 0.5 : 1.0))
-                    )
-                || (Core.AOS && WeaponAbility.GetCurrentAbility(attacker) is MovingShot)
-            )
+            if (BaseRanged.ReadyAfterMoving(attacker))
             {
                 bool canSwing = true;
 

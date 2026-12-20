@@ -145,6 +145,7 @@ namespace Server.Custom.Confictura
         private bool m_ProcessingAI;
         private TurnParticipant m_AIDecision;
         private bool m_AICommitted;
+        private bool m_WaitingForShot;
         private TurnMutationRequest m_ActorEffectRequest;
         private long m_NextGroupID;
         private long m_NextLeaseID;
@@ -1750,6 +1751,7 @@ namespace Server.Custom.Confictura
                 {
                     m_AIDecision = participant;
                     m_AICommitted = false;
+                    m_WaitingForShot = false;
                     ++participant.AIDecisionsThisTurn;
                     BaseAI shell = creature == null ? null : creature.AIObject;
                     double pulseSeconds = routine ? 0.5 : Math.Max(0.05, creature.CurrentSpeed);
@@ -1781,6 +1783,11 @@ namespace Server.Custom.Confictura
                         ExecuteWeaponAttack(participant, combatant, out failure);
                     }
 
+                    // A burst of AI decisions can finish before the native standstill
+                    // interval. Yield to the next scheduler tick with the same AP.
+                    if (m_WaitingForShot && !m_AICommitted)
+                        break;
+
                     if (
                         !m_AICommitted && oldAP == participant.ActionPoints
                         && oldLocation == participant.Mobile.Location
@@ -1811,6 +1818,7 @@ namespace Server.Custom.Confictura
             {
                 m_AIDecision = null;
                 m_AICommitted = false;
+                m_WaitingForShot = false;
                 m_ProcessingAI = false;
             }
         }
@@ -1886,6 +1894,17 @@ namespace Server.Custom.Confictura
                 actor.RevealingAction();
                 if (participant.Pending == null || participant.Pending.Lease != decision.Lease)
                     return false;
+
+                // OnBeforeSwing can clear an invalid Moving Shot. In that case the
+                // weapon would only request a retry. Refund through the same lease.
+                if ((weapon is BaseRanged || weapon is BaseWizardStaff || weapon is BaseKilrathi) &&
+                    !BaseRanged.ReadyAfterMoving(actor))
+                {
+                    if (m_AIDecision == participant)
+                        m_WaitingForShot = true;
+                    failure = "Stand still for a moment before firing.";
+                    return false;
+                }
 
                 participant.Pending.SettlingOwner = participant;
                 weapon.OnSwing(actor, target);
