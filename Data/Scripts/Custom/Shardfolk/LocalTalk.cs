@@ -452,6 +452,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         return PersonalReply(actor, TravelerDay);
                     if (person != null)
                     {
+                        if (RoadDanger.Withdrew(person, utc))
+                            return "I had to turn back from a fight. I'll give that stretch a wide berth for a while.";
                         int period;
                         switch (DailyLife.Current(person, out period))
                         {

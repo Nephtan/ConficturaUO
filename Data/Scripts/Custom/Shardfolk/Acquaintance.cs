@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Neighborhood.PublicFact(key))
                 return Audience.Public;
             if (Neighborhood.PrivateNote(key) || key == HuntingTrip.Key ||
+                key.StartsWith(RoadDanger.RetreatPrefix, StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
                 return Audience.Actor;
             return key.StartsWith(Prefix, StringComparison.Ordinal) ? Audience.Relationship : Audience.Unknown;

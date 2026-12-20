@@ -114,7 +114,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 ++count;
                 // Only location fields and known activity codes may be shown to operators.
-                if (note.Key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
+                if (note.Key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal) ||
+                    note.Key.StartsWith(RoadDanger.RetreatPrefix, StringComparison.Ordinal))
                 {
                     int x, y;
                     string[] fields = note.Key.Split('/');

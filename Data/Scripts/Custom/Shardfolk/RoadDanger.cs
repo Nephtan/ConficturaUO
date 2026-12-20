@@ -12,6 +12,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal const int Radius = 24;
         internal const string Prefix = "personal/danger/";
 
+        internal const string RetreatPrefix = "personal/retreat/";
+
         private sealed class Loss
         {
             internal Map Facet;
@@ -38,6 +40,43 @@ namespace Server.Custom.Confictura.Shardfolk
             return creature == null ? "unknown" : creature.GetType().Name;
         }
 
+        internal static bool Withdrew(ResidentRecord person, DateTime utc)
+        {
+            foreach (ExperienceRecord note in person.Memories)
+                if (note.Key != null && note.Key.StartsWith(RetreatPrefix, StringComparison.Ordinal) &&
+                    note.Fact == "withdrew" && note.SeenUtc <= utc.Ticks && utc.Ticks < note.ExpiresUtc &&
+                    note.SeenUtc >= person.DiedUtc)
+                    return true;
+            return false;
+        }
+
+        // Remember one hard escape briefly. It never contributes to the shared death count.
+        internal static void Escaped(ResidentMobile body, BaseCreature foe, Point3D start)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            DateTime utc = DateTime.UtcNow;
+            if (person == null || person.Controller != 0 || body.Party != null || !body.Alive ||
+                World.Loading || World.Saving || ResidentRegistry.Paused || !WorldActors.Playable(body.Map) ||
+                foe == null || foe.Player || foe.Account != null || foe.Combatant != body ||
+                ResidentDefense.Danger(body, foe) < 1.5 || Withdrew(person, utc) ||
+                !ResidentDefense.Opponent(body, foe))
+                return;
+
+            DungeonRoad road = body.DungeonEntry;
+            bool inside = road != null && road.Contains(body.Map, start) && road.Current();
+            Map map = inside ? road.Inward.From : body.Map;
+            Point3D place = inside ? road.Inward.Entrance : start;
+            ExperienceRecord note = new ExperienceRecord();
+            note.Key = String.Format(CultureInfo.InvariantCulture, "{0}{1}/{2}/{3}/{4}",
+                RetreatPrefix, map.MapIndex, place.Z, place.X, place.Y);
+            note.Fact = "withdrew";
+            note.Subject = map.MapIndex;
+            note.Value = place.Z;
+            note.SeenUtc = utc.Ticks;
+            note.ExpiresUtc = utc.AddMinutes(15).Ticks;
+            Acquaintance.Store(person, note);
+        }
+
         internal static void Record(ResidentRecord person, Map map, Point3D point, Mobile killer, DateTime utc)
         {
             if (person == null || !WorldActors.Playable(map) || point.X < 0 || point.Y < 0 ||
@@ -46,6 +85,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             string key = String.Format(CultureInfo.InvariantCulture, "{0}{1}/{2}/{3}/{4}",
                 Prefix, map.MapIndex, point.Z, point.X, point.Y);
+            person.Memories.RemoveAll(x => x.Key != null && x.Key.StartsWith(RetreatPrefix, StringComparison.Ordinal));
             Acquaintance.Save(person, key, Cause(killer), map.MapIndex, point.Z, utc);
 
             // Retain no actor or account information in the shared reports.
@@ -91,7 +131,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             foreach (ExperienceRecord memory in person.Memories)
             {
-                if (memory.Key == null || !memory.Key.StartsWith(Prefix, StringComparison.Ordinal) ||
+                if (memory.Key == null || (!memory.Key.StartsWith(Prefix, StringComparison.Ordinal) &&
+                    !(memory.Key.StartsWith(RetreatPrefix, StringComparison.Ordinal) && memory.Fact == "withdrew")) ||
                     memory.SeenUtc > utc.Ticks || memory.ExpiresUtc <= utc.Ticks ||
                     memory.Subject != map.MapIndex || memory.Value < -128 || memory.Value > 127)
                     continue;

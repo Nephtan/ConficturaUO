@@ -175,7 +175,11 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Step(ResidentMobile actor, Mobile other, bool flee)
         {
             Direction ideal = flee ? other.GetDirectionTo(actor) : actor.GetDirectionTo(other);
-            return Step(actor, other.Location, ideal, flee);
+            Point3D start = actor.Location;
+            bool moved = Step(actor, other.Location, ideal, flee);
+            if (moved && flee)
+                RoadDanger.Escaped(actor, other as BaseCreature, start);
+            return moved;
         }
 
         internal static bool Approach(ResidentMobile actor, Point3D destination)
