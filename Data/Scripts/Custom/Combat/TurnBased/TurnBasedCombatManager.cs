@@ -1349,6 +1349,10 @@ namespace Server.Custom.Confictura
             group.Participants.Sort(new InitiativeComparer());
             m_Participants[mobile] = participant;
             mobile.SuspendTurnBasedStatusTimers();
+            Shardfolk.CreatureEffect.Capture(mobile as BaseCreature);
+            Server.Spells.Spell casting = mobile.Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.HoldCast(participant.LogicalTime);
 
             Log(
                 "initiative",
@@ -1911,6 +1915,14 @@ namespace Server.Custom.Confictura
             Log("poison_captured", participant.Group, participant.Mobile, null);
         }
 
+        internal IDisposable BeginCreatureEffect(TurnParticipant participant, Mobile target)
+        {
+            TurnParticipant patient = GetParticipant(target);
+            if (patient == null || patient.Group != participant.Group || !(participant.Mobile is BaseCreature))
+                return null;
+            return BeginActorEffectMutation(participant, target);
+        }
+
         private IDisposable BeginActorEffectMutation(TurnParticipant participant, Mobile target)
         {
             if (
@@ -1954,6 +1966,18 @@ namespace Server.Custom.Confictura
 
             try
             {
+                if (tickPhase == "StartOfTurn")
+                {
+                    Shardfolk.CreatureEffect.Advance(participant);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
+                    Server.Spells.Spell casting = mobile.Spell as Server.Spells.Spell;
+                    if (casting != null)
+                        casting.AdvanceCast(participant.LogicalTime);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
+                }
+
                 bool regenerationEnabled = IsEffectEnabled(
                     participant,
                     TurnMutationKind.Regeneration,
@@ -2553,8 +2577,15 @@ namespace Server.Custom.Confictura
         {
             DateTime wallTime = DateTime.Now;
             BaseCreature creature = participant.Mobile as BaseCreature;
-            if (creature != null && creature.AIObject != null)
-                creature.AIObject.ReturnToWallTime(participant.LogicalTime, wallTime);
+            if (creature != null)
+            {
+                creature.LeaveActorClock(participant.LogicalTime, wallTime);
+                if (creature.AIObject != null)
+                    creature.AIObject.ReturnToWallTime(participant.LogicalTime, wallTime);
+            }
+            Server.Spells.Spell casting = participant.Mobile.Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.ReleaseCast(participant.LogicalTime, wallTime);
             Shardfolk.ActorRoutine.ReturnToWallTime(participant.Mobile, participant.LogicalTime, wallTime);
             participant.Mobile.NextSkillTime = ComputeRebasedCooldown(
                 participant.Mobile.NextSkillTime,

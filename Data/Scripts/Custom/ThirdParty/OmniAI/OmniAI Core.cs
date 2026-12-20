@@ -50,15 +50,14 @@ namespace Server.Mobiles
 
         private BandageContext m_Treatment;
 
-        internal override void ReleaseController()
+        internal override void TransferControl()
         {
             if (m_Treatment != null)
             {
                 m_Treatment.StopHeal();
                 m_Treatment = null;
             }
-            CancelThrow();
-            base.ReleaseController();
+            base.TransferControl();
         }
 
         internal override void ReturnToWallTime(DateTime logical, DateTime wall)
@@ -72,9 +71,6 @@ namespace Server.Mobiles
             Rebase(ref m_NextShurikenThrow, logical, wall);
             Rebase(ref m_LastExplosion, logical, wall);
             Rebase(ref m_NextShiftTime, logical, wall);
-            Rebase(ref m_Landing, logical, wall);
-            if (m_ThrownAt != null)
-                ScheduleLanding(m_Landing - wall);
         }
 
         #region canuse

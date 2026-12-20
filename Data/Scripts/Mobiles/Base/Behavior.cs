@@ -12056,7 +12056,7 @@ namespace Server.Mobiles
 
         public virtual bool DoBardPacified()
         {
-            if (DateTime.Now < m_Mobile.BardEndTime)
+            if (ActorTime < m_Mobile.BardEndTime)
             {
                 m_Mobile.DebugSay("I am pacified, I wait");
                 m_Mobile.Combatant = null;
@@ -12074,7 +12074,7 @@ namespace Server.Mobiles
         public virtual bool DoBardProvoked()
         {
             if (
-                DateTime.Now >= m_Mobile.BardEndTime
+                ActorTime >= m_Mobile.BardEndTime
                 && (
                     m_Mobile.BardMaster == null
                     || m_Mobile.BardMaster.Deleted
@@ -13159,8 +13159,9 @@ namespace Server.Mobiles
             }
         }
 
-        internal virtual void ReleaseController()
+        internal void ReleaseController()
         {
+            TransferControl();
             m_Timer.Stop();
         }
 
@@ -13180,7 +13181,7 @@ namespace Server.Mobiles
             m_Mobile.NextReacquireTime = reacquire;
         }
 
-        internal virtual void AdvanceEffects()
+        internal virtual void TransferControl()
         {
         }
 
@@ -13205,10 +13206,6 @@ namespace Server.Mobiles
 
         private bool Decide()
         {
-            AdvanceEffects();
-            if (!CurrentController)
-                return false;
-
             m_Mobile.OnThink();
             if (!CurrentController)
                 return false;

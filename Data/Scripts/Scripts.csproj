@@ -640,6 +640,7 @@
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\SelectItemsRequest.cs" />
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\UOAR_ObjectTarget.cs" />
     <Compile Include="Custom\Shardfolk\ActorRoutine.cs" />
+    <Compile Include="Custom\Shardfolk\CreatureEffect.cs" />
     <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
     <Compile Include="Custom\Shardfolk\ResidentRegistry.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />

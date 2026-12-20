@@ -87,11 +87,8 @@ namespace Server.Mobiles
                 m_Mobile.PlaySound(0x23A);
                 m_Mobile.MovingEffect(m_Mobile.Combatant, 0x27AC, 1, 0, false, false);
 
-                CancelThrow();
-                m_ThrownAt = m_Mobile.Combatant;
-                m_Landing = ActorTime + TimeSpan.FromSeconds(1);
-                if (!TurnBasedCombatBridge.IsParticipant(m_Mobile))
-                    ScheduleLanding(TimeSpan.FromSeconds(1));
+                new Custom.Confictura.Shardfolk.CreatureEffect(m_Mobile, m_Mobile.Combatant,
+                    Custom.Confictura.Shardfolk.CreatureEffect.Kind.Throw, TimeSpan.FromSeconds(1));
 
                 m_NextShurikenThrow =
                     ActorTime + TimeSpan.FromSeconds(Utility.RandomMinMax(5, 15));
@@ -126,57 +123,6 @@ namespace Server.Mobiles
                 NinjaMove.SetCurrentMove(m_Mobile, new FocusAttack());
             else
                 UseWeaponStrike();
-        }
-
-        private Timer m_ThrowTimer;
-        private DateTime m_Landing;
-        private Mobile m_ThrownAt;
-        private int m_ThrowVersion;
-
-        private void CancelThrow()
-        {
-            if (m_ThrowTimer != null)
-                m_ThrowTimer.Stop();
-            ++m_ThrowVersion;
-            m_ThrowTimer = null;
-            m_ThrownAt = null;
-        }
-
-        private void ScheduleLanding(TimeSpan remaining)
-        {
-            if (m_ThrowTimer != null)
-                m_ThrowTimer.Stop();
-            int version = ++m_ThrowVersion;
-            m_ThrowTimer = Timer.DelayCall(remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining,
-                delegate
-                {
-                    if (version != m_ThrowVersion)
-                        return;
-                    m_ThrowTimer = null;
-                    if (!TurnBasedCombatBridge.IsParticipant(m_Mobile))
-                        AdvanceEffects();
-                });
-        }
-
-        internal override void AdvanceEffects()
-        {
-            if (m_ThrownAt == null)
-                return;
-            TimeSpan remaining = m_Landing - ActorTime;
-            if (remaining > TimeSpan.Zero)
-            {
-                if (m_ThrowTimer == null && !TurnBasedCombatBridge.IsParticipant(m_Mobile))
-                    ScheduleLanding(remaining);
-                return;
-            }
-
-            Mobile target = m_ThrownAt;
-            CancelThrow();
-            if (CurrentController && m_Mobile.Alive && target == m_Mobile.Combatant
-                && !target.Deleted && target.Alive && target.Map == m_Mobile.Map
-                && m_Mobile.InRange(target, 12) && m_Mobile.CanSee(target)
-                && m_Mobile.InLOS(target) && m_Mobile.CanBeHarmful(target, false))
-                ShurikenDamage();
         }
 
         public virtual void ShurikenDamage()

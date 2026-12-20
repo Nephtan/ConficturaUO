@@ -1,4 +1,5 @@
 using Server.Custom.Confictura.Inventory;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -967,17 +968,13 @@ namespace Server.Mobiles
 
             this.Direction = this.GetDirectionTo(target);
 
-            Timer.DelayCall(
-                TimeSpan.FromSeconds(BreathEffectDelay),
-                new TimerStateCallback(BreathEffect_Callback),
-                target
-            );
+            new CreatureEffect(this, target, CreatureEffect.Kind.Breath, TimeSpan.FromSeconds(BreathEffectDelay));
         }
 
         public virtual void BreathStallMovement()
         {
             if (m_AI != null)
-                m_AI.NextMove = DateTime.Now + TimeSpan.FromSeconds(BreathStallTime);
+                m_AI.NextMove = TurnBasedCombatBridge.GetTime(this) + TimeSpan.FromSeconds(BreathStallTime);
         }
 
         public virtual void BreathPlayAngerSound()
@@ -1003,11 +1000,7 @@ namespace Server.Mobiles
                 BreathPlayEffect(target);
             }
 
-            Timer.DelayCall(
-                TimeSpan.FromSeconds(BreathDamageDelay),
-                new TimerStateCallback(BreathDamage_Callback),
-                target
-            );
+            new CreatureEffect(this, target, CreatureEffect.Kind.Impact, TimeSpan.FromSeconds(BreathDamageDelay));
         }
 
         public virtual void BreathPlayEffectSound()
@@ -7426,8 +7419,9 @@ namespace Server.Mobiles
 
         public void ChangeAIType(AIType NewAI)
         {
+            CancelControllerWork();
             if (m_AI != null)
-                m_AI.ReleaseController();
+                m_AI.m_Timer.Stop();
 
             // A forced getter constructs a live timer. Asking twice creates an orphan.
             m_AI = ForcedAI;
@@ -7699,6 +7693,7 @@ namespace Server.Mobiles
                 if (m_ControlMaster == value || this == value)
                     return;
 
+                CancelControllerWork();
                 RemoveFollowers();
                 m_ControlMaster = value;
                 AddFollowers();
@@ -7718,6 +7713,7 @@ namespace Server.Mobiles
                 if (m_SummonMaster == value || this == value)
                     return;
 
+                CancelControllerWork();
                 RemoveFollowers();
                 m_SummonMaster = value;
                 AddFollowers();
@@ -8122,6 +8118,7 @@ namespace Server.Mobiles
 
         public override void OnAfterDelete()
         {
+            CreatureEffect.Cancel(this);
             if (m_AI != null)
             {
                 m_AI.ReleaseController();
@@ -11356,7 +11353,40 @@ namespace Server.Mobiles
 
         private DateTime m_NextHealTime = DateTime.Now;
         private DateTime m_NextHealOwnerTime = DateTime.Now;
-        private Timer m_HealTimer = null;
+        internal List<CreatureEffect> PendingEffects;
+        private CreatureEffect m_HealTimer;
+
+        private void CancelControllerWork()
+        {
+            CreatureEffect.Cancel(this);
+            Server.Spells.Spell casting = Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.CancelHeldCast();
+            if (m_AI != null)
+                m_AI.TransferControl();
+        }
+
+        internal void ClearTreatment(CreatureEffect treatment)
+        {
+            if (m_HealTimer == treatment)
+                m_HealTimer = null;
+        }
+
+        private static void ShiftClock(ref DateTime deadline, DateTime logical, DateTime wall)
+        {
+            if (deadline != DateTime.MinValue && deadline != DateTime.MaxValue)
+                deadline = TurnBasedCombatManager.ComputeRebasedCooldown(deadline, logical, wall);
+        }
+
+        internal void LeaveActorClock(DateTime logical, DateTime wall)
+        {
+            ShiftClock(ref m_NextHealTime, logical, wall);
+            ShiftClock(ref m_NextHealOwnerTime, logical, wall);
+            ShiftClock(ref m_NextRummageTime, logical, wall);
+            ShiftClock(ref m_NextBreathTime, logical, wall);
+            ShiftClock(ref m_timeBardEnd, logical, wall);
+            CreatureEffect.Resume(this, logical, wall);
+        }
 
         public bool IsHealing
         {
@@ -11379,17 +11409,8 @@ namespace Server.Mobiles
 
             double seconds = (onSelf ? HealDelay : HealOwnerDelay) + (patient.Alive ? 0.0 : 5.0);
 
-            m_HealTimer = Timer.DelayCall(
-                TimeSpan.FromSeconds(seconds),
-                new TimerStateCallback(Heal_Callback),
-                patient
-            );
-        }
-
-        private void Heal_Callback(object state)
-        {
-            if (state is Mobile)
-                Heal((Mobile)state);
+            StopHeal();
+            m_HealTimer = new CreatureEffect(this, patient, CreatureEffect.Kind.Treatment, TimeSpan.FromSeconds(seconds));
         }
 
         public virtual void Heal(Mobile patient)
@@ -11672,12 +11693,13 @@ namespace Server.Mobiles
                 }
             }
 
+            DateTime actorNow = TurnBasedCombatBridge.GetTime(this);
             if (
                 EnableRummaging
                 && CanRummageCorpses
                 && !Summoned
                 && !Controlled
-                && DateTime.Now >= m_NextRummageTime
+                && actorNow >= m_NextRummageTime
             )
             {
                 double min,
@@ -11695,10 +11717,10 @@ namespace Server.Mobiles
                 }
 
                 double delay = min + (Utility.RandomDouble() * (max - min));
-                m_NextRummageTime = DateTime.Now + TimeSpan.FromMinutes(delay);
+                m_NextRummageTime = actorNow + TimeSpan.FromMinutes(delay);
             }
 
-            if (CanBreath && DateTime.Now >= m_NextBreathTime) // tested: controlled dragons do breath fire, what about summoned skeletal dragons?
+            if (CanBreath && actorNow >= m_NextBreathTime) // tested: controlled dragons do breath fire, what about summoned skeletal dragons?
             {
                 Mobile target = this.Combatant;
 
@@ -11714,13 +11736,13 @@ namespace Server.Mobiles
                     && !BardPacified
                 )
                 {
-                    if ((DateTime.Now - m_NextBreathTime) < TimeSpan.FromSeconds(30))
+                    if ((actorNow - m_NextBreathTime) < TimeSpan.FromSeconds(30))
                     {
                         BreathStart(target);
                     }
 
                     m_NextBreathTime =
-                        DateTime.Now
+                        actorNow
                         + TimeSpan.FromSeconds(
                             BreathMinDelay + (Utility.RandomDouble() * BreathMaxDelay)
                         );
@@ -11734,7 +11756,7 @@ namespace Server.Mobiles
                 if (
                     owner != null
                     && CanHealOwner
-                    && DateTime.Now >= m_NextHealOwnerTime
+                    && actorNow >= m_NextHealOwnerTime
                     && CanBeBeneficial(owner, true, true)
                     && owner.Map == this.Map
                     && InRange(owner, HealStartRange)
@@ -11744,18 +11766,18 @@ namespace Server.Mobiles
                 {
                     HealStart(owner);
 
-                    m_NextHealOwnerTime = DateTime.Now + TimeSpan.FromSeconds(HealOwnerInterval);
+                    m_NextHealOwnerTime = actorNow + TimeSpan.FromSeconds(HealOwnerInterval);
                 }
                 else if (
                     CanHeal
-                    && DateTime.Now >= m_NextHealTime
+                    && actorNow >= m_NextHealTime
                     && CanBeBeneficial(this)
                     && (Hits < HealTrigger * HitsMax || Poisoned)
                 )
                 {
                     HealStart(this);
 
-                    m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(HealInterval);
+                    m_NextHealTime = actorNow + TimeSpan.FromSeconds(HealInterval);
                 }
             }
 
@@ -12020,7 +12042,10 @@ namespace Server.Mobiles
         public void Pacify(Mobile master, DateTime endtime)
         {
             BardPacified = true;
-            BardEndTime = endtime;
+            if (TurnBasedCombatBridge.IsParticipant(this))
+                BardEndTime = TurnBasedCombatManager.ComputeRebasedCooldown(endtime, DateTime.Now, TurnBasedCombatBridge.GetTime(this));
+            else
+                BardEndTime = endtime;
         }
 
         public override Mobile GetDamageMaster(Mobile damagee)
@@ -12051,7 +12076,7 @@ namespace Server.Mobiles
                 BardMaster = master;
                 BardTarget = target;
                 Combatant = target;
-                BardEndTime = DateTime.Now + TimeSpan.FromSeconds(30.0);
+                BardEndTime = TurnBasedCombatBridge.GetTime(this) + TimeSpan.FromSeconds(30.0);
 
                 if (target is BaseCreature)
                 {
@@ -12068,7 +12093,7 @@ namespace Server.Mobiles
                     t.BardMaster = master;
                     t.BardTarget = this;
                     t.Combatant = this;
-                    t.BardEndTime = DateTime.Now + TimeSpan.FromSeconds(30.0);
+                    t.BardEndTime = TurnBasedCombatBridge.GetTime(t) + TimeSpan.FromSeconds(30.0);
                 }
             }
             else

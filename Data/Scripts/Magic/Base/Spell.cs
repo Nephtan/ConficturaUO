@@ -995,7 +995,8 @@ namespace Server.Spells
             double delay =
                 1.0
                 - Math.Sqrt(
-                    (DateTime.Now - m_StartCastTime).TotalSeconds / GetCastDelay().TotalSeconds
+                    Math.Max(0, (TurnBasedCombatBridge.GetTime(m_Caster) - m_StartCastTime).TotalSeconds)
+                        / Math.Max(0.001, GetCastDelay().TotalSeconds)
                 );
 
             if (delay < 0.2)
@@ -1375,6 +1376,58 @@ namespace Server.Spells
             }
         }
 
+        private DateTime m_HeldUntil;
+
+        internal void HoldCast(DateTime logical)
+        {
+            if (m_State != SpellState.Casting || m_CastTimer == null || m_Caster.Spell != this)
+                return;
+
+            DateTime due = m_CastTimer.Next;
+            if (due <= DateTime.MinValue.AddDays(1))
+                due = m_StartCastTime + m_CastTimer.Delay;
+            m_HeldUntil = due > logical ? due : logical;
+            m_CastTimer.Stop();
+            m_CastTimer = null;
+            if (m_AnimTimer != null)
+                m_AnimTimer.Stop();
+        }
+
+        internal void AdvanceCast(DateTime logical)
+        {
+            if (m_HeldUntil != DateTime.MinValue && m_HeldUntil <= logical)
+            {
+                m_HeldUntil = DateTime.MinValue;
+                CompleteCast();
+            }
+        }
+
+        internal void ReleaseCast(DateTime logical, DateTime wall)
+        {
+            if (m_HeldUntil == DateTime.MinValue || m_Caster.Spell != this || m_State != SpellState.Casting)
+                return;
+
+            TimeSpan remaining = m_HeldUntil - logical;
+            m_HeldUntil = DateTime.MinValue;
+            if (m_Caster.Deleted || !m_Caster.Alive)
+            {
+                FinishSequence();
+                return;
+            }
+            if (m_StartCastTime <= logical)
+                m_StartCastTime = wall - (logical - m_StartCastTime);
+            m_CastTimer = new CastTimer(this, remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+            m_CastTimer.Start();
+        }
+
+        internal void CancelHeldCast()
+        {
+            if (m_HeldUntil == DateTime.MinValue)
+                return;
+            m_HeldUntil = DateTime.MinValue;
+            FinishSequence();
+        }
+
         private void CompleteCast()
         {
             if (m_State != SpellState.Casting || m_Caster.Spell != this)
@@ -1422,7 +1475,8 @@ namespace Server.Spells
 
             protected override void OnTick()
             {
-                m_Spell.CompleteCast();
+                if (m_Spell.m_CastTimer == this)
+                    m_Spell.CompleteCast();
             }
         }
     }
