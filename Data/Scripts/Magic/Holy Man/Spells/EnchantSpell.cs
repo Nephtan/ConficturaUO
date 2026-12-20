@@ -21,7 +21,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 40; }
+            get { return 180; }
         }
         public override double RequiredSkill
         {
@@ -42,7 +42,7 @@ namespace Server.Spells.HolyMan
 
         public void Target(object o)
         {
-            if (o is BaseWeapon)
+            if (o is BaseWeapon && Caster.Backpack != null)
             {
                 BaseWeapon weapon = (BaseWeapon)o;
 

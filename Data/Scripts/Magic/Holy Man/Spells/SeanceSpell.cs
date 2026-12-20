@@ -17,7 +17,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 40; }
+            get { return 120; }
         }
         public override double RequiredSkill
         {
@@ -65,16 +65,12 @@ namespace Server.Spells.HolyMan
             }
             m_OldBody = Caster.Body;
             m_OldHue = Caster.Hue;
-            return true;
+            return base.CheckCast();
         }
 
         public override void OnCast()
         {
-            if (!CheckSequence())
-            {
-                return;
-            }
-            else if (!Caster.CanBeginAction(typeof(SeanceSpell)))
+            if (!Caster.CanBeginAction(typeof(SeanceSpell)))
             {
                 Caster.SendLocalizedMessage(1005559); // This spell is already in effect.
             }
@@ -100,9 +96,6 @@ namespace Server.Spells.HolyMan
                 {
                     if (m_NewBody != 0)
                     {
-                        if (this.Scroll != null)
-                            Scroll.Consume();
-
                         Caster.PlaySound(0x379);
                         Caster.BodyValue = m_NewBody;
                         Caster.Hue = m_NewHue;

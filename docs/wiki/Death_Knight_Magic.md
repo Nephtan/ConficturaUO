@@ -156,6 +156,8 @@ The spellbook help page also lists Death Knight toolbar commands from the shared
 | `[deathclose2]` | Closes Death Knight spell bar window 2. |
 
 ## Spellbook And Gump Behavior
+
+In this isolated copy, `Magic/Death Knight/Gumps/DeathKnightSpellBookGump.cs` checks the owner and direct possession again in `CanRead` at each response. Moving the book into a second bag or changing its owner invalidates the open page. Keep it equipped or directly in the backpack. Devil Pact checks four free follower slots at opening and again before its one payment sequence. Souls are spent on a successful summon.
 - `DeathKnightSpellbook.OnDoubleClick` rejects non-owners with "These pages appears as scribbles to you."
 - The owner can open the gump only when the book is directly held by the Mobile or directly in the owner's backpack.
 - Gump page `1` lists only learned spell IDs from `750` through `763`.

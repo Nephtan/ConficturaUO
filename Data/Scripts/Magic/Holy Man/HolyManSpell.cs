@@ -108,12 +108,6 @@ namespace Server.Spells.HolyMan
             return true;
         }
 
-        public override void FinishSequence()
-        {
-            DrainSoulsInSymbol(Caster, RequiredTithing);
-            base.FinishSequence();
-        }
-
         public override void DoFizzle()
         {
             Caster.PrivateOverheadMessage(
@@ -188,51 +182,44 @@ namespace Server.Spells.HolyMan
             return v / div;
         }
 
+        // Completion and target cleanup can both run, even on cancel. Only an effect pays.
+        // Keep the existing last-owned-symbol lookup for both admission and payment.
+        private static HolySymbol FindSymbol(Mobile from)
+        {
+            HolySymbol found = null;
+            if (from == null || from.Deleted)
+                return null;
+
+            foreach (Item item in World.Items.Values)
+            {
+                HolySymbol symbol = item as HolySymbol;
+                if (symbol != null && !symbol.Deleted && symbol.owner == from)
+                    found = symbol;
+            }
+
+            return found;
+        }
+
         public static void DrainSoulsInSymbol(Mobile from, int tithing)
         {
             if (AosAttributes.GetValue(from, AosAttribute.LowerRegCost) > Utility.Random(100))
-                tithing = 0;
+                return;
 
-            if (tithing > 0)
+            if (tithing <= 0)
+                return;
+
+            HolySymbol symbol = FindSymbol(from);
+            if (symbol != null)
             {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                {
-                    if (item is HolySymbol)
-                    {
-                        HolySymbol symbol = (HolySymbol)item;
-                        if (symbol.owner == from)
-                        {
-                            symbol.BanishedEvil = symbol.BanishedEvil - tithing;
-                            if (symbol.BanishedEvil < 1)
-                            {
-                                symbol.BanishedEvil = 0;
-                            }
-                            symbol.InvalidateProperties();
-                        }
-                    }
-                }
+                symbol.BanishedEvil = Math.Max(0, symbol.BanishedEvil - tithing);
+                symbol.InvalidateProperties();
             }
         }
 
         public static int GetSoulsInSymbol(Mobile from)
         {
-            int souls = 0;
-
-            ArrayList targets = new ArrayList();
-            foreach (Item item in World.Items.Values)
-            {
-                if (item is HolySymbol)
-                {
-                    HolySymbol symbol = (HolySymbol)item;
-                    if (symbol.owner == from)
-                    {
-                        souls = symbol.BanishedEvil;
-                    }
-                }
-            }
-
-            return souls;
+            HolySymbol symbol = FindSymbol(from);
+            return symbol == null ? 0 : symbol.BanishedEvil;
         }
     }
 }

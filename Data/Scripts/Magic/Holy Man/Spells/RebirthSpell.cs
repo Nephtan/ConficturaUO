@@ -19,7 +19,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 40; }
+            get { return 400; }
         }
         public override double RequiredSkill
         {
@@ -103,10 +103,16 @@ namespace Server.Spells.HolyMan
                 m.SendGump(new ResurrectGump(m, Caster));
                 DrainSoulsInSymbol(Caster, RequiredTithing);
             }
-            else if (m is BaseCreature && CheckBSequence(m, true))
+            else if (m is BaseCreature)
             {
                 BaseCreature pet = (BaseCreature)m;
                 Mobile master = pet.GetMaster();
+                if (master == null || master.Deleted || !CheckBSequence(m, true))
+                {
+                    FinishSequence();
+                    return;
+                }
+
                 SpellHelper.Turn(Caster, m);
 
                 m.PlaySound(0x214);
@@ -121,74 +127,34 @@ namespace Server.Spells.HolyMan
 
         public void ItemTarget(Item hench)
         {
-            if (hench is HenchmanFighterItem && CheckSequence())
-            {
-                HenchmanFighterItem friend = (HenchmanFighterItem)hench;
+            HenchmanItem friend = hench as HenchmanItem;
+            string restoredName = null;
+            if (hench is HenchmanFighterItem)
+                restoredName = "fighter henchman";
+            else if (hench is HenchmanWizardItem)
+                restoredName = "wizard henchman";
+            else if (hench is HenchmanArcherItem)
+                restoredName = "archer henchman";
+            else if (hench is HenchmanMonsterItem)
+                restoredName = "creature henchman";
 
-                if (friend.HenchDead > 0)
-                {
-                    friend.Name = "fighter henchman";
-                    friend.HenchDead = 0;
-                    friend.InvalidateProperties();
-                    Caster.PlaySound(0x214);
-                }
-                else
-                {
-                    Caster.SendMessage("They are not dead.");
-                }
-            }
-            else if (hench is HenchmanWizardItem && CheckSequence())
-            {
-                HenchmanWizardItem friend = (HenchmanWizardItem)hench;
-
-                if (friend.HenchDead > 0)
-                {
-                    friend.Name = "wizard henchman";
-                    friend.HenchDead = 0;
-                    friend.InvalidateProperties();
-                    Caster.PlaySound(0x214);
-                }
-                else
-                {
-                    Caster.SendMessage("They are not dead.");
-                }
-            }
-            else if (hench is HenchmanArcherItem && CheckSequence())
-            {
-                HenchmanArcherItem friend = (HenchmanArcherItem)hench;
-
-                if (friend.HenchDead > 0)
-                {
-                    friend.Name = "archer henchman";
-                    friend.HenchDead = 0;
-                    friend.InvalidateProperties();
-                    Caster.PlaySound(0x214);
-                }
-                else
-                {
-                    Caster.SendMessage("They are not dead.");
-                }
-            }
-            else if (hench is HenchmanMonsterItem && CheckSequence())
-            {
-                HenchmanMonsterItem friend = (HenchmanMonsterItem)hench;
-
-                if (friend.HenchDead > 0)
-                {
-                    friend.Name = "creature henchman";
-                    friend.HenchDead = 0;
-                    friend.InvalidateProperties();
-                    Caster.PlaySound(0x214);
-                }
-                else
-                {
-                    Caster.SendMessage("They are not dead.");
-                }
-            }
-            else
+            if (restoredName == null || friend == null || friend.Deleted)
             {
                 Caster.SendMessage("This prayer didn't seem to work.");
             }
+            else if (friend.HenchDead <= 0)
+            {
+                Caster.SendMessage("They are not dead.");
+            }
+            else if (CheckSequence())
+            {
+                friend.Name = restoredName;
+                friend.HenchDead = 0;
+                friend.InvalidateProperties();
+                Caster.PlaySound(0x214);
+                DrainSoulsInSymbol(Caster, RequiredTithing);
+            }
+
             FinishSequence();
         }
 
