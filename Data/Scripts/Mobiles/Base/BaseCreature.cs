@@ -520,6 +520,9 @@ namespace Server.Mobiles
             }
         }
 
+        // A bonded ghost keeps the same body. An outstanding offer belongs to one death only.
+        internal int PetDeathNumber { get; private set; }
+
         public bool IsDeadPet
         {
             get { return m_IsDeadPet; }
@@ -527,6 +530,9 @@ namespace Server.Mobiles
             {
                 if (m_IsDeadPet == value)
                     return;
+
+                if (value)
+                    ++PetDeathNumber;
 
                 m_IsDeadPet = value;
                 NotifyWorldPresence();

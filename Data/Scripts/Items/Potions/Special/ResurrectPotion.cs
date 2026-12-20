@@ -64,7 +64,7 @@ namespace Server.Items
             {
                 from.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 from.SendLocalizedMessage(501041); // Target is not dead.
             }
@@ -89,18 +89,17 @@ namespace Server.Items
                 if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2))
                     ConsumeCharge(potion, from);
             }
-            else if (m is BaseCreature)
+            else if (m is BaseCreature && potion == this && Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion))
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
+                if (!PetResurrectGump.CanOffer(from, pet))
+                    return;
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
-
-                ConsumeCharge(potion, from);
+                if (PetResurrectGump.Offer(from, pet))
+                    ConsumeCharge(potion, from);
             }
         }
 

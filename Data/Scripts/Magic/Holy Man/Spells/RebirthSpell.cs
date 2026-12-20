@@ -79,7 +79,7 @@ namespace Server.Spells.HolyMan
             {
                 Caster.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 Caster.SendLocalizedMessage(501041); // Target is not dead.
             }
@@ -105,8 +105,7 @@ namespace Server.Spells.HolyMan
             else if (m is BaseCreature)
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
-                if (master == null || master.Deleted || !CheckBSequence(m, true))
+                if (!PetResurrectGump.CanOffer(Caster, pet) || !CheckBSequence(m, true))
                 {
                     FinishSequence();
                     return;
@@ -117,9 +116,8 @@ namespace Server.Spells.HolyMan
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
-                DrainSoulsInSymbol(Caster, RequiredTithing);
+                if (PetResurrectGump.Offer(Caster, pet))
+                    DrainSoulsInSymbol(Caster, RequiredTithing);
             }
             FinishSequence();
         }

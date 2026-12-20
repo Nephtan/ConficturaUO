@@ -85,7 +85,7 @@ namespace Server.Spells.Herbalist
             {
                 Caster.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 Caster.SendLocalizedMessage(501041); // Target is not dead.
             }
@@ -107,17 +107,15 @@ namespace Server.Spells.Herbalist
 
                 Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
-            else if (m is BaseCreature && CheckBSequence(m, true))
+            else if (m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
                 SpellHelper.Turn(Caster, m);
 
                 m.PlaySound(0x5C9);
                 m.FixedEffect(0x54F4, 10, 16, 0, 0);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
+                PetResurrectGump.Offer(Caster, pet);
             }
             FinishSequence();
         }

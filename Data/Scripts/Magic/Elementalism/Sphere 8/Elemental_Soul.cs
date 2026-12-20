@@ -98,7 +98,7 @@ namespace Server.Spells.Elementalism
             {
                 Caster.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 Caster.SendLocalizedMessage(501041); // Target is not dead.
             }
@@ -120,17 +120,15 @@ namespace Server.Spells.Elementalism
 
                 Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
             }
-            else if (m is BaseCreature && CheckBSequence(m, true))
+            else if (m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
                 SpellHelper.Turn(Caster, m);
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x3039, 10, 16, hue, 0);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
+                PetResurrectGump.Offer(Caster, pet);
             }
             FinishSequence();
         }
