@@ -850,6 +850,32 @@ namespace Server.Misc
             }
         }
 
+        private static bool CanRecombine(Item item)
+        {
+            return !item.Deleted && item.Stackable && item.Visible && item.Movable
+                && !item.Nontransferable && !item.QuestItem && !item.Insured && !item.PayedInsurance
+                && item.BlessedFor == null && !item.IsLockedDown && !item.IsSecure;
+        }
+
+        private static void ReturnDoses(Mobile from, Item dropped)
+        {
+            dropped.Bounce(from);
+            Container bag = dropped.Parent as Container;
+            if (bag == null || from.Backpack == null || !dropped.IsChildOf(from.Backpack) || !CanRecombine(dropped))
+                return;
+
+            // A partial lift leaves the unpicked doses at this exact spot. Keep other stacks separate.
+            List<Item> items = bag.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                Item other = items[i];
+                if (other != dropped && other.Location == dropped.Location && other.GetType() == dropped.GetType()
+                    && other.LootType == dropped.LootType && other.Weight == dropped.Weight && CanRecombine(other)
+                    && other.StackWith(from, dropped, false))
+                    return;
+            }
+        }
+
         private static bool GivePotion(Mobile from, Item dropped, Mobile henchman)
         {
             if (dropped is LesserCurePotion || dropped is CurePotion || dropped is GreaterCurePotion)
@@ -878,7 +904,7 @@ namespace Server.Misc
             // The native effect and empty bottle both correspond to a single dose.
             dropped.Consume();
             if (!dropped.Deleted)
-                dropped.Bounce(from);
+                ReturnDoses(from, dropped);
             from.AddToBackpack(new Bottle());
             return true;
         }
