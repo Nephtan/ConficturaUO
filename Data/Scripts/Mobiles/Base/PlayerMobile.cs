@@ -2907,6 +2907,9 @@ namespace Server.Mobiles
             if (!Alive || (resident && wasAlive))
                 return;
 
+            if (!wasAlive && Player)
+                Server.Items.AutoResPotion.OnRevived(this);
+
             this.Hunger = 20;
             this.Thirst = 20;
             this.Hits = this.HitsMax;

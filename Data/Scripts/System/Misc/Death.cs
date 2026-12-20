@@ -806,6 +806,26 @@ namespace Server.Misc
 
     class Death
     {
+        // Staff aid never charges a player. A late window or a regional refusal
+        // must not trigger the success effects or change an already living character.
+        internal static bool TryStaffResurrect(Mobile patient, bool showEffect)
+        {
+            if (patient == null || patient.Deleted || patient.Alive)
+                return false;
+
+            patient.Resurrect();
+            if (patient.Deleted || !patient.Alive)
+                return false;
+
+            if (showEffect)
+            {
+                patient.PlaySound(0x214);
+                patient.FixedEffect(0x376A, 10, 16);
+            }
+
+            return true;
+        }
+
         internal static bool HasImmediatePenalty(Mobile from)
         {
             return from.SkillsTotal > 200 && from.RawDex + from.RawInt + from.RawStr > 90;

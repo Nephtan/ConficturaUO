@@ -1081,11 +1081,11 @@ namespace Server.Commands.Generic
                     }
                     else
                     {
-                        mob.PlaySound(0x214);
-                        mob.FixedEffect(0x376A, 10, 16);
-
-                        mob.Resurrect();
-                        Server.Misc.Death.Penalty(mob, false);
+                        if (!Server.Misc.Death.TryStaffResurrect(mob, true))
+                        {
+                            LogFailure("They could not be resurrected.");
+                            return;
+                        }
                     }
 
                     AddResponse("They have been resurrected.");

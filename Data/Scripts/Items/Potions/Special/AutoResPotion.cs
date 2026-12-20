@@ -113,6 +113,18 @@ namespace Server.Items
             }
         }
 
+        // A different source returned the player before this bottle's timer fired.
+        // Leave the potion in the pack, but never carry its activation into another death.
+        internal static void OnRevived(PlayerMobile owner)
+        {
+            AutoResPotion potion;
+            if (m_ResList != null && m_ResList.TryGetValue(owner, out potion) && potion.m_Timer != null)
+            {
+                potion.Disarm();
+                owner.SendMessage("Your Potion of Rebirth is unspent. Double-click it again to renew its protection.");
+            }
+        }
+
         public override void OnAfterDelete()
         {
             Disarm();
@@ -133,9 +145,9 @@ namespace Server.Items
                 return;
             }
 
-            // Keep the protection armed. Only the timer for this death may spend it.
+            // Repeated death notifications cannot extend the same activation.
             if (protection.m_Timer != null)
-                protection.m_Timer.Stop();
+                return;
 
             Container corpse = owner.Corpse;
             Timer timer = null;
@@ -162,14 +174,19 @@ namespace Server.Items
                 return;
             }
 
+            // This activation is over even if the region refuses the return.
+            Disarm();
             if (owner.Alive || !owner.Player || owner.Corpse != corpse)
                 return;
 
             owner.Resurrect();
             if (owner.Deleted || !owner.Alive)
+            {
+                if (!owner.Deleted)
+                    owner.SendMessage("Your Potion of Rebirth could not revive you. Double-click it again once alive.");
                 return;
+            }
 
-            Disarm();
             owner.SendMessage(
                 "You died under the watch of the spirits, they have offered you another chance at life."
             );
@@ -185,7 +202,7 @@ namespace Server.Items
         {
             base.AddNameProperties(list);
             list.Add(1070722, "Drink Anytime Before Death");
-            list.Add(1049644, "You Will Resurrect 30 Seconds Later");
+            list.Add(1049644, "One attempt after 30 seconds. Double-click again if unused.");
         }
 
         public override void Serialize(GenericWriter writer)

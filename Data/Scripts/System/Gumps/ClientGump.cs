@@ -196,11 +196,12 @@ namespace Server.Gumps
                         && from.AccessLevel > focus.AccessLevel
                     )
                     {
-                        focus.PlaySound(0x214);
-                        focus.FixedEffect(0x376A, 10, 16);
-
-                        focus.Resurrect();
-                        Server.Misc.Death.Penalty(focus, false);
+                        if (!Server.Misc.Death.TryStaffResurrect(focus, true))
+                        {
+                            from.SendMessage(focus.Alive ? "They are already alive." : "They could not be resurrected.");
+                            Resend(from, info);
+                            break;
+                        }
 
                         CommandLogging.WriteLine(
                             from,
