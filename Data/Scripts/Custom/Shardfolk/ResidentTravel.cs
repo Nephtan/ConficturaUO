@@ -27,6 +27,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int NearbyMisses;
             internal bool Nearby;
             internal int Pauses;
+            internal ResidentMobile Requester;
+            internal bool GaveWay;
             internal bool ClearApproach;
             internal int Legs;
             internal int Steps;
@@ -448,6 +450,56 @@ namespace Server.Custom.Confictura.Shardfolk
             return Retry(body, trip, false, "passage-denied");
         }
 
+        // A narrow doorway can have no second route. Ask the other walker to
+        // consider a lateral step on its own turn. Never move the other body.
+        private static void AskForSpace(ResidentMobile body, Point3D next)
+        {
+            foreach (Mobile mobile in body.Map.GetSector(next).Mobiles)
+            {
+                ResidentMobile peer = mobile as ResidentMobile;
+                Trip other;
+                if (peer != null && peer != body && peer.Location == next && Trips.TryGetValue(peer, out other) &&
+                    other.Local && !other.GaveWay && other.Requester == null)
+                {
+                    other.Requester = body;
+                    return;
+                }
+            }
+        }
+
+        private static RoadGraph.Link PassingStep(ResidentMobile body, Trip trip, DateTime now)
+        {
+            ResidentMobile peer = trip.Requester;
+            trip.Requester = null;
+            Trip other;
+            if (peer.Deleted || peer.Map != body.Map || !body.InRange(peer, 1) || trip.Attempts >= 5 ||
+                !Trips.TryGetValue(peer, out other) || !other.Local || other.Pauses == 0 ||
+                other.Expected != peer.Location || !CanTravel(peer, ResidentRegistry.ActiveProfile(peer)) ||
+                other.Route == null || other.Route.Path == null || other.Route.Path.Count == 0 ||
+                other.Route.Path.Peek().End != body.Location)
+                return null;
+
+            // If our own next step already leaves the way clear, just take it.
+            if (trip.Route.Finished && (trip.Route.Path == null || trip.Route.Path.Count == 0 ||
+                trip.Route.Path.Peek().End != peer.Location))
+                return null;
+
+            RoadGraph graph = RoadGraph.For(body.Map);
+            int toward = (int)body.GetDirectionTo(peer);
+            for (int side = 2; side <= 6; side += 4)
+            {
+                Direction heading = (Direction)((toward + side) & 7);
+                RoadGraph.Link step = graph.Probe(body, body.Location, heading, null);
+                if (step == null || step.Door != null || step.End.Z != body.Z ||
+                    !StandingSpots.Available(body.Map, step.End, body, now))
+                    continue;
+                RoadGraph.Link back = graph.Probe(body, step.End, (Direction)(((int)heading + 4) & 7), null);
+                if (back != null && back.End == body.Location && back.Door == null)
+                    return step;
+            }
+            return null;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord record, DateTime logical)
         {
             Trip trip;
@@ -471,6 +523,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Retry(body, trip, false, "expired");
 
             RoadGraph.Search route = trip.Route;
+            if (trip.Requester != null)
+            {
+                RoadGraph.Link aside = PassingStep(body, trip, now);
+                if (aside != null)
+                {
+                    trip.GaveWay = true;
+                    if (!Walk(body, trip, aside))
+                        return false;
+                    Retry(body, trip, false, "yielded");
+                    return true;
+                }
+            }
             if (!route.Finished)
             {
                 Search(trip, now);
@@ -527,6 +591,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
             {
                 Note(body, "crowded", ++trip.Pauses);
+                if (trip.Local && trip.Pauses < 3)
+                    AskForSpace(body, step.End);
                 // Claim checks live occupants and leases again. A passing traveler
                 // must not permanently exclude the only usable spot on this trip.
                 if (trip.Pauses >= 3)
@@ -549,18 +615,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
 
+            if (!Walk(body, trip, step))
+                return false;
+            route.Path.Dequeue();
+            return true;
+        }
+
+        private static bool Walk(ResidentMobile body, Trip trip, RoadGraph.Link step)
+        {
+            RoadGraph graph = RoadGraph.For(body.Map);
             // Both modes spend a real movement interval and use native Move. An
             // arriving viewer never sees a jump, even midway through a leg.
             bool visible = Seen(body.Map, body.Location) || Seen(body.Map, step.End);
             body.Direction = step.Heading;
-            if (!body.Move(step.Heading) || body.Location != wanted.End || body.Map != graph.Facet)
+            if (!body.Move(step.Heading) || body.Location != step.End || body.Map != graph.Facet)
             {
-                graph.Invalidate(wanted.End);
+                graph.Invalidate(step.End);
                 return Retry(body, trip, false, "obstructed");
             }
             trip.Expected = body.Location;
             trip.Pauses = 0;
-            route.Path.Dequeue();
             Note(body, visible ? "visible" : "unobserved", ++trip.Steps);
             return true;
         }
