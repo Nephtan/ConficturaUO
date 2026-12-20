@@ -146,13 +146,21 @@ namespace Server.Mobiles
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)0);
+            writer.Write((int)1);
+            writer.Write(BCPoison);
+            writer.Write(BCImmune);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
+
+            if (version >= 1)
+            {
+                BCPoison = reader.ReadInt();
+                BCImmune = reader.ReadInt();
+            }
         }
     }
 }
