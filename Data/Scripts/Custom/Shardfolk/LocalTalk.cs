@@ -370,6 +370,57 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // These are preferences, not claims about a visit, purchase or completed job.
+        internal static string WorkingDay(ResidentRecord person, DailyLife.Shift shift)
+        {
+            bool early = shift == DailyLife.Shift.Early;
+            switch (person.Job)
+            {
+                case "Miner":
+                    return early ? "Give me a sharp pick and a patch of bare rock and I'm happy." :
+                        "I could go for a wash. I can almost taste the dust.";
+                case "Builder":
+                    return early ? "I'm thinking about windows. I like a kitchen that catches the morning light." :
+                        "I'm ready for a seat by the fire. I always plan the hearth first.";
+                case "Merchant":
+                    return early ? "I'm wondering what will sell today. What would catch your eye?" :
+                        "This is when I start thinking about tomorrow's prices.";
+                case "Mage":
+                    return early ? "I like to study early, while I can still keep the words straight." :
+                        "I'd welcome a little conversation. Spellbooks make poor company.";
+                case "Adventurer":
+                    return early ? "I'm itching to get out on the road. Where would you go?" :
+                        "I'm thinking about supper. Even a hard biscuit sounds good by now.";
+                case "Socialite":
+                    return early ? "I'm hoping to hear a good story today. Have you got one?" :
+                        "I like this part of the day. People start to have time to talk.";
+                case "Crafter":
+                    switch (person.Trade)
+                    {
+                        case "Bowcraft":
+                            return early ? "I'm in the mood to make something light enough for a young archer." :
+                                "I'm glad of a break. It takes a steady eye to spot a crooked shaft.";
+                        case "Tailoring":
+                            return early ? "I'm trying to decide whether blue or green looks better on a cloak." :
+                                "I'm wishing for a brighter lamp. Fine stitches are hard on the eyes.";
+                        case "Blacksmith":
+                            return early ? "I like the thought of a warm forge before the day gets hot." :
+                                "A cool drink sounds good. I get enough heat at the forge.";
+                        case "Tinkering":
+                            return early ? "I'm wondering how small I could make a working clock." :
+                                "I'm about ready to put my feet up and let the clocks mind themselves.";
+                        case "Carpentry":
+                            return early ? "I'd like to spend the day carving something just for the pleasure of it." :
+                                "I've been thinking about chairs. A comfortable one would do me good.";
+                        default:
+                            return early ? "I'm looking forward to getting my hands busy." :
+                                "I could use a little rest for my hands.";
+                    }
+                default:
+                    return Neighborhood.Interest(person);
+            }
+        }
+
         internal static string Reply(Mobile actor, Mobile listener, Voice role, Topic topic, DateTime utc)
         {
             if (role == Voice.None || topic == Topic.None)
@@ -455,13 +506,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (RoadDanger.Withdrew(person, utc))
                             return "I had to turn back from a fight. I'll give that stretch a wide berth for a while.";
                         int period;
-                        switch (DailyLife.Current(person, out period))
+                        DailyLife.Shift shift = DailyLife.Current(person, out period);
+                        switch (shift)
                         {
                             case DailyLife.Shift.Night: return "It's my time to rest. Can we talk later?";
                             case DailyLife.Shift.Lunch: return "I'm taking a little time for myself before I get back to work.";
                             case DailyLife.Shift.Evening: return "My workday's over. I'm glad of a bit of company.";
                         }
-                        return Neighborhood.LastVisit(actor, person, utc) ?? Neighborhood.Interest(person);
+                        return Neighborhood.LastVisit(actor, person, utc) ?? WorkingDay(person, shift);
                     }
                     return Work(role, person, actor);
                 case Topic.Study:
@@ -919,7 +971,15 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Heard(SpeechEventArgs e)
         {
-            if (ResidentRegistry.Paused || !ResidentRegistry.IsHumanOnline(e.Mobile) || CompanionParty.Spoken(e))
+            if (ResidentRegistry.Paused)
+                return;
+
+            Listen(e);
+        }
+
+        private static void Listen(SpeechEventArgs e)
+        {
+            if (!ResidentRegistry.IsHumanOnline(e.Mobile) || CompanionParty.Spoken(e))
                 return;
             if (Muted.Contains(e.Mobile))
                 return;

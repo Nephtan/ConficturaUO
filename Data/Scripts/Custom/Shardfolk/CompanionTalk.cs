@@ -53,6 +53,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return "I fight at close quarters. There's room for one more sword arm up front.";
         }
 
+        private static string Remembered(BaseCreature actor, string gift)
+        {
+            switch (gift)
+            {
+                case "bandages": return "Aye, you gave me bandages. I was glad to have them.";
+                case "potion": return "Aye, you handed me a potion. Thank you for that.";
+                case "treasure": return "I remember you sharing your treasure with me.";
+            }
+
+            if (actor is HenchmanMonster)
+            {
+                if (actor.AI == AIType.AI_Mage)
+                    return "I know your voice. No spell needed for that.";
+                if (actor.AI == AIType.AI_Archer)
+                    return "I'd know that voice from across a field. Aye, we've met.";
+                return "I know you. Come closer, friend.";
+            }
+            if (actor is HenchmanWizard)
+                return "We've talked before. I find a voice easier to remember than a spell.";
+            if (actor is HenchmanArcher)
+                return "Aye, I remember you. A keen eye's good for more than shooting.";
+            return "Aye, we've spoken. Good to see a friendly face on the road.";
+        }
+
         internal static string Reply(Mobile actor, Mobile visitor, Voice role, Topic topic, DateTime now)
         {
             if (Identify(actor) != role || (role != Voice.Double && role != Voice.Henchman))
@@ -66,14 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return copy == null ? null : CompanionLife.Supplies(copy, visitor);
                 case Topic.Memory:
                     if (copy == null && familiar)
-                    {
-                        switch (CompanionMemory.LastGift(actor, visitor, now))
-                        {
-                            case "bandages": return "Aye, you gave me bandages. I was glad to have them.";
-                            case "potion": return "Aye, you handed me a potion. Thank you for that.";
-                            case "treasure": return "I remember you sharing your treasure with me.";
-                        }
-                    }
+                        return Remembered((BaseCreature)actor, CompanionMemory.LastGift(actor, visitor, now));
                     return familiar ? "Aye, we've spoken recently. Good to see you again." :
                         "I don't recall speaking with you recently.";
                 case Topic.Greeting:

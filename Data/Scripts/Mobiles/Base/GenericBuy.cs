@@ -33,6 +33,21 @@ namespace Server.Mobiles
                 m_Mobiles = new List<Mobile>();
             }
 
+            // A shop sample and a delivered tool have different use labels.
+            public override void OnItemAdded(Item item)
+            {
+                base.OnItemAdded(item);
+                if (item is BaseTool || item is BaseInstrument)
+                    item.ClearProperties();
+            }
+
+            public override void OnItemRemoved(Item item)
+            {
+                base.OnItemRemoved(item);
+                if (item is BaseTool || item is BaseInstrument)
+                    item.ClearProperties();
+            }
+
             public IEntity Lookup(Type key)
             {
                 IEntity e = null;
@@ -161,7 +176,7 @@ namespace Server.Mobiles
             get { return false; }
         } //return ( m_Args == null || m_Args.Length == 0 ); }
 
-        private static bool IsDisplay(IEntity obj)
+        internal static bool IsDisplay(IEntity obj)
         {
             Item item = obj as Item;
             if (item != null)
