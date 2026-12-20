@@ -13,8 +13,13 @@ namespace Server.Custom.Confictura.Shardfolk
         // Include observers who cannot currently be seen by a resident.
         internal static bool Watched(DungeonRoad road)
         {
+            return Watched(road, Radius);
+        }
+
+        internal static bool Watched(DungeonRoad road, int radius)
+        {
             Map map = road.Inward.To;
-            IPooledEnumerable nearby = map.GetClientsInRange(road.Inward.Exit, Radius + Core.GlobalMaxUpdateRange);
+            IPooledEnumerable nearby = map.GetClientsInRange(road.Inward.Exit, radius + Core.GlobalMaxUpdateRange);
             try
             {
                 foreach (NetState state in nearby)

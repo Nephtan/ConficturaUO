@@ -28,6 +28,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<ResidentMobile, DateTime> Appetites =
             new Dictionary<ResidentMobile, DateTime>();
 
+        internal static bool IsReagent(Type type)
+        {
+            return Array.IndexOf(Reagents, type) >= 0;
+        }
+
         internal static void Forget(ResidentMobile body)
         {
             Appetites.Remove(body);

@@ -24,7 +24,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 string rule = fields[0];
                 bool job = Array.IndexOf(jobs, rule) >= 0;
                 int count = job || rule == "Trade" || rule == "Grants" ? 2 :
-                    rule == "Enabled" || rule == "Practice" ? 1 : rule == "Listings" ? 3 : 0;
+                    rule == "Enabled" || rule == "Practice" ? 1 : rule == "Listings" || rule == "Hunts" ? 3 : 0;
                 if (count == 0 || fields.Length != count + 1 || m_Rules.ContainsKey(rule))
                     throw new InvalidDataException("Unexpected commerce rule.");
 
@@ -37,13 +37,25 @@ namespace Server.Custom.Confictura.Shardfolk
                         throw new InvalidDataException("Invalid commerce allowance.");
                 }
 
-                if (count == 2 && amounts[0] > amounts[1])
+                if ((count == 2 && amounts[0] > amounts[1]) ||
+                    (rule == "Hunts" && (amounts[0] > amounts[1] || amounts[1] > amounts[2])))
                     throw new InvalidDataException("Reversed commerce limits.");
                 m_Rules.Add(rule, amounts);
             }
 
-            if (m_Rules.Count != jobs.Length + 5)
+            // A pre-expedition configuration cannot mint off-screen rewards.
+            if (!m_Rules.ContainsKey("Hunts"))
+                m_Rules.Add("Hunts", new int[3]);
+            if (m_Rules.Count != jobs.Length + 6)
                 throw new InvalidDataException("Incomplete commerce rules.");
+        }
+
+        internal bool HuntsEnabled { get { return Enabled && m_Rules["Hunts"][0] > 0; } }
+
+        internal bool WithinHuntBudget(long source, long district, long world)
+        {
+            int[] limits = m_Rules["Hunts"];
+            return HuntsEnabled && source <= limits[0] && district <= limits[1] && world <= limits[2];
         }
 
         internal int Grant(ResidentRecord profile)

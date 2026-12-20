@@ -63,6 +63,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool UrgentTreatment;
         internal DungeonRoad DungeonEntry;
         internal HuntRound Hunt;
+        internal UnseenHunt Unseen;
+        internal int HuntCycles;
 
         internal bool WorldPermits(BaseCreature target)
         {

@@ -68,7 +68,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Opponent(ResidentMobile actor, BaseCreature foe)
         {
-            if (foe == null || foe.Deleted || !foe.Alive || foe.Map != actor.Map || foe.Hidden || foe.Blessed ||
+            return foe != null && !foe.Hidden && Ordinary(actor, foe);
+        }
+
+        internal static bool Ordinary(ResidentMobile actor, BaseCreature foe)
+        {
+            if (foe == null || foe.Deleted || !foe.Alive || foe.Map != actor.Map || foe.Blessed ||
                 foe.AccessLevel != AccessLevel.Player || !foe.CanBeDamaged() || foe.IsStabled || foe.IsDeadBondedPet ||
                 foe.BardProvoked || foe.BardMaster != null || foe is BaseFamiliar || foe is BasePerson ||
                 foe is BaseVendor || foe is BaseChampion || foe.Spawner is QuestTome)

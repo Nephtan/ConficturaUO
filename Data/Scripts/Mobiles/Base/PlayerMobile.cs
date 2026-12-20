@@ -2613,6 +2613,8 @@ namespace Server.Mobiles
 
         protected override void OnLocationChange(Point3D oldLocation)
         {
+            if (NetState != null)
+                Server.Custom.Confictura.Shardfolk.UnseenHunt.Arrival(this);
             BaseRace.SyncRace(this, false);
 
             if (
@@ -2814,6 +2816,8 @@ namespace Server.Mobiles
 
         protected override void OnMapChange(Map oldMap)
         {
+            if (NetState != null)
+                Server.Custom.Confictura.Shardfolk.UnseenHunt.Arrival(this);
             if (
                 oldMap != this.Map
                 && Server.Misc.Worlds.IsMainRegion(

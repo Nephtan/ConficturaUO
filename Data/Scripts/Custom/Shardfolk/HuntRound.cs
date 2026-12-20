@@ -93,7 +93,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             DungeonRoad crossed = body.DungeonEntry;
             if (crossed == null || crossed.Inward.Portal != road.Inward.Portal ||
-                crossed.Outward.Portal != road.Outward.Portal || body.Hunt != null ||
+                crossed.Outward.Portal != road.Outward.Portal || body.Hunt != null || body.Unseen != null ||
                 !ActorRoutine.OwnsStep(body) || !ResidentDefense.Supplied(body, person) ||
                 !ResidentTravel.CanTravel(body, person) || ResidentTravel.Busy(body) ||
                 !HuntingTrip.Equipped(body, person) || !HuntChoice.Within(crossed, body) ||

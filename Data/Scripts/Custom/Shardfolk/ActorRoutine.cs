@@ -310,6 +310,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool populated = HasPlayer();
             bool canSearch = populated;
             DateTime utc = DateTime.UtcNow;
+            UnseenHunt.Observe(populated, utc);
             DailyLife.Slice(populated);
             ResidentTravel.Slice(populated);
             Surveys.Clear();

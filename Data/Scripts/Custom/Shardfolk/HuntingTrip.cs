@@ -145,6 +145,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Acquaintance.Save(person, Key, "failed", road.Inward.Portal.Serial, road.Outward.Portal.Serial, now) ||
                 !ResidentTravel.Through(body, road.Inward, road))
                 return false;
+            body.HuntCycles = 0;
             Change(body, person, Journal(person), "outbound", Address(road), now, 0);
             return true;
         }
@@ -203,7 +204,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 Note(body, "dangers", rating.Samples);
                 return true;
             }
-            if (same && phase == "scouting" && now.Ticks < note.ExpiresUtc && HuntChoice.Watched(road))
+            bool current = same && now.Ticks < note.ExpiresUtc;
+            bool again = false;
+            if (phase == "unseen")
+            {
+                int earned = current ? UnseenHunt.Finish(body, person, now) : 0;
+                UnseenHunt.Cancel(body);
+                Note(body, earned == 0 ? "abandoned" : "earned", earned);
+                again = earned > 0 && body.HuntCycles < UnseenHunt.Cycles;
+            }
+            if (current && (phase == "scouting" || again) && UnseenHunt.Begin(body, person, road, now))
+            {
+                ++body.HuntCycles;
+                person.Intent = "Hunting";
+                Change(body, person, note, "unseen", route[1], now, UnseenHunt.Seconds);
+                return true;
+            }
+            if (current && phase == "scouting" && HuntChoice.Watched(road))
             {
                 if (HuntRound.Start(body, person, road))
                 {

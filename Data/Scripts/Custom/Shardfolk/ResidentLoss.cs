@@ -50,6 +50,7 @@ namespace Server.Custom.Confictura.Shardfolk
             RoadDanger.Record(profile, road == null ? body.Map : road.Inward.From,
                 road == null ? DailyLife.LossSite(body) : road.Inward.Entrance, body.LastKiller,
                 new DateTime(profile.DiedUtc, DateTimeKind.Utc));
+            UnseenHunt.Cancel(body);
             body.DungeonEntry = null;
             HuntingTrip.Lost(profile);
         }

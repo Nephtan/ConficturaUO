@@ -677,6 +677,7 @@
     <Compile Include="Custom\Shardfolk\HuntChoice.cs" />
     <Compile Include="Custom\Shardfolk\HuntRound.cs" />
     <Compile Include="Custom\Shardfolk\HuntLoot.cs" />
+    <Compile Include="Custom\Shardfolk\UnseenHunt.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />

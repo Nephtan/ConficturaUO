@@ -72,6 +72,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void OnLogin(LoginEventArgs e)
         {
+            UnseenHunt.Arrival(e.Mobile);
             if (Attached(e.Mobile))
                 Present[e.Mobile] = e.Mobile.NetState;
 

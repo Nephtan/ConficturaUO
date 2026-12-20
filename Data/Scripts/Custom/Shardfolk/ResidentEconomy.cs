@@ -58,7 +58,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     Thread.CurrentThread != Core.Thread || !body.Hunt.Payment(profile, host, item, gold))
                     return false;
             }
-            else if (!Ready(body, profile))
+            else if (!Ready(body, profile) || (kind == Deal.Expedition && (body.Unseen == null ||
+                !body.Unseen.Payment(profile, ticket, host, item, quantity, gold))))
                 return false;
 
             try

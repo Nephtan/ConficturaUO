@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal enum Deal
     {
-        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal, Spoils
+        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal, Spoils, Expedition
     }
 
     // Owned by the world thread. A receipt is identified by its resident and a non-repeating sequence.
@@ -139,7 +139,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return kind == "Deposit" || kind == "Withdrawal";
         }
 
-        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now)
+        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int host)
         {
             if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
                 !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
@@ -150,6 +150,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             int active = 0;
             long world = 0, district = 0, player = 0, practice = 0;
+            long huntWorld = 0, huntDistrict = 0, huntSource = 0;
             foreach (ResidentRecord person in m_State.People)
             {
                 List<SettlementRecord> rows = person.Transactions;
@@ -179,6 +180,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     world += row.Gold;
                     if (local)
                         district += row.Gold;
+                    if (kind == Deal.Expedition && row.Kind == "Expedition")
+                    {
+                        huntWorld += row.Gold;
+                        if (local)
+                            huntDistrict += row.Gold;
+                        if (row.Counterparty == host)
+                            huntSource += row.Gold;
+                    }
                     if (person == actor && row.Kind == "Listing")
                         player += row.Gold;
                 }
@@ -189,6 +198,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (kind == Deal.Deposit || kind == Deal.Withdrawal)
                 return true;
             return world + gold <= m_Terms.Limit(grant, false) && district + gold <= m_Terms.Limit(grant, true) &&
+                (kind != Deal.Expedition || (((Serial)host).IsItem &&
+                    m_Terms.WithinHuntBudget(huntSource + gold, huntDistrict + gold, huntWorld + gold))) &&
                 (kind != Deal.Listing || player + gold <= m_Terms.Hourly) &&
                 (kind != Deal.Practice || practice + gold <= m_Terms.Practice);
         }
@@ -204,7 +215,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int gold, int tax, long now, Func<bool> effect)
         {
             if (effect == null || actor == null || Busy || id != Next(actor) || quantity <= 0 ||
-                (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now))
+                (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now, host))
                 return false;
 
             SettlementRecord receipt = new SettlementRecord
