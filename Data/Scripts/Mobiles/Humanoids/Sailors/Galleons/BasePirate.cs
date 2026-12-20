@@ -1550,46 +1550,36 @@ namespace Server.Mobiles
 
         public static BaseBoat HauntedShip()
         {
-            BaseBoat boat = new GalleonWreckedBarbarian();
             switch (Utility.RandomMinMax(1, 7))
             {
                 case 1:
-                    boat = new GalleonWreckedRoyal();
-                    break;
+                    return new GalleonWreckedRoyal();
                 case 2:
-                    boat = new GalleonWreckedExotic();
-                    break;
+                    return new GalleonWreckedExotic();
                 case 3:
-                    boat = new GalleonWreckedLarge();
-                    break;
+                    return new GalleonWreckedLarge();
                 case 4:
-                    boat = new GalleonRuinedBarbarian();
-                    break;
+                    return new GalleonRuinedBarbarian();
                 case 5:
-                    boat = new GalleonRuinedRoyal();
-                    break;
+                    return new GalleonRuinedRoyal();
                 case 6:
-                    boat = new GalleonRuinedExotic();
-                    break;
+                    return new GalleonRuinedExotic();
+                default:
+                    return new GalleonWreckedBarbarian();
             }
-
-            return boat;
         }
 
         public static BaseBoat AverageShip()
         {
-            BaseBoat boat = new GalleonLarge();
             switch (Utility.RandomMinMax(1, 3))
             {
                 case 1:
-                    boat = new GalleonRoyal();
-                    break;
+                    return new GalleonRoyal();
                 case 2:
-                    boat = new GalleonExotic();
-                    break;
+                    return new GalleonExotic();
+                default:
+                    return new GalleonLarge();
             }
-
-            return boat;
         }
 
         public static bool IsSailor(Mobile m)
