@@ -13462,6 +13462,28 @@ namespace Server.Mobiles
             m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20);
         }
 
+        public override bool Obey()
+        {
+            bool result = base.Obey();
+
+            // Guard and Attack can acquire a replacement during the order. Only discard
+            // an abandoned cursor once that decision has finished. Turns own their targets.
+            Target cursor = m_Mobile.Target;
+            if (cursor == null || (cursor.Flags & TargetFlags.Harmful) == 0 || !CurrentController
+                || !(m_Mobile is HenchmanWizard || m_Mobile is HenchmanMonster)
+                || !m_Mobile.Controlled || m_Mobile.Summoned || m_Mobile.Player
+                || m_Mobile.ControlOrder == OrderType.Attack
+                || (m_Mobile.ControlOrder == OrderType.Guard ? m_Mobile.Warmode : m_Mobile.Combatant != null))
+                return result;
+
+            Spell spell = m_Mobile.Spell as Spell;
+            if (spell != null && spell.Caster == m_Mobile && spell.State == SpellState.Sequencing
+                && HenchmanFunctions.Deployed(m_Mobile) && !TurnBasedCombatBridge.IsParticipant(m_Mobile))
+                cursor.Cancel(m_Mobile, TargetCancelType.Canceled);
+
+            return result;
+        }
+
         internal override void ReturnToWallTime(DateTime logical, DateTime wall)
         {
             base.ReturnToWallTime(logical, wall);
