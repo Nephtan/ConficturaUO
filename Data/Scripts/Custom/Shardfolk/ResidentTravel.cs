@@ -325,6 +325,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        private static bool ReturningToLodging(ResidentMobile body, Trip trip)
+        {
+            if (!trip.Center || trip.Commute)
+                return false;
+
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            return person != null && person.MapIndex == body.Map.MapIndex &&
+                trip.Goal == new Point3D(person.X, person.Y, person.Z);
+        }
+
         private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)
         {
             if (trip.Pinned != null)
@@ -390,7 +400,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool errand = !trip.Center && !trip.Commute;
                 bool retry = trip.NearbyMisses > 0;
                 int limit = 224;
-                if (retry && (trip.Hauling || (errand && Math.Abs(body.Z - trip.Goal.Z) > 16)))
+                // The Hold's upper rooms are close on the map but the stairs
+                // are around the block. Keep the normal first pass and slice size.
+                if (retry && (trip.Hauling || (Math.Abs(body.Z - trip.Goal.Z) > 16 &&
+                    (errand || ReturningToLodging(body, trip)))))
                     limit = 4096;
                 // Going around a waiting line is a retry even when the first
                 // search found a short route through someone else's square.
