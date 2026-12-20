@@ -21,6 +21,8 @@ namespace Server.Misc
         private static readonly Dictionary<BaseCreature, List<Item>> LoadingTokens =
             new Dictionary<BaseCreature, List<Item>>();
 
+        // Accounts.Load must have restored character ownership before staff backups can be matched.
+        [CallPriority(100)]
         public static void Configure()
         {
             EventSink.WorldLoad += ResolveTokens;
@@ -64,32 +66,101 @@ namespace Server.Misc
             return true;
         }
 
-        private static bool BelongsTo(Item item, BaseCreature pet)
+        private static readonly Type[] ReturnItems =
+        {
+            typeof(Server.Custom.Confictura.CloneItem), typeof(ControlItem)
+        };
+
+        // Both staff commands move the original inventory onto an internal, accountless backup.
+        // The unique return item must still be in the staff member's own pack.
+        private static PlayerMobile StoredInventory(PlayerMobile staff)
+        {
+            if (staff == null || staff.Deleted || !staff.Player || staff.Account == null ||
+                staff.AccessLevel < CloneCommands.accessLevel || staff.Backpack == null || ResidentRegistry.IsBody(staff))
+                return null;
+
+            Item[] tokens = staff.Backpack.FindItemsByType(ReturnItems);
+            if (tokens.Length != 1 || tokens[0].Deleted || tokens[0].RootParent != staff)
+                return null;
+
+            Server.Custom.Confictura.CloneItem clone = tokens[0] as Server.Custom.Confictura.CloneItem;
+            ControlItem control = tokens[0] as ControlItem;
+            PlayerMobile backup = null;
+            if (clone != null && clone.Owner == staff)
+                backup = clone.Player as PlayerMobile;
+            else if (control != null && control.Owner == staff)
+                backup = control.Player;
+
+            if (backup == null || backup.Deleted || backup.Player || backup.Map != Map.Internal ||
+                backup.Account != null || backup.NetState != null || ResidentRegistry.IsBody(backup))
+                return null;
+
+            return backup;
+        }
+
+        private static Dictionary<PlayerMobile, PlayerMobile> StoredOwners()
+        {
+            Dictionary<PlayerMobile, PlayerMobile> owners = new Dictionary<PlayerMobile, PlayerMobile>();
+            foreach (IAccount account in Accounts.GetAccounts())
+            {
+                for (int i = 0; i < account.Length; i++)
+                {
+                    PlayerMobile staff = account[i] as PlayerMobile;
+                    if (staff == null || staff.Account != account)
+                        continue;
+
+                    PlayerMobile backup = StoredInventory(staff);
+                    if (backup != null)
+                        owners[backup] = owners.ContainsKey(backup) ? null : staff;
+                }
+            }
+            return owners;
+        }
+
+        private static bool BelongsTo(Item item, BaseCreature pet, Dictionary<PlayerMobile, PlayerMobile> stored = null)
         {
             if (item.Deleted || pet.Deleted || item.Visible || CloneThings.IsReplica(item))
                 return false;
 
+            Mobile holder = item.RootParent as Mobile;
+            if (holder == null || holder.Deleted || holder.Backpack == null || !item.IsChildOf(holder.Backpack))
+                return false;
+
             Mobile owner = pet.ControlMaster ?? pet.SummonMaster ?? pet.StableCustodian;
-            if (owner == null && pet.Map == Map.Internal)
+            if (holder == owner)
+                return true;
+
+            PlayerMobile custodian = holder as PlayerMobile;
+            if (custodian == null || ResidentRegistry.IsBody(custodian))
+                return false;
+
+            if (!custodian.Player)
             {
-                // StableCustodian is rebuilt later by PlayerMobile.CheckPets. Use the stored roster here.
-                PlayerMobile holder = item.RootParent as PlayerMobile;
-                if (holder != null && holder.Stabled.Contains(pet))
-                    owner = holder;
+                if (stored == null)
+                    return StoredInventory(owner as PlayerMobile) == custodian;
+
+                if (!stored.TryGetValue(custodian, out custodian) || custodian == null)
+                    return false;
             }
 
-            return owner != null && !owner.Deleted && owner.Backpack != null && item.IsChildOf(owner.Backpack);
+            // StableCustodian is rebuilt later by PlayerMobile.CheckPets. Check the actual owner's roster.
+            return owner != null ? custodian == owner : pet.Map == Map.Internal && custodian.Stabled.Contains(pet);
         }
 
         private static void ResolveTokens()
         {
+            Dictionary<PlayerMobile, PlayerMobile> stored = null;
             foreach (KeyValuePair<BaseCreature, List<Item>> pair in LoadingTokens)
             {
                 BaseCreature pet = pair.Key;
                 Item found = null;
                 foreach (Item item in pair.Value)
                 {
-                    if (!BelongsTo(item, pet))
+                    PlayerMobile holder = item.RootParent as PlayerMobile;
+                    if (stored == null && holder != null && !holder.Player && holder.Map == Map.Internal)
+                        stored = StoredOwners();
+
+                    if (!BelongsTo(item, pet, stored))
                         continue;
 
                     if (found != null)
