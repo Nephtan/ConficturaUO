@@ -27,14 +27,9 @@ namespace Server.Mobiles
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            bool GoAway = HenchmanFunctions.OnMoving(m, oldLocation, this, m_NextMorale);
-            if (GoAway == true)
+            if (HenchmanFunctions.OnMoving(m, oldLocation, this, ref m_NextMorale))
             {
                 Timer.DelayCall(TimeSpan.FromSeconds(2.0), new TimerCallback(Delete));
-            }
-            else
-            {
-                m_NextMorale = (DateTime.Now + TimeSpan.FromSeconds(60));
             }
         }
 

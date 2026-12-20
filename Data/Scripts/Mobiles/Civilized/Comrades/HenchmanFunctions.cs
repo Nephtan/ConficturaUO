@@ -353,14 +353,17 @@ namespace Server.Misc
             Mobile m,
             Point3D oldLocation,
             Mobile from,
-            DateTime m_NextMorale
+            ref DateTime nextMorale
         )
         {
             bool GoAway = false;
             bool monster = false;
 
-            if (DateTime.Now >= m_NextMorale && from.InRange(m, 20))
+            DateTime now = DateTime.Now;
+            if (now >= nextMorale && from.InRange(m, 20))
             {
+                // Frequent movement must not postpone the next minute of travel or field care.
+                nextMorale = now + TimeSpan.FromSeconds(60);
                 HenchmanFunctions.BandageMySelf(from);
                 if (HenchmanFunctions.IsInRestRegion(from) == true) { }
                 else
