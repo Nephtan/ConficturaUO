@@ -21,12 +21,16 @@ namespace Server.Items
             get { return m_Owner; }
             set
             {
+                if (m_Owner != value)
+                    Disarm();
+
                 m_Owner = value;
                 InvalidateProperties();
             }
         }
 
         private Timer m_Timer;
+        private Mobile m_ArmedBy;
         private static TimeSpan m_Delay = TimeSpan.FromSeconds(30.0); /*TimeSpan.Zero*/
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -62,10 +66,14 @@ namespace Server.Items
             if (m_ResList == null)
                 m_ResList = new Dictionary<Mobile, SoulOrb>();
 
+            if (orb.m_ArmedBy != null && orb.m_ArmedBy != from)
+                orb.Disarm();
+
             SoulOrb previous;
             if (m_ResList.TryGetValue(from, out previous) && previous != orb)
                 previous.Disarm();
 
+            orb.m_ArmedBy = from;
             m_ResList[from] = orb;
             BuffInfo.RemoveBuff(from, BuffIcon.Resurrection);
             BuffInfo.AddBuff(from, new BuffInfo(BuffIcon.Resurrection, 1063626, true));
@@ -79,7 +87,9 @@ namespace Server.Items
                 m_Timer = null;
             }
 
-            Mobile owner = m_Owner;
+            // Registration belongs to the original caster, even if a script changes m_Owner.
+            Mobile owner = m_ArmedBy;
+            m_ArmedBy = null;
             SoulOrb current;
             if (owner != null && m_ResList != null && m_ResList.TryGetValue(owner, out current) && current == this)
             {
