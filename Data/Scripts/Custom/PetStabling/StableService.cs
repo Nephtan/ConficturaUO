@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Network;
 using Server.Items;
@@ -520,6 +521,40 @@ namespace Server.Custom.Confictura.Stabling
             return TryStable(owner, pet, false, true, city);
         }
 
+        // On screen Right and Left flank the rider. The next claim sees the previous arrival.
+        private static readonly Direction[] ReturnDirections =
+        {
+            Direction.Right, Direction.Left, Direction.North, Direction.South,
+            Direction.East, Direction.West, Direction.Up, Direction.Down
+        };
+
+        private static Point3D ReturnLocation(PlayerMobile owner, BaseCreature pet)
+        {
+            Map map = owner.Map;
+            Point3D origin = owner.Location;
+            if (!pet.Alive || pet.IsDeadPet || pet.CantWalk || pet.DisallowAllMoves ||
+                !RoadGraph.PublicFloor(map, origin) || !owner.Region.AllowSpawn())
+                return origin;
+
+            DateTime now = DateTime.UtcNow;
+            foreach (Direction direction in ReturnDirections)
+            {
+                int x = origin.X, y = origin.Y, z;
+                Server.Movement.Movement.Offset(direction, ref x, ref y);
+                Point3D spot = new Point3D(x, y, origin.Z);
+                if (!StandingSpots.Available(map, spot, null, now) || Region.Find(spot, map) != owner.Region ||
+                    !owner.InLOS(spot) || !Server.Movement.Movement.CheckMovement(owner, direction, out z) ||
+                    z != origin.Z || !Server.Movement.Movement.CheckMovement(pet, map, origin, direction, out z) ||
+                    z != origin.Z)
+                    continue;
+
+                return spot;
+            }
+
+            // A crowded room must never strand a follower in paid custody.
+            return origin;
+        }
+
         public static bool TryReturn(Mobile from, BaseCreature pet, bool explicitClaim)
         {
             PlayerMobile owner = from as PlayerMobile;
@@ -548,7 +583,7 @@ namespace Server.Custom.Confictura.Stabling
                     return false;
                 pet.ControlTarget = owner;
                 pet.ControlOrder = OrderType.Follow;
-                pet.MoveToWorld(owner.Location, owner.Map);
+                pet.MoveToWorld(ReturnLocation(owner, pet), owner.Map);
                 pet.IsStabled = false;
                 pet.Loyalty = BaseCreature.MaxLoyalty;
                 pet.Language = null;
