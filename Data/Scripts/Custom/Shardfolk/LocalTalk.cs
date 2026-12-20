@@ -37,7 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string words = text.Trim().ToLowerInvariant();
             switch (words)
             {
-                case "check supplies":
+                case "supplies?":
                 case "what supplies do i need?": return Topic.Supplies;
                 case "where are we?": return Topic.Place;
                 case "where can i shop?": return Topic.Shopping;

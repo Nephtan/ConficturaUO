@@ -231,7 +231,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionLife plan = body.Outing;
             if (plan != null && plan.m_Watching && plan.m_Next > now && plan.AtHost(body) && body.InRange(plan.m_Host, 1))
-                return "I'm studying " + plan.m_Interest.Name + " here. Ask me to check supplies.";
+                return "I'm studying " + plan.m_Interest.Name + " here. Ask me 'What supplies do I need?'";
             if (!Day(body))
                 return "It's quiet time for me. I'll be looking about again in daylight.";
             return Work(body);
