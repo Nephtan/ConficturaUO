@@ -413,7 +413,7 @@ debugEffect="true">
     <Region type="DungeonRegion" name="Dungeon Wrong">
       <Encounter p="0.20" distance="8:12" landType="AnyLand" time="AnyTime" level="85:Necromancer" scaleUp="false">
         <Mobile p="1.0" pick="Lich,Skeleton,AncientLich,BoneDemon,LichLord,RottingCorpse" n="1" effect="None" forceAttack="true">
-          <Mobile p="0.70" pick="ElfMage,BoneKnight,BoneMagi,Revenant,ShadowFiend,SkeletalKnight" n="1:2" effect="None" forceAttack="true"/>
+          <Mobile p="0.70" pick="ElfMage,BoneKnight,BoneMagi,ShadowFiend,SkeletalKnight" n="1:2" effect="None" forceAttack="true"/>
         </Mobile>
       </Encounter>
       <Encounter p="0.35" distance="7:11" landType="AnyLand" time="AnyTime" level="65:Fighter" scaleUp="false">
@@ -423,10 +423,10 @@ debugEffect="true">
         <Mobile p="1.0" pick="ElfMage,ElfBerserker,ElfMonks,ElfMinstrel,Lizardman,Orc" n="1:2" effect="None" forceAttack="true"/>
       </Encounter>
       <Encounter p="0.70" distance="6:10" landType="AnyLand" time="AnyTime" level="25:Overall" scaleUp="false">
-        <Mobile p="1.0" pick="BoneMagi,Revenant,ShadowFiend,SkeletalKnight,SkeletalMage,SoulWorm" n="1:2" effect="None" forceAttack="true"/>
+        <Mobile p="1.0" pick="BoneMagi,ShadowFiend,SkeletalKnight,SkeletalMage,SoulWorm" n="1:2" effect="None" forceAttack="true"/>
       </Encounter>
       <Encounter p="0.90" distance="6:10" landType="AnyLand" time="AnyTime" level="1:Overall" scaleUp="false">
-        <Mobile p="1.0" pick="ElfMage,BoneKnight,BoneMagi,Revenant,ShadowFiend,SkeletalKnight" n="1:2" effect="None" forceAttack="true"/>
+        <Mobile p="1.0" pick="ElfMage,BoneKnight,BoneMagi,ShadowFiend,SkeletalKnight" n="1:2" effect="None" forceAttack="true"/>
       </Encounter>
     </Region>
     <Region type="DungeonRegion" name="the Volcanic Cave">
