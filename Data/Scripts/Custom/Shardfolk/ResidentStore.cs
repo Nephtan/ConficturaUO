@@ -6,6 +6,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Serialization;
 
@@ -130,6 +131,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private const string Folder = "ShardfolkState";
         private const string Head = Folder + "/HEAD";
+        private const string Previous = Folder + "/PREVIOUS";
         private const string Pending = Folder + "/pending";
         private static readonly string[] Files = new string[]
         {
@@ -202,8 +204,18 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string Digest(string file)
         {
             using (SHA256 hash = SHA256.Create())
-            using (FileStream input = File.OpenRead(file))
+            using (FileStream input = new FileStream(file, FileMode.Open, FileAccess.Read,
+                FileShare.Read, 65536, FileOptions.SequentialScan))
                 return BitConverter.ToString(hash.ComputeHash(input)).Replace("-", "");
+        }
+
+        // Only immutable files are shared. Join both readers before changing either pointer.
+        private static void ArchiveFiles(Action<int> operation)
+        {
+            ParallelOptions options = new ParallelOptions();
+            options.MaxDegreeOfParallelism = 2;
+            options.TaskScheduler = TaskScheduler.Default;
+            Parallel.For(0, Files.Length, options, operation);
         }
 
         private static void Text(string path, string value)
@@ -249,11 +261,20 @@ namespace Server.Custom.Confictura.Shardfolk
             Check(Digest(manifest) == pointer[1]);
             string[] rows = File.ReadAllLines(manifest);
             Check(rows.Length == Files.Length + 1);
-            for (int i = 0; i < Files.Length; ++i)
+            Action<int> verify = delegate(int i)
             {
                 string relative = "Saves/" + Files[i];
                 string saved = Digest(Path.Combine(root, relative));
                 Check(rows[i] == saved + "  " + relative && (!live || Digest(relative) == saved));
+            };
+            if (live)
+            {
+                for (int i = 0; i < Files.Length; ++i)
+                    verify(i);
+            }
+            else
+            {
+                ArchiveFiles(verify);
             }
             string profile = Path.Combine(root, "profiles.xml");
             Check(rows[Files.Length] == Digest(profile) + "  profiles.xml");
@@ -344,7 +365,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Only generations named by our own previous pointer can age out. Verify the
         // complete file set and both hashes before deleting even the first old file.
-        private static string ValidateArchive(string pointer, string world, long sequence)
+        private static string ValidateArchive(string pointer, string world, long sequence, RotationReview history)
         {
             string[] parts = pointer.Split(' ');
             Guid id;
@@ -364,19 +385,90 @@ namespace Server.Custom.Confictura.Shardfolk
                 known[Path.GetDirectoryName(path)] = true;
             }
             InspectTree(root, known);
+            history.Hold(root, known);
             ResidentState archived = ReadPair(parts, false);
             Check(archived.WorldKey == world && archived.Sequence == sequence);
             return root;
         }
 
-        private static void Advance(string pointer, ResidentState state)
+        // Check history alongside the new copy. Hold the verified files read-only until
+        // rotation, then check the pointers and directory contents again before replacing HEAD.
+        private sealed class RotationReview : IDisposable
         {
-            const string previous = Folder + "/PREVIOUS";
+            private readonly List<FileStream> m_Held = new List<FileStream>();
+            private readonly Dictionary<string, Dictionary<string, bool>> m_Trees =
+                new Dictionary<string, Dictionary<string, bool>>();
+            private string m_Head, m_Previous, m_Expired;
+            private Exception m_Error;
+
+            public void Hold(string root, Dictionary<string, bool> known)
+            {
+                lock (m_Trees)
+                {
+                    m_Trees.Add(root, known);
+                    m_Held.Add(File.OpenRead(Path.Combine(root, "manifest.sha256")));
+                    m_Held.Add(File.OpenRead(Path.Combine(root, "profiles.xml")));
+                    foreach (string relative in Files)
+                        m_Held.Add(File.OpenRead(Path.Combine(root, "Saves", relative)));
+                }
+            }
+
+            public void Inspect(ResidentState state)
+            {
+                try
+                {
+                    if (!File.Exists(Previous))
+                        return;
+                    Plain(Folder);
+                    Plain(Head);
+                    Plain(Previous);
+                    Check(state.Sequence > 2);
+                    m_Head = File.ReadAllText(Head);
+                    m_Previous = File.ReadAllText(Previous);
+                    Check(m_Head.Split(' ')[0] == m_Published);
+                    Parallel.Invoke(
+                        delegate { ValidateArchive(m_Head, state.WorldKey, state.Sequence - 1, this); },
+                        delegate { m_Expired = ValidateArchive(m_Previous, state.WorldKey, state.Sequence - 2, this); });
+                }
+                catch (Exception e)
+                {
+                    m_Error = e;
+                }
+            }
+
+            public string Confirm(string survivor)
+            {
+                if (m_Error != null)
+                    throw new InvalidDataException("Archive review failed.", m_Error);
+                if (m_Previous == null)
+                {
+                    Check(!File.Exists(Previous));
+                    return null;
+                }
+                Plain(Previous);
+                Check(survivor == m_Head && File.ReadAllText(Previous) == m_Previous &&
+                    m_Trees.Count == 2 && m_Held.Count == (Files.Length + 2) * 2);
+                foreach (KeyValuePair<string, Dictionary<string, bool>> tree in m_Trees)
+                    InspectTree(tree.Key, tree.Value);
+                return m_Expired;
+            }
+
+            public void Dispose()
+            {
+                foreach (FileStream file in m_Held)
+                    file.Dispose();
+                m_Held.Clear();
+            }
+        }
+
+        private static string Advance(string pointer, ResidentState state, RotationReview history)
+        {
             if (!File.Exists(Head))
             {
+                Check(state.Sequence == 1 && !File.Exists(Previous));
                 File.Move(pointer, Head);
                 File.Delete(Pending);
-                return;
+                return null;
             }
 
             string expired = null;
@@ -388,22 +480,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 Check(state.Sequence > 1);
                 string survivor = File.ReadAllText(Head);
                 Check(survivor.Split(' ')[0] == m_Published);
-                if (File.Exists(previous))
-                {
-                    Plain(previous);
-                    Check(state.Sequence > 2);
-                    ValidateArchive(survivor, state.WorldKey, state.Sequence - 1);
-                    expired = ValidateArchive(File.ReadAllText(previous), state.WorldKey, state.Sequence - 2);
-                }
+                expired = history.Confirm(survivor);
                 rotate = true;
             }
             catch (Exception e)
             {
                 Console.WriteLine("Shardfolk history retained for inspection. {0}", e.GetType().Name);
             }
-            File.Replace(pointer, Head, rotate ? previous : null);
+            File.Replace(pointer, Head, rotate ? Previous : null);
             File.Delete(Pending);
-            if (!rotate || expired == null)
+            return rotate ? expired : null;
+        }
+
+        private static void Expire(string expired)
+        {
+            if (expired == null)
                 return;
             try
             {
@@ -431,6 +522,39 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static string[] Archive(ResidentState state, RotationReview history, string temp)
+        {
+            int[] order = new int[Files.Length];
+            long[] lengths = new long[Files.Length];
+            for (int i = 0; i < Files.Length; ++i)
+            {
+                order[i] = i;
+                lengths[i] = new FileInfo(Path.Combine("Saves", Files[i])).Length;
+            }
+            Array.Sort(order, delegate(int x, int y) { return lengths[y].CompareTo(lengths[x]); });
+
+            // Schedule the largest files first. Each worker owns a distinct manifest slot.
+            string[] entries = new string[Files.Length];
+            int next = -1;
+            Action transfer = delegate
+            {
+                int position;
+                while ((position = Interlocked.Increment(ref next)) < order.Length)
+                {
+                    int i = order[position];
+                    string source = "Saves/" + Files[i];
+                    string output = Path.Combine(temp, source);
+                    Copy(source, output);
+                    entries[i] = Digest(output) + "  " + source;
+                }
+            };
+            ParallelOptions options = new ParallelOptions();
+            options.MaxDegreeOfParallelism = 4;
+            options.TaskScheduler = TaskScheduler.Default;
+            Parallel.Invoke(options, transfer, transfer, transfer, delegate { history.Inspect(state); });
+            return entries;
+        }
+
         private static void Publish(object argument)
         {
             ResidentState state = (ResidentState)argument;
@@ -451,22 +575,23 @@ namespace Server.Custom.Confictura.Shardfolk
                     f.Flush(true);
                 }
 
-                StringBuilder manifest = new StringBuilder();
-                foreach (string relative in Files)
+                string expired;
+                using (RotationReview history = new RotationReview())
                 {
-                    string source = "Saves/" + relative;
-                    string output = Path.Combine(temp, source);
-                    Copy(source, output);
-                    manifest.AppendLine(Digest(output) + "  " + source);
+                    string[] entries = Archive(state, history, temp);
+                    StringBuilder manifest = new StringBuilder();
+                    foreach (string entry in entries)
+                        manifest.AppendLine(entry);
+                    manifest.AppendLine(Digest(profiles) + "  profiles.xml");
+                    string file = Path.Combine(temp, "manifest.sha256");
+                    Text(file, manifest.ToString());
+                    string digest = Digest(file);
+                    Directory.Move(temp, root);
+                    string pointer = Path.Combine(Folder, state.Generation + ".next");
+                    Text(pointer, name + " " + digest);
+                    expired = Advance(pointer, state, history);
                 }
-                manifest.AppendLine(Digest(profiles) + "  profiles.xml");
-                string file = Path.Combine(temp, "manifest.sha256");
-                Text(file, manifest.ToString());
-                string digest = Digest(file);
-                Directory.Move(temp, root);
-                string pointer = Path.Combine(Folder, state.Generation + ".next");
-                Text(pointer, name + " " + digest);
-                Advance(pointer, state);
+                Expire(expired);
                 m_Published = name;
                 published = true;
                 Console.WriteLine("Shardfolk pair complete {0}", name);

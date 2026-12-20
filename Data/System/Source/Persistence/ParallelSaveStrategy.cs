@@ -48,7 +48,7 @@ namespace Server
 
         private int GetThreadCount()
         {
-            return processorCount - 1;
+            return Math.Min(6, processorCount - 1);
         }
 
         private SaveMetrics metrics;
@@ -79,27 +79,19 @@ namespace Server
         {
             this.metrics = metrics;
 
-            OpenFiles();
-
             consumers = new Consumer[GetThreadCount()];
             bool complete = false;
             try
             {
+                OpenFiles();
                 try
                 {
                     for (int i = 0; i < consumers.Length; ++i)
-                        consumers[i] = new Consumer(this, 256);
+                        consumers[i] = new Consumer(this, 256 / BatchSize);
 
-                    foreach (ISerializable value in new Producer())
-                    {
-                        CheckWorkers();
-                        while (!Enqueue(value))
-                        {
-                            CheckWorkers();
-                            if (!Commit())
-                                Thread.Sleep(0);
-                        }
-                    }
+                    Produce(World.Items.Values, itemData, itemIndex);
+                    Produce(World.Mobiles.Values, mobileData, mobileIndex);
+                    Produce(BaseGuild.List.Values, guildData, guildIndex);
 
                     finished = true;
                     SaveTypeDatabases();
@@ -119,11 +111,19 @@ namespace Server
             }
             finally
             {
-                CloseFiles();
-                if (complete)
-                    World.NotifyDiskWriteComplete();
-                else
-                    World.NotifyDiskWriteFailed();
+                bool closed = false;
+                try
+                {
+                    CloseFiles();
+                    closed = true;
+                }
+                finally
+                {
+                    if (complete && closed)
+                        World.NotifyDiskWriteComplete();
+                    else
+                        World.NotifyDiskWriteFailed();
+                }
             }
         }
 
@@ -164,14 +164,14 @@ namespace Server
 
         private void OpenFiles()
         {
-            itemData = new SequentialFileWriter(World.ItemDataPath, metrics);
-            itemIndex = new SequentialFileWriter(World.ItemIndexPath, metrics);
+            itemData = new SequentialFileWriter(World.ItemDataPath, metrics, true);
+            itemIndex = new SequentialFileWriter(World.ItemIndexPath, metrics, true);
 
-            mobileData = new SequentialFileWriter(World.MobileDataPath, metrics);
-            mobileIndex = new SequentialFileWriter(World.MobileIndexPath, metrics);
+            mobileData = new SequentialFileWriter(World.MobileDataPath, metrics, true);
+            mobileIndex = new SequentialFileWriter(World.MobileIndexPath, metrics, true);
 
-            guildData = new SequentialFileWriter(World.GuildDataPath, metrics);
-            guildIndex = new SequentialFileWriter(World.GuildIndexPath, metrics);
+            guildData = new SequentialFileWriter(World.GuildDataPath, metrics, true);
+            guildIndex = new SequentialFileWriter(World.GuildIndexPath, metrics, true);
 
             WriteCount(itemIndex, World.Items.Count);
             WriteCount(mobileIndex, World.Mobiles.Count);
@@ -192,103 +192,115 @@ namespace Server
 
         private void CloseFiles()
         {
-            itemData.Close();
-            itemIndex.Close();
-
-            mobileData.Close();
-            mobileIndex.Close();
-
-            guildData.Close();
-            guildIndex.Close();
+            Exception error = null;
+            foreach (SequentialFileWriter file in new SequentialFileWriter[]
+                { itemData, itemIndex, mobileData, mobileIndex, guildData, guildIndex })
+            {
+                if (file == null)
+                    continue;
+                try
+                {
+                    file.Close();
+                }
+                catch (Exception ex)
+                {
+                    if (error == null)
+                        error = ex;
+                }
+            }
+            if (error != null)
+                throw new IOException("Incomplete save. Discard the unfinished generation.", error);
         }
 
-        private void OnSerialized(ConsumableEntry entry)
+        private const int BatchSize = 32;
+
+        private void Produce<T>(IEnumerable<T> values, SequentialFileWriter data, SequentialFileWriter index)
+            where T : class, ISerializable
         {
-            ISerializable value = entry.value;
-            BinaryMemoryWriter writer = entry.writer;
-
-            Item item = value as Item;
-
-            if (item != null)
+            ISerializable[] batch = new ISerializable[BatchSize];
+            int count = 0;
+            foreach (T value in values)
             {
-                Save(item, writer);
-            }
-            else
-            {
-                Mobile mob = value as Mobile;
-
-                if (mob != null)
+                batch[count++] = value;
+                if (count == batch.Length)
                 {
-                    Save(mob, writer);
+                    Send(batch, count, data, index);
+                    count = 0;
+                }
+            }
+            if (count > 0)
+                Send(batch, count, data, index);
+        }
+
+        private void Send(ISerializable[] batch, int count, SequentialFileWriter data, SequentialFileWriter index)
+        {
+            while (true)
+            {
+                CheckWorkers();
+                for (int i = 0; i < consumers.Length; ++i)
+                {
+                    Consumer consumer = consumers[cycle++ % consumers.Length];
+                    int tail = consumer.tail;
+                    if (tail - consumer.head == consumer.buffer.Length)
+                        continue;
+                    ConsumableEntry block = consumer.buffer[tail % consumer.buffer.Length];
+                    Array.Copy(batch, block.Values, count);
+                    block.Count = count;
+                    block.Data = data;
+                    block.Index = index;
+                    consumer.tail = tail + 1;
+                    return;
+                }
+                if (!Commit())
+                    Thread.Sleep(0);
+            }
+        }
+
+        // Only the producer assigns file offsets, tests decay, and updates metrics.
+        private void OnSerialized(ConsumableEntry block)
+        {
+            long start = block.Data.Position;
+            long position = start;
+            for (int i = 0; i < block.Count; ++i)
+            {
+                ISerializable value = block.Values[i];
+                Item item = value as Item;
+                int length = block.Lengths[i];
+                if (item != null)
+                {
+                    block.Record(i, item.m_TypeRef, item.Serial, position, length);
+                    if (metrics != null)
+                        metrics.OnItemSaved(length);
+                    if (item.Decays && item.Parent == null && item.Map != Map.Internal &&
+                        DateTime.Now > (item.LastMoved + item.DecayTime))
+                        _decayQueue.Enqueue(item);
                 }
                 else
                 {
-                    BaseGuild guild = value as BaseGuild;
-
-                    if (guild != null)
+                    Mobile mob = value as Mobile;
+                    if (mob != null)
                     {
-                        Save(guild, writer);
+                        block.Record(i, mob.m_TypeRef, mob.Serial, position, length);
+                        if (metrics != null)
+                            metrics.OnMobileSaved(length);
+                    }
+                    else
+                    {
+                        BaseGuild guild = (BaseGuild)value;
+                        block.Record(i, 0, guild.Id, position, length);
+                        if (metrics != null)
+                            metrics.OnGuildSaved(length);
                     }
                 }
-            }
-        }
-
-        private void Save(Item item, BinaryMemoryWriter writer)
-        {
-            int length = writer.CommitTo(itemData, itemIndex, item.m_TypeRef, item.Serial);
-
-            if (metrics != null)
-            {
-                metrics.OnItemSaved(length);
+                position += length;
             }
 
-            if (
-                item.Decays
-                && item.Parent == null
-                && item.Map != Map.Internal
-                && DateTime.Now > (item.LastMoved + item.DecayTime)
-            )
-            {
-                _decayQueue.Enqueue(item);
-            }
-        }
-
-        private void Save(Mobile mob, BinaryMemoryWriter writer)
-        {
-            int length = writer.CommitTo(mobileData, mobileIndex, mob.m_TypeRef, mob.Serial);
-
-            if (metrics != null)
-            {
-                metrics.OnMobileSaved(length);
-            }
-        }
-
-        private void Save(BaseGuild guild, BinaryMemoryWriter writer)
-        {
-            int length = writer.CommitTo(guildData, guildIndex, 0, guild.Id);
-
-            if (metrics != null)
-            {
-                metrics.OnGuildSaved(length);
-            }
-        }
-
-        private bool Enqueue(ISerializable value)
-        {
-            for (int i = 0; i < consumers.Length; ++i)
-            {
-                Consumer consumer = consumers[cycle++ % consumers.Length];
-
-                if ((consumer.tail - consumer.head) < consumer.buffer.Length)
-                {
-                    consumer.buffer[consumer.tail % consumer.buffer.Length].value = value;
-                    consumer.tail++;
-
-                    return true;
-                }
-            }
-
-            return false;
+            MemoryStream payload = block.Bytes;
+            if (position - start != payload.Length)
+                throw new InvalidDataException("Incomplete serialization block.");
+            block.Data.Write(payload.GetBuffer(), 0, checked((int)payload.Length));
+            block.Index.Write(block.IndexBytes, 0, 20 * block.Count);
+            payload.SetLength(0);
         }
 
         private bool Commit()
@@ -311,47 +323,61 @@ namespace Server
             return committed;
         }
 
-        private sealed class Producer : IEnumerable<ISerializable>
+        private sealed class ConsumableEntry
         {
-            private IEnumerable<Item> items;
-            private IEnumerable<Mobile> mobiles;
-            private IEnumerable<BaseGuild> guilds;
+            internal readonly ISerializable[] Values = new ISerializable[BatchSize];
+            internal readonly int[] Lengths = new int[BatchSize];
+            internal readonly byte[] IndexBytes = new byte[20 * BatchSize];
+            internal readonly MemoryStream Bytes;
+            private readonly BinaryMemoryWriter m_Writer = new BinaryMemoryWriter();
+            internal SequentialFileWriter Data, Index;
+            internal int Count;
 
-            public Producer()
+            internal ConsumableEntry()
             {
-                items = World.Items.Values;
-                mobiles = World.Mobiles.Values;
-                guilds = BaseGuild.List.Values;
+                Bytes = (MemoryStream)m_Writer.UnderlyingStream;
             }
 
-            public IEnumerator<ISerializable> GetEnumerator()
+            internal void Serialize()
             {
-                foreach (Item item in items)
+                long start = m_Writer.Position;
+                for (int i = 0; i < Count; ++i)
                 {
-                    yield return item;
+                    Values[i].Serialize(m_Writer);
+                    long end = m_Writer.Position;
+                    Lengths[i] = checked((int)(end - start));
+                    start = end;
                 }
-
-                foreach (Mobile mob in mobiles)
-                {
-                    yield return mob;
-                }
-
-                foreach (BaseGuild guild in guilds)
-                {
-                    yield return guild;
-                }
+                m_Writer.Flush();
             }
 
-            IEnumerator IEnumerable.GetEnumerator()
+            internal void Record(int i, int typeCode, int serial, long position, int length)
             {
-                throw new NotImplementedException();
-            }
-        }
+                int offset = i * 20;
+                IndexBytes[offset + 0] = (byte)(typeCode);
+                IndexBytes[offset + 1] = (byte)(typeCode >> 8);
+                IndexBytes[offset + 2] = (byte)(typeCode >> 16);
+                IndexBytes[offset + 3] = (byte)(typeCode >> 24);
 
-        private struct ConsumableEntry
-        {
-            public ISerializable value;
-            public BinaryMemoryWriter writer;
+                IndexBytes[offset + 4] = (byte)(serial);
+                IndexBytes[offset + 5] = (byte)(serial >> 8);
+                IndexBytes[offset + 6] = (byte)(serial >> 16);
+                IndexBytes[offset + 7] = (byte)(serial >> 24);
+
+                IndexBytes[offset + 8] = (byte)(position);
+                IndexBytes[offset + 9] = (byte)(position >> 8);
+                IndexBytes[offset + 10] = (byte)(position >> 16);
+                IndexBytes[offset + 11] = (byte)(position >> 24);
+                IndexBytes[offset + 12] = (byte)(position >> 32);
+                IndexBytes[offset + 13] = (byte)(position >> 40);
+                IndexBytes[offset + 14] = (byte)(position >> 48);
+                IndexBytes[offset + 15] = (byte)(position >> 56);
+
+                IndexBytes[offset + 16] = (byte)(length);
+                IndexBytes[offset + 17] = (byte)(length >> 8);
+                IndexBytes[offset + 18] = (byte)(length >> 16);
+                IndexBytes[offset + 19] = (byte)(length >> 24);
+            }
         }
 
         private sealed class Consumer
@@ -372,7 +398,7 @@ namespace Server
 
                 for (int i = 0; i < this.buffer.Length; ++i)
                 {
-                    this.buffer[i].writer = new BinaryMemoryWriter();
+                    this.buffer[i] = new ConsumableEntry();
                 }
 
                 thread = new Thread(Processor);
@@ -413,7 +439,7 @@ namespace Server
                 {
                     entry = buffer[done % buffer.Length];
 
-                    entry.value.Serialize(entry.writer);
+                    entry.Serialize();
 
                     ++done;
                 }
