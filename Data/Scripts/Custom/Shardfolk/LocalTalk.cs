@@ -836,14 +836,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(75), Finish);
                     return;
                 }
-                if (reply == null || (Role == Voice.Double && reply.Length > 103))
+                bool assisted = reply != null && (Role != Voice.Double || reply.Length <= 103);
+                if (!assisted)
                     reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now, Noun) :
                         CompanionTalk.Reply(actor, visitor, Role, Subject, now);
                 if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
                     reply = "[Offline double] " + reply;
                 bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
                 if (Close(valid) && valid)
-                    Deliver(visitor, actor, Role, Subject, reply, now, Range, Noun);
+                    Deliver(visitor, actor, Role, Subject, reply, now, Range, Noun, assisted);
             }
 
             internal bool Close(bool answered)
@@ -1027,10 +1028,11 @@ namespace Server.Custom.Confictura.Shardfolk
             pause.Until = now.AddSeconds(6);
             Recent.Add(pause);
             e.ClaimResponse();
+            ResidentStats.Add(ResidentEvent.ClaimedSpeech);
             return pause;
         }
 
-        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range, string noun)
+        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range, string noun, bool assisted = false)
         {
             NetState session = visitor.NetState;
             if (session == null || !session.Running || session.Socket == null || session.Mobile != visitor)
@@ -1038,6 +1040,10 @@ namespace Server.Custom.Confictura.Shardfolk
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
             actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
                 gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, session);
+            ResidentStats.Add(ResidentEvent.Answered);
+            ResidentStats.Add(assisted ? ResidentEvent.Assisted : ResidentEvent.Authored);
+            if (topic == Topic.Greeting)
+                ResidentStats.Add(ResidentEvent.Greeting);
             if (voice == Voice.Resident)
                 Acquaintance.Spoke((ResidentMobile)actor, visitor, now);
             else if (voice == Voice.Henchman || voice == Voice.Double)

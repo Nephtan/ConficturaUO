@@ -308,6 +308,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int reach = trip.Exit == null ? trip.Reach : (trip.Exit.Use ? 2 : 1);
             if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, trip.Exit, out trip.Spot))
             {
+                ResidentStats.Add(ResidentEvent.NoSpot);
                 if (trip.Exit != null)
                 {
                     trip.Avoid.Add(trip.Exit.Portal);
@@ -434,6 +435,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!trip.Reported)
             {
                 trip.Reported = true;
+                ResidentStats.Add(route.Path == null ? ResidentEvent.FailedRoutes : ResidentEvent.Routes);
                 Note(body, "search", route.Expanded);
                 if (route.Path == null)
                 {

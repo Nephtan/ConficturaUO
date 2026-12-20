@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7, Operations = 8 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -107,8 +107,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 AddLabel(32, 268, Paper, "Disabling assistance clears existing opt-ins.");
                 AddLabel(32, 294, Paper, "Switching it back on keeps daily limits and waiting times.");
             }
-            else if (ResidentCommands.Development)
-                Link(32, 236, ChatTest, "Run the 13 name checks");
+            else
+                StatsMenu();
         }
 
         private void Guide()
@@ -134,6 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Assisted = DialogueProvider.Available;
             VersionShown = DialogueProvider.Revision;
             ControlVersion = ResidentRegistry.Revision;
+            StatsRevision = ResidentStats.Revision;
             Proposal = proposal;
             Expires = DateTime.UtcNow.AddMinutes(2);
             AddPage(0);
@@ -159,6 +160,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 InspectPage();
             else if (Drawn == Section.Operations)
                 PopulationPage();
+            else if (Drawn == Section.Report)
+                Statistics();
             else
                 Conversation();
             AddImageTiled(30, 332, Width - 60, 2, 10001);
@@ -225,6 +228,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 default:
                     if (Drawn == Section.Operations && !Help)
                         AnswerPopulation(info.ButtonID);
+                    else if (!Help && (Drawn == Section.Stats || Drawn == Section.Report))
+                        AnswerStats(info.ButtonID);
                     else
                         RespondDirectory(info);
                     return;

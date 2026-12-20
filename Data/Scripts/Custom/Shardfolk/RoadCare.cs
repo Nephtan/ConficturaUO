@@ -58,7 +58,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         target.Invoke(body, body);
                         if (BandageContext.GetContext(body) != null)
+                        {
+                            ResidentStats.Add(ResidentEvent.Bandage);
                             return true;
+                        }
                     }
                 }
             }

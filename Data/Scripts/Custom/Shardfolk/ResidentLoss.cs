@@ -41,6 +41,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Death(ResidentMobile body, ResidentRecord profile, Container remains)
         {
             ++profile.Deaths;
+            ResidentStats.Add(ResidentEvent.Death);
             profile.LastCorpse = remains == null ? 0 : (int)remains.Serial;
             if (remains != null)
                 profile.LostGold += remains.GetAmount(typeof(Gold));

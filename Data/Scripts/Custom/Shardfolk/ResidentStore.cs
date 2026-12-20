@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
@@ -139,6 +140,44 @@ namespace Server.Custom.Confictura.Shardfolk
         private static volatile string m_Failure;
         private static volatile string m_Published;
 
+        private static long m_CopyTicks;
+
+        internal sealed class SaveTime
+        {
+            internal readonly DateTime At;
+            internal readonly long Number;
+            internal readonly int Residents;
+            internal readonly double CaptureMs, WriterMs;
+            internal readonly bool Written;
+
+            internal SaveTime(ResidentState state, long copy, long elapsed, bool written)
+            {
+                At = new DateTime(state.SavedUtc, DateTimeKind.Utc);
+                Number = state.Sequence;
+                Residents = state.People.Count;
+                CaptureMs = copy * 1000.0 / Stopwatch.Frequency;
+                WriterMs = elapsed * 1000.0 / Stopwatch.Frequency;
+                Written = written;
+            }
+        }
+
+        // A single writer owns each generation until Idle is set. Publish only immutable measurements.
+        private static volatile SaveTime[] m_Recent = new SaveTime[0];
+
+        internal static SaveTime[] History()
+        {
+            return (SaveTime[])m_Recent.Clone();
+        }
+
+        private static void Remember(ResidentState state, long elapsed, bool written)
+        {
+            SaveTime[] previous = m_Recent;
+            SaveTime[] next = new SaveTime[Math.Min(5, previous.Length + 1)];
+            Array.Copy(previous, 0, next, 1, next.Length - 1);
+            next[0] = new SaveTime(state, m_CopyTicks, elapsed, written);
+            m_Recent = next;
+        }
+
         internal static string Failure { get { return m_Failure; } }
         internal static string Published { get { return m_Published; } }
         internal static bool Writing { get { return m_Frozen != null || !Idle.WaitOne(0); } }
@@ -234,7 +273,9 @@ namespace Server.Custom.Confictura.Shardfolk
             state.Sequence = checked(state.Sequence + 1);
             state.Generation = generation;
             state.SavedUtc = DateTime.UtcNow.Ticks;
+            long start = Stopwatch.GetTimestamp();
             m_Frozen = state.Snapshot();
+            m_CopyTicks = Stopwatch.GetTimestamp() - start;
         }
 
         internal static void Written()
@@ -254,7 +295,14 @@ namespace Server.Custom.Confictura.Shardfolk
             {
             }
             m_Failure = "Snapshot writer unavailable";
-            Idle.Set();
+            try
+            {
+                Remember(snapshot, 0, false);
+            }
+            finally
+            {
+                Idle.Set();
+            }
         }
 
         private static void Copy(string input, string output)
@@ -379,10 +427,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Publish(object argument)
         {
+            ResidentState state = (ResidentState)argument;
+            long start = Stopwatch.GetTimestamp();
+            bool published = false;
             try
             {
                 World.WaitForNativeWrites();
-                ResidentState state = (ResidentState)argument;
                 string name = Key(state);
                 string root = Path.Combine(Folder, name);
                 string temp = root + ".writing";
@@ -412,6 +462,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Text(pointer, name + " " + digest);
                 Advance(pointer, state);
                 m_Published = name;
+                published = true;
                 Console.WriteLine("Shardfolk pair complete {0}", name);
             }
             catch (Exception e)
@@ -421,7 +472,14 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             finally
             {
-                Idle.Set();
+                try
+                {
+                    Remember(state, Stopwatch.GetTimestamp() - start, published);
+                }
+                finally
+                {
+                    Idle.Set();
+                }
             }
         }
     }

@@ -145,6 +145,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             try
             {
+                ResidentStats.Add(ResidentEvent.Kill);
                 BaseCreature foe = fight.Foe;
                 ResidentMobile hunter = fight.m_Hunter;
                 if (!fight.Current() || !HuntChoice.Within(fight.m_Road, foe) ||

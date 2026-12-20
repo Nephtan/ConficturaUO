@@ -27,6 +27,16 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly DateTime m_Expires;
         private int m_Index;
         private Item m_Lifting;
+        private bool m_Collected;
+
+        private void Collected()
+        {
+            if (!m_Collected)
+            {
+                m_Collected = true;
+                ResidentStats.Add(ResidentEvent.Corpses);
+            }
+        }
 
         internal HuntLoot(ResidentMobile actor, ResidentRecord profile, Corpse remains)
         {
@@ -118,12 +128,16 @@ namespace Server.Custom.Confictura.Shardfolk
                     bool settled = ResidentEconomy.Settle(m_Actor, m_Profile, ResidentEconomy.Next(m_Profile),
                         Deal.Spoils, m_Remains.Serial, item.Serial, stack.Amount, stack.Amount, 0,
                         delegate { return Lift(stack); });
+                    if (settled)
+                        Collected();
                     return settled ? "gold" : "left-gold";
                 }
                 WorkLots.Reconcile(m_Actor, m_Profile);
                 if (m_Profile.Lots.Count >= WorkLots.Limit || !Lift(stack))
                     return "left-gem";
                 WorkLots.Record(m_Actor, m_Profile, item, "Spoils", 0);
+                Collected();
+                ResidentStats.Add(ResidentEvent.Gems, stack.Amount);
                 return "gem";
             }
             finally

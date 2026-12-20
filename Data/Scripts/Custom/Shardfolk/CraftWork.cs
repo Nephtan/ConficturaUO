@@ -19,6 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime Until;
             internal long Epoch;
             internal string Report;
+            internal bool Exceptional;
         }
 
         private static readonly Dictionary<ResidentMobile, Attempt> Pending =
@@ -60,6 +61,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Map.MapIndex == person.MapIndex;
         }
 
+        private static string Refused(ResidentRecord person, string reason)
+        {
+            ResidentStats.Craft(person, CraftEvent.Refused);
+            return reason;
+        }
+
         internal static string Start(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
             if (person.Job != "Crafter" || Busy(body) || FieldWork.Busy(body) ||
@@ -68,15 +75,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             WorkshopOrders.Order order = WorkshopOrders.Select(body, person);
             if (order == null || order.Tool == null || order.Short != 0)
-                return "I still need supplies before I can work.";
+                return Refused(person, "I still need supplies before I can work.");
             if (!AtBench(body, person, site))
-                return "I couldn't get into position to work.";
+                return Refused(person, "I couldn't get into position to work.");
             WorkLots.Reconcile(body, person);
             if (!Space(body, person))
-                return "I need to make room in my pack first.";
+            {
+                ResidentStats.Add(ResidentEvent.NoRoom);
+                return Refused(person, "I need to make room in my pack first.");
+            }
             if (order.Tool.CraftSystem != order.System || !WorkGear.ReadyTool(body, order.Tool) ||
                 order.System.CanCraft(body, order.Tool, order.Recipe.ItemType) > 0)
-                return "I couldn't get my tools ready.";
+                return Refused(person, "I couldn't get my tools ready.");
 
             CraftContext context = order.System.GetContext(body);
             if (context == null || context.CraftQueueRunning || context.HasMakeAmountBatch)
@@ -92,7 +102,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 order.System.CreateItem(body, order.Recipe.ItemType, order.Material, order.Tool, order.Recipe);
                 started = !body.CanBeginAction(typeof(CraftSystem));
                 if (!started)
-                    return "I couldn't begin that order.";
+                    return Refused(person, "I couldn't begin that order.");
                 person.WorkStarts.RemoveAll(t => t <= now.AddHours(-2).Ticks);
                 person.WorkStarts.Add(now.Ticks);
                 return null;
@@ -139,6 +149,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Attempt attempt = Pending[body];
             if (product == null || product.Deleted || product.Parent != null)
                 throw new InvalidOperationException("Unexpected resident craft result.");
+            attempt.Exceptional = quality == 2;
             // Recipes have already consumed inputs. Even an unexpected overweight
             // result stays in the maker's custody rather than falling on the ground.
             if (!ResidentEconomy.CanCarry(body, product))
@@ -147,6 +158,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (bank != null && bank.Owner == body && bank.CheckHold(body, product, false))
                 {
                     bank.DropItem(product);
+                    if (product.Parent == bank)
+                        ResidentStats.Add(ResidentEvent.Overflow);
                     attempt.Report = "I finished an order and had to store it at the bank.";
                     return;
                 }
@@ -165,6 +178,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Pending.Remove(body);
             attempt.Order.System.ReleaseWorkshop(body);
+            if (attempt.Report != null)
+            {
+                ResidentStats.Craft(attempt.Person, CraftEvent.Made);
+                if (attempt.Exceptional)
+                    ResidentStats.Craft(attempt.Person, CraftEvent.Exceptional);
+            }
+            else
+                ResidentStats.Craft(attempt.Person, interrupted ? CraftEvent.Interrupted : CraftEvent.Failed);
             if (ResidentRegistry.ActiveProfile(body) != attempt.Person || !body.Alive ||
                 attempt.Epoch != attempt.Person.IntentEpoch || body.Map != attempt.Site.Facet)
                 return;

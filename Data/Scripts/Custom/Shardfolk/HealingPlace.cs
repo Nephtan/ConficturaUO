@@ -154,6 +154,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!terms.Revive(body, null))
                 return false;
             profile.ReturnFees += terms.Gold;
+            ResidentStats.Add(ResidentEvent.Healers, terms.Gold);
             profile.ResumeUtc = Math.Max(profile.ResumeUtc, now.AddSeconds(5).Ticks);
             ActorRoutine.Trace(body, null, place.Healer == null ? "return-home" : "return-healer");
             return true;

@@ -16,7 +16,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Directory
         {
             internal string Name = "", Job = "", Facet = "";
-            internal int Page;
+            internal int Page, StatsPage;
+            internal bool Fights;
             internal ResidentMobile Selected;
             internal string Profile, Life;
 

@@ -54,7 +54,15 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             ResidentMobile resident = actor as ResidentMobile;
             if (resident != null && shell == null)
+            {
+                if (decision == "defend")
+                    ResidentStats.Add(ResidentEvent.Defense);
+                else if (decision == "flee")
+                    ResidentStats.Add(ResidentEvent.Flee);
+                else if (decision == "shelter")
+                    ResidentStats.Add(ResidentEvent.Shelter);
                 ResidentWatch.Observe(resident, decision);
+            }
             Observer sink = Observed;
             if (sink != null)
                 sink(actor, shell, decision, TurnBasedCombatBridge.GetTime(actor));
@@ -436,10 +444,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             entry.Busy = true;
-            long began = actor is ResidentMobile ? ResidentTiming.Start() : -1;
+            ResidentMobile resident = actor as ResidentMobile;
+            string before = resident == null ? null : resident.LastDecision;
+            long began = resident != null ? ResidentTiming.Start() : -1;
             try
             {
-                ResidentMobile resident = actor as ResidentMobile;
                 if (resident != null)
                 {
                     BattleMagic.Reconcile(resident);
@@ -530,7 +539,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 entry.Busy = false;
                 if (began >= 0)
-                    ResidentTiming.Record(began);
+                    ResidentTiming.Record(began, resident, before);
             }
         }
     }

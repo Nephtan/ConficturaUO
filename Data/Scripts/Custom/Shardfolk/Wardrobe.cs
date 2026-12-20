@@ -19,6 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 piece.Movable = false;
                 person.Gear.Add(piece.Serial);
                 IssuedPiece.Register(person, piece);
+                ResidentStats.Add(ResidentEvent.Issued);
                 return;
             }
             // Never replace an existing item on a character loaded from an earlier save.
@@ -105,6 +106,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     break;
             }
             person.DressVersion = 1;
+            ResidentStats.Add(ResidentEvent.Dressed);
         }
 
         // All five local leg armour families occupy Pants. Only the resident's

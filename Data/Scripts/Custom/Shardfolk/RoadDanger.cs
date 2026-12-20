@@ -67,7 +67,10 @@ namespace Server.Custom.Confictura.Shardfolk
             Recent.Add(loss);
             Warnings.RemoveAll(x => x.When <= cutoff);
             if (count >= 3)
+            {
                 Warnings.Add(loss);
+                ResidentStats.Add(ResidentEvent.Warning);
+            }
         }
 
         internal static bool Shared(Map map, Point3D point, DateTime utc)

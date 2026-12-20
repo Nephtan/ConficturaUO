@@ -159,7 +159,10 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 base.Resurrect();
                 if (Alive)
+                {
                     ResidentLoss.Returned(this, profile);
+                    ResidentStats.Add(ResidentEvent.Revive);
+                }
             }
             finally
             {

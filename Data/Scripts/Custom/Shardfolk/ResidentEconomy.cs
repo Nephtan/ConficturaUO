@@ -64,7 +64,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
-                return m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax, DateTime.UtcNow.Ticks, apply);
+                bool settled = m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax, DateTime.UtcNow.Ticks, apply);
+                if (settled)
+                    ResidentStats.Payment(profile, kind, gold, tax);
+                return settled;
             }
             catch (Exception)
             {

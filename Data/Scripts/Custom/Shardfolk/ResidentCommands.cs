@@ -13,6 +13,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
             if (!CommandSystem.Entries.ContainsKey("BotList"))
                 CommandSystem.Register("BotList", AccessLevel.GameMaster, OnList);
+            if (!CommandSystem.Entries.ContainsKey("BotStats"))
+                CommandSystem.Register("BotStats", AccessLevel.GameMaster, OnStats);
             if (!CommandSystem.Entries.ContainsKey("BotLlm"))
                 CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
             if (Development && !CommandSystem.Entries.ContainsKey("GoBot"))
@@ -87,6 +89,13 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void OnList(CommandEventArgs e)
         {
             ResidentDesk.ListResidents(e);
+        }
+
+        [Usage("BotStats [fights | reset]")]
+        [Description("Review resident totals for the last hour and since startup or the last confirmed reset.")]
+        private static void OnStats(CommandEventArgs e)
+        {
+            ResidentDesk.StatsCommand(e);
         }
 
         [Usage("Bots")]

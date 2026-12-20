@@ -174,6 +174,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         return true;
                     }))
                     return null;
+                if (bought is BaseTool)
+                    ResidentStats.Craft(person, CraftEvent.Tools, units);
+                if (bought is BaseArmor && purpose == Deal.Purchase)
+                {
+                    ResidentStats.Add(ResidentEvent.Upgrades, units);
+                    ResidentStats.Add(ResidentEvent.UpgradeSpend, total);
+                }
                 body.PlaySound(0x32);
                 return bought;
             }
@@ -313,7 +320,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             bank.DropItem(product);
             WorkLots.Reconcile(body, person);
-            return product.Parent == bank;
+            if (product.Parent != bank)
+                return false;
+            ResidentStats.Add(ResidentEvent.Banked);
+            return true;
         }
 
         internal static bool Bank(ResidentMobile body, ResidentRecord person, Waypoint site)
