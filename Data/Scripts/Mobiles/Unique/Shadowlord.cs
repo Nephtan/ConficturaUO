@@ -79,7 +79,7 @@ namespace Server.Mobiles
             {
                 foreach (Mobile m in eable1)
                 {
-                    if (m is PlayerMobile && !m.Blessed)
+                    if (m is PlayerMobile && m.Player && !m.Blessed)
                     {
                         if (this.Name == "Astaroth")
                         {
@@ -179,19 +179,19 @@ namespace Server.Mobiles
                     item.Delete();
                 }
 
-                if (this.Name == "Astaroth" && winner is PlayerMobile)
+                if (this.Name == "Astaroth" && winner is PlayerMobile && winner.Player)
                 {
                     winner.AddToBackpack(new ShardOfHatred());
                     winner.SendMessage("You have obtained the Shard of Hatred!");
                     LoggingFunctions.LogGenericQuest(winner, "has obtained the shard of hatred");
                 }
-                else if (this.Name == "Faulinei" && winner is PlayerMobile)
+                else if (this.Name == "Faulinei" && winner is PlayerMobile && winner.Player)
                 {
                     winner.AddToBackpack(new ShardOfFalsehood());
                     winner.SendMessage("You have obtained the Shard of Falsehood!");
                     LoggingFunctions.LogGenericQuest(winner, "has obtained the shard of falsehood");
                 }
-                else if (this.Name == "Nosfentor" && winner is PlayerMobile)
+                else if (this.Name == "Nosfentor" && winner is PlayerMobile && winner.Player)
                 {
                     winner.AddToBackpack(new ShardOfCowardice());
                     winner.SendMessage("You have obtained the Shard of Cowardice!");
@@ -203,7 +203,7 @@ namespace Server.Mobiles
                     if (winner is BaseCreature)
                         winner = ((BaseCreature)winner).GetMaster();
 
-                    if (winner is PlayerMobile && !winner.Blessed)
+                    if (winner is PlayerMobile && winner.Player && !winner.Blessed)
                     {
                         Party p = Engines.PartySystem.Party.Get(winner);
                         if (p != null)
@@ -211,7 +211,7 @@ namespace Server.Mobiles
                             foreach (PartyMemberInfo pmi in p.Members)
                             {
                                 if (
-                                    pmi.Mobile is PlayerMobile
+                                    pmi.Mobile is PlayerMobile && pmi.Mobile.Player
                                     && pmi.Mobile.InRange(this.Location, 20)
                                     && pmi.Mobile.Map == this.Map
                                     && !pmi.Mobile.Blessed

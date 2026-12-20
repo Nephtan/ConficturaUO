@@ -25,7 +25,7 @@ namespace Server.Misc
                 if (killer is BaseCreature)
                     killer = ((BaseCreature)killer).GetMaster();
 
-                if (killer is PlayerMobile)
+                if (killer is PlayerMobile && killer.Player)
                 {
                     Region reg = Region.Find(from.Location, from.Map);
 

@@ -10200,7 +10200,10 @@ namespace Server.Mobiles
                 ///////////////////////////////////////////////////////////////////////////////////////
 
                 Server.Misc.IntelligentAction.SaySomethingOnDeath(this, this.LastKiller);
+            }
 
+            if (slayer is PlayerMobile && slayer.Player)
+            {
                 Server.Misc.HoardPile.MakeHoard(this); // SEE IF A HOARD DROPS NEARBY
 
                 Server.Misc.SummonQuests.WellTheyDied(this, this);
@@ -10315,7 +10318,7 @@ namespace Server.Mobiles
                 if (deathknight is BaseCreature)
                     deathknight = ((BaseCreature)deathknight).GetMaster();
 
-                if (deathknight is PlayerMobile)
+                if (deathknight is PlayerMobile && deathknight.Player)
                 {
                     Item lantern = deathknight.FindItemOnLayer(Layer.TwoHanded);
 
@@ -10417,7 +10420,7 @@ namespace Server.Mobiles
                 if (holyman is BaseCreature)
                     holyman = ((BaseCreature)holyman).GetMaster();
 
-                if (holyman is PlayerMobile)
+                if (holyman is PlayerMobile && holyman.Player)
                 {
                     Item symbol = holyman.FindItemOnLayer(Layer.Talisman);
 
@@ -10523,7 +10526,7 @@ namespace Server.Mobiles
                 if (FeatherGetter is BaseCreature)
                     FeatherGetter = ((BaseCreature)FeatherGetter).GetMaster();
 
-                if (FeatherGetter is PlayerMobile)
+                if (FeatherGetter is PlayerMobile && FeatherGetter.Player)
                 {
                     Item RangerBook = FeatherGetter.Backpack.FindItemByType(typeof(GoldenRangers));
                     if (
@@ -10813,12 +10816,12 @@ namespace Server.Mobiles
                 }
             }
 
-            if ((killer is PlayerMobile) && (killer.AccessLevel < AccessLevel.GameMaster))
+            if (killer is PlayerMobile && killer.Player && killer.AccessLevel < AccessLevel.GameMaster)
             {
                 LoggingFunctions.LogBattles(killer, this);
             }
 
-            if (killer is PlayerMobile)
+            if (killer is PlayerMobile && killer.Player)
             {
                 AssassinFunctions.CheckTarget(killer, this);
                 StandardQuestFunctions.CheckTarget(killer, this, null);

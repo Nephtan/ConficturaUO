@@ -54,7 +54,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Teaches(BaseCreature foe)
         {
             return foe != null && !foe.Deleted && !foe.NoKillAwards && !foe.IsBonded && !foe.IsDeadPet &&
-                !foe.Controlled && !foe.Summoned && !foe.IsStabled && !foe.IsPrisoner && foe.Party == null &&
+                !ResidentDefense.EncounterTarget(foe) && !foe.Controlled && !foe.Summoned && !foe.IsStabled && !foe.IsPrisoner && foe.Party == null &&
                 foe.ControlMaster == null && foe.SummonMaster == null && (foe.Owners == null || foe.Owners.Count == 0);
         }
 

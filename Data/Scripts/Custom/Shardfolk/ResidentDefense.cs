@@ -76,12 +76,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return WildTarget(actor, foe) && Unshared(actor, foe);
         }
 
+        internal static bool EncounterTarget(BaseCreature foe)
+        {
+            // Magical Prison uses the same emote marker on many different creature types.
+            return foe is BaseChampion || foe.Spawner is QuestTome || foe.EmoteHue == 505 ||
+                foe is TitanHydros || foe is TitanLithos || foe is TitanPyros || foe is TitanStratos ||
+                foe is Shadowlord || foe is Vordo || foe is RuneGuardian ||
+                foe is SerpentOfOrder || foe is SerpentOfChaos;
+        }
+
         internal static bool WildTarget(Mobile actor, BaseCreature foe)
         {
             if (foe == null || foe.Deleted || !foe.Alive || foe.Map != actor.Map || foe.Blessed ||
                 foe.AccessLevel != AccessLevel.Player || !foe.CanBeDamaged() || foe.IsStabled || foe.IsDeadBondedPet ||
                 foe.BardProvoked || foe.BardMaster != null || foe is BaseFamiliar || foe is BasePerson ||
-                foe is BaseVendor || foe is BaseChampion || foe.Spawner is QuestTome)
+                foe is BaseVendor || EncounterTarget(foe))
                 return false;
 
             long generation;

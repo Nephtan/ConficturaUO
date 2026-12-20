@@ -1314,7 +1314,7 @@ namespace Server.Items
                                     foreach (PartyMemberInfo pmi in p.Members)
                                     {
                                         if (
-                                            pmi.Mobile is PlayerMobile
+                                            pmi.Mobile is PlayerMobile && pmi.Mobile.Player
                                             && pmi.Mobile.InRange(this.Location, 20)
                                         )
                                         {
@@ -1702,7 +1702,7 @@ namespace Server.Items
                                 foreach (PartyMemberInfo pmi in p.Members)
                                 {
                                     if (
-                                        pmi.Mobile is PlayerMobile
+                                        pmi.Mobile is PlayerMobile && pmi.Mobile.Player
                                         && pmi.Mobile.InRange(this.Location, 20)
                                     )
                                     {

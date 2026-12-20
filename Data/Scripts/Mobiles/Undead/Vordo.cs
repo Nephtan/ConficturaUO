@@ -233,7 +233,7 @@ namespace Server.Mobiles
                 if (killer is BaseCreature)
                     killer = ((BaseCreature)killer).GetMaster();
 
-                if (killer is PlayerMobile)
+                if (killer is PlayerMobile && killer.Player)
                 {
                     Party p = Engines.PartySystem.Party.Get(killer);
                     if (p != null)
@@ -241,7 +241,7 @@ namespace Server.Mobiles
                         foreach (PartyMemberInfo pmi in p.Members)
                         {
                             if (
-                                pmi.Mobile is PlayerMobile
+                                pmi.Mobile is PlayerMobile && pmi.Mobile.Player
                                 && pmi.Mobile.InRange(c.Location, 20)
                                 && pmi.Mobile.Map == c.Map
                             )
