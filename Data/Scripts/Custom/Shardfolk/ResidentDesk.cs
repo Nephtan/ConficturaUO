@@ -205,7 +205,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
                 case Refresh:
                 case HelpToggle:
-                    Show(Owner, Drawn, info.ButtonID == Refresh ? Help : !Help, null, Filter);
+                    if (Drawn == Section.Report && info.ButtonID == Refresh)
+                        Filter.ReportPages = null;
+                    Show(Owner, Proposal == "reset" ? Section.Stats : Drawn,
+                        info.ButtonID == Refresh ? Help : !Help, null, Filter);
                     return;
                 case ChatTest:
                     if (Help || Drawn != Section.Stats || !ResidentCommands.Development)

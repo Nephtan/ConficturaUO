@@ -15,6 +15,39 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly int High;
             private readonly long Minutes;
             internal readonly List<string> Lines = new List<string>();
+            private readonly Dictionary<int, int> Groups = new Dictionary<int, int>();
+
+            // Text output stays continuous. The panel must fit the entire group on the same page.
+            private void Keep(int size)
+            {
+                Groups.Add(Lines.Count, size);
+            }
+
+            internal List<string[]> Pages()
+            {
+                return Paginate(Lines, Groups);
+            }
+
+            internal static List<string[]> Paginate(List<string> lines, Dictionary<int, int> groups)
+            {
+                List<string[]> pages = new List<string[]>();
+                List<string> page = new List<string>(7);
+                for (int i = 0; i < lines.Count; ++i)
+                {
+                    int needed;
+                    if (!groups.TryGetValue(i, out needed))
+                        needed = 1;
+                    if (page.Count + needed > 7)
+                    {
+                        pages.Add(page.ToArray());
+                        page.Clear();
+                    }
+                    page.Add(lines[i]);
+                }
+                if (page.Count > 0)
+                    pages.Add(page.ToArray());
+                return pages;
+            }
 
             internal Report(bool fights)
             {
@@ -100,8 +133,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     Lines.Add("Shared tiles await the next minute sample.");
                 else
                 {
+                    Keep(2);
                     Lines.Add("Shared tiles " + Source.Stacked + "    Watched " + Source.Watched + "    Peak " + High);
-                    Lines.Add(String.Format("Mean over {0} samples    Shared {1:F1}    Watched {2:F1}", n,
+                    Lines.Add(String.Format("Sample count {0}    Mean shared {1:F1}    Watched {2:F1}", n,
                         (double)LastHour[(int)ResidentEvent.Shared] / n, (double)LastHour[(int)ResidentEvent.Seen] / n));
                 }
             }
@@ -170,6 +204,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Lines.Add("Craft starts blocked by space    " + Pair(ResidentEvent.NoRoom));
                 for (int i = 0; i < Window.Trades.Length; ++i)
                 {
+                    Keep(3);
                     Lines.Add(Window.Trades[i] + "    Made " + ByTrade(i, CraftEvent.Made) +
                         "    Exceptional " + ByTrade(i, CraftEvent.Exceptional));
                     Lines.Add("Failed " + ByTrade(i, CraftEvent.Failed) + "    Interrupted " +
@@ -192,8 +227,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             private void Timing()
             {
+                Keep(3);
                 Lines.AddRange(ResidentTiming.Lines());
                 ResidentStore.SaveTime[] recent = ResidentStore.History();
+                Keep(recent.Length == 0 ? 2 : 2 + recent.Length);
                 Lines.Add(ResidentStore.Writing ? "Profile writer busy." : "Profile writer idle.");
                 if (recent.Length == 0)
                     Lines.Add("No profile writes completed this run.");
@@ -209,7 +246,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal sealed partial class ResidentDesk
     {
         private const int FullStats = 60, ClearStats = 61, FightStats = 62, LastStats = 63, NextStats = 64;
-        private const int ConfirmReset = 67, CancelReset = 68, PerPage = 7;
+        private const int ConfirmReset = 67, CancelReset = 68;
         private readonly long StatsRevision;
 
         internal static void StatsCommand(CommandEventArgs e)
@@ -256,24 +293,32 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             }
 
-            ResidentStats.Report report = new ResidentStats.Report(Filter.Fights);
-            int pages = Math.Max(1, (report.Lines.Count + PerPage - 1) / PerPage);
+            if (Filter.ReportPages == null || Filter.ReportRevision != StatsRevision)
+            {
+                ResidentStats.Report report = new ResidentStats.Report(Filter.Fights);
+                Filter.ReportPages = report.Pages();
+                Filter.ReportHeading = report.Heading;
+                Filter.ReportRevision = StatsRevision;
+            }
+            int pages = Filter.ReportPages.Count;
             Filter.StatsPage = Math.Max(0, Math.Min(pages - 1, Filter.StatsPage));
-            AddLabel(32, 91, Gold, (Filter.Fights ? "Fights    " : "") + report.Heading);
+            AddLabel(32, 91, Gold, (Filter.Fights ? "Fights    " : "") + Filter.ReportHeading);
             AddLabel(470, 91, Gold, (Filter.StatsPage + 1) + "/" + pages);
-            for (int i = 0, n = PerPage * Filter.StatsPage; i < PerPage && n + i < report.Lines.Count; ++i)
-                Detail(117 + 24 * i, report.Lines[n + i]);
+            string[] rows = Filter.ReportPages[Filter.StatsPage];
+            for (int i = 0; i < rows.Length; ++i)
+                Detail(117 + 24 * i, rows[i]);
             if (Filter.StatsPage > 0)
                 Link(32, 292, LastStats, "Previous");
             if (Filter.StatsPage + 1 < pages)
                 Link(188, 292, NextStats, "Next");
-            AddLabel(325, 292, Gold, "Menu via Statistics");
+            AddLabel(305, 292, Gold, "Refresh for current figures");
         }
 
         private void AnswerStats(int id)
         {
             if (Drawn == Section.Stats && (id == FullStats || id == FightStats || id == ClearStats))
             {
+                Filter.ReportPages = null;
                 Filter.StatsPage = 0;
                 Filter.Fights = id == FightStats;
                 Show(Owner, Section.Report, false, null, Filter, id == ClearStats ? "reset" : null);

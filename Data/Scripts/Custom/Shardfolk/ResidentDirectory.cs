@@ -18,6 +18,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Name = "", Job = "", Facet = "";
             internal int Page, StatsPage;
             internal bool Fights;
+            internal List<string[]> ReportPages;
+            internal string ReportHeading;
+            internal long ReportRevision;
             internal ResidentMobile Selected;
             internal string Profile, Life;
 
