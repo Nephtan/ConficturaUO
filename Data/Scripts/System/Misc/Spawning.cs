@@ -1864,7 +1864,9 @@ namespace Server.Mobiles
         {
             PremiumSpawner source = World.FindItem(actor.SpawnerID) as PremiumSpawner;
             return source != null && !source.Deleted && source.Parent == null &&
-                source.Map == actor.Map && source.m_Creatures.Contains(actor) &&
+                source.Map != null && source.Map != Map.Internal && source.m_Creatures.Contains(actor) &&
+                // Courier.OnAfterSpawn can choose a city on a different facet.
+                (source.Map == actor.Map || actor is Courier) &&
                 (Worlds.IsMassSpawnZone(source.Map, source.X, source.Y) ||
                 actor is EnergyHydra || actor is Exodus || actor is Jormungandr ||
                 actor is CodexGargoyleA || actor is CodexGargoyleB);
