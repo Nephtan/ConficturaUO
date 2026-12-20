@@ -189,6 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!Bodies.ContainsKey(body.Serial))
                         throw new InvalidDataException();
                 }
+                m_Plan.Sites = ResidentSpawn.Read(State.Spawns);
                 StallOrder.Bind(State);
                 ResidentEconomy.Bind(State);
                 BuilderWork.Verify(State);

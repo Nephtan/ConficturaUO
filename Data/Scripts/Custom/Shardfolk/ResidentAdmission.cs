@@ -109,15 +109,19 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly int Radius, Side, Area, Start, Stride;
         private int Index;
 
-        internal StreetSurvey(Mobile staff, int radius)
+        internal StreetSurvey(Mobile staff, int radius) : this(staff.Map, staff.Location, radius)
+        {
+            Staff = staff;
+            Session = staff.NetState;
+        }
+
+        internal StreetSurvey(Map map, Point3D center, int radius)
         {
             if (radius < 1 || radius > 50)
                 throw new ArgumentOutOfRangeException("radius");
-            Staff = staff;
-            Session = staff.NetState;
-            Origin = staff.Location;
-            District = staff.Region;
-            Facet = staff.Map;
+            Origin = center;
+            District = Region.Find(center, map);
+            Facet = map;
             Radius = radius;
             Side = 2 * Radius + 1;
             Area = Side * Side;
@@ -130,7 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             get
             {
-                return Staff.AccessLevel >= AccessLevel.Administrator && Session != null && Staff.NetState == Session &&
+                return Staff != null && Staff.AccessLevel >= AccessLevel.Administrator && Session != null && Staff.NetState == Session &&
                     ResidentRegistry.IsHumanOnline(Staff) && Staff.Map == Facet && Staff.Region == District && Staff.Alive &&
                     RoadGraph.PublicFloor(Facet, Origin) && Region.Find(Origin, Facet) == District;
             }
@@ -148,7 +152,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     !HomeQuotas.Available(people, Facet, p) || !SiteScan.Home(Facet, p) ||
                     !StandingSpots.Available(Facet, p, null, DateTime.UtcNow) ||
                     RoadGraph.Occupied(Facet, p, null) ||
-                    !RoadGraph.WalkAway(Staff, Facet, p))
+                    !(Staff == null ? ResidentSpawn.Exit(Facet, p, District) : RoadGraph.WalkAway(Staff, Facet, p)))
                     continue;
                 job = Locality.At(Facet, p).Profession(people, Facet, p, excluded);
                 if (job == null)

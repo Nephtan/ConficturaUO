@@ -18,6 +18,9 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Name = "", Job = "", Facet = "";
             internal string Given = "", Quantity = "1", Radius = "12";
             internal string ReturnTiles = "30";
+            internal string SpawnRadius = "10", TownRadius = "12", SiteFacet = "";
+            internal int SitePage, PendingStamp;
+            internal ResidentSpawn PendingPoint;
             internal int NewJob, NewTrade;
             internal int Page, StatsPage, HeldPage, OutfitPage, ProfilePage;
             internal bool Fights;
@@ -207,6 +210,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool ValidEntries(RelayInfo info)
         {
+            if (Drawn == Section.Spawns && !Help && Proposal == null)
+                return Fields(info, LandField, 20, 2, 2);
             TextRelay[] entries = info.TextEntries;
             if (Drawn == Section.Return && !Help)
             {

@@ -14,6 +14,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (SettlementPlan.Town town in m_Plan.Towns)
                     if (town.Facet == map.MapIndex)
                         points.Add(town.Center);
+            if (m_Plan != null)
+                foreach (SettlementPlan.Town town in m_Plan.Sites)
+                    if (town.Facet == map.MapIndex)
+                        points.Add(town.Center);
             foreach (ResidentMobile body in DirectoryBodies())
                 if (body.Map == map)
                     points.Add(body.Location);

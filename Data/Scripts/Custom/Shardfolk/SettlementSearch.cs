@@ -22,6 +22,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly List<Step> m_Path = new List<Step>();
         private readonly Dictionary<Point3D, bool> m_Visited = new Dictionary<Point3D, bool>();
         private static readonly int[] Turns = { 0, 2, 6, 4 };
+        private readonly StreetSurvey m_Street;
         private BaseVendor m_Anchor;
         private Point3D m_Start;
         private int m_Attempts;
@@ -35,6 +36,12 @@ namespace Server.Custom.Confictura.Shardfolk
             Facet = Map.Maps[town.Facet];
             if (!WorldActors.Playable(Facet) || town.Center.X >= Facet.Width || town.Center.Y >= Facet.Height)
                 return;
+
+            if (town.Site != null)
+            {
+                m_Street = new StreetSurvey(Facet, town.Center, town.Site.Radius);
+                return;
+            }
 
             IPooledEnumerable near = Facet.GetMobilesInRange(town.Center, 40);
             try
@@ -151,6 +158,13 @@ namespace Server.Custom.Confictura.Shardfolk
             home = Point3D.Zero;
             if (Terrain.AlwaysIgnoreDoors || Terrain.IgnoreMovableImpassables)
                 return true;
+            if (Town.Site != null)
+            {
+                if (m_Street == null || !ResidentSpawn.ValidCenter(Facet, Town.Center) ||
+                    Locality.Label(Facet, Town.Center) != Town.Name)
+                    return true;
+                return m_Street.Advance(people, exclude, out home, out job);
+            }
             if (m_Anchor == null || m_Attempts >= 192 || m_Path.Count == 0 ||
                 !Suitable(m_Anchor) || m_Anchor.Location != m_Start)
             {

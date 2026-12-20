@@ -713,6 +713,8 @@
     <Compile Include="Custom\Shardfolk\ResidentRemoval.cs" />
     <Compile Include="Custom\Shardfolk\RemovalReview.cs" />
     <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentSpawn.cs" />
+    <Compile Include="Custom\Shardfolk\SpawnPage.cs" />
     <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\Shardfolk\ResidentLootTest.cs" />
     <Compile Include="Custom\Shardfolk\ResidentAdmission.cs" />

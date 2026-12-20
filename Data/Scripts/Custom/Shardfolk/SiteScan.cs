@@ -57,15 +57,27 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // Native spawn fit includes the ghost itself on arrival. Retain the
             // region, floor and occupant checks, excluding only that patient.
-            Region site = Region.Find(p, map);
             if (ghost != null && ghost.Map == map && ghost.Location == p && !ghost.Alive)
             {
-                if (!site.AllowSpawn() || RoadGraph.Occupied(map, p, ghost))
+                if (!Region.Find(p, map).AllowSpawn() || RoadGraph.Occupied(map, p, ghost))
                     return false;
             }
             else if (!map.CanSpawnMobile(p))
                 return false;
+            return HomeDistrict(Region.Find(p, map));
+        }
 
+        // A survey center can be occupied. An actual home must also pass native spawn fit.
+        internal static bool HomeGround(Map map, Point3D p)
+        {
+            if (!RoadGraph.Standing(map, p))
+                return false;
+            Region site = Region.Find(p, map);
+            return site.AllowSpawn() && HomeDistrict(site);
+        }
+
+        private static bool HomeDistrict(Region site)
+        {
             for (Region r = site; r != null; r = r.Parent)
                 if (r is DungeonRegion || r is BardDungeonRegion || r is DungeonHomeRegion ||
                     r is MoonCore || r is LunaRegion || r is DawnRegion)

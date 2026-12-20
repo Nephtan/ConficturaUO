@@ -27,6 +27,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotOutfit", AccessLevel.GameMaster, ResidentDesk.OutfitCommand);
             if (!CommandSystem.Entries.ContainsKey("BotOrphans"))
                 CommandSystem.Register("BotOrphans", AccessLevel.GameMaster, ResidentDesk.OrphansCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotAddSpawn"))
+                CommandSystem.Register("BotAddSpawn", AccessLevel.GameMaster, ResidentRegistry.SpawnCommand);
+            if (!CommandSystem.Entries.ContainsKey("BotAddTownSpawns"))
+                CommandSystem.Register("BotAddTownSpawns", AccessLevel.GameMaster, ResidentRegistry.SpawnCommand);
             if (!CommandSystem.Entries.ContainsKey("BotRoads"))
                 CommandSystem.Register("BotRoads", AccessLevel.GameMaster, RoadInspection.Command);
             if (!CommandSystem.Entries.ContainsKey("BotUnstick"))

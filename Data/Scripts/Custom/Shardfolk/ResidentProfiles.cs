@@ -20,6 +20,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!Ready())
                 return false;
+            if (!VerifiedSpawns())
+            {
+                Quarantine("Resident spawn index changed. Restore a matched generation.");
+                return false;
+            }
             Dictionary<int, bool> expected = new Dictionary<int, bool>();
             foreach (ResidentRecord row in State.People)
             {

@@ -12,10 +12,12 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Facet;
             internal string Name;
             internal Point3D Center;
+            internal ResidentSpawn Site;
         }
 
         internal readonly Dictionary<string, bool> Excluded = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         internal readonly List<Town> Towns = new List<Town>();
+        internal List<Town> Sites = new List<Town>();
         private readonly int[] m_Goals = new int[7];
         private readonly bool m_Regional;
         internal readonly int Target;
@@ -114,8 +116,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Town best = null;
             int high = Int32.MinValue, fewest = Int32.MaxValue;
-            foreach (Town town in Towns)
+            // Staff points take precedence on a tie. Keep the established town
+            // searches available in districts without a suitable custom opening.
+            for (int index = 0; index < Sites.Count + Towns.Count; ++index)
             {
+                Town town = index < Sites.Count ? Sites[index] : Towns[index - Sites.Count];
                 int facet = town.Facet;
                 if (unavailable.ContainsKey(town) || counts[facet] >= HomeQuotas.Limit(facet))
                     continue;

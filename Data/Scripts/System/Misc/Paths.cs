@@ -455,7 +455,7 @@ namespace Server.Movement
 
         private bool Check(
             Map map,
-            Mobile m,
+            Walker m,
             List<Item> items,
             int x,
             int y,
@@ -504,9 +504,9 @@ namespace Server.Movement
             int checkTop = startZ + PersonHeight;
 
             bool ignoreDoors = (
-                m_AlwaysIgnoreDoors || !m.Alive || m.Body.BodyID == 0x3DB || m.IsDeadBondedPet
+                m_AlwaysIgnoreDoors || m.IgnoresDoors
             );
-            bool ignoreSpellFields = m is PlayerMobile && map != Map.Lodor;
+            bool ignoreSpellFields = m.Actor is PlayerMobile && map != Map.Lodor;
 
             #region Tiles
             for (int i = 0; i < tiles.Length; ++i)
@@ -667,7 +667,39 @@ namespace Server.Movement
             return moveIsOk;
         }
 
+        // A site survey sometimes runs before any residents exist. Use the normal
+        // movement calculation without allocating a mobile or entering the world.
+        private struct Walker
+        {
+            internal Mobile Actor;
+            internal int Floor;
+            internal int Z { get { return Actor == null ? Floor : Actor.Z; } }
+            internal bool CanSwim { get { return Actor != null && Actor.CanSwim; } }
+            internal bool CantWalk { get { return Actor != null && Actor.CantWalk; } }
+            internal bool StrictCorners
+            {
+                get { return Actor == null || (Actor.Player && Actor.AccessLevel < AccessLevel.GameMaster); }
+            }
+            internal bool IgnoresDoors
+            {
+                get { return Actor != null && (!Actor.Alive || Actor.Body.BodyID == 0x3DB || Actor.IsDeadBondedPet); }
+            }
+        }
+
+        internal static bool CheckFoot(Map map, Point3D at, Direction d, out int z)
+        {
+            z = at.Z;
+            MovementImpl current = Movement.Impl as MovementImpl;
+            return current != null && !m_AlwaysIgnoreDoors && !m_IgnoreMovableImpassables &&
+                current.Step(new Walker { Floor = at.Z }, map, at, d, out z);
+        }
+
         public bool CheckMovement(Mobile m, Map map, Point3D loc, Direction d, out int newZ)
+        {
+            return Step(new Walker { Actor = m }, map, loc, d, out newZ);
+        }
+
+        private bool Step(Walker m, Map map, Point3D loc, Direction d, out int newZ)
         {
             if (map == null || map == Map.Internal)
             {
@@ -868,7 +900,7 @@ namespace Server.Movement
             {
                 int hold;
 
-                if (m.Player && m.AccessLevel < AccessLevel.GameMaster)
+                if (m.StrictCorners)
                 {
                     if (
                         !Check(
@@ -948,7 +980,7 @@ namespace Server.Movement
         }
 
         private void GetStartZ(
-            Mobile m,
+            Walker m,
             Map map,
             Point3D loc,
             List<Item> itemList,

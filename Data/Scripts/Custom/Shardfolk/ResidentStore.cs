@@ -100,12 +100,14 @@ namespace Server.Custom.Confictura.Shardfolk
         public StallLedger Stalls = new StallLedger();
         public List<SettlementRecord> Ledger = new List<SettlementRecord>();
 
+        public List<ResidentSpawn> Spawns = new List<ResidentSpawn>();
         public List<VoyageRecord> Voyages = new List<VoyageRecord>();
         public List<VillainRecord> Villains = new List<VillainRecord>();
 
         internal ResidentState Snapshot()
         {
             ResidentState result = (ResidentState)MemberwiseClone();
+            result.Spawns = Spawns.ConvertAll<ResidentSpawn>(s => s.Snapshot());
             result.Voyages = ShipCompany.Capture();
             result.Villains = Server.Items.QuestTome.CaptureVillains();
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
