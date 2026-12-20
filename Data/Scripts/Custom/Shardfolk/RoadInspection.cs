@@ -22,6 +22,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static string Ground(Mobile from)
+        {
+            LandTile land = from.Map.Tiles.GetLandTile(from.X, from.Y);
+            int id = land.ID & 0x3FFF;
+            return String.Format("{0} {1}. Land 0x{2:X4} '{3}', z {4}, {5}.", from.Map.Name, from.Location,
+                id, TileData.LandTable[id].Name, land.Z, Server.Misc.Helpers.IsRoad(id) ? "road" : "off road");
+        }
+
         [Usage("BotRoads info | tile | route | build [facet]")]
         [Description("Review local foot travel. Only an Administrator can rebuild the road cache.")]
         internal static void Command(CommandEventArgs e)
@@ -72,10 +80,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Stand on a playable map.";
             if (action == "tile")
             {
-                LandTile land = map.Tiles.GetLandTile(from.X, from.Y);
-                int id = land.ID & 0x3FFF;
-                from.SendMessage("{0} {1}. Land 0x{2:X4} '{3}', z {4}, {5}.", map.Name, from.Location,
-                    id, TileData.LandTable[id].Name, land.Z, Server.Misc.Helpers.IsRoad(id) ? "road" : "off road");
+                from.SendMessage(Ground(from));
                 from.SendMessage(graph.Nearest(from.Location));
                 return RoadGraph.PreviewFloor(map, from.Location) ? "Public standing tile." : "No public standing tile here.";
             }
@@ -219,28 +224,87 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private const int RoadInfo = 271, RoadTile = 272, RoadRoute = 273, RoadAll = 274, RoadFacet = 280;
 
+        private const int RoadBack = 275;
+        private int RoadRevision;
+
         private void RoadPage()
         {
-            AddLabel(32, 92, Gold, "Roads and public foot travel");
-            Link(32, 118, RoadInfo, "Road report");
-            Link(205, 118, RoadTile, "Inspect tile");
-            Link(377, 118, RoadRoute, "Plot route");
-            Detail(149, RoadSurvey.Status);
-            if (Owner.AccessLevel < AccessLevel.Administrator)
+            if (Proposal == "info" || Proposal == "tile")
             {
-                Detail(185, "Rebuilds require Administrator access.");
-                Detail(213, "Stand on foot and select a public floor for a route.");
-                Detail(241, "The markers are private and last one minute.");
+                Link(32, 93, RoadBack, "Back to roads");
+                if (Proposal == "tile")
+                {
+                    RoadGraph graph = RoadGraph.For(Owner.Map);
+                    if (graph == null || Owner.X < 0 || Owner.Y < 0 || Owner.X >= Owner.Map.Width || Owner.Y >= Owner.Map.Height)
+                        Detail(145, "Stand on a playable map.");
+                    else
+                    {
+                        AddLabel(221, 93, Gold, "Ground under your feet");
+                        Detail(141, RoadInspection.Ground(Owner));
+                        Detail(173, graph.Nearest(Owner.Location));
+                        Detail(205, RoadGraph.PreviewFloor(Owner.Map, Owner.Location) ?
+                            "Public standing tile." : "No public standing tile here.");
+                        Detail(257, "Refresh after moving to inspect another tile.");
+                        Link(32, 294, RoadRoute, "Plot route from here");
+                    }
+                }
+                else
+                {
+                    AddLabel(221, 93, Gold, "Live foot graph v" + RoadGraph.Format);
+                    Detail(121, "Straight 10, diagonal 14, off road +2, door +24, occupied +90.");
+                    for (int i = 0; i < 7; ++i)
+                    {
+                        RoadGraph g = RoadGraph.For(Map.Maps[i]);
+                        if (g == null)
+                            continue;
+                        int y = 146 + i * 22;
+                        AddLabel(32, y, Gold, g.Facet.Name);
+                        AddLabelCropped(181, y, 355, 22, Paper, String.Format("{0} nodes, {1} links, {2} searches",
+                            g.Count, g.LinkCount, g.Searches));
+                    }
+                    Detail(304, "The journal has each sample, cost rules and search totals.");
+                }
                 return;
             }
-            AddLabel(32, 178, Gold, "Rebuild cached roads");
-            Link(300, 178, RoadAll, "All seven facets");
+
+            bool admin = Owner.AccessLevel >= AccessLevel.Administrator;
+            Link(32, 92, RoadInfo, "Road report");
+            Link(205, 92, RoadTile, "Inspect tile");
+            Link(377, 92, RoadRoute, "Plot route");
+            Detail(119, RoadSurvey.Status);
+            if (admin)
+                Link(32, 143, RoadAll, "Rebuild all seven facets");
+            else
+                AddLabel(32, 143, Paper, "Admin required to rebuild");
+            AddLabel(298, 143, Gold, RoadSurvey.Caption);
             for (int i = 0; i < 7; ++i)
             {
-                Map map = Map.Maps[i];
-                if (WorldActors.Playable(map))
-                    Link(i < 4 ? 32 : 300, 207 + 29 * (i % 4), RoadFacet + i, map.Name);
+                RoadGraph graph = RoadGraph.For(Map.Maps[i]);
+                if (graph == null)
+                    continue;
+                int y = 170 + 22 * i;
+                if (admin)
+                    Link(32, y, RoadFacet + i, "Build " + graph.Facet.Name);
+                else
+                    AddLabel(32, y, Gold, graph.Facet.Name);
+                string outcome = RoadSurvey.Outcome(i);
+                AddLabelCropped(277, y, 260, 22, RoadSurvey.Skipped(i) ? 0x22 : outcome == null ? Paper : Green,
+                    outcome ?? String.Format("Cache: {0} nodes, {1} links", graph.Count, graph.LinkCount));
             }
+            RoadRevision = RoadSurvey.Revision;
+            Timer.DelayCall(TimeSpan.FromSeconds(3), RefreshRoads);
+        }
+
+        private void RefreshRoads()
+        {
+            if (Closed || DateTime.UtcNow >= Expires || Owner.NetState != Session || !Allowed(Owner) ||
+                Owner.FindGump(typeof(ResidentDesk)) != this)
+                return;
+            // A text command can start or finish a survey while this page is open.
+            if (RoadSurvey.Busy || RoadRevision != RoadSurvey.Revision)
+                Show(Owner, Section.Roads, false, null, Filter);
+            else
+                Timer.DelayCall(TimeSpan.FromSeconds(3), RefreshRoads);
         }
 
         private void AnswerRoad(int id)
@@ -249,6 +313,9 @@ namespace Server.Custom.Confictura.Shardfolk
             string facet = null;
             switch (id)
             {
+                case RoadBack:
+                    Show(Owner, Section.Roads, false, null, Filter);
+                    return;
                 case RoadInfo: action = "info"; break;
                 case RoadTile: action = "tile"; break;
                 case RoadRoute: action = "route"; break;
@@ -260,10 +327,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     facet = Map.Maps[id - RoadFacet].Name;
                     break;
             }
+            Target prior = Owner.Target;
             string result = RoadInspection.Run(Owner, action, facet);
             Owner.SendMessage(result);
-            if (action != "route" || !(Owner.Target is Target))
-                Show(Owner, Section.Roads, false, result, Filter);
+            if (action != "route" || Owner.Target == prior)
+                Show(Owner, Section.Roads, false, result, Filter, action == "info" || action == "tile" ? action : null);
         }
     }
 }

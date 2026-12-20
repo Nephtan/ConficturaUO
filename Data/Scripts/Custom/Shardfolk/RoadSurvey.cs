@@ -203,6 +203,24 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private static RoadSurvey Current;
         private static string Last = "No rebuild since startup.";
+        private static readonly string[] Lines = new string[7];
+        private static readonly bool[] Failed = new bool[7];
+        private static DateTime FinishedAt;
+        private readonly Stopwatch FacetWatch = new Stopwatch();
+        private Map Working;
+        internal static int Revision { get; private set; }
+        internal static string Outcome(int index) { return Lines[index]; }
+        internal static bool Skipped(int index) { return Failed[index]; }
+        internal static string Caption
+        {
+            get
+            {
+                if (Busy)
+                    return "Survey in progress";
+                return FinishedAt == DateTime.MinValue ? "Live cache" :
+                    String.Format("Last survey {0:HH:mm:ss} UTC", FinishedAt);
+            }
+        }
         private readonly Mobile Owner;
         private readonly NetState Session;
         private readonly Queue<Map> Remaining = new Queue<Map>();
@@ -219,8 +237,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!Busy)
                     return Last;
                 RoadGraph.Survey job = Current.Job;
-                return String.Format("Building {0}. {1} nodes so far. {2} facets finished.",
-                    job == null ? "next facet" : job.Map.Name, job == null ? 0 : job.Count, Current.Finished);
+                return String.Format("Building {0}. {1} nodes so far. Finished {2} of {3}.",
+                    job == null ? "next facet" : job.Map.Name, job == null ? 0 : job.Count,
+                    Current.Finished, Current.Finished + Current.Remaining.Count + (job == null ? 0 : 1));
             }
         }
 
@@ -250,12 +269,32 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!WorldActors.Playable(Map.Maps[i]))
                         return "Missing playable facet.";
             Current = new RoadSurvey(from, map);
+            Array.Clear(Lines, 0, Lines.Length);
+            Array.Clear(Failed, 0, Failed.Length);
+            foreach (Map planned in Current.Remaining)
+                Lines[planned.MapIndex] = "Waiting";
+            ++Revision;
             Timer.DelayCall(TimeSpan.Zero, Current.Tick);
             return map == null ? "Rebuilding all seven facets." : "Rebuilding " + map.Name + ".";
         }
 
-        private void End(string message)
+        private void End(string message, string reason)
         {
+            if (reason != null)
+            {
+                if (Working != null)
+                {
+                    Lines[Working.MapIndex] = "Stopped. " + reason;
+                    Failed[Working.MapIndex] = true;
+                }
+                foreach (Map planned in Remaining)
+                {
+                    Lines[planned.MapIndex] = "Skipped. " + reason;
+                    Failed[planned.MapIndex] = true;
+                }
+            }
+            FinishedAt = DateTime.UtcNow;
+            ++Revision;
             Current = null;
             Last = message;
             if (Owner.NetState == Session && ResidentDesk.Allowed(Owner))
@@ -269,7 +308,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Owner.NetState != Session || !ResidentDesk.Allowed(Owner) ||
                 Owner.AccessLevel < AccessLevel.Administrator || !RoadGraph.Walker(Owner))
             {
-                End("Road rebuild stopped. Completed facets kept: " + Finished + ".");
+                End("Road rebuild stopped. Completed facets kept: " + Finished + ".", "Staff no longer eligible.");
                 return;
             }
             try
@@ -277,9 +316,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!World.Saving)
                 {
                     if (Job == null)
-                        Job = new RoadGraph.Survey(Remaining.Dequeue(), Owner);
+                    {
+                        Working = Remaining.Dequeue();
+                        Lines[Working.MapIndex] = "Surveying";
+                        FacetWatch.Restart();
+                        Job = new RoadGraph.Survey(Working, Owner);
+                    }
                     else if (Job.Advance(Owner, 128))
                     {
+                        FacetWatch.Stop();
+                        Lines[Working.MapIndex] = String.Format("{0} nodes, {1} links in {2:0.0}s",
+                            Job.Count, Job.Links, FacetWatch.Elapsed.TotalSeconds);
+                        Working = null;
                         ++Finished;
                         Nodes += Job.Count;
                         Links += Job.Links;
@@ -287,8 +335,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         Job = null;
                         if (Remaining.Count == 0)
                         {
-                            End(String.Format("Built {0} facets, {1} nodes, {2} links in {3:0.0}s.",
-                                Finished, Nodes, Links, Elapsed.Elapsed.TotalSeconds));
+                            End(String.Format("Built {0} {1}, {2} nodes, {3} links in {4:0.0}s.",
+                                Finished, Finished == 1 ? "facet" : "facets", Nodes, Links, Elapsed.Elapsed.TotalSeconds), null);
                             return;
                         }
                     }
@@ -298,7 +346,7 @@ namespace Server.Custom.Confictura.Shardfolk
             catch (Exception error)
             {
                 Console.WriteLine("Shardfolk road survey: {0}", error);
-                End("Road rebuild interrupted. Completed facets kept: " + Finished + ".");
+                End("Road rebuild interrupted. Completed facets kept: " + Finished + ".", "Survey error. See log.");
             }
         }
     }

@@ -268,7 +268,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (Drawn == Section.Report && info.ButtonID == Refresh)
                         Filter.ReportPages = null;
                     Show(Owner, Proposal == "reset" ? Section.Stats : Drawn,
-                        info.ButtonID == Refresh ? Help : !Help, null, Filter);
+                        info.ButtonID == Refresh ? Help : !Help, null, Filter, Drawn == Section.Roads ? Proposal : null);
                     return;
                 case ChatTest:
                     if (Help || Drawn != Section.Stats || !ResidentCommands.Development)
