@@ -1682,7 +1682,7 @@ namespace Server.Custom.Confictura
                     if (DateTime.Now >= group.TurnDeadline)
                     {
                         if (current.Mobile.Target != null)
-                            current.Mobile.Target.Cancel(current.Mobile, TargetCancelType.Timeout);
+                            current.Mobile.Target.Timeout(current.Mobile);
 
                         EndTurn(current.Mobile, false);
                         current.Mobile.SendMessage("Your combat turn timed out.");
