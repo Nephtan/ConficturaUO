@@ -671,6 +671,7 @@
     <Compile Include="Custom\Shardfolk\BattleMagic.cs" />
     <Compile Include="Custom\Shardfolk\MageCare.cs" />
     <Compile Include="Custom\Shardfolk\RoadCare.cs" />
+    <Compile Include="Custom\Shardfolk\RoadDanger.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />

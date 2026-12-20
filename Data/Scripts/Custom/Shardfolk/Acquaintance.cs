@@ -40,7 +40,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static int Priority(string key)
         {
-            if (key.StartsWith(Prefix + "aid/", StringComparison.Ordinal))
+            if (key.StartsWith(Prefix + "aid/", StringComparison.Ordinal) ||
+                key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
                 return 2;
             return key.StartsWith(Prefix + "pair/", StringComparison.Ordinal) ? 1 : 0;
         }
@@ -76,7 +77,7 @@ namespace Server.Custom.Confictura.Shardfolk
             record.Subject = subject;
             record.Value = value;
             record.SeenUtc = now.Ticks;
-            record.ExpiresUtc = now.AddHours(12).Ticks;
+            record.ExpiresUtc = now.AddHours(key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal) ? 6 : 12).Ticks;
             profile.Memories.Add(record);
             return true;
         }

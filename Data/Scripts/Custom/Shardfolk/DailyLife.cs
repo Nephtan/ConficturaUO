@@ -23,7 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal int Period, Choice, Slices, Visits;
             internal long Epoch;
-            internal Waypoint Target, Last;
+            internal Waypoint Target, Last, Fallback;
             internal List<Serial> VisitedStalls;
             internal SiteScan Scan;
             internal WorkRoute.Need Work;
@@ -367,6 +367,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 version == target.Generation;
         }
 
+        // Prefer a nearby point from this resident's real itinerary. Otherwise
+        // remember the actual position, including an unmarked stretch of road.
+        internal static Point3D LossSite(ResidentMobile body)
+        {
+            Outing trip;
+            if (Days.TryGetValue(body, out trip))
+            {
+                Waypoint a = trip.Target;
+                Waypoint b = trip.Last;
+                if (a != null && a.Facet == body.Map && RoadDanger.Nearby(body.Location, a.Focus) &&
+                    (b == null || b.Facet != body.Map || !RoadDanger.Nearby(body.Location, b.Focus) ||
+                    RoadGraph.Distance(body.Location, a.Focus) <= RoadGraph.Distance(body.Location, b.Focus)))
+                    return a.Focus;
+                if (b != null && b.Facet == body.Map && RoadDanger.Nearby(body.Location, b.Focus))
+                    return b.Focus;
+            }
+            return body.Location;
+        }
+
         internal static bool BusyCounter(ResidentMobile visitor, Waypoint target)
         {
             if (!(target.Entity is Mobile))
@@ -511,6 +530,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
                     {
+                        trip.Fallback = null;
                         trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
                         trip.SearchLimit = working ? 64 : 16;
                     }
@@ -525,7 +545,15 @@ namespace Server.Custom.Confictura.Shardfolk
                         bool repeated = !working && trip.Last != null && trip.Last.Purpose == use &&
                             trip.Last.Facet == next.Facet && trip.Last.Focus == next.Focus;
                         if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
-                            trip.Target = next;
+                        {
+                            if (!RoadDanger.Avoid(profile, next.Facet, next.Focus, now))
+                                trip.Target = next;
+                            else if (trip.Fallback == null)
+                            {
+                                trip.Fallback = next;
+                                Notice(body, "danger", use.ToString());
+                            }
+                        }
                         else
                         {
                             // Check more choices in this block. An unavailable
@@ -536,11 +564,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     if (trip.Target == null)
                     {
-                        if (trip.Scan.Finished || ++trip.Slices >= trip.SearchLimit)
+                        if (!trip.Scan.Finished && ++trip.Slices < trip.SearchLimit)
+                        {
+                            if (!near)
+                                Wait(profile, now, 12);
+                            return false;
+                        }
+                        if (trip.Fallback == null)
                             return Alternate(body, profile, trip, now);
-                        if (!near)
-                            Wait(profile, now, 12);
-                        return false;
+                        // Still run the live validity and occupancy checks below.
+                        trip.Target = trip.Fallback;
+                        Notice(body, "only-choice", use.ToString());
                     }
                 }
             }

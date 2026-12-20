@@ -83,6 +83,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             int best = hops == 0 && !detour ? RoadGraph.Distance(actor.Location, goal) : Int32.MaxValue;
             ResidentPortal.Crossing choice = null;
+            ResidentPortal.Crossing fallback = null;
+            int fallbackCost = best;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(actor);
+            DateTime now = DateTime.UtcNow;
             foreach (ResidentPortal.Crossing option in Exits[actor.Map.MapIndex])
             {
                 if (option.Portal.Deleted || avoided.Contains(option.Portal))
@@ -100,10 +104,23 @@ namespace Server.Custom.Confictura.Shardfolk
                     !RoadGraph.CanVisit(actor, option.To, option.Exit))
                     continue;
 
+                // A loss just inside a gate also warns those considering the
+                // entrance on another facet. Never use a warning as an access rule.
+                if (RoadDanger.Avoid(profile, option.From, option.Entrance, now) ||
+                    RoadDanger.Avoid(profile, option.To, option.Exit, now))
+                {
+                    if (cost < fallbackCost)
+                    {
+                        fallback = option;
+                        fallbackCost = cost;
+                    }
+                    continue;
+                }
+
                 best = cost;
                 choice = option;
             }
-            return choice;
+            return choice ?? fallback;
         }
     }
 }
