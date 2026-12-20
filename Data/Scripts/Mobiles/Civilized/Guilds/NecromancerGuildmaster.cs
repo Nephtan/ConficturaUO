@@ -94,15 +94,23 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool CanAttend(Mobile m)
+        {
+            return (m.Criminal || m.Kills > 0 || m.Karma < 0) && CanSee(m);
+        }
+
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
+            // A resident ghost cannot answer the paid player prompt.
+            if (!m.Alive && m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return;
+
             if (
                 !m.Frozen
                 && m is PlayerMobile
                 && DateTime.Now >= m_NextResurrect
                 && InRange(m, 6)
-                && (m.Criminal || m.Kills > 0 || m.Karma < 0)
-                && this.CanSee(m)
+                && CanAttend(m)
                 && this.InLOS(m)
             )
             {

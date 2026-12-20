@@ -17,9 +17,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly long m_Death;
         private readonly Point3D m_Center;
         internal readonly Point3D Point;
-        internal readonly BaseHealer Healer;
+        internal readonly BaseVendor Healer;
 
-        private HealingPlace(ResidentMobile body, ResidentRecord profile, Point3D center, BaseHealer healer, Point3D point)
+        private HealingPlace(ResidentMobile body, ResidentRecord profile, Point3D center, BaseVendor healer, Point3D point)
         {
             m_Body = body;
             m_Map = body.Map;
@@ -43,16 +43,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 GhostHelper.SameArea(body, point);
         }
 
-        private static bool Serving(ResidentMobile body, BaseHealer healer)
+        private static bool Serving(ResidentMobile body, BaseVendor healer)
         {
             long generation;
             return healer != null && !healer.Deleted && healer.Alive && !healer.Hidden &&
                 !(healer is EvilHealer) && healer.Map == body.Map && healer.AccessLevel == AccessLevel.Player &&
+                (healer is BaseHealer || (healer is NecromancerGuildmaster &&
+                    ((NecromancerGuildmaster)healer).CanAttend(body))) &&
                 (WorldActors.Resolve(healer, out generation) & (Capability.Heal | Capability.Controlled | Capability.Summon))
                     == Capability.Heal && Allowed(body, healer.Location) && SameLand(body, healer.Location);
         }
 
-        private static bool Clear(ResidentMobile body, BaseHealer healer, Point3D center, Point3D point, DateTime now)
+        private static bool Clear(ResidentMobile body, BaseVendor healer, Point3D center, Point3D point, DateTime now)
         {
             Map map = body.Map;
             if (!Allowed(body, point) || !SameLand(body, point) ||
@@ -64,10 +66,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     StandingSpots.Near(map, point, center, 8);
 
             return StandingSpots.Near(map, point, center, 6) && healer.InLOS(point) &&
-                healer.AcceptsGhost(body, Region.Find(point, map));
+                (!(healer is BaseHealer) || ((BaseHealer)healer).AcceptsGhost(body, Region.Find(point, map)));
         }
 
-        private static HealingPlace Near(ResidentMobile body, ResidentRecord profile, BaseHealer healer,
+        private static HealingPlace Near(ResidentMobile body, ResidentRecord profile, BaseVendor healer,
             Point3D center, DateTime now)
         {
             Map map = body.Map;
@@ -106,25 +108,25 @@ namespace Server.Custom.Confictura.Shardfolk
             Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
             bool local = profile.MapIndex == body.Map.MapIndex && Allowed(body, home) && SameLand(body, home);
             Point3D anchor = local ? home : body.Location;
-            List<BaseHealer> options = new List<BaseHealer>();
+            List<BaseVendor> options = new List<BaseVendor>();
             IPooledEnumerable nearby = body.Map.GetMobilesInRange(anchor, 200);
             try
             {
                 foreach (Mobile m in nearby)
-                    if (m is BaseHealer && Serving(body, (BaseHealer)m))
-                        options.Add((BaseHealer)m);
+                    if ((m is BaseHealer || m is NecromancerGuildmaster) && Serving(body, (BaseVendor)m))
+                        options.Add((BaseVendor)m);
             }
             finally
             {
                 nearby.Free();
             }
 
-            options.Sort(delegate(BaseHealer a, BaseHealer b)
+            options.Sort(delegate(BaseVendor a, BaseVendor b)
             {
                 int order = RoadGraph.Distance(a.Location, anchor).CompareTo(RoadGraph.Distance(b.Location, anchor));
                 return order != 0 ? order : ((int)a.Serial).CompareTo((int)b.Serial);
             });
-            foreach (BaseHealer healer in options)
+            foreach (BaseVendor healer in options)
             {
                 HealingPlace choice = Near(body, profile, healer, healer.Location, now);
                 if (choice != null)

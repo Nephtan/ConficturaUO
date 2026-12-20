@@ -141,7 +141,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 result |= Capability.Citizen;
             if (actor is Banker)
                 result |= Capability.Bank;
-            if (actor is BaseHealer)
+            if (actor is BaseHealer || actor is NecromancerGuildmaster)
                 result |= Capability.Heal;
             if (actor is TownGuards)
                 result |= Capability.Guard;
