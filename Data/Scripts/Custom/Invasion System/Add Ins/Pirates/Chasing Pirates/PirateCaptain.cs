@@ -1,7 +1,5 @@
 using System;
 using Server.Custom.Confictura.Shardfolk;
-using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Server.Items;
@@ -280,10 +278,7 @@ namespace Server.Mobiles
 
         private bool boatspawn;
         private DateTime m_NextPickup;
-        private Mobile m_Mobile;
         private BaseBoat m_enemyboat;
-        private ArrayList list;
-        private Direction enemydirection;
 
         public override void OnThink()
         {
@@ -335,117 +330,64 @@ namespace Server.Mobiles
             if (DateTime.Now < m_NextPickup)
                 return;
 
-            if (m_PirateShip_Boat == null)
+            m_enemyboat = null;
+            if (m_PirateShip_Boat == null || m_PirateShip_Boat.Deleted)
+                return;
+
+            m_NextPickup = DateTime.Now + TimeSpan.FromSeconds(Utility.RandomMinMax(1, 2));
+            if (!Deleted && Alive && WorldActors.Playable(Map) && Map == m_PirateShip_Boat.Map)
             {
+                IPooledEnumerable nearbyItems = GetItemsInRange(200);
+                try
+                {
+                    foreach (Item enemy in nearbyItems)
+                    {
+                        BaseBoat boat = enemy as BaseBoat;
+                        if (boat == null || boat.Deleted || boat is PirateShip_Boat ||
+                            boat.Map != Map || !HasSailor(boat))
+                            continue;
+
+                        m_enemyboat = boat;
+                        break;
+                    }
+                }
+                finally
+                {
+                    nearbyItems.Free();
+                }
+            }
+
+            if (m_enemyboat == null || InRange(m_enemyboat, 10))
+            {
+                if (m_PirateShip_Boat.IsMoving)
+                    m_PirateShip_Boat.StopMove(false);
                 return;
             }
 
-            m_NextPickup = DateTime.Now + TimeSpan.FromSeconds(Utility.RandomMinMax(1, 2));
+            Direction facing = GetDirectionTo(m_enemyboat);
+            if (facing == Direction.Right || facing == Direction.Down)
+                facing = Direction.East;
+            else if (facing == Direction.Left || facing == Direction.Up)
+                facing = Direction.West;
+            if (m_PirateShip_Boat.Facing != facing)
+                m_PirateShip_Boat.Facing = facing;
+            m_PirateShip_Boat.StartMove(Direction.North, true);
+        }
 
-            enemydirection = Direction.North;
-            IPooledEnumerable nearbyItems = this.GetItemsInRange(200);
-
+        private static bool HasSailor(BaseBoat boat)
+        {
+            IPooledEnumerable nearby = boat.GetMobilesInRange(16);
             try
             {
-                foreach (Item enemy in nearbyItems)
-                {
-                    if (enemy is BaseBoat && enemy != m_PirateShip_Boat && !(enemy is PirateShip_Boat))
-                    {
-                        List<Mobile> targets = new List<Mobile>();
-                        IPooledEnumerable enemyMobiles = enemy.GetMobilesInRange(16);
-
-                        try
-                        {
-                            foreach (Mobile m in enemyMobiles)
-                            {
-                                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
-                                    targets.Add(m);
-                            }
-                        }
-                        finally
-                        {
-                            enemyMobiles.Free();
-                        }
-
-                        if (targets.Count > 0)
-                        {
-                            m_enemyboat = enemy as BaseBoat;
-                            enemydirection = this.GetDirectionTo(m_enemyboat);
-                            break;
-                        }
-                    }
-                }
+                foreach (Mobile m in nearby)
+                    if (ResidentRegistry.IsHumanOnline(m) && m is PlayerMobile && m.Map == boat.Map)
+                        return true;
             }
             finally
             {
-                nearbyItems.Free();
+                nearby.Free();
             }
-
-            if (m_enemyboat == null)
-            {
-                return;
-            }
-
-            if (m_PirateShip_Boat != null && m_enemyboat != null)
-            {
-                if (
-                    m_PirateShip_Boat != null
-                    && (enemydirection == Direction.North)
-                    && m_PirateShip_Boat.Facing != Direction.North
-                )
-                {
-                    m_PirateShip_Boat.Facing = Direction.North;
-                }
-                else if (
-                    m_PirateShip_Boat != null
-                    && (enemydirection == Direction.South)
-                    && m_PirateShip_Boat.Facing != Direction.South
-                )
-                {
-                    m_PirateShip_Boat.Facing = Direction.South;
-                }
-                else if (
-                    m_PirateShip_Boat != null
-                    && (
-                        enemydirection == Direction.East
-                        || enemydirection == Direction.Right
-                        || enemydirection == Direction.Down
-                    )
-                    && m_PirateShip_Boat.Facing != Direction.East
-                )
-                {
-                    m_PirateShip_Boat.Facing = Direction.East;
-                }
-                else if (
-                    m_PirateShip_Boat != null
-                    && (
-                        enemydirection == Direction.West
-                        || enemydirection == Direction.Left
-                        || enemydirection == Direction.Up
-                    )
-                    && m_PirateShip_Boat.Facing != Direction.West
-                )
-                {
-                    m_PirateShip_Boat.Facing = Direction.West;
-                }
-                m_PirateShip_Boat.StartMove(Direction.North, true);
-
-                if (
-                    m_PirateShip_Boat != null
-                    && this.InRange(m_enemyboat, 10)
-                    && m_PirateShip_Boat.IsMoving == true
-                )
-                {
-                    m_PirateShip_Boat.StopMove(false);
-                }
-            }
-            else
-            {
-                if (m_PirateShip_Boat != null && m_PirateShip_Boat.IsMoving == true)
-                {
-                    m_PirateShip_Boat.StopMove(false);
-                }
-            }
+            return false;
         }
 
         public override void OnDelete()
@@ -465,9 +407,10 @@ namespace Server.Mobiles
 
         public void SpawnPirate(Mobile target)
         {
-            Map map = target.Map;
-
-            if (map == null)
+            Map map = Map;
+            if (Deleted || !Alive || target == null || target.Deleted || !target.Alive || target == this ||
+                !WorldActors.Playable(map) || target.Map != map || !CanBeHarmful(target, false) ||
+                m_PirateShip_Boat == null || m_PirateShip_Boat.Deleted || m_PirateShip_Boat.Map != map)
                 return;
 
             int pirates = 0;
@@ -489,28 +432,53 @@ namespace Server.Mobiles
 
             if (pirates < 10 && Utility.RandomDouble() <= 0.25)
             {
+                Point3D spot;
+                if (!TryLanding(target, out spot))
+                    return;
+
                 PirateCrewInvader reinforcement = new PirateCrewInvader();
-
-                Point3D loc = target.Location;
-                bool validLocation = false;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = target.X + Utility.Random(3) - 1;
-                    int y = target.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
                 ShipCompany.Enlist(m_PirateShip_Boat, reinforcement);
-                reinforcement.MoveToWorld(loc, map);
-
+                reinforcement.MoveToWorld(spot, map);
+                if (reinforcement.Deleted)
+                    return;
+                if (reinforcement.Map != map || reinforcement.Location != spot || target.Map != map ||
+                    target.Deleted || !target.Alive || !reinforcement.CanBeHarmful(target, false))
+                {
+                    if (!reinforcement.Controlled && !reinforcement.Summoned)
+                        reinforcement.Delete();
+                    return;
+                }
                 reinforcement.Combatant = target;
             }
+        }
+
+        private static bool TryLanding(Mobile target, out Point3D spot)
+        {
+            Map map = target.Map;
+            BaseBoat deck = BaseBoat.FindBoatAt(target.Location, map);
+            int first = Utility.Random(9);
+            for (int i = 0; i < 9; ++i)
+            {
+                int offset = (first + i) % 9;
+                int x = target.X + offset % 3 - 1;
+                int y = target.Y + offset / 3 - 1;
+                if (x < 0 || y < 0 || x >= map.Width || y >= map.Height || offset == 4)
+                    continue;
+                for (int dz = 0; dz <= 4; ++dz)
+                {
+                    int z = target.Z + ((dz & 1) == 0 ? dz / 2 : -(dz + 1) / 2);
+                    Point3D p = new Point3D(x, y, z);
+                    if (BaseBoat.FindBoatAt(p, map) != deck || !map.CanFit(p, 16, true, true) ||
+                        RoadGraph.Occupied(map, p, null) || !Region.Find(p, map).AllowSpawn() ||
+                        (deck == null && !RoadGraph.Standing(map, p)) ||
+                        !map.LineOfSight(new Point3D(x, y, z + 14), new Point3D(target.X, target.Y, target.Z + 14)))
+                        continue;
+                    spot = p;
+                    return true;
+                }
+            }
+            spot = Point3D.Zero;
+            return false;
         }
 
         public override bool OnBeforeDeath()
