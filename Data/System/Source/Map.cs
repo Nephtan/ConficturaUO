@@ -1901,7 +1901,9 @@ namespace Server
                 {
                     ++m_CurrentIndex;
 
-                    if (m_CurrentIndex == m_CurrentList.Count)
+                    // A disconnect, move or deletion may shrink this sector while it is being scanned.
+                    // Stepping past the new count must advance to the next sector as well.
+                    if (m_CurrentIndex >= m_CurrentList.Count)
                     {
                         ++m_ySector;
 
