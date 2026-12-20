@@ -5404,8 +5404,7 @@ namespace Server.Mobiles
                     CharacterStatue statue = new CharacterStatue(from, m_Type);
                     CharacterStatuePlinth plinth = new CharacterStatuePlinth(statue);
 
-                    house.Addons.Add(plinth);
-
+                    // A preview must never yield a deed when the house moves or is demolished.
                     if (m_Maker is IRewardItem)
                         statue.IsRewardItem = ((IRewardItem)m_Maker).IsRewardItem;
 
@@ -5471,6 +5470,7 @@ namespace Server.Gumps
         private CharacterStatue m_Statue;
         private Timer m_Timer;
         private Mobile m_Owner;
+        private BaseHouse m_House;
 
         private enum Buttons
         {
@@ -5495,6 +5495,7 @@ namespace Server.Gumps
             if (m_Statue == null)
                 return;
 
+            m_House = BaseHouse.FindHouseAt(m_Statue);
             Closable = true;
             Disposable = true;
             Dragable = true;
@@ -5579,7 +5580,8 @@ namespace Server.Gumps
 
         private void CheckOnline()
         {
-            if (m_Owner != null && m_Owner.NetState == null)
+            if (m_Owner == null || m_Owner.NetState == null || m_House == null || m_House.Deleted
+                || m_Statue == null || m_Statue.Deleted || !m_House.IsOwner(m_Owner))
             {
                 if (m_Timer != null)
                     m_Timer.Stop();
@@ -5657,9 +5659,10 @@ namespace Server.Gumps
             Mobile from = state == null ? null : state.Mobile;
             BaseHouse house = BaseHouse.FindHouseAt(m_Statue);
             if (info == null || from == null || from != m_Owner || from.Deleted || !from.Alive || from.IsBodyMod
-                || from.Map != m_Statue.Map || house == null || !house.IsOwner(from)
+                || from.Map != m_Statue.Map || house == null || house != m_House || house.Deleted || !house.IsOwner(from)
                 || m_Maker == null || m_Maker.Deleted || !m_Maker.IsChildOf(from.Backpack)
-                || m_Statue.Plinth == null || m_Statue.Plinth.Deleted || !house.Addons.Contains(m_Statue.Plinth))
+                || m_Statue.Plinth == null || m_Statue.Plinth.Deleted || m_Statue.Plinth.Parent != null
+                || m_Statue.Plinth.Map != from.Map || house.Addons.Contains(m_Statue.Plinth))
             {
                 m_Statue.RemoveDisplay();
                 return;
@@ -5671,6 +5674,7 @@ namespace Server.Gumps
             {
                 m_Maker.Delete();
                 m_Statue.Sculpt(from);
+                house.Addons.Add(m_Statue.Plinth);
             }
             else if (info.ButtonID == (int)Buttons.PosePrev)
             {
@@ -5915,7 +5919,13 @@ namespace Server.Items
     {
         public Item Deed
         {
-            get { return new CharacterStatueDeed(m_Statue); }
+            get
+            {
+                if (m_Statue == null || m_Statue.Deleted || m_Statue.SculptedBy == null)
+                    return null;
+
+                return new CharacterStatueDeed(m_Statue);
+            }
         }
         public override int LabelNumber
         {
