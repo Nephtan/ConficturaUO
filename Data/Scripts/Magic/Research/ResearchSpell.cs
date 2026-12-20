@@ -169,6 +169,25 @@ namespace Server.Spells.Research
             return true;
         }
 
+        // Recheck after the cast delay, before CheckSequence spends mana and research materials.
+        protected bool CheckSummonSequence(int slots, bool adjacent)
+        {
+            if (Caster.Followers + slots > Caster.FollowersMax)
+            {
+                Caster.SendLocalizedMessage(1049645);
+                return false;
+            }
+
+            Point3D place = Caster.Location;
+            if (adjacent && !SpellHelper.FindValidSpawnLocation(Caster.Map, ref place, true))
+            {
+                Caster.SendLocalizedMessage(501942);
+                return false;
+            }
+
+            return CheckSequence();
+        }
+
         public override bool CheckFizzle()
         {
             if (CastingSkill(Caster) < RequiredSkill)

@@ -74,7 +74,7 @@ namespace Server.Spells.Research
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (SpellHelper.CheckTown(p, Caster) && CheckSummonSequence(4, false))
             {
                 double time = DamagingSkill(Caster) / 1.2;
                 if (time > 200)

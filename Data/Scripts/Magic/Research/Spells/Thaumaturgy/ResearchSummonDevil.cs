@@ -61,7 +61,7 @@ namespace Server.Spells.Research
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            if (CheckSummonSequence(5, true))
             {
                 double time = DamagingSkill(Caster) * 2;
                 if (time > 480)

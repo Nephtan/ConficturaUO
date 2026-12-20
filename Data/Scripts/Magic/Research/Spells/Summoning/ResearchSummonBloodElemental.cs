@@ -50,7 +50,7 @@ namespace Server.Spells.Research
             if (!base.CheckCast())
                 return false;
 
-            if ((Caster.Followers + 4) > Caster.FollowersMax)
+            if ((Caster.Followers + 5) > Caster.FollowersMax)
             {
                 Caster.SendLocalizedMessage(1049645); // You have too many followers to summon that creature.
                 return false;
@@ -61,7 +61,7 @@ namespace Server.Spells.Research
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            if (CheckSummonSequence(5, true))
             {
                 double time = DamagingSkill(Caster) * 6;
                 if (time > 1500)
