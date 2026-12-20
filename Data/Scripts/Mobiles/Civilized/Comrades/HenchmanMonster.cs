@@ -233,8 +233,7 @@ namespace Server.Mobiles
 
         public override bool OnDragDrop(Mobile from, Item dropped)
         {
-            HenchmanFunctions.OnGive(from, dropped, this);
-            return base.OnDragDrop(from, dropped);
+            return HenchmanFunctions.OnGive(from, dropped, this) || base.OnDragDrop(from, dropped);
         }
 
         public HenchmanMonster(Serial serial)

@@ -63,6 +63,15 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (topic)
             {
                 case Topic.Memory:
+                    if (copy == null && familiar)
+                    {
+                        switch (CompanionMemory.LastGift(actor, visitor, now))
+                        {
+                            case "bandages": return "Aye, you gave me bandages. I was glad to have them.";
+                            case "potion": return "Aye, you handed me a potion. Thank you for that.";
+                            case "treasure": return "I remember you sharing your treasure with me.";
+                        }
+                    }
                     return familiar ? "Aye, we've spoken recently. Good to see you again." :
                         "I don't recall speaking with you recently.";
                 case Topic.Greeting:

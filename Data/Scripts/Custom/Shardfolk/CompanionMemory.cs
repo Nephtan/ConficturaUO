@@ -6,7 +6,7 @@ using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // Only a contact, never words or instructions. The double's own lifetime
+    // Contacts and gift categories only. The double's own lifetime
     // and the deed's current holder bound the life of these acquaintances.
     internal static class CompanionMemory
     {
@@ -42,9 +42,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 record.Body == body.Serial && record.Contract == 0 && record.Status == Stamp(body);
         }
 
+        private static bool Gift(string fact)
+        {
+            return fact == "bandages" || fact == "potion" || fact == "treasure";
+        }
+
         private static bool Valid(ExperienceRecord entry, long now)
         {
-            if (entry == null || entry.Fact != "spoke" || entry.SeenUtc <= 0 || entry.SeenUtc > now ||
+            if (entry == null || (entry.Fact != "spoke" && !Gift(entry.Fact)) || entry.SeenUtc <= 0 || entry.SeenUtc > now ||
                 entry.ExpiresUtc <= now || entry.ExpiresUtc - entry.SeenUtc != Lifetime)
                 return false;
             PlayerMobile visitor = ResidentRegistry.AsOriginal(World.FindMobile(entry.Subject));
@@ -113,16 +118,41 @@ namespace Server.Custom.Confictura.Shardfolk
             return record != null && record.Memories.Exists(x => x.Subject == visitor.Serial && Valid(x, now.Ticks));
         }
 
+        internal static string LastGift(Mobile actor, Mobile visitor, DateTime now)
+        {
+            ServiceRecord record = Find(actor, visitor, false);
+            if (record == null || record.Contract == 0)
+                return null;
+
+            ExperienceRecord gift = record.Memories.FindLast(x => x.Subject == visitor.Serial &&
+                Gift(x.Fact) && Valid(x, now.Ticks));
+            return gift == null ? null : gift.Fact;
+        }
+
+        internal static void Received(BaseCreature actor, Mobile visitor, string gift, DateTime now)
+        {
+            if (!ResidentRegistry.Paused && Gift(gift) && ResidentRegistry.IsHumanOnline(visitor) &&
+                CompanionTalk.Identify(actor) == LocalTalk.Voice.Henchman)
+                Remember(actor, visitor, gift, now);
+        }
+
         internal static void Spoke(Mobile actor, Mobile visitor, DateTime now)
+        {
+            Remember(actor, visitor, "spoke", now);
+        }
+
+        private static void Remember(Mobile actor, Mobile visitor, string fact, DateTime now)
         {
             ServiceRecord record = Find(actor, visitor, true);
             if (record == null)
                 return;
-            record.Memories.RemoveAll(x => x.Subject == visitor.Serial || x.ExpiresUtc <= now.Ticks);
+            // Refresh conversation and gifts independently so talk cannot prolong a gift.
+            record.Memories.RemoveAll(x => x.ExpiresUtc <= now.Ticks ||
+                (x.Subject == visitor.Serial && Gift(x.Fact) == Gift(fact)));
             if (record.Memories.Count >= 12)
                 record.Memories.RemoveAt(0);
             record.ExpiresUtc = now.Ticks + Lifetime;
-            record.Memories.Add(new ExperienceRecord { Key = Stamp(visitor), Fact = "spoke", Subject = visitor.Serial,
+            record.Memories.Add(new ExperienceRecord { Key = Stamp(visitor), Fact = fact, Subject = visitor.Serial,
                 SeenUtc = now.Ticks, ExpiresUtc = record.ExpiresUtc });
         }
 
@@ -159,7 +189,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
                 seen.Add(anchor, true);
-                record.Memories.RemoveAll(x => !Valid(x, state.SavedUtc) || x.ExpiresUtc <= DateTime.UtcNow.Ticks);
+                record.Memories.RemoveAll(x => !Valid(x, state.SavedUtc) || x.ExpiresUtc <= DateTime.UtcNow.Ticks ||
+                    (record.Contract == 0 && Gift(x.Fact)));
                 if (record.Memories.Count == 0)
                     continue;
                 record.ExpiresUtc = record.Memories[record.Memories.Count - 1].ExpiresUtc;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Server;
 using Server.Accounting;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Commands;
 using Server.Commands.Generic;
 using Server.Items;
@@ -849,8 +850,46 @@ namespace Server.Misc
             }
         }
 
-        public static void OnGive(Mobile from, Item dropped, Mobile henchman)
+        private static bool GivePotion(Mobile from, Item dropped, Mobile henchman)
         {
+            if (dropped is LesserCurePotion || dropped is CurePotion || dropped is GreaterCurePotion)
+                henchman.CurePoison(henchman);
+            else if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
+                henchman.Stam = henchman.StamMax;
+            else if (dropped is LesserHealPotion || dropped is HealPotion || dropped is GreaterHealPotion)
+                henchman.Hits = henchman.HitsMax;
+            else if (dropped is LesserRejuvenatePotion || dropped is RejuvenatePotion || dropped is GreaterRejuvenatePotion)
+            {
+                henchman.Hits = henchman.HitsMax;
+                henchman.Stam = henchman.StamMax;
+                henchman.Mana = henchman.ManaMax;
+            }
+            else if (dropped is LesserManaPotion || dropped is ManaPotion || dropped is GreaterManaPotion)
+                henchman.Mana = henchman.ManaMax;
+            else
+                return false;
+
+            henchman.Say((henchman is HenchmanMonster ? "Good, " : "Thank you, ") + from.Name + ".");
+            henchman.RevealingAction();
+            henchman.PlaySound(0x2D6);
+            if (henchman.Body.IsHuman && !henchman.Mounted)
+                henchman.Animate(34, 5, 1, true, false, 0);
+
+            // The native effect and empty bottle both correspond to a single dose.
+            dropped.Consume();
+            if (!dropped.Deleted)
+                dropped.Bounce(from);
+            from.AddToBackpack(new Bottle());
+            return true;
+        }
+
+        public static bool OnGive(Mobile from, Item dropped, BaseCreature henchman)
+        {
+            if (from == null || from.Deleted || dropped == null || dropped.Deleted || dropped.Amount <= 0 ||
+                henchman == null || henchman.Deleted)
+                return false;
+
+            string gift = null;
             if (dropped is Bandage)
             {
                 henchman.Hunger = henchman.Hunger + dropped.Amount;
@@ -871,120 +910,10 @@ namespace Server.Misc
                     );
                 }
                 dropped.Delete();
+                gift = "bandages";
             }
-            else if (
-                dropped is LesserCurePotion
-                || dropped is CurePotion
-                || dropped is GreaterCurePotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.CurePoison(henchman);
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Stam = henchman.StamMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserHealPotion
-                || dropped is HealPotion
-                || dropped is GreaterHealPotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Hits = henchman.HitsMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserRejuvenatePotion
-                || dropped is RejuvenatePotion
-                || dropped is GreaterRejuvenatePotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Hits = henchman.HitsMax;
-                henchman.Stam = henchman.StamMax;
-                henchman.Mana = henchman.ManaMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserManaPotion
-                || dropped is ManaPotion
-                || dropped is GreaterManaPotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Mana = henchman.ManaMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
+            else if (GivePotion(from, dropped, henchman))
+                gift = "potion";
             else
             {
                 int nAmount = dropped.Amount;
@@ -1130,6 +1059,7 @@ namespace Server.Misc
                                 + " minutes."
                         );
                         dropped.Delete();
+                        gift = "treasure";
                     }
                 }
                 else
@@ -1147,7 +1077,12 @@ namespace Server.Misc
                 }
             }
 
-            ((BaseCreature)henchman).Loyalty = 100;
+            henchman.Loyalty = 100;
+            if (gift == null)
+                return false;
+
+            CompanionMemory.Received(henchman, from, gift, DateTime.UtcNow);
+            return true;
         }
 
         public static void NormalizeArmor(BaseCreature friend)
