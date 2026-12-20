@@ -295,6 +295,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Regroup = order == Instruction.Come;
                         m_RallyMap = null;
                     }
+                    if (order == Instruction.Stay)
+                        ForgetPassage();
                     m_HelpUntil = DateTime.MinValue;
                     m_RegroupUntil = order == Instruction.Come ? DateTime.UtcNow.AddSeconds(15) : DateTime.MinValue;
                     DropPick();

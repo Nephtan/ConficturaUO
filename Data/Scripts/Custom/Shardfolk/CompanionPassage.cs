@@ -1,0 +1,204 @@
+using System;
+using Server.Engines.PartySystem;
+using Server.Items;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed partial class CompanionParty
+    {
+        // A successful player crossing is a route hint. A companion still
+        // walks to that entrance and uses the native item on its own clock.
+        private sealed class Passage
+        {
+            internal ResidentPortal.Crossing Gate;
+            internal DateTime Until;
+            internal bool Entering;
+            internal bool Warned;
+            internal RoadGraph.Search Route;
+            internal Point3D Expected;
+            internal DateTime Retry;
+        }
+
+        private Passage m_Passage;
+
+        private void ForgetPassage()
+        {
+            if (m_Passage == null)
+                return;
+            m_Passage = null;
+            ResidentPortal.Release(m_Body);
+        }
+
+        private bool CanWalk(ResidentMobile resident)
+        {
+            return m_Profile != null && Bound() && m_PostMap == null && m_OrderedFoe == null &&
+                !World.Saving && !World.Loading && !m_Owner.Hidden && !m_Owner.Blessed &&
+                !TurnBasedCombatBridge.IsParticipant(m_Owner) && !ResidentTravel.Busy(resident) &&
+                !FieldWork.Busy(resident) && !CraftWork.Busy(resident) && !BankVisit.Inside(resident) &&
+                BandageContext.GetClockContext(resident) == null && !resident.Blessed &&
+                !resident.TargetLocked && ResidentTravel.FreeToTravel(resident, m_Profile);
+        }
+
+        internal static void Crossed(Item gate, Mobile leader, Map origin, Point3D departure)
+        {
+            if (Seats.Count == 0 || !leader.Player || leader.AccessLevel != AccessLevel.Player ||
+                leader.Party == null || !Present(leader))
+                return;
+
+            ResidentPortal.Crossing trip = ResidentPortal.Describe(gate);
+            if (trip == null || origin != trip.From || RoadGraph.Distance(departure, trip.Entrance) > (trip.Use ? 2 : 1) ||
+                Math.Abs(departure.Z - trip.Entrance.Z) > 16 || leader.Map != trip.To || leader.Location != trip.Exit ||
+                !DungeonRoad.Available(trip))
+                return;
+
+            foreach (CompanionParty seat in View())
+            {
+                ResidentMobile body = seat.m_Body as ResidentMobile;
+                if (seat.m_Owner != leader || body == null || body.Map != origin ||
+                    !body.InRange(departure, 12) || !seat.CanWalk(body) ||
+                    !RoadGraph.CanVisit(body, origin, trip.Entrance) || !RoadGraph.CanVisit(body, trip.To, trip.Exit) ||
+                    !body.InLOS(departure))
+                    continue;
+
+                seat.ForgetPassage();
+                Passage path = seat.m_Passage = new Passage();
+                path.Gate = trip;
+                path.Until = DateTime.UtcNow.AddSeconds(35 + Math.Min(600, trip.Delay.TotalSeconds));
+                seat.m_RallyMap = null;
+                ActorRoutine.Alert(body);
+            }
+        }
+
+        private bool StillHere(ResidentMobile body, ResidentPortal.Crossing trip)
+        {
+            return m_Passage != null && DateTime.UtcNow < m_Passage.Until && body.Map == trip.From &&
+                body.InRange(trip.Entrance, 16) && m_Owner.Map == trip.To && m_Owner.InRange(trip.Exit, 24) &&
+                CanWalk(body) && DungeonRoad.Available(trip);
+        }
+
+        internal static bool PermitsPassage(ResidentMobile body, ResidentPortal.Crossing actual)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(body, out seat) || seat.m_Passage == null || !seat.m_Passage.Entering)
+                return false;
+
+            ResidentPortal.Crossing expected = seat.m_Passage.Gate;
+            return (actual.Portal == expected.Portal || ResidentPortal.EquivalentStep(actual.Portal, expected.Portal)) &&
+                actual.From == expected.From && actual.Entrance == expected.Entrance && actual.To == expected.To &&
+                actual.Exit == expected.Exit && actual.Delay == expected.Delay && actual.Combat == expected.Combat &&
+                seat.StillHere(body, expected);
+        }
+
+        private bool Arrived(ResidentMobile body, ResidentPortal.Crossing trip)
+        {
+            if (body.Map != trip.To || body.Location != trip.Exit)
+                return false;
+            body.DungeonEntry = DungeonRoad.Pair(trip);
+            ForgetPassage();
+            return true;
+        }
+
+        private bool OnTheWay(ResidentMobile body, out bool moved)
+        {
+            Passage path = m_Passage;
+            ResidentPortal.Crossing trip = path.Gate;
+            moved = false;
+            if (path.Entering && Arrived(body, trip))
+                return true;
+
+            if (!StillHere(body, trip) || (path.Entering && !ResidentPortal.Waiting(body)))
+            {
+                ForgetPassage();
+                return false;
+            }
+            DateTime now = DateTime.UtcNow;
+            if (path.Entering || now < path.Retry)
+                return true;
+
+            if (!ResidentPortal.Approach(trip, body, body.Location))
+            {
+                moved = WalkToGate(body, path, now);
+                return true;
+            }
+
+            if (RoadGraph.Occupied(trip.To, trip.Exit, body))
+            {
+                if (!path.Warned)
+                {
+                    path.Warned = true;
+                    Reply("Please clear the landing so I can follow.", false, true);
+                }
+                return true;
+            }
+            if (!trip.Use && RoadGraph.Occupied(body.Map, trip.Entrance, body))
+                return true;
+
+            path.Entering = true;
+            if (trip.Use)
+                body.Use(trip.Portal);
+            else
+            {
+                Direction heading = body.GetDirectionTo(trip.Entrance);
+                body.Direction = heading;
+                body.Move(heading);
+            }
+            moved = Arrived(body, trip);
+            if (!moved && !ResidentPortal.Waiting(body))
+                ForgetPassage();
+            return true;
+        }
+
+        private static bool WalkToGate(ResidentMobile body, Passage path, DateTime now)
+        {
+            ResidentPortal.Crossing trip = path.Gate;
+            if (path.Route == null || body.Location != path.Expected)
+            {
+                path.Expected = body.Location;
+                path.Route = new RoadGraph.Search(body, trip.Entrance, 224,
+                    delegate(Point3D tile, DateTime at)
+                    {
+                        return StandingSpots.Available(body.Map, tile, body, at) &&
+                            ResidentPortal.Approach(trip, body, tile);
+                    });
+                path.Route.ClearApproach = true;
+            }
+
+            RoadGraph.Search search = path.Route;
+            search.Advance(14, now);
+            if (!search.Finished)
+                return false;
+
+            if (search.Path != null && search.Path.Count > 0)
+            {
+                RoadGraph.Link plan = search.Path.Peek();
+                RoadGraph graph = RoadGraph.For(body.Map);
+                RoadGraph.Link step = graph.Probe(body, body.Location, plan.Heading, null);
+                if (step != null && step.End == plan.End &&
+                    !RoadGraph.Occupied(body.Map, step.End, body) && !StandingSpots.Reserved(body.Map, step.End, body, now))
+                {
+                    if (step.Door != null)
+                    {
+                        if (body.InRange(step.Door, 1) && body.CanSee(step.Door) &&
+                            body.InLOS(step.Door) && step.Door.IsAccessibleTo(body))
+                            body.Use(step.Door);
+                    }
+                    else
+                    {
+                        body.Direction = step.Heading;
+                        if (body.Move(step.Heading) && body.Map == trip.From && body.Location == step.End)
+                        {
+                            path.Expected = body.Location;
+                            search.Path.Dequeue();
+                            return true;
+                        }
+                    }
+                }
+                graph.Invalidate(plan.End);
+            }
+
+            path.Route = null;
+            path.Retry = now.AddSeconds(1);
+            return false;
+        }
+    }
+}

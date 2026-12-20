@@ -137,7 +137,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Allowed(Crossing trip, ResidentMobile body, ResidentRecord record)
         {
             // A delayed crossing may fire before the next routine checks for a change of control.
-            if (trip == null || World.Loading || World.Saving || !ResidentTravel.CanTravel(body, record) ||
+            if (trip == null || World.Loading || World.Saving ||
+                (!ResidentTravel.CanTravel(body, record) && !CompanionParty.PermitsPassage(body, trip)) ||
                 !ResidentTravel.AllowedPassage(body, trip) ||
                 ResidentRegistry.ActiveProfile(body) != record || body.Map != trip.From ||
                 !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || Math.Abs(body.Z - trip.Entrance.Z) > 16 ||

@@ -267,6 +267,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Regroup = false;
                 ActorRoutine.Alert(body);
             }
+            ForgetPassage();
             m_HelpUntil = DateTime.MinValue;
             m_Automatic = false;
             m_OrderedFoe = foe;

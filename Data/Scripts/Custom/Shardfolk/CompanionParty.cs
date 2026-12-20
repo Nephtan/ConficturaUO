@@ -324,6 +324,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Seats.Remove(body);
             m_View = null;
             seat.DropPick();
+            seat.ForgetPassage();
             if (seat.m_Care != null)
                 seat.m_Care.Cancel();
             seat.EndAttack();
@@ -467,6 +468,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             if (!seat.m_Joined || !seat.Current() || Finishing(body))
+                return true;
+            if (seat.m_Passage != null && seat.OnTheWay(body, out moved))
                 return true;
             if (seat.m_PostMap != null)
             {

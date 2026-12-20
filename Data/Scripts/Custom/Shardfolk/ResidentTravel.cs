@@ -80,11 +80,16 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool CanTravel(ResidentMobile body, ResidentRecord record)
         {
+            return FreeToTravel(body, record) && record.Controller == 0 && Party.Get(body) == null;
+        }
+
+        internal static bool FreeToTravel(ResidentMobile body, ResidentRecord record)
+        {
             return record != null && !ResidentRegistry.Paused && body.Alive && !body.CantWalk && !body.Hidden &&
                 !body.Paralyzed && !body.Frozen && !body.Warmode && body.Combatant == null &&
-                body.Aggressed.Count == 0 && body.Aggressors.Count == 0 && record.Controller == 0 &&
+                body.Aggressed.Count == 0 && body.Aggressors.Count == 0 &&
                 body.Spell == null && body.Target == null && body.Holding == null && body.Mount == null &&
-                !TurnBasedCombatBridge.IsParticipant(body) && Party.Get(body) == null && WorldActors.Playable(body.Map);
+                !TurnBasedCombatBridge.IsParticipant(body) && WorldActors.Playable(body.Map);
         }
 
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
