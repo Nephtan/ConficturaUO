@@ -88,6 +88,14 @@ namespace Server
         public static readonly string GuildIndexPath = Path.Combine("Saves/Guilds/", "Guilds.idx");
         public static readonly string GuildDataPath = Path.Combine("Saves/Guilds/", "Guilds.bin");
 
+        // Release crash-handler waits only after the failed strategy has closed its streams.
+        // Leave the world paused and the pending snapshot unpublished.
+        internal static void NotifyDiskWriteFailed()
+        {
+            m_DiskWriteHandle.Set();
+            Core.WriteDiagnostic("World.Save failed. Restore a complete world before restarting.");
+        }
+
         public static void NotifyDiskWriteComplete()
         {
             if (m_DiskWriteHandle.Set())

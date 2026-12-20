@@ -164,6 +164,11 @@ namespace Server.Custom.Confictura.Shardfolk
             lines.Add(body.Name + "    " + Level(body, person));
             lines.Add(String.Format("Issued clothing {0} of {1} worn. {2}", Worn(body, person),
                 person.Outfit.Count, body.RefitPending ? "Awaiting refit." : ""));
+            if (Pending(body, person, DateTime.UtcNow))
+            {
+                lines.Add("Shopping for " + body.Fitting.Description());
+                return lines;
+            }
             string blocked = Block(body, person);
             int tier = Wardrobe.Tier(body, person);
             if (blocked != null || tier < 0 || !ResidentEconomy.Terms.Enabled || person.Transactions.Count == 0)
@@ -177,11 +182,6 @@ namespace Server.Custom.Confictura.Shardfolk
             int reserve = TradeBook.Reserve(person);
             int cash = body.Backpack.GetAmount(typeof(Gold));
             lines.Add(String.Format("Pack {0} gp    Bank {1} gp    Reserve {2} gp", cash, balance - cash, reserve));
-            if (Pending(body, person, DateTime.UtcNow))
-            {
-                lines.Add("Shopping for " + body.Fitting.Description());
-                return lines;
-            }
             bool[] wants = new bool[Catalogue.Length];
             int wanted = 0;
             for (int i = 0; i < wants.Length; ++i)

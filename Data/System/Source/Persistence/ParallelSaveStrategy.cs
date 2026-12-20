@@ -65,7 +65,15 @@ namespace Server
         private Consumer[] consumers;
         private int cycle;
 
-        private bool finished;
+        private volatile bool finished;
+        private Exception failure;
+
+        private void CheckWorkers()
+        {
+            Exception error = Volatile.Read(ref failure);
+            if (error != null)
+                throw new InvalidOperationException("Parallel serialization failed. Discard the incomplete save.", error);
+        }
 
         public override void Save(SaveMetrics metrics, bool permitBackgroundWrite)
         {
@@ -74,42 +82,49 @@ namespace Server
             OpenFiles();
 
             consumers = new Consumer[GetThreadCount()];
-
-            for (int i = 0; i < consumers.Length; ++i)
+            bool complete = false;
+            try
             {
-                consumers[i] = new Consumer(this, 256);
-            }
-
-            IEnumerable<ISerializable> collection = new Producer();
-
-            foreach (ISerializable value in collection)
-            {
-                while (!Enqueue(value))
+                try
                 {
-                    if (!Commit())
+                    for (int i = 0; i < consumers.Length; ++i)
+                        consumers[i] = new Consumer(this, 256);
+
+                    foreach (ISerializable value in new Producer())
                     {
-                        Thread.Sleep(0);
+                        CheckWorkers();
+                        while (!Enqueue(value))
+                        {
+                            CheckWorkers();
+                            if (!Commit())
+                                Thread.Sleep(0);
+                        }
                     }
+
+                    finished = true;
+                    SaveTypeDatabases();
                 }
+                finally
+                {
+                    // Even a failed serializer must release the producer and all other workers.
+                    finished = true;
+                    foreach (Consumer consumer in consumers)
+                        if (consumer != null)
+                            consumer.Join();
+                }
+
+                CheckWorkers();
+                Commit();
+                complete = true;
             }
-
-            finished = true;
-
-            SaveTypeDatabases();
-
-            WaitHandle.WaitAll(
-                Array.ConvertAll<Consumer, WaitHandle>(
-                    consumers,
-                    delegate(Consumer input)
-                    {
-                        return input.completionEvent;
-                    }
-                )
-            );
-
-            Commit();
-
-            CloseFiles();
+            finally
+            {
+                CloseFiles();
+                if (complete)
+                    World.NotifyDiskWriteComplete();
+                else
+                    World.NotifyDiskWriteFailed();
+            }
         }
 
         public override void ProcessDecay()
@@ -185,8 +200,6 @@ namespace Server
 
             guildData.Close();
             guildIndex.Close();
-
-            World.NotifyDiskWriteComplete();
         }
 
         private void OnSerialized(ConsumableEntry entry)
@@ -345,12 +358,9 @@ namespace Server
         {
             private ParallelSaveStrategy owner;
 
-            public ManualResetEvent completionEvent;
-
             public ConsumableEntry[] buffer;
-            public int head,
-                done,
-                tail;
+            public int head;
+            public volatile int done, tail;
 
             private Thread thread;
 
@@ -365,8 +375,6 @@ namespace Server
                     this.buffer[i].writer = new BinaryMemoryWriter();
                 }
 
-                this.completionEvent = new ManualResetEvent(false);
-
                 thread = new Thread(Processor);
 
                 thread.Name = "Parallel Serialization Thread";
@@ -374,23 +382,26 @@ namespace Server
                 thread.Start();
             }
 
+            public void Join()
+            {
+                thread.Join();
+            }
+
             private void Processor()
             {
                 try
                 {
-                    while (!owner.finished)
+                    while (!owner.finished && Volatile.Read(ref owner.failure) == null)
                     {
                         Process();
                         Thread.Sleep(0);
                     }
 
                     Process();
-
-                    completionEvent.Set();
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex);
+                    Interlocked.CompareExchange(ref owner.failure, ex, null);
                 }
             }
 
@@ -398,7 +409,7 @@ namespace Server
             {
                 ConsumableEntry entry;
 
-                while (done < tail)
+                while (done < tail && Volatile.Read(ref owner.failure) == null)
                 {
                     entry = buffer[done % buffer.Length];
 
