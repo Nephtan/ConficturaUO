@@ -18,6 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 piece.Movable = false;
                 person.Gear.Add(piece.Serial);
+                IssuedPiece.Register(person, piece);
                 return;
             }
             // Never replace an existing item on a character loaded from an earlier save.

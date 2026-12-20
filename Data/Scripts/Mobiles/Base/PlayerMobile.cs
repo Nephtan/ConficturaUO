@@ -2898,6 +2898,10 @@ namespace Server.Mobiles
 
             base.Resurrect();
 
+            bool resident = Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this);
+            if (resident && (wasAlive || !Alive))
+                return;
+
             this.Hunger = 20;
             this.Thirst = 20;
             this.Hits = this.HitsMax;
@@ -2943,7 +2947,7 @@ namespace Server.Mobiles
                 this.QuestArrow.Stop();
             }
 
-            if (Alive && !wasAlive && RaceID < 1)
+            if (!resident && Alive && !wasAlive && RaceID < 1)
             {
                 Item deathRobe = new DeathRobe();
 

@@ -1,4 +1,5 @@
 using System;
+using Server.Items;
 using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
@@ -76,7 +77,70 @@ namespace Server.Custom.Confictura.Shardfolk
 
         public override bool OnBeforeDeath()
         {
-            return ResidentRegistry.MayDie(this) && base.OnBeforeDeath();
+            if (!ResidentRegistry.MayDie(this))
+                return false;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
+            int carried = ResidentLoss.Purse(this);
+            if (base.OnBeforeDeath())
+                return true;
+            ResidentLoss.Veto(this, profile, carried);
+            return false;
+        }
+
+        public override DeathMoveResult GetParentMoveResultFor(Item item)
+        {
+            DeathMoveResult result = base.GetParentMoveResultFor(item);
+            if (result == DeathMoveResult.RemainEquiped && IssuedPiece.Stow(this,
+                ResidentRegistry.ActiveProfile(this), item))
+                return DeathMoveResult.MoveToBackpack;
+            return result;
+        }
+
+        protected override Item DressGhost()
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
+            if (profile == null || FindItemOnLayer(Layer.OuterTorso) != null)
+                return null;
+            Item wrap = base.DressGhost();
+            profile.Shroud = wrap.Serial;
+            return wrap;
+        }
+
+        protected override bool IsDeathShroud(Item item)
+        {
+            return ResidentLoss.Generated(this, item);
+        }
+
+        public override void OnDeath(Container remains)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
+            if (profile == null || !Alive)
+                return;
+
+            base.OnDeath(remains);
+            if (!Alive)
+                ResidentLoss.Death(this, profile, remains);
+        }
+
+        private bool m_Returning;
+
+        public override void Resurrect()
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
+            if (m_Returning || !ResidentLoss.Eligible(this, profile))
+                return;
+
+            m_Returning = true;
+            try
+            {
+                base.Resurrect();
+                if (Alive)
+                    ResidentLoss.Returned(this, profile);
+            }
+            finally
+            {
+                m_Returning = false;
+            }
         }
 
         public override bool CanBeDamaged()

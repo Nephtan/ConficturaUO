@@ -153,6 +153,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         !Match(profile, World.FindMobile(profile.Serial) as ResidentMobile))
                         throw new InvalidDataException();
 
+                    ResidentLoss.Validate((ResidentMobile)World.FindMobile(profile.Serial), profile);
                     Requests.Add(profile.Request, profile);
                     Bodies.Add(profile.Serial, profile);
                 }
@@ -173,6 +174,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                 {
+                    ResidentLoss.Load(body, ActiveProfile(body));
                     ReconcileActivity(body, true);
                     ActorRoutine.RegisterResident(body);
                 }

@@ -3978,6 +3978,25 @@ namespace Server
                 changed(this);
         }
 
+        protected virtual Item DressGhost()
+        {
+            Item deathShroud = new Item(0x204E);
+
+            deathShroud.Movable = false;
+            deathShroud.Layer = Layer.OuterTorso;
+
+            AddItem(deathShroud);
+
+            m_Items.Remove(deathShroud);
+            m_Items.Insert(0, deathShroud);
+            return deathShroud;
+        }
+
+        protected virtual bool IsDeathShroud(Item item)
+        {
+            return item.ItemID == 0x204E;
+        }
+
         public virtual void OnAfterResurrect() { }
 
         public virtual void Resurrect()
@@ -4017,7 +4036,7 @@ namespace Server
 
                     Item item = m_Items[i];
 
-                    if (item.ItemID == 0x204E)
+                    if (IsDeathShroud(item))
                         item.Delete();
                 }
 
@@ -4506,15 +4525,7 @@ namespace Server
                 //Body = this.Female ? 0x193 : 0x192;
                 Body = this.Race.GhostBody(this);
 
-                Item deathShroud = new Item(0x204E);
-
-                deathShroud.Movable = false;
-                deathShroud.Layer = Layer.OuterTorso;
-
-                AddItem(deathShroud);
-
-                m_Items.Remove(deathShroud);
-                m_Items.Insert(0, deathShroud);
+                DressGhost();
 
                 Poison = null;
                 Combatant = null;
