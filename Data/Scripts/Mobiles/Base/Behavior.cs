@@ -10518,27 +10518,27 @@ namespace Server.Mobiles
             {
                 case ActionType.Wander:
                     m_Mobile.OnActionWander();
-                    return DoActionWander();
+                    return CurrentController && DoActionWander();
 
                 case ActionType.Combat:
                     m_Mobile.OnActionCombat();
-                    return DoActionCombat();
+                    return CurrentController && DoActionCombat();
 
                 case ActionType.Guard:
                     m_Mobile.OnActionGuard();
-                    return DoActionGuard();
+                    return CurrentController && DoActionGuard();
 
                 case ActionType.Flee:
                     m_Mobile.OnActionFlee();
-                    return DoActionFlee();
+                    return CurrentController && DoActionFlee();
 
                 case ActionType.Interact:
                     m_Mobile.OnActionInteract();
-                    return DoActionInteract();
+                    return CurrentController && DoActionInteract();
 
                 case ActionType.Backoff:
                     m_Mobile.OnActionBackoff();
-                    return DoActionBackoff();
+                    return CurrentController && DoActionBackoff();
 
                 default:
                     return false;
@@ -10567,7 +10567,7 @@ namespace Server.Mobiles
                     m_Mobile.FocusMob = null;
                     m_Mobile.Combatant = null;
                     m_Mobile.CurrentSpeed = m_Mobile.ActiveSpeed;
-                    m_NextStopGuard = DateTime.Now + TimeSpan.FromSeconds(10);
+                    m_NextStopGuard = ActorTime + TimeSpan.FromSeconds(10);
                     m_Mobile.CurrentSpeed = m_Mobile.ActiveSpeed;
                     break;
 
@@ -10689,7 +10689,7 @@ namespace Server.Mobiles
             {
                 m_Mobile.DebugSay("Praise the shepherd!");
             }
-            else if (DateTime.Now < m_NextStopGuard)
+            else if (ActorTime < m_NextStopGuard)
             {
                 m_Mobile.DebugSay("I am on guard");
                 //m_Mobile.Turn( Utility.Random(0, 2) - 1 );
@@ -12234,7 +12234,7 @@ namespace Server.Mobiles
 
         public virtual bool CheckMove()
         {
-            return (DateTime.Now >= m_NextMove);
+            return (ActorTime >= m_NextMove);
         }
 
         public virtual bool DoMove(Direction d)
@@ -12275,8 +12275,8 @@ namespace Server.Mobiles
 
             m_NextMove += delay;
 
-            if (m_NextMove < DateTime.Now)
-                m_NextMove = DateTime.Now;
+            if (m_NextMove < ActorTime)
+                m_NextMove = ActorTime;
 
             m_Mobile.Pushing = false;
 
@@ -12811,13 +12811,13 @@ namespace Server.Mobiles
                 return false;
             }
 
-            if (m_Mobile.NextReacquireTime > DateTime.Now)
+            if (m_Mobile.NextReacquireTime > ActorTime)
             {
                 m_Mobile.FocusMob = null;
                 return false;
             }
 
-            m_Mobile.NextReacquireTime = DateTime.Now + m_Mobile.ReacquireDelay;
+            m_Mobile.NextReacquireTime = ActorTime + m_Mobile.ReacquireDelay;
 
             m_Mobile.DebugSay("Acquiring...");
 
@@ -13143,12 +13143,77 @@ namespace Server.Mobiles
 
         private DateTime m_NextSearching;
 
+        private bool m_InDecision;
+
+        protected DateTime ActorTime
+        {
+            get { return TurnBasedCombatBridge.GetTime(m_Mobile); }
+        }
+
+        protected bool CurrentController
+        {
+            get
+            {
+                return !m_Mobile.Deleted && m_Mobile.AIObject == this && m_Mobile.Map != null
+                    && m_Mobile.Map != Map.Internal;
+            }
+        }
+
+        internal virtual void ReleaseController()
+        {
+            m_Timer.Stop();
+        }
+
+        protected static void Rebase(ref DateTime due, DateTime logical, DateTime wall)
+        {
+            if (due != DateTime.MinValue && due != DateTime.MaxValue)
+                due = Custom.Confictura.TurnBasedCombatManager.ComputeRebasedCooldown(due, logical, wall);
+        }
+
+        internal virtual void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            Rebase(ref m_NextMove, logical, wall);
+            Rebase(ref m_NextSearching, logical, wall);
+            Rebase(ref m_NextStopGuard, logical, wall);
+            DateTime reacquire = m_Mobile.NextReacquireTime;
+            Rebase(ref reacquire, logical, wall);
+            m_Mobile.NextReacquireTime = reacquire;
+        }
+
+        internal virtual void AdvanceEffects()
+        {
+        }
+
         public virtual bool ProcessTurnBasedPulse()
         {
-            m_Mobile.OnThink();
-
-            if (m_Mobile.Deleted || m_Mobile.Map == null || m_Mobile.Map == Map.Internal)
+            if (!CurrentController)
                 return false;
+
+            if (m_InDecision || !Custom.Confictura.Shardfolk.ActorRoutine.OwnsClock(m_Mobile))
+                return true;
+
+            m_InDecision = true;
+            try
+            {
+                return Decide();
+            }
+            finally
+            {
+                m_InDecision = false;
+            }
+        }
+
+        private bool Decide()
+        {
+            AdvanceEffects();
+            if (!CurrentController)
+                return false;
+
+            m_Mobile.OnThink();
+            if (!CurrentController)
+                return false;
+
+            Custom.Confictura.Shardfolk.ActorRoutine.Trace(m_Mobile, this, "native");
 
             if (m_Mobile.BardPacified)
             {
@@ -13168,13 +13233,16 @@ namespace Server.Mobiles
                 return false;
             }
 
-            DateTime actorTime = TurnBasedCombatBridge.GetTime(m_Mobile);
+            if (!CurrentController)
+                return false;
+
+            DateTime actorTime = ActorTime;
 
             if (CanSearching && actorTime > m_NextSearching)
             {
                 Searching();
 
-                int delay = (15000 / m_Mobile.Int);
+                int delay = 15000 / Math.Max(1, m_Mobile.Int);
 
                 if (delay > 60)
                     delay = 60;
@@ -13208,14 +13276,14 @@ namespace Server.Mobiles
             {
                 m_Owner = owner;
 
-                m_Owner.m_NextSearching = DateTime.Now;
+                m_Owner.m_NextSearching = owner.ActorTime;
 
                 Priority = TimerPriority.FiftyMS;
             }
 
             protected override void OnTick()
             {
-                if (m_Owner.m_Mobile.Deleted)
+                if (m_Owner.m_Mobile.Deleted || m_Owner.m_Mobile.AIObject != m_Owner)
                 {
                     Stop();
                     return;
@@ -13453,12 +13521,26 @@ namespace Server.Mobiles
         private DateTime m_NextCastTime;
         private DateTime m_NextHealTime;
         private DateTime m_NextPoisonTime;
-        private DateTime m_NextAnimateTime = DateTime.Now;
+        private DateTime m_NextAnimateTime;
         private double m_AnimateDelay = 5.0;
         private double m_AnimateFinish = 2.0;
-        private DateTime m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20);
+        private DateTime m_NextDispelTime;
 
-        public MageAI(BaseCreature m) : base(m) { }
+        public MageAI(BaseCreature m) : base(m)
+        {
+            m_NextAnimateTime = ActorTime;
+            m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20);
+        }
+
+        internal override void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            base.ReturnToWallTime(logical, wall);
+            Rebase(ref m_NextCastTime, logical, wall);
+            Rebase(ref m_NextHealTime, logical, wall);
+            Rebase(ref m_NextPoisonTime, logical, wall);
+            Rebase(ref m_NextAnimateTime, logical, wall);
+            Rebase(ref m_NextDispelTime, logical, wall);
+        }
 
         public override bool Think()
         {
@@ -13494,7 +13576,7 @@ namespace Server.Mobiles
 
                 m_Mobile.Combatant = m_Mobile.FocusMob;
                 Action = ActionType.Combat;
-                m_NextCastTime = DateTime.Now;
+                m_NextCastTime = ActorTime;
             }
             else if (SmartAI && m_Mobile.Mana < m_Mobile.ManaMax)
             {
@@ -13518,15 +13600,15 @@ namespace Server.Mobiles
                     {
                         SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                         if (
-                            DateTime.Now > m_NextAnimateTime
+                            ActorTime > m_NextAnimateTime
                             && wizard.Slays(m_Mobile)
                             && !m_Mobile.Mounted
                         )
                         {
                             m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                             m_Mobile.Animate(12, 5, 1, true, false, 0);
-                            m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                            NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                            m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                            NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                         }
                         spell.Cast();
                     }
@@ -13554,7 +13636,7 @@ namespace Server.Mobiles
                 && !(m_Mobile is HenchmanFighter)
             )
             {
-                if (DateTime.Now < m_NextHealTime)
+                if (ActorTime < m_NextHealTime)
                     return null;
             }
 
@@ -13598,7 +13680,7 @@ namespace Server.Mobiles
             else
                 delay = Math.Sqrt(600 - m_Mobile.Int);
 
-            m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(delay);
+            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(delay);
 
             return spell;
         }
@@ -13859,9 +13941,9 @@ namespace Server.Mobiles
             if (!SmartAI)
             {
                 // Check if we're past the cooldown and if the dispel chance passes
-                if (DateTime.Now > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
+                if (ActorTime > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
                 {
-                    m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
+                    m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
                     return new DispelSpell(m_Mobile, null);
                 }
 
@@ -13886,9 +13968,9 @@ namespace Server.Mobiles
                 )
                     spell = new ParalyzeSpell(m_Mobile, null);
                 // Check if we're past the cooldown and if the dispel chance passes
-                else if (DateTime.Now > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
+                else if (ActorTime > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
                 {
-                    m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
+                    m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
                     return new DispelSpell(m_Mobile, null);
                 }
                 else
@@ -13931,10 +14013,10 @@ namespace Server.Mobiles
                         {
                             //m_Mobile.DebugSay( "Attempting to poison" );
 
-                            if (!c.Poisoned && DateTime.Now > m_NextPoisonTime)
+                            if (!c.Poisoned && ActorTime > m_NextPoisonTime)
                             {
                                 // Calculate time since last poison spell was cast
-                                TimeSpan timeSinceLastPoison = DateTime.Now - m_NextPoisonTime;
+                                TimeSpan timeSinceLastPoison = ActorTime - m_NextPoisonTime;
                                 // Adjust probability based on elapsed time, e.g., less time passed = lower chance
                                 double probabilityToCastPoison = Math.Min(
                                     1.0,
@@ -13946,7 +14028,7 @@ namespace Server.Mobiles
                                 {
                                     spell = new PoisonSpell(m_Mobile, null);
                                     // Reset the cooldown timer, adding 30 seconds to now
-                                    m_NextPoisonTime = DateTime.Now + TimeSpan.FromSeconds(30);
+                                    m_NextPoisonTime = ActorTime + TimeSpan.FromSeconds(30);
                                 }
                             }
 
@@ -14017,10 +14099,10 @@ namespace Server.Mobiles
                 default:
                 case 0: // Poison them
                     {
-                        if (!c.Poisoned && DateTime.Now > m_NextPoisonTime)
+                        if (!c.Poisoned && ActorTime > m_NextPoisonTime)
                         {
                             // Calculate time since last poison spell was cast
-                            TimeSpan timeSinceLastPoison = DateTime.Now - m_NextPoisonTime;
+                            TimeSpan timeSinceLastPoison = ActorTime - m_NextPoisonTime;
                             // Adjust probability based on elapsed time, e.g., less time passed = lower chance
                             double probabilityToCastPoison = Math.Min(
                                 1.0,
@@ -14032,7 +14114,7 @@ namespace Server.Mobiles
                             {
                                 spell = new PoisonSpell(m_Mobile, null);
                                 // Reset the cooldown timer, adding 30 seconds to now
-                                m_NextPoisonTime = DateTime.Now + TimeSpan.FromSeconds(30);
+                                m_NextPoisonTime = ActorTime + TimeSpan.FromSeconds(30);
                             }
                         }
 
@@ -14302,7 +14384,7 @@ namespace Server.Mobiles
 
             if (
                 m_Mobile.Spell == null
-                && DateTime.Now > m_NextCastTime
+                && ActorTime > m_NextCastTime
                 && m_Mobile.InRange(c, Core.ML ? 10 : 12)
             )
             {
@@ -14316,13 +14398,13 @@ namespace Server.Mobiles
                     m_Mobile.DebugSay("I am going to cure myself");
                     spell = new CureSpell(m_Mobile, null);
                 }
-                else if (toDispel != null && DateTime.Now > m_NextDispelTime) // Something dispellable is attacking us
+                else if (toDispel != null && ActorTime > m_NextDispelTime) // Something dispellable is attacking us
                 {
                     m_Mobile.DebugSay("I am going to dispel {0}", toDispel);
 
                     spell = DoDispel(toDispel);
                 }
-                else if (toDispel == null && DateTime.Now > m_NextDispelTime) // Alternative if we can't dispel yet
+                else if (toDispel == null && ActorTime > m_NextDispelTime) // Alternative if we can't dispel yet
                 {
                     // Decide on an alternative action or spell
                     // For example, choose another spell or perform a non-dispel action
@@ -14366,15 +14448,15 @@ namespace Server.Mobiles
                 {
                     SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                     if (
-                        DateTime.Now > m_NextAnimateTime
+                        ActorTime > m_NextAnimateTime
                         && wizard.Slays(m_Mobile)
                         && !m_Mobile.Mounted
                     )
                     {
                         m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                         m_Mobile.Animate(12, 5, 1, true, false, 0);
-                        m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                        NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                        m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                        NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                     }
                     spell.Cast();
                 }
@@ -14386,7 +14468,7 @@ namespace Server.Mobiles
                 else
                     delay = GetDelay();
 
-                m_NextCastTime = DateTime.Now + delay;
+                m_NextCastTime = ActorTime + delay;
             }
             else if (m_Mobile.Spell == null || !m_Mobile.Spell.IsCasting)
             {
@@ -14423,15 +14505,15 @@ namespace Server.Mobiles
                     {
                         SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                         if (
-                            DateTime.Now > m_NextAnimateTime
+                            ActorTime > m_NextAnimateTime
                             && wizard.Slays(m_Mobile)
                             && !m_Mobile.Mounted
                         )
                         {
                             m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                             m_Mobile.Animate(12, 5, 1, true, false, 0);
-                            m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                            NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                            m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                            NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                         }
                         spell.Cast();
                     }

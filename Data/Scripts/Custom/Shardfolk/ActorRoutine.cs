@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using Server.Mobiles;
+using Server.Network;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    // A creature with a shell is always scheduled by that shell. Only accountless
+    // residents and active, controller-less citizens use the bounded queue.
+    internal static class ActorRoutine
+    {
+        internal delegate void Observer(Mobile actor, BaseAI shell, string decision, DateTime time);
+        internal static event Observer Observed;
+
+        private sealed class Entry
+        {
+            public Mobile Actor;
+            public DateTime Due;
+            public bool Busy;
+        }
+
+        private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
+        private static readonly Queue<Entry> Waiting = new Queue<Entry>();
+        private static Timer m_Timer;
+
+        public static void Initialize()
+        {
+            if (m_Timer == null)
+                m_Timer = Timer.DelayCall(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(200), Tick);
+        }
+
+        internal static void Trace(Mobile actor, BaseAI shell, string decision)
+        {
+            Observer sink = Observed;
+            if (sink != null)
+                sink(actor, shell, decision, TurnBasedCombatBridge.GetTime(actor));
+        }
+
+        internal static bool OwnsClock(Mobile actor)
+        {
+            if (!TurnBasedCombatBridge.IsParticipant(actor))
+                return true;
+            TurnBasedCombatManager manager = TurnBasedCombatManager.Instance;
+            return manager != null && manager.OwnsAIPulse(actor);
+        }
+
+        internal static bool OwnsRoutine(Mobile actor)
+        {
+            if (actor == null || actor.Deleted || actor.Map == null || actor.Map == Map.Internal)
+                return false;
+
+            ResidentMobile body = actor as ResidentMobile;
+            if (body != null)
+                return ResidentRegistry.ActiveProfile(body) != null;
+
+            BaseCreature citizen = actor as BaseCreature;
+            return citizen != null && citizen.AI == AIType.AI_Citizen && citizen.AIObject == null
+                && !citizen.Controlled && !citizen.Summoned && citizen.ControlMaster == null
+                && citizen.SummonMaster == null && !citizen.Player && citizen.Account == null;
+        }
+
+        internal static void RegisterCitizen(BaseCreature creature)
+        {
+            if (!World.Loading && OwnsRoutine(creature) && creature.Map.GetSector(creature).Active)
+                Register(creature);
+        }
+
+        internal static void RegisterResident(ResidentMobile body)
+        {
+            if (OwnsRoutine(body))
+                Register(body);
+        }
+
+        private static void Register(Mobile actor)
+        {
+            if (Entries.ContainsKey(actor))
+                return;
+
+            Entry entry = new Entry();
+            entry.Actor = actor;
+            entry.Due = TurnBasedCombatBridge.GetTime(actor) + TimeSpan.FromMilliseconds(100 + ((int)actor.Serial % 31) * 100);
+            Entries.Add(actor, entry);
+            Waiting.Enqueue(entry);
+        }
+
+        internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
+        {
+            Entry entry;
+            if (Entries.TryGetValue(actor, out entry))
+                entry.Due = TurnBasedCombatManager.ComputeRebasedCooldown(entry.Due, logical, wall);
+        }
+
+        private static bool CanAct(Mobile actor)
+        {
+            if (ResidentRegistry.Paused || !actor.Alive || actor.Frozen || actor.Paralyzed ||
+                actor.Spell != null || actor.Target != null || actor.Holding != null)
+                return false;
+            BaseCreature creature = actor as BaseCreature;
+            return creature == null || (!creature.BardPacified && !creature.BardProvoked &&
+                creature.CurrentWayPoint == null && creature.ControlOrder == OrderType.None);
+        }
+
+        internal static bool Perceives(Mobile actor, Mobile target, int range)
+        {
+            return target != null && actor != target && !target.Deleted && target.Alive &&
+                actor.Map == target.Map && actor.InRange(target, range) && actor.CanSee(target) &&
+                actor.InLOS(target);
+        }
+
+        internal static bool MayDefend(Mobile actor, Mobile target)
+        {
+            BaseCreature attacker = target as BaseCreature;
+            if (!(actor is ResidentMobile) || !OwnsRoutine(actor) || !CanAct(actor) ||
+                attacker == null || attacker.Controlled || attacker.Summoned || attacker.ControlMaster != null ||
+                attacker.SummonMaster != null || attacker.BardProvoked || attacker.Player ||
+                !Perceives(actor, target, 12) || !actor.CanBeHarmful(target, false))
+                return false;
+
+            foreach (AggressorInfo attack in actor.Aggressors)
+                if (!attack.Expired && attack.Attacker == target && attack.Defender == actor)
+                    return true;
+            return false;
+        }
+
+        private static Mobile Visitor(Mobile actor)
+        {
+            Mobile best = null;
+            double distance = Double.MaxValue;
+            IPooledEnumerable near = actor.GetClientsInRange(5);
+            try
+            {
+                foreach (NetState state in near)
+                {
+                    Mobile target = state.Mobile;
+                    if (!ResidentRegistry.IsHumanOnline(target) || !Perceives(actor, target, 5))
+                        continue;
+                    double d = actor.GetDistanceToSqrt(target);
+                    if (d < distance || (d == distance && (int)target.Serial < (int)best.Serial))
+                    {
+                        distance = d;
+                        best = target;
+                    }
+                }
+            }
+            finally
+            {
+                near.Free();
+            }
+            return best;
+        }
+
+        private static bool HasPlayer()
+        {
+            foreach (NetState state in NetState.Instances)
+                if (ResidentRegistry.IsHumanOnline(state.Mobile))
+                    return true;
+            return false;
+        }
+
+        private static void Tick()
+        {
+            if (World.Loading || World.Saving)
+                return;
+
+            bool populated = HasPlayer();
+            int budget = Math.Min(Waiting.Count, 48);
+            while (budget-- > 0)
+            {
+                Entry entry = Waiting.Dequeue();
+                Mobile actor = entry.Actor;
+                if (!OwnsRoutine(actor) || (!(actor is ResidentMobile) && !actor.Map.GetSector(actor).Active))
+                {
+                    Entries.Remove(actor);
+                    continue;
+                }
+
+                Waiting.Enqueue(entry);
+                if (populated && !TurnBasedCombatBridge.IsParticipant(actor))
+                    Decide(entry, false);
+            }
+        }
+
+        internal static bool Turn(Mobile actor)
+        {
+            if (!OwnsRoutine(actor) || !TurnBasedCombatBridge.IsParticipant(actor) || !OwnsClock(actor))
+                return false;
+            Register(actor);
+            return Decide(Entries[actor], true);
+        }
+
+        private static bool Decide(Entry entry, bool turn)
+        {
+            Mobile actor = entry.Actor;
+            DateTime now = TurnBasedCombatBridge.GetTime(actor);
+            if (entry.Busy || now < entry.Due || !CanAct(actor))
+                return false;
+
+            entry.Busy = true;
+            try
+            {
+                entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : 4 + (int)actor.Serial % 4);
+                if (actor.Combatant != null)
+                {
+                    bool defend = MayDefend(actor, actor.Combatant);
+                    Trace(actor, null, defend ? "defend" : "yield");
+                    return defend;
+                }
+
+                // Service NPCs keep their post, interaction menus and speech ownership.
+                Mobile viewer = Visitor(actor);
+                if (viewer != null && !actor.Hidden && !actor.Warmode && (actor is Citizens || actor is ResidentMobile))
+                {
+                    actor.Direction = actor.GetDirectionTo(viewer);
+                    Trace(actor, null, "attend");
+                }
+                else
+                    Trace(actor, null, "watch");
+                return false;
+            }
+            finally
+            {
+                entry.Busy = false;
+            }
+        }
+    }
+}

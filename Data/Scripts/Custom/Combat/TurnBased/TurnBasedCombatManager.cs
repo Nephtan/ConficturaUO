@@ -542,6 +542,11 @@ namespace Server.Custom.Confictura
             }
         }
 
+        internal bool OwnsAIPulse(Mobile mobile)
+        {
+            return m_ProcessingAI && IsCurrentActor(mobile);
+        }
+
         public bool IsCurrentActor(Mobile mobile)
         {
             TurnParticipant participant = GetParticipant(mobile);
@@ -1053,7 +1058,7 @@ namespace Server.Custom.Confictura
                 TurnEffectRule bandageRule = timer == null
                     ? null
                     : m_Configuration.ResolveEffect(kind, timer);
-                BandageContext context = BandageContext.GetContext(mobile);
+                BandageContext context = BandageContext.GetClockContext(mobile);
 
                 if (
                     timer == null
@@ -1666,7 +1671,8 @@ namespace Server.Custom.Confictura
 
             BaseCreature creature = participant.Mobile as BaseCreature;
 
-            if (creature == null || creature.AIObject == null)
+            bool routine = Shardfolk.ActorRoutine.OwnsRoutine(participant.Mobile);
+            if (!routine && (creature == null || creature.AIObject == null))
             {
                 EndTurn(participant.Mobile, false);
                 return;
@@ -1674,7 +1680,7 @@ namespace Server.Custom.Confictura
 
             TurnAIRule aiRule = m_Configuration.ResolveAI(creature);
 
-            if (aiRule == null || aiRule.Strategy == "Blocked")
+            if (!routine && (aiRule == null || aiRule.Strategy == "Blocked"))
             {
                 Log(
                     "unknown_ai_blocked",
@@ -1702,13 +1708,15 @@ namespace Server.Custom.Confictura
                 )
                 {
                     ++participant.AIDecisionsThisTurn;
-                    double pulseSeconds = Math.Max(0.05, creature.CurrentSpeed);
+                    BaseAI shell = creature == null ? null : creature.AIObject;
+                    double pulseSeconds = routine ? 0.5 : Math.Max(0.05, creature.CurrentSpeed);
                     participant.AISimulatedSecondsThisTurn += pulseSeconds;
                     int oldAP = participant.ActionPoints;
                     Point3D oldLocation = participant.Mobile.Location;
                     Mobile oldCombatant = participant.Mobile.Combatant;
 
-                    if (!creature.AIObject.ProcessTurnBasedPulse())
+                    if (routine ? !Shardfolk.ActorRoutine.Turn(participant.Mobile)
+                        : shell == null || !shell.ProcessTurnBasedPulse() || creature.AIObject != shell)
                     {
                         EndTurn(participant.Mobile, false);
                         return;
@@ -1719,7 +1727,8 @@ namespace Server.Custom.Confictura
 
                     Mobile combatant = participant.Mobile.Combatant;
 
-                    if (combatant != null && IsParticipant(combatant))
+                    if (combatant != null && IsParticipant(combatant) &&
+                        (!routine || Shardfolk.ActorRoutine.MayDefend(participant.Mobile, combatant)))
                     {
                         string failure;
                         ExecuteWeaponAttack(participant, combatant, out failure);
@@ -1874,7 +1883,7 @@ namespace Server.Custom.Confictura
                 poison.Stop();
             }
 
-            BandageContext bandage = BandageContext.GetContext(mobile);
+            BandageContext bandage = BandageContext.GetClockContext(mobile);
 
             if (bandage != null)
             {
@@ -2543,6 +2552,10 @@ namespace Server.Custom.Confictura
         private void RebaseCooldowns(TurnParticipant participant)
         {
             DateTime wallTime = DateTime.Now;
+            BaseCreature creature = participant.Mobile as BaseCreature;
+            if (creature != null && creature.AIObject != null)
+                creature.AIObject.ReturnToWallTime(participant.LogicalTime, wallTime);
+            Shardfolk.ActorRoutine.ReturnToWallTime(participant.Mobile, participant.LogicalTime, wallTime);
             participant.Mobile.NextSkillTime = ComputeRebasedCooldown(
                 participant.Mobile.NextSkillTime,
                 participant.LogicalTime,

@@ -58,7 +58,7 @@ namespace Server.Mobiles
         {
             if (m_Mobile.Summoned)
                 return false;
-            else if (DateTime.Now < m_NextHealTime)
+            else if (ActorTime < m_NextHealTime)
                 return false;
 
             int diff = m_Mobile.HitsMax - m_Mobile.Hits;
@@ -71,7 +71,7 @@ namespace Server.Mobiles
                 return false;
 
             Spell spell = null;
-            m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(5);
+            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(5);
 
             List<SkillName> healingSkills = new List<SkillName>
             {
@@ -117,7 +117,7 @@ namespace Server.Mobiles
                         if (m_CanUseNecromancy)
                         {
                             m_Mobile.UseSkill(SkillName.Spiritualism);
-                            m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(3);
+                            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(3);
                             return true;
                         }
                         break;
@@ -140,8 +140,11 @@ namespace Server.Mobiles
                         if (m_Mobile.Skills[SkillName.Healing].Value > 10.0)
                         {
                             int delay = (int)(5.0 + (0.5 * ((120 - m_Mobile.Dex) / 10)));
-                            new BandageContext(m_Mobile, m_Mobile, TimeSpan.FromSeconds(delay));
-                            m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(delay + 1);
+                            delay = Math.Max(1, delay);
+                            m_Treatment = BandageContext.StartDirectAI(m_Mobile, TimeSpan.FromSeconds(delay));
+                            if (m_Treatment == null)
+                                return false;
+                            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(delay + 1);
                             return true;
                         }
                         break;
@@ -155,7 +158,7 @@ namespace Server.Mobiles
 
         public void CheckArmed(bool swap)
         {
-            if (DateTime.Now > m_NextWeaponSwap)
+            if (ActorTime > m_NextWeaponSwap)
                 return;
 
             if (!m_SwapWeapons)
@@ -194,7 +197,7 @@ namespace Server.Mobiles
                 }
             }
 
-            m_NextWeaponSwap = DateTime.Now + TimeSpan.FromSeconds(3);
+            m_NextWeaponSwap = ActorTime + TimeSpan.FromSeconds(3);
         }
 
         public void UseWeaponStrike()

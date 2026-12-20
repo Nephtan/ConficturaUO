@@ -48,6 +48,35 @@ namespace Server.Mobiles
         private DateTime m_NextFieldCheck;
         private DateTime m_NextCheckArmed;
 
+        private BandageContext m_Treatment;
+
+        internal override void ReleaseController()
+        {
+            if (m_Treatment != null)
+            {
+                m_Treatment.StopHeal();
+                m_Treatment = null;
+            }
+            CancelThrow();
+            base.ReleaseController();
+        }
+
+        internal override void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            base.ReturnToWallTime(logical, wall);
+            Rebase(ref m_NextCastTime, logical, wall);
+            Rebase(ref m_NextHealTime, logical, wall);
+            Rebase(ref m_NextFieldCheck, logical, wall);
+            Rebase(ref m_NextCheckArmed, logical, wall);
+            Rebase(ref m_NextWeaponSwap, logical, wall);
+            Rebase(ref m_NextShurikenThrow, logical, wall);
+            Rebase(ref m_LastExplosion, logical, wall);
+            Rebase(ref m_NextShiftTime, logical, wall);
+            Rebase(ref m_Landing, logical, wall);
+            if (m_ThrownAt != null)
+                ScheduleLanding(m_Landing - wall);
+        }
+
         #region canuse
         public virtual bool m_IsSmart
         {
@@ -114,16 +143,16 @@ namespace Server.Mobiles
             if (m_Mobile.Deleted)
                 return false;
 
-            if (DateTime.Now > m_NextFieldCheck)
+            if (ActorTime > m_NextFieldCheck)
             {
                 CheckForFieldSpells();
-                m_NextFieldCheck = DateTime.Now + TimeSpan.FromSeconds(2);
+                m_NextFieldCheck = ActorTime + TimeSpan.FromSeconds(2);
             }
 
-            if (DateTime.Now > m_NextCheckArmed)
+            if (ActorTime > m_NextCheckArmed)
             {
                 CheckArmed(m_SwapWeapons);
-                m_NextCheckArmed = DateTime.Now + TimeSpan.FromSeconds(3);
+                m_NextCheckArmed = ActorTime + TimeSpan.FromSeconds(3);
             }
 
             if (ProcessTarget())
@@ -287,11 +316,11 @@ namespace Server.Mobiles
                 return true;
             else if (
                 m_Mobile.Spell == null
-                && DateTime.Now > m_NextCastTime
+                && ActorTime > m_NextCastTime
                 && m_Mobile.InRange(combatant, 12)
             )
             {
-                m_NextCastTime = DateTime.Now + TimeSpan.FromSeconds(1);
+                m_NextCastTime = ActorTime + TimeSpan.FromSeconds(1);
 
                 List<int> skill = new List<int>();
 

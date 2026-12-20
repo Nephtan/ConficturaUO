@@ -133,6 +133,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         throw new InvalidDataException();
                 }
                 m_Bound = true;
+                foreach (ResidentMobile body in Loaded)
+                    ActorRoutine.RegisterResident(body);
                 Console.WriteLine("Shardfolk restored {0} active, {1} held.", ActiveCount, Count - ActiveCount);
             }
             catch (Exception)
@@ -150,6 +152,13 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentRecord record;
             return m_Bound && Reason == null && IsBody(m) && Bodies.TryGetValue(m.Serial, out record) &&
                 Match(record, (ResidentMobile)m);
+        }
+
+        internal static ResidentRecord ActiveProfile(ResidentMobile body)
+        {
+            if (!IsResident(body) || Bodies[body.Serial].Retired)
+                return null;
+            return Bodies[body.Serial];
         }
 
         internal static bool MayDie(ResidentMobile body)
@@ -289,6 +298,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
                     throw new InvalidDataException();
                 body.MoveToWorld(place, from.Map);
+                ActorRoutine.RegisterResident(body);
                 if (body.Map != from.Map || body.Location != place || !IsResident(body))
                     throw new InvalidDataException();
                 return "Created. " + Inspect(request);

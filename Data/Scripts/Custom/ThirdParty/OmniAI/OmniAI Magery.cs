@@ -55,7 +55,7 @@ namespace Server.Mobiles
 
             if (spell != null)
             {
-                m_NextCastTime = DateTime.Now + spell.GetCastDelay() + spell.GetCastRecovery();
+                m_NextCastTime = ActorTime + spell.GetCastDelay() + spell.GetCastRecovery();
                 spell.Cast();
             }
 
@@ -293,9 +293,9 @@ namespace Server.Mobiles
                     return new FlameStrikeSpell(m_Mobile, null);
                 case 5:
                 {
-                    if (DateTime.Now > m_LastExplosion)
+                    if (ActorTime > m_LastExplosion)
                     {
-                        m_LastExplosion = DateTime.Now + TimeSpan.FromSeconds(3);
+                        m_LastExplosion = ActorTime + TimeSpan.FromSeconds(3);
                         return new ExplosionSpell(m_Mobile, null);
                     }
                     else

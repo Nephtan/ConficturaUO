@@ -331,6 +331,7 @@ namespace Server.Items
         private TimeSpan m_TurnBasedRemaining;
         private bool m_TurnBasedSuspended;
         private bool m_Registered;
+        private bool m_DirectAI;
 
         public Mobile Healer
         {
@@ -400,7 +401,7 @@ namespace Server.Items
             m_Timer = null;
             m_TurnBasedRemaining = TimeSpan.Zero;
             m_TurnBasedSuspended = false;
-            if (current && m_Registered)
+            if (current && (m_Registered || m_DirectAI))
                 TurnBasedCombatBridge.EffectTimerChanged(m_Healer, TurnMutationKind.Healing, null);
         }
 
@@ -474,6 +475,27 @@ namespace Server.Items
 
         private static Dictionary<Mobile, BandageContext> m_Table =
             new Dictionary<Mobile, BandageContext>();
+
+        internal static BandageContext StartDirectAI(BaseCreature healer, TimeSpan delay)
+        {
+            BandageContext context = new BandageContext(healer, healer, delay);
+            if (!context.IsCurrent)
+                return null;
+
+            // Preserve the unregistered NPC treatment while delegating its clock.
+            context.m_DirectAI = true;
+            TurnBasedCombatBridge.EffectTimerChanged(healer, TurnMutationKind.Healing, context.Timer);
+            return context;
+        }
+
+        internal static BandageContext GetClockContext(Mobile healer)
+        {
+            BandageContext context;
+            if (healer == null || !m_Table.TryGetValue(healer, out context))
+                return null;
+
+            return context.m_DirectAI || context.m_Registered ? context : null;
+        }
 
         public static BandageContext GetContext(Mobile healer)
         {

@@ -6543,7 +6543,7 @@ namespace Server.Mobiles
 
             m_Owners = new List<Mobile>();
 
-            m_NextReacquireTime = DateTime.Now + ReacquireDelay;
+            m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this) + ReacquireDelay;
 
             ChangeAIType(AI);
 
@@ -7427,15 +7427,12 @@ namespace Server.Mobiles
         public void ChangeAIType(AIType NewAI)
         {
             if (m_AI != null)
-                m_AI.m_Timer.Stop();
+                m_AI.ReleaseController();
 
-            if (ForcedAI != null)
-            {
-                m_AI = ForcedAI;
+            // A forced getter constructs a live timer. Asking twice creates an orphan.
+            m_AI = ForcedAI;
+            if (m_AI != null)
                 return;
-            }
-
-            m_AI = null;
 
             switch (NewAI)
             {
@@ -7466,6 +7463,9 @@ namespace Server.Mobiles
                     break;
                 case AIType.AI_Thief:
                     m_AI = new ThiefAI(this);
+                    break;
+                case AIType.AI_Citizen:
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                     break;
             }
         }
@@ -7816,7 +7816,7 @@ namespace Server.Mobiles
                 if (m_bSummoned == value)
                     return;
 
-                m_NextReacquireTime = DateTime.Now;
+                m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this);
 
                 m_bSummoned = value;
                 Delta(MobileDelta.Noto);
@@ -8124,8 +8124,7 @@ namespace Server.Mobiles
         {
             if (m_AI != null)
             {
-                if (m_AI.m_Timer != null)
-                    m_AI.m_Timer.Stop();
+                m_AI.ReleaseController();
 
                 m_AI = null;
             }
@@ -8854,6 +8853,9 @@ namespace Server.Mobiles
                 && map.GetSector(this.Location).Active
             )
                 m_AI.Activate();
+
+            if (m_AI == null && AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
 
             base.OnLocationChange(oldLocation);
         }
@@ -12247,6 +12249,9 @@ namespace Server.Mobiles
         {
             if (PlayerRangeSensitive && m_AI != null)
                 m_AI.Activate();
+
+            if (m_AI == null && AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
 
             base.OnSectorActivate();
         }
