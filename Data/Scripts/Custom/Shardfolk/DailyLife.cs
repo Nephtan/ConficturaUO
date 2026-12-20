@@ -23,7 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal int Period, Choice, Slices, Visits;
             internal long Epoch;
-            internal Waypoint Target, Last, Fallback;
+            internal Waypoint Target, Last, Fallback, OtherFloor;
             internal List<Serial> VisitedStalls;
             internal SiteScan Scan;
             internal BuilderWork.Inquiry Inquiry;
@@ -637,6 +637,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (trip.Scan == null)
                     {
                         trip.Fallback = null;
+                        trip.OtherFloor = null;
                         trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
                         trip.SearchLimit = working ? 64 : 16;
                     }
@@ -653,7 +654,20 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
                         {
                             if (!RoadDanger.Avoid(profile, next.Facet, next.Focus, now))
-                                trip.Target = next;
+                            {
+                                // A neighbor directly below a balcony may be in a separate room.
+                                // Consider a few more hosts, keeping real stair routes eligible.
+                                int rise = Math.Abs(body.Z - next.Focus.Z);
+                                if (!working && use == SiteUse.Citizen && rise > 16)
+                                {
+                                    if (trip.OtherFloor == null || rise < Math.Abs(body.Z - trip.OtherFloor.Focus.Z))
+                                        trip.OtherFloor = next;
+                                    trip.SearchLimit = Math.Min(trip.SearchLimit, trip.Slices + 3);
+                                    Notice(body, "other-floor", use.ToString());
+                                }
+                                else
+                                    trip.Target = next;
+                            }
                             else if (trip.Fallback == null)
                             {
                                 trip.Fallback = next;
@@ -676,10 +690,11 @@ namespace Server.Custom.Confictura.Shardfolk
                                 Wait(profile, now, 12);
                             return false;
                         }
-                        if (trip.Fallback == null)
-                            return Alternate(body, profile, trip, now);
+                        // Keep a safe alternative ahead of a known danger.
                         // Still run the live validity and occupancy checks below.
-                        trip.Target = trip.Fallback;
+                        trip.Target = trip.OtherFloor ?? trip.Fallback;
+                        if (trip.Target == null)
+                            return Alternate(body, profile, trip, now);
                         Notice(body, "only-choice", use.ToString());
                     }
                 }
