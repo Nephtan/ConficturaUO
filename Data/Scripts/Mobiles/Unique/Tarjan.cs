@@ -87,31 +87,39 @@ namespace Server.Mobiles
             get { return true; }
         }
 
-        public override bool OnBeforeDeath()
+        private static TarjanStatue RestoreStatue(Map map)
         {
-            TarjanStatue MyStatue = new TarjanStatue();
+            Point3D site = new Point3D(5559, 1121, 45);
+            if (map == null || map == Map.Internal || site.X >= map.Width || site.Y >= map.Height)
+                return null;
 
-            Map map = this.Map;
-
-            bool validLocation = false;
-            Point3D loc = this.Location;
-            Point3D sloc = new Point3D(5559, 1121, 45);
-
-            for (int j = 0; !validLocation && j < 10; ++j)
+            // Death and idle expiry return the same quest entrance.
+            IPooledEnumerable items = map.GetItemsInRange(site, 0);
+            try
             {
-                int x = X + Utility.Random(3) - 1;
-                int y = Y + Utility.Random(3) - 1;
-                int z = map.GetAverageZ(x, y);
-
-                if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                    loc = new Point3D(x, y, Z);
-                else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                    loc = new Point3D(x, y, z);
+                foreach (Item item in items)
+                {
+                    if (item is TarjanStatue && !item.Deleted && item.Location == site)
+                        return (TarjanStatue)item;
+                }
+            }
+            finally
+            {
+                items.Free();
             }
 
-            MyStatue.MoveToWorld(sloc, map);
+            TarjanStatue statue = new TarjanStatue();
+            statue.MoveToWorld(site, map);
+            return statue;
+        }
 
-            return base.OnBeforeDeath();
+        public override bool OnBeforeDeath()
+        {
+            if (!base.OnBeforeDeath())
+                return false;
+
+            RestoreStatue(Map);
+            return true;
         }
 
         public override void OnDeath(Container c)
@@ -135,14 +143,13 @@ namespace Server.Mobiles
 
             protected override void OnTick()
             {
-                if (m_tarjan != null)
+                if (m_tarjan != null && !m_tarjan.Deleted && m_tarjan.Alive)
                 {
                     if (m_tarjan.Warmode == false)
                     {
-                        TarjanStatue MyStatue = new TarjanStatue();
-                        Map map = m_tarjan.Map;
-                        Point3D sloc = new Point3D(5559, 1121, 45);
-                        MyStatue.MoveToWorld(sloc, map);
+                        TarjanStatue MyStatue = RestoreStatue(m_tarjan.Map);
+                        if (MyStatue == null)
+                            return;
 
                         Effects.SendLocationParticles(
                             EffectItem.Create(
