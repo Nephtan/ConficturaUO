@@ -47,10 +47,26 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Home(Map map, Point3D p)
         {
-            if (!RoadGraph.Standing(map, p) || !map.CanSpawnMobile(p))
+            return Home(map, p, null);
+        }
+
+        internal static bool Home(Map map, Point3D p, ResidentMobile ghost)
+        {
+            if (!RoadGraph.Standing(map, p))
                 return false;
 
-            for (Region r = Region.Find(p, map); r != null; r = r.Parent)
+            // Native spawn fit includes the ghost itself on arrival. Retain the
+            // region, floor and occupant checks, excluding only that patient.
+            Region site = Region.Find(p, map);
+            if (ghost != null && ghost.Map == map && ghost.Location == p && !ghost.Alive)
+            {
+                if (!site.AllowSpawn() || RoadGraph.Occupied(map, p, ghost))
+                    return false;
+            }
+            else if (!map.CanSpawnMobile(p))
+                return false;
+
+            for (Region r = site; r != null; r = r.Parent)
                 if (r is DungeonRegion || r is BardDungeonRegion || r is DungeonHomeRegion ||
                     r is MoonCore || r is LunaRegion || r is DawnRegion)
                     return false;

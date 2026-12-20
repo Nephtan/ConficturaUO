@@ -62,7 +62,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             if (healer == null)
-                return body.Karma >= 0 && body.Kills == 0 && !body.Criminal && SiteScan.Home(map, point) &&
+                return body.Karma >= 0 && body.Kills == 0 && !body.Criminal && SiteScan.Home(map, point, body) &&
                     StandingSpots.Near(map, point, center, 8);
 
             return StandingSpots.Near(map, point, center, 6) && healer.InLOS(point) &&
