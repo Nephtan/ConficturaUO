@@ -187,8 +187,26 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (list == null || list.Count != 1 || list[0] == null || buyer is ResidentMobile)
                 return false;
+            if (!AtCounter(buyer) || list[0].Amount < 1)
+                return false;
+
+            if (!buyer.InRange(Location, 3))
+            {
+                if (buyer.NetState != null && !Hidden && buyer.CanSee(this) && buyer.InLOS(this) &&
+                    IsActiveSeller && CheckVendorAccess(buyer))
+                    SayTo(buyer, "Please come closer to collect your iron.");
+                return false;
+            }
+
             IronIngot stock = Stock;
-            return stock != null && list[0].Serial == stock.Serial && Purchase(buyer, null, stock, list[0].Amount);
+            if (stock == null || list[0].Serial != stock.Serial || list[0].Amount > stock.Amount)
+            {
+                if (buyer.NetState != null && Open(buyer))
+                    SayTo(buyer, "I no longer have that much iron for sale.");
+                return false;
+            }
+
+            return Purchase(buyer, null, stock, list[0].Amount);
         }
 
         internal bool Purchase(Mobile buyer, ResidentRecord person, IronIngot stock, int count)

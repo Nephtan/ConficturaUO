@@ -1206,6 +1206,10 @@ namespace Server.Mobiles
                 else
                     SayTo(from, 500186); // Greetings.  Have a look around.
             }
+            else if (from.NetState != null && AtCounter(from))
+            {
+                SayTo(from, "I have no goods for sale right now.");
+            }
         }
 
         public virtual void SendPacksTo(Mobile from)
