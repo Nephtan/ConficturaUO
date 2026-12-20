@@ -171,7 +171,16 @@ namespace Server.Items
 
         public override void OnLocationChange(Point3D oldLocation)
         {
-            RemovePatrons(this);
+            if (!World.Loading)
+                ReleaseSeats(oldLocation, false);
+            base.OnLocationChange(oldLocation);
+        }
+
+        public override void OnMapChange()
+        {
+            if (!World.Loading)
+                ReleaseSeats(Location, true);
+            base.OnMapChange();
         }
 
         public override bool OnDragLift(Mobile from)
@@ -269,38 +278,29 @@ namespace Server.Items
 
         public static void RemovePatrons(TavernTable table)
         {
-            List<Mobile> targets = new List<Mobile>();
+            table.ReleaseSeats(table.Location, false);
+        }
 
-            IPooledEnumerable eable = table.GetMobilesInRange(1);
+        private void ReleaseSeats(Point3D origin, bool changedFacet)
+        {
+            ReleaseSeat(ref DrinkerNorth, origin, 0, -1, changedFacet);
+            ReleaseSeat(ref DrinkerSouth, origin, 0, 1, changedFacet);
+            ReleaseSeat(ref DrinkerEast, origin, 1, 0, changedFacet);
+            ReleaseSeat(ref DrinkerWest, origin, -1, 0, changedFacet);
+        }
 
-            try
-            {
-                foreach (Mobile m in eable)
-                {
-                    if (
-                        m.Map == table.Map
-                        && m.Karma > 0
-                        && m is HouseVisitor
-                        && (
-                            m == table.DrinkerNorth
-                            || m == table.DrinkerSouth
-                            || m == table.DrinkerEast
-                            || m == table.DrinkerWest
-                        )
-                    )
-                        targets.Add(m);
-                }
-            }
-            finally
-            {
-                eable.Free();
-            }
+        private void ReleaseSeat(ref Mobile seat, Point3D origin, int dx, int dy, bool changedFacet)
+        {
+            // MoveToWorld sets the new location before notifying the old facet.
+            Mobile guest = seat;
+            if (guest == null || (changedFacet && guest.Map == Map))
+                return;
 
-            for (int i = 0; i < targets.Count; ++i)
-            {
-                Mobile m = targets[i];
-                m.Delete();
-            }
+            seat = null;
+            if (guest is HouseVisitor && guest.Karma == 1 && (changedFacet || guest.Map == Map) &&
+                guest.X == origin.X + dx && guest.Y == origin.Y + dy && guest.Z == origin.Z &&
+                Citizens.CanRefresh(guest))
+                guest.Delete();
         }
 
         public static int CountPatrons(Mobile m)

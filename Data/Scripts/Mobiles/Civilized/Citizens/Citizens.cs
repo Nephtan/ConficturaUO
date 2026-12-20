@@ -3795,6 +3795,25 @@ namespace Server.Mobiles
             return false;
         }
 
+        private static bool IsIndependent(BaseCreature actor)
+        {
+            return actor != null && !actor.Deleted && !actor.Player && actor.Account == null &&
+                actor.NetState == null && actor.AccessLevel == AccessLevel.Player &&
+                actor.Spawner == null && actor.SpawnerID == 0 && !actor.Controlled &&
+                actor.ControlMaster == null && !actor.Summoned && actor.SummonMaster == null &&
+                !actor.IsStabled && !actor.IsBonded && actor.LastOwner == null;
+        }
+
+        internal static bool CanRefresh(Mobile actor)
+        {
+            if (!IsIndependent(actor as BaseCreature) || actor.Map == null || actor.Map == Map.Internal)
+                return false;
+
+            // BaseCreature.OnDelete also destroys the mount.
+            IMount mount = actor.Mount;
+            return mount == null || (mount.Rider == actor && IsIndependent(mount as BaseCreature));
+        }
+
         public static void PopulateCities()
         {
             ArrayList wanderers = new ArrayList();
@@ -3827,7 +3846,8 @@ namespace Server.Mobiles
                 Mobile person = (Mobile)wanderers[i];
                 //Effects.SendLocationParticles( EffectItem.Create( person.Location, person.Map, EffectItem.DefaultDuration ), 0x3728, 10, 10, 2023 );
                 //person.PlaySound( 0x1FE );
-                person.Delete();
+                if (CanRefresh(person))
+                    person.Delete();
             }
 
             ArrayList meetingSpots = new ArrayList();
