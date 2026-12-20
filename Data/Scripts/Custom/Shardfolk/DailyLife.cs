@@ -21,7 +21,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal int Period, Choice, Slices, Visits;
             internal long Epoch;
-            internal Waypoint Target;
+            internal Waypoint Target, Last;
             internal SiteScan Scan;
             internal bool Walking;
         }
@@ -209,6 +209,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 int venue = (first + choice + trip.Visits) % 3;
                 return venue == 0 ? SiteUse.Hangout : venue == 1 ? SiteUse.Citizen : SiteUse.Shop;
             }
+            // Vary a working shift with an errand between bouts of work.
+            // If the first stop failed, keep trying the other job sites first.
+            if (trip.Visits % 2 == 1 && choice == 0)
+            {
+                SiteUse supply = profile.Job == "Merchant" || profile.Job == "Miner" ? SiteUse.Shop : SiteUse.Bank;
+                return trip.Last != null && trip.Last.Purpose == supply ?
+                    (supply == SiteUse.Bank ? SiteUse.Shop : SiteUse.Bank) : supply;
+            }
             if (choice == 1)
                 return role.Alternate;
             if (profile.Job == "Crafter" && profile.Trade != "Blacksmith" && shift == Shift.Early)
@@ -230,6 +238,27 @@ namespace Server.Custom.Confictura.Shardfolk
             return !host.Hidden && !host.Warmode && host.Combatant == null && host.Alive &&
                 (flags & (Capability.Controlled | Capability.Summon | Capability.Contract | Capability.Clone)) == 0 &&
                 version == target.Generation;
+        }
+
+        private static bool BusyCounter(ResidentMobile visitor, Waypoint target)
+        {
+            if (!(target.Entity is Mobile))
+                return false;
+
+            int waiting = 0;
+            IPooledEnumerable crowd = target.Facet.GetMobilesInRange(target.Focus, target.Reach);
+            try
+            {
+                foreach (Mobile m in crowd)
+                    if (m != visitor && m is ResidentMobile && m.Alive && !m.Hidden &&
+                        Math.Abs(m.Z - target.Focus.Z) <= 16 && ++waiting >= 3)
+                        return true;
+            }
+            finally
+            {
+                crowd.Free();
+            }
+            return false;
         }
 
         private static void Notice(ResidentMobile body, string what, string detail)
@@ -301,7 +330,16 @@ namespace Server.Custom.Confictura.Shardfolk
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
                         trip.Scan = new SiteScan(body.Map, home, use, terrain ? 16 : 40);
-                    trip.Target = trip.Scan.Advance(body, terrain ? 96 : 4);
+                    Waypoint next = trip.Scan.Advance(body, terrain ? 96 : 4);
+                    if (next != null)
+                    {
+                        bool repeated = trip.Last != null && trip.Last.Purpose == use &&
+                            trip.Last.Facet == next.Facet && trip.Last.Focus == next.Focus;
+                        if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
+                            trip.Target = next;
+                        else
+                            Notice(body, "skip", repeated ? "repeat" : "unavailable");
+                    }
                     if (trip.Target == null)
                     {
                         if (trip.Scan.Finished || ++trip.Slices >= 16)
@@ -313,7 +351,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             Waypoint site = trip.Target;
-            if (!Eligible(body, site))
+            if (!Eligible(body, site) || BusyCounter(body, site))
                 return Alternate(body, profile, trip, now);
 
             if (!StandingSpots.Near(body.Map, body.Location, site.Focus, site.Reach) ||
@@ -339,11 +377,12 @@ namespace Server.Custom.Confictura.Shardfolk
             else
             {
                 profile.Intent = (off ? "Visiting " : "Inspecting ") + use;
-                if (near && host != null)
+                if (near && host != null && (use == SiteUse.Citizen || use == SiteUse.Hangout))
                     body.Animate(32, 5, 1, true, false, 0);
                 Neighborhood.Arrive(body, profile, site, now, near);
             }
             Notice(body, "stop", profile.Intent);
+            trip.Last = site;
             ++trip.Visits;
             trip.Choice = 0;
             trip.Target = null;

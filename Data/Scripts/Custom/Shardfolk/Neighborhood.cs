@@ -16,6 +16,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Map Map;
             internal DateTime Open, Until, Quiet;
             internal bool Answered;
+            internal string Opening, Reply;
+            internal DateTime Forget;
         }
 
         private static readonly List<Exchange> Recent = new List<Exchange>();
@@ -24,21 +26,32 @@ namespace Server.Custom.Confictura.Shardfolk
         private const string Heard = "neighbor/";
         private const string Met = "met/";
 
-        private static void Remember(ResidentRecord person, string key, string fact, int subject, DateTime now, int minutes)
+        private static bool Social(ExperienceRecord memory)
         {
-            person.Memories.RemoveAll(m => m.ExpiresUtc <= now.Ticks || m.Key == key);
+            return memory.Key != null && (memory.Key.StartsWith(Visit, StringComparison.Ordinal) ||
+                memory.Key.StartsWith(Heard, StringComparison.Ordinal) || memory.Key.StartsWith(Met, StringComparison.Ordinal));
+        }
+
+        // Only a firsthand visit is public. Remember who supplied hearsay for
+        // private recognition, but never present it as a visit of our own.
+        private static void Remember(ResidentRecord person, string key, string fact, int subject, DateTime now, int minutes, int facet)
+        {
+            person.Memories.RemoveAll(m => Social(m) && (m.ExpiresUtc <= now.Ticks || m.Key == key));
             while (person.Memories.Count >= 24)
             {
-                int oldest = 0;
-                for (int i = 1; i < person.Memories.Count; ++i)
-                    if (person.Memories[i].SeenUtc < person.Memories[oldest].SeenUtc)
+                int oldest = -1;
+                for (int i = 0; i < person.Memories.Count; ++i)
+                    if (Social(person.Memories[i]) && (oldest < 0 || person.Memories[i].SeenUtc < person.Memories[oldest].SeenUtc))
                         oldest = i;
+                if (oldest < 0)
+                    return;
                 person.Memories.RemoveAt(oldest);
             }
             ExperienceRecord memory = new ExperienceRecord();
             memory.Key = key;
             memory.Fact = fact;
             memory.Subject = subject;
+            memory.Value = facet;
             memory.SeenUtc = now.Ticks;
             memory.ExpiresUtc = now.AddMinutes(minutes).Ticks;
             person.Memories.Add(memory);
@@ -110,7 +123,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Exchange chat = Recent[i];
                 if (!awake || now > chat.Until || ResidentRegistry.Paused)
                     chat.Answered = true;
-                if (now >= chat.Quiet || chat.First.Deleted || chat.Second.Deleted)
+                if (now >= chat.Forget || chat.First.Deleted || chat.Second.Deleted)
                     Recent.RemoveAt(i);
             }
         }
@@ -121,6 +134,85 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (chat.Second == body && !chat.Answered && utc >= chat.Open && utc <= chat.Until)
                     return ActorRoutine.Offer(body, ActorRoutine.Activity.Social, Respond);
             return false;
+        }
+
+        private static bool Repeated(ResidentMobile body, string wording)
+        {
+            foreach (Exchange recent in Recent)
+                if (recent.Map == body.Map && body.InRange(recent.Place, 16) &&
+                    (recent.Opening == wording || recent.Reply == wording))
+                    return true;
+            return false;
+        }
+
+        private static readonly string[] Openings =
+        {
+            "Where have you been, {0}?", "How goes the day, {0}?", "What's keeping you busy, {0}?",
+            "Any news, {0}?", "What brings you this way, {0}?", "How are things, {0}?",
+            "What have you been up to, {0}?", "{0}, have you a moment?"
+        };
+
+        private static string Greeting(ResidentMobile body, ResidentRecord profile, bool familiar, int seed)
+        {
+            const string reunion = "Good to see you again, {0}. How are you?";
+            if (familiar && !Repeated(body, reunion))
+                return reunion;
+            int first = DailyLife.Trait(profile, seed, Openings.Length);
+            for (int i = 0; i < Openings.Length; ++i)
+            {
+                string choice = Openings[(first + i) % Openings.Length];
+                if (!Repeated(body, choice))
+                    return choice;
+            }
+            return null;
+        }
+
+        private static string Interest(ResidentRecord r)
+        {
+            switch (r.Job)
+            {
+                case "Miner": return "I like to know where the nearest forge is.";
+                case "Builder": return "I'm keeping an eye out for a good building site.";
+                case "Merchant": return "I'm curious what folks are buying.";
+                case "Mage": return "I'm always on the lookout for reagents.";
+                case "Adventurer": return "I'm thinking about my next journey.";
+                case "Crafter":
+                    switch (r.Trade)
+                    {
+                        case "Bowcraft": return "I'm always looking for straight grain.";
+                        case "Tailoring": return "I'm looking for ideas for a new pattern.";
+                        case "Blacksmith": return "I could spend all day at the anvil.";
+                        case "Tinkering": return "I'm thinking of a new design for a clock.";
+                        default: return "I'm partial to working with wood.";
+                    }
+                default: return "I like to see who's about.";
+            }
+        }
+
+        private static string News(ResidentMobile body, ResidentRecord profile, ResidentRecord listener, DateTime utc)
+        {
+            for (int i = profile.Memories.Count - 1; i >= 0; --i)
+            {
+                ExperienceRecord stop = profile.Memories[i];
+                SiteUse place;
+                if (stop.Key == null || stop.Key != Visit + stop.Fact || stop.ExpiresUtc <= utc.Ticks ||
+                    stop.SeenUtc > utc.Ticks || stop.Value != body.Map.MapIndex ||
+                    !Enum.TryParse(stop.Fact, out place) || Place(place) == null)
+                    continue;
+                if (listener.Memories.Exists(m => m.Key == Heard + profile.Id && m.Fact == stop.Fact &&
+                    m.SeenUtc >= stop.SeenUtc && m.ExpiresUtc > utc.Ticks))
+                    continue;
+                string detail = Place(place);
+                string answer = "I stopped by " + detail + ".";
+                if (Repeated(body, answer))
+                    answer = "I've been over to " + detail + ".";
+                if (Repeated(body, answer))
+                    continue;
+                Remember(listener, Heard + profile.Id, stop.Fact, body.Serial, utc, 5, stop.Value);
+                return answer;
+            }
+            string interest = Interest(profile);
+            return Repeated(body, interest) ? null : interest;
         }
 
         private static bool Respond(ResidentMobile body, ResidentRecord profile, DateTime local)
@@ -137,21 +229,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentRecord other = ResidentRegistry.ActiveProfile(chat.First);
                 if (other == null || chat.FirstIntent != other.IntentEpoch)
                     return false;
-                ExperienceRecord stop = profile.Memories.FindLast(m => m.Key != null &&
-                    m.Key.StartsWith(Visit, StringComparison.Ordinal) && m.ExpiresUtc > utc.Ticks &&
-                    m.SeenUtc <= utc.Ticks && m.Value == body.Map.MapIndex);
-                string answer = "Just taking a moment for myself.";
-                if (stop != null)
-                {
-                    SiteUse place;
-                    if (Enum.TryParse(stop.Fact, out place) && Place(place) != null)
-                    {
-                        answer = "I stopped by " + Place(place) + ".";
-                        Remember(other, Heard + profile.Id, stop.Fact, body.Serial, utc, 5);
-                    }
-                }
-                Remember(profile, Met + other.Id, other.Job, chat.First.Serial, utc, 240);
-                Speak(body, chat.First, answer);
+                chat.Reply = News(body, profile, other, utc);
+                if (chat.Reply == null)
+                    return false;
+                Remember(profile, Met + other.Id, other.Job, chat.First.Serial, utc, 240, chat.Map.MapIndex);
+                Speak(body, chat.First, chat.Reply);
                 return true;
             }
             return false;
@@ -163,13 +245,12 @@ namespace Server.Custom.Confictura.Shardfolk
             if (fact == null)
                 return;
             Remember(profile, Visit + site.Purpose, site.Purpose.ToString(),
-                site.Entity == null ? 0 : (int)site.Entity.Serial, now, 12);
-            profile.Memories[profile.Memories.Count - 1].Value = site.Facet.MapIndex;
+                site.Entity == null ? 0 : (int)site.Entity.Serial, now, 12, site.Facet.MapIndex);
             if (!nearby || DailyLife.SpeechInterval <= 0 || Recent.Count >= 128 || !Available(body))
                 return;
             foreach (Exchange recent in Recent)
-                if (recent.First == body || recent.Second == body ||
-                    (recent.Map == body.Map && body.InRange(recent.Place, 16)))
+                if (now < recent.Quiet && (recent.First == body || recent.Second == body ||
+                    (recent.Map == body.Map && body.InRange(recent.Place, 16))))
                     return;
 
             ResidentMobile friend = null;
@@ -182,8 +263,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == body || !Audience(body, other))
                         continue;
                     ResidentRecord peer = ResidentRegistry.ActiveProfile(other);
-                    if (peer.Intent == "Rest" || Recent.Exists(x => x.First == other || x.Second == other) ||
-                        profile.Memories.Exists(x => x.Key == Met + peer.Id && x.SeenUtc > now.AddMinutes(-8).Ticks))
+                    if (peer.Intent == "Rest" || Recent.Exists(x => now < x.Quiet && (x.First == other || x.Second == other)) ||
+                        profile.Memories.Exists(x => x.Key == Met + peer.Id && x.SeenUtc > now.AddMinutes(-8).Ticks) ||
+                        peer.Memories.Exists(x => x.Key == Met + profile.Id && x.SeenUtc > now.AddMinutes(-8).Ticks))
                         continue;
                     if (friend == null || body.GetDistanceToSqrt(other) < body.GetDistanceToSqrt(friend))
                         friend = other;
@@ -206,13 +288,14 @@ namespace Server.Custom.Confictura.Shardfolk
             chat.Open = now.AddSeconds(1);
             chat.Until = now.AddSeconds(10);
             chat.Quiet = now.AddSeconds(Math.Max(15, DailyLife.SpeechInterval));
-            Recent.Add(chat);
+            chat.Forget = now.AddSeconds(Math.Max(360, DailyLife.SpeechInterval));
             bool familiar = profile.Memories.Exists(m => m.Key == Met + listener.Id && m.ExpiresUtc > now.Ticks);
-            Remember(profile, Met + listener.Id, listener.Job, friend.Serial, now, 240);
-            string greeting = familiar ? "Good to see you again, " + friend.Name + ". How's your day?" :
-                DailyLife.Trait(profile, 11, 2) == 0 ? "Where have you been today, " + friend.Name + "?" :
-                "Taking a break, " + friend.Name + "?";
-            Speak(body, friend, greeting);
+            chat.Opening = Greeting(body, profile, familiar, (int)friend.Serial);
+            if (chat.Opening == null)
+                return;
+            Recent.Add(chat);
+            Remember(profile, Met + listener.Id, listener.Job, friend.Serial, now, 240, chat.Map.MapIndex);
+            Speak(body, friend, String.Format(chat.Opening, friend.Name));
         }
     }
 }
