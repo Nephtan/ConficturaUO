@@ -647,8 +647,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+            // Restocking can stay on the list for a whole shift. Let an equipped
+            // hunter look for work before topping up. A failed search falls through.
             if ((shift == Shift.Early || shift == Shift.Late) && trip.Scan == null && trip.Target == null &&
-                (work == WorkRoute.Need.None || (trip.Choice > 0 && work == WorkRoute.Need.Outfit)) &&
+                (work == WorkRoute.Need.None || work == WorkRoute.Need.Supplies ||
+                    (trip.Choice > 0 && work == WorkRoute.Need.Outfit)) &&
                 WorkRoute.SaleItem(body, profile) == null && HuntingTrip.Begin(body, profile, now))
             {
                 Days.Remove(body);

@@ -132,11 +132,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if ((person.Job != "Mage" && person.Job != "Adventurer") || !ActorRoutine.OwnsStep(body) ||
                 person.MapIndex != body.Map.MapIndex || person.Transactions.Count == 0 ||
                 !ResidentEconomy.Terms.Enabled || !ResidentTravel.CanTravel(body, person) ||
-                DungeonRoad.Area(body.Map, body.Location) != null || !Equipped(body, person))
+                DungeonRoad.Area(body.Map, body.Location) != null)
                 return false;
             ExperienceRecord old = Journal(person);
             if (old != null && (Underway(person) || old.SeenUtc > now.AddMinutes(
                 old.Fact == "failed" || old.Fact == "unmapped" ? -5 : -30).Ticks))
+                return false;
+            if (!Equipped(body, person))
                 return false;
             DungeonRoad road = Choose(body, person, now, old != null && old.Fact == "failed" ? old.Subject : 0);
             if (road == null)
