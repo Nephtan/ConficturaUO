@@ -50,6 +50,17 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static void SurveyPoints(Map map, List<Point3D> points)
+        {
+            foreach (ResidentPortal.Crossing link in Known.Values)
+            {
+                if (link.From == map)
+                    points.Add(link.Entrance);
+                if (link.To == map)
+                    points.Add(link.Exit);
+            }
+        }
+
         internal static List<ResidentPortal.Crossing> LocalEntrances(Map facet, Point3D point, int range)
         {
             List<ResidentPortal.Crossing> nearby = new List<ResidentPortal.Crossing>();

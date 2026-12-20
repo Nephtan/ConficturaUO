@@ -730,6 +730,8 @@
     <Compile Include="Custom\Shardfolk\HomeQuotas.cs" />
     <Compile Include="Custom\Shardfolk\ResidentPortal.cs" />
     <Compile Include="Custom\Shardfolk\RoadGraph.cs" />
+    <Compile Include="Custom\Shardfolk\RoadSurvey.cs" />
+    <Compile Include="Custom\Shardfolk\RoadInspection.cs" />
     <Compile Include="Custom\Shardfolk\StandingSpots.cs" />
     <Compile Include="Custom\Shardfolk\PassageIndex.cs" />
     <Compile Include="Custom\Shardfolk\ResidentTravel.cs" />

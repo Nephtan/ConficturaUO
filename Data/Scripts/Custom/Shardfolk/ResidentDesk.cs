@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250, Profiles = 260 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Admission = 5, Stats = 6, Admin = 7, Operations = 8, Report = 9, Outfit = 230, Spread = 231, Return = 250, Profiles = 260, Roads = 270 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -84,7 +84,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Count(296, 206, "Other followers", totals.Followers);
             Count(296, 233, "Spawn linked", totals.Spawns);
             Count(296, 260, "Other mobiles", totals.Others);
-            AddLabel(32, 249, ResidentRegistry.Paused ? Amber : Green,
+            Link(32, 228, (int)Section.Roads, "Roads...");
+            AddLabel(32, 250, ResidentRegistry.Paused ? Amber : Green,
                 ResidentRegistry.Paused ? "Population paused" : "Population running");
             Link(32, 272, (int)Section.Return, "Unstick...");
             Link(171, 272, (int)Section.Profiles, "Profiles...");
@@ -168,6 +169,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 ReturnPage();
             else if (Drawn == Section.Profiles)
                 ProfilePage();
+            else if (Drawn == Section.Roads)
+                RoadPage();
             else if (Drawn == Section.Residents)
                 DirectoryPage();
             else if (Drawn == Section.Inspect)
@@ -218,6 +221,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 case (int)Section.Stats:
                 case (int)Section.Admin:
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
+                    return;
+                case (int)Section.Roads:
+                    if (!Help && Drawn == Section.Overview)
+                        Show(Owner, Section.Roads, false, null, Filter);
                     return;
                 case (int)Section.Profiles:
                     if (!Help && Drawn == Section.Overview)
@@ -286,6 +293,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         (Drawn == Section.Inspect && info.ButtonID == OpenOutfit) ||
                         (Drawn == Section.Stats && info.ButtonID == OpenSpread)))
                         AnswerOutfit(info.ButtonID);
+                    else if (Drawn == Section.Roads && !Help)
+                        AnswerRoad(info.ButtonID);
                     else if (Drawn == Section.Operations && !Help)
                         AnswerPopulation(info.ButtonID);
                     else if (!Help && Drawn == Section.Admission)

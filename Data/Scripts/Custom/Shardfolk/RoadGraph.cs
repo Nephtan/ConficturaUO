@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     // Lazy directed graph of real steps. A changed height, an opened door, or a
     // new obstruction invalidates a leg. The graph never authorizes a move.
-    internal sealed class RoadGraph
+    internal sealed partial class RoadGraph
     {
         internal const int Format = 1;
         private const int Limit = 8192;
@@ -31,10 +31,11 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Link[] Links;
             internal DateTime Until;
             internal int Geometry;
+            internal int Height;
         }
 
-        private readonly Dictionary<Point3D, Node> m_Nodes = new Dictionary<Point3D, Node>();
-        private readonly Queue<Point3D> m_Order = new Queue<Point3D>();
+        private Dictionary<Point3D, Node> m_Nodes = new Dictionary<Point3D, Node>();
+        private Queue<Point3D> m_Order = new Queue<Point3D>();
         internal readonly Map Facet;
         internal long Revision;
         internal int Count { get { return m_Nodes.Count; } }
@@ -104,14 +105,19 @@ namespace Server.Custom.Confictura.Shardfolk
         // planned step if skills or the controlling region change during the walk.
         internal static bool CanVisit(ResidentMobile actor, Map map, Point3D point)
         {
-            if (actor == null || !WorldActors.Playable(map) || point.X < 0 || point.Y < 0 ||
-                point.X >= map.Width || point.Y >= map.Height)
+            return actor != null && Access(actor, map, point);
+        }
+
+        // The staff preview walks as an ordinary untrained traveler.
+        private static bool Access(ResidentMobile actor, Map map, Point3D point)
+        {
+            if (!WorldActors.Playable(map) || point.X < 0 || point.Y < 0 || point.X >= map.Width || point.Y >= map.Height)
                 return false;
             for (Region r = Region.Find(point, map); r != null; r = r.Parent)
             {
                 if (r is MoonCore && r.Name == "the Core of the Moon")
                     return false;
-                if ((r is DawnRegion || r is LunaRegion || r is MoonCore) && !LunaRegion.Qualified(actor))
+                if ((r is DawnRegion || r is LunaRegion || r is MoonCore) && (actor == null || !LunaRegion.Qualified(actor)))
                     return false;
             }
             return true;
@@ -318,19 +324,24 @@ namespace Server.Custom.Confictura.Shardfolk
             return stamp;
         }
 
-        private Link[] Edges(ResidentMobile actor, Point3D p, DateTime now)
+        private Link[] Edges(Mobile actor, Point3D p, DateTime now)
         {
             int geometry = Stamp(p);
             Node node;
             if (m_Nodes.TryGetValue(p, out node))
             {
-                if (now < node.Until && node.Geometry == geometry)
+                // The movement engine breaks ties between stacked surfaces by walker Z.
+                if (now < node.Until && node.Geometry == geometry && node.Height == actor.Z)
                     return node.Links;
             }
             else
             {
                 if (m_Order.Count >= Limit)
-                    m_Nodes.Remove(m_Order.Dequeue());
+                {
+                    Point3D expired = m_Order.Dequeue();
+                    LinkCount -= m_Nodes[expired].Links.Length;
+                    m_Nodes.Remove(expired);
+                }
                 m_Order.Enqueue(p);
                 node = new Node();
                 m_Nodes.Add(p, node);
@@ -343,8 +354,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (step != null)
                     edges.Add(step);
             }
+            LinkCount += edges.Count - (node.Links == null ? 0 : node.Links.Length);
             node.Links = edges.ToArray();
             node.Geometry = geometry;
+            node.Height = actor.Z;
             node.Until = now + TimeSpan.FromSeconds(20);
             ++Revision;
             return node.Links;
@@ -363,7 +376,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             private readonly RoadGraph m_Graph;
-            private readonly ResidentMobile m_Actor;
+            private readonly Mobile m_Actor;
+            private readonly ResidentMobile m_Resident;
+            internal int Cost { get; private set; }
             private readonly Dictionary<Point3D, int> m_Costs = new Dictionary<Point3D, int>();
             private readonly List<Visit> m_Heap = new List<Visit>();
             internal readonly Point3D Origin;
@@ -383,12 +398,25 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             internal Search(ResidentMobile actor, Point3D goal, int limit, Func<Point3D, DateTime, bool> alternative)
+                : this(actor, actor, goal, limit, alternative)
             {
+            }
+
+            internal static Search Preview(Mobile staff, Point3D goal)
+            {
+                return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
+            }
+
+            private Search(Mobile actor, ResidentMobile resident, Point3D goal, int limit, Func<Point3D, DateTime, bool> alternative)
+            {
+                m_Resident = resident;
                 m_Alternative = alternative;
                 m_Limit = limit;
                 Arrival = goal;
                 m_Actor = actor;
                 m_Graph = For(actor.Map);
+                if (m_Graph != null)
+                    ++m_Graph.Searches;
                 Origin = actor.Location;
                 Goal = goal;
                 m_Costs.Add(Origin, 0);
@@ -448,6 +476,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         continue;
 
                     ++Expanded;
+                    ++m_Graph.Expansions;
                     if (current.Tile == Goal)
                     {
                         Complete(current);
@@ -468,14 +497,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
                     {
                         if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
-                            !CanVisit(m_Actor, m_Graph.Facet, edge.End))
+                            !Access(m_Resident, m_Graph.Facet, edge.End))
                             continue;
                         int cost = current.Cost + edge.Cost;
                         bool occupied = Occupied(m_Graph.Facet, edge.End, m_Actor);
                         // After waiting for a blocked step, try one route out of the
                         // immediate crowd. Do not assume distant walkers will stay put.
                         if (ClearApproach && Distance(Origin, edge.End) <= 2 &&
-                            (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Actor, now)))
+                            (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Resident, now)))
                             continue;
                         if (occupied)
                             cost += 90;
@@ -498,6 +527,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private void Complete(Visit last)
             {
                 Arrival = last.Tile;
+                Cost = last.Cost;
                 Stack<Link> reverse = new Stack<Link>();
                 for (Visit v = last; v.Step != null; v = v.Previous)
                     reverse.Push(v.Step);
