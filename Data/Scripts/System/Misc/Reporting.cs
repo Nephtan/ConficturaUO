@@ -153,7 +153,7 @@ namespace Server.Engines.Reports
 
             foreach (Mobile mob in World.Mobiles.Values)
             {
-                if (mob.RawStatTotal == mob.StatCap && mob is PlayerMobile)
+                if (mob.RawStatTotal == mob.StatCap && Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mob) != null)
                 {
                     strItem.Value += mob.RawStr;
                     dexItem.Value += mob.RawDex;
@@ -203,7 +203,7 @@ namespace Server.Engines.Reports
 
             foreach (Mobile mob in World.Mobiles.Values)
             {
-                if (mob.SkillsTotal >= 1500 && mob.SkillsTotal <= 7200 && mob is PlayerMobile)
+                if (mob.SkillsTotal >= 1500 && mob.SkillsTotal <= 7200 && Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mob) != null)
                 {
                     Skills skills = mob.Skills;
 

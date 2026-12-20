@@ -1011,7 +1011,7 @@ namespace Server.Mobiles
                 int w = 0;
                 foreach (Mobile wm in World.Mobiles.Values)
                 {
-                    if (!wm.Deleted && wm is PlayerMobile)
+                    if (!wm.Deleted && Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(wm) != null)
                     {
                         if (
                             ((PlayerMobile)wm).CharacterWanted != null

@@ -317,7 +317,7 @@ namespace Server.Commands
             List<Mobile> mobs = new List<Mobile>(World.Mobiles.Values);
             foreach (Mobile m in mobs)
             {
-                if (m is PlayerMobile)
+                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
                 {
                     if (!CopyItem(item, amount, m.BankBox))
                     {
@@ -335,7 +335,7 @@ namespace Server.Commands
             List<Mobile> mobs = new List<Mobile>(World.Mobiles.Values);
             foreach (Mobile m in mobs)
             {
-                if (m is PlayerMobile)
+                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
                 {
                     bool give = false;
                     if (

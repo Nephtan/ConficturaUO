@@ -19,6 +19,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
     {
         public static CharacterClone CreateClone(Mobile mobile)
         {
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(mobile))
+                return null;
+
             return new CharacterClone(mobile);
         }
 

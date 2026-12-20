@@ -25,7 +25,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CreateCloneOf(Mobile mobile)
         {
-            PlayerMobile playerMobile = mobile as PlayerMobile;
+            PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
 
             if (
                 !(mobile is CharacterClone)
@@ -86,7 +86,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
                 if (clone != null)
                 {
-                    PlayerMobile originalPlayer = clone.Original as PlayerMobile;
+                    PlayerMobile originalPlayer = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(clone.Original);
 
                     if (originalPlayer != null)
                     {
@@ -102,7 +102,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile playerMobile = mobile as PlayerMobile;
+                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
 
                 if (
                     playerMobile != null
@@ -126,7 +126,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile playerMobile = mobile as PlayerMobile;
+                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
 
                 if (
                     playerMobile != null
@@ -172,7 +172,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile playerMobile = mobile as PlayerMobile;
+                PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
 
                 if (
                     playerMobile != null
@@ -203,7 +203,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return;
 
             Mobile mobile = e.Mobile;
-            PlayerMobile playerMobile = mobile as PlayerMobile;
+            PlayerMobile playerMobile = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
 
             if (
                 !(mobile is CharacterClone)
@@ -226,7 +226,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (e == null || e.Mobile == null || e.Mobile.Deleted)
                 return;
 
-            DeleteClonesOf(e.Mobile);
+            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(e.Mobile))
+                DeleteClonesOf(e.Mobile);
         }
     }
 }

@@ -1547,6 +1547,12 @@ namespace Server.Accounting
 
             for (int i = 0; i < m_Mobiles.Length; ++i)
             {
+                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m_Mobiles[i]))
+                {
+                    Server.Custom.Confictura.Shardfolk.ResidentRegistry.Quarantine("Invalid character slot");
+                    m_Mobiles[i] = null;
+                }
+
                 if (m_Mobiles[i] != null)
                     m_Mobiles[i].Account = this;
             }
@@ -2065,6 +2071,9 @@ namespace Server.Accounting
             {
                 if (index >= 0 && index < m_Mobiles.Length)
                 {
+                    if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(value))
+                        return;
+
                     if (m_Mobiles[index] != null)
                         m_Mobiles[index].Account = null;
 

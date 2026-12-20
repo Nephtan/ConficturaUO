@@ -1,0 +1,357 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static class ResidentRegistry
+    {
+        private static readonly Dictionary<int, ResidentRecord> Bodies = new Dictionary<int, ResidentRecord>();
+        private static readonly Dictionary<string, ResidentRecord> Requests = new Dictionary<string, ResidentRecord>(StringComparer.OrdinalIgnoreCase);
+        private static readonly List<ResidentMobile> Loaded = new List<ResidentMobile>();
+        private static ResidentState State;
+        private static string m_Reason;
+        private static bool m_Configured;
+        private static bool m_Bound;
+        private static int m_Cap;
+        private static readonly string[] Jobs = { "Miner", "Crafter", "Merchant", "Adventurer", "Mage", "Builder", "Socialite" };
+
+        internal static string Reason { get { return m_Reason ?? ResidentStore.Failure; } }
+        internal static bool Paused { get { return !m_Bound || Reason != null || State.Paused; } }
+        internal static int Count { get { return Bodies.Count; } }
+        internal static int ActiveCount { get { return State == null ? 0 : State.People.FindAll(r => !r.Retired).Count; } }
+
+        [CallPriority(Int32.MinValue)]
+        public static void Configure()
+        {
+            if (m_Configured)
+                return;
+
+            m_Configured = true;
+            World.CheckSaveAllowed += Ready;
+            World.SnapshotDrain += ResidentStore.Drain;
+            World.SnapshotStarting += Snapshot;
+            World.SnapshotWritten += ResidentStore.Written;
+            EventSink.WorldLoad += Bind;
+            EventSink.Login += OnLogin;
+
+            try
+            {
+                string[] lines = File.ReadAllLines("Data/Shardfolk/Population.cfg");
+                if (lines.Length != 1 || !Int32.TryParse(lines[0], out m_Cap) || m_Cap < 0 || m_Cap > 4096)
+                    throw new InvalidDataException();
+
+                State = ResidentStore.Open();
+            }
+            catch (Exception e)
+            {
+                Quarantine("Check Population.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+            }
+        }
+
+        private static void OnLogin(LoginEventArgs e)
+        {
+            if (Reason != null && e.Mobile != null && e.Mobile.AccessLevel >= AccessLevel.Administrator)
+                e.Mobile.SendMessage("Shardfolk read-only. " + Reason);
+        }
+
+        public static bool IsBody(Mobile m)
+        {
+            return m is ResidentMobile;
+        }
+
+        public static PlayerMobile AsOriginal(Mobile m)
+        {
+            return IsBody(m) ? null : m as PlayerMobile;
+        }
+
+        public static bool IsHumanOnline(Mobile m)
+        {
+            return m != null && m.Player && !m.Deleted && !IsBody(m) && m.Account != null &&
+                m.NetState != null && m.NetState.Mobile == m && m.NetState.Account == m.Account;
+        }
+
+        internal static void Observe(ResidentMobile body)
+        {
+            Loaded.Add(body);
+        }
+
+        internal static void Quarantine(string reason)
+        {
+            if (m_Reason == null)
+            {
+                m_Reason = reason;
+                Console.WriteLine("Shardfolk read-only. {0}", reason);
+            }
+        }
+
+        private static bool Unique(string value, Dictionary<Guid, bool> keys)
+        {
+            Guid key;
+            if (!Guid.TryParseExact(value, "N", out key) || key == Guid.Empty || keys.ContainsKey(key))
+                return false;
+            keys.Add(key, true);
+            return true;
+        }
+
+        private static bool Match(ResidentRecord r, ResidentMobile m)
+        {
+            return m != null && !m.Deleted && m.GetType() == typeof(ResidentMobile) &&
+                !m.Player && m.Account == null && m.NetState == null && m.AccessLevel == AccessLevel.Player &&
+                r.Serial == (int)m.Serial && World.FindMobile(m.Serial) == m &&
+                State.WorldKey == m.WorldKey && r.Id == m.ProfileKey && r.Incarnation == m.Incarnation;
+        }
+
+        private static void Bind()
+        {
+            if (m_Bound || Reason != null)
+                return;
+            try
+            {
+                Dictionary<Guid, bool> keys = new Dictionary<Guid, bool>();
+                foreach (ResidentRecord profile in State.People)
+                {
+                    if (!Unique(profile.Id, keys) || !Unique(profile.Incarnation, keys) ||
+                        !ValidRequest(profile.Request) || Array.IndexOf(Jobs, profile.Job) < 0 ||
+                        profile.MapIndex < 0 || profile.MapIndex >= 7 ||
+                        !Match(profile, World.FindMobile(profile.Serial) as ResidentMobile))
+                        throw new InvalidDataException();
+
+                    Requests.Add(profile.Request, profile);
+                    Bodies.Add(profile.Serial, profile);
+                }
+                if (Bodies.Count != Loaded.Count)
+                    throw new InvalidDataException();
+                foreach (ResidentMobile body in Loaded)
+                {
+                    if (!Bodies.ContainsKey(body.Serial))
+                        throw new InvalidDataException();
+                }
+                m_Bound = true;
+                Console.WriteLine("Shardfolk restored {0} active, {1} held.", ActiveCount, Count - ActiveCount);
+            }
+            catch (Exception)
+            {
+                Quarantine("Missing, duplicated or ambiguous identities. Restore a matched generation.");
+            }
+            finally
+            {
+                Loaded.Clear();
+            }
+        }
+
+        public static bool IsResident(Mobile m)
+        {
+            ResidentRecord record;
+            return m_Bound && Reason == null && IsBody(m) && Bodies.TryGetValue(m.Serial, out record) &&
+                Match(record, (ResidentMobile)m);
+        }
+
+        internal static bool MayDie(ResidentMobile body)
+        {
+            return !Paused && IsResident(body) && !Bodies[body.Serial].Retired;
+        }
+
+        private static bool Ready()
+        {
+            if (Reason != null || !m_Bound)
+                return false;
+            foreach (ResidentRecord record in State.People)
+            {
+                ResidentMobile body = World.FindMobile(record.Serial) as ResidentMobile;
+                if (!Match(record, body) || body.Backpack == null || body.Backpack.Parent != body ||
+                    body.FindBankNoCreate() == null || body.FindBankNoCreate().Owner != body ||
+                    body.FindBankNoCreate().Parent != body)
+                {
+                    Quarantine("Identity or inventory ownership changed. Restore a complete pair.");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static void Snapshot()
+        {
+            ResidentStore.Begin(State);
+        }
+
+        private static bool ValidRequest(string request)
+        {
+            if (String.IsNullOrEmpty(request) || request.Length > 32)
+                return false;
+
+            foreach (char c in request)
+            {
+                if (!Char.IsLetterOrDigit(c) && c != '-')
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool CanChange()
+        {
+            return Thread.CurrentThread == Core.Thread && !World.Saving && !World.Loading && Ready();
+        }
+
+        private static bool FindPlace(Mobile operatorMobile, out Point3D point)
+        {
+            Map map = operatorMobile.Map;
+            point = Point3D.Zero;
+            if (map == null || map == Map.Internal || map.MapIndex < 0 || map.MapIndex > 6)
+                return false;
+
+            for (int d = 1; d <= 3; ++d)
+            {
+                for (int dx = -d; dx <= d; ++dx)
+                {
+                    for (int dy = -d; dy <= d; ++dy)
+                    {
+                        if (Math.Abs(dx) != d && Math.Abs(dy) != d)
+                            continue;
+
+                        Point3D p = new Point3D(operatorMobile.X + dx, operatorMobile.Y + dy, operatorMobile.Z);
+                        if (map.CanSpawnMobile(p) && operatorMobile.InLOS(p) &&
+                            BaseHouse.FindHouseAt(p, map, 16) == null && Region.Find(p, map) == operatorMobile.Region)
+                        {
+                            point = p;
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static void Dress(ResidentMobile body, ResidentRecord record, Item item)
+        {
+            item.Movable = false;
+            body.AddItem(item);
+            record.Gear.Add(item.Serial);
+        }
+
+        internal static string Create(Mobile from, string job, string request)
+        {
+            if (from == null || from.AccessLevel < AccessLevel.Administrator || from.Deleted || !CanChange())
+                return "Creation unavailable.";
+
+            ResidentRecord existing;
+            if (!ValidRequest(request))
+                return "Use a 1 to 32 character request key with letters, numbers or dashes.";
+            if (Requests.TryGetValue(request, out existing))
+                return "Existing request. " + Inspect(request);
+            int index = Array.FindIndex(Jobs, j => String.Equals(job, j, StringComparison.OrdinalIgnoreCase));
+            Point3D place;
+            if (index < 0)
+                return "Choose Miner, Crafter, Merchant, Adventurer, Mage, Builder or Socialite.";
+            if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
+                return "Check pause state, population limit and a clear nearby tile.";
+
+            ResidentRecord r = new ResidentRecord();
+            r.Id = Guid.NewGuid().ToString("N");
+            r.Incarnation = Guid.NewGuid().ToString("N");
+            r.Request = request;
+            r.Job = Jobs[index];
+            r.Territory = from.Region.Name;
+            r.X = place.X;
+            r.Y = place.Y;
+            r.Z = place.Z;
+            r.MapIndex = from.Map.MapIndex;
+            r.Intent = "Home";
+            try
+            {
+                ResidentMobile body = new ResidentMobile(State.WorldKey, r.Id, r.Incarnation);
+                r.Serial = body.Serial;
+                if (!Match(r, body))
+                    throw new InvalidDataException();
+                Requests.Add(request, r);
+                Bodies.Add(r.Serial, r);
+                State.People.Add(r);
+                body.Female = Utility.RandomBool();
+                body.Body = body.Female ? 0x191 : 0x190;
+                body.Hue = Utility.RandomSkinHue();
+                body.Name = NameList.RandomName(body.Female ? "female" : "male");
+                body.Title = "the " + r.Job.ToLowerInvariant();
+                body.RawStr = 70;
+                body.RawDex = 55;
+                body.RawInt = 50;
+                body.Hits = body.HitsMax;
+                body.Stam = body.StamMax;
+                body.Mana = body.ManaMax;
+                Dress(body, r, new Backpack());
+                Dress(body, r, new FancyShirt(Utility.RandomNeutralHue()));
+                Dress(body, r, new LongPants(Utility.RandomNeutralHue()));
+                Dress(body, r, new Boots());
+                if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
+                    throw new InvalidDataException();
+                body.MoveToWorld(place, from.Map);
+                if (body.Map != from.Map || body.Location != place || !IsResident(body))
+                    throw new InvalidDataException();
+                return "Created. " + Inspect(request);
+            }
+            catch (Exception e)
+            {
+                Quarantine("Interrupted creation. " + e.GetType().Name);
+                return Reason;
+            }
+        }
+
+        internal static string Inspect(string request)
+        {
+            ResidentRecord r;
+            if (!m_Bound || Reason != null || !ValidRequest(request) || !Requests.TryGetValue(request, out r))
+                return Reason ?? "Unknown request key.";
+            Mobile m = World.FindMobile(r.Serial);
+            if (!IsResident(m))
+                return "Identity check failed.";
+            return String.Format("{0} {1} {2} {3} {4} {5}", r.Request, r.Job, r.Id, m.Serial,
+                r.Retired ? "held" : r.Intent, m.Map);
+        }
+
+        internal static string Pause(bool pause)
+        {
+            if (!CanChange())
+                return Reason ?? "Busy.";
+            if (State.Paused != pause)
+            {
+                State.Paused = pause;
+                foreach (ResidentRecord record in State.People)
+                {
+                    ++record.IntentEpoch;
+                    Mobile body = World.FindMobile(record.Serial);
+                    if (pause && body != null)
+                    {
+                        body.Combatant = null;
+                        body.Warmode = false;
+                    }
+                }
+            }
+            return pause ? "Paused." : "Resumed.";
+        }
+
+        internal static string Retire(string request)
+        {
+            ResidentRecord r;
+            if (!CanChange() || !ValidRequest(request) || !Requests.TryGetValue(request, out r))
+                return Reason ?? "No verified resident.";
+            if (r.Retired)
+                return "Already held.";
+            ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
+            if (!IsResident(body) || !body.Alive || body.Combatant != null || body.Mount != null ||
+                body.Followers > 0 || Party.Get(body) != null || r.Controller != 0 || r.House != 0 ||
+                r.HeldItem != 0 || BaseHouse.GetHouses(body).Count != 0 || body.Holding != null ||
+                r.Transactions.Exists(t => t.State == "Pending"))
+                return "Resolve ownership, danger or outstanding obligations first.";
+
+            ++r.IntentEpoch;
+            body.Internalize();
+            r.Retired = true;
+            r.Intent = "Custody";
+            return "Retired to custody with bank and inventory intact.";
+        }
+    }
+}

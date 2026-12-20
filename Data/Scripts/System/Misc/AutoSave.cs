@@ -153,6 +153,8 @@ namespace Server.Misc
 
             Stopwatch waitWatch = Stopwatch.StartNew();
             World.WaitForWriteCompletion();
+            if (!World.VerifySaveAllowed())
+                return;
             waitWatch.Stop();
 
             Core.WriteDiagnostic(

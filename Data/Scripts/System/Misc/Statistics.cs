@@ -166,7 +166,7 @@ namespace Server
 
             foreach (Mobile m in World.Mobiles.Values)
             {
-                if (m is PlayerMobile)
+                if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
                 {
                     if (m.AccessLevel == AccessLevel.Player)
                     {

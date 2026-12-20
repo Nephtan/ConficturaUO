@@ -379,7 +379,7 @@ namespace Server.Custom.Confictura.Stabling
         {
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile owner = mobile as PlayerMobile;
+                PlayerMobile owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
                 if (owner == null || owner.Deleted)
                     continue;
                 try

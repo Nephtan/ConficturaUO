@@ -97,9 +97,41 @@ namespace Server
             }
         }
 
-        public static void WaitForWriteCompletion()
+        // Native writers may signal before WorldSave subscribers have finished.
+        // Rotation, a subsequent save and shutdown must also wait for paired snapshots.
+        public static event Action SnapshotStarting;
+        public static event Action SnapshotWritten;
+        public static event Action SnapshotDrain;
+        public static event Func<bool> CheckSaveAllowed;
+
+        public static void WaitForNativeWrites()
         {
             m_DiskWriteHandle.WaitOne();
+        }
+
+        public static void WaitForWriteCompletion()
+        {
+            WaitForNativeWrites();
+            Action drain = SnapshotDrain;
+            if (drain != null)
+                drain();
+        }
+
+        public static bool VerifySaveAllowed()
+        {
+            Func<bool> check = CheckSaveAllowed;
+            if (check != null)
+            {
+                foreach (Func<bool> callback in check.GetInvocationList())
+                {
+                    if (!callback())
+                    {
+                        Console.WriteLine("World save refused by persistence guard.");
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         private static TimeSpan LogSavePhase(string phase, Stopwatch watch, TimeSpan previous)
@@ -1005,6 +1037,13 @@ namespace Server
                 NetState.ConnectionSummary
             );
 
+            WaitForWriteCompletion();
+            if (!VerifySaveAllowed())
+                return;
+            Action starting = SnapshotStarting;
+            if (starting != null)
+                starting();
+
             ++m_Saves;
 
             NetState.FlushAll();
@@ -1013,7 +1052,7 @@ namespace Server
             NetState.Pause();
             lastPhase = LogSavePhase("network pause", totalWatch, lastPhase);
 
-            World.WaitForWriteCompletion(); //Blocks Save until current disk flush is done.
+            // Previous generation drained before freezing the current snapshot.
             lastPhase = LogSavePhase("wait for previous disk write", totalWatch, lastPhase);
 
             m_Saving = true;
@@ -1064,6 +1103,9 @@ namespace Server
             if (!permitBackgroundWrite)
                 World.NotifyDiskWriteComplete(); //Sets the DiskWriteHandle.  If we allow background writes, we leave this upto the individual save strategies.
             lastPhase = LogSavePhase("disk write notification", totalWatch, lastPhase);
+            Action written = SnapshotWritten;
+            if (written != null)
+                written();
 
             ProcessSafetyQueues();
             lastPhase = LogSavePhase("safety queues", totalWatch, lastPhase);

@@ -4023,10 +4023,15 @@ namespace Server
         private IAccount m_Account;
 
         [CommandProperty(AccessLevel.Counselor, AccessLevel.Owner)]
+        public virtual bool AcceptsPlayerIdentity
+        {
+            get { return true; }
+        }
+
         public IAccount Account
         {
             get { return m_Account; }
-            set { m_Account = value; }
+            set { if (value == null || AcceptsPlayerIdentity) m_Account = value; }
         }
 
         private bool m_Deleted;
@@ -4143,9 +4148,14 @@ namespace Server
         /// Overridable. Returns true if the player is alive, false if otherwise. By default, this is computed by: <c>!Deleted &amp;&amp; (!Player || !Body.IsGhost)</c>
         /// </summary>
         [CommandProperty(AccessLevel.Counselor)]
+        protected virtual bool HasPersistentGhost
+        {
+            get { return false; }
+        }
+
         public virtual bool Alive
         {
-            get { return !m_Deleted && (!m_Player || !m_Body.IsGhost); }
+            get { return !m_Deleted && ((!m_Player && !HasPersistentGhost) || !m_Body.IsGhost); }
         }
 
         public virtual bool CheckSpellCast(ISpell spell)
@@ -4458,7 +4468,7 @@ namespace Server
             if (sound >= 0)
                 Effects.PlaySound(this, this.Map, sound);
 
-            if (!m_Player)
+            if (!m_Player && !HasPersistentGhost)
             {
                 Delete();
             }
@@ -4489,7 +4499,8 @@ namespace Server
                 Stam = 0;
                 Mana = 0;
 
-                EventSink.InvokePlayerDeath(new PlayerDeathEventArgs(this));
+                if (m_Player)
+                    EventSink.InvokePlayerDeath(new PlayerDeathEventArgs(this));
 
                 ProcessDeltaQueue();
 
@@ -6897,7 +6908,7 @@ namespace Server
             get { return m_Player; }
             set
             {
-                m_Player = value;
+                m_Player = value && AcceptsPlayerIdentity;
                 InvalidateProperties();
 
                 if (!m_Player && m_Dex <= 100 && m_CombatTimer != null)
@@ -9834,6 +9845,9 @@ namespace Server
             }
             set
             {
+                if (value != null && !AcceptsPlayerIdentity)
+                    return;
+
                 if (m_NetState != value)
                 {
                     if (m_Map != null)

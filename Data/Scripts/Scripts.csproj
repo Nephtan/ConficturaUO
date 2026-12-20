@@ -639,6 +639,10 @@
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\MoveItemsCommand.cs" />
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\SelectItemsRequest.cs" />
     <Compile Include="Custom\OrbRemoteServer\UOArchitect\UOAR_ObjectTarget.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentMobile.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentRegistry.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentStore.cs" />
+    <Compile Include="Custom\Shardfolk\ResidentCommands.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddAnimation.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddArch.cs" />
     <Compile Include="Custom\StaffTools\StaticGumpTool\Side Gumps\AddCooking.cs" />

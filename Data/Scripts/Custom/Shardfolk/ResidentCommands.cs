@@ -1,0 +1,73 @@
+using System;
+using System.IO;
+using Server.Commands;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static class ResidentCommands
+    {
+        public static void Initialize()
+        {
+            CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+        }
+
+        [Usage("Shardfolk status|create <profession> <request>|inspect <request>|pause|resume|drain|export|retire <request>")]
+        [Description("Inspect and manage verified residents and their world snapshots.")]
+        private static void OnCommand(CommandEventArgs e)
+        {
+            if (e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
+                e.Mobile.AccessLevel < AccessLevel.Administrator)
+                return;
+
+            Mobile from = e.Mobile;
+            string action = e.Length == 0 ? "status" : e.GetString(0).ToLowerInvariant();
+            string result;
+            if (action == "status")
+            {
+                result = String.Format("Shardfolk {0}, {1} active, {2} held, pair {3}.",
+                    ResidentRegistry.Paused ? "paused" : "running", ResidentRegistry.ActiveCount,
+                    ResidentRegistry.Count - ResidentRegistry.ActiveCount, ResidentStore.Published ?? "initial");
+                if (ResidentRegistry.Reason != null)
+                    result += " Read-only. " + ResidentRegistry.Reason;
+            }
+            else if (action == "create" && e.Length == 3)
+                result = ResidentRegistry.Create(from, e.GetString(1), e.GetString(2));
+            else if (action == "inspect" && e.Length == 2)
+                result = ResidentRegistry.Inspect(e.GetString(1));
+            else if (action == "retire" && e.Length == 2)
+                result = ResidentRegistry.Retire(e.GetString(1));
+            else if (action == "pause" || action == "resume" || action == "drain")
+            {
+                result = ResidentRegistry.Pause(action != "resume");
+                if (action == "drain" && result == "Paused.")
+                {
+                    ResidentStore.Drain();
+                    result = ResidentRegistry.Reason ?? "Paused and drained.";
+                }
+            }
+            else if (action == "export")
+            {
+                try
+                {
+                    Directory.CreateDirectory("Export");
+                    File.WriteAllText("Export/Shardfolk.tsv", "active\theld\tpaused" + Environment.NewLine +
+                        ResidentRegistry.ActiveCount + "\t" + (ResidentRegistry.Count - ResidentRegistry.ActiveCount) +
+                        "\t" + ResidentRegistry.Paused + Environment.NewLine);
+                    result = "Counts exported.";
+                }
+                catch (IOException)
+                {
+                    result = "Export unavailable.";
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    result = "Export unavailable.";
+                }
+            }
+            else
+                result = "Use status, create <job> <key>, inspect <key>, pause, resume, drain, export or retire <key>.";
+
+            from.SendMessage(result);
+        }
+    }
+}

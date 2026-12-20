@@ -65,7 +65,7 @@ namespace Server.Misc
                         items.Add(box);
                         ++boxes;
                     }
-                    else if (box.Items.Count == 0)
+                    else if (box.Items.Count == 0 && !Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(owner))
                     {
                         items.Add(box);
                         ++boxes;

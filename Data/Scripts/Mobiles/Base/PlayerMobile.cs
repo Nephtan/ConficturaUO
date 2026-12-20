@@ -841,7 +841,7 @@ namespace Server.Mobiles
         {
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile owner = mobile as PlayerMobile;
+                PlayerMobile owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
                 if (owner == null || owner.Deleted || owner.NetState != null)
                     continue;
                 StableService.Reconcile(owner);
