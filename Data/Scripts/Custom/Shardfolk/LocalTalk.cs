@@ -224,20 +224,58 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static readonly string[] PatronReplies =
+        {
+            "I listen. A story gets better every time somebody tells it over supper.",
+            "I keep the bench warm and the keeper in business.",
+            "I trade stories. I'll spare you the one about the singing mule.",
+            "I'm here for the company. I can eat alone at home.",
+            "I try to work out which of the travelers is telling the truth.",
+            "I like a seat by the door. You hear the news before anyone else.",
+            "I come for the songs. Give me a good chorus and I'll stay all evening.",
+            "I play a little dice. Better ask somebody else how to win.",
+            "I listen for news of the roads. Somebody here always has an opinion.",
+            "I swap tall tales for a laugh. A fair trade, I think.",
+            "I come to hear the sailors talk. Every fish gets bigger by the telling."
+        };
+
+        private static readonly string[] TravelerReplies =
+        {
+            "I travel light. Even a copper feels heavy after a long climb.",
+            "I explore old roads. The ones that disappear on the map are my favorites.",
+            "I like to find my way by the stars. Clouds make for an early night.",
+            "I travel for the view. One more hill, I always tell myself.",
+            "I look for ruins. A crooked line of stones is sometimes an old wall.",
+            "I wander. A crossroads and a little daylight are all I need.",
+            "I'm an adventurer. I mark the wells on my map before anything else.",
+            "I like to follow rivers. Sooner or later there's a crossing.",
+            "I explore caves. I count my steps between turns.",
+            "I walk the back roads. There's more time to notice things.",
+            "I travel from town to town. I ask about the bridges before I set out."
+        };
+
+        // Stable per speaker across saves. Neighboring actors can share a job
+        // without giving an identical account of it or affecting the world RNG.
+        private static string PersonalReply(Mobile actor, string[] choices)
+        {
+            int identity = actor == null ? 0 : (int)actor.Serial;
+            return choices[(identity & Int32.MaxValue) % choices.Length];
+        }
+
         private static string Work(Voice role, ResidentRecord person, Mobile actor)
         {
             switch (role)
             {
                 case Voice.Resident: return Profession(person) + " " + Neighborhood.Interest(person);
                 case Voice.Tavern: return "I keep the place running. Travelers are always looking for company.";
-                case Voice.Patron: return "Mostly I listen. A tavern is a good place to pick up stories.";
+                case Voice.Patron: return PersonalReply(actor, PatronReplies);
                 case Voice.Shop: return "I mind the shop. I like to know what people need before they ask.";
                 case Voice.Teacher: return "There's much to learn. First tell me what you've been practicing.";
                 case Voice.Healer: return "I tend to those who come to me in need.";
                 case Voice.Guard: return "I'm on watch. I'll keep my eyes on the street.";
                 case Voice.Herald: return "I carry the news. There's always another tale to tell.";
                 case Voice.Trainer: return "I look after animals. What have you brought me?";
-                case Voice.Bank: return "I keep accounts. Yours are between you and the bank.";
+                case Voice.Bank: return "I keep accounts. Mind who can hear me when you ask for your balance.";
                 case Voice.Official: return "I deal in the deeds a city needs.";
                 case Voice.Courier: return "I carry messages. Choose Talk if you'd like to hear about deliveries.";
                 case Voice.Story: return "Give me a moment. Some stories take a little telling.";
@@ -247,7 +285,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (citizen != null && citizen.CitizenService != 0 && !String.IsNullOrEmpty(citizen.CitizenPhrase))
                         return "I've got something to offer. Choose Talk and I'll explain.";
                     return "I keep an ear out for rumors. Ask me through Talk.";
-                case Voice.Traveler: return "I travel. The next stretch of road might take me anywhere.";
+                case Voice.Traveler: return PersonalReply(actor, TravelerReplies);
                 case Voice.EnRoute: return "I've a path to follow. Walk with me if you like.";
             }
             return null;
@@ -312,7 +350,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!(listener is PlayerMobile) || !vendor.CheckVendorAccess(listener))
                             return "I can't trade with you just now.";
                         if (vendor is CustomHairstylist)
-                            return listener.RaceID < 1 ? "I'm a barber. Ask to see my styles." :
+                            return listener.RaceID < 1 ? "Choose Hire for a cut or a change of color. Buy shows the dye list." :
                                 "I don't have a style to suit you.";
                         if (vendor is Server.Factions.FactionHorseVendor)
                             return "I deal in horses for my faction.";
