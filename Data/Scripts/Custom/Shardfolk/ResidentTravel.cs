@@ -380,12 +380,20 @@ namespace Server.Custom.Confictura.Shardfolk
             // one search, then recheck the actual gate and lease before moving.
             if (trip.Nearby)
             {
-                // A field just outside the workshop wall may require a full walk
-                // around the block. Share the ordinary travel budget on retry.
-                // A nearby balcony can be a long walk by the stairs. Allow the
-                // normal journey limit on the second search across floors.
-                bool stairs = !trip.Center && !trip.Commute && Math.Abs(body.Z - trip.Goal.Z) > 16;
-                int limit = trip.NearbyMisses == 0 ? 224 : (trip.Hauling || stairs) ? 4096 : 448;
+                // A counter just across a wall can require a walk around the block.
+                // Keep the cheap first pass. On retry use up to 32 slices of 28
+                // for an errand, or the ordinary journey limit for stairs or hauling.
+                bool errand = !trip.Center && !trip.Commute;
+                bool retry = trip.NearbyMisses > 0;
+                int limit = 224;
+                if (retry && (trip.Hauling || (errand && Math.Abs(body.Z - trip.Goal.Z) > 16)))
+                    limit = 4096;
+                // Going around a waiting line is a retry even when the first
+                // search found a short route through someone else's square.
+                else if (errand && (retry || trip.ClearApproach))
+                    limit = 896;
+                else if (retry)
+                    limit = 448;
                 trip.Route = new RoadGraph.Search(body, trip.Spot, limit, trip.Alternative);
             }
             else if (trip.Commute)
