@@ -96,6 +96,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 !Opponent(actor, foe) || Retreat(actor, person, foe) || !ActorRoutine.Perceives(actor, foe, 16))
                 return false;
 
+            if (actor.Hunt != null && actor.Hunt.Foe == foe)
+                return actor.Hunt.Allows();
             foreach (AggressorInfo attack in actor.Aggressors)
                 if (!attack.Expired && attack.Attacker == foe && attack.Defender == actor &&
                     (foe.Combatant == actor || DateTime.Now - attack.LastCombatTime <= TimeSpan.FromSeconds(15)))
@@ -197,7 +199,7 @@ namespace Server.Custom.Confictura.Shardfolk
             out bool continueTurn)
         {
             continueTurn = false;
-            Mobile other = Attacker(body);
+            Mobile other = body.Hunt == null ? Attacker(body) : body.Hunt.Foe;
             if (other == null)
                 return null;
 

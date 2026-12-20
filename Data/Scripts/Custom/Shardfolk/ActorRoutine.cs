@@ -257,6 +257,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 !Perceives(actor, target, 12) || !actor.CanBeHarmful(target, false))
                 return false;
 
+            ResidentMobile hunter = (ResidentMobile)actor;
+            if (hunter.Hunt != null && hunter.Hunt.Foe == target)
+                return true;
             foreach (AggressorInfo attack in actor.Aggressors)
                 if (!attack.Expired && attack.Attacker == target && attack.Defender == actor)
                     return true;
@@ -391,7 +394,8 @@ namespace Server.Custom.Confictura.Shardfolk
             DateTime now = TurnBasedCombatBridge.GetTime(actor);
             // LogicalTime stays fixed throughout a turn. The manager already
             // budgets each defensive pulse and pays movement or attack AP.
-            bool defending = turn && actor is ResidentMobile && actor.Aggressors.Count != 0;
+            bool defending = turn && actor is ResidentMobile &&
+                (actor.Aggressors.Count != 0 || ((ResidentMobile)actor).Hunt != null);
             if (entry.Busy || (!defending && now < entry.Due))
                 return false;
 
@@ -410,7 +414,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
                 bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);
                 entry.Due = now + TimeSpan.FromSeconds(turn ? 1 : walking ? 0.4 : 4 + (int)actor.Serial % 4);
-                if (resident != null && resident.Aggressors.Count != 0)
+                bool hunting = resident != null && resident.Hunt != null && resident.Hunt.Pulse();
+                if (resident != null && (hunting || resident.Aggressors.Count != 0))
                 {
                     bool continueTurn;
                     string response = ResidentDefense.React(resident, ref entry.NextCare, ref entry.NextCast, out continueTurn);
@@ -429,7 +434,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
 
                 if (!turn && TryActivity(entry, now))
+                {
+                    if (resident != null && resident.Hunt != null)
+                        entry.Due = now.AddMilliseconds(400);
                     return false;
+                }
 
                 // Service NPCs keep their post, interaction menus and speech ownership.
                 Mobile viewer = Visitor(actor);

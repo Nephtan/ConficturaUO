@@ -203,6 +203,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 Note(body, "dangers", rating.Samples);
                 return true;
             }
+            if (same && phase == "scouting" && now.Ticks < note.ExpiresUtc && HuntChoice.Watched(road))
+            {
+                if (HuntRound.Start(body, person, road))
+                {
+                    person.Intent = "Hunting";
+                    Change(body, person, note, "hunting", route[1], now, 0);
+                    return true;
+                }
+                Note(body, "no-target", note.Subject);
+            }
 
             // A closed entry must not strand someone while the original exit
             // is still usable. A moved or reused item must be selected anew.

@@ -62,6 +62,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Map TreatmentMap;
         internal bool UrgentTreatment;
         internal DungeonRoad DungeonEntry;
+        internal HuntRound Hunt;
+
+        internal bool WorldPermits(BaseCreature target)
+        {
+            return base.CanBeHarmful(target, false, false);
+        }
+
         internal BattleMagic Attempt;
         internal BattleMagic Impact;
 

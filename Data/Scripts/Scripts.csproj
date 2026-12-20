@@ -674,6 +674,8 @@
     <Compile Include="Custom\Shardfolk\RoadDanger.cs" />
     <Compile Include="Custom\Shardfolk\DungeonRoad.cs" />
     <Compile Include="Custom\Shardfolk\HuntingTrip.cs" />
+    <Compile Include="Custom\Shardfolk\HuntChoice.cs" />
+    <Compile Include="Custom\Shardfolk\HuntRound.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
