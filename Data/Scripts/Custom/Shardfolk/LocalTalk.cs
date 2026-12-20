@@ -20,7 +20,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Pause
         {
             internal Mobile Visitor, Actor;
-            internal DateTime Until;
+            internal DateTime Until, RoomUntil;
         }
 
         private static readonly List<Pause> Recent = new List<Pause>();
@@ -584,6 +584,61 @@ namespace Server.Custom.Confictura.Shardfolk
             return speaker;
         }
 
+        internal static bool RoomCourtesy(string address, Topic topic)
+        {
+            if (String.IsNullOrEmpty(address) ||
+                (topic != Topic.Greeting && topic != Topic.Thanks && topic != Topic.Farewell))
+                return false;
+            return String.Equals(address, "everyone", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(address, "friends", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(address, "folks", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // A greeting to the room can get one private, authored reply. Prefer a
+        // nearby sociable resident. Leave ambiguous personal addresses alone.
+        private static Mobile InTheRoom(Mobile visitor, string name, DateTime now)
+        {
+            if (Pending(visitor) || Recent.Exists(x => x.Visitor == visitor && x.RoomUntil > now))
+                return null;
+            int seen = 0;
+            int best = Int32.MinValue;
+            ResidentMobile speaker = null;
+            IPooledEnumerable near = visitor.GetMobilesInRange(6);
+            try
+            {
+                foreach (Mobile other in near)
+                {
+                    if (++seen > 128)
+                        return null;
+                    if (visitor == other)
+                        continue;
+                    if (Names(name, other.Name) && ActorRoutine.Perceives(visitor, other, 6))
+                        return null;
+                    ResidentMobile resident = other as ResidentMobile;
+                    if (resident == null || Speaking(resident, now) || Pending(resident) ||
+                        !Neighborhood.FreeToGreet(resident, now) || !Eligible(visitor, resident, 6))
+                        continue;
+                    ResidentRecord person = ResidentRegistry.ActiveProfile(resident);
+                    if (!Neighborhood.HasTime(person, now))
+                        continue;
+                    int distance = Math.Max(Math.Abs(resident.X - visitor.X), Math.Abs(resident.Y - visitor.Y));
+                    int score = (Neighborhood.Initiates(person) ? 3 : 0) - distance;
+                    if (person.Job == "Socialite")
+                        ++score;
+                    if (speaker == null || score > best || (score == best && (int)resident.Serial < (int)speaker.Serial))
+                    {
+                        speaker = resident;
+                        best = score;
+                    }
+                }
+            }
+            finally
+            {
+                near.Free();
+            }
+            return speaker;
+        }
+
         internal static bool Speaking(Mobile actor, DateTime now)
         {
             return Recent.Exists(x => x.Actor == actor && x.Until > now);
@@ -596,7 +651,7 @@ namespace Server.Custom.Confictura.Shardfolk
             for (int i = Recent.Count - 1; i >= 0; --i)
             {
                 Pause window = Recent[i];
-                if (window.Until > utc && !window.Actor.Deleted && !window.Visitor.Deleted)
+                if ((window.Until > utc || window.RoomUntil > utc) && !window.Actor.Deleted && !window.Visitor.Deleted)
                     continue;
 
                 CompanionReply answer;
@@ -826,9 +881,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void InterruptAll()
         {
+            List<KeyValuePair<Mobile, NetState>> previous = new List<KeyValuePair<Mobile, NetState>>(OptedIn);
             Exchanges.Clear();
             OptedIn.Clear();
             OneDetail.Clear();
+            foreach (KeyValuePair<Mobile, NetState> pair in previous)
+            {
+                NetState session = pair.Value;
+                if (!Core.Closing && session != null && session.Running && session.Socket != null &&
+                    pair.Key.NetState == session && session.Mobile == pair.Key && ResidentRegistry.IsHumanOnline(pair.Key))
+                    pair.Key.SendMessage("Assisted conversation has stopped. Use [FolkTalk on when it is available again.");
+            }
             if (Waiting.Count == 0)
                 return;
 
@@ -882,7 +945,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (Recent.Count >= 128 || Recent.Exists(x => x.Visitor == visitor && x.Until > now))
                 return;
-            Mobile actor = Addressed(visitor, name, range);
+            bool group = RoomCourtesy(name, topic) && !e.Speech.TrimStart().StartsWith("@", StringComparison.Ordinal);
+            if (group && (e.Type != MessageType.Regular || visitor.AccessLevel != AccessLevel.Player))
+                return;
+            Mobile actor = group ? InTheRoom(visitor, name, now) : Addressed(visitor, name, range);
             if (actor == null || Speaking(actor, now))
                 return;
             Voice voice = Identify(actor);
@@ -947,7 +1013,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
-            Begin(e, actor, now);
+            Pause turn = Begin(e, actor, now);
+            if (group)
+                turn.RoomUntil = now.AddSeconds(20);
             Deliver(visitor, actor, voice, topic, reply, now, range, noun);
         }
 

@@ -79,7 +79,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string Dialogue(CommandEventArgs e, int start)
         {
             if (e.Length == start)
-                return DialogueProvider.Report();
+                return DialogueProvider.OperatorReport();
             if (e.Length == start + 1)
             {
                 string mode = e.GetString(start).ToLowerInvariant();

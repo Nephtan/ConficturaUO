@@ -73,6 +73,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 Fallback, Discarded, Last, Active != null);
         }
 
+        internal static int BackoffSeconds
+        {
+            get
+            {
+                long remaining = Retry - Stopwatch.GetTimestamp();
+                return remaining <= 0 ? 0 : (int)((remaining + Stopwatch.Frequency - 1) / Stopwatch.Frequency);
+            }
+        }
+
+        internal static string OperatorReport()
+        {
+            int remaining = BackoffSeconds;
+            string report = Report();
+            if (remaining == 0)
+                return report;
+            return report + String.Format(" Local replies for at least {0}s. Usage limits still apply.", remaining);
+        }
+
         internal static string Toggle(bool on)
         {
             if (on && Mode == null)
@@ -86,7 +104,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     Cancel(Active);
                 LocalTalk.InterruptAll();
             }
-            return Report();
+            return OperatorReport();
         }
 
         private static void ClearExpired(Dictionary<Mobile, long> users, long now)

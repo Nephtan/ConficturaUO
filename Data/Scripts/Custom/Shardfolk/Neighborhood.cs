@@ -72,6 +72,12 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static bool FreeToGreet(ResidentMobile speaker, DateTime now)
+        {
+            return Available(speaker) &&
+                !Recent.Exists(x => now < x.Quiet && (x.First == speaker || x.Second == speaker));
+        }
+
         private static bool Available(ResidentMobile speaker)
         {
             ResidentRecord record = ResidentRegistry.ActiveProfile(speaker);
