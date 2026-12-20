@@ -10915,6 +10915,8 @@ namespace Server.Mobiles
                     List<int> fame = new List<int>();
                     List<int> karma = new List<int>();
 
+                    // Shared XML quests can qualify via more than one damage owner in this death.
+                    Dictionary<IXmlQuest, bool> credited = list.Count > 1 ? new Dictionary<IXmlQuest, bool>() : null;
                     bool givenQuestKill = false;
                     bool givenFactionKill = false;
 
@@ -10929,14 +10931,21 @@ namespace Server.Mobiles
 
                         if (party != null)
                         {
-                            int divedFame = totalFame / party.Members.Count;
-                            int divedKarma = totalKarma / party.Members.Count;
+                            int players = 0;
+                            foreach (PartyMemberInfo member in party.Members)
+                            {
+                                if (member != null && member.Mobile != null && member.Mobile.Player)
+                                    ++players;
+                            }
+
+                            int divedFame = totalFame / Math.Max(1, players);
+                            int divedKarma = totalKarma / Math.Max(1, players);
 
                             for (int j = 0; j < party.Members.Count; ++j)
                             {
                                 PartyMemberInfo info = party.Members[j] as PartyMemberInfo;
 
-                                if (info != null && info.Mobile != null)
+                                if (info != null && info.Mobile != null && info.Mobile.Player)
                                 {
                                     int index = titles.IndexOf(info.Mobile);
 
@@ -10945,8 +10954,6 @@ namespace Server.Mobiles
                                         titles.Add(info.Mobile);
                                         fame.Add(divedFame);
                                         karma.Add(divedKarma);
-                                        // modification to support XmlQuest Killtasks
-                                        XmlQuest.RegisterKill(this, ds.m_Mobile);
                                     }
                                     else
                                     {
@@ -10961,10 +10968,9 @@ namespace Server.Mobiles
                             titles.Add(ds.m_Mobile);
                             fame.Add(totalFame);
                             karma.Add(totalKarma);
-                            // modification to support XmlQuest Killtasks
-                            XmlQuest.RegisterKill(this, ds.m_Mobile);
                         }
 
+                        XmlQuest.RegisterKill(this, ds.m_Mobile, credited);
                         OnKilledBy(ds.m_Mobile);
 
                         if (!givenFactionKill)
