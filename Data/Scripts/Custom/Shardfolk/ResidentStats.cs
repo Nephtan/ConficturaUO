@@ -86,6 +86,82 @@ namespace Server.Custom.Confictura.Shardfolk
                 return counts;
             }
 
+            // Keep positions for shared resident tiles only. No viewer locations or mobile references.
+            private sealed class SharedFloor
+            {
+                internal Map Facet;
+                internal Point3D Place;
+                internal int People, Samples;
+
+                internal bool Before(SharedFloor other)
+                {
+                    if (Samples != other.Samples)
+                        return Samples > other.Samples;
+                    if (People != other.People)
+                        return People > other.People;
+                    if (Facet != other.Facet)
+                        return Facet.MapIndex < other.Facet.MapIndex;
+                    if (Place.X != other.Place.X)
+                        return Place.X < other.Place.X;
+                    if (Place.Y != other.Place.Y)
+                        return Place.Y < other.Place.Y;
+                    return Place.Z < other.Place.Z;
+                }
+            }
+
+            private long LastSample = -1;
+            private Dictionary<Map, Dictionary<Point3D, int>> Streaks = new Dictionary<Map, Dictionary<Point3D, int>>();
+            private readonly List<SharedFloor> Busiest = new List<SharedFloor>(5);
+
+            internal void Track(long minute, Dictionary<Map, Dictionary<Point3D, int>> floors)
+            {
+                if (minute < Began || minute < LastSample)
+                    return;
+                Busiest.Clear();
+                Dictionary<Map, Dictionary<Point3D, int>> next = new Dictionary<Map, Dictionary<Point3D, int>>();
+                foreach (KeyValuePair<Map, Dictionary<Point3D, int>> group in floors)
+                {
+                    Dictionary<Point3D, int> current = null, previous;
+                    Streaks.TryGetValue(group.Key, out previous);
+                    foreach (KeyValuePair<Point3D, int> tile in group.Value)
+                    {
+                        if (tile.Value < 2)
+                            continue;
+                        if (current == null)
+                            next.Add(group.Key, current = new Dictionary<Point3D, int>());
+                        int count = 0;
+                        if (previous != null && minute - LastSample <= 1)
+                            previous.TryGetValue(tile.Key, out count);
+                        if (count < Int32.MaxValue)
+                            ++count;
+                        current.Add(tile.Key, count);
+                        SharedFloor row = new SharedFloor { Facet = group.Key, Place = tile.Key, People = tile.Value, Samples = count };
+                        int rank = 0;
+                        while (rank < Busiest.Count && !row.Before(Busiest[rank]))
+                            ++rank;
+                        if (rank < 5)
+                        {
+                            if (Busiest.Count == 5)
+                                Busiest.RemoveAt(4);
+                            Busiest.Insert(rank, row);
+                        }
+                    }
+                }
+                Streaks = next;
+                LastSample = minute;
+            }
+
+            internal List<string> CrowdedPlaces(long minute)
+            {
+                List<string> lines = new List<string>();
+                if (LastSample < 0 || minute < LastSample || minute - LastSample >= Length || Busiest.Count == 0)
+                    return lines;
+                lines.Add("Shared at last sample    Residents / consecutive samples");
+                foreach (SharedFloor row in Busiest)
+                    lines.Add(String.Format("{0} {1}    {2} / {3}", row.Facet, row.Place, row.People, row.Samples));
+                return lines;
+            }
+
             internal long Total(int index)
             {
                 return Totals[index];
@@ -271,6 +347,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             Counts.Crowd(now, shared, watched);
+            Counts.Track(now, floors);
             if (m_LogInterval > 0 && now >= m_NextLog)
             {
                 m_NextLog = now + m_LogInterval;

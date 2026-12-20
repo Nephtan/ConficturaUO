@@ -61,7 +61,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
                 }
 
-                Population();
+                Population(now);
                 Activity();
                 Travel();
                 Fights();
@@ -90,7 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Lines.Add(label + " " + Pair(a) + "     " + other + " " + Pair(b));
             }
 
-            private void Population()
+            private void Population(long now)
             {
                 if (!ResidentRegistry.Healthy)
                 {
@@ -137,6 +137,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     Lines.Add("Shared tiles " + Source.Stacked + "    Watched " + Source.Watched + "    Peak " + High);
                     Lines.Add(String.Format("Sample count {0}    Mean shared {1:F1}    Watched {2:F1}", n,
                         (double)LastHour[(int)ResidentEvent.Shared] / n, (double)LastHour[(int)ResidentEvent.Seen] / n));
+                    List<string> places = Source.CrowdedPlaces(now);
+                    if (places.Count > 0)
+                    {
+                        Keep(places.Count);
+                        Lines.AddRange(places);
+                    }
                 }
             }
 
