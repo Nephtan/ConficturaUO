@@ -1,6 +1,7 @@
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using Server;
 using Server.Misc;
@@ -93,9 +94,8 @@ namespace Server.Items
                     this.Delete();
                 }
 
-                if (!HasTome)
+                if (!HasTome && SetupBook(from))
                 {
-                    SetupBook(from);
                     from.SendMessage("You take possession of the book!");
                     from.SendSound(0x3D);
                     LoggingFunctions.LogGeneric(from, "has found a Book of Questing.");
@@ -104,8 +104,30 @@ namespace Server.Items
             }
         }
 
-        public void SetupBook(Mobile from)
+        private bool SetupBook(Mobile from)
         {
+            List<EpicCharacter> good = new List<EpicCharacter>();
+            List<EpicCharacter> evil = new List<EpicCharacter>();
+            foreach (Mobile mobile in World.Mobiles.Values)
+            {
+                EpicCharacter helper = mobile as EpicCharacter;
+                if (helper == null || helper.Deleted || !helper.Alive || helper.Name == "the Great Earth Serpent"
+                    || helper.MyWorld == null || helper.MyWorld == Map.Internal || helper.MyWorld != helper.Map)
+                    continue;
+
+                if (helper.MyAlignment == "good")
+                    good.Add(helper);
+                else if (helper.MyAlignment == "evil")
+                    evil.Add(helper);
+            }
+
+            // Recovery of an existing journal is independent of the current helper roster.
+            if (good.Count == 0 || evil.Count == 0)
+            {
+                from.SendMessage("The people named in this journal are unavailable. Try again later.");
+                return false;
+            }
+
             QuestTome tome = new QuestTome();
 
             tome.QuestTomeOwner = from;
@@ -113,8 +135,8 @@ namespace Server.Items
             tome.Hue = Hue;
             tome.Name = Name;
 
-            NPCGood(from, tome);
-            NPCEvil(from, tome);
+            DescribeHelper(good[Utility.Random(good.Count)], tome);
+            DescribeHelper(evil[Utility.Random(evil.Count)], tome);
 
             tome.QuestTomeCitizen = "";
             tome.QuestTomeGoals = 0;
@@ -468,6 +490,7 @@ namespace Server.Items
             }
 
             from.AddToBackpack(tome);
+            return true;
         }
 
         public string RandomHerb()
@@ -555,155 +578,57 @@ namespace Server.Items
             return spell;
         }
 
-        public void NPCEvil(Mobile m, QuestTome book)
+        private static void DescribeHelper(EpicCharacter helper, QuestTome book)
         {
-            int c = 0;
-            bool picked = false;
+            Point3D location = new Point3D(helper.MyX, helper.MyY, 0);
+            Map map = helper.MyWorld;
 
-            while (!picked)
+            string coordinates = "";
+
+            int xLong = 0,
+                yLat = 0;
+            int xMins = 0,
+                yMins = 0;
+            bool xEast = false,
+                ySouth = false;
+
+            if (
+                Sextant.Format(
+                    location,
+                    map,
+                    ref xLong,
+                    ref yLat,
+                    ref xMins,
+                    ref yMins,
+                    ref xEast,
+                    ref ySouth
+                )
+            )
             {
-                ArrayList npcs = new ArrayList();
-                foreach (Mobile msg in World.Mobiles.Values)
-                    if (msg is EpicCharacter && msg.Name != "the Great Earth Serpent")
-                    {
-                        if (((EpicCharacter)msg).MyAlignment == "evil")
-                        {
-                            npcs.Add(msg);
-                            c++;
-                        }
-                    }
-
-                int o = Utility.RandomMinMax(0, c);
-
-                for (int i = 0; i < npcs.Count; ++i)
-                {
-                    EpicCharacter dude = (EpicCharacter)npcs[i];
-
-                    if (i == o)
-                    {
-                        Point3D WhoLoc = new Point3D(dude.MyX, dude.MyY, 0);
-                        Map WhoMap = dude.MyWorld;
-
-                        string my_location = "";
-
-                        int xLong = 0,
-                            yLat = 0;
-                        int xMins = 0,
-                            yMins = 0;
-                        bool xEast = false,
-                            ySouth = false;
-
-                        if (
-                            Sextant.Format(
-                                WhoLoc,
-                                WhoMap,
-                                ref xLong,
-                                ref yLat,
-                                ref xMins,
-                                ref yMins,
-                                ref xEast,
-                                ref ySouth
-                            )
-                        )
-                        {
-                            my_location = String.Format(
-                                "{0}° {1}'{2}, {3}° {4}'{5}",
-                                yLat,
-                                yMins,
-                                ySouth ? "S" : "N",
-                                xLong,
-                                xMins,
-                                xEast ? "E" : "W"
-                            );
-                        }
-
-                        book.QuestTomeWorldEvil = Server.Misc.Worlds.GetMyWorld(
-                            WhoMap,
-                            WhoLoc,
-                            dude.MyX,
-                            dude.MyY
-                        );
-                        book.QuestTomeNPCEvil = dude.Name + " " + dude.Title;
-                        book.QuestTomeLocateEvil = my_location;
-                        picked = true;
-                    }
-                }
+                coordinates = String.Format(
+                    "{0}° {1}'{2}, {3}° {4}'{5}",
+                    yLat,
+                    yMins,
+                    ySouth ? "S" : "N",
+                    xLong,
+                    xMins,
+                    xEast ? "E" : "W"
+                );
             }
-        }
 
-        public void NPCGood(Mobile m, QuestTome book)
-        {
-            int c = 0;
-            bool picked = false;
-
-            while (!picked)
+            string world = Worlds.GetMyWorld(map, location, helper.MyX, helper.MyY);
+            string name = helper.Name + " " + helper.Title;
+            if (helper.MyAlignment == "good")
             {
-                ArrayList npcs = new ArrayList();
-                foreach (Mobile msg in World.Mobiles.Values)
-                    if (msg is EpicCharacter && msg.Name != "the Great Earth Serpent")
-                    {
-                        if (((EpicCharacter)msg).MyAlignment == "good")
-                        {
-                            npcs.Add(msg);
-                            c++;
-                        }
-                    }
-
-                int o = Utility.RandomMinMax(0, c);
-
-                for (int i = 0; i < npcs.Count; ++i)
-                {
-                    EpicCharacter dude = (EpicCharacter)npcs[i];
-
-                    if (i == o)
-                    {
-                        Point3D WhoLoc = new Point3D(dude.MyX, dude.MyY, 0);
-                        Map WhoMap = dude.MyWorld;
-
-                        string my_location = "";
-
-                        int xLong = 0,
-                            yLat = 0;
-                        int xMins = 0,
-                            yMins = 0;
-                        bool xEast = false,
-                            ySouth = false;
-
-                        if (
-                            Sextant.Format(
-                                WhoLoc,
-                                WhoMap,
-                                ref xLong,
-                                ref yLat,
-                                ref xMins,
-                                ref yMins,
-                                ref xEast,
-                                ref ySouth
-                            )
-                        )
-                        {
-                            my_location = String.Format(
-                                "{0}° {1}'{2}, {3}° {4}'{5}",
-                                yLat,
-                                yMins,
-                                ySouth ? "S" : "N",
-                                xLong,
-                                xMins,
-                                xEast ? "E" : "W"
-                            );
-                        }
-
-                        book.QuestTomeWorldGood = Server.Misc.Worlds.GetMyWorld(
-                            WhoMap,
-                            WhoLoc,
-                            dude.MyX,
-                            dude.MyY
-                        );
-                        book.QuestTomeNPCGood = dude.Name + " " + dude.Title;
-                        book.QuestTomeLocateGood = my_location;
-                        picked = true;
-                    }
-                }
+                book.QuestTomeWorldGood = world;
+                book.QuestTomeNPCGood = name;
+                book.QuestTomeLocateGood = coordinates;
+            }
+            else
+            {
+                book.QuestTomeWorldEvil = world;
+                book.QuestTomeNPCEvil = name;
+                book.QuestTomeLocateEvil = coordinates;
             }
         }
 

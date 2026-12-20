@@ -434,8 +434,8 @@ namespace Server.Items
                     if (citizen.Fame == 0 && book.RumorFrom == "" && antique < 100)
                     {
                         citizen.Fame = 1;
-                        SetRumor(citizen, book);
-                        rumor = GetRumor(book, antique, true);
+                        if (SetRumor(citizen, book))
+                            rumor = GetRumor(book, antique, true);
                     }
                 }
             }
@@ -515,133 +515,26 @@ namespace Server.Items
             return "";
         }
 
-        public static void SetRumor(Mobile m, MuseumBook book)
+        private static bool SetRumor(Mobile m, MuseumBook book)
         {
-            book.RumorGoal = Utility.RandomMinMax(1, 2);
-            if (book.ItemValue < 1)
+            int goal = Utility.RandomMinMax(1, 2);
+            int value = book.ItemValue;
+            if (value < 1)
             {
-                book.ItemValue = Utility.RandomMinMax(120, 200) * 100;
-                book.ItemValue = (int)(book.ItemValue * (MyServerSettings.GetGoldCutRate() * .01));
+                value = Utility.RandomMinMax(120, 200) * 100;
+                value = (int)(value * (MyServerSettings.GetGoldCutRate() * .01));
             }
 
-            string searchLocation = "the Land of Sosaria";
+            string land, dungeon;
+            if (!QuestTome.TryFindLead(goal, out land, out dungeon))
+                return false;
 
-            switch (Utility.RandomMinMax(0, 10))
-            {
-                case 0:
-                    searchLocation = "the Land of Sosaria";
-                    break;
-                case 1:
-                    searchLocation = "the Land of Lodoria";
-                    break;
-                case 2:
-                    searchLocation = "the Serpent Island";
-                    break;
-                case 3:
-                    searchLocation = "the Land of Sosaria";
-                    break;
-                case 4:
-                    searchLocation = "the Land of Lodoria";
-                    break;
-                case 5:
-                    searchLocation = "the Serpent Island";
-                    break;
-                case 6:
-                    searchLocation = "the Island of Umber Veil";
-                    break;
-                case 7:
-                    searchLocation = "the Land of Ambrosia";
-                    break;
-                case 8:
-                    searchLocation = "the Isles of Dread";
-                    break;
-                case 9:
-                    searchLocation = "the Savaged Empire";
-                    break;
-                case 10:
-                    searchLocation = "the Bottle World of Kuldar";
-                    break;
-            }
-
-            string dungeon = "the Dungeon of Doom";
-
-            int aCount = 0;
-
-            ArrayList targets = new ArrayList();
-
-            if (book.RumorGoal == 1)
-            {
-                foreach (Mobile target in World.Mobiles.Values)
-                    if (
-                        target.Region is DungeonRegion
-                        && target.Fame >= 18000
-                        && !(
-                            target is Exodus
-                            || target is CodexGargoyleA
-                            || target is CodexGargoyleB
-                            || target is Syth
-                        )
-                    )
-                    {
-                        if (
-                            Server.Misc.Worlds.GetMyWorld(
-                                target.Map,
-                                target.Location,
-                                target.X,
-                                target.Y
-                            ) == searchLocation
-                        )
-                        {
-                            targets.Add(target);
-                            aCount++;
-                        }
-                    }
-            }
-            else
-            {
-                foreach (Item target in World.Items.Values)
-                    if (target is SearchBase || target is StealBase)
-                    {
-                        if (
-                            Server.Misc.Worlds.GetMyWorld(
-                                target.Map,
-                                target.Location,
-                                target.X,
-                                target.Y
-                            ) == searchLocation
-                        )
-                        {
-                            targets.Add(target);
-                            aCount++;
-                        }
-                    }
-            }
-
-            aCount = Utility.RandomMinMax(1, aCount);
-
-            int xCount = 0;
-            for (int i = 0; i < targets.Count; ++i)
-            {
-                xCount++;
-
-                if (xCount == aCount)
-                {
-                    if (book.RumorGoal == 1)
-                    {
-                        Mobile finding = (Mobile)targets[i];
-                        dungeon = Server.Misc.Worlds.GetRegionName(finding.Map, finding.Location);
-                    }
-                    else
-                    {
-                        Item finding = (Item)targets[i];
-                        dungeon = Server.Misc.Worlds.GetRegionName(finding.Map, finding.Location);
-                    }
-                }
-            }
-
-            book.RumorWorld = searchLocation;
+            book.RumorGoal = goal;
+            book.ItemValue = value;
+            book.RumorWorld = land;
             book.RumorDungeon = dungeon;
-            book.RumorFrom = "" + m.Name + " " + m.Title + "";
+            book.RumorFrom = m.Name + " " + m.Title;
+            return true;
         }
 
         public static int GetMuseums(int key, MuseumBook book)

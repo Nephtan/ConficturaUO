@@ -860,8 +860,8 @@ namespace Server.Items
                         && !Active.ContainsKey(book))
                     {
                         citizen.Fame = 1;
-                        SetRumor(citizen, book);
-                        rumor = GetRumor(book, true);
+                        if (SetRumor(citizen, book))
+                            rumor = GetRumor(book, true);
                     }
                 }
             }
@@ -959,133 +959,82 @@ namespace Server.Items
             return "";
         }
 
-        public static void SetRumor(Mobile m, QuestTome book)
+        private static bool SetRumor(Mobile m, QuestTome book)
         {
-            book.QuestTomeType = Utility.RandomMinMax(1, 2);
-
+            int goal = Utility.RandomMinMax(1, 2);
             if (book.QuestTomeGoals > 2)
+                goal = 3;
+
+            string land, dungeon;
+            if (!TryFindLead(goal, out land, out dungeon))
+                return false;
+
+            book.QuestTomeType = goal;
+            book.QuestTomeLand = land;
+            book.QuestTomeDungeon = dungeon;
+            book.QuestTomeCitizen = m.Name + " " + m.Title;
+            return true;
+        }
+
+        // Keep the original weights and the draw order shared by the two books.
+        private static readonly string[] LeadLands =
+        {
+            "the Land of Sosaria", "the Land of Lodoria", "the Serpent Island",
+            "the Land of Sosaria", "the Land of Lodoria", "the Serpent Island",
+            "the Island of Umber Veil", "the Land of Ambrosia", "the Isles of Dread",
+            "the Savaged Empire", "the Bottle World of Kuldar"
+        };
+
+        internal static bool TryFindLead(int goal, out string land, out string dungeon)
+        {
+            land = LeadLands[Utility.Random(LeadLands.Length)];
+            dungeon = null;
+            List<string> places = new List<string>();
+            if (goal == 1)
             {
-                book.QuestTomeType = 3;
-            }
+                foreach (Mobile mobile in World.Mobiles.Values)
+                {
+                    BaseCreature target = mobile as BaseCreature;
+                    if (target == null || target.Fame < 18000 || !(target.Region is DungeonRegion)
+                        || target is Exodus || target is CodexGargoyleA || target is CodexGargoyleB || target is Syth
+                        || !Independent(target) || !target.Alive || target.Blessed || BaseCreature.AlwaysInvulnerable(target)
+                        || ResidentRegistry.IsBody(target))
+                        continue;
 
-            string searchLocation = "the Land of Sosaria";
-
-            switch (Utility.RandomMinMax(0, 10))
-            {
-                case 0:
-                    searchLocation = "the Land of Sosaria";
-                    break;
-                case 1:
-                    searchLocation = "the Land of Lodoria";
-                    break;
-                case 2:
-                    searchLocation = "the Serpent Island";
-                    break;
-                case 3:
-                    searchLocation = "the Land of Sosaria";
-                    break;
-                case 4:
-                    searchLocation = "the Land of Lodoria";
-                    break;
-                case 5:
-                    searchLocation = "the Serpent Island";
-                    break;
-                case 6:
-                    searchLocation = "the Island of Umber Veil";
-                    break;
-                case 7:
-                    searchLocation = "the Land of Ambrosia";
-                    break;
-                case 8:
-                    searchLocation = "the Isles of Dread";
-                    break;
-                case 9:
-                    searchLocation = "the Savaged Empire";
-                    break;
-                case 10:
-                    searchLocation = "the Bottle World of Kuldar";
-                    break;
-            }
-
-            string dungeon = "the Dungeon of Doom";
-
-            int aCount = 0;
-
-            ArrayList targets = new ArrayList();
-
-            if (book.QuestTomeType == 1)
-            {
-                foreach (Mobile target in World.Mobiles.Values)
-                    if (
-                        target.Region is DungeonRegion
-                        && target.Fame >= 18000
-                        && !(
-                            target is Exodus
-                            || target is CodexGargoyleA
-                            || target is CodexGargoyleB
-                            || target is Syth
-                        )
-                    )
-                    {
-                        if (
-                            Server.Misc.Worlds.GetMyWorld(
-                                target.Map,
-                                target.Location,
-                                target.X,
-                                target.Y
-                            ) == searchLocation
-                        )
-                        {
-                            targets.Add(target);
-                            aCount++;
-                        }
-                    }
+                    AddLead(places, land, target.Map, target.Location, false);
+                }
             }
             else
             {
-                foreach (Item target in World.Items.Values)
-                    if (target is SearchBase || target is StealBase)
-                    {
-                        if (
-                            Server.Misc.Worlds.GetMyWorld(
-                                target.Map,
-                                target.Location,
-                                target.X,
-                                target.Y
-                            ) == searchLocation
-                        )
-                        {
-                            targets.Add(target);
-                            aCount++;
-                        }
-                    }
-            }
-
-            aCount = Utility.RandomMinMax(1, aCount);
-
-            int xCount = 0;
-            for (int i = 0; i < targets.Count; ++i)
-            {
-                xCount++;
-
-                if (xCount == aCount)
+                foreach (Item item in World.Items.Values)
                 {
-                    if (book.QuestTomeType == 1)
-                    {
-                        Mobile finding = (Mobile)targets[i];
-                        dungeon = Server.Misc.Worlds.GetRegionName(finding.Map, finding.Location);
-                    }
-                    else
-                    {
-                        Item finding = (Item)targets[i];
-                        dungeon = Server.Misc.Worlds.GetRegionName(finding.Map, finding.Location);
-                    }
+                    if (!(item is SearchBase || item is StealBase) || item.Deleted || item.Parent != null
+                        || ((BaseAddon)item).Components.Count == 0)
+                        continue;
+
+                    AddLead(places, land, item.Map, item.Location, goal == 3);
                 }
             }
 
-            book.QuestTomeLand = searchLocation;
-            book.QuestTomeDungeon = dungeon;
-            book.QuestTomeCitizen = "" + m.Name + " " + m.Title + "";
+            // Keep the normal chance and citizen cooldown. A failed search must not lock the journal.
+            if (places.Count == 0)
+                return false;
+
+            dungeon = places[Utility.Random(places.Count)];
+            return true;
+        }
+
+        private static void AddLead(List<string> places, string land, Map map, Point3D location, bool confrontation)
+        {
+            if (!WorldActors.Playable(map) || Worlds.GetMyWorld(map, location, location.X, location.Y) != land)
+                return;
+
+            string place = Worlds.GetRegionName(map, location);
+            if (String.IsNullOrEmpty(place) || (confrontation && Region.Find(location, map).Name != place))
+                return;
+
+            // Multiple targets in one region give that region its original weight.
+            places.Add(place);
         }
 
         public static bool FoundItem(Mobile player, int type, MajorItemOnCorpse chest)
