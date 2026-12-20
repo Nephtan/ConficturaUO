@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Custom.Confictura.Shardfolk;
 using Server.Commands;
@@ -973,24 +974,75 @@ namespace Server.Misc
             }
         }
 
-        private static bool GivePotion(Mobile from, Item dropped, Mobile henchman)
+        private enum Remedy
+        {
+            None,
+            Cure,
+            Refresh,
+            Heal,
+            Rejuvenate,
+            Mana
+        }
+
+        private static Remedy PotionEffect(Item dropped)
         {
             if (dropped is LesserCurePotion || dropped is CurePotion || dropped is GreaterCurePotion)
-                henchman.CurePoison(henchman);
-            else if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
-                henchman.Stam = henchman.StamMax;
-            else if (dropped is LesserHealPotion || dropped is HealPotion || dropped is GreaterHealPotion)
-                henchman.Hits = henchman.HitsMax;
-            else if (dropped is LesserRejuvenatePotion || dropped is RejuvenatePotion || dropped is GreaterRejuvenatePotion)
+                return Remedy.Cure;
+            if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
+                return Remedy.Refresh;
+            if (dropped is LesserHealPotion || dropped is HealPotion || dropped is GreaterHealPotion)
+                return Remedy.Heal;
+            if (dropped is LesserRejuvenatePotion || dropped is RejuvenatePotion || dropped is GreaterRejuvenatePotion)
+                return Remedy.Rejuvenate;
+            if (dropped is LesserManaPotion || dropped is ManaPotion || dropped is GreaterManaPotion)
+                return Remedy.Mana;
+            return Remedy.None;
+        }
+
+        private static bool GivePotion(Mobile from, Item dropped, Mobile henchman, Remedy remedy)
+        {
+            IDisposable scope = null;
+            if (TurnBasedCombatBridge.IsParticipant(henchman))
             {
-                henchman.Hits = henchman.HitsMax;
-                henchman.Stam = henchman.StamMax;
-                henchman.Mana = henchman.ManaMax;
+                // A native inventory drop reserves AP but does not identify the giver to resource setters.
+                TurnBasedCombatManager turns = TurnBasedCombatManager.Instance;
+                TurnParticipant actor = turns.GetParticipant(from);
+                TurnParticipant patient = turns.GetParticipant(henchman);
+                if (actor == null || patient == null || actor.Group != patient.Group || actor.Group.Current != actor)
+                {
+                    from.SendMessage("You can give a potion during your own turn in this battle.");
+                    return false;
+                }
+
+                TurnActionRequest request = actor.Pending == null ? null : actor.Pending.Request;
+                if (request == null || request.Kind != TurnActionKind.Drop || request.Actor != from ||
+                    request.Target != henchman || request.Context != dropped || !from.CanBeBeneficial(henchman))
+                    return false;
+
+                scope = TurnBasedCombatBridge.BeginMutation(
+                    new TurnMutationRequest(from, henchman, TurnMutationKind.Healing, 0, 0)
+                );
+                if (scope == null)
+                    return false;
             }
-            else if (dropped is LesserManaPotion || dropped is ManaPotion || dropped is GreaterManaPotion)
-                henchman.Mana = henchman.ManaMax;
-            else
-                return false;
+
+            using (scope)
+            {
+                if (remedy == Remedy.Cure)
+                {
+                    if (!henchman.CurePoison(henchman) || henchman.Poisoned)
+                        return false;
+                }
+                else
+                {
+                    if (remedy == Remedy.Heal || remedy == Remedy.Rejuvenate)
+                        henchman.Hits = henchman.HitsMax;
+                    if (remedy == Remedy.Refresh || remedy == Remedy.Rejuvenate)
+                        henchman.Stam = henchman.StamMax;
+                    if (remedy == Remedy.Mana || remedy == Remedy.Rejuvenate)
+                        henchman.Mana = henchman.ManaMax;
+                }
+            }
 
             henchman.Say((henchman is HenchmanMonster ? "Good, " : "Thank you, ") + from.Name + ".");
             henchman.RevealingAction();
@@ -1013,6 +1065,7 @@ namespace Server.Misc
                 return false;
 
             string gift = null;
+            Remedy remedy = PotionEffect(dropped);
             if (dropped is Bandage)
             {
                 henchman.Hunger = henchman.Hunger + dropped.Amount;
@@ -1035,8 +1088,13 @@ namespace Server.Misc
                 dropped.Delete();
                 gift = "bandages";
             }
-            else if (GivePotion(from, dropped, henchman))
+            else if (remedy != Remedy.None)
+            {
+                if (!GivePotion(from, dropped, henchman, remedy))
+                    return false;
+
                 gift = "potion";
+            }
             else
             {
                 int nAmount = dropped.Amount;
