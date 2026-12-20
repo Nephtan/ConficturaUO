@@ -202,7 +202,7 @@ namespace Server.Regions
                 if (m_SpawnTimer == null)
                 {
                     TimeSpan time = RandomTime();
-                    m_SpawnTimer = Timer.DelayCall(time, new TimerCallback(TimerCallback));
+                    Schedule(time);
                     m_NextSpawn = DateTime.Now + time;
                 }
             }
@@ -213,14 +213,25 @@ namespace Server.Regions
             }
         }
 
-        private void TimerCallback()
+        private void Schedule(TimeSpan delay)
         {
-            int amount = Math.Max((m_Max - m_SpawnedObjects.Count) / 3, 1);
+            // Stop cannot recall a callback already waiting in Timer.Slice.
+            Timer scheduled = null;
+            scheduled = Timer.DelayCall(delay, delegate { TimerCallback(scheduled); });
+            m_SpawnTimer = scheduled;
+        }
 
-            for (int i = 0; i < amount; i++)
-                Spawn();
+        private void TimerCallback(Timer scheduled)
+        {
+            if (m_SpawnTimer != scheduled)
+                return;
 
             m_SpawnTimer = null;
+            int amount = Math.Max((m_Max - m_SpawnedObjects.Count) / 3, 1);
+
+            for (int i = 0; i < amount && Spawning; i++)
+                Spawn();
+
             CheckTimer();
         }
 
@@ -325,10 +336,7 @@ namespace Server.Regions
                         m_SpawnTimer.Stop();
 
                     TimeSpan delay = m_NextSpawn - DateTime.Now;
-                    m_SpawnTimer = Timer.DelayCall(
-                        delay > TimeSpan.Zero ? delay : TimeSpan.Zero,
-                        new TimerCallback(TimerCallback)
-                    );
+                    Schedule(delay > TimeSpan.Zero ? delay : TimeSpan.Zero);
                 }
             }
 

@@ -501,7 +501,14 @@ namespace Server.Mobiles
         public bool IsDeadPet
         {
             get { return m_IsDeadPet; }
-            set { m_IsDeadPet = value; }
+            set
+            {
+                if (m_IsDeadPet == value)
+                    return;
+
+                m_IsDeadPet = value;
+                NotifyWorldPresence();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]

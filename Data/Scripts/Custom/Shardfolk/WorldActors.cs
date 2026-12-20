@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    [Flags]
+    internal enum Capability
+    {
+        None = 0, Perception = 1, Resident = 2, Clone = 4, Contract = 8, Familiar = 16,
+        Citizen = 32, Trade = 64, Bank = 128, Heal = 256, Guard = 512, PlayerShop = 1024,
+        Controlled = 2048, Summon = 4096, Mount = 8192, Teacher = 16384
+    }
+
+    // Derived index only. A route or conversation cannot acquire ownership from this table.
+    internal static class WorldActors
+    {
+        private sealed class Binding
+        {
+            public Mobile Body;
+            public Map Facet;
+            public long Generation;
+            public Capability Kind;
+        }
+
+        private static readonly Dictionary<int, Binding> Index = new Dictionary<int, Binding>();
+        private static readonly int[] Populated = new int[7];
+        private static long m_Sequence;
+        private static bool m_Ready;
+
+        internal static event Action<Mobile> Released;
+
+        public static void Initialize()
+        {
+            if (m_Ready)
+                return;
+
+            m_Ready = true;
+            Mobile.WorldPresenceChanged += Refresh;
+            foreach (Mobile m in World.Mobiles.Values)
+                Refresh(m);
+        }
+
+        internal static int Count(Map map)
+        {
+            return Playable(map) ? Populated[map.MapIndex] : 0;
+        }
+
+        internal static bool Playable(Map map)
+        {
+            return map != null && map != Map.Internal && map.MapIndex >= 0 &&
+                map.MapIndex < Populated.Length && Map.Maps[map.MapIndex] == map;
+        }
+
+        private static bool Eligible(Mobile actor)
+        {
+            if (actor == null || actor.Deleted || actor.Player || actor.Account != null || actor.NetState != null ||
+                !Playable(actor.Map) || actor.IsDeadBondedPet || !actor.Alive || World.FindMobile(actor.Serial) != actor)
+                return false;
+
+            ResidentMobile body = actor as ResidentMobile;
+            if (body != null)
+                return ResidentRegistry.ActiveProfile(body) != null;
+
+            return !(actor is PlayerMobile);
+        }
+
+        private static Capability Classify(Mobile actor)
+        {
+            Capability result = Capability.Perception;
+            if (actor is ResidentMobile)
+                return result | Capability.Resident;
+            if (actor is CharacterClone)
+                result |= Capability.Clone;
+            if (actor is HenchmanArcher || actor is HenchmanFighter || actor is HenchmanMonster || actor is HenchmanWizard)
+                result |= Capability.Contract;
+            if (actor is HenchmanFamiliar)
+                result |= Capability.Familiar;
+            if (actor is PlayerVendor)
+                result |= Capability.PlayerShop;
+            if (actor is Citizens)
+                result |= Capability.Citizen;
+            if (actor is Banker)
+                result |= Capability.Bank;
+            if (actor is BaseHealer)
+                result |= Capability.Heal;
+            if (actor is TownGuards)
+                result |= Capability.Guard;
+            if (actor is IMount)
+                result |= Capability.Mount;
+            return result;
+        }
+
+        private static void Drop(Binding binding)
+        {
+            Index.Remove(binding.Body.Serial);
+            --Populated[binding.Facet.MapIndex];
+            Action<Mobile> release = Released;
+            if (release != null)
+                release(binding.Body);
+        }
+
+        private static void Refresh(Mobile actor)
+        {
+            if (!m_Ready || actor == null || World.Loading)
+                return;
+
+            Binding existing;
+            bool valid = Eligible(actor);
+            if (Index.TryGetValue(actor.Serial, out existing))
+            {
+                if (existing.Body != actor && World.FindMobile(actor.Serial) != actor)
+                    return;
+                if (valid && existing.Body == actor && existing.Facet == actor.Map)
+                    return;
+                Drop(existing);
+            }
+
+            if (!valid)
+                return;
+
+            Binding fresh = new Binding();
+            fresh.Body = actor;
+            fresh.Facet = actor.Map;
+            fresh.Generation = ++m_Sequence;
+            fresh.Kind = Classify(actor);
+            Index.Add(actor.Serial, fresh);
+            ++Populated[actor.Map.MapIndex];
+            ResidentMobile resident = actor as ResidentMobile;
+            if (resident != null)
+                ActorRoutine.RegisterResident(resident);
+        }
+
+        internal static Capability Resolve(Mobile actor, out long generation)
+        {
+            generation = 0;
+            if (!m_Ready || actor == null || World.Loading)
+                return Capability.None;
+
+            Binding binding;
+            if (!Index.TryGetValue(actor.Serial, out binding) || binding.Body != actor ||
+                binding.Facet != actor.Map || !Eligible(actor))
+            {
+                Refresh(actor);
+                if (!Index.TryGetValue(actor.Serial, out binding) || binding.Body != actor)
+                    return Capability.None;
+            }
+
+            generation = binding.Generation;
+            Capability result = binding.Kind;
+            BaseCreature creature = actor as BaseCreature;
+            if (creature != null)
+            {
+                if (creature.Controlled || creature.ControlMaster != null)
+                    result |= Capability.Controlled;
+                if (creature.Summoned || creature.SummonMaster != null)
+                    result |= Capability.Summon;
+                if (creature.CanTeach)
+                    result |= Capability.Teacher;
+            }
+            BaseVendor vendor = actor as BaseVendor;
+            if (vendor != null && vendor.IsActiveVendor)
+                result |= Capability.Trade;
+            return result;
+        }
+    }
+}

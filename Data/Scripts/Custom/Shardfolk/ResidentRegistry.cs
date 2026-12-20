@@ -49,11 +49,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (lines.Length != 1 || !Int32.TryParse(lines[0], out m_Cap) || m_Cap < 0 || m_Cap > 4096)
                     throw new InvalidDataException();
 
+                HomeQuotas.Load();
                 State = ResidentStore.Open();
             }
             catch (Exception e)
             {
-                Quarantine("Check Population.cfg and restore a complete world/profile pair. " + e.GetType().Name);
+                Quarantine("Check Population.cfg, HomeQuotas.cfg and restore a complete world/profile pair. " + e.GetType().Name);
             }
         }
 
@@ -242,7 +243,7 @@ namespace Server.Custom.Confictura.Shardfolk
                             continue;
 
                         Point3D p = new Point3D(operatorMobile.X + dx, operatorMobile.Y + dy, operatorMobile.Z);
-                        if (map.CanSpawnMobile(p) && operatorMobile.InLOS(p) &&
+                        if (map.CanSpawnMobile(p) && operatorMobile.InLOS(p) && HomeQuotas.Available(State.People, map, p) &&
                             BaseHouse.FindHouseAt(p, map, 16) == null && Region.Find(p, map) == operatorMobile.Region)
                         {
                             point = p;
@@ -276,7 +277,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (index < 0)
                 return "Choose Miner, Crafter, Merchant, Adventurer, Mage, Builder or Socialite.";
             if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
-                return "Check pause state, population limit and a clear nearby tile.";
+                return "Check pause state, global and local home limits and a clear nearby tile.";
 
             ResidentRecord r = new ResidentRecord();
             r.Id = Guid.NewGuid().ToString("N");

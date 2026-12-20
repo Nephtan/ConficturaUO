@@ -3968,6 +3968,15 @@ namespace Server
         /// Overridable. Event invoked after the Mobile is <see cref="Resurrect">resurrected</see>.
         /// <seealso cref="Resurrect" />
         /// </summary>
+        public static event Action<Mobile> WorldPresenceChanged;
+
+        protected void NotifyWorldPresence()
+        {
+            Action<Mobile> changed = WorldPresenceChanged;
+            if (changed != null && !World.Loading)
+                changed(this);
+        }
+
         public virtual void OnAfterResurrect() { }
 
         public virtual void Resurrect()
@@ -4015,6 +4024,7 @@ namespace Server
                 this.SendIncomingPacket();
 
                 OnAfterResurrect();
+                NotifyWorldPresence();
 
                 //Send( new DeathStatus( false ) );
             }
@@ -4126,6 +4136,7 @@ namespace Server
             m_MountItem = null;
 
             World.RemoveMobile(this);
+            NotifyWorldPresence();
 
             OnAfterDelete();
 
@@ -4434,6 +4445,7 @@ namespace Server
 
             Region.OnDeath(this);
             OnDeath(c);
+            NotifyWorldPresence();
         }
 
         private Container m_Corpse;
@@ -8803,6 +8815,7 @@ namespace Server
                     }
 
                     OnMapChange(oldMap);
+                    NotifyWorldPresence();
                 }
             }
         }
@@ -10828,6 +10841,7 @@ namespace Server
             }
 
             OnMapChange(oldMap);
+            NotifyWorldPresence();
             OnLocationChange(oldLocation);
 
             if (m_Region != null)

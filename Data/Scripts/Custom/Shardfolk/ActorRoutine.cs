@@ -127,7 +127,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Available(ResidentMobile body, ResidentRecord profile)
         {
-            return OwnsRoutine(body) && CanAct(body) && !body.Hidden && !body.Warmode &&
+            return OwnsRoutine(body) && CanAct(body) && !ResidentPortal.Waiting(body) && !body.Hidden && !body.Warmode &&
                 body.Combatant == null && body.Aggressors.Count == 0 && body.Aggressed.Count == 0 &&
                 profile.Controller == 0 && !TurnBasedCombatBridge.IsParticipant(body) &&
                 !World.Saving && !World.Loading && ResidentRegistry.ActiveProfile(body) == profile;

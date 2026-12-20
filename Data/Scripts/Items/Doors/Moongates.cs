@@ -1,6 +1,7 @@
 using System;
 using Server;
 using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Spells;
 
 namespace Server.Items
@@ -228,6 +229,12 @@ namespace Server.Items
         {
             if (m_Active)
             {
+                if (m is ResidentMobile && GetType() == typeof(moongates))
+                {
+                    ResidentPortal.Enter(this, (ResidentMobile)m);
+                    return false;
+                }
+
                 if (!m_Creatures && !m.Player)
                     return true;
                 else if (m_CombatCheck && SpellHelper.CheckCombat(m))
