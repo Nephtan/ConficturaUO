@@ -376,6 +376,20 @@ namespace Server.Misc
             return false;
         }
 
+        private static void DismountFollower(Mobile follower)
+        {
+            IMount mount = follower.Mount;
+            if (mount == null || mount.Rider != follower)
+                return;
+
+            // An ethereal mount returns to the rider's pack. Only its replica is disposable.
+            mount.Rider = null;
+            if (mount is EtherealMountClone)
+                ((EtherealMountClone)mount).Delete();
+            else if (mount is BaseCreature)
+                ((BaseCreature)mount).Delete();
+        }
+
         public static void ForceSlow(Mobile m)
         {
             if (
@@ -386,13 +400,7 @@ namespace Server.Misc
             )
             {
                 BaseCreature bc = (BaseCreature)m;
-                IMount mount = m.Mount;
-                if (mount != null)
-                {
-                    mount.Rider = null;
-                    BaseCreature horse = (BaseCreature)mount;
-                    horse.Delete();
-                }
+                DismountFollower(bc);
                 bc.ActiveSpeed = 0.2;
                 bc.PassiveSpeed = 0.4;
             }
@@ -436,13 +444,7 @@ namespace Server.Misc
                         )
                         {
                             BaseCreature bc = (BaseCreature)m;
-                            IMount mount = m.Mount;
-                            if (mount != null)
-                            {
-                                mount.Rider = null;
-                                BaseCreature horse = (BaseCreature)mount;
-                                horse.Delete();
-                            }
+                            DismountFollower(bc);
                             bc.ActiveSpeed = 0.2;
                             bc.PassiveSpeed = 0.4;
                         }
@@ -953,12 +955,7 @@ namespace Server.Misc
                 henchThing.Visible = true;
             }
 
-            IMount mount = from.Mount;
-            if (mount != null)
-            {
-                BaseCreature Horsey = (BaseCreature)mount;
-                Horsey.Delete();
-            }
+            DismountFollower(from);
 
             Mobile killer = from.FindMostRecentDamager(true);
 
