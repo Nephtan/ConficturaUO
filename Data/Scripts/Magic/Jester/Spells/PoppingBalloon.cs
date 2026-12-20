@@ -48,11 +48,8 @@ namespace Server.Spells.Jester
 
         public override void OnCast()
         {
-            Map map = Caster.Map;
-
-            Point3D p = Caster.Location;
-
-            if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            Point3D p;
+            if (SpellHelper.CheckTown(Caster.Location, Caster) && FindTrickSite(3, out p) && CheckSequence())
             {
                 string FoolName = "a balloon";
                 int FoolHue = Utility.RandomList(
