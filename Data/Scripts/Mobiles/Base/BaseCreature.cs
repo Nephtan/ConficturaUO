@@ -319,6 +319,8 @@ namespace Server.Mobiles
             get { return m_IsStabled; }
             set
             {
+                if (value)
+                    CompanionParty.Dismiss(this);
                 m_IsStabled = value;
                 if (m_IsStabled)
                     StopDeleteTimer();
@@ -7625,6 +7627,8 @@ namespace Server.Mobiles
                 if (m_bControlled == value)
                     return;
 
+                if (!value)
+                    CompanionParty.Dismiss(this);
                 m_bControlled = value;
                 if (m_AI == null && AI == AIType.AI_Citizen)
                     Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
@@ -7726,6 +7730,8 @@ namespace Server.Mobiles
                 if (m_ControlMaster == value || this == value)
                     return;
 
+                if (m_ControlMaster != null)
+                    CompanionParty.Dismiss(this);
                 CancelControllerWork();
                 RemoveFollowers();
                 Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone hire =
@@ -7752,6 +7758,8 @@ namespace Server.Mobiles
                 if (m_SummonMaster == value || this == value)
                     return;
 
+                if (value != null)
+                    CompanionParty.Dismiss(this);
                 CancelControllerWork();
                 RemoveFollowers();
                 m_SummonMaster = value;
@@ -7855,6 +7863,8 @@ namespace Server.Mobiles
 
                 m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this);
 
+                if (value)
+                    CompanionParty.Dismiss(this);
                 m_bSummoned = value;
                 if (m_AI == null && AI == AIType.AI_Citizen)
                     Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);

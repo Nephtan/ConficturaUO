@@ -284,6 +284,7 @@ namespace Server.Misc
         // second order or moving inventory. Native deletion still handles the pack and the mount.
         internal static void ReturnToken(BaseCreature pet)
         {
+            CompanionParty.Dismiss(pet);
             Item item = pet.CompanionToken;
             pet.CompanionToken = null;
             if (item == null || item.Deleted)
@@ -910,6 +911,7 @@ namespace Server.Misc
             HenchmanItem henchThing = ActiveHire(from);
             if (henchThing != null)
             {
+                CompanionParty.Dismiss((BaseCreature)from);
                 Item item = henchThing;
                 henchThing.HenchDead = (from.RawStr + from.RawInt + from.RawDex) * 2;
                 henchThing.HenchTimer = from.Fame;

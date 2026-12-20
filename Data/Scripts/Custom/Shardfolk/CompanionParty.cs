@@ -205,7 +205,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string reason = Refusal(leader, body, owner, group, false);
             if (reason == null)
                 return true;
-            owner.SendMessage(reason);
+            owner.SendMessage("{0} - {1}", body.Name, reason);
             return false;
         }
 
@@ -257,7 +257,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (refusal != null)
             {
-                m_Owner.SendMessage(refusal);
+                m_Owner.SendMessage("{0} - {1}", m_Body.Name, refusal);
                 m_Offer.Cancel();
                 return;
             }
@@ -315,11 +315,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal static void Left(Party group, Mobile body)
+        internal static bool Left(Party group, Mobile body)
         {
             CompanionParty seat;
             if (!Seats.TryGetValue(body, out seat) || !seat.m_Joined || seat.m_Group != group)
-                return;
+                return false;
             Seats.Remove(body);
             m_View = null;
             ResidentMobile resident = body as ResidentMobile;
@@ -330,6 +330,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 seat.m_Profile.Intent = resident.Alive ? "Rest" : "Ghost";
                 ActorRoutine.Wake(resident);
             }
+            return true;
+        }
+
+        // Clear a hire's invitation or membership before its body or contract changes hands.
+        internal static void Dismiss(BaseCreature body)
+        {
+            CompanionParty seat;
+            if (Seats.Count != 0 && Seats.TryGetValue(body, out seat))
+                seat.Withdraw();
         }
 
         private void Withdraw()

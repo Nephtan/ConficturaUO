@@ -679,13 +679,17 @@ namespace Server.Engines.PartySystem
                         m_Members.RemoveAt(i);
 
                         m.Party = null;
-                        CompanionParty.Left(this, m);
+                        bool companion = CompanionParty.Left(this, m);
                         m.Send(new PartyEmptyList(m));
 
                         m.SendLocalizedMessage(1005451); // You have been removed from the party.
 
                         SendToAll(new PartyRemoveMember(m, this));
-                        SendToAll(1005452); // A player has been removed from your party.
+                        if (companion)
+                            SendToAll(new UnicodeMessage(Serial.MinusOne, -1, MessageType.Regular, 0x3B2, 3,
+                                "ENU", "System", m.Name + " has left your party."));
+                        else
+                            SendToAll(1005452); // A player has been removed from your party.
 
                         break;
                     }

@@ -227,6 +227,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private void EndHire(string reason, bool release)
         {
             PlayerMobile hirer = m_Hirer;
+            CompanionParty.Dismiss(this);
             CancelPendingCast();
             PauseClock();
             m_Unused = m_Received = m_HoldGold = 0;
