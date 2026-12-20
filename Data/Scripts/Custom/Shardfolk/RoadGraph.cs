@@ -326,6 +326,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Func<Point3D, DateTime, bool> m_Alternative;
             private readonly int m_Limit;
             private Visit m_Backup;
+            internal bool ClearApproach;
             internal Point3D Arrival;
             internal Queue<Link> Path;
             internal int Expanded;
@@ -423,7 +424,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!CanVisit(m_Actor, m_Graph.Facet, edge.End))
                             continue;
                         int cost = current.Cost + edge.Cost;
-                        if (Occupied(m_Graph.Facet, edge.End, m_Actor))
+                        bool occupied = Occupied(m_Graph.Facet, edge.End, m_Actor);
+                        // After waiting for a blocked step, try one route out of the
+                        // immediate crowd. Do not assume distant walkers will stay put.
+                        if (ClearApproach && Distance(Origin, edge.End) <= 2 &&
+                            (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Actor, now)))
+                            continue;
+                        if (occupied)
                             cost += 90;
                         int known;
                         if (m_Costs.TryGetValue(edge.End, out known) && known <= cost)

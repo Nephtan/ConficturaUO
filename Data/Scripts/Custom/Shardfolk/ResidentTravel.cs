@@ -25,6 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int NearbyMisses;
             internal bool Nearby;
             internal int Pauses;
+            internal bool ClearApproach;
             internal int Legs;
             internal int Steps;
             internal bool Detour;
@@ -280,6 +281,8 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Route = trip.Nearby ?
                 new RoadGraph.Search(body, trip.Spot, trip.NearbyMisses == 0 ? 224 : 448, trip.Alternative) :
                 new RoadGraph.Search(body, trip.Spot);
+            trip.Route.ClearApproach = trip.ClearApproach;
+            trip.ClearApproach = false;
             Note(body, "claimed", trip.Reach);
             return true;
         }
@@ -371,6 +374,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 Note(body, "search", route.Expanded);
                 if (route.Path == null)
                 {
+                    // A blocked exit is transient. Keep the destination eligible
+                    // for a normal retry within the existing attempt budget.
+                    if (route.ClearApproach)
+                        return Retry(body, trip, false, "waiting");
                     if (trip.Nearby && ++trip.NearbyMisses >= 2)
                     {
                         Finish(body, trip, "no-route");
@@ -414,7 +421,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 // Claim checks live occupants and leases again. A passing traveler
                 // must not permanently exclude the only usable spot on this trip.
                 if (trip.Pauses >= 3)
+                {
+                    trip.ClearApproach = true;
                     return Retry(body, trip, false, "detoured");
+                }
                 return false;
             }
 
