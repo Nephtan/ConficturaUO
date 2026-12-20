@@ -16,20 +16,11 @@ namespace Server.Mobiles
 
         // Apply only settled, consumed units. Each unit can repair one shortage on
         // one row, even if the shop stocks several pictures of the same material.
-        internal static void Deliver(List<SBInfo> lists, Dictionary<string, int> pending, IBuyItemInfo[] stock,
+        internal static void Deliver(IBuyItemInfo[] stock,
             List<KeyValuePair<Item, int>> deliveries)
         {
             if (deliveries == null)
                 return;
-
-            Dictionary<GenericBuyInfo, string> carried = null;
-            if (pending != null && pending.Count > 0)
-            {
-                carried = new Dictionary<GenericBuyInfo, string>();
-                foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
-                    if (pending.ContainsKey(product.Key))
-                        carried[product.Value] = product.Key;
-            }
 
             foreach (KeyValuePair<Item, int> delivery in deliveries)
             {
@@ -56,21 +47,6 @@ namespace Server.Mobiles
                             Distance(row, goods) != pass || !row.MatchesDelivery(goods))
                             continue;
 
-                        // When a reload reduced capacity, retire the off-shelf
-                        // part of the same deficit first. Otherwise the next
-                        // save would erase the refill or forgive other units.
-                        string key;
-                        int debit;
-                        if (carried != null && carried.TryGetValue(row, out key) && pending.TryGetValue(key, out debit))
-                        {
-                            int applied = Math.Min(units, debit);
-                            units -= applied;
-                            if (debit == applied)
-                                pending.Remove(key);
-                            else
-                                pending[key] = debit - applied;
-                        }
-
                         int fill = Math.Min(units, row.MaxAmount - row.Amount);
                         row.Amount += fill;
                         units -= fill;
@@ -79,25 +55,6 @@ namespace Server.Mobiles
                     }
                 }
             }
-        }
-
-        private static bool HasSales(List<SBInfo> lists)
-        {
-            if (lists != null)
-            {
-                foreach (SBInfo list in lists)
-                {
-                    List<GenericBuyInfo> offers = list.BuyInfo;
-                    if (offers == null)
-                        continue;
-
-                    foreach (GenericBuyInfo offer in offers)
-                        if (offer.Amount < offer.MaxAmount)
-                            return true;
-                }
-            }
-
-            return false;
         }
 
         // Display labels, price scalars, prices and quantities can change without changing the product.
@@ -144,93 +101,115 @@ namespace Server.Mobiles
             }
         }
 
-        internal static void Write(GenericWriter writer, List<SBInfo> lists, Dictionary<string, int> pending)
+        // Version 3 keeps the quantities even on full shelves. The same shop
+        // may roll a different capacity or omit a product during a reload.
+        internal struct Shelf
         {
-            // Preserve missing products and the part exceeding a reduced limit until native restock.
-            // Never mutate live quantities or the pending balance during a save.
-            Dictionary<string, int> deficits = pending == null ? null :
-                new Dictionary<string, int>(pending, StringComparer.Ordinal);
-            if (HasSales(lists))
+            public readonly int Limit;
+            public readonly int Amount;
+
+            public Shelf(int limit, int amount)
             {
-                if (deficits == null)
-                    deficits = new Dictionary<string, int>(StringComparer.Ordinal);
+                if (limit < -1 || amount < 0 || (limit == -1 ? amount == 0 : amount > limit))
+                    throw new InvalidDataException("Invalid vendor quantity.");
 
-                foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
-                {
-                    GenericBuyInfo offer = product.Value;
-                    int missing = offer.MaxAmount - offer.Amount;
-                    if (missing <= 0)
-                        continue;
-
-                    int carried;
-                    deficits.TryGetValue(product.Key, out carried);
-                    deficits[product.Key] = checked(carried + missing);
-                }
+                Limit = limit;
+                Amount = amount;
             }
 
-            if (deficits != null)
-            {
-                foreach (KeyValuePair<string, int> debit in deficits)
-                {
-                    writer.WriteEncodedInt(debit.Value);
-                    writer.Write(debit.Key);
-                }
-            }
-
-            writer.WriteEncodedInt(0);
+            // Only an unmatched v2 deficit lacks a recorded capacity.
+            public int Missing { get { return Limit == -1 ? Amount : Limit - Amount; } }
         }
 
-        internal static Dictionary<string, int> Read(GenericReader reader, int version, List<SBInfo> lists)
+        private static void WriteShelf(GenericWriter writer, string key, Shelf shelf)
+        {
+            writer.Write(key);
+            writer.WriteEncodedInt(shelf.Limit);
+            writer.WriteEncodedInt(shelf.Amount);
+        }
+
+        internal static void Write(GenericWriter writer, List<SBInfo> lists, Dictionary<string, Shelf> absent,
+            DateTime lastRestock)
+        {
+            // RefreshShop compares local clock ticks. A restart must not start a new interval.
+            writer.Write(lastRestock.Ticks);
+            foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
+            {
+                GenericBuyInfo offer = product.Value;
+                WriteShelf(writer, product.Key, new Shelf(offer.MaxAmount, offer.Amount));
+            }
+
+            if (absent != null)
+                foreach (KeyValuePair<string, Shelf> pair in absent)
+                    WriteShelf(writer, pair.Key, pair.Value);
+
+            writer.Write((string)null);
+        }
+
+        internal static Dictionary<string, Shelf> Read(GenericReader reader, int version, List<SBInfo> lists,
+            ref DateTime lastRestock)
         {
             if (version == 0)
                 return null;
-
             if (version == 1)
             {
                 ReadPositions(reader, lists);
                 return null;
             }
-
-            if (version != 2)
+            if (version != 2 && version != 3)
                 throw new InvalidDataException("Unknown BaseVendor version.");
 
-            Dictionary<string, int> deficits = null;
-            int missing;
-            while ((missing = reader.ReadEncodedInt()) != 0)
+            Dictionary<string, Shelf> saved = new Dictionary<string, Shelf>(StringComparer.Ordinal);
+            if (version == 3)
             {
-                string key = reader.ReadString();
-                if (missing < 0 || String.IsNullOrEmpty(key) || key.Length < 44 || key.Length > 55)
-                    throw new InvalidDataException("Invalid vendor shortage.");
-
-                if (deficits == null)
-                    deficits = new Dictionary<string, int>(StringComparer.Ordinal);
-                if (deficits.ContainsKey(key))
-                    throw new InvalidDataException("Repeated vendor shortage.");
-
-                deficits.Add(key, missing);
+                long ticks = reader.ReadLong();
+                if (ticks < 0 || ticks > DateTime.MaxValue.Ticks)
+                    throw new InvalidDataException("Invalid vendor restock time.");
+                lastRestock = new DateTime(ticks, DateTimeKind.Local);
+                string key;
+                while ((key = reader.ReadString()) != null)
+                    Add(saved, key, new Shelf(reader.ReadEncodedInt(), reader.ReadEncodedInt()));
+            }
+            else
+            {
+                int missing;
+                while ((missing = reader.ReadEncodedInt()) != 0)
+                    Add(saved, reader.ReadString(), new Shelf(-1, missing));
             }
 
-            if (deficits == null)
+            if (saved.Count == 0)
                 return null;
-
             foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
             {
-                if (!deficits.TryGetValue(product.Key, out missing))
+                Shelf shelf;
+                if (!saved.TryGetValue(product.Key, out shelf))
                     continue;
 
                 GenericBuyInfo offer = product.Value;
-                int used = Math.Min(missing, Math.Max(0, offer.MaxAmount));
-                offer.Amount = offer.MaxAmount - used;
-                if (used < missing)
-                    deficits[product.Key] = missing - used;
+                if (shelf.Limit < 0)
+                {
+                    // v2 knows only the shortage. Use the native roll or the smallest
+                    // limit that can hold the debt. Never create stock to cover it.
+                    offer.MaxAmount = Math.Max(offer.MaxAmount, shelf.Missing);
+                    offer.Amount = offer.MaxAmount - shelf.Missing;
+                }
                 else
-                    deficits.Remove(product.Key);
-
-                if (deficits.Count == 0)
+                {
+                    offer.MaxAmount = shelf.Limit;
+                    offer.Amount = shelf.Amount;
+                }
+                saved.Remove(product.Key);
+                if (saved.Count == 0)
                     return null;
             }
+            return saved;
+        }
 
-            return deficits;
+        private static void Add(Dictionary<string, Shelf> saved, string key, Shelf shelf)
+        {
+            if (String.IsNullOrEmpty(key) || key.Length < 44 || key.Length > 55 || saved.ContainsKey(key))
+                throw new InvalidDataException("Invalid or repeated vendor stock key.");
+            saved.Add(key, shelf);
         }
 
         // Version 1 has positions only. Consume every pair, including entries for vanished lists.

@@ -49,7 +49,7 @@ namespace Server.Mobiles
         private ArrayList m_ArmorSellInfo = new ArrayList();
 
         private DateTime m_LastRestock;
-        private Dictionary<string, int> m_UnappliedShortages;
+        private Dictionary<string, ShopShortages.Shelf> m_AbsentStock;
 
         public override bool CanTeach
         {
@@ -342,7 +342,7 @@ namespace Server.Mobiles
         {
             m_LastRestock = DateTime.Now;
             ReleaseDisplays();
-            m_UnappliedShortages = null;
+            m_AbsentStock = null;
             SBInfos.Clear();
 
             InitSBInfo();
@@ -3098,7 +3098,7 @@ namespace Server.Mobiles
             {
                 PayForSale(seller, soldQuantity, payout);
                 if (payout > 0)
-                    ShopShortages.Deliver(SBInfos, m_UnappliedShortages, buyInfo, deliveries);
+                    ShopShortages.Deliver(buyInfo, deliveries);
             }
 
             if (payout > 0)
@@ -3134,8 +3134,8 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)2); // version
-            ShopShortages.Write(writer, SBInfos, m_UnappliedShortages);
+            writer.Write((int)3); // version
+            ShopShortages.Write(writer, SBInfos, m_AbsentStock, m_LastRestock);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -3144,7 +3144,7 @@ namespace Server.Mobiles
 
             int version = reader.ReadInt();
             LoadSBInfo();
-            m_UnappliedShortages = ShopShortages.Read(reader, version, SBInfos);
+            m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
 
             if (IsParagon)
                 IsParagon = false;
