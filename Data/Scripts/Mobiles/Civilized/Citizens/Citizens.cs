@@ -148,6 +148,11 @@ namespace Server.Mobiles
             }
         }
 
+        private const string LegacyRechargeOffer =
+            " I can recharge any wands you may have with you, but only up to a certain amount. If you want my help, then simply hand me your wand so I can perform the ritual needed.";
+        private const string RechargeOffer =
+            " I can recharge most wands, though each has its own limit. I cannot recharge a wand of identification. Hand me your wand and I'll see what I can do.";
+
         public string CitizenPhrase;
 
         [CommandProperty(AccessLevel.Owner)]
@@ -834,9 +839,7 @@ namespace Server.Mobiles
             {
                 if (CitizenType == 1)
                 {
-                    CitizenPhrase =
-                        phrase
-                        + " I can recharge any wands you may have with you, but only up to a certain amount. If you want my help, then simply hand me your wand so I can perform the ritual needed.";
+                    CitizenPhrase = phrase + RechargeOffer;
                 }
                 else if (CitizenType == 2)
                 {
@@ -5350,7 +5353,12 @@ namespace Server.Mobiles
                 this.Dragable = true;
                 this.Resizable = false;
 
-                string speak = b_Citizen.CitizenPhrase;
+                string speak = b_Citizen.CitizenPhrase ?? String.Empty;
+                // Saved visitors keep their original greeting. Only update the old standard offer for display.
+                if (b_Citizen.CitizenType == 1 && b_Citizen.CitizenService == 1
+                    && speak.EndsWith(LegacyRechargeOffer, StringComparison.Ordinal))
+                    speak = speak.Substring(0, speak.Length - LegacyRechargeOffer.Length) + RechargeOffer;
+
                 if (speak.Contains("Z~Z~Z~Z~Z"))
                 {
                     speak = speak.Replace("Z~Z~Z~Z~Z", c_Player.Name);
