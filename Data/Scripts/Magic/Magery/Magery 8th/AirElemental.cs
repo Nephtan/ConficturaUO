@@ -42,7 +42,8 @@ namespace Server.Spells.Eighth
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 2, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromSeconds(
                     (
@@ -52,23 +53,9 @@ namespace Server.Spells.Eighth
                 );
 
                 if (Caster.CheckTargetSkill(SkillName.Psychology, Caster, 0.0, 125.0))
-                    SpellHelper.Summon(
-                        new SummonedAirElementalGreater(),
-                        Caster,
-                        0x217,
-                        duration,
-                        false,
-                        false
-                    );
+                    BaseCreature.Summon(new SummonedAirElementalGreater(), Caster, place, 0x217, duration);
                 else
-                    SpellHelper.Summon(
-                        new SummonedAirElemental(),
-                        Caster,
-                        0x217,
-                        duration,
-                        false,
-                        false
-                    );
+                    BaseCreature.Summon(new SummonedAirElemental(), Caster, place, 0x217, duration);
             }
 
             FinishSequence();

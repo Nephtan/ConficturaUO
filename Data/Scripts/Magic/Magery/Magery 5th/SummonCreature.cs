@@ -66,38 +66,49 @@ namespace Server.Spells.Fifth
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            BaseCreature creature = null;
+            try
             {
-                try
+                Point3D place;
+                if (!SpellHelper.TrySummonLocation(Caster, 1, out place))
+                    return;
+
+                // The opening gate requires two slots, but individual animals can cost one or two.
+                creature = (BaseCreature)Activator.CreateInstance(m_Types[Utility.Random(m_Types.Length)]);
+                if (!SpellHelper.CheckSummonSlots(Caster, creature.ControlSlots) || !CheckSequence())
+                    return;
+
+                int nBenefit = 0;
+                if (Caster is PlayerMobile)
                 {
-                    BaseCreature creature = (BaseCreature)
-                        Activator.CreateInstance(m_Types[Utility.Random(m_Types.Length)]);
-
-                    //creature.ControlSlots = 2;
-
-                    int nBenefit = 0;
-                    if (Caster is PlayerMobile)
-                    {
-                        nBenefit = (int)(Caster.Skills[SkillName.Magery].Value);
-                    }
-
-                    TimeSpan duration;
-
-                    if (Core.AOS)
-                        duration = TimeSpan.FromSeconds(
-                            ((2 * Caster.Skills.Magery.Fixed) / 5) + nBenefit
-                        );
-                    else
-                        duration = TimeSpan.FromSeconds(
-                            (4.0 * Caster.Skills[SkillName.Magery].Value) + nBenefit
-                        );
-
-                    SpellHelper.Summon(creature, Caster, 0x215, duration, false, false);
+                    nBenefit = (int)(Caster.Skills[SkillName.Magery].Value);
                 }
-                catch { }
-            }
 
-            FinishSequence();
+                TimeSpan duration;
+
+                if (Core.AOS)
+                    duration = TimeSpan.FromSeconds(
+                        ((2 * Caster.Skills.Magery.Fixed) / 5) + nBenefit
+                    );
+                else
+                    duration = TimeSpan.FromSeconds(
+                        (4.0 * Caster.Skills[SkillName.Magery].Value) + nBenefit
+                    );
+
+                if (BaseCreature.Summon(creature, Caster, place, 0x215, duration))
+                    creature = null;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Summon Creature failed ({0}).", ex.GetType().Name);
+            }
+            finally
+            {
+                if (creature != null && !creature.Deleted)
+                    creature.Delete();
+
+                FinishSequence();
+            }
         }
 
         public override TimeSpan GetCastDelay()

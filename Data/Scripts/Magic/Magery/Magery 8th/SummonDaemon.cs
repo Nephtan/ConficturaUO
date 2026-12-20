@@ -45,7 +45,8 @@ namespace Server.Spells.Eighth
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, Core.SE ? 4 : 5, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromSeconds(
                     (
@@ -57,7 +58,11 @@ namespace Server.Spells.Eighth
                 if (Caster.CheckTargetSkill(SkillName.Psychology, Caster, 0.0, 125.0))
                 {
                     BaseCreature m_Daemon = new SummonedDaemonGreater();
-                    SpellHelper.Summon(m_Daemon, Caster, 0x216, duration, false, false);
+                    if (!BaseCreature.Summon(m_Daemon, Caster, place, 0x216, duration))
+                    {
+                        FinishSequence();
+                        return;
+                    }
                     m_Daemon.FixedParticles(
                         0x3728,
                         8,
@@ -71,7 +76,11 @@ namespace Server.Spells.Eighth
                 else
                 {
                     BaseCreature m_Daemon = new SummonedDaemon();
-                    SpellHelper.Summon(m_Daemon, Caster, 0x216, duration, false, false);
+                    if (!BaseCreature.Summon(m_Daemon, Caster, place, 0x216, duration))
+                    {
+                        FinishSequence();
+                        return;
+                    }
                     m_Daemon.FixedParticles(
                         0x3728,
                         8,

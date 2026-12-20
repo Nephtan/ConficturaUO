@@ -56,7 +56,9 @@ namespace Server.Spells.Eighth
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, Core.SE ? 2 : 1)
+                && CheckSequence())
             {
                 TimeSpan duration;
 
