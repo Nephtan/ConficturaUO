@@ -226,6 +226,11 @@ namespace Server.Items
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
                 }
+                else if (targeted is HenchmanItem &&
+                    !Server.Misc.HenchmanFunctions.CheckRemedy(from, m_Bandage, (Item)targeted))
+                {
+                    return;
+                }
                 else if (
                     targeted is HenchmanFighterItem
                     && from.Skills[SkillName.Anatomy].Value >= 80

@@ -81,6 +81,9 @@ namespace Server.Items
 
         public void ItemTarget(Item hench, Mobile from, Artifact_RodOfResurrection rod)
         {
+            if (hench is HenchmanItem && (rod != this || !Server.Misc.HenchmanFunctions.CheckRemedy(from, this, hench)))
+                return;
+
             if (hench is HenchmanFighterItem)
             {
                 HenchmanFighterItem friend = (HenchmanFighterItem)hench;

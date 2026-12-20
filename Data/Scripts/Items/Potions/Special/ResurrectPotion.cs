@@ -105,6 +105,9 @@ namespace Server.Items
 
         public void ItemTarget(Item hench, Mobile from, ResurrectPotion potion)
         {
+            if (hench is HenchmanItem && (potion != this || !Server.Misc.HenchmanFunctions.CheckRemedy(from, this, hench)))
+                return;
+
             if (hench is HenchmanFighterItem)
             {
                 HenchmanFighterItem friend = (HenchmanFighterItem)hench;

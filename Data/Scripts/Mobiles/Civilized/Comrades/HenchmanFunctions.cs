@@ -850,6 +850,32 @@ namespace Server.Misc
             }
         }
 
+        // The contract and the remedy are different items. The target cursor checks only the contract.
+        internal static bool CheckRemedy(Mobile from, Item remedy, Item contract)
+        {
+            Mobile holder = remedy.RootParent as Mobile;
+            bool ready = !remedy.Deleted && remedy.Amount > 0 && from.Alive && remedy.Map == from.Map
+                && !remedy.InSecureTrade && from.CanSee(remedy) && remedy.IsAccessibleTo(from)
+                && from.AllowItemUse(remedy) && remedy.CheckItemUse(from) && (holder == null || !holder.IsSnoop(from));
+
+            if (remedy is Bandage)
+                ready = ready && !from.Blessed && from.InRange(remedy.GetWorldLocation(), Bandage.Range);
+            else if (remedy is ResurrectPotion)
+                ready = ready && remedy.Movable && from.InRange(remedy.GetWorldLocation(), 1);
+            else if (remedy is RodOfResurrection)
+                ready = ready && remedy.Parent == from && ((RodOfResurrection)remedy).Charges > 0;
+            else
+                ready = ready && remedy is Artifact_RodOfResurrection && remedy.Parent == from;
+
+            if (!ready)
+            {
+                from.SendMessage("You can no longer use that item to revive your henchman.");
+                TurnBasedCombatBridge.InvalidateTargetIntent(from, contract);
+            }
+
+            return ready;
+        }
+
         private static bool CanRecombine(Item item)
         {
             return !item.Deleted && item.Stackable && item.Visible && item.Movable

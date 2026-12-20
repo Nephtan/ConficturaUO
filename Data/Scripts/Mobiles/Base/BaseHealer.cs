@@ -238,6 +238,15 @@ namespace Server.Mobiles
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                // The target can stay in the backpack after the healer leaves.
+                if (m_BaseHealer.Deleted || !m_BaseHealer.Alive || !from.Alive || from.Blessed ||
+                    m_BaseHealer.Map != from.Map || !from.InRange(m_BaseHealer, Range) || !from.CanSee(m_BaseHealer))
+                {
+                    from.SendMessage("The healer is no longer available to help you.");
+                    TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
+                    return;
+                }
+
                 int nCost = 0;
                 if (targeted is HenchmanFighterItem && from.Backpack != null)
                 {
