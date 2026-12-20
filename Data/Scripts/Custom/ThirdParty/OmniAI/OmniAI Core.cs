@@ -151,8 +151,9 @@ namespace Server.Mobiles
 
             if (ActorTime > m_NextCheckArmed)
             {
-                CheckArmed(m_SwapWeapons);
                 m_NextCheckArmed = ActorTime + TimeSpan.FromSeconds(3);
+                if (TryEquipmentChange(m_Mobile.Combatant != null))
+                    return true;
             }
 
             if (ProcessTarget())
@@ -324,8 +325,7 @@ namespace Server.Mobiles
 
                 List<int> skill = new List<int>();
 
-                if (m_CanUseBard)
-                    skill.Add(0);
+                // BardPower has no implementation. A silent slot must not displace a usable discipline.
                 if (m_CanUseBushido)
                     skill.Add(1);
                 if (m_CanUseKnightship)
@@ -349,7 +349,6 @@ namespace Server.Mobiles
 
                 switch (whichone)
                 {
-                    // case 0: BardPower(); break;
                     case 1:
                         BushidoPower();
                         break;

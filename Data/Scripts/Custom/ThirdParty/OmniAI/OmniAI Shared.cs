@@ -116,9 +116,11 @@ namespace Server.Mobiles
                     case SkillName.Necromancy:
                         if (m_CanUseNecromancy)
                         {
-                            m_Mobile.UseSkill(SkillName.Spiritualism);
-                            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(3);
-                            return true;
+                            if (m_Mobile.UseSkill(SkillName.Spiritualism))
+                            {
+                                m_NextHealTime = ActorTime + TimeSpan.FromSeconds(3);
+                                return true;
+                            }
                         }
                         break;
 
@@ -151,53 +153,65 @@ namespace Server.Mobiles
                 }
             }
 
-            if (spell != null)
-                spell.Cast();
-            return true;
+            return spell != null && spell.Cast();
         }
 
         public void CheckArmed(bool swap)
         {
-            if (ActorTime > m_NextWeaponSwap)
-                return;
+            TryEquipmentChange(swap);
+        }
 
-            if (!m_SwapWeapons)
-                return;
+        private bool TryEquipmentChange(bool swap)
+        {
+            if (!CurrentController || !Custom.Confictura.Shardfolk.ActorRoutine.OwnsClock(m_Mobile)
+                || !m_SwapWeapons || ActorTime < m_NextWeaponSwap || !m_Mobile.Alive
+                || m_Mobile.Frozen || m_Mobile.Paralyzed || m_Mobile.Spell != null
+                || m_Mobile.Target != null || m_Mobile.BardPacified || m_Mobile.BardProvoked)
+                return false;
 
             Container pack = m_Mobile.Backpack;
+            if (pack == null || pack.Deleted || pack.Parent != m_Mobile)
+                return false;
 
-            if (pack == null)
+            // Mobile.Weapon may return the shared Fists fallback. Only move actual worn items.
+            BaseWeapon current = m_Mobile.FindItemOnLayer(Layer.OneHanded) as BaseWeapon;
+            if (current == null)
+                current = m_Mobile.FindItemOnLayer(Layer.TwoHanded) as BaseWeapon;
+
+            if (current != null && (!swap || !pack.CheckHold(m_Mobile, current, false)))
+                return false;
+
+            List<BaseMeleeWeapon> choices = new List<BaseMeleeWeapon>();
+            foreach (Item item in pack.Items)
             {
-                m_Mobile.EquipItem(new Backpack());
-                pack = m_Mobile.Backpack;
+                BaseMeleeWeapon candidate = item as BaseMeleeWeapon;
+                if (candidate != null && !candidate.Deleted && candidate.Parent == pack &&
+                    candidate != Mobile.DefaultWeapon && !(candidate is Fists) &&
+                    (candidate.Layer == Layer.OneHanded || candidate.Layer == Layer.TwoHanded))
+                    choices.Add(candidate);
             }
 
-            BaseWeapon weapon = m_Mobile.Weapon as BaseWeapon;
+            if (choices.Count == 0)
+                return false;
 
-            if (weapon != null)
-            {
-                if (!swap)
-                    return;
-
-                pack.DropItem(weapon);
-                weapon = null;
-            }
-
-            if (weapon == null)
-            {
-                m_Mobile.DebugSay("Searching my pack for a weapon.");
-
-                Item[] weapons = pack.FindItemsByType(typeof(BaseMeleeWeapon));
-
-                if (weapons != null && weapons.Length != 0)
-                {
-                    int max = (weapons.Length == 1) ? 0 : (weapons.Length - 1);
-                    int whichone = Utility.RandomMinMax(0, max);
-                    m_Mobile.EquipItem(weapons[whichone]);
-                }
-            }
-
+            BaseMeleeWeapon next = choices[Utility.Random(choices.Count)];
             m_NextWeaponSwap = ActorTime + TimeSpan.FromSeconds(3);
+            bool applied = false;
+            try
+            {
+                if (current != null)
+                    pack.DropItem(current);
+                if (CurrentController && next.Parent == pack && pack.Parent == m_Mobile)
+                    applied = m_Mobile.EquipItem(next);
+                return applied;
+            }
+            finally
+            {
+                // A rejected native equip (including AP refusal) must leave the previous loadout intact.
+                if (!applied && current != null && !current.Deleted && current.Parent == pack &&
+                    !m_Mobile.Deleted && pack.Parent == m_Mobile && m_Mobile.FindItemOnLayer(current.Layer) == null)
+                    m_Mobile.AddItem(current);
+            }
         }
 
         public void UseWeaponStrike()
@@ -239,16 +253,21 @@ namespace Server.Mobiles
 
             IPooledEnumerable eable = m_Mobile.Map.GetItemsInRange(m_Mobile.Location, 0);
 
-            foreach (Item item in eable)
+            try
             {
-                if (item == null)
-                    continue;
-                else if (item.Z != m_Mobile.Z)
-                    continue;
-                else
-                    move = IsFieldSpell(item.ItemID);
+                foreach (Item item in eable)
+                {
+                    if (item != null && item.Z == m_Mobile.Z && IsFieldSpell(item.ItemID))
+                    {
+                        move = true;
+                        break;
+                    }
+                }
             }
-            eable.Free();
+            finally
+            {
+                eable.Free();
+            }
 
             if (move)
             {

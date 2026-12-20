@@ -68,6 +68,14 @@ namespace Server.Mobiles
 
         public override void OnThink()
         {
+            if (Deleted)
+                return;
+            if (ship == null || ship.Deleted)
+            {
+                Delete();
+                return;
+            }
+
             if (!boatspawn)
             {
                 if (this is SailorOrkGuards || this is SailorElfGuards || this is SailorGuards)
@@ -82,24 +90,17 @@ namespace Server.Mobiles
 
                 Server.Multis.BaseBoat.BuildShip(ship, this);
                 boatspawn = true;
-                if (Server.Multis.BaseBoat.IsNearOtherShip(this))
+                if (Server.Multis.BaseBoat.IsNearOtherShip(this) || Worlds.TestShore(Map, X, Y, 15))
                 {
-                    this.Delete();
-                }
-                else if (Worlds.TestShore(Map, X, Y, 15))
-                {
-                    this.Delete();
+                    Delete();
+                    return;
                 }
             }
 
+            // Deletion sinks the ship. Creating crew afterwards strands them on Internal.
             base.OnThink();
-
-            if (ship == null)
-            {
-                this.Delete();
-            }
-
-            base.OnThink();
+            if (Deleted || ship.Deleted)
+                return;
 
             if (!crewspawn)
             {
