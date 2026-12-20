@@ -254,6 +254,54 @@ namespace Server.Custom.Confictura.Shardfolk
             "I travel from town to town. I ask about the bridges before I set out."
         };
 
+        private static readonly string[] PatronDay =
+        {
+            "Good so far. I'm waiting to find out how the story ends.",
+            "Comfortable. I've no plans to give up my seat just yet.",
+            "I've almost forgotten the tune. A very good day indeed.",
+            "Better for having someone to talk to. How's yours?",
+            "I've heard both sides and I still can't decide who to believe.",
+            "Quite pleasant. I like watching the world go by.",
+            "I'm in the mood for a song. Do you know a good one?",
+            "My luck's bound to turn. At least that's what I keep telling myself.",
+            "I'm still deciding which road I'd take if I set out tomorrow.",
+            "Good, though I could use a new tale to tell.",
+            "Fine. I'm trying to picture a fish the size of a ship."
+        };
+
+        private static readonly string[] TravelerDay =
+        {
+            "Easy enough. I'm glad I left the heavy things behind.",
+            "A little puzzled. I wish the folk who drew maps marked the forks more clearly.",
+            "I'm looking forward to a clear night.",
+            "My feet are tired. My eyes could go another mile.",
+            "I'm wondering who lived here long before us.",
+            "I'm in no hurry to choose my next turning.",
+            "Well enough. I like to plan the next stretch while I rest.",
+            "I'm happy as long as I can hear running water now and then.",
+            "I've been trying to remember a turn I forgot to mark.",
+            "Quiet. That's how I like it.",
+            "I'm planning my next crossing. I'd welcome a bit of advice."
+        };
+
+        private static readonly string[] PatronTrade =
+        {
+            "Only stories. My coin is for supper.",
+            "No goods to offer. I'm here for the company.",
+            "I'd swap a joke for a better one. Nothing for sale, though.",
+            "No, I'm a customer too.",
+            "Just a bit of gossip, if you count that."
+        };
+
+        private static readonly string[] TravelerTrade =
+        {
+            "No, I carry only what I need.",
+            "Nothing for sale. I need the room in my pack.",
+            "I'm keeping my supplies for the road.",
+            "No wares today. I could use directions, though.",
+            "I'd trade tales of the road, but I've no goods to sell."
+        };
+
         // Stable per speaker across saves. Neighboring actors can share a job
         // without giving an identical account of it or affecting the world RNG.
         private static string PersonalReply(Mobile actor, string[] choices)
@@ -350,7 +398,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (!(listener is PlayerMobile) || !vendor.CheckVendorAccess(listener))
                             return "I can't trade with you just now.";
                         if (vendor is CustomHairstylist)
-                            return listener.RaceID < 1 ? "Choose Hire for a cut or a change of color. Buy shows the dye list." :
+                            return listener.RaceID < 1 ? "Choose Hire for a cut or a change of color. I don't sell bottled dyes." :
                                 "I don't have a style to suit you.";
                         if (vendor is Server.Factions.FactionHorseVendor)
                             return "I deal in horses for my faction.";
@@ -361,6 +409,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (vendor.IsActiveBuyer)
                             return "Choose Sell to see what I can take.";
                     }
+                    if (role == Voice.Patron)
+                        return PersonalReply(actor, PatronTrade);
+                    if (role == Voice.Traveler)
+                        return PersonalReply(actor, TravelerTrade);
                     if (person != null)
                         return "I'm not selling anything just now.";
                     return Work(role, null, actor);
@@ -384,6 +436,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Topic.Local:
                     return Locality.Here(actor).Voice;
                 case Topic.Day:
+                    if (role == Voice.Patron)
+                        return PersonalReply(actor, PatronDay);
+                    if (role == Voice.Traveler)
+                        return PersonalReply(actor, TravelerDay);
                     if (person != null)
                     {
                         int period;
