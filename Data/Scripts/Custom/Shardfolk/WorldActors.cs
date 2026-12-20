@@ -96,7 +96,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body != null)
                 return ResidentRegistry.ActiveProfile(body) != null;
 
-            return !(actor is PlayerMobile);
+            return !(actor is PlayerMobile) && !(actor is CharacterStatue);
         }
 
         private static Capability Classify(Mobile actor)

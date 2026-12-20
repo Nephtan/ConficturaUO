@@ -4970,9 +4970,46 @@ namespace Server.Mobiles
             Frozen = true;
 
             if (m_SculptedBy == null || Map == Map.Internal)
-            {
-                Timer.DelayCall(TimeSpan.Zero, new TimerCallback(Delete));
-            }
+                Timer.DelayCall(TimeSpan.Zero, new TimerCallback(CheckStorage));
+        }
+
+        // A deed already saves a Mobile reference. Rebuild the reverse link after all objects load.
+        internal CharacterStatueDeed StoredBy;
+
+        private void CheckStorage()
+        {
+            if (Deleted)
+                return;
+
+            if (Map == Map.Internal && m_Plinth == null && StoredBy != null
+                && !StoredBy.Deleted && StoredBy.Statue == this)
+                return;
+
+            if (m_SculptedBy == null || Map == Map.Internal)
+                Delete();
+        }
+
+        internal CharacterStatue CopyForDeed(CharacterStatueDeed owner)
+        {
+            CharacterStatue copy = new CharacterStatue(this, m_Type);
+            copy.m_Pose = m_Pose;
+            copy.m_Material = m_Material;
+            copy.Direction = Direction;
+            copy.m_SculptedBy = m_SculptedBy;
+            copy.m_SculptedOn = m_SculptedOn;
+            copy.m_IsRewardItem = m_IsRewardItem;
+            copy.StoredBy = owner;
+            copy.InvalidateHues();
+            copy.InvalidatePose();
+            return copy;
+        }
+
+        internal void RemoveDisplay()
+        {
+            BaseHouse house = BaseHouse.FindHouseAt(this);
+            if (house != null && m_Plinth != null)
+                house.Addons.Remove(m_Plinth);
+            Delete();
         }
 
         public void Sculpt(Mobile by)
@@ -4985,17 +5022,18 @@ namespace Server.Mobiles
 
         public void Demolish(Mobile by)
         {
-            CharacterStatueDeed deed = new CharacterStatueDeed(null);
+            if (Deleted || by == null || by.Deleted || !by.Alive || by.Map != Map
+                || !by.InRange(this, 2) || m_SculptedBy == null || m_Plinth == null || m_Plinth.Deleted)
+                return;
 
+            BaseHouse house = BaseHouse.FindHouseAt(this);
+            if (by.AccessLevel <= AccessLevel.Counselor && (house == null || !house.IsCoOwner(by)))
+                return;
+
+            CharacterStatueDeed deed = new CharacterStatueDeed(this);
             if (by.PlaceInBackpack(deed))
             {
-                Delete();
-
-                deed.Statue = this;
-                deed.IsRewardItem = m_IsRewardItem;
-
-                if (m_Plinth != null)
-                    m_Plinth.Delete();
+                RemoveDisplay();
             }
             else
             {
@@ -5181,7 +5219,27 @@ namespace Server.Mobiles
         public CharacterStatue Statue
         {
             get { return m_Statue; }
-            set { m_Statue = value; }
+            set
+            {
+                if (m_Statue == value || Deleted)
+                    return;
+
+                CharacterStatue copy = value == null || value.Deleted ? null : value.CopyForDeed(this);
+                ReleaseCopy();
+                m_Statue = copy;
+            }
+        }
+
+        private void ReleaseCopy()
+        {
+            CharacterStatue saved = m_Statue;
+            m_Statue = null;
+            if (saved != null && saved.StoredBy == this)
+            {
+                saved.StoredBy = null;
+                if (!saved.Deleted && saved.Map == Map.Internal && saved.Plinth == null)
+                    saved.Delete();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -5210,7 +5268,8 @@ namespace Server.Mobiles
         public CharacterStatueDeed(CharacterStatue statue)
             : base(0x14F0)
         {
-            m_Statue = statue;
+            Statue = statue;
+            m_IsRewardItem = statue != null && statue.IsRewardItem;
 
             LootType = LootType.Blessed;
             Weight = 1.0;
@@ -5270,8 +5329,7 @@ namespace Server.Mobiles
         {
             base.OnDelete();
 
-            if (m_Statue != null)
-                m_Statue.Delete();
+            ReleaseCopy();
         }
 
         public override void Serialize(GenericWriter writer)
@@ -5292,6 +5350,8 @@ namespace Server.Mobiles
 
             m_Statue = reader.ReadMobile() as CharacterStatue;
             m_IsRewardItem = reader.ReadBool();
+            if (m_Statue != null && m_Statue.StoredBy == null)
+                m_Statue.StoredBy = this;
         }
     }
 
@@ -5524,8 +5584,8 @@ namespace Server.Gumps
                 if (m_Timer != null)
                     m_Timer.Stop();
 
-                if (m_Statue != null && !m_Statue.Deleted)
-                    m_Statue.Delete();
+                if (m_Statue != null && !m_Statue.Deleted && m_Statue.SculptedBy == null)
+                    m_Statue.RemoveDisplay();
             }
         }
 
@@ -5588,25 +5648,29 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            if (m_Statue == null || m_Statue.Deleted)
+            if (m_Timer != null)
+                m_Timer.Stop();
+
+            if (m_Statue == null || m_Statue.Deleted || m_Statue.SculptedBy != null)
                 return;
+
+            Mobile from = state == null ? null : state.Mobile;
+            BaseHouse house = BaseHouse.FindHouseAt(m_Statue);
+            if (info == null || from == null || from != m_Owner || from.Deleted || !from.Alive || from.IsBodyMod
+                || from.Map != m_Statue.Map || house == null || !house.IsOwner(from)
+                || m_Maker == null || m_Maker.Deleted || !m_Maker.IsChildOf(from.Backpack)
+                || m_Statue.Plinth == null || m_Statue.Plinth.Deleted || !house.Addons.Contains(m_Statue.Plinth))
+            {
+                m_Statue.RemoveDisplay();
+                return;
+            }
 
             bool sendGump = false;
 
             if (info.ButtonID == (int)Buttons.Sculpt)
             {
-                if (m_Maker is CharacterStatueDeed)
-                {
-                    CharacterStatue backup = ((CharacterStatueDeed)m_Maker).Statue;
-
-                    if (backup != null)
-                        backup.Delete();
-                }
-
-                if (m_Maker != null)
-                    m_Maker.Delete();
-
-                m_Statue.Sculpt(state.Mobile);
+                m_Maker.Delete();
+                m_Statue.Sculpt(from);
             }
             else if (info.ButtonID == (int)Buttons.PosePrev)
             {
@@ -5646,7 +5710,7 @@ namespace Server.Gumps
                 {
                     CharacterStatue backup = ((CharacterStatueDeed)m_Maker).Statue;
 
-                    if (backup != null)
+                    if (backup != null && !backup.Deleted && backup.StoredBy == m_Maker && backup.Map == Map.Internal && backup.Plinth == null)
                         m_Statue.Restore(backup);
                 }
 
@@ -5654,14 +5718,11 @@ namespace Server.Gumps
             }
             else
             {
-                m_Statue.Delete();
+                m_Statue.RemoveDisplay();
             }
 
             if (sendGump)
                 state.Mobile.SendGump(new CharacterStatueGump(m_Maker, m_Statue, m_Owner));
-
-            if (m_Timer != null)
-                m_Timer.Stop();
         }
 
         public override void OnServerClose(NetState owner)
@@ -5669,8 +5730,8 @@ namespace Server.Gumps
             if (m_Timer != null)
                 m_Timer.Stop();
 
-            if (m_Statue != null && !m_Statue.Deleted)
-                m_Statue.Delete();
+            if (m_Statue != null && !m_Statue.Deleted && m_Statue.SculptedBy == null)
+                m_Statue.RemoveDisplay();
         }
     }
 } // using System;// using Server;// using Server.Mobiles;// using Server.Targets;// using Server.Engines.VeteranRewards;
