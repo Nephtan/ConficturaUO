@@ -2899,7 +2899,8 @@ namespace Server.Mobiles
             base.Resurrect();
 
             bool resident = Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this);
-            if (resident && (wasAlive || !Alive))
+            // A region can leave the patient a ghost. Do not run the success effects on a refusal.
+            if (!Alive || (resident && wasAlive))
                 return;
 
             this.Hunger = 20;
