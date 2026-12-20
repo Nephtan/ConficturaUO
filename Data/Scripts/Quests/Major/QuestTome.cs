@@ -1,4 +1,6 @@
 using Server.Custom.Confictura;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -14,8 +16,130 @@ using Server.Regions;
 
 namespace Server.Items
 {
-    public class QuestTome : Item
+    public class QuestTome : Item, ISpawner
     {
+        // A name and a title are display text. The tome owns just the one creature it summoned.
+        private static readonly Dictionary<QuestTome, BaseCreature> Active =
+            new Dictionary<QuestTome, BaseCreature>();
+        private Mobile m_Challenger;
+
+        bool ISpawner.UnlinkOnTaming { get { return true; } }
+        Point3D ISpawner.HomeLocation { get { return Point3D.Zero; } }
+        int ISpawner.HomeRange { get { return 0; } }
+
+        void ISpawner.Remove(ISpawnable spawn)
+        {
+            BaseCreature boss;
+            if (Active.TryGetValue(this, out boss) && (ISpawnable)boss == spawn)
+                Detach(boss);
+        }
+
+        private void Detach(BaseCreature boss)
+        {
+            if (boss.Spawner == this)
+                boss.Spawner = null;
+            Active.Remove(this);
+            m_Challenger = null;
+        }
+
+        private static bool Independent(BaseCreature boss)
+        {
+            return boss != null && !boss.Deleted && boss.Account == null && !boss.Player && boss.NetState == null
+                && !boss.Controlled && !boss.Summoned && !boss.IsStabled && !boss.IsDeadBondedPet
+                && boss.ControlMaster == null && boss.SummonMaster == null
+                && !(boss is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone);
+        }
+
+        private bool Owns(BaseCreature boss)
+        {
+            BaseCreature current;
+            return Active.TryGetValue(this, out current) && current == boss && Independent(boss)
+                && boss.Spawner == this && m_Challenger == QuestTomeOwner
+                && m_Challenger != null && !m_Challenger.Deleted;
+        }
+
+        private void Attach(BaseCreature boss)
+        {
+            Active.Add(this, boss);
+            m_Challenger = QuestTomeOwner;
+            boss.Spawner = this;
+        }
+
+        private void Withdraw()
+        {
+            BaseCreature boss;
+            if (!Active.TryGetValue(this, out boss))
+                return;
+
+            bool owned = Owns(boss);
+            Detach(boss);
+            if (!owned)
+                return;
+
+            Effects.SendLocationParticles(
+                EffectItem.Create(boss.Location, boss.Map, EffectItem.DefaultDuration),
+                0x3728, 10, 10, 2023
+            );
+            boss.PlaySound(0x1FE);
+            boss.Delete();
+        }
+
+        public override void OnDelete()
+        {
+            Withdraw();
+            base.OnDelete();
+        }
+
+        internal static QuestTome Finish(BaseCreature boss)
+        {
+            QuestTome book = boss == null ? null : boss.Spawner as QuestTome;
+            if (book == null || book.Deleted || !book.Owns(boss))
+                return null;
+
+            book.Detach(boss);
+            return book;
+        }
+
+        internal static List<VillainRecord> CaptureVillains()
+        {
+            List<VillainRecord> records = new List<VillainRecord>();
+            foreach (KeyValuePair<QuestTome, BaseCreature> pair in Active)
+            {
+                QuestTome book = pair.Key;
+                BaseCreature boss = pair.Value;
+                if (!book.Deleted && book.Owns(boss))
+                    records.Add(new VillainRecord { Book = book.Serial, Boss = boss.Serial, Owner = book.QuestTomeOwner.Serial });
+            }
+            return records;
+        }
+
+        internal static void RestoreVillains(List<VillainRecord> records)
+        {
+            // Worlds without a matching sidecar must never infer ownership from names.
+            if (records == null)
+                return;
+
+            Dictionary<QuestTome, BaseCreature> pending = new Dictionary<QuestTome, BaseCreature>();
+            Dictionary<Mobile, bool> used = new Dictionary<Mobile, bool>();
+            foreach (VillainRecord record in records)
+            {
+                QuestTome book = World.FindItem(record.Book) as QuestTome;
+                BaseCreature boss = World.FindMobile(record.Boss) as BaseCreature;
+                Mobile owner = World.FindMobile(record.Owner);
+                if (record.Version != 0 || book == null || book.Deleted || !Independent(boss)
+                    || boss.Spawner != null || used.ContainsKey(boss) || pending.ContainsKey(book)
+                    || owner == null || owner.Deleted || book.QuestTomeOwner != owner
+                    || ResidentRegistry.AsOriginal(owner) == null || CloneThings.IsReplica(book)
+                    || boss.GetType() != ScriptCompiler.FindTypeByName(book.VillainType))
+                    throw new System.IO.InvalidDataException("Invalid quest villain binding.");
+
+                used.Add(boss, true);
+                pending.Add(book, boss);
+            }
+            foreach (KeyValuePair<QuestTome, BaseCreature> pair in pending)
+                pair.Key.Attach(pair.Value);
+        }
+
         public Mobile QuestTomeOwner;
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -309,6 +433,9 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted || from.Backpack == null || ResidentRegistry.IsBody(from))
+                return;
+
             if (!IsChildOf(from.Backpack))
             {
                 from.SendLocalizedMessage(1060640); // The item must be in your backpack to use it.
@@ -351,33 +478,30 @@ namespace Server.Items
                 && QuestTomeCitizen != ""
             )
             {
-                QuestTomeCitizen = "";
-                QuestTomeLand = "";
-                QuestTomeType = 0;
-
-                Type mobType = ScriptCompiler.FindTypeByName(VillainType);
-                Mobile mob = (Mobile)Activator.CreateInstance(mobType);
-                BaseCreature monster = (BaseCreature)mob;
-
-                SummonPrison.SetDifficultyForMonster(monster);
-
-                Map map = from.Map;
-
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
+                if (Active.ContainsKey(this))
                 {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, from.Z, 16, false, false))
-                        loc = new Point3D(x, y, from.Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
+                    from.SendMessage("Your quarry is already here.");
+                    return;
                 }
 
+                Point3D loc;
+                if (!WorldActors.TryAdjacentRelease(from, out loc))
+                {
+                    from.SendMessage("You need room nearby to confront your quarry.");
+                    return;
+                }
+
+                Type mobType = String.IsNullOrEmpty(VillainType) ? null : ScriptCompiler.FindTypeByName(VillainType);
+                if (mobType == null || mobType.IsAbstract || !typeof(BaseCreature).IsAssignableFrom(mobType)
+                    || mobType.GetConstructor(Type.EmptyTypes) == null)
+                {
+                    from.SendMessage("You cannot find your quarry. Your clue is unchanged.");
+                    return;
+                }
+
+                BaseCreature monster = (BaseCreature)Activator.CreateInstance(mobType);
+                SummonPrison.SetDifficultyForMonster(monster);
+                Map map = from.Map;
                 monster.NameHue = 0x22;
                 monster.Hue = VillainHue;
                 if (VillainBody > 0)
@@ -387,6 +511,10 @@ namespace Server.Items
                 monster.Title = VillainTitle;
                 monster.Name = VillainName;
                 monster.MoveToWorld(loc, map);
+                Attach(monster);
+                QuestTomeCitizen = "";
+                QuestTomeLand = "";
+                QuestTomeType = 0;
                 monster.Combatant = from;
                 monster.Fame = 0;
                 monster.Karma = 0;
@@ -728,7 +856,8 @@ namespace Server.Items
                         citizen.Fame = 1;
                     }
 
-                    if (citizen.Fame == 0 && book.QuestTomeCitizen == "" && book.QuestTomeGoals < 4)
+                    if (citizen.Fame == 0 && book.QuestTomeCitizen == "" && book.QuestTomeGoals < 4
+                        && !Active.ContainsKey(book))
                     {
                         citizen.Fame = 1;
                         SetRumor(citizen, book);
@@ -961,19 +1090,20 @@ namespace Server.Items
 
         public static bool FoundItem(Mobile player, int type, MajorItemOnCorpse chest)
         {
-            if (player == null || player.Backpack == null)
+            if (player == null || player.Deleted || player.Backpack == null || ResidentRegistry.IsBody(player))
             {
                 return false;
             }
 
-            QuestTome book = player.Backpack.FindItemByType(typeof(QuestTome)) as QuestTome;
-            if (book == null)
+            QuestTome book = chest == null
+                ? player.Backpack.FindItemByType(typeof(QuestTome)) as QuestTome : chest.QuestBook;
+            if (book == null || book.Deleted || !book.IsChildOf(player.Backpack))
             {
                 return false;
             }
 
             if (
-                type == book.QuestTomeType
+                chest == null && type == book.QuestTomeType
                 && book.QuestTomeDungeon
                     == Server.Misc.Worlds.GetRegionName(player.Map, player.Location)
                 && book.QuestTomeOwner == player
@@ -1025,11 +1155,10 @@ namespace Server.Items
                 }
             }
             else if (
-                chest != null
-                && book.VillainName == chest.VillainName
-                && book.VillainTitle == chest.VillainTitle
-                && book.QuestTomeOwner == player
-                && book.QuestTomeGoals >= 3
+                chest != null && !chest.Deleted && chest.Parent == null
+                && chest.Map == player.Map && player.InRange(chest.Location, 5)
+                && chest.Claimant == player && book.QuestTomeOwner == player
+                && book.QuestTomeGoals == 3
             )
             {
                 ApproachObsidian.TitanRiches(player);
@@ -1074,36 +1203,7 @@ namespace Server.Items
                 && book.QuestTomeOwner == from
             )
             {
-                ArrayList targets = new ArrayList();
-                foreach (Mobile creature in World.Mobiles.Values)
-                {
-                    if (
-                        creature.Name == book.VillainName
-                        && creature.Title == book.VillainTitle
-                    )
-                    {
-                        targets.Add(creature);
-                    }
-                }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Mobile creature = (Mobile)targets[i];
-
-                    Effects.SendLocationParticles(
-                        EffectItem.Create(
-                            creature.Location,
-                            creature.Map,
-                            EffectItem.DefaultDuration
-                        ),
-                        0x3728,
-                        10,
-                        10,
-                        2023
-                    );
-                    creature.PlaySound(0x1FE);
-
-                    creature.Delete();
-                }
+                book.Withdraw();
             }
         }
     }

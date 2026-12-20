@@ -1079,50 +1079,24 @@ namespace Server.Items
 
         public static void DropChest(Mobile m)
         {
-            if (
-                m.Fame == 0
-                && m.Karma == 0
-                && m.Title != ""
-                && ((BaseCreature)m).Home.X == 0
-                && ((BaseCreature)m).Home.Y == 0
-            )
-            {
-                bool BookExists = false;
-                QuestTome book = null;
+            QuestTome book = QuestTome.Finish(m as BaseCreature);
+            if (book == null)
+                return;
 
-                foreach (Item item in World.Items.Values)
-                {
-                    if (item is QuestTome && !CloneThings.IsReplica(item))
-                    {
-                        if (
-                            ((QuestTome)item).VillainName == m.Name
-                            && ((QuestTome)item).VillainTitle == m.Title
-                        )
-                        {
-                            BookExists = true;
-                            book = ((QuestTome)item);
-                        }
-                    }
-                }
-
-                if (BookExists)
-                {
-                    MajorItemOnCorpse majorChest = new MajorItemOnCorpse();
-                    majorChest.Name = "Chest of " + m.Name;
-                    majorChest.VillainName = m.Name;
-                    majorChest.VillainTitle = m.Title;
-                    majorChest.MoveToWorld(m.Location, m.Map);
-                    Server.Misc.IntelligentAction.BurnAway(m);
-                    book.QuestTomeCitizen = "";
-                    book.QuestTomeDungeon = "";
-                    book.QuestTomeLand = "";
-                    book.QuestTomeType = 0;
-                    if (m.Corpse != null)
-                    {
-                        m.Corpse.Delete();
-                    }
-                }
-            }
+            MajorItemOnCorpse majorChest = new MajorItemOnCorpse();
+            majorChest.QuestBook = book;
+            majorChest.Claimant = book.QuestTomeOwner;
+            majorChest.Name = "Chest of " + m.Name;
+            majorChest.VillainName = m.Name;
+            majorChest.VillainTitle = m.Title;
+            majorChest.MoveToWorld(m.Location, m.Map);
+            Server.Misc.IntelligentAction.BurnAway(m);
+            book.QuestTomeCitizen = "";
+            book.QuestTomeDungeon = "";
+            book.QuestTomeLand = "";
+            book.QuestTomeType = 0;
+            if (m.Corpse != null)
+                m.Corpse.Delete();
         }
 
         public QuestTake(Serial serial)
@@ -1143,6 +1117,10 @@ namespace Server.Items
 
     public class MajorItemOnCorpse : Item
     {
+        // Native chests expire on restart. Never restore a claim from a name or title.
+        internal QuestTome QuestBook;
+        internal Mobile Claimant;
+
         public string VillainName;
 
         [CommandProperty(AccessLevel.GameMaster)]

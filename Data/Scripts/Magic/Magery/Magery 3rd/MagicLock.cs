@@ -1034,6 +1034,25 @@ namespace Server.Mobiles
     public class LockedCreature : BaseCreature
     {
         internal const int RequiredSlots = 3;
+
+        // Rebuilt from the owner's existing stable ledger during startup reconciliation.
+        internal PlayerMobile StableCustodian;
+
+        public override void OnAfterDelete()
+        {
+            base.OnAfterDelete();
+            PlayerMobile owner = StableCustodian;
+            StableCustodian = null;
+            if (owner == null || owner.Deleted)
+                return;
+
+            while (owner.Stabled.Remove(this)) { }
+            while (owner.AutoStabled.Remove(this)) { }
+            for (int i = owner.StableAccounts.Count - 1; i >= 0; --i)
+                if (owner.StableAccounts[i].Pet == this)
+                    owner.StableAccounts.RemoveAt(i);
+            IsStabled = false;
+        }
         public int BCPoison;
         public int BCImmune;
         public int BCAngerSound;

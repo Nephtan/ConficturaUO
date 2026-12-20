@@ -154,6 +154,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 ShipCompany.Restore(State.Voyages);
                 State.Voyages = null;
+                QuestTome.RestoreVillains(State.Villains);
+                State.Villains = null;
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                 {

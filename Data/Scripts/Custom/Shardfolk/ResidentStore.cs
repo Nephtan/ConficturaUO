@@ -69,6 +69,12 @@ namespace Server.Custom.Confictura.Shardfolk
         }
     }
 
+    // The original tome and creature streams stay unchanged. These are world serials.
+    public sealed class VillainRecord
+    {
+        public int Version, Book, Boss, Owner;
+    }
+
     public sealed class ResidentState
     {
         public int Version;
@@ -80,11 +86,13 @@ namespace Server.Custom.Confictura.Shardfolk
         public List<SettlementRecord> Ledger = new List<SettlementRecord>();
 
         public List<VoyageRecord> Voyages = new List<VoyageRecord>();
+        public List<VillainRecord> Villains = new List<VillainRecord>();
 
         internal ResidentState Snapshot()
         {
             ResidentState result = (ResidentState)MemberwiseClone();
             result.Voyages = ShipCompany.Capture();
+            result.Villains = Server.Items.QuestTome.CaptureVillains();
             result.People = People.ConvertAll<ResidentRecord>(p => p.Snapshot());
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
             result.Ledger = Ledger.ConvertAll<SettlementRecord>(t => t.Snapshot());

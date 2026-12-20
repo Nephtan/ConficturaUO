@@ -347,6 +347,10 @@ namespace Server.Custom.Confictura.Stabling
                 account = new StableAccount(pet, DateTime.UtcNow, city);
                 owner.StableAccounts.Add(account);
             }
+            // A released flask creature expires even while stabled, before the periodic cleanup.
+            LockedCreature temporary = pet as LockedCreature;
+            if (temporary != null)
+                temporary.StableCustodian = owner;
             return account;
         }
 
@@ -549,6 +553,9 @@ namespace Server.Custom.Confictura.Stabling
                 while (owner.Stabled.Remove(pet)) { }
                 while (owner.AutoStabled.Remove(pet)) { }
                 owner.StableAccounts.Remove(account);
+                LockedCreature temporary = pet as LockedCreature;
+                if (temporary != null)
+                    temporary.StableCustodian = null;
                 return true;
             }
             catch (Exception exception)
