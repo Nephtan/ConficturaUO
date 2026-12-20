@@ -51,6 +51,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 road == null ? DailyLife.LossSite(body) : road.Inward.Entrance, body.LastKiller,
                 new DateTime(profile.DiedUtc, DateTimeKind.Utc));
             body.DungeonEntry = null;
+            HuntingTrip.Lost(profile);
         }
 
         private static bool Wrap(ResidentMobile body, Item item)

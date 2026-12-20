@@ -30,7 +30,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Steps;
             internal bool Detour;
             internal DateTime Deadline;
-            internal ResidentPortal.Crossing Exit;
+            internal ResidentPortal.Crossing Exit, Pinned;
+            internal DungeonRoad Entering;
             internal RoadGraph.Search Route;
             internal Point3D Expected;
             internal Point3D Spot;
@@ -83,6 +84,31 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Start(ResidentMobile body, Map map, Point3D goal, int reach, bool center)
         {
             return Begin(body, map, goal, reach, center, false);
+        }
+
+        // Commit to the surveyed pair, never a shorter gate to an unrelated interior.
+        // The portal callbacks still decide whether the actual crossing can happen.
+        internal static bool Through(ResidentMobile body, ResidentPortal.Crossing gate, DungeonRoad entering)
+        {
+            if (body == null || gate == null || gate.From != body.Map ||
+                (entering != null && (entering.Inward != gate || !entering.Permitted(body))) ||
+                !DungeonRoad.Available(gate) || !Begin(body, gate.To, gate.Exit, 5, false, false))
+                return false;
+            Trip trip = Trips[body];
+            trip.Pinned = gate;
+            trip.Entering = entering;
+            return true;
+        }
+
+        internal static bool AllowedPassage(ResidentMobile body, ResidentPortal.Crossing gate)
+        {
+            Trip trip;
+            if (!Trips.TryGetValue(body, out trip) || trip.Pinned == null)
+                return true;
+            ResidentPortal.Crossing link = trip.Pinned;
+            return trip.Legs == 0 && trip.Crossing && gate != null &&
+                (link.Portal == gate.Portal || ResidentPortal.EquivalentStep(link.Portal, gate.Portal)) &&
+                DungeonRoad.Available(link) && (trip.Entering == null || trip.Entering.Permitted(body));
         }
 
         private static bool Begin(ResidentMobile body, Map map, Point3D goal, int reach, bool center, bool local)
@@ -138,7 +164,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
                 if (!trip.Local)
-                    record.ResumeUtc = DateTime.UtcNow.AddSeconds(45).Ticks;
+                    record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
             }
@@ -239,7 +265,20 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)
         {
-            if (!trip.Local && trip.Exit == null && (body.Map != trip.Destination || trip.Detour ||
+            if (trip.Pinned != null)
+            {
+                if (trip.Legs == 0)
+                {
+                    if (trip.Avoid.Count != 0 || !DungeonRoad.Available(trip.Pinned) ||
+                        (trip.Entering != null && !trip.Entering.Permitted(body)))
+                    {
+                        Finish(body, trip, "no-route");
+                        return false;
+                    }
+                    trip.Exit = trip.Pinned;
+                }
+            }
+            else if (!trip.Local && trip.Exit == null && (body.Map != trip.Destination || trip.Detour ||
                 RoadGraph.Distance(body.Location, trip.Goal) > 48))
                 trip.Exit = PassageIndex.Select(body, trip.Destination, trip.Goal, trip.Avoid, trip.Detour);
 
@@ -313,6 +352,8 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentPortal.Crossing entry = trip.Exit;
             ResidentPortal.Crossing current = ResidentPortal.Describe(entry.Portal);
             if (!trip.Crossing && current != null && current.From == body.Map && current.Entrance == entry.Entrance &&
+                (trip.Pinned == null || (DungeonRoad.Available(trip.Pinned) &&
+                    (trip.Entering == null || trip.Entering.Permitted(body)))) &&
                 current.To == entry.To && current.Exit == entry.Exit && !RoadGraph.Occupied(current.To, current.Exit, body))
             {
                 trip.Crossing = true;

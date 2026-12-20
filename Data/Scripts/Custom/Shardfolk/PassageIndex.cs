@@ -50,6 +50,23 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static List<ResidentPortal.Crossing> LocalEntrances(Map facet, Point3D point, int range)
+        {
+            List<ResidentPortal.Crossing> nearby = new List<ResidentPortal.Crossing>();
+            if (WorldActors.Playable(facet))
+                foreach (ResidentPortal.Crossing entry in Exits[facet.MapIndex])
+                    if (RoadGraph.Distance(entry.Entrance, point) <= range &&
+                        (entry.From != entry.To || RoadGraph.Distance(entry.Entrance, entry.Exit) >= 100) &&
+                        DungeonRoad.Area(entry.To, entry.Exit) != null)
+                        nearby.Add(entry);
+            nearby.Sort(delegate(ResidentPortal.Crossing a, ResidentPortal.Crossing b)
+            {
+                int delta = RoadGraph.Distance(a.Entrance, point) - RoadGraph.Distance(b.Entrance, point);
+                return delta != 0 ? delta : a.Portal.Serial.Value.CompareTo(b.Portal.Serial.Value);
+            });
+            return nearby;
+        }
+
         internal static ResidentPortal.Crossing Lookup(Item item)
         {
             ResidentPortal.Crossing crossing;

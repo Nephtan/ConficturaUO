@@ -278,7 +278,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Shift shift = Current(profile, out period);
             ActorRoutine.Activity kind = shift == Shift.Night ? ActorRoutine.Activity.Rest :
                 shift == Shift.Evening || shift == Shift.Lunch ? ActorRoutine.Activity.Social : ActorRoutine.Activity.Work;
-            if (BankVisit.Inside(body))
+            if (BankVisit.Inside(body) || HuntingTrip.Underway(profile))
                 kind = ActorRoutine.Activity.Work;
             if (ActorRoutine.Offer(body, kind, Advance))
             {
@@ -466,6 +466,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (profile.DressVersion == 0)
                 Wardrobe.Finish(body, profile);
+            if (HuntingTrip.Continue(body, profile, now))
+            {
+                Days.Remove(body);
+                return true;
+            }
             if (shift != Shift.Night && (ResidentEconomy.Establish(body, profile) ||
                 MageCare.Treat(body, profile) || RoadCare.Treat(body, profile) ||
                 MageCare.Learn(body, profile) ||
@@ -494,6 +499,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+            if ((shift == Shift.Early || shift == Shift.Late) && trip.Scan == null && trip.Target == null &&
+                (work == WorkRoute.Need.None || (trip.Choice > 0 && work == WorkRoute.Need.Outfit)) &&
+                WorkRoute.SaleItem(body, profile) == null && HuntingTrip.Begin(body, profile, now))
+            {
+                Days.Remove(body);
+                return true;
+            }
             if (trip.Choice == 0 && trip.Scan == null && trip.Target == null &&
                 WorkRoute.OrdinaryFirst(body, profile, work, home, WorkRadius))
             {

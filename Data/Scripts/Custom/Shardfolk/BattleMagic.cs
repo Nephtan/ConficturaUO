@@ -94,6 +94,11 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static bool ReadyForHunt(ResidentMobile body, ResidentRecord profile)
+        {
+            return body.Backpack != null && Choose(body, profile, null) != null;
+        }
+
         private static readonly int[] Preference = { 41, 29, 17, 11, 4 };
 
         internal static string Fight(ResidentMobile body, Mobile foe, ref DateTime next)

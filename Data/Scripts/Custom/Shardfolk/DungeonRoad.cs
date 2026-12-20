@@ -39,7 +39,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
-        private static bool Available(ResidentPortal.Crossing trip)
+        internal static bool Available(ResidentPortal.Crossing trip)
         {
             if (trip == null)
                 return false;

@@ -138,6 +138,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             // A delayed crossing may fire before the next routine checks for a change of control.
             if (trip == null || World.Loading || World.Saving || !ResidentTravel.CanTravel(body, record) ||
+                !ResidentTravel.AllowedPassage(body, trip) ||
                 ResidentRegistry.ActiveProfile(body) != record || body.Map != trip.From ||
                 !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || Math.Abs(body.Z - trip.Entrance.Z) > 16 ||
                 !trip.Portal.IsAccessibleTo(body) || (trip.Use && (!body.CanSee(trip.Portal) || !body.InLOS(trip.Portal))) ||
