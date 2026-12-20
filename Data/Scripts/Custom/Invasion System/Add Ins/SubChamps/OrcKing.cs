@@ -126,9 +126,7 @@ namespace Server.Mobiles
 
         public void SpawnOrcs(Mobile target)
         {
-            Map map = this.Map;
-
-            if (map == null)
+            if (target == null || target.Deleted || target == this || target.Map != Map)
                 return;
 
             int orcs = 0;
@@ -156,43 +154,19 @@ namespace Server.Mobiles
 
                 for (int i = 0; i < newOrcs; ++i)
                 {
-                    BaseCreature orc;
-
-                    switch (Utility.Random(5))
+                    Server.Custom.Confictura.InvasionWave.Reinforce(this, target, true, delegate
                     {
-                        default:
-                        case 0:
-                        case 1:
-                            orc = new OrcishLord();
-                            break;
-                        case 2:
-                        case 3:
-                            orc = new OrcBomber();
-                            break;
-                        case 4:
-                            orc = new OrcCaptain();
-                            break;
-                    }
-
-                    orc.Team = this.Team;
-
-                    bool validLocation = false;
-                    Point3D loc = this.Location;
-
-                    for (int j = 0; !validLocation && j < 10; ++j)
-                    {
-                        int x = X + Utility.Random(3) - 1;
-                        int y = Y + Utility.Random(3) - 1;
-                        int z = map.GetAverageZ(x, y);
-
-                        if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                            loc = new Point3D(x, y, Z);
-                        else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                            loc = new Point3D(x, y, z);
-                    }
-
-                    orc.MoveToWorld(loc, map);
-                    orc.Combatant = target;
+                        switch (Utility.Random(5))
+                        {
+                            case 2:
+                            case 3:
+                                return new OrcBomber();
+                            case 4:
+                                return new OrcCaptain();
+                            default:
+                                return new OrcishLord();
+                        }
+                    });
                 }
             }
         }

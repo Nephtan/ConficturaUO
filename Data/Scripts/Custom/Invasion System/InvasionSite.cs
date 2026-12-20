@@ -69,7 +69,7 @@ namespace Server.Custom.Confictura
                 r.AllowSpawn() && !SiteScan.Guarded(map, p);
         }
 
-        private bool Free(Point3D p)
+        internal bool Free(Point3D p)
         {
             if (!Inside(Facet, p) || !RoadGraph.Standing(Facet, p) || !Facet.CanSpawnMobile(p) ||
                 RoadGraph.Occupied(Facet, p, null))

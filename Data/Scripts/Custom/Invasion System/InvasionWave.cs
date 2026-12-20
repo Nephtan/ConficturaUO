@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Server.Items;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Mobiles;
 using Server.Network;
 
@@ -8,12 +9,137 @@ namespace Server.Custom.Confictura
 {
     // The control stones predate event ownership. A display name cannot identify
     // which spawners or waypoints belong to a particular staff action.
-    public sealed class InvasionWave : Item
+    public sealed class InvasionWave : Item, ISpawner
     {
         private static readonly List<InvasionWave> Active = new List<InvasionWave>();
         private static readonly Dictionary<Spawner, InvasionSite> Sites = new Dictionary<Spawner, InvasionSite>();
         private string m_City;
         private List<Item> m_Pieces = new List<Item>();
+
+        private List<Mobile> m_Help = new List<Mobile>();
+
+        // Reinforcements do not fill any of the regular respawn slots.
+        bool ISpawner.UnlinkOnTaming { get { return true; } }
+        int ISpawner.HomeRange { get { return 0; } }
+        Point3D ISpawner.HomeLocation { get { return Point3D.Zero; } }
+
+        void ISpawner.Remove(ISpawnable member)
+        {
+            m_Help.Remove(member as Mobile);
+        }
+
+        private static bool FreeCreature(BaseCreature creature)
+        {
+            return creature != null && !creature.Deleted && !creature.Player && creature.Account == null &&
+                creature.NetState == null && !creature.Controlled && !creature.Summoned && !creature.IsStabled &&
+                creature.ControlMaster == null && creature.SummonMaster == null;
+        }
+
+        private void PruneHelp()
+        {
+            for (int i = m_Help.Count - 1; i >= 0; --i)
+            {
+                Mobile m = m_Help[i];
+                if (FreeCreature(m as BaseCreature) && m.Spawner == this)
+                    continue;
+                if (m != null && m.Spawner == this)
+                    m.Spawner = null;
+                m_Help.RemoveAt(i);
+            }
+        }
+
+        internal static InvasionWave Owner(BaseCreature member, out InvasionSite site)
+        {
+            site = null;
+            Spawner controller = member.Spawner as Spawner;
+            if (controller == null || !Sites.TryGetValue(controller, out site) || site == null ||
+                controller.Deleted || !controller.HasSpawn(member))
+                return null;
+            InvasionWave wave = Find(site.Key);
+            return wave != null && wave.m_Pieces.Contains(controller) ? wave : null;
+        }
+
+        internal void Defeated(InvasionSite site)
+        {
+            if (Deleted || site == null || Find(site.Key) != this)
+                return;
+            Delete();
+            World.Broadcast(33, true, "The invasion of " + site.RegionName + " on " + site.Facet.Name +
+                " has been beaten back!");
+        }
+
+        // Preserve each ability's cap, trigger and center. An occupied or illegal tile
+        // cannot be replaced with the target's own coordinates on search failure.
+        internal static void Reinforce(BaseCreature caller, Mobile target, bool nearCaller, Func<BaseCreature> create)
+        {
+            Map map = caller.Map;
+            if (caller.Deleted || !caller.Alive || !WorldActors.Playable(map) || target == null ||
+                target == caller || target.Deleted || !target.Alive || target.Map != map ||
+                !caller.CanBeHarmful(target, false))
+                return;
+
+            InvasionSite site;
+            InvasionWave wave = Owner(caller, out site);
+            Spawner controller = caller.Spawner as Spawner;
+            if (controller != null && Sites.ContainsKey(controller) && wave == null)
+                return;
+
+            Point3D center = nearCaller ? caller.Location : target.Location;
+            int start = Utility.Random(9);
+            for (int i = 0; i < 9; ++i)
+            {
+                int index = (start + i) % 9;
+                int x = center.X + index % 3 - 1;
+                int y = center.Y + index / 3 - 1;
+                if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                    continue;
+
+                Point3D p = new Point3D(x, y, center.Z);
+                if (!Allowed(site, map, p, center))
+                {
+                    p = new Point3D(x, y, map.GetAverageZ(x, y));
+                    if (p.Z == center.Z || !Allowed(site, map, p, center))
+                        continue;
+                }
+
+                BaseCreature help = create();
+                bool placed = false;
+                try
+                {
+                    help.Team = caller.Team;
+                    if (wave != null)
+                    {
+                        wave.m_Help.Add(help);
+                        help.Spawner = wave;
+                    }
+                    help.MoveToWorld(p, map);
+                    if (help.Deleted || help.Map != map || help.Location != p || (wave != null && wave.Deleted) ||
+                        target.Deleted || !target.Alive || target.Map != map || !help.CanBeHarmful(target, false))
+                        return;
+                    help.Combatant = target;
+                    placed = true;
+                }
+                finally
+                {
+                    if (!placed && FreeCreature(help) && help.Spawner == wave)
+                        help.Delete();
+                }
+                return;
+            }
+        }
+
+        private static bool Allowed(InvasionSite site, Map map, Point3D tile, Point3D center)
+        {
+            Point3D eye = center;
+            Point3D destination = tile;
+            eye.Z += 14;
+            destination.Z += 14;
+            if (Math.Abs(tile.Z - center.Z) > 4 || !map.LineOfSight(eye, destination))
+                return false;
+            if (site != null)
+                return map == site.Facet && site.Free(tile);
+            return map.CanSpawnMobile(tile) && RoadGraph.Standing(map, tile) && !RoadGraph.Occupied(map, tile, null);
+        }
 
         internal static bool Authorized(NetState state, Mobile opener)
         {
@@ -105,6 +231,13 @@ namespace Server.Custom.Confictura
         public override void OnDelete()
         {
             Active.Remove(this);
+            PruneHelp();
+            foreach (Mobile m in m_Help.ToArray())
+            {
+                if (m.Spawner == this && FreeCreature(m as BaseCreature))
+                    m.Delete();
+            }
+            PruneHelp();
             foreach (Item piece in m_Pieces)
                 if (piece is Spawner)
                     Forget((Spawner)piece);
@@ -125,9 +258,14 @@ namespace Server.Custom.Confictura
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)0); // version
+            writer.Write((int)1); // version
             writer.Write(m_City);
             writer.Write(m_Pieces, true);
+            List<Mobile> active = new List<Mobile>();
+            foreach (Mobile m in m_Help)
+                if (FreeCreature(m as BaseCreature) && m.Spawner == this)
+                    active.Add(m);
+            writer.Write(active, false);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -136,6 +274,8 @@ namespace Server.Custom.Confictura
             int version = reader.ReadInt();
             m_City = reader.ReadString();
             m_Pieces = reader.ReadStrongItemList();
+            if (version >= 1)
+                m_Help = reader.ReadStrongMobileList();
             if (Deleted || String.IsNullOrEmpty(m_City))
                 return;
             Active.Add(this);
@@ -148,6 +288,9 @@ namespace Server.Custom.Confictura
                 foreach (Item piece in m_Pieces)
                     if (piece is Spawner)
                         Bind((Spawner)piece, site);
+                foreach (Mobile m in m_Help)
+                    if (FreeCreature(m as BaseCreature) && m.Spawner == null)
+                        m.Spawner = this;
             }
         }
     }

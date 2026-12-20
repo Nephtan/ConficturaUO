@@ -6019,6 +6019,11 @@ namespace Server.Mobiles
             return s.Split(null, 2)[0];
         }
 
+        internal bool HasSpawn(ISpawnable entry)
+        {
+            return OwnsSpawn(entry) && m_Spawned.Contains(entry);
+        }
+
         private bool OwnsSpawn(ISpawnable entry)
         {
             if (entry == null || entry.Spawner != this)

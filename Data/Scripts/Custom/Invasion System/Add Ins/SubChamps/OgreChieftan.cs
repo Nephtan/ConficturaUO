@@ -83,9 +83,7 @@ namespace Server.Mobiles
 
         public void SpawnOgreLord(Mobile target)
         {
-            Map map = target.Map;
-
-            if (map == null)
+            if (target == null || target.Deleted || target == this || target.Map != Map)
                 return;
 
             int ogrelords = 0;
@@ -107,28 +105,8 @@ namespace Server.Mobiles
 
             if (ogrelords < 3)
             {
-                BaseCreature ogrelord = new OgreLord();
-
-                ogrelord.Team = this.Team;
-
-                Point3D loc = target.Location;
-                bool validLocation = false;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = target.X + Utility.Random(3) - 1;
-                    int y = target.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
-                ogrelord.MoveToWorld(loc, map);
-
-                ogrelord.Combatant = target;
+                Server.Custom.Confictura.InvasionWave.Reinforce(this, target, false,
+                    delegate { return new OgreLord(); });
             }
         }
 
