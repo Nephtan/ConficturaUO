@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class ResidentDesk : Gump
     {
-        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
+        private enum Section { Overview = 1, Residents = 2, Inspect = 3, Custody = 4, Stats = 6, Admin = 7, Operations = 8, Report = 9 }
         private const int Refresh = 10, HelpToggle = 11, ChatTest = 66, LlmToggle = 70;
         private const int Gold = 0x35, Paper = 0x480, Green = 0x44, Amber = 0x36;
         private const int Width = 568, Height = 398;
@@ -161,6 +161,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 InspectPage();
             else if (Drawn == Section.Operations)
                 PopulationPage();
+            else if (Drawn == Section.Custody)
+                CustodyPage();
             else if (Drawn == Section.Report)
                 Statistics();
             else
@@ -201,8 +203,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     Show(Owner, (Section)info.ButtonID, false, null, Filter);
                     return;
                 case (int)Section.Operations:
-                    if (!Help && Drawn == Section.Admin)
+                    if (!Help && (Drawn == Section.Admin || Drawn == Section.Custody))
                         Show(Owner, Section.Operations, false, null, Filter);
+                    return;
+                case (int)Section.Custody:
+                    if (!Help && Drawn == Section.Operations && Owner.AccessLevel >= AccessLevel.Administrator)
+                    {
+                        Filter.HeldPage = 0;
+                        Show(Owner, Section.Custody, false, null, Filter);
+                    }
                     return;
                 case Refresh:
                 case HelpToggle:
@@ -232,6 +241,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 default:
                     if (Drawn == Section.Operations && !Help)
                         AnswerPopulation(info.ButtonID);
+                    else if (!Help && Drawn == Section.Custody)
+                        AnswerCustody(info.ButtonID);
                     else if (!Help && (Drawn == Section.Stats || Drawn == Section.Report))
                         AnswerStats(info.ButtonID);
                     else

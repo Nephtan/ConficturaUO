@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Server.Gumps;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -11,7 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Administrative(Section page)
         {
-            return page == Section.Admin || page == Section.Operations;
+            return page == Section.Admin || page == Section.Operations || page == Section.Custody;
         }
 
         private void PopulationPage()
@@ -67,9 +69,74 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(32, 207, paused ? ResumePopulation : PausePopulation, paused ? "Resume" : "Pause");
             Link(185, 207, DrainPopulation, "Pause and drain");
             Link(368, 207, ExportCounts, "Export counts");
-            Link(32, 248, RemoveHere, "Remove those here");
-            Link(260, 248, RemoveHomes, "Include homes on this facet");
-            Detail(293, "Both review the current facet before any removal.");
+            Link(32, 241, RemoveHere, "Standing here");
+            Link(260, 241, RemoveHomes, "Living or standing here");
+            Detail(266, "Review removal on this facet. Living here includes those away.");
+            if (ResidentRegistry.Count > active)
+                Link(32, 295, (int)Section.Custody, "Review held residents");
+        }
+
+        private void CustodyPage()
+        {
+            List<ResidentMobile> held = ResidentRegistry.HeldBodies();
+            RowTotal = held.Count;
+            int pages = Math.Max(1, (RowTotal + RowCount - 1) / RowCount);
+            Filter.HeldPage = Math.Max(0, Math.Min(Filter.HeldPage, pages - 1));
+            AddLabel(32, 95, Gold, String.Format("Held residents     {0}     {1}/{2}", RowTotal, Filter.HeldPage + 1, pages));
+            Link(333, 94, (int)Section.Operations, "Population controls");
+            if (!ResidentRegistry.Healthy || RowTotal != ResidentRegistry.Count - ResidentRegistry.ActiveCount)
+            {
+                Detail(133, "Check profile ownership on Overview before continuing.");
+                return;
+            }
+            if (RowTotal == 0)
+            {
+                Detail(133, "No residents in custody.");
+                return;
+            }
+
+            Detail(121, "Open one record to review the property still in custody.");
+            for (int i = 0; i < RowCount && Filter.HeldPage * RowCount + i < RowTotal; ++i)
+            {
+                ResidentMobile body = held[Filter.HeldPage * RowCount + i];
+                ResidentRecord r = ResidentRegistry.HeldProfile(body);
+                Rows.Add(body);
+                int y = 150 + 24 * i;
+                Offered.Add(FirstRow + i);
+                AddButton(32, y, 4011, 4013, FirstRow + i, GumpButtonType.Reply, 0);
+                AddLabelCropped(72, y, 128, 22, Paper, body.Name ?? "(unnamed)");
+                AddLabel(206, y, Gold, body.Serial.ToString());
+                AddLabelCropped(309, y, 224, 22, Paper, r.Request);
+            }
+            if (Filter.HeldPage > 0)
+                Link(32, 297, Prev, "Previous");
+            if (Filter.HeldPage + 1 < pages)
+                Link(206, 297, Next, "Next");
+        }
+
+        private void AnswerCustody(int id)
+        {
+            if (ControlVersion != ResidentRegistry.Revision || !ResidentRegistry.Healthy)
+            {
+                Show(Owner, Section.Operations, false, "Population changed. Review current settings.", Filter);
+                return;
+            }
+            if (id == Prev || id == Next)
+            {
+                Filter.HeldPage += id == Prev ? -1 : 1;
+                Show(Owner, Section.Custody, false, null, Filter);
+                return;
+            }
+            int row = id - FirstRow;
+            if (row < 0 || row >= Rows.Count)
+                return;
+            List<ResidentMobile> held = ResidentRegistry.HeldBodies();
+            int index = Filter.HeldPage * RowCount + row;
+            if (held.Count != RowTotal || index >= held.Count || held[index] != Rows[row] ||
+                ResidentRegistry.HeldProfile(Rows[row]) == null)
+                Show(Owner, Section.Custody, false, "List changed. Select again.", Filter);
+            else
+                RemovalReview.One(Owner, Rows[row]);
         }
 
         private void AnswerPopulation(int id)

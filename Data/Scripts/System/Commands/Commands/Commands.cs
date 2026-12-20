@@ -896,6 +896,9 @@ namespace Server.Commands.Generic
 
             if (okay)
             {
+                if (Server.Custom.Confictura.Shardfolk.RemovalReview.NativeSelection(from, list))
+                    return;
+
                 AddResponse("Delete command confirmed.");
 
                 if (list.Count > 20)
@@ -923,7 +926,7 @@ namespace Server.Commands.Generic
 
         public override void ExecuteList(CommandEventArgs e, ArrayList list)
         {
-            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, list))
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.NativeSelection(e.Mobile, list))
                 return;
 
             if (list.Count > 1)
@@ -953,7 +956,7 @@ namespace Server.Commands.Generic
 
         public override void Execute(CommandEventArgs e, object obj)
         {
-            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, new ArrayList { obj }))
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, obj))
                 return;
 
             if (obj is Item)

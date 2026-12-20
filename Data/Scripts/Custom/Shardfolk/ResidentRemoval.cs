@@ -321,7 +321,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     State.Ledger = ledger;
                     ResidentEconomy.Bind(State);
                     ++Revision;
-                    return String.Format("Erased {0} residents and their assets.", Entries.Count);
+                    return Entries.Count == 1 ? "Erased 1 resident and their assets." :
+                        String.Format("Erased {0} residents and their assets.", Entries.Count);
                 }
                 catch (Exception e)
                 {

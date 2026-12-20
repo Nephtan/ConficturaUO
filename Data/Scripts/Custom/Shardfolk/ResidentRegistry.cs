@@ -558,6 +558,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return list;
         }
 
+        internal static List<ResidentMobile> HeldBodies()
+        {
+            List<ResidentMobile> held = new List<ResidentMobile>();
+            if (Healthy)
+            {
+                foreach (ResidentRecord record in State.People)
+                {
+                    if (!record.Retired)
+                        continue;
+                    ResidentMobile body = World.FindMobile(record.Serial) as ResidentMobile;
+                    if (HeldProfile(body) == record)
+                        held.Add(body);
+                }
+            }
+            return held;
+        }
+
+        internal static ResidentRecord HeldProfile(ResidentMobile body)
+        {
+            if (!IsResident(body) || body.Map != Map.Internal || !Bodies[body.Serial].Retired)
+                return null;
+            return Bodies[body.Serial];
+        }
+
         internal static string Inspect(string request)
         {
             ResidentRecord r;

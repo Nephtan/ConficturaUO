@@ -135,6 +135,9 @@ namespace Server.Commands
 
             eable.Free();
 
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.NativeSelection(from, toDelete))
+                return;
+
             for (int i = 0; i < toDelete.Count; ++i)
                 toDelete[i].Delete();
         }

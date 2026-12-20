@@ -55,29 +55,60 @@ namespace Server.Custom.Confictura.Shardfolk
                 Start(staff, null, staff.Map, homes);
         }
 
-        // Never mix a native item deletion with a resident review. A GM cannot
-        // delete the house indirectly by deleting its sign.
-        internal static bool Native(Mobile staff, ArrayList list)
+        // Direct deletion of the title or either storage root would break the next paired save.
+        private static bool ProtectedAsset(Mobile staff, object obj)
         {
-            List<ResidentMobile> targets = new List<ResidentMobile>();
+            Item item = obj as Item;
+            if (item == null)
+                return false;
+
+            ResidentMobile body = item.Parent as ResidentMobile;
+            BankBox bank = item as BankBox;
+            if ((bank != null && bank.Owner is ResidentMobile) ||
+                (body != null && (item == body.Backpack || item == body.FindBankNoCreate())))
+            {
+                staff.SendMessage("Resident storage must stay with its owner. Nothing deleted.");
+                return true;
+            }
+
+            HouseSign sign = item as HouseSign;
+            BaseHouseDoor door = item as BaseHouseDoor;
+            BaseHouse house = sign != null ? sign.Owner : door != null ? door.FindHouse() : item as BaseHouse;
+            if (house == null || !(house.Owner is ResidentMobile))
+                return false;
+            staff.SendMessage("Review the resident before removing this home. Nothing deleted.");
+            return true;
+        }
+
+        internal static bool Native(Mobile staff, object obj)
+        {
+            ResidentMobile body = obj as ResidentMobile;
+            if (body == null)
+                return ProtectedAsset(staff, obj);
+            if (Allowed(staff))
+                One(staff, body);
+            else
+                staff.SendMessage("Only an administrator can remove a Shardfolk resident.");
+            return true;
+        }
+
+        // Inspect the entire selection before native deletion can change even one unrelated object.
+        internal static bool NativeSelection(Mobile staff, IList list)
+        {
+            List<ResidentMobile> targets = null;
             foreach (object obj in list)
             {
                 ResidentMobile body = obj as ResidentMobile;
                 if (body != null)
                 {
+                    if (targets == null)
+                        targets = new List<ResidentMobile>();
                     targets.Add(body);
-                    continue;
                 }
-                HouseSign sign = obj as HouseSign;
-                BaseHouseDoor door = obj as BaseHouseDoor;
-                BaseHouse house = sign != null ? sign.Owner : door != null ? door.FindHouse() : obj as BaseHouse;
-                if (house != null && house.Owner is ResidentMobile)
-                {
-                    staff.SendMessage("Review the resident before removing this home. Nothing deleted.");
+                else if (ProtectedAsset(staff, obj))
                     return true;
-                }
             }
-            if (targets.Count == 0)
+            if (targets == null)
                 return false;
             if (!Allowed(staff))
                 staff.SendMessage("Only an administrator can remove a Shardfolk resident.");
@@ -155,13 +186,14 @@ namespace Server.Custom.Confictura.Shardfolk
             Person = person;
             Page = page;
             ResidentRegistry.Estate entry = plan.Entries[person];
+            bool single = plan.Entries.Count == 1;
             AddPage(0);
             AddBackground(0, 0, 568, 398, 9270);
             AddImageTiled(17, 17, 534, 364, 2624);
             AddAlphaRegion(17, 17, 534, 364);
             Line(23, Gold, "SHARDFOLK     " + (step == Step.Inventory ? "Property review" :
-                step == Step.Choose ? "Remove residents" : step == Step.Custody ? "Confirm retirement" : "Confirm permanent removal"));
-            string scope = plan.Facet == null ? "Selected residents" :
+                step == Step.Choose ? (single ? "Remove resident" : "Remove residents") : step == Step.Custody ? "Confirm retirement" : "Confirm permanent removal"));
+            string scope = plan.Facet == null ? (single ? "Selected resident" : "Selected residents") :
                 (plan.IncludeHomes ? "Living or standing on " : "Standing on ") + plan.Facet.Name;
             Line(52, Paper, String.Format("{0}    {1} active    {2} held", scope, plan.Active, plan.Entries.Count - plan.Active));
             AddImageTiled(30, 79, 508, 2, 10001);
@@ -185,9 +217,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else
             {
-                Line(91, Gold, plan.Entries.Count == 1 ? String.Format("{0}    {1}    {2}", entry.Name, entry.Body.Serial, entry.Request) :
+                Line(91, Gold, single ? String.Format("{0}    {1}    {2}", entry.Name, entry.Body.Serial, entry.Request) :
                     String.Format("Applies to ALL {0} listed residents together.", plan.Entries.Count));
-                Line(118, Paper, String.Format("{0:N0} items including containers     {1} homes", plan.Items, plan.Houses));
+                Line(118, Paper, String.Format("{0:N0} items including containers     {1} {2}",
+                    plan.Items, plan.Houses, plan.Houses == 1 ? "home" : "homes"));
                 Line(144, Paper, String.Format("Carried {0:N0} gp     Bank {1:N0} gp     Includes checks", plan.Carried, plan.Bank));
                 if (step == Step.Choose)
                 {
@@ -204,12 +237,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                 {
                     Line(185, Amber, step == Step.Custody ? "Withdraw from play and retain all property?" :
+                        single ? "Permanently erase this resident and their property?" :
                         "Permanently erase these residents and their property?");
                     Line(215, Paper, step == Step.Custody ? "The held profile keeps legal ownership." :
                         "Recovery requires an earlier world and profile pair.");
                     Line(242, Paper, "Completed trades and spending limits remain in effect.");
                     Line(268, Paper, "Town routes and spawn settings stay unchanged.");
-                    Link(32, 298, Confirm, step == Step.Custody ? "Confirm retirement" : "Erase residents and assets");
+                    Link(32, 298, Confirm, step == Step.Custody ? "Confirm retirement" :
+                        single ? "Erase resident and assets" : "Erase residents and assets");
                 }
             }
             AddImageTiled(30, 332, 508, 2, 10001);
@@ -262,7 +297,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         return;
                     string result = Plan.Apply(Drawn == Step.Erase);
                     Owner.SendMessage(result);
-                    CommandLogging.WriteLine(Owner, "Shardfolk {0} for {1} residents. {2}", Drawn, Plan.Entries.Count, result);
+                    CommandLogging.WriteLine(Owner, "Shardfolk {0}. Selected {1}. {2}", Drawn, Plan.Entries.Count, result);
                     return;
                 default: return;
             }
