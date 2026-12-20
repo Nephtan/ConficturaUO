@@ -8769,6 +8769,9 @@ namespace Server.Mobiles
 
         public override void DoHarmful(Mobile target, bool indirect)
         {
+            if (NotorietyHandlers.BlocksResidentAttack(this, target))
+                return;
+
             base.DoHarmful(target, indirect);
 
             if (
@@ -11095,6 +11098,9 @@ namespace Server.Mobiles
 
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
         {
+            if (NotorietyHandlers.BlocksResidentAttack(this, target))
+                return false;
+
             if (target is BaseFactionGuard)
                 return false;
 

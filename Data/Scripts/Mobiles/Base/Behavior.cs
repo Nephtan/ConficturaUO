@@ -9970,6 +9970,12 @@ namespace Server.Mobiles
 
             if (order == OrderType.Attack)
             {
+                if (NotorietyHandlers.BlocksResidentAttack(m_Mobile, target))
+                {
+                    from.SendMessage(33, "In PvE mode, your followers cannot attack residents.");
+                    return;
+                }
+
                 if (
                     from.Blessed
                     || (
@@ -11406,9 +11412,22 @@ namespace Server.Mobiles
             return true;
         }
 
+        private bool RecallBlockedAttacker()
+        {
+            if (m_Mobile.ControlOrder != OrderType.Attack ||
+                !NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.ControlTarget))
+                return false;
+
+            m_Mobile.Combatant = null;
+            m_Mobile.Warmode = false;
+            m_Mobile.ControlTarget = m_Mobile.ControlMaster;
+            m_Mobile.ControlOrder = m_Mobile.ControlMaster == null ? OrderType.None : OrderType.Follow;
+            return true;
+        }
+
         public virtual bool DoOrderAttack()
         {
-            if (m_Mobile.IsDeadPet)
+            if (m_Mobile.IsDeadPet || RecallBlockedAttacker())
                 return true;
 
             if (
@@ -12100,6 +12119,7 @@ namespace Server.Mobiles
             {
                 if (
                     m_Mobile.BardTarget == null
+                    || NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.BardTarget)
                     || m_Mobile.BardTarget.Deleted
                     || m_Mobile.BardTarget.Map != m_Mobile.Map
                     || m_Mobile.GetDistanceToSqrt(m_Mobile.BardTarget) > m_Mobile.RangePerception
@@ -13215,6 +13235,16 @@ namespace Server.Mobiles
 
         private bool Decide()
         {
+            if (m_Mobile.Controlled || m_Mobile.Summoned)
+            {
+                RecallBlockedAttacker();
+                if (NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.Combatant))
+                {
+                    m_Mobile.Combatant = null;
+                    m_Mobile.Warmode = false;
+                }
+            }
+
             m_Mobile.OnThink();
             if (!CurrentController)
                 return false;

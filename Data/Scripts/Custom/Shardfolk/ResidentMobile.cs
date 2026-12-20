@@ -1,5 +1,6 @@
 using System;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
@@ -158,8 +159,33 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        // A delayed hit can land after the controller or consent mode changes.
+        // Check before PlayerMobile processes effects and before direct mount damage.
+        public override void Damage(int amount, Mobile from)
+        {
+            if (!NotorietyHandlers.BlocksResidentAttack(from, this))
+                base.Damage(amount, from);
+        }
+
+        public override void Damage(int amount, Mobile from, bool informMount)
+        {
+            if (!NotorietyHandlers.BlocksResidentAttack(from, this))
+                base.Damage(amount, from, informMount);
+        }
+
+        public override ApplyPoisonResult ApplyPoison(Mobile from, Poison poison)
+        {
+            if (NotorietyHandlers.BlocksResidentAttack(from, this))
+                return ApplyPoisonResult.Immune;
+
+            return base.ApplyPoison(from, poison);
+        }
+
         public override void AggressiveAction(Mobile aggressor, bool criminal)
         {
+            if (NotorietyHandlers.BlocksResidentAttack(aggressor, this))
+                return;
+
             base.AggressiveAction(aggressor, criminal);
             if (Alive && aggressor != null && aggressor != this && !ResidentRegistry.Paused)
                 ActorRoutine.Alert(this);

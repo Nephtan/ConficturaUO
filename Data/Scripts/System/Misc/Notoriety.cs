@@ -157,10 +157,25 @@ namespace Server.Misc
             return true;
         }
 
+        // Recheck custody at selection and impact. A resident is never a human
+        // principal, and a hired clone's original does not give it orders.
+        internal static bool BlocksResidentAttack(Mobile attacker, Mobile target)
+        {
+            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(target) || !(attacker is BaseCreature))
+                return false;
+
+            PlayerMobile owner;
+            return !TryCombatOwner(attacker, out owner) ||
+                (owner != null && owner.AccessLevel == AccessLevel.Player && owner.NONPK == NONPK.NONPK);
+        }
+
         internal static bool BlocksFollowerHarm(Mobile attacker, Mobile target)
         {
             if (!(attacker is BaseCreature) && !(target is BaseCreature))
                 return false;
+
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(target))
+                return BlocksResidentAttack(attacker, target);
 
             PlayerMobile from, to;
             if (!TryCombatOwner(attacker, out from) || !TryCombatOwner(target, out to))
