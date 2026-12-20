@@ -25,11 +25,11 @@ namespace Server.Custom.Confictura.Shardfolk
     // Shard thread only. Use fixed monotonic minute slots, independent of the game clock and UTC corrections.
     internal static partial class ResidentStats
     {
-        private static readonly string[] Trades = { "Blacksmith", "Tailoring", "Carpentry", "Tinkering", "Bowcraft" };
-
         internal sealed class Window
         {
             private const int Length = 60;
+            // Keep the size and its input together. Creating a window first must not initialize Counts recursively.
+            internal static readonly string[] Trades = { "Blacksmith", "Tailoring", "Carpentry", "Tinkering", "Bowcraft" };
             private static readonly int Size = (int)ResidentEvent.Count + Trades.Length * (int)CraftEvent.Count;
             private readonly long[] Totals = new long[Size];
             private readonly long[][] Rows = new long[Length][];
@@ -132,7 +132,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (person == null || person.Job != "Crafter" || action >= CraftEvent.Count)
                 return;
-            int trade = Array.IndexOf(Trades, person.Trade);
+            int trade = Array.IndexOf(Window.Trades, person.Trade);
             if (trade >= 0)
                 Counts.Add(Minute, Index(trade, action), amount);
         }

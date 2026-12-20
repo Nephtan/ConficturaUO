@@ -168,9 +168,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 Line("Armour purchases", ResidentEvent.Upgrades, "Of shop gp", ResidentEvent.UpgradeSpend);
                 Line("Stacks stored at bank", ResidentEvent.Banked, "Craft overflow", ResidentEvent.Overflow);
                 Lines.Add("Craft starts blocked by space    " + Pair(ResidentEvent.NoRoom));
-                for (int i = 0; i < Trades.Length; ++i)
+                for (int i = 0; i < Window.Trades.Length; ++i)
                 {
-                    Lines.Add(Trades[i] + "    Made " + ByTrade(i, CraftEvent.Made) +
+                    Lines.Add(Window.Trades[i] + "    Made " + ByTrade(i, CraftEvent.Made) +
                         "    Exceptional " + ByTrade(i, CraftEvent.Exceptional));
                     Lines.Add("Failed " + ByTrade(i, CraftEvent.Failed) + "    Interrupted " +
                         ByTrade(i, CraftEvent.Interrupted) + "    Refused " + ByTrade(i, CraftEvent.Refused));
