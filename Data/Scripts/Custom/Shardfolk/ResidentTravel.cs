@@ -368,8 +368,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
             {
                 Note(body, "crowded", ++trip.Pauses);
+                // Claim checks live occupants and leases again. A passing traveler
+                // must not permanently exclude the only usable spot on this trip.
                 if (trip.Pauses >= 3)
-                    return Retry(body, trip, step.End == trip.Spot, "detoured");
+                    return Retry(body, trip, false, "detoured");
                 return false;
             }
 
