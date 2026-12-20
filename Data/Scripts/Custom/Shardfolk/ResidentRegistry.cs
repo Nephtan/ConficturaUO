@@ -165,6 +165,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             try
             {
+                // Configure runs before MapDefinitions. Validate route hints only once the facets exist.
+                const string bends = "Data/Shardfolk/Bends.cfg";
+                if (File.Exists(bends))
+                {
+                    try
+                    {
+                        RoadGraph.LoadBends(File.ReadAllLines(bends));
+                    }
+                    catch (Exception e)
+                    {
+                        Quarantine("Check Bends.cfg before restoring service. " + e.GetType().Name);
+                        return;
+                    }
+                }
+
                 Dictionary<Guid, bool> keys = new Dictionary<Guid, bool>();
                 foreach (ResidentRecord profile in State.People)
                 {

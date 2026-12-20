@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Server.Items;
 using Server.Multis;
 using Server.Regions;
@@ -17,6 +18,50 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly RoadGraph[] Maps = new RoadGraph[7];
         private static readonly Dictionary<Type, bool> Triggers = new Dictionary<Type, bool>();
         private static readonly Type[] MoveSignature = new Type[] { typeof(Mobile) };
+
+        private sealed class Bend
+        {
+            internal Map Facet;
+            internal Point3D Start, End, Via;
+            internal int NearStart, NearEnd;
+
+            internal bool Matches(Point3D a, Point3D b)
+            {
+                return Distance(a, Start) <= NearStart && Distance(b, End) <= NearEnd;
+            }
+        }
+
+        private static readonly List<Bend> Bends = new List<Bend>();
+
+        internal static void LoadBends(string[] lines)
+        {
+            List<Bend> rules = new List<Bend>();
+            foreach (string line in lines)
+            {
+                if (line.Trim().Length == 0 || line.StartsWith("#"))
+                    continue;
+                string[] fields = line.Split('|');
+                int[] n = new int[9];
+                if (fields.Length != n.Length || rules.Count >= 128)
+                    throw new InvalidDataException("Invalid route bearing count.");
+                for (int i = 0; i < n.Length; ++i)
+                    if (!Int32.TryParse(fields[i], out n[i]) || n[i] < 0)
+                        throw new InvalidDataException("Invalid route bearing.");
+
+                Map map = n[0] < Maps.Length ? Map.Maps[n[0]] : null;
+                if (map == null || map == Map.Internal || n[3] > 96 || n[6] > 96 ||
+                    n[1] >= map.Width || n[4] >= map.Width || n[7] >= map.Width ||
+                    n[2] >= map.Height || n[5] >= map.Height || n[8] >= map.Height)
+                    throw new InvalidDataException("Route bearing outside its map or radius.");
+                Bend bend = new Bend { Facet = map, Start = new Point3D(n[1], n[2], 0), NearStart = n[3],
+                    End = new Point3D(n[4], n[5], 0), NearEnd = n[6], Via = new Point3D(n[7], n[8], 0) };
+                if (Distance(bend.Start, bend.End) <= bend.NearStart + bend.NearEnd)
+                    throw new InvalidDataException("Overlapping route endpoints.");
+                rules.Add(bend);
+            }
+            Bends.Clear();
+            Bends.AddRange(rules);
+        }
 
         internal sealed class Link
         {
@@ -413,6 +458,8 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Point3D m_ActorStart;
             private bool m_Commute;
             private bool m_LongApproach;
+            private Bend m_Bend;
+            private int m_AfterBend;
             private Point3D m_Footprint;
             private Visit m_Backup;
             internal bool ClearApproach;
@@ -447,8 +494,34 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal static Search Passage(ResidentMobile actor, Point3D goal, Func<Point3D, DateTime, bool> alternative)
             {
-                return new Search(actor, goal, 4096, alternative)
-                    { m_LongApproach = Distance(actor.Location, goal) > 48 };
+                Search search = new Search(actor, goal, 4096, alternative);
+                search.BeginPassage();
+                return search;
+            }
+
+            // A bearing orders the same legal edges in the same search. It is
+            // neither a destination nor a reason to reserve an intermediate tile.
+            private void BeginPassage()
+            {
+                m_LongApproach = Distance(Origin, Goal) > 48;
+                if (!m_LongApproach || m_Graph == null)
+                    return;
+                foreach (Bend bend in Bends)
+                {
+                    if (bend.Facet != m_Graph.Facet ||
+                        !(bend.Matches(Origin, Goal) || bend.Matches(Goal, Origin)))
+                        continue;
+                    m_Bend = bend;
+                    m_AfterBend = Estimate(bend.Via, Goal);
+                    break;
+                }
+            }
+
+            private static int Estimate(Point3D from, Point3D to)
+            {
+                int dx = Math.Abs(from.X - to.X);
+                int dy = Math.Abs(from.Y - to.Y);
+                return 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
             }
 
             // A cottage can be several hundred tiles outside the working town.
@@ -553,6 +626,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         return;
                     }
 
+                    if (m_Bend != null && Distance(current.Tile, m_Bend.Via) <= 1)
+                        m_Bend = null;
                     foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
                     {
                         if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
@@ -581,11 +656,10 @@ namespace Server.Custom.Confictura.Shardfolk
                             continue;
 
                         m_Costs[edge.End] = cost;
-                        int dx = Math.Abs(edge.End.X - Goal.X);
-                        int dy = Math.Abs(edge.End.Y - Goal.Y);
                         // For home travel and long gate approaches favor a usable walk
                         // within the normal search budget over a least-cost route.
-                        int remaining = 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+                        int remaining = m_Bend == null ? Estimate(edge.End, Goal) :
+                            Estimate(edge.End, m_Bend.Via) + m_AfterBend;
                         int rank = cost + (m_Commute || m_LongApproach ? remaining * 2 : remaining);
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
