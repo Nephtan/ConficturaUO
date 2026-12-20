@@ -6,9 +6,19 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     public static class ResidentCommands
     {
+        internal const string ReferenceVersion = "2.4.4";
+        private static readonly string Scripts = typeof(ResidentCommands).Module.ModuleVersionId.ToString("N");
+        private static readonly string Engine = typeof(Mobile).Module.ModuleVersionId.ToString("N");
+        internal static readonly string Heading = "SHARDFOLK  " + ReferenceVersion + "   /   " + Scripts.Substring(0, 10);
+        internal static readonly string Build = "Confictura Shardfolk " + ReferenceVersion +
+            "   Scripts " + Scripts.Substring(0, 10) + "   Core " + Engine.Substring(0, 10);
+
         public static void Initialize()
         {
-            CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            if (!CommandSystem.Entries.ContainsKey("Shardfolk"))
+                CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            else
+                Console.WriteLine("Shardfolk command already registered. Inspect the existing handler.");
             if (!CommandSystem.Entries.ContainsKey("BotCreate"))
                 CommandSystem.Register("BotCreate", AccessLevel.Administrator, ResidentRegistry.NameCommand);
             if (!CommandSystem.Entries.ContainsKey("BotPopulate"))
@@ -59,6 +69,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 CommandSystem.Register("BotLootTest", AccessLevel.GameMaster, ResidentLootTest.Command);
             if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
                 CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
+        }
+
+        // A fresh runtime script compile can have a new module ID on the same source snapshot.
+        internal static void LogBuild()
+        {
+            Console.WriteLine("Confictura Shardfolk {0} loaded. Scripts {1} Core {2} Diagnostics {3}",
+                ReferenceVersion, Scripts, Engine, Development ? "on" : "off");
         }
 
         private static bool CanVisit(Mobile from, ResidentMobile body)

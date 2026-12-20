@@ -78,6 +78,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (e == null || e.Length != 0 || !Allowed(e.Mobile))
                 return;
+            e.Mobile.SendMessage(ResidentCommands.Build);
             e.Mobile.SendMessage(ResidentTiming.Report());
             Show(e.Mobile, Section.Residents, false, null);
         }

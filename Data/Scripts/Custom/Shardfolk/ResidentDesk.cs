@@ -169,7 +169,7 @@ namespace Server.Custom.Confictura.Shardfolk
             AddBackground(0, 0, Width, Height, 9270);
             AddImageTiled(17, 17, Width - 34, Height - 34, 2624);
             AddAlphaRegion(17, 17, Width - 34, Height - 34);
-            AddLabel(32, 22, Gold, "SHARDFOLK");
+            AddLabel(32, 22, Gold, ResidentCommands.Heading);
             Link(309, 22, Refresh, "Refresh");
             Link(442, 22, HelpToggle, help ? "Back" : "Help");
             Tab(32, Section.Overview, "Overview");

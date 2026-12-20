@@ -376,6 +376,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void Startup()
         {
+            ResidentCommands.LogBuild();
             if (m_Plan != null && m_Plan.Target > 0 && Reason == null && m_Bound && !Paused)
                 m_Batch = new SettlementBatch(m_Plan, 0);
         }

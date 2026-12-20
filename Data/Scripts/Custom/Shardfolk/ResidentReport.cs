@@ -266,6 +266,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Show(e.Mobile, Section.Report, false, null, null, "reset");
                 return;
             }
+            e.Mobile.SendMessage(ResidentCommands.Build);
             ResidentStats.Report report = new ResidentStats.Report(arg == "fights");
             e.Mobile.SendMessage(arg == "fights" ? "Shardfolk fights. " + report.Heading : "Shardfolk. " + report.Heading);
             foreach (string line in report.Lines)
