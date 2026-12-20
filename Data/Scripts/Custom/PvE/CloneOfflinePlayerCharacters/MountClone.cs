@@ -32,6 +32,34 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             Tamable = false;
         }
 
+        // Old copies inherited the rider's real horse ownership. Detach only the duplicate
+        // after all mobile links and follower lists are loaded.
+        internal void RestoreAppearance(CharacterClone clone)
+        {
+            PlayerMobile player = clone.Original as PlayerMobile;
+            if (player == null || !player.Player || player.Deleted || player.AccessLevel != AccessLevel.Player
+                || clone.Mount != this || Rider != clone || Deleted || IsStabled || Summoned || SummonMaster != null
+                || !Controlled || ControlMaster != player || !player.AllFollowers.Contains(this)
+                || player.Stabled.Contains(this) || player.AutoStabled.Contains(this))
+                return;
+
+            BaseMount real = player.Mount as BaseMount;
+            if (real == null || real == this || real is MountClone || real.Deleted || real.Rider != player
+                || !real.Controlled || real.ControlMaster != player)
+                return;
+
+            SetControlMaster(null);
+            Tamable = false;
+            IsBonded = false;
+            BondingBegin = System.DateTime.MinValue;
+            OwnerAbandonTime = System.DateTime.MinValue;
+            if (Friends != null)
+                Friends.Clear();
+            if (Owners != null)
+                Owners.Clear();
+            StopDeleteTimer();
+        }
+
         public MountClone(Serial serial)
             : base(serial)
         {

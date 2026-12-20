@@ -352,6 +352,10 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 if (body == null || body.Deleted)
                     continue;
 
+                MountClone copy = body.Mount as MountClone;
+                if (copy != null)
+                    copy.RestoreAppearance(body);
+
                 if (body.Paid)
                 {
                     if (body.PaidTicks == 0)
