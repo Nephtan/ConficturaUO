@@ -1070,11 +1070,23 @@ namespace Server.Commands.Generic
                         CommandLogging.Format(mob)
                     );
 
-                    mob.PlaySound(0x214);
-                    mob.FixedEffect(0x376A, 10, 16);
+                    if (mob is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                    {
+                        if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
+                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)mob))
+                        {
+                            LogFailure("The resident could not be resurrected.");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        mob.PlaySound(0x214);
+                        mob.FixedEffect(0x376A, 10, 16);
 
-                    mob.Resurrect();
-                    Server.Misc.Death.Penalty(mob, false);
+                        mob.Resurrect();
+                        Server.Misc.Death.Penalty(mob, false);
+                    }
 
                     AddResponse("They have been resurrected.");
                 }

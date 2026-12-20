@@ -20,8 +20,28 @@ namespace Server.Items
         public ResurrectTile(Serial serial)
             : base(serial) { }
 
+        public override bool HandlesOnMovement
+        {
+            get { return true; }
+        }
+
+        public override void OnMovement(Mobile m, Point3D oldLocation)
+        {
+            // OnMoveOver runs before the destination region can refuse entry.
+            // A resident must have completed the step onto this floor.
+            if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile && !m.Alive && !Deleted &&
+                Parent == null && m.Map == Map && Map != null && m.X == X && m.Y == Y &&
+                (m.Z == Z || (Z + ItemData.Height > m.Z && m.Z + 15 > Z)) &&
+                Map.CanFit(m.Location, 16, false, false))
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
+                    (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
+        }
+
         public override bool OnMoveOver(Mobile m)
         {
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m))
+                return true;
+
             if (m is PlayerMobile && !m.Alive)
             {
                 m.PlaySound(0x214);

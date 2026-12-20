@@ -701,11 +701,20 @@ namespace Server.Commands.Generic
                 {
                     if (m_From == m_Mobile || m_From.AccessLevel > m_Mobile.AccessLevel)
                     {
-                        m_Mobile.PlaySound(0x214);
-                        m_Mobile.FixedEffect(0x376A, 10, 16);
+                        if (m_Mobile is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                        {
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
+                                (Server.Custom.Confictura.Shardfolk.ResidentMobile)m_Mobile))
+                                m_From.SendMessage("The resident could not be resurrected.");
+                        }
+                        else
+                        {
+                            m_Mobile.PlaySound(0x214);
+                            m_Mobile.FixedEffect(0x376A, 10, 16);
 
-                        m_Mobile.Resurrect();
-                        Server.Misc.Death.Penalty(m_Mobile, false);
+                            m_Mobile.Resurrect();
+                            Server.Misc.Death.Penalty(m_Mobile, false);
+                        }
                     }
 
                     m_From.SendGump(

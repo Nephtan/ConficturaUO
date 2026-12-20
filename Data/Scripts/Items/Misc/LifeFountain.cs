@@ -33,6 +33,15 @@ namespace Server.Items
 
             if (Utility.InRange(Location, m.Location, 15) && m is PlayerMobile && !m.Alive)
             {
+                if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                {
+                    if (!Deleted && Parent == null && m.Map == Map && Map != null &&
+                        Map.CanFit(m.Location, 16, false, false))
+                        Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
+                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
+                    return;
+                }
+
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
                 m.Resurrect();
@@ -44,6 +53,10 @@ namespace Server.Items
 
         public override void OnDoubleClickDead(Mobile m)
         {
+            // An accountless visitor cannot accept a player's shrine dialog.
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m))
+                return;
+
             Ankhs.Resurrect(m, this);
             Server.Misc.Death.Penalty(m, false);
         }

@@ -34,6 +34,23 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // Staff and immediate movement effects have no offer to accept. A refusal
+        // must not apply the space penalty or leave a resident unable to travel.
+        internal static bool Immediate(ResidentMobile body)
+        {
+            if (body == null || !ResidentLoss.Eligible(body, ResidentRegistry.ActiveProfile(body)))
+                return false;
+
+            body.Resurrect();
+            if (!body.Alive)
+                return false;
+
+            Server.Misc.Death.Penalty(body, false);
+            body.PlaySound(0x214);
+            body.FixedEffect(0x376A, 10, 16);
+            return true;
+        }
+
         internal static bool HasPotion(Mobile from, Item potion)
         {
             return potion != null && !potion.Deleted && potion.Movable && potion.Amount > 0 &&
