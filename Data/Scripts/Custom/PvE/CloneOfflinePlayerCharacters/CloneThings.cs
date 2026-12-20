@@ -201,14 +201,18 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
         }
 
+        internal static bool IsQuestRecord(Item item)
+        {
+            // These objects return to their recorded owner on placement, even inside a replica pack.
+            return item is IXmlQuest || item is XmlQuestBook;
+        }
+
         public static Item CloneItem(Item item)
         {
-            Type itemType = item.GetType();
-
-            if (itemType == null)
-            {
+            if (item == null || item.Deleted || IsQuestRecord(item))
                 return null;
-            }
+
+            Type itemType = item.GetType();
 
             try
             {

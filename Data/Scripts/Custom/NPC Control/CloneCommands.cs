@@ -995,7 +995,8 @@ namespace Server.Commands
 
         private static bool IsControlArtifact(Item item)
         {
-            return item is CloneItem
+            return CloneThings.IsQuestRecord(item)
+                || item is CloneItem
                 || item is ControlItem
                 || item is BackpackClone
                 || item is EtherealMountClone;
