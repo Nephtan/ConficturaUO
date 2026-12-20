@@ -301,6 +301,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // Monsters can still be active after the last client disconnects. Permit
+        // escape and carried first aid without running a job, survey or hunt.
+        private static void EvadePursuit(Entry entry)
+        {
+            ResidentMobile body = entry.Actor as ResidentMobile;
+            if (body == null || entry.Busy || (body.Aggressors.Count == 0 && body.Aggressed.Count == 0) ||
+                TurnBasedCombatBridge.IsParticipant(body) || TurnBasedCombatBridge.GetTime(body) < entry.Due ||
+                !CanAct(body) || body.Hidden || body.Blessed || body.TargetLocked || ResidentRegistry.Paused)
+                return;
+
+            entry.Busy = true;
+            try
+            {
+                entry.Due = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(400);
+                string action = ResidentDefense.EvadePursuit(body, ref entry.NextCare);
+                if (action != null)
+                    Trace(body, null, action);
+            }
+            finally
+            {
+                entry.Busy = false;
+            }
+        }
+
         private static void Tick()
         {
             if (World.Loading || World.Saving)
@@ -326,7 +350,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
 
                 Waiting.Enqueue(entry);
-                if (populated && !TurnBasedCombatBridge.IsParticipant(actor))
+                if (!populated)
+                {
+                    EvadePursuit(entry);
+                    continue;
+                }
+                if (!TurnBasedCombatBridge.IsParticipant(actor))
                 {
                     ResidentMobile resident = actor as ResidentMobile;
                     if (resident != null && !resident.Alive)

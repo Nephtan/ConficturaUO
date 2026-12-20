@@ -188,6 +188,32 @@ namespace Server.Custom.Confictura.Shardfolk
                 actor.Direction = heading;
                 return actor.Move(heading) && actor.Map == map && actor.Location == step.End;
             }
+
+            // A wall can require one sideways step before we can gain distance.
+            // Preview the way out, but only take (and pay for) one legal move.
+            if (flee)
+            {
+                DateTime now = DateTime.UtcNow;
+                foreach (int offset in Angles)
+                {
+                    Direction heading = (Direction)(((int)ideal + offset) & 7);
+                    RoadGraph.Link side = road.Probe(actor, from, heading, null);
+                    if (side == null || side.Door != null || RoadGraph.Distance(side.End, destination) != distance ||
+                        !StandingSpots.Available(map, side.End, actor, now))
+                        continue;
+
+                    for (int i = 0; i < 8; ++i)
+                    {
+                        RoadGraph.Link exit = road.Probe(actor, side.End, (Direction)i, null);
+                        if (exit == null || exit.Door != null || RoadGraph.Distance(exit.End, destination) <= distance ||
+                            !StandingSpots.Available(map, exit.End, actor, now))
+                            continue;
+
+                        actor.Direction = heading;
+                        return actor.Move(heading) && actor.Map == map && actor.Location == side.End;
+                    }
+                }
+            }
             return false;
         }
 
@@ -226,6 +252,21 @@ namespace Server.Custom.Confictura.Shardfolk
             if (aid)
                 next = now.AddSeconds(4);
             return aid;
+        }
+
+        internal static string EvadePursuit(ResidentMobile body, ref DateTime nextCare)
+        {
+            Mobile other = Attacker(body);
+            if (other == null || other.Combatant != body || !Supplied(body, ResidentRegistry.ActiveProfile(body)) ||
+                (!body.NoAutoAttack && ExpeditionKit.Stocked(body) && body.CanBeHarmful(other, false)))
+                return null;
+
+            if (body.Combatant != null)
+                body.Combatant = null;
+            body.Warmode = false;
+            if (Tend(body, true, ref nextCare))
+                return "aid";
+            return Step(body, other, true) ? "flee" : "shelter";
         }
 
         internal static string React(ResidentMobile body, ref DateTime nextCare, ref DateTime nextCast,
