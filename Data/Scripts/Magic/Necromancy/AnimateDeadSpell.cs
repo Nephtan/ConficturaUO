@@ -42,6 +42,122 @@ namespace Server.Spells.Necromancy
             Caster.SendLocalizedMessage(1061083); // Animate what corpse?
         }
 
+        public override bool CheckCast()
+        {
+            return base.CheckCast() && SpellHelper.CheckSummonSlots(Caster, 1);
+        }
+
+        private static bool CanStandAt(Corpse corpse, BaseCreature owner)
+        {
+            Map map = corpse.Map;
+            Point3D p = corpse.Location;
+            if (!Region.Find(p, map).AllowSpawn())
+                return false;
+
+            // A player may be standing over the corpse. Solid walls and floor height still matter.
+            if (!owner.CantWalk && map.CanFit(p, 16, true, false))
+                return true;
+
+            if (!owner.CanSwim || !map.CanFit(p.X, p.Y, p.Z, 16, true, false, false))
+                return false;
+
+            // Match wet movement surfaces at this elevation, not unrelated water in the column.
+            LandTile land = map.Tiles.GetLandTile(p.X, p.Y);
+            if (
+                !land.Ignored
+                && (TileData.LandTable[land.ID & TileData.MaxLandValue].Flags & TileFlag.Wet) != 0
+                && map.GetAverageZ(p.X, p.Y) == p.Z
+            )
+                return true;
+
+            foreach (StaticTile tile in map.Tiles.GetStaticTiles(p.X, p.Y, true))
+            {
+                ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
+                if ((data.Flags & TileFlag.Wet) != 0 && tile.Z + data.CalcHeight == p.Z)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool TryPrepare(
+            Corpse corpse,
+            bool notify,
+            out int corpseLevel,
+            out int casterLevel,
+            out int slots
+        )
+        {
+            corpseLevel = casterLevel = slots = 0;
+            BaseCreature owner = corpse == null ? null : corpse.Owner as BaseCreature;
+
+            // A dead creature may already be deleted while its corpse still retains the owner.
+            if (
+                owner == null || corpse.Deleted || corpse.Parent != null || corpse.IsBones
+                || corpse.ItemID != 0x2006 || Caster == null || Caster.Deleted || !Caster.Alive
+                || corpse.Map == null || corpse.Map == Map.Internal || corpse.Map != Caster.Map
+            )
+            {
+                if (notify && Caster != null)
+                    Caster.SendLocalizedMessage(1061084);
+                return false;
+            }
+
+            if (corpse.Animated)
+            {
+                if (notify)
+                    Caster.SendMessage("That corpse has already been animated.");
+                return false;
+            }
+
+            // CanLoot also permits criminal looting on some facets. Animation requires actual rights.
+            if (corpse.IsCriminalAction(Caster))
+            {
+                if (notify)
+                    Caster.SendMessage("You have no right to animate that corpse.");
+                return false;
+            }
+
+            if (SlayerGroup.GetEntryByName(SlayerName.Silver).Slays(owner))
+            {
+                if (notify)
+                    Caster.SendMessage("You cannot animate supernatural creatures!");
+                return false;
+            }
+            if (SlayerGroup.GetEntryByName(SlayerName.GolemDestruction).Slays(owner))
+            {
+                if (notify)
+                    Caster.SendMessage("You cannot animate constructs!");
+                return false;
+            }
+
+            corpseLevel = IntelligentAction.GetCreatureLevel(owner);
+            casterLevel = Math.Min(100, (int)(
+                (Caster.Skills[SkillName.Necromancy].Value + Caster.Skills[SkillName.Spiritualism].Value) / 2
+            ));
+            if (corpseLevel > casterLevel)
+            {
+                if (notify)
+                    Caster.SendMessage("You are not powerful enough to animate that!");
+                return false;
+            }
+
+            slots = Math.Max(1, Math.Min(5, corpseLevel / 20));
+            if (Caster.FollowersMax - Caster.Followers < slots)
+            {
+                if (notify)
+                    Caster.SendLocalizedMessage(1049645);
+                return false;
+            }
+            if (!CanStandAt(corpse, owner))
+            {
+                if (notify)
+                    Caster.SendLocalizedMessage(501942);
+                return false;
+            }
+            return true;
+        }
+
         public void Target(object obj)
         {
             if (obj is Corpse)
@@ -51,10 +167,8 @@ namespace Server.Spells.Necromancy
 
                 if (m is BaseCreature)
                 {
-                    SlayerEntry undead = SlayerGroup.GetEntryByName(SlayerName.Silver);
                     SlayerEntry exorcism = SlayerGroup.GetEntryByName(SlayerName.Exorcism);
                     SlayerEntry animal = SlayerGroup.GetEntryByName(SlayerName.AnimalHunter);
-                    SlayerEntry golems = SlayerGroup.GetEntryByName(SlayerName.GolemDestruction);
                     SlayerEntry plants = SlayerGroup.GetEntryByName(SlayerName.WeedRuin);
                     SlayerEntry repond = SlayerGroup.GetEntryByName(SlayerName.Repond);
                     SlayerEntry dragon = SlayerGroup.GetEntryByName(SlayerName.DragonSlaying);
@@ -68,42 +182,11 @@ namespace Server.Spells.Necromancy
                     SlayerEntry water = SlayerGroup.GetEntryByName(SlayerName.NeptunesBane);
                     SlayerEntry fey = SlayerGroup.GetEntryByName(SlayerName.Fey);
 
-                    int level_corpse = IntelligentAction.GetCreatureLevel(m);
-                    int level_caster = (int)(
-                        (
-                            Caster.Skills[SkillName.Necromancy].Value
-                            + Caster.Skills[SkillName.Spiritualism].Value
-                        ) / 2
-                    );
-                    if (level_caster > 100)
-                    {
-                        level_caster = 100;
-                    }
-
-                    int slots_max = (int)(level_corpse / 20);
-                    if (slots_max > 5)
-                    {
-                        slots_max = 5;
-                    }
-                    if (slots_max < 1)
-                    {
-                        slots_max = 1;
-                    }
-                    int slots_limit = Caster.FollowersMax - Caster.Followers;
-
-                    if (undead.Slays(m))
-                    {
-                        Caster.SendMessage("You cannot animate supernatural creatures!");
-                    }
-                    else if (golems.Slays(m))
-                    {
-                        Caster.SendMessage("You cannot animate constructs!");
-                    }
-                    else if (level_corpse > level_caster)
-                    {
-                        Caster.SendMessage("You are not powerful enough to animate that!");
-                    }
-                    else if (slots_limit >= slots_max)
+                    int level_corpse, level_caster, slots_max;
+                    if (
+                        TryPrepare(c, true, out level_corpse, out level_caster, out slots_max)
+                        && HasSummonMana() && CheckSequence()
+                    )
                     {
                         TimeSpan duration = TimeSpan.FromSeconds(
                             (
@@ -219,8 +302,6 @@ namespace Server.Spells.Necromancy
                             creature.AI = AIType.AI_Mage;
                             mage = true;
                         }
-
-                        SpellHelper.Summon(creature, Caster, 0x216, duration, false, false);
 
                         creature.Body = myBody;
 
@@ -610,22 +691,12 @@ namespace Server.Spells.Necromancy
                             );
                         }
 
-                        creature.Location = c.Location;
-                        Effects.SendLocationEffect(
-                            creature.Location,
-                            creature.Map,
-                            0x3400,
-                            60,
-                            0,
-                            0
-                        );
-                        Effects.PlaySound(creature.Location, creature.Map, 0x108);
-
-                        c.Delete();
-                    }
-                    else
-                    {
-                        Caster.SendLocalizedMessage(1049645); // You have too many followers to summon that creature.
+                        if (BaseCreature.Summon(creature, Caster, c.Location, 0x216, duration))
+                        {
+                            c.Animated = true;
+                            Effects.SendLocationEffect(c.Location, c.Map, 0x3400, 60, 0, 0);
+                            Effects.PlaySound(c.Location, c.Map, 0x108);
+                        }
                     }
                 }
                 else
@@ -649,6 +720,12 @@ namespace Server.Spells.Necromancy
                 : base(Core.ML ? 10 : 12, false, TargetFlags.None)
             {
                 m_Owner = owner;
+            }
+
+            internal bool CanSelect(Corpse corpse)
+            {
+                int corpseLevel, casterLevel, slots;
+                return m_Owner.TryPrepare(corpse, false, out corpseLevel, out casterLevel, out slots);
             }
 
             protected override void OnTarget(Mobile from, object o)

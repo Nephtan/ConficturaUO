@@ -728,58 +728,36 @@ namespace Server.Mobiles
             }
             else if (targ is AnimateDeadSpell.InternalTarget)
             {
-                Type type = null;
-
-                List<Item> itemtargets = new List<Item>();
-
-                IPooledEnumerable eable = m_Mobile.GetItemsInRange(5);
+                AnimateDeadSpell.InternalTarget animation = (AnimateDeadSpell.InternalTarget)targ;
+                Corpse selected = null;
+                IPooledEnumerable nearby = m_Mobile.GetItemsInRange(5);
 
                 try
                 {
-                    foreach (Item itemstofind in eable)
+                    foreach (Item item in nearby)
                     {
-                        if (itemstofind is Corpse)
-                        {
-                            itemtargets.Add(itemstofind);
-                        }
+                        Corpse corpse = item as Corpse;
+                        BaseCreature owner = corpse == null ? null : corpse.Owner as BaseCreature;
+                        if (
+                            owner == null || corpse.Channeled || owner.Fame < 100
+                            || owner.Summoned || owner.IsBonded
+                            || !m_Mobile.CanSee(corpse) || !m_Mobile.InLOS(corpse)
+                            || !animation.CanSelect(corpse)
+                        )
+                            continue;
+
+                        selected = corpse;
+                        break;
                     }
                 }
                 finally
                 {
-                    eable.Free();
+                    nearby.Free();
                 }
 
-                for (int i = 0; i < itemtargets.Count; ++i)
-                {
-                    Corpse items = (Corpse)itemtargets[i];
-
-                    if (items.Owner != null)
-                        type = items.Owner.GetType();
-
-                    if (
-                        items.ItemID != 0x2006
-                        || items.Channeled
-                        || type == typeof(PlayerMobile)
-                        || type == null
-                        || (items.Owner != null && items.Owner.Fame < 100)
-                        || (
-                            (items.Owner != null)
-                            && (items.Owner is BaseCreature)
-                            && (
-                                ((BaseCreature)items.Owner).Summoned
-                                || ((BaseCreature)items.Owner).IsBonded
-                            )
-                        )
-                    )
-                        continue;
-                    else
-                    {
-                        targ.Invoke(m_Mobile, items);
-                        break;
-                    }
-                }
-
-                if (targ != null)
+                if (selected != null)
+                    targ.Invoke(m_Mobile, selected);
+                else
                     targ.Cancel(m_Mobile, TargetCancelType.Canceled);
             }
             else if ((targ.Flags & TargetFlags.Harmful) != 0 && toTarget != null)
