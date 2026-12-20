@@ -63,6 +63,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Enabled = true;
         }
 
+        internal static int Revision { get { return Epoch; } }
         internal static bool Details { get { return Enabled && Words; } }
         internal static bool Available { get { return Enabled && Mode != null; } }
 

@@ -9,10 +9,20 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             CommandSystem.Register("Shardfolk", AccessLevel.Administrator, OnCommand);
+            if (!CommandSystem.Entries.ContainsKey("Bots"))
+                CommandSystem.Register("Bots", AccessLevel.GameMaster, OnDesk);
             if (!CommandSystem.Entries.ContainsKey("BotLlm"))
                 CommandSystem.Register("BotLlm", AccessLevel.Administrator, OnDialogue);
             if (Development && !CommandSystem.Entries.ContainsKey("BotChatTest"))
                 CommandSystem.Register("BotChatTest", AccessLevel.GameMaster, OnChatTest);
+        }
+
+        [Usage("Bots")]
+        [Description("Open the Shardfolk staff panel.")]
+        private static void OnDesk(CommandEventArgs e)
+        {
+            if (e != null && e.Length == 0)
+                ResidentDesk.Open(e.Mobile);
         }
 
         internal static bool Development
@@ -55,15 +65,22 @@ namespace Server.Custom.Confictura.Shardfolk
         [Description("Check name recognition on fixed examples when development commands are enabled.")]
         private static void OnChatTest(CommandEventArgs e)
         {
-            if (!Development || e == null || !ResidentRegistry.IsHumanOnline(e.Mobile) ||
-                e.Mobile.AccessLevel < AccessLevel.GameMaster || e.Length != 0)
-                return;
+            if (e != null && e.Length == 0)
+                RunDiagnostics(e.Mobile);
+        }
+
+        internal static string RunDiagnostics(Mobile from)
+        {
+            if (!Development || !ResidentRegistry.IsHumanOnline(from) || from.AccessLevel < AccessLevel.GameMaster)
+                return "Name test unavailable.";
             int total;
             int passed = NameChecks(delegate(bool ok, string message)
             {
-                e.Mobile.SendMessage(ok ? 0x44 : 0x22, (ok ? "PASS " : "FAIL ") + message);
+                from.SendMessage(ok ? 0x44 : 0x22, (ok ? "PASS " : "FAIL ") + message);
             }, out total);
-            e.Mobile.SendMessage("BotChatTest: {0} of {1} passed.", passed, total);
+            string summary = String.Format("BotChatTest: {0} of {1} passed.", passed, total);
+            from.SendMessage(summary);
+            return summary;
         }
 
         [Usage("BotLlm [on|off]")]
@@ -76,6 +93,14 @@ namespace Server.Custom.Confictura.Shardfolk
             e.Mobile.SendMessage(Dialogue(e, 0));
         }
 
+        internal static string SetDialogue(Mobile from, bool on)
+        {
+            if (!ResidentRegistry.IsHumanOnline(from) || from.AccessLevel < AccessLevel.Administrator ||
+                World.Loading || World.Saving || Core.Closing)
+                return "Dialogue settings unavailable.";
+            return DialogueProvider.Toggle(on);
+        }
+
         private static string Dialogue(CommandEventArgs e, int start)
         {
             if (e.Length == start)
@@ -84,7 +109,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 string mode = e.GetString(start).ToLowerInvariant();
                 if (mode == "on" || mode == "off")
-                    return DialogueProvider.Toggle(mode == "on");
+                    return SetDialogue(e.Mobile, mode == "on");
             }
             return start == 0 ? "Use BotLlm on or off." : "Use Shardfolk dialogue on or off.";
         }

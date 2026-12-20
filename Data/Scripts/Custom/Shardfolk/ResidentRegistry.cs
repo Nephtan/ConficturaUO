@@ -107,6 +107,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 login.Account == m.Account ? login : null;
         }
 
+        internal static int ConnectedHumans()
+        {
+            int count = 0;
+            foreach (Mobile human in Present.Keys)
+                if (IsHumanOnline(human))
+                    ++count;
+            return count;
+        }
+
         public static bool IsHumanOnline(Mobile m)
         {
             NetState session;

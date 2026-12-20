@@ -42,6 +42,44 @@ namespace Server.Custom.Confictura.Shardfolk
                 Refresh(m);
         }
 
+        // Read the current index without acquiring a binding or changing a routine.
+        // Separate placed and spawned regular mobiles by their live spawner link.
+        internal sealed class Population
+        {
+            internal int Residents, Clones, Contracts, Familiars, Followers, Spawns, Others;
+        }
+
+        internal static Population Census()
+        {
+            Population counts = new Population();
+            foreach (Binding b in Index.Values)
+            {
+                Mobile m = b.Body;
+                if (m.Deleted || !m.Alive || m.IsDeadBondedPet || m.Map != b.Facet ||
+                    m.Player || m.Account != null || m.NetState != null)
+                    continue;
+                BaseCreature c = m as BaseCreature;
+                if ((b.Kind & Capability.Resident) != 0)
+                {
+                    if (ResidentRegistry.ActiveProfile((ResidentMobile)m) != null)
+                        ++counts.Residents;
+                }
+                else if ((b.Kind & Capability.Clone) != 0)
+                    ++counts.Clones;
+                else if ((b.Kind & Capability.Contract) != 0)
+                    ++counts.Contracts;
+                else if ((b.Kind & Capability.Familiar) != 0)
+                    ++counts.Familiars;
+                else if (c != null && (c.Controlled || c.ControlMaster != null || c.Summoned || c.SummonMaster != null))
+                    ++counts.Followers;
+                else if (m.Spawner != null)
+                    ++counts.Spawns;
+                else
+                    ++counts.Others;
+            }
+            return counts;
+        }
+
         internal static int Count(Map map)
         {
             return Playable(map) ? Populated[map.MapIndex] : 0;
