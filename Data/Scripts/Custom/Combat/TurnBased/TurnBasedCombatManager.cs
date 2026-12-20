@@ -2710,6 +2710,21 @@ namespace Server.Custom.Confictura
                 && departed.LastKiller == actor.Mobile;
         }
 
+        private static bool ResolvingDispel(TurnParticipant actor, TurnPendingAction pending)
+        {
+            // These two area effects remove summons directly in OnCast. Neither
+            // opens a cursor, so the spell or its enclosing item always settles on return.
+            Server.Spells.Spell spell = actor.Mobile.Spell as Server.Spells.Spell;
+            if (!(spell is Server.Spells.Chivalry.DispelEvilSpell || spell is Server.Spells.Song.MagicFinaleSong)
+                || spell.Caster != actor.Mobile || spell.State != Server.Spells.SpellState.Sequencing
+                || pending.Lease.Cursor != null)
+                return false;
+
+            return (pending.Request.Kind == TurnActionKind.Spell && pending.Request.Context == spell)
+                || (pending.Request.Kind == TurnActionKind.ItemUse && spell.Scroll != null
+                    && pending.Request.Context == spell.Scroll);
+        }
+
         private void DissolveGroup(
             TurnCombatGroup group,
             string reason,
@@ -2729,9 +2744,10 @@ namespace Server.Custom.Confictura
 
                 TurnPendingAction pending = participant.Pending;
                 if (departed != null && group.Current == participant && pending != null
-                    && pending.Lease.ResolvingTarget && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease))
+                    && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease)
+                    && (pending.Lease.ResolvingTarget || ResolvingDispel(participant, pending)))
                 {
-                    // Target.Invoke has already started and will report its result, including a veto.
+                    // The executing selection or instant cast will report its own result.
                     pending.SettlingOwner = participant;
                 }
                 else if (FinishedByAction(participant, departed))
