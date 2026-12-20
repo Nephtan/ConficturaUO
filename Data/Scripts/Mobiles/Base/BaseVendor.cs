@@ -320,10 +320,8 @@ namespace Server.Mobiles
 
         public abstract void InitSBInfo();
 
-        protected void LoadSBInfo()
+        private void ReleaseDisplays()
         {
-            m_LastRestock = DateTime.Now;
-
             for (int i = 0; i < m_ArmorBuyInfo.Count; ++i)
             {
                 GenericBuyInfo buy = m_ArmorBuyInfo[i] as GenericBuyInfo;
@@ -331,7 +329,18 @@ namespace Server.Mobiles
                 if (buy != null)
                     buy.DeleteDisplayEntity();
             }
+        }
 
+        public override void OnAfterDelete()
+        {
+            ReleaseDisplays();
+            base.OnAfterDelete();
+        }
+
+        protected void LoadSBInfo()
+        {
+            m_LastRestock = DateTime.Now;
+            ReleaseDisplays();
             SBInfos.Clear();
 
             InitSBInfo();

@@ -51,6 +51,47 @@ namespace Server.Mobiles
                     m_Mobiles.Add((Mobile)obj);
             }
 
+            // Only internal, unowned examples belong to the shop. A new owner wins.
+            public static bool IsSample(Mobile m)
+            {
+                if (m == null || m.Deleted || m.Map != Map.Internal || m.Player || m.Account != null ||
+                    m.NetState != null || m.Spawner != null)
+                    return false;
+
+                BaseCreature creature = m as BaseCreature;
+                IMount mount = m as IMount;
+                return (creature == null || (!creature.Controlled && creature.ControlMaster == null &&
+                    !creature.Summoned && creature.SummonMaster == null && !creature.IsStabled)) &&
+                    (mount == null || mount.Rider == null);
+            }
+
+            public static void Release(IEntity example)
+            {
+                if (m_Cache == null || m_Cache.Deleted)
+                    return;
+
+                Mobile mobile = example as Mobile;
+                if (mobile != null)
+                {
+                    if (m_Cache.m_Mobiles.Remove(mobile) && IsSample(mobile))
+                        mobile.Delete();
+                    return;
+                }
+
+                Item item = example as Item;
+                if (item != null && !item.Deleted && item.Parent == m_Cache)
+                    item.Delete();
+            }
+
+            private void ClearMobiles()
+            {
+                for (int i = 0; i < m_Mobiles.Count; ++i)
+                    if (IsSample(m_Mobiles[i]))
+                        m_Mobiles[i].Delete();
+
+                m_Mobiles.Clear();
+            }
+
             public DisplayCache(Serial serial)
                 : base(serial) { }
 
@@ -58,10 +99,7 @@ namespace Server.Mobiles
             {
                 base.OnAfterDelete();
 
-                for (int i = 0; i < m_Mobiles.Count; ++i)
-                    m_Mobiles[i].Delete();
-
-                m_Mobiles.Clear();
+                ClearMobiles();
 
                 for (int i = Items.Count - 1; i >= 0; --i)
                     if (i < Items.Count)
@@ -88,10 +126,7 @@ namespace Server.Mobiles
 
                 m_Mobiles = reader.ReadStrongMobileList();
 
-                for (int i = 0; i < m_Mobiles.Count; ++i)
-                    m_Mobiles[i].Delete();
-
-                m_Mobiles.Clear();
+                ClearMobiles();
 
                 for (int i = Items.Count - 1; i >= 0; --i)
                     if (i < Items.Count)
@@ -126,14 +161,13 @@ namespace Server.Mobiles
             get { return false; }
         } //return ( m_Args == null || m_Args.Length == 0 ); }
 
-        private bool IsDeleted(IEntity obj)
+        private static bool IsDisplay(IEntity obj)
         {
-            if (obj is Item)
-                return ((Item)obj).Deleted;
-            else if (obj is Mobile)
-                return ((Mobile)obj).Deleted;
+            Item item = obj as Item;
+            if (item != null)
+                return !item.Deleted && item.Parent is DisplayCache;
 
-            return false;
+            return DisplayCache.IsSample(obj as Mobile);
         }
 
         public void DeleteDisplayEntity()
@@ -141,21 +175,23 @@ namespace Server.Mobiles
             if (m_DisplayEntity == null)
                 return;
 
-            m_DisplayEntity.Delete();
+            IEntity example = m_DisplayEntity;
             m_DisplayEntity = null;
+            DisplayCache.Release(example);
         }
 
         public IEntity GetDisplayEntity()
         {
-            if (m_DisplayEntity != null && !IsDeleted(m_DisplayEntity))
+            if (IsDisplay(m_DisplayEntity))
                 return m_DisplayEntity;
 
+            DeleteDisplayEntity();
             bool canCache = this.CanCacheDisplay;
 
             if (canCache)
                 m_DisplayEntity = DisplayCache.Cache.Lookup(m_Type);
 
-            if (m_DisplayEntity == null || IsDeleted(m_DisplayEntity))
+            if (!IsDisplay(m_DisplayEntity))
                 m_DisplayEntity = GetEntity();
 
             DisplayCache.Cache.Store(m_Type, m_DisplayEntity, canCache);
