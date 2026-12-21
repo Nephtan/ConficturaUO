@@ -834,17 +834,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 return acted;
             }
 
-            // Finish prior commitments. A public lead can replace an idle search
-            // or a higher bid, never a delivery, a reserved task or a journey.
-            if (now < trip.CheckOffersAfter || trip.Target != null || trip.Walking || trip.Inquiry != null ||
-                trip.Delivery != null || trip.Dressings != null)
+            return trip.Target == null && !trip.Walking && ConsiderMarketTrip(body, profile, trip, now);
+        }
+
+        private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        {
+            if (now < trip.CheckOffersAfter || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
                 return false;
             trip.CheckOffersAfter = now.AddSeconds(15);
-            offer = ResidentEconomy.Destination(body, profile, now);
+            ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now);
             if (offer == null || (body.Map == offer.Facet && body.InRange(offer.Place, 2)) ||
                 !ResidentTravel.VisitOffer(body, offer))
                 return false;
 
+            trip.Target = null;
+            trip.Walking = false;
             trip.Appointment = offer;
             trip.CheckOffersAfter = DateTime.MaxValue;
             trip.Work = WorkRoute.Need.None;
@@ -1276,6 +1280,12 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             bool refusedSupply = false;
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
+            // A reached shop still owns the walking target until checkout. Reconsider
+            // personal purchases here after local offers, never during the approach.
+            if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
+                (work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition || work == WorkRoute.Need.Outfit) &&
+                ConsiderMarketTrip(body, profile, trip, now))
+                return true;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
             trip.WorkedForge = false;
