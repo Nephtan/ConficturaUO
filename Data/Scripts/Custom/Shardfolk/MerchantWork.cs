@@ -173,11 +173,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkRoute.SaleItem(body, person) == null && (shop.House == null || !shop.House.IsBanned(body));
         }
 
+        private const string Passed = "I looked at the stall and kept my coins.";
+
         // The district survey provides addresses. Prices and contents are
         // only available to a customer who has reached the stall.
         internal static bool Browse(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            return Suitable(body, person, site, site.Entity as PlayerVendor) && Limit(body, person) > 0;
+            if (site == null || !Suitable(body, person, site, site.Entity as PlayerVendor) || Limit(body, person) <= 0)
+                return false;
+
+            // A new outing forgets its stops. Resellers can still remember passing
+            // on this stall. A new bargain is visible only from the counter.
+            if ((person.Job == "Merchant" || person.Job == "Socialite") &&
+                Neighborhood.LastOutcome(person, site, Passed, DateTime.UtcNow))
+                return TownTrade.Present(body, site) && Choose(body, person, site) != null;
+            return true;
         }
 
         internal static bool Accepts(ResidentMobile body, ResidentRecord person, Waypoint site, PlayerVendor shop, VendorItem offer)
@@ -295,7 +305,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             VendorItem offer = Choose(body, person, site);
             if (offer == null)
-                return "I looked at the stall and kept my coins.";
+                return Passed;
             StallOrder order = new StallOrder((PlayerVendor)site.Entity, offer);
             if (order.Purchase(body, person, site) != StallOrder.Result.Sold)
                 return "I couldn't complete my purchase at the stall.";

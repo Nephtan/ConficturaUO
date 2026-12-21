@@ -335,6 +335,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 now, 12, site.Facet.MapIndex);
         }
 
+        internal static bool LastOutcome(ResidentRecord profile, Waypoint site, string report, DateTime now)
+        {
+            ExperienceRecord note = Acquaintance.Find(profile, Work, now);
+            return note != null && site != null && site.Entity != null && site.Facet != null &&
+                note.Subject == site.Entity.Serial && note.Value == site.Facet.MapIndex && note.Fact == report;
+        }
+
         internal static string LastVisit(Mobile actor, ResidentRecord profile, DateTime utc)
         {
             for (int i = profile.Memories.Count - 1; i >= 0; --i)
