@@ -82,7 +82,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal int Period, Choice, Slices, Visits;
             internal long Epoch;
-            internal Waypoint Target, Last, Fallback, OtherFloor;
+            internal Waypoint Target, Last, Fallback, OtherFloor, Prospect;
             internal List<Serial> VisitedStalls;
             internal SiteScan Scan;
             internal BuilderWork.Inquiry Inquiry;
@@ -331,7 +331,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Outing trip;
             if (!Awake || Planned >= MaxPlans || World.Loading || World.Saving || body.Deleted ||
                 !Days.TryGetValue(body, out trip) || trip.Target != null || trip.Scan == null ||
-                !trip.Scan.CanSurvey(body.Map) || !WorldActors.Playable(body.Map) ||
+                !trip.Scan.CanSurvey(body.Map, trip.Work == WorkRoute.Need.DiggingTool) ||
+                !WorldActors.Playable(body.Map) ||
                 Facets[body.Map.MapIndex] >= LocalPlans || !Locality.Available(body))
                 return;
 
@@ -350,7 +351,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ++Planned;
             ++Facets[body.Map.MapIndex];
             Locality.Charge(body);
-            trip.Scan.Survey(body.Map);
+            trip.Scan.Survey(body.Map, trip.Work == WorkRoute.Need.DiggingTool);
         }
 
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
@@ -725,6 +726,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 ((use != SiteUse.Mountain && use != SiteUse.Tree) || last.HarvestSight(body.Location));
         }
 
+        private static bool UsableSeam(ResidentMobile body, ResidentRecord profile, Outing trip,
+            Point3D home, DateTime now)
+        {
+            Waypoint site = trip.Prospect;
+            return Eligible(body, site) && RoadGraph.Distance(home, site.Focus) <= WorkRadius &&
+                !RoadDanger.Avoid(profile, body.Map, site.Focus, now) &&
+                CanStandBeside(body, site, trip.Field) &&
+                WorkRoute.Matches(body, profile, site, WorkRoute.Need.Mine, 0);
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -878,6 +889,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Target = null;
                 trip.Walking = false;
             }
+            // Find a usable seam before looking for a pick. Keep only a lead,
+            // never a claim on the vein or a guarantee of a path to it.
+            bool shoppingForPick = profile.Job == "Miner" && work == WorkRoute.Need.DiggingTool;
+            bool prospecting = shoppingForPick && trip.Prospect == null;
+            if (prospecting)
+                work = WorkRoute.Need.Mine;
+            else if (!shoppingForPick && trip.Prospect != null)
+            {
+                if (work == WorkRoute.Need.Mine && trip.Target == null &&
+                    UsableSeam(body, profile, trip, home, now))
+                    trip.Target = trip.Prospect;
+                trip.Prospect = null;
+            }
             bool working = work != WorkRoute.Need.None;
             SiteUse use = working ? WorkRoute.Purpose(work) : Stop(profile, shift, trip, area);
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
@@ -982,11 +1006,28 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Keep a safe alternative ahead of a known danger.
                         // Still run the live validity and occupancy checks below.
                         trip.Target = trip.OtherFloor ?? trip.Fallback;
-                        if (trip.Target == null)
+                        if (trip.Target == null || prospecting)
+                        {
+                            if (prospecting)
+                            {
+                                // The second shop choice needs the very same seam.
+                                trip.Choice = 1;
+                                Notice(body, "no-prospect", trip.Scan.Finished ? "exhausted" : "limit");
+                            }
                             return Alternate(body, profile, trip, now);
+                        }
                         Notice(body, "only-choice", use.ToString());
                     }
                 }
+            }
+            if (prospecting)
+            {
+                trip.Prospect = trip.Target;
+                trip.Target = null;
+                trip.Scan = null;
+                trip.Slices = 0;
+                Notice(body, "prospect", trip.Prospect.Focus.ToString());
+                return false;
             }
             Waypoint site = trip.Target;
             if (trip.Walking && working && use == SiteUse.Shop && !trip.FollowedShopkeeper &&
@@ -1047,6 +1088,12 @@ namespace Server.Custom.Confictura.Shardfolk
             if ((host != null && !ActorRoutine.Perceives(body, host, site.Reach)) ||
                 (fixture != null && (!body.CanSee(fixture) || !body.InLOS(fixture))))
                 return Alternate(body, profile, trip, now);
+            if (shoppingForPick && !UsableSeam(body, profile, trip, home, now))
+            {
+                trip.Prospect = null;
+                Notice(body, "no-prospect", "changed");
+                return Alternate(body, profile, trip, now);
+            }
             if (body.Location != site.Focus)
                 body.Direction = body.GetDirectionTo(site.Focus);
             if (fixture is Server.Items.PublicDoor)

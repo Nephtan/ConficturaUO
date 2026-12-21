@@ -261,7 +261,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (stock != null)
                     return stock;
             }
-            if (!leisure && FieldWork.Metalworker(person))
+            // A casual stop must not bypass the work planner's site check.
+            if (!leisure && FieldWork.Digger(person))
                 return null;
             string result = leisure || person.Job == "Socialite" ?
                 Lunch(body, person, site, shop, now) : Supplies(body, person, site, shop);

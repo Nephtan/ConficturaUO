@@ -197,17 +197,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 Consider(Waypoint.For(item));
         }
 
-        internal bool CanSurvey(Map map)
+        internal bool CanSurvey(Map map, bool prospecting = false)
         {
-            return map == m_Map && !m_Tiles && m_Ring <= m_Limit && m_Choices.Count == 0;
+            return map == m_Map && (!m_Tiles || (prospecting && m_Purpose == SiteUse.Mountain)) &&
+                m_Ring <= m_Limit && m_Choices.Count == 0;
         }
 
         // Between decisions, gather at most one block of possibilities. A queued
         // site grants no rights. Advance checks existence and access again.
-        internal void Survey(Map map)
+        internal void Survey(Map map, bool prospecting = false)
         {
-            if (CanSurvey(map))
-                Gather(4);
+            if (CanSurvey(map, prospecting))
+                Gather(m_Tiles ? 128 : 4);
         }
 
         private void Gather(int budget)
