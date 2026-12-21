@@ -18,6 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
             typeof(MagicArrowScroll), typeof(HarmScroll), typeof(FireballScroll));
         private static readonly Type[] Reagents = { typeof(Garlic), typeof(Ginseng), typeof(Bloodmoss),
             typeof(SpidersSilk), typeof(SulfurousAsh), typeof(BlackPearl), typeof(MandrakeRoot), typeof(Nightshade) };
+        private static readonly int[] ReagentArt = { 0xF84, 0xF85, 0xF7B, 0xF8D, 0xF8C, 0x266F, 0xF86, 0xF88 };
         private static readonly TownTrade.ShoppingList Remedies = new TownTrade.ShoppingList(
             typeof(Bandage), typeof(CurePotion), typeof(HealPotion));
         private static readonly TownTrade.ShoppingList Timber = new TownTrade.ShoppingList(
@@ -129,6 +130,26 @@ namespace Server.Custom.Confictura.Shardfolk
             int goal = Array.IndexOf(Reagents, product) >= 0 ? 20 : product == typeof(Bandage) ? 10 :
                 product == typeof(CurePotion) || product == typeof(HealPotion) ? 2 : 0;
             return Math.Max(0, goal - pack.GetAmount(product));
+        }
+
+        // A stall sells a whole parcel. Only count supplies the ordinary
+        // errand would use, including ammunition for the weapon in hand.
+        internal static int PersonalNeed(ResidentMobile body, ResidentRecord person, Item item)
+        {
+            Type kind = item.GetType();
+            if (person.Job == "Adventurer")
+            {
+                if (kind == typeof(Bandage) && item.ItemID == 0xE21 && item.Name == null)
+                    return Need(body, kind);
+                if ((kind == typeof(Arrow) && item.ItemID == 0xF3F && item.Name == "arrow") ||
+                    (kind == typeof(Bolt) && item.ItemID == 0x1BFB && item.Name == "bolt"))
+                    return ExpeditionKit.Shortage(body, person, kind);
+            }
+            int index = Array.IndexOf(Reagents, kind);
+            if (person.Job == "Mage" && index >= 0 && item.ItemID == ReagentArt[index] &&
+                item.Name == (kind == typeof(BlackPearl) ? "black pearl" : null))
+                return Need(body, kind);
+            return 0;
         }
 
         private static TownTrade.ShoppingList ListFor(ResidentRecord person)

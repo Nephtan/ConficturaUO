@@ -876,6 +876,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         return false;
                 }
             }
+            Waypoint supplier = null;
+            if ((work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition) &&
+                trip.Target == null && trip.Scan == null)
+            {
+                supplier = MerchantWork.SuppliesHere(body, profile, now);
+                if (supplier != null)
+                    work = WorkRoute.Need.BrowseStalls;
+            }
             if (trip.Work != work)
             {
                 if (trip.Work == WorkRoute.Need.Build)
@@ -889,6 +897,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Target = null;
                 trip.Walking = false;
             }
+            if (supplier != null)
+                trip.Target = supplier;
             // Find a usable seam before looking for a pick. Keep only a lead,
             // never a claim on the vein or a guarantee of a path to it.
             bool shoppingForPick = profile.Job == "Miner" && work == WorkRoute.Need.DiggingTool;

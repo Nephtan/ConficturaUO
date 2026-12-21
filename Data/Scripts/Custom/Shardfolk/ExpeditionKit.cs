@@ -114,6 +114,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return choices;
         }
 
+        internal static int Shortage(ResidentMobile body, ResidentRecord person, Type kind)
+        {
+            int units;
+            TownTrade.ShoppingList order = Wanted(body, person, out units);
+            return (kind == typeof(Arrow) && order == Arrows) || (kind == typeof(Bolt) && order == Bolts) ?
+                units : 0;
+        }
+
         private static int Quantity(GenericBuyInfo row, long budget, int needed)
         {
             if (row == null || row.Price < 1 || row.Amount < 1 || budget < row.Price)
