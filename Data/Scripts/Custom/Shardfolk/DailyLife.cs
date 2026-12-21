@@ -365,7 +365,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             bool privateSteps = HomeLife.Passage(body, profile);
             if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
+            {
+                // A gathering trip can be interrupted inside a champion area. Only offer the
+                // walk back to a nearby public work center. No errands or payments here.
+                if (body.Region is Server.Engines.CannedEvil.ChampionSpawnRegion &&
+                    Locality.Here(body).Decisions == 0 && now.Ticks >= profile.ResumeUtc &&
+                    !HuntingTrip.Underway(profile) && RoadGraph.PublicFloor(body.Map, body.Location) &&
+                    ActorRoutine.Offer(body, ActorRoutine.Activity.Travel, LeaveEncounter))
+                {
+                    ++Planned;
+                    ++Facets[body.Map.MapIndex];
+                }
                 return;
+            }
             if (!privateSteps && (Recital.Plan(body, profile, now) || Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now)))
             {
                 ++Planned;
@@ -387,6 +399,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 Locality.Charge(body);
                 ++Facets[body.Map.MapIndex];
             }
+        }
+
+        private static bool LeaveEncounter(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            Point3D home = WorkCenter(body, profile);
+            if (home == body.Location || Locality.At(body.Map, home).Decisions == 0 ||
+                !RoadGraph.PublicFloor(body.Map, home) || !ResidentTravel.StartLocal(body, home, 0, true))
+                return false;
+
+            Days.Remove(body);
+            Wait(profile, now.ToUniversalTime(), 45);
+            return true;
         }
 
         private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip, Locality area)

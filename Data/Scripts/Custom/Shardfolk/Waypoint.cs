@@ -247,6 +247,9 @@ namespace Server.Custom.Confictura.Shardfolk
         // Match Map.LineOfSight(Mobile, object) when considering a future stand.
         internal bool HarvestSight(Point3D stand)
         {
+            // The worker must be able to plan the next action from the stand, even after reload.
+            if (Locality.At(Facet, stand).Decisions == 0)
+                return false;
             object target = HarvestTarget();
             return target != null && Facet.LineOfSight(new Point3D(stand.X, stand.Y, stand.Z + 14),
                 Facet.GetPoint(target, false));
