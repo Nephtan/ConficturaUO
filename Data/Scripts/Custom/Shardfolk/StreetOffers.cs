@@ -1,0 +1,243 @@
+// Offers are temporary. Goods and settled payments belong to the normal save.
+using System;
+using System.Collections.Generic;
+using Server.Engines.XmlSpawner2;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class ResidentEconomy
+    {
+        internal sealed class StreetOffer
+        {
+            internal readonly ResidentMobile Body;
+            internal readonly ResidentRecord Person;
+            internal readonly bool Buying;
+            internal readonly Bandage Parcel;
+            internal readonly int Units, Price;
+            internal readonly string Ticket;
+            internal readonly DateTime Opened;
+            private readonly long Epoch;
+            private readonly int Period;
+            private readonly Point3D Origin;
+            private readonly Map Facet;
+            private readonly Region Area;
+            private readonly BaseVendor Stop;
+            private readonly int Reference;
+
+            internal StreetOffer(ResidentMobile body, ResidentRecord person, BaseVendor stop, Bandage item,
+                int units, int price, int reference, DateTime now)
+            {
+                Body = body;
+                Person = person;
+                Buying = item == null;
+                Parcel = item;
+                Units = units;
+                Price = price;
+                Reference = reference;
+                Ticket = Next(person);
+                Stop = stop;
+                Epoch = person.IntentEpoch;
+                DailyLife.Current(person, out Period);
+                Origin = body.Location;
+                Area = body.Region;
+                Facet = body.Map;
+                Opened = now;
+            }
+
+            internal bool CustomerAllowed(Mobile visitor)
+            {
+                return Stop != null && !Stop.Deleted && Stop.AtCounter(visitor) && Stop.CheckVendorAccess(visitor) &&
+                    visitor.CanSee(Stop) && visitor.InLOS(Stop);
+            }
+
+            internal bool Mature(DateTime now)
+            {
+                return now >= Opened.AddMinutes(1) && now < Opened.AddMinutes(5);
+            }
+
+            internal bool Current(DateTime now)
+            {
+                StreetOffer registered;
+                int period;
+                return Offers.TryGetValue(Body, out registered) && registered == this &&
+                    now >= Opened && now < Opened.AddMinutes(5) && Body.Map == Facet && Body.Region == Area &&
+                    Body.Location == Origin && Person.IntentEpoch == Epoch && Available(Body, Person, now) &&
+                    Ticket == Next(Person) && DailyLife.Current(Person, out period) != DailyLife.Shift.Night &&
+                    period == Period && PublicStop(Body, Stop) && Reference == UnitAsk(Body, Stop, Units) &&
+                    (Buying ? Wants(Body, Person, Units, Price, Reference) :
+                        TextileWork.Parcel(Body, Person, Parcel, Units) && Price == Asking(Body, Person, Parcel, Stop, Reference));
+            }
+        }
+
+        private static readonly Dictionary<ResidentMobile, StreetOffer> Offers =
+            new Dictionary<ResidentMobile, StreetOffer>();
+
+        internal static void Leave(ResidentMobile body)
+        {
+            if (body != null)
+                Offers.Remove(body);
+        }
+
+        internal static StreetOffer OpenOffer(ResidentMobile body, DateTime now)
+        {
+            StreetOffer offer;
+            if (body == null || !Offers.TryGetValue(body, out offer))
+                return null;
+            if (offer.Current(now))
+                return offer;
+            Leave(body);
+            return null;
+        }
+
+        private static bool Available(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            return !Core.Closing && !StallOrder.Busy && !BuilderWork.Busy && !ResidentRegistry.Paused &&
+                Ready(body, person, true) && !body.Player && body.Account == null && body.NetState == null &&
+                body.AccessLevel == AccessLevel.Player && person.Transactions.Count > 0 &&
+                !person.Retired && !body.HasTrade && !body.Blessed && !body.Criminal && !body.TargetLocked &&
+                body.Performance == null && ActorRoutine.OwnsRoutine(body) && !ResidentPortal.Waiting(body) &&
+                !FieldWork.Busy(body) && !CraftWork.Busy(body) && !TextileWork.Busy(body) &&
+                !BankVisit.Inside(body) && !HuntingTrip.Underway(person) && !CompanionParty.HasSeat(body) &&
+                !XmlPoints.AreInAnyGame(body) && !body.Poisoned && !BleedAttack.IsBleeding(body) &&
+                body.HitsMax - body.Hits < 8 && DailyLife.Started(person, now);
+        }
+
+        internal static bool PublicStop(ResidentMobile body, BaseVendor stop)
+        {
+            if (!TownTrade.Regular(stop) || !stop.AtCounter(body) || !stop.CheckVendorAccess(body) ||
+                !stop.InRange(body, 5) || !ActorRoutine.Perceives(body, stop, 5) || !stop.InLOS(body) ||
+                !stop.CanSee(body) || !RoadGraph.PublicFloor(stop.Map, stop.Location))
+                return false;
+            Waypoint site = Waypoint.For(stop);
+            return site != null && (site.Purpose == SiteUse.Shop || site.Purpose == SiteUse.Hangout) &&
+                DailyLife.Eligible(body, site);
+        }
+
+        // The running shard already observes standard catalogue prices. An observed reference
+        // alone is never treated as a currently available purchase.
+        internal static int UnitAsk(ResidentMobile body, BaseVendor stop, int units)
+        {
+            int reference = MerchantWork.Ask(typeof(Bandage));
+            if (reference < 1 || units < 1 || units > 10)
+                return 0;
+            GenericBuyInfo shelf = TownTrade.Find(stop, typeof(Bandage));
+            if (shelf != null && shelf.Amount >= units && shelf.Hue == 0)
+                reference = Math.Min(reference, shelf.Price);
+            return reference;
+        }
+
+        private static bool Wants(ResidentMobile body, ResidentRecord person, int units, int price, int reference)
+        {
+            return person.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) == units &&
+                reference > 0 && units > 0 && units <= 10 && price > 0 && price <= (long)units * reference &&
+                body.Backpack.GetAmount(typeof(Gold)) >= price &&
+                TownTrade.Balance(body) - price >= TradeBook.Reserve(person) && Terms.Acceptable(price, units, reference);
+        }
+
+        // Gathered cloth has no paid input cost. Charge only the unrecovered cash cost
+        // of the actual cutting tool, and beat a reachable buyer by at least one gold.
+        internal static int Asking(ResidentMobile body, ResidentRecord person, Bandage parcel, BaseVendor stop, int reference)
+        {
+            if (reference <= 0 || parcel == null || !TextileWork.Parcel(body, person, parcel, parcel.Amount))
+                return 0;
+            Item shears = WorkGear.Tool(body, typeof(Scissors));
+            if (shears == null || shears.Parent != body.Backpack)
+                return 0;
+            SettlementRecord purchase = person.Transactions.FindLast(r => r.Kind == "Practice" &&
+                r.Item == shears.Serial && r.State == "Settled" && r.Quantity == 1);
+            if (purchase == null)
+                return 0;
+
+            long remaining = purchase.Gold;
+            foreach (SettlementRecord row in person.Transactions)
+                if (row.Kind == "Sale" && row.State == "Settled" && row.CreatedUtc > purchase.CreatedUtc)
+                    remaining -= row.Gold;
+            int floor = 1 + TownTrade.Estimate(stop, body, parcel);
+            long price = Math.Max(floor, remaining);
+            if (price > (long)parcel.Amount * reference || price > 60000 ||
+                !Terms.Acceptable((int)price, parcel.Amount, reference))
+                return 0;
+            return (int)price;
+        }
+
+        // Only the resident's scheduled action can open an offer. No reservation.
+        internal static StreetOffer Post(ResidentMobile body, ResidentRecord person, BaseVendor stop, Bandage parcel)
+        {
+            DateTime now = DateTime.UtcNow;
+            int period;
+            if (!Ready(body, person) || !Available(body, person, now) || !PublicStop(body, stop) ||
+                OpenOffer(body, now) != null || DailyLife.Current(person, out period) == DailyLife.Shift.Night)
+                return null;
+
+            int units = parcel == null ? Errands.Need(body, typeof(Bandage)) : parcel.Amount;
+            int unit = UnitAsk(body, stop, units);
+            if (unit <= 0 || (long)unit * units > 60000)
+                return null;
+            int price = parcel == null ? unit * units : Asking(body, person, parcel, stop, unit);
+            if (price <= 0 || (parcel == null && !Wants(body, person, units, price, unit)))
+                return null;
+            StreetOffer offer = new StreetOffer(body, person, stop, parcel, units, price, unit, now);
+            Offers.Add(body, offer);
+            return offer;
+        }
+
+        private static bool Together(Mobile left, Mobile right)
+        {
+            return left != right && left.Region == right.Region && Math.Abs(left.Z - right.Z) <= 16 &&
+                ActorRoutine.Perceives(left, right, 2) && ActorRoutine.Perceives(right, left, 2) &&
+                RoadGraph.PublicFloor(left.Map, left.Location) && RoadGraph.PublicFloor(right.Map, right.Location);
+        }
+
+        internal static bool MatchOffers(ResidentMobile acting, StreetOffer bid, StreetOffer ask)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (bid == null || ask == null || !bid.Buying || ask.Buying || !bid.Current(now) || !ask.Current(now) ||
+                bid.Units != ask.Units || ask.Price > bid.Price || !Together(bid.Body, ask.Body))
+                return false;
+
+            // Whoever responds must own this turn. The standing instruction on the other
+            // side must have been posted on its owner's turn at least one minute ago.
+            StreetOffer standing = acting == bid.Body ? ask : acting == ask.Body ? bid : null;
+            if (standing == null || !ActorRoutine.OwnsStep(acting) || !standing.Mature(now))
+                return false;
+
+            return PayParcel(bid, ask, bid.Body, ask.Body, ask.Parcel, bid.Units, standing.Price, now);
+        }
+
+        private static bool PayParcel(StreetOffer bid, StreetOffer ask, Mobile buyer, Mobile seller,
+            Bandage parcel, int units, int price, DateTime now)
+        {
+            if (bid == null && ask == null || !seller.CheckTrade(buyer, parcel, null, false, true, 0, 0))
+                return false;
+            BandageDelivery goods = BandageDelivery.Plan(buyer, seller, parcel, units, price);
+            if (goods == null)
+                return false;
+            try
+            {
+                if (!m_Book.Direct(bid == null ? null : bid.Person, buyer.Serial, bid == null ? null : bid.Ticket,
+                    ask == null ? null : ask.Person, seller.Serial, ask == null ? null : ask.Ticket,
+                    parcel.Serial, units, price, now.Ticks, goods.Move))
+                    return false;
+                if (bid != null)
+                {
+                    Leave(bid.Body);
+                    ResidentStats.Add(ResidentEvent.DirectSpent, price);
+                }
+                if (ask != null)
+                {
+                    Leave(ask.Body);
+                    ResidentStats.Add(ResidentEvent.DirectEarned, price);
+                    ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                ResidentRegistry.Quarantine("Interrupted parcel exchange. Check the last complete generation.");
+                throw;
+            }
+        }
+    }
+}

@@ -6,7 +6,7 @@ using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    internal static class DailyLife
+    internal static partial class DailyLife
     {
         internal enum Shift { Early, Lunch, Late, Evening, Night }
 
@@ -88,7 +88,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
-            internal bool CheckedStalls;
+            internal bool CheckedStalls, AskedAboutDressings;
+            internal DressingLead Dressings;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
@@ -786,6 +787,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Epoch != profile.IntentEpoch)
                 return Alternate(body, profile, trip, now);
 
+            bool market = shift == Shift.Early || shift == Shift.Late;
+            bool returning = false;
+            if (market && ConsiderDressings(body, profile, trip, now, ref returning))
+                return true;
+            if (market && (returning || TextileWork.ReadyForMarket(body, profile)) &&
+                ResidentEconomy.Attend(body, profile, now, trip.Choice > 0 || trip.Visits > 0 ||
+                    (trip.Work == WorkRoute.Need.Supplies && trip.Scan != null && trip.Scan.Finished),
+                    ref trip.AskedAboutDressings))
+                return true;
+
             Point3D home = WorkCenter(body, profile);
 
             Locality area = Locality.At(body.Map, home);
@@ -833,7 +844,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.WorkshopSupply && profile.Trade == "Tailoring")
             {
                 WorkshopOrders.Order order = WorkshopOrders.Select(body, profile);
-                if (order != null && order.Tool != null && order.Short > 0 && order.Material == typeof(Server.Items.Cloth))
+                if (order != null && order.Short > 0 && order.Material == typeof(Server.Items.Cloth) &&
+                    (order.Tool != null || (market && trip.Dressings != null && !trip.Dressings.Missed &&
+                    trip.Dressings.Facet == body.Map && !trip.AskedAboutDressings && NeedScissorsOnly(body, profile))))
                 {
                     if (trip.Textiles == null)
                         trip.Textiles = new TextileWork.Supply();

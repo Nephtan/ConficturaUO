@@ -8,7 +8,7 @@ using Server.Targeting;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    internal static class TextileWork
+    internal static partial class TextileWork
     {
         private static readonly Dictionary<ResidentMobile, Item> Spinning = new Dictionary<ResidentMobile, Item>();
 
@@ -216,9 +216,16 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 BaseVendor shop = TownTrade.Browse(body, person, site);
                 if (shop == null)
+                {
+                    DailyLife.MissedScissors(body);
                     return null;
+                }
                 GenericBuyInfo line = TownTrade.Find(shop, typeof(Scissors));
-                return line != null && TownTrade.Buy(body, person, site, line, 1, Deal.Practice) != null ?
+                bool bought = line != null && DailyLife.CanBuyForDressings(body, person, line.Price) &&
+                    TownTrade.Buy(body, person, site, line, 1, Deal.Practice) != null;
+                if (!bought)
+                    DailyLife.MissedScissors(body);
+                return bought ?
                     "I bought scissors for cutting cloth." : "I left the scissors in the shop.";
             }
 
@@ -280,7 +287,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (bolt == null || bolt.Amount != 1 || scissors == null || scissors.Parent != body.Backpack)
                 return null;
             int cloth = body.Backpack.GetAmount(typeof(Cloth));
-            Use(body, scissors, bolt);
+            Unroll(body, person, bolt, scissors);
             WorkLots.Reconcile(body, person);
             return bolt.Deleted && body.Backpack.GetAmount(typeof(Cloth)) == cloth + 50 ?
                 "I cut my woven bolt into cloth." : "I kept my woven bolt.";

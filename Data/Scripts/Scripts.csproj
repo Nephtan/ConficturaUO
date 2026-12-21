@@ -649,6 +649,8 @@
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
     <Compile Include="Custom\Shardfolk\CraftChoice.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
+    <Compile Include="Custom\Shardfolk\BandageRequest.cs" />
+    <Compile Include="Custom\Shardfolk\MarketStop.cs" />
     <Compile Include="Custom\Shardfolk\Errands.cs" />
     <Compile Include="Custom\Shardfolk\Locality.cs" />
     <Compile Include="Custom\Shardfolk\Acquaintance.cs" />
@@ -673,7 +675,11 @@
     <Compile Include="Custom\Shardfolk\Neighborhood.cs" />
     <Compile Include="Custom\Shardfolk\CreatureEffect.cs" />
     <Compile Include="Custom\Shardfolk\ResidentEconomy.cs" />
+    <Compile Include="Custom\Shardfolk\BandageDelivery.cs" />
+    <Compile Include="Custom\Shardfolk\StreetOffers.cs" />
+    <Compile Include="Custom\Shardfolk\StreetTradeMenu.cs" />
     <Compile Include="Custom\Shardfolk\TradeBook.cs" />
+    <Compile Include="Custom\Shardfolk\DirectReceipts.cs" />
     <Compile Include="Custom\Shardfolk\StallLedger.cs" />
     <Compile Include="Custom\Shardfolk\StallOrder.cs" />
     <Compile Include="Custom\Shardfolk\MerchantWork.cs" />
@@ -696,6 +702,8 @@
     <Compile Include="Custom\Shardfolk\UnseenHunt.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
     <Compile Include="Custom\Shardfolk\TextileWork.cs" />
+    <Compile Include="Custom\Shardfolk\GatheredCloth.cs" />
+    <Compile Include="Custom\Shardfolk\TailorSurplus.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
     <Compile Include="Custom\Shardfolk\CraftWork.cs" />

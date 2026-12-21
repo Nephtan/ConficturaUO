@@ -1,0 +1,161 @@
+// Keep the origin of a tailor's gathered cloth and the parcel made from it.
+using System;
+using Server.Items;
+using Server.Misc;
+using Server.Engines.Craft;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public sealed partial class ResidentMobile : IIndividualListings
+    {
+        bool IIndividualListings.HasListing(Item item)
+        {
+            return TextileWork.Protected(this, item);
+        }
+
+        public override void OnSubItemRemoved(Item item)
+        {
+            base.OnSubItemRemoved(item);
+            TextileWork.Forget(this, item);
+        }
+    }
+
+    internal static partial class TextileWork
+    {
+        private static bool Material(Item item)
+        {
+            return item != null && (item.GetType() == typeof(Cloth) || item.GetType() == typeof(Bandage) ||
+                item.GetType() == typeof(BoltOfCloth));
+        }
+
+        // Record only this tailor's own, separate, freshly produced material. A different
+        // stack or a new visit to this pack cannot inherit the title of a departing item.
+        internal static bool Protected(ResidentMobile body, Item item)
+        {
+            if (!Material(item) || item.Parent != body.Backpack || World.Loading)
+                return false;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            return person != null && person.Lots.Exists(lot => lot.Serial == item.Serial &&
+                lot.Source == "Gather" && lot.Type == item.GetType().FullName);
+        }
+
+        internal static void Forget(ResidentMobile body, Item item)
+        {
+            if (!Material(item) || World.Loading)
+                return;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person != null)
+                person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Source == "Gather" &&
+                    lot.Type == item.GetType().FullName);
+        }
+
+        internal static bool Plain(Mobile owner, Item item, Type type)
+        {
+            return owner != null && !owner.Deleted && owner.Backpack != null && !owner.Backpack.Deleted &&
+                owner.Backpack.Parent == owner && item != null && !item.Deleted &&
+                item.GetType() == type && item.Parent == owner.Backpack && item.Visible &&
+                item.Movable && item.Stackable && item.Amount > 0 && item.Hue == 0 &&
+                item.LootType == LootType.Regular && !item.Insured && item.IsStandardLoot() &&
+                !item.IsLockedDown && !item.IsSecure && !item.InSecureTrade &&
+                item.GetBounce() == null && owner.Holding != item && item.VerifyMove(owner) &&
+                item.IsAccessibleTo(owner) && World.FindItem(item.Serial) == item;
+        }
+
+        private static bool Proven(ResidentMobile body, ResidentRecord person, Item item, Type type)
+        {
+            if (!Plain(body, item, type) || person == null || person.Job != "Crafter" ||
+                person.Trade != "Tailoring" || ResidentRegistry.ActiveProfile(body) != person ||
+                IssuedPiece.Recorded(person, item))
+                return false;
+
+            WorkLot lot = person.Lots.Find(row => row.Serial == item.Serial);
+            return lot != null && lot.Type == type.FullName && lot.Source == "Gather" && lot.Cost == 0 &&
+                item.Amount == lot.Units && lot.MadeUtc > 0 && lot.MadeUtc <= DateTime.UtcNow.Ticks &&
+                !person.Transactions.Exists(row => row.Item == item.Serial && row.CreatedUtc >= lot.MadeUtc);
+        }
+
+        internal static bool Parcel(ResidentMobile body, ResidentRecord person, Item item, int units)
+        {
+            return units > 0 && units <= 10 && Proven(body, person, item, typeof(Bandage)) &&
+                item.Amount == units && item.ItemID == 0xE21;
+        }
+
+        internal static Cloth Input(ResidentMobile body, ResidentRecord person, int units)
+        {
+            if (body == null || body.Backpack == null || units < 1 || units > 10)
+                return null;
+            Cloth best = null;
+            foreach (Item item in body.Backpack.Items)
+            {
+                if (item.Amount >= units && Proven(body, person, item, typeof(Cloth)) &&
+                    (best == null || item.Amount < best.Amount))
+                    best = (Cloth)item;
+            }
+            return best;
+        }
+
+        // Preserve ordinary garment making even if cloth has mixed or unknown origin.
+        private static void Unroll(ResidentMobile body, ResidentRecord person, Item bolt, Scissors scissors)
+        {
+            bool separate = body.Backpack.GetAmount(typeof(Cloth)) == 0 &&
+                Proven(body, person, bolt, typeof(BoltOfCloth));
+            Use(body, scissors, bolt);
+            WorkLots.Reconcile(body, person);
+            if (!separate || !bolt.Deleted || body.Backpack.GetAmount(typeof(Cloth)) != 50)
+                return;
+            Item cloth = body.Backpack.FindItemByType(typeof(Cloth));
+            if (Plain(body, cloth, typeof(Cloth)) && cloth.Amount == 50 &&
+                !IssuedPiece.Recorded(person, cloth) && person.Lots.Count < WorkLots.Limit &&
+                !person.Lots.Exists(row => row.Serial == cloth.Serial))
+                WorkLots.Record(body, person, cloth, "Gather", 0);
+        }
+
+        internal static Bandage Dressings(ResidentMobile body, ResidentRecord person, Cloth input, int units)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (!ResidentEconomy.Ready(body, person) || body.Target != null || body.Holding != null ||
+                CraftWork.Busy(body) || FieldWork.Busy(body) || Busy(body) || !CraftWork.TimeLeft(person, now) ||
+                !body.CanBeginAction(typeof(CraftSystem)) || input == null || Input(body, person, units) != input ||
+                body.Backpack.GetAmount(typeof(Bandage)) != 0 || !Space(body, person))
+                return null;
+
+            Scissors scissors = WorkGear.Tool(body, typeof(Scissors)) as Scissors;
+            if (scissors == null || scissors.Parent != body.Backpack || !scissors.IsAccessibleTo(body) ||
+                scissors.GetBounce() != null || !body.CanSee(input) || !body.CanSee(scissors) ||
+                !body.Backpack.CheckHold(body, input, false))
+                return null;
+
+            int before = input.Amount;
+            Item extra = null;
+            if (before > units)
+            {
+                extra = Mobile.LiftItemDupe(input, units);
+                if (extra == null)
+                    return null;
+                if (!Plain(body, extra, typeof(Cloth)) || extra.Amount != before - units ||
+                    input.Amount != units || input.Parent != body.Backpack || extra == input ||
+                    IssuedPiece.Recorded(person, extra))
+                    return null;
+                WorkLots.Record(body, person, extra, "Gather", 0);
+            }
+            if (!Proven(body, person, input, typeof(Cloth)) || input.Amount != units)
+                return null;
+
+            person.WorkStarts.RemoveAll(t => t <= now.AddHours(-2).Ticks);
+            person.WorkStarts.Add(now.Ticks);
+            Use(body, scissors, input);
+            WorkLots.Reconcile(body, person);
+            if (!input.Deleted)
+                return null;
+            if (extra != null && (!Proven(body, person, extra, typeof(Cloth)) || extra.Amount != before - units))
+                return null;
+            Item output = body.Backpack.FindItemByType(typeof(Bandage));
+            if (!Plain(body, output, typeof(Bandage)) || output.Amount != units ||
+                body.Backpack.GetAmount(typeof(Bandage)) != units || IssuedPiece.Recorded(person, output))
+                return null;
+            // Keep this input-derived parcel outside the generic crafted-item shop route.
+            WorkLots.Record(body, person, output, "Gather", 0);
+            return Parcel(body, person, output, units) ? (Bandage)output : null;
+        }
+    }
+}

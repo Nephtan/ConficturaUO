@@ -12,7 +12,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
     // Owned by the world thread. A receipt is identified by its resident and a non-repeating sequence.
     // The grant remains first even after retirement. Older completed sequences fold into per-kind totals.
-    internal sealed class TradeBook
+    internal sealed partial class TradeBook
     {
         private readonly ResidentState m_State;
         private readonly TradeTerms m_Terms;
@@ -271,7 +271,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return kind == "Deposit" || kind == "Withdrawal";
         }
 
-        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int host)
+        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int host, ResidentRecord pairedSeller = null)
         {
             if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
                 !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
@@ -356,6 +356,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (person == actor && row.Kind == "Listing")
                         player += row.Gold;
                 }
+            }
+
+            if (pairedSeller != null)
+            {
+                ++active;
+                world += gold;
+                if (District(pairedSeller) == districtKey)
+                    district += gold;
             }
 
             if (!grant && (active >= PerWorld || actor.Transactions.Count > PerPerson))

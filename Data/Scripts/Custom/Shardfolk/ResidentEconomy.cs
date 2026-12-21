@@ -6,7 +6,7 @@ using Server.Misc;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    internal static class ResidentEconomy
+    internal static partial class ResidentEconomy
     {
         private static TradeBook m_Book;
         internal static TradeTerms Terms { get; private set; }
