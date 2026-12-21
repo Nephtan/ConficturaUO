@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Server.Engines.Craft;
 using Server.Items;
 using Server.Mobiles;
@@ -114,14 +115,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return need.ItemType == input && need.Amount > 0 && held >= need.Amount;
             }
 
-            internal int Choices(int[] weights)
+            private int Equipped(int[] weights)
             {
                 int enabled = 0;
                 for (int i = 0; i < weights.Length; ++i)
                     if (weights[i] > 0)
                         enabled |= 1 << i;
+                return Tools & enabled;
+            }
 
-                int possible = Tools & enabled;
+            internal int Supplied(int[] weights)
+            {
+                int possible = Equipped(weights);
                 int inputs = 0;
                 if ((possible & 1) != 0 && Smithy &&
                     Enough(DefBlacksmithy.CraftSystem, typeof(Dagger), typeof(IronIngot), Iron))
@@ -135,8 +140,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     inputs |= 8;
                 if ((possible & 16) != 0 && Enough(DefBowFletching.CraftSystem, typeof(Bow), typeof(Board), Boards))
                     inputs |= 16;
+                return inputs;
+            }
+
+            internal int Choices(int[] weights)
+            {
+                int inputs = Supplied(weights);
                 int complete = inputs & Buyers;
-                return complete != 0 ? complete : inputs != 0 ? inputs : possible;
+                return complete != 0 ? complete : inputs != 0 ? inputs : Equipped(weights);
             }
         }
 
@@ -172,7 +183,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        internal static int Nearby(Map map, Point3D home, int skill = 25)
+        internal static bool Open(BaseVendor vendor)
+        {
+            if (!TownTrade.Regular(vendor) || vendor.Deleted || vendor.Hidden || !vendor.Alive ||
+                vendor.Warmode || vendor.Combatant != null || vendor.Player || vendor.Account != null ||
+                vendor.NetState != null || vendor.Controlled || vendor.Summoned || vendor.ControlMaster != null ||
+                vendor.SummonMaster != null || !RoadGraph.PublicFloor(vendor.Map, vendor.Location))
+                return false;
+            long generation;
+            Capability flags = WorldActors.Resolve(vendor, out generation);
+            return generation != 0 && (flags & (Capability.Trade | Capability.Controlled | Capability.Summon |
+                Capability.PlayerShop | Capability.Contract | Capability.Clone)) == Capability.Trade;
+        }
+
+        private static Market Survey(Map map, Point3D home, int skill)
         {
             int seen = 0, shops = 0, workshops = 0;
             Market market = new Market(skill);
@@ -185,14 +209,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (++seen > 512)
                         break;
                     BaseVendor vendor = actor as BaseVendor;
-                    if (!TownTrade.Regular(vendor) || vendor.Deleted || vendor.Hidden || !vendor.Alive ||
-                        vendor.Warmode || vendor.Combatant != null || vendor.Region != district ||
-                        Math.Abs(vendor.Z - home.Z) > 16 || !RoadGraph.PublicFloor(map, vendor.Location))
-                        continue;
-                    long generation;
-                    Capability flags = WorldActors.Resolve(vendor, out generation);
-                    if (generation == 0 || (flags & (Capability.Trade | Capability.Controlled | Capability.Summon |
-                        Capability.PlayerShop | Capability.Contract | Capability.Clone)) != Capability.Trade)
+                    if (vendor == null || vendor.Region != district || Math.Abs(vendor.Z - home.Z) > 16 ||
+                        !Open(vendor))
                         continue;
 
                     if (vendor.IsActiveSeller)
@@ -218,7 +236,42 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 near.Free();
             }
-            return market.Choices(m_Weights);
+            return market;
+        }
+
+        internal static int Nearby(Map map, Point3D home, int skill = 25)
+        {
+            return Survey(map, home, skill).Choices(m_Weights);
+        }
+
+        // Keep the first job of each kind. Before duplicating it, look for
+        // a missing town specialty with a tool, recipe stock and any station.
+        internal static string Opening(SettlementPlan.Town town, List<ResidentRecord> people, Point3D home, string job)
+        {
+            int missing = town.Trades;
+            bool available = job == "Crafter";
+            foreach (ResidentRecord person in people)
+            {
+                if (person.Retired || person.MapIndex != town.Facet || person.Territory != town.Name)
+                    continue;
+                if (person.Job == job)
+                    available = true;
+                if (person.Job == "Crafter")
+                {
+                    int i = Array.FindIndex(Trades, trade => trade.ToString() == person.Trade);
+                    if (i >= 0)
+                        missing &= ~(1 << i);
+                }
+            }
+            if (!available || missing == 0)
+                return job;
+
+            Market local = Survey(Map.Maps[town.Facet], home, 25);
+            int possible = missing & local.Supplied(m_Weights);
+            if (possible == 0)
+                return job;
+            int wanted = possible & local.Buyers;
+            return Labels[Pick(m_Weights, wanted == 0 ? possible : wanted, Utility.Random(Int32.MaxValue))];
         }
 
         internal static int Pick(int[] weights, int choices, int roll)

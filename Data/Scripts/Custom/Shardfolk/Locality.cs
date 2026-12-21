@@ -200,6 +200,11 @@ namespace Server.Custom.Confictura.Shardfolk
             return floor == 0 || local == 0 ? 0 : Math.Max(15, Math.Max(floor, local));
         }
 
+        internal bool Offers(string occupation)
+        {
+            return Array.IndexOf(m_Jobs, occupation) >= 0;
+        }
+
         // Empty districts get their characteristic trades first. Thereafter favor
         // missing occupations before adding a second resident of the same trade.
         internal string Profession(List<ResidentRecord> people, Map map, Point3D p)

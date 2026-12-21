@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -13,6 +14,43 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Name;
             internal Point3D Center;
             internal ResidentSpawn Site;
+            internal int Services = 1, Trades;
+
+            // One town per pulse, once per admission batch. Count kinds of
+            // public service, never duplicate vendors or a private inventory.
+            internal void Survey()
+            {
+                Services = 1;
+                Trades = 0;
+                Map map = Map.Maps[Facet];
+                if (!ResidentSpawn.InBounds(map, Center))
+                    return;
+                Region region = Region.Find(Center, map);
+                if (region.IsDefault || region.Dynamic || !region.Registered || region.Name != Name)
+                    return;
+                Dictionary<Type, bool> seen = new Dictionary<Type, bool>();
+                foreach (Mobile actor in region.GetMobiles())
+                {
+                    BaseVendor vendor = actor as BaseVendor;
+                    if (vendor == null || vendor.Region != region || seen.ContainsKey(vendor.GetType()) ||
+                        (!vendor.IsActiveSeller && !vendor.IsActiveBuyer) || !CraftChoice.Open(vendor))
+                        continue;
+                    Waypoint counter = Waypoint.For(vendor);
+                    if (counter == null || counter.Purpose != SiteUse.Shop)
+                        continue;
+                    foreach (Point3D p in counter.Approaches())
+                    {
+                        if (p == vendor.Location || !RoadGraph.PublicFloor(map, p) || !RoadGraph.Standing(map, p))
+                            continue;
+                        seen.Add(vendor.GetType(), true);
+                        int trade = CraftChoice.Requested(vendor.GetType().Name);
+                        if (trade >= 0)
+                            Trades |= 1 << trade;
+                        break;
+                    }
+                }
+                Services = Math.Max(1, seen.Count);
+            }
         }
 
         internal readonly Dictionary<string, bool> Excluded = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -116,6 +154,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Town best = null;
             int high = Int32.MinValue, fewest = Int32.MaxValue;
+            double bestShare = 0;
             // Staff points take precedence on a tie. Keep the established town
             // searches available in districts without a suitable custom opening.
             for (int index = 0; index < Sites.Count + Towns.Count; ++index)
@@ -124,10 +163,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 int facet = town.Facet;
                 if (unavailable.ContainsKey(town) || counts[facet] >= HomeQuotas.Limit(facet))
                     continue;
-                int priority = -counts[facet];
+                int priority = 0;
                 if (requested == 0 && m_Regional)
                 {
-                    priority += m_Goals[facet];
+                    priority = m_Goals[facet] - counts[facet];
                     if (priority <= 0)
                         continue;
                 }
@@ -137,11 +176,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (ResidentRecord r in roster)
                     if (!r.Retired && r.MapIndex == facet && r.Territory == town.Name)
                         ++here;
-                if (priority > high || here < fewest)
+                // First cover the towns, then give each a second opening.
+                // Divide further openings by service breadth using odd divisors.
+                double share = town.Services / (double)Math.Max(1, 2 * here - 3);
+                int round = Math.Min(here, 2);
+                if (priority > high || round < fewest || (round == fewest && share > bestShare))
                 {
                     best = town;
                     high = priority;
-                    fewest = here;
+                    fewest = round;
+                    bestShare = share;
                 }
             }
             return best;

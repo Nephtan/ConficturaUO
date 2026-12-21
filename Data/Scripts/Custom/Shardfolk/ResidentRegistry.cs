@@ -495,7 +495,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Admit(Map map, Point3D place, string occupation, string request)
         {
-            return Admit(map, place, occupation, request, -1, null);
+            int craft = CraftChoice.Requested(occupation);
+            return Admit(map, place, craft < 0 ? occupation : "Crafter", request, craft, null);
         }
 
         private static string Admit(Map map, Point3D place, string occupation, string request, int craft, string name)

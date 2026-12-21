@@ -14,7 +14,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Dictionary<SettlementPlan.Town, bool> m_Full = new Dictionary<SettlementPlan.Town, bool>();
         private SettlementSearch m_Survey;
         private readonly StreetSurvey m_Local;
-        private int m_Added;
+        private int m_Added, m_Scanned;
         private string m_State = "Surveying";
         internal string Status
         {
@@ -84,6 +84,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     m_State = "Target or cap reached";
                     return true;
                 }
+                if (m_Scanned < m_Plan.Towns.Count + m_Plan.Sites.Count)
+                {
+                    int i = m_Scanned++;
+                    SettlementPlan.Town area = i < m_Plan.Towns.Count ?
+                        m_Plan.Towns[i] : m_Plan.Sites[i - m_Plan.Towns.Count];
+                    area.Survey();
+                    return false;
+                }
                 SettlementPlan.Town town = m_Plan.Choose(people, counts, m_Full, m_Total);
                 if (town == null)
                 {
@@ -115,6 +123,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     int before = people.Count;
                     string key = "town-" + Guid.NewGuid().ToString("N").Substring(0, 24);
+                    if (m_Survey.Town.Site == null && !m_Plan.Excluded.ContainsKey("Crafter") &&
+                        Locality.At(m_Survey.Facet, home).Offers("Crafter"))
+                        job = CraftChoice.Opening(m_Survey.Town, people, home, job);
                     string message = admit(m_Survey.Facet, home, job, key);
                     if (people.Count != before + 1 || people[before].Request != key || ResidentRegistry.Reason != null)
                     {
@@ -123,7 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         return true;
                     }
                     ++m_Added;
-                    Report(job, home);
+                    Report(people[before].Job, home);
                 }
             }
             m_Survey = null;
