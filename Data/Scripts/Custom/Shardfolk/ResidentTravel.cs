@@ -816,6 +816,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.CheckedField = true;
                         trip.FieldSite = DailyLife.OtherResource(body, record, trip.Goal, route, now);
                     }
+                    if (trip.Local && trip.Center && trip.Reach == 0 && trip.Exit == null &&
+                        !trip.Hauling && !trip.Commute && trip.Steps == 0)
+                        DailyLife.MissedWorkSpot(body, trip.Epoch, trip.Goal, route, now);
                     // If a local walk ran out of tiles, try all legal approaches together
                     // once more in case a door changed. A search cut short by its budget
                     // cannot establish that the other side is disconnected.

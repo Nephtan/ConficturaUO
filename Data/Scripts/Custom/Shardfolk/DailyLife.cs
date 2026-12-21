@@ -66,6 +66,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Waypoint Stop;
             internal DateTime Until;
             internal List<Point3D> Explored;
+            internal bool WorkSpot;
 
             internal bool Current(ResidentMobile body, DateTime now)
             {
@@ -75,8 +76,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Matches(Waypoint site)
             {
-                return Stop.Purpose == site.Purpose && Stop.Entity == site.Entity && Stop.Focus == site.Focus &&
-                    Stop.Generation == site.Generation;
+                if (Stop.Purpose != site.Purpose || Stop.Facet != site.Facet || Stop.Focus != site.Focus)
+                    return false;
+                // One physical station can be both map art and a usable world object.
+                return WorkSpot || (Stop.Entity == site.Entity && Stop.Generation == site.Generation);
             }
         }
 
@@ -588,6 +591,36 @@ namespace Server.Custom.Confictura.Shardfolk
             RememberMiss(body, trip, now);
             if (stop.Purpose == SiteUse.Citizen && Math.Abs(body.Z - stop.Focus.Z) > 16 && route.Expanded <= 512)
                 trip.Recent.Explored = new List<Point3D>(route.DiscoveredTiles);
+        }
+
+        private static bool ExactWork(WorkRoute.Need work)
+        {
+            return work == WorkRoute.Need.Smithy;
+        }
+
+        internal static void MissedWorkSpot(ResidentMobile body, long epoch, Point3D goal, RoadGraph.Search route, DateTime now)
+        {
+            Outing trip;
+            if (!route.Exhausted || route.ClearApproach || route.Expanded > 512 || route.Goal != goal ||
+                route.Origin != body.Location || !Days.TryGetValue(body, out trip) || !trip.Walking ||
+                trip.Epoch != epoch || !ExactWork(trip.Work))
+                return;
+
+            Waypoint stop = trip.Target;
+            if (stop == null || stop.Facet != body.Map || stop.Purpose != WorkRoute.Purpose(trip.Work) ||
+                Math.Abs(body.Z - stop.Focus.Z) <= 16 || !stop.Exists() ||
+                !StandingSpots.Near(body.Map, goal, stop.Focus, stop.Reach))
+                return;
+
+            // A failed walk to one square says nothing about another side of the station.
+            // Only remember a disconnected floor if no explored tile is even in range.
+            foreach (Point3D point in route.DiscoveredTiles)
+                if (RoadGraph.Distance(point, stop.Focus) <= stop.Reach && Math.Abs(point.Z - stop.Focus.Z) <= 16)
+                    return;
+
+            RememberMiss(body, trip, now);
+            trip.Recent.WorkSpot = true;
+            trip.Recent.Explored = new List<Point3D>(route.DiscoveredTiles);
         }
 
         private static void RememberMiss(ResidentMobile body, Outing trip, DateTime now)
@@ -1201,8 +1234,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     Notice(body, "counter-step", use.ToString());
                 }
             }
+            bool exact = ExactWork(work);
             if (site.Purpose != use || !Eligible(body, site) || BusyCounter(body, site) ||
-                (work != WorkRoute.Need.Smithy && !WorkRoute.Matches(body, profile, site, work, trip.Choice)))
+                (!exact && !WorkRoute.Matches(body, profile, site, work, trip.Choice)))
                 return Alternate(body, profile, trip, now);
 
             int reach = site.Reach;
@@ -1217,7 +1251,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     reach = 1;
             }
             Point3D destination = site.Focus;
-            bool exact = work == WorkRoute.Need.Smithy;
             if (exact)
             {
                 if (!WorkRoute.AnvilSpot(body, site, now, out destination))
