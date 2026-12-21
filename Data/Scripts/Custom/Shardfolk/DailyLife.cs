@@ -538,16 +538,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 (stop.Purpose != SiteUse.Shop && stop.Purpose != SiteUse.Citizen && stop.Purpose != SiteUse.Hangout))
                 return;
 
+            RememberMiss(body, trip, now);
+        }
+
+        private static void RememberMiss(ResidentMobile body, Outing trip, DateTime now)
+        {
             trip.Prior = trip.Recent;
-            trip.Recent = new MissedVisit { Origin = body.Location, Stop = stop, Until = now.AddMinutes(3) };
+            trip.Recent = new MissedVisit { Origin = body.Location, Stop = trip.Target, Until = now.AddMinutes(3) };
         }
 
         internal static void FieldBoundary(ResidentMobile body, ResidentRecord profile, long epoch, Point3D goal,
             RoadGraph.Search search, DateTime now)
         {
-            if (search.Exhausted && search.Origin == body.Location && Gathering(body, epoch, goal))
+            if (search.Exhausted && !search.ClearApproach && search.Origin == body.Location && Gathering(body, epoch, goal))
             {
-                Days[body].Field = new FieldReach(body, WorkCenter(body, profile), search, now);
+                Outing trip = Days[body];
+                trip.Field = new FieldReach(body, WorkCenter(body, profile), search, now);
+                // A reachable tunnel can share XY with an unreachable vein above it.
+                // Remember the exact target separately so other floors remain eligible.
+                RememberMiss(body, trip, now);
                 Notice(body, "field-boundary", search.Expanded.ToString());
             }
         }
@@ -559,6 +568,32 @@ namespace Server.Custom.Confictura.Shardfolk
                     site.HarvestSight(spot))
                     return true;
             return false;
+        }
+
+        private static Waypoint NextSite(ResidentMobile body, Outing trip, WorkRoute.Need work, int budget)
+        {
+            bool gather = work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber;
+            // After a full survey, several consecutive tiles may be on the wrong
+            // floor. Share one tile budget and count every rejection as before.
+            int checks = gather && trip.Field != null ? 8 : 1;
+            while (true)
+            {
+                Waypoint site = trip.Scan.AdvanceWithin(body, ref budget);
+                if (site == null)
+                    return null;
+                if (((trip.Recent != null && trip.Recent.Matches(site)) ||
+                    (trip.Prior != null && trip.Prior.Matches(site))) &&
+                    !StandingSpots.Near(body.Map, body.Location, site.Focus, Math.Min(site.Reach, 2)))
+                    Notice(body, "skip", "closed-route");
+                else if (gather && !CanStandBeside(body, site, trip.Field))
+                    Notice(body, "skip", "no-standing-room");
+                else
+                    return site;
+
+                if (--checks == 0 || budget == 0 || trip.Scan.Finished || trip.Slices + 1 >= trip.SearchLimit)
+                    return null;
+                ++trip.Slices;
+            }
         }
 
         internal static bool WalkingToShop(ResidentMobile body, long epoch, Point3D goal)
@@ -953,23 +988,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
                         trip.SearchLimit = working ? 64 : 16;
                     }
-                    Waypoint next = trip.Scan.Advance(body, terrain ? (working ? 256 : 96) : 4);
-                    if (next != null && ((trip.Recent != null && trip.Recent.Matches(next)) ||
-                        (trip.Prior != null && trip.Prior.Matches(next))) &&
-                        !StandingSpots.Near(body.Map, body.Location, next.Focus, Math.Min(next.Reach, 2)))
-                    {
-                        Notice(body, "skip", "closed-route");
-                        next = null;
-                    }
+                    Waypoint next = NextSite(body, trip, work, terrain ? (working ? 256 : 96) : 4);
                     if (next != null && work == WorkRoute.Need.BrowseStalls &&
                         trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
-                    if (next != null && (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
-                        !CanStandBeside(body, next, trip.Field))
-                    {
-                        Notice(body, "skip", "no-standing-room");
-                        next = null;
-                    }
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                         next = null;
                     if (next != null)

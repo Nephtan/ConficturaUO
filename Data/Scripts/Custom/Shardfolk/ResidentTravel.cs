@@ -715,7 +715,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (trip.Nearby && ++trip.NearbyMisses >= 2)
                     {
                         if (trip.Steps == 0 && !trip.Center && !trip.Hauling && !trip.Commute)
-                            DailyLife.MissedHost(body, trip.Epoch, trip.Goal, route, now);
+                        {
+                            if (trip.Resource != null && trip.FieldSite == null)
+                                DailyLife.FieldBoundary(body, record, trip.Epoch, trip.Goal, route, now);
+                            else
+                                DailyLife.MissedHost(body, trip.Epoch, trip.Goal, route, now);
+                        }
                         Finish(body, trip, "no-route");
                         return false;
                     }

@@ -211,18 +211,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 Gather(m_Tiles ? 128 : 4);
         }
 
-        private void Gather(int budget)
+        private int Gather(int budget)
         {
             if (budget > 0 && m_Choices.Count == 0 && m_Marks != null && m_NextMark < m_Marks.Count)
             {
                 TrailMark mark = m_Marks[m_NextMark++];
                 if (ResidentRegistry.Current(mark))
                     Consider(mark.Resolve(m_Purpose));
-                return;
+                return 0;
             }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
-            while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget-- > 0)
+            while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget > 0)
             {
+                --budget;
                 int r = m_Ring;
                 int dx = 0;
                 int dy = 0;
@@ -244,11 +245,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     SectorAt(((m_Origin.X >> Map.SectorShift) + dx) << Map.SectorShift,
                         ((m_Origin.Y >> Map.SectorShift) + dy) << Map.SectorShift);
             }
+            return budget;
         }
 
         internal Waypoint Advance(ResidentMobile actor, int budget)
         {
-            Gather(budget);
+            return AdvanceWithin(actor, ref budget);
+        }
+
+        internal Waypoint AdvanceWithin(ResidentMobile actor, ref int budget)
+        {
+            budget = Gather(budget);
             while (m_Choices.Count > 0)
             {
                 Waypoint site = m_Choices.Dequeue();
