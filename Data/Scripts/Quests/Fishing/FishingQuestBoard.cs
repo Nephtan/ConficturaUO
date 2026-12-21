@@ -163,15 +163,13 @@ namespace Server.Items
                 if (!(m_Mobile is PlayerMobile))
                     return;
 
-                string myQuest = PlayerSettings.GetQuestInfo(m_Mobile, "FishingQuest");
-
                 int nSucceed = FishingQuestFunctions.DidQuest(m_Mobile);
 
                 if (nSucceed > 0)
                 {
                     FishingQuestFunctions.PayAdventurer(m_Mobile);
                 }
-                else if (myQuest.Length > 0)
+                else if (PlayerSettings.GetQuestState(m_Mobile, "FishingQuest"))
                 {
                     m_Mobile.CloseGump(typeof(BoardGump));
                     m_Mobile.SendGump(
