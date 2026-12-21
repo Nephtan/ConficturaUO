@@ -469,6 +469,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Queue<Link> Path;
             internal int Expanded;
             internal bool Finished;
+            internal ResidentMobile Surveyor { get { return m_Resident; } }
+            internal bool AtStart { get { return m_Graph != null && m_Actor.Map == m_Graph.Facet && m_ActorStart == m_Actor.Location; } }
             internal bool Exhausted { get { return Finished && Path == null && Expanded > 0 && m_Heap.Count == 0; } }
 
             internal Search(ResidentMobile actor, Point3D goal) : this(actor, goal, 4096, null)
@@ -598,7 +600,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal void Advance(int budget, DateTime now)
             {
-                if (Finished || m_Graph == null || m_Actor.Map != m_Graph.Facet || m_ActorStart != m_Actor.Location)
+                if (Finished || !AtStart)
                 {
                     Finished = true;
                     return;

@@ -72,6 +72,15 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<ResidentMobile, Trip> Trips = new Dictionary<ResidentMobile, Trip>();
         private static readonly List<ResidentMobile> Interrupted = new List<ResidentMobile>();
         private static readonly Queue<Trip> Pending = new Queue<Trip>();
+        private sealed class Preview
+        {
+            internal RoadGraph.Search Route;
+            internal long Epoch;
+            internal int Outing;
+        }
+
+        private static readonly Queue<Preview> Surveys = new Queue<Preview>();
+        private static readonly Dictionary<ResidentMobile, Preview> Waiting = new Dictionary<ResidentMobile, Preview>();
         private static int m_Budget;
         internal static event Action<ResidentMobile, string, int> Progress;
 
@@ -160,8 +169,61 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        // Prospective buyers share the travel budget with actual walkers.
+        // A buyer at a counter can run out of time if walkers consume every slice.
+        // Queue just one turn. Only a fresh decision can ask for more or spend gold.
         internal static void Survey(RoadGraph.Search route, DateTime now)
+        {
+            ResidentMobile body = route.Surveyor;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (route.Finished || !CanTravel(body, person) || Busy(body))
+                return;
+
+            Preview prior;
+            if (Waiting.TryGetValue(body, out prior))
+            {
+                if (prior.Route == route && prior.Epoch == person.IntentEpoch && prior.Outing == body.OutingNumber)
+                    return;
+                Waiting.Remove(body);
+            }
+            if (m_Budget > 0)
+            {
+                Spend(route, now);
+                return;
+            }
+
+            Preview request = new Preview { Route = route, Epoch = person.IntentEpoch, Outing = body.OutingNumber };
+            Waiting.Add(body, request);
+            Surveys.Enqueue(request);
+        }
+
+        private static void SurveyTurn(bool running, DateTime now)
+        {
+            if (!running || ResidentRegistry.Paused)
+            {
+                Waiting.Clear();
+                Surveys.Clear();
+                return;
+            }
+            while (Surveys.Count > 0)
+            {
+                Preview request = Surveys.Dequeue();
+                ResidentMobile body = request.Route.Surveyor;
+                Preview current;
+                if (!Waiting.TryGetValue(body, out current) || current != request)
+                    continue;
+                Waiting.Remove(body);
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (!CanTravel(body, person) || Busy(body) || person.IntentEpoch != request.Epoch ||
+                    body.OutingNumber != request.Outing || request.Route.Finished || !request.Route.AtStart ||
+                    FieldWork.Busy(body) || CraftWork.Busy(body) || ResidentPortal.Waiting(body))
+                    continue;
+
+                Spend(request.Route, now);
+                break;
+            }
+        }
+
+        private static void Spend(RoadGraph.Search route, DateTime now)
         {
             int work = Math.Min(28, m_Budget);
             if (work > 0)
@@ -235,6 +297,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Epoch = ++profile.IntentEpoch;
             trip.Binding = binding;
             trip.Deadline = DateTime.UtcNow + TripLimit;
+            Waiting.Remove(body);
             Trips.Add(body, trip);
             profile.Intent = "Travel";
             ActorRoutine.Wake(body);
@@ -248,6 +311,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body == null)
                 return;
 
+            Waiting.Remove(body);
             StandingSpots.Release(body);
             Trip trip;
             if (Trips.TryGetValue(body, out trip) && !trip.Crossing)
@@ -286,6 +350,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Cancel(ResidentMobile body)
         {
+            Waiting.Remove(body);
             ResidentPortal.Release(body);
             Trip trip;
             if (Trips.TryGetValue(body, out trip))
@@ -311,6 +376,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // Give unfinished searches a turn before a fresh request can spend the slice.
             // Only route geometry is computed here. ActorRoutine owns every world action.
+            SurveyTurn(populated, now);
             int left = Pending.Count;
             while (left-- > 0 && m_Budget > 0)
             {
@@ -328,7 +394,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Queued)
                 return;
 
-            Survey(trip.Route, now);
+            Spend(trip.Route, now);
             if (!trip.Route.Finished)
             {
                 trip.Queued = true;
