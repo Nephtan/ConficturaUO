@@ -111,7 +111,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        private static bool PlainMaterial(Item item)
+        internal static bool PlainMaterial(Item item)
         {
             Type type = item.GetType();
             if (type == typeof(Cloth))
@@ -344,8 +344,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (row == null)
                 return null;
             int amount = order.Tool == null ? 1 : Math.Min(order.Short, row.Amount);
-            if (TownTrade.Buy(body, person, site, row, amount, Deal.Practice) == null)
+            Item purchase = TownTrade.Buy(body, person, site, row, amount, Deal.Practice);
+            if (purchase == null)
                 return "I left the workshop supplies on the shelf.";
+            if (purchase is Board && person.Trade == "Bowcraft")
+            {
+                SettlementRecord payment = person.Transactions[person.Transactions.Count - 1];
+                if (payment.Item == purchase.Serial && payment.Kind == "Practice" && payment.State == "Settled" &&
+                    payment.Quantity == amount && payment.Gold > 0 && payment.Gold <= 60000)
+                    CraftWork.Boards(body, purchase as Board, amount, (int)payment.Gold);
+            }
             return order.Tool == null ? "I bought a tool for the workshop." : "I bought materials for my trade.";
         }
     }

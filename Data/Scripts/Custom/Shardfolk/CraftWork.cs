@@ -20,10 +20,78 @@ namespace Server.Custom.Confictura.Shardfolk
             internal long Epoch;
             internal string Report;
             internal bool Exceptional;
+            internal Board Wood;
+            internal int Before, Used, Cost;
         }
 
         private static readonly Dictionary<ResidentMobile, Attempt> Pending =
             new Dictionary<ResidentMobile, Attempt>();
+
+        internal static void Boards(ResidentMobile body, Board boards, int count, int price)
+        {
+            if (boards == null || boards.Amount != count || boards.Parent != body.Backpack ||
+                !WorkshopOrders.PlainMaterial(boards) || price < 0)
+                return;
+            body.BowBoards = boards;
+            body.BoardUnits = count;
+            body.BoardLeft = count;
+            body.BoardPrice = price;
+        }
+
+        // Snapshot one known, unmixed input just before the ordinary craft system
+        // consumes it. Unknown costs leave the normal workshop and NPC route intact.
+        private static void BowCost(ResidentMobile body, Attempt attempt)
+        {
+            WorkshopOrders.Order order = attempt.Order;
+            if (order.Recipe.ItemType != typeof(Bow) || order.Material != typeof(Board))
+                return;
+            attempt.Wood = null;
+            Board boards = body.Backpack.FindItemByType(typeof(Board)) as Board;
+            if (!TextileWork.Plain(body, boards, typeof(Board)) || !WorkshopOrders.PlainMaterial(boards) ||
+                body.Backpack.GetAmount(typeof(Board)) != boards.Amount || IssuedPiece.Recorded(attempt.Person, boards))
+                return;
+            int units = order.Recipe.Resources.GetAt(0).Amount;
+            if (units <= 0 || boards.Amount < units || order.Tool.UsesRemaining <= 0)
+                return;
+            int price, original;
+            if (boards == body.BowBoards && boards.Amount == body.BoardLeft)
+            {
+                price = body.BoardPrice;
+                original = body.BoardUnits;
+            }
+            else
+            {
+                WorkLot lot = attempt.Person.Lots.Find(l => l.Serial == boards.Serial && l.Source == "Listing");
+                if (lot == null || lot.Units != boards.Amount || lot.Cost <= 0 || !WorkLots.Held(body, lot))
+                    return;
+                SettlementRecord payment = attempt.Person.Transactions.FindLast(r => r.Item == boards.Serial);
+                if (payment == null || payment.Kind != "Listing" || payment.State != "Settled" ||
+                    payment.Gold != lot.Cost || payment.CreatedUtc > lot.MadeUtc || payment.Quantity < lot.Units)
+                    return;
+                price = lot.Cost;
+                original = payment.Quantity;
+            }
+            int replacement = MerchantWork.Ask(order.Tool.GetType());
+            SettlementRecord tool = attempt.Person.Transactions.FindLast(r => r.Kind == "Practice" &&
+                r.State == "Settled" && r.Item == order.Tool.Serial && r.Quantity == 1);
+            if (tool != null)
+                replacement = (int)tool.Gold;
+            if (replacement <= 0 || price > 60000 || original < boards.Amount)
+                return;
+            double wear = (double)replacement / order.Tool.UsesRemaining;
+            if (price == 0)
+            {
+                BaseAxe axe = FieldWork.Tool(body, false) as BaseAxe;
+                int value = axe == null ? 0 : MerchantWork.Ask(axe.GetType());
+                if (value <= 0 || axe.UsesRemaining <= 0)
+                    return;
+                wear += (double)value / axe.UsesRemaining;
+            }
+            attempt.Wood = boards;
+            attempt.Before = boards.Amount;
+            attempt.Used = units;
+            attempt.Cost = (int)Math.Ceiling((double)price * units / original + wear);
+        }
 
         internal static bool Busy(ResidentMobile body)
         {
@@ -134,6 +202,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);
+            BowCost(body, attempt);
             CraftContext context = system.GetContext(body);
             return order != null && order.Tool == tool && order.System == system && order.Short == 0 &&
                 order.Material == material && order.Recipe == recipe && context != null &&
@@ -165,7 +234,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             body.Backpack.DropItem(product);
-            WorkLots.Record(body, attempt.Person, product, "Craft", 0);
+            int cost = 0;
+            if (product is Bow && attempt.Wood != null &&
+                (attempt.Wood.Deleted ? attempt.Before == attempt.Used :
+                    attempt.Wood.Parent == body.Backpack && attempt.Before - attempt.Wood.Amount == attempt.Used))
+                cost = attempt.Cost;
+            WorkLots.Record(body, attempt.Person, product, "Craft", cost);
             if (attempt.Person.Experience < Int32.MaxValue)
                 ++attempt.Person.Experience;
             attempt.Report = quality == 2 ? "I made an exceptional piece today." : "I finished a piece in the workshop.";
@@ -177,6 +251,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Pending.TryGetValue(body, out attempt))
                 return;
             Pending.Remove(body);
+            // The same stack can supply several attempts. Preserve its original
+            // unit price, accepting only consumption during this native recipe.
+            Board wood = attempt.Wood;
+            if (wood != null && wood == body.BowBoards && wood.Parent == body.Backpack &&
+                attempt.Before == body.BoardLeft && wood.Amount > 0 && wood.Amount <= attempt.Before &&
+                attempt.Before - wood.Amount <= attempt.Used)
+                body.BoardLeft = wood.Amount;
             attempt.Order.System.ReleaseWorkshop(body);
             if (attempt.Report != null)
             {

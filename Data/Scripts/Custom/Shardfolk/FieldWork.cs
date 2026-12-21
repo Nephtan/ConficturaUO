@@ -346,7 +346,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 target.Invoke(body, saw);
             WorkLots.Reconcile(body, person);
             if (logs.Deleted && body.Backpack.GetAmount(material) - previous == count)
+            {
+                if (previous == 0 && material == typeof(Board) && person.Trade == "Bowcraft")
+                    CraftWork.Boards(body, body.Backpack.FindItemByType(material) as Board, count, 0);
                 return "I sawed some logs into boards.";
+            }
             if (logs.Deleted || logs.Amount < count)
                 return "I lost some timber at the mill.";
             return "I couldn't cut that timber here.";

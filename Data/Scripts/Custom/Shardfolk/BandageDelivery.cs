@@ -20,14 +20,14 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Mobile m_Seller;
         private readonly Container m_From;
         private readonly Container m_To;
-        private readonly Bandage m_Parcel;
+        private readonly Item m_Parcel;
         private readonly int m_Units;
         private readonly int m_Total;
         private readonly Point3D m_Position;
         private readonly List<Piece> m_Parts = new List<Piece>();
         private bool m_Used;
 
-        private BandageDelivery(Mobile buyer, Mobile seller, Bandage parcel, int units, int total)
+        private BandageDelivery(Mobile buyer, Mobile seller, Item parcel, int units, int total)
         {
             m_Buyer = buyer;
             m_Seller = seller;
@@ -39,12 +39,24 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Total = total;
         }
 
-        internal static BandageDelivery Plan(Mobile buyer, Mobile seller, Bandage parcel, int units, int total)
+        internal static bool Plain(Mobile seller, Item parcel)
+        {
+            if (!(parcel is Bow))
+                return TextileWork.Plain(seller, parcel, typeof(Bandage)) && parcel.ItemID == 0xE21;
+            return seller is ResidentMobile && !seller.Deleted && seller.Backpack != null &&
+                seller.Backpack.Parent == seller && !seller.Backpack.Deleted && parcel.Parent == seller.Backpack &&
+                ExpeditionKit.PlainBow((Bow)parcel) && parcel.Visible && parcel.Movable && !parcel.Nontransferable &&
+                !parcel.Insured && parcel.IsStandardLoot() && parcel.LootType == LootType.Regular &&
+                !parcel.IsLockedDown && !parcel.IsSecure && !parcel.InSecureTrade && !SkillHandlers.StolenItem.IsStolen(parcel) &&
+                parcel.GetBounce() == null && seller.Holding != parcel && parcel.VerifyMove(seller) &&
+                parcel.IsAccessibleTo(seller) && World.FindItem(parcel.Serial) == parcel;
+        }
+
+        internal static BandageDelivery Plan(Mobile buyer, Mobile seller, Item parcel, int units, int total)
         {
             if (buyer == null || buyer == seller || buyer.Deleted || buyer.Backpack == null ||
                 buyer.Backpack.Deleted || buyer.Backpack.Parent != buyer || units < 1 || units > 10 ||
-                total < 1 || total > 60000 || !TextileWork.Plain(seller, parcel, typeof(Bandage)) ||
-                parcel.ItemID != 0xE21 || parcel.Amount != units)
+                total < 1 || total > 60000 || !Plain(seller, parcel) || parcel.Amount != units)
                 return null;
             BandageDelivery plan = new BandageDelivery(buyer, seller, parcel, units, total);
             int due = total;
@@ -86,7 +98,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (World.Loading || World.Saving || m_Buyer.Deleted || m_Seller.Deleted ||
                 m_Buyer.Backpack != m_To || m_To.Deleted || m_To.Parent != m_Buyer ||
                 m_Seller.Backpack != m_From || m_Parcel.Amount != m_Units ||
-                !TextileWork.Plain(m_Seller, m_Parcel, typeof(Bandage)) ||
+                !Plain(m_Seller, m_Parcel) ||
                 !m_To.CheckHold(m_Buyer, m_Parcel, false) || !Carries(m_Buyer, m_Parcel.PileWeight))
                 return false;
 
@@ -122,7 +134,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Ready())
                 return false;
             int pay = m_To.GetAmount(typeof(Gold)), receive = m_From.GetAmount(typeof(Gold));
-            int stock = m_From.GetAmount(typeof(Bandage)), need = m_To.GetAmount(typeof(Bandage));
+            Type kind = m_Parcel.GetType();
+            int stock = m_From.GetAmount(kind), need = m_To.GetAmount(kind);
+            ResidentMobile archer = m_Parcel is Bow ? m_Buyer as ResidentMobile : null;
+            ResidentRecord customer = archer == null ? null : ResidentRegistry.ActiveProfile(archer);
+            if (archer != null && (customer == null || customer.Lots.Count >= WorkLots.Limit ||
+                customer.Lots.Exists(l => l.Serial == m_Parcel.Serial) || IssuedPiece.Recorded(customer, m_Parcel) ||
+                !ExpeditionKit.BowOrder(archer, customer, (Bow)m_Parcel)))
+                return false;
             ResidentMobile maker = m_Seller as ResidentMobile;
             ResidentRecord person = maker == null ? null : ResidentRegistry.ActiveProfile(maker);
             int index = person == null ? -1 : person.Lots.FindIndex(l => l.Serial == m_Parcel.Serial);
@@ -147,9 +166,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 done = !m_Parcel.Deleted && m_Parcel.Parent == m_To && m_Parcel.Amount == m_Units &&
                     pay - (long)m_To.GetAmount(typeof(Gold)) == m_Total &&
                     (long)m_From.GetAmount(typeof(Gold)) - receive == m_Total &&
-                    stock - m_From.GetAmount(typeof(Bandage)) == m_Units &&
-                    m_To.GetAmount(typeof(Bandage)) - need == m_Units &&
+                    stock - m_From.GetAmount(kind) == m_Units &&
+                    m_To.GetAmount(kind) - need == m_Units &&
                     (person == null || !person.Lots.Exists(l => l.Serial == m_Parcel.Serial));
+                if (done && customer != null)
+                    WorkLots.Record(archer, customer, m_Parcel, "Listing", m_Total);
                 return done;
             }
             finally
@@ -179,8 +200,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             piece.Original.Parent == piece.Purse);
                     }
                     Require(m_Parcel.Parent == m_From && m_To.GetAmount(typeof(Gold)) == pay &&
-                        m_From.GetAmount(typeof(Gold)) == receive && m_From.GetAmount(typeof(Bandage)) == stock &&
-                        m_To.GetAmount(typeof(Bandage)) == need);
+                        m_From.GetAmount(typeof(Gold)) == receive && m_From.GetAmount(kind) == stock &&
+                        m_To.GetAmount(kind) == need);
                 }
             }
         }

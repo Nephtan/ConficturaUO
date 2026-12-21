@@ -216,6 +216,42 @@ namespace Server.Custom.Confictura.Shardfolk
             return best;
         }
 
+        internal static bool CheaperBow(ResidentMobile body, ResidentRecord person, int price)
+        {
+            IPooledEnumerable nearby = body.GetMobilesInRange(5);
+            try
+            {
+                foreach (Mobile mobile in nearby)
+                {
+                    BaseVendor shop = mobile as BaseVendor;
+                    if (shop != null && ResidentEconomy.PublicStop(body, shop))
+                    {
+                        GenericBuyInfo row = TownTrade.Find(shop, typeof(Bow));
+                        if (row != null && row.Amount > 0 && row.Hue == 0 && row.Price > 0 && row.Price < price)
+                            return true;
+                    }
+                    PlayerVendor vendor = mobile as PlayerVendor;
+                    if (vendor == null || !ActorRoutine.Perceives(body, vendor, 3) || !vendor.CanInteractWith(body, false))
+                        continue;
+                    Waypoint site = Waypoint.For(vendor);
+                    if (!Suitable(body, person, site, vendor) || DailyLife.BusyCounter(body, site) ||
+                        RoadDanger.Avoid(person, body.Map, site.Focus, DateTime.UtcNow))
+                        continue;
+                    foreach (Item item in vendor.Backpack.Items)
+                    {
+                        if (!(item is Bow))
+                            continue;
+                        VendorItem offer = vendor.GetVendorItem(item);
+                        if (offer != null && offer.Price < price && Accepts(body, person, site, vendor, offer) &&
+                            ResidentEconomy.CanCarry(body, item))
+                            return true;
+                    }
+                }
+            }
+            finally { nearby.Free(); }
+            return false;
+        }
+
         // Only inspect goods at the normal buying distance, never across town.
         internal static Waypoint SuppliesHere(ResidentMobile body, ResidentRecord person, DateTime now)
         {

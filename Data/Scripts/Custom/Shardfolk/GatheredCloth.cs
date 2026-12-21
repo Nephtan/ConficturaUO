@@ -8,8 +8,21 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     public sealed partial class ResidentMobile : IIndividualListings
     {
+        // Only this exact delivery can establish a new bow's costs. This reference
+        // expires on removal or restart. A finished bow uses its saved work lot.
+        internal Board BowBoards;
+        internal int BoardUnits, BoardLeft, BoardPrice;
+
         bool IIndividualListings.HasListing(Item item)
         {
+            if (item is Board && !World.Loading && item.Parent == Backpack)
+            {
+                if (item == BowBoards)
+                    return true;
+                ResidentRecord person = ResidentRegistry.ActiveProfile(this);
+                return person != null && person.Trade == "Bowcraft" &&
+                    person.Lots.Exists(l => l.Serial == item.Serial && l.Source == "Listing" && l.Type == item.GetType().FullName);
+            }
             return TextileWork.Protected(this, item);
         }
 
@@ -17,6 +30,15 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             base.OnSubItemRemoved(item);
             TextileWork.Forget(this, item);
+            if (item == BowBoards)
+                BowBoards = null;
+            if (!World.Loading && (item is Bow || item is Board))
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(this);
+                if (person != null && (person.Trade == "Bowcraft" || person.Job == "Adventurer"))
+                    person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Type == item.GetType().FullName &&
+                        (lot.Source == "Listing" || (lot.Source == "Craft" && lot.Cost > 0)));
+            }
         }
     }
 

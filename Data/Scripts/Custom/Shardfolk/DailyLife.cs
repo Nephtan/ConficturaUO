@@ -88,7 +88,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
-            internal bool CheckedStalls, AskedAboutDressings;
+            internal bool CheckedStalls, AskedAboutDressings, OfferedBow;
             internal DressingLead Dressings;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
@@ -834,6 +834,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
 
             bool market = shift == Shift.Early || shift == Shift.Late;
+            if (market && ResidentEconomy.BowCounter(body, profile, now, ref trip.OfferedBow))
+                return true;
             bool returning = false;
             if (market && ConsiderDressings(body, profile, trip, now, ref returning))
                 return true;

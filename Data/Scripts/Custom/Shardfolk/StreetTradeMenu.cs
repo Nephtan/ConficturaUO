@@ -28,7 +28,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Point3D Position;
             private readonly StreetOffer Offer;
             private readonly string Name;
-            private Bandage Parcel;
+            private Item Parcel;
             private bool Closed;
 
             internal Reply(Mobile viewer, StreetOffer offer)
@@ -87,19 +87,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
 
-            private bool Eligible(Bandage parcel)
+            private bool Eligible(Item parcel)
             {
+                if (parcel is Bow)
+                    return !Offer.Buying && parcel == Offer.Parcel && BandageDelivery.Plain(Offer.Body, parcel);
                 Mobile seller = Offer.Buying ? Viewer : Offer.Body;
                 return TextileWork.Plain(seller, parcel, typeof(Bandage)) && parcel.ItemID == 0xE21 &&
                     parcel.Amount == Offer.Units && !SkillHandlers.StolenItem.IsStolen(parcel) &&
                     (Offer.Buying || parcel == Offer.Parcel);
             }
 
-            private void Review(Bandage selected)
+            private void Review(Item selected)
             {
                 if (!Current() || !Eligible(selected))
                 {
-                    End("I need the exact stack of plain bandages. Nothing changed hands.");
+                    End(Offer.Parcel is Bow ? "The bow is no longer available." :
+                        "I need the exact stack of plain bandages. Nothing changed hands.");
                     return;
                 }
                 Parcel = selected;
@@ -119,8 +122,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     AddPage(0);
                     AddBackground(0, 0, 418, 246, 5054);
                     AddLabel(20, 15, 1152, verb + request.Name);
-                    AddLabel(20, 45, 1152, offer.Units + " plain bandages, unused");
-                    AddLabel(20, 69, 1152, "Stack " + request.Parcel.Serial.ToString());
+                    Bow bow = request.Parcel as Bow;
+                    AddLabel(20, 45, 1152, bow == null ? offer.Units + " plain bandages, unused" :
+                        "One regular bow, full condition, uses arrows");
+                    AddLabel(20, 69, 1152, (bow == null ? "Stack " : "Bow ") + request.Parcel.Serial.ToString());
                     AddLabel(20, 93, 1152, (offer.Buying ? "Receive " : "Pay ") + offer.Price + " backpack gold in total.");
                     AddLabel(20, 117, 1152, "Direct trade. No additional fee.");
                     AddLabel(20, 141, 1152, "Up to " + seconds + " seconds left when opened.");
@@ -157,7 +162,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     Parcel, Offer.Units, Offer.Price, DateTime.UtcNow);
                 if (done)
                 {
-                    End((selling ? "Sold " : "Bought ") + Offer.Units + " bandages for " + Offer.Price + " gold.");
+                    End((selling ? "Sold " : "Bought ") + (Parcel is Bow ? "a bow" : Offer.Units + " bandages") +
+                        " for " + Offer.Price + " gold.");
                     MarketEvent(Offer.Body, selling ? "human-sold" : "human-bought", Offer);
                 }
                 else

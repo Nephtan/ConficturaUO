@@ -14,7 +14,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly ResidentMobile Body;
             internal readonly ResidentRecord Person;
             internal readonly bool Buying;
-            internal readonly Bandage Parcel;
+            internal readonly Item Parcel;
             internal readonly int Units, Price;
             internal readonly string Ticket;
             internal readonly DateTime Opened;
@@ -26,7 +26,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly BaseVendor Stop;
             private readonly int Reference;
 
-            internal StreetOffer(ResidentMobile body, ResidentRecord person, BaseVendor stop, Bandage item,
+            internal StreetOffer(ResidentMobile body, ResidentRecord person, BaseVendor stop, Item item,
                 int units, int price, int reference, DateTime now)
             {
                 Body = body;
@@ -65,9 +65,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     now >= Opened && now < Opened.AddMinutes(5) && Body.Map == Facet && Body.Region == Area &&
                     Body.Location == Origin && Person.IntentEpoch == Epoch && Available(Body, Person, now) &&
                     Ticket == Next(Person) && DailyLife.Current(Person, out period) != DailyLife.Shift.Night &&
-                    period == Period && PublicStop(Body, Stop) && Reference == UnitAsk(Body, Stop, Units) &&
+                    period == Period && PublicStop(Body, Stop) && TermsUnchanged();
+            }
+
+            private bool TermsUnchanged()
+            {
+                if (Parcel is Bow)
+                    return Units == 1 && Reference == MerchantWork.Ask(typeof(Bow)) &&
+                        Price == BowPrice(Body, Person, (Bow)Parcel, Reference);
+                return Reference == UnitAsk(Body, Stop, Units) &&
                     (Buying ? Wants(Body, Person, Units, Price, Reference) :
-                        TextileWork.Parcel(Body, Person, Parcel, Units) && Price == Asking(Body, Person, Parcel, Stop, Reference));
+                        TextileWork.Parcel(Body, Person, Parcel, Units) && Price == Asking(Body, Person, Parcel as Bandage, Stop, Reference));
             }
         }
 
@@ -194,7 +202,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             DateTime now = DateTime.UtcNow;
             if (bid == null || ask == null || !bid.Buying || ask.Buying || !bid.Current(now) || !ask.Current(now) ||
-                bid.Units != ask.Units || ask.Price > bid.Price || !Together(bid.Body, ask.Body))
+                !(ask.Parcel is Bandage) || bid.Units != ask.Units || ask.Price > bid.Price || !Together(bid.Body, ask.Body))
                 return false;
 
             // Whoever responds must own this turn. The standing instruction on the other
@@ -207,22 +215,30 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static bool PayParcel(StreetOffer bid, StreetOffer ask, Mobile buyer, Mobile seller,
-            Bandage parcel, int units, int price, DateTime now)
+            Item parcel, int units, int price, DateTime now)
         {
             if (bid == null && ask == null || !seller.CheckTrade(buyer, parcel, null, false, true, 0, 0))
                 return false;
+            ResidentRecord customer = bid == null ? null : bid.Person;
+            if (parcel is Bow && buyer is ResidentMobile)
+            {
+                customer = ResidentRegistry.ActiveProfile((ResidentMobile)buyer);
+                if (ask == null || ask.Body != seller || ask.Parcel != parcel || ask.Price != price ||
+                    customer == null || !TakeBow((ResidentMobile)buyer, customer, ask, now))
+                    return false;
+            }
             BandageDelivery goods = BandageDelivery.Plan(buyer, seller, parcel, units, price);
             if (goods == null)
                 return false;
             try
             {
-                if (!m_Book.Direct(bid == null ? null : bid.Person, buyer.Serial, bid == null ? null : bid.Ticket,
+                if (!m_Book.Direct(customer, buyer.Serial, customer == null ? null : bid == null ? Next(customer) : bid.Ticket,
                     ask == null ? null : ask.Person, seller.Serial, ask == null ? null : ask.Ticket,
                     parcel.Serial, units, price, now.Ticks, goods.Move))
                     return false;
-                if (bid != null)
+                if (customer != null)
                 {
-                    Leave(bid.Body);
+                    Leave((ResidentMobile)buyer);
                     ResidentStats.Add(ResidentEvent.DirectSpent, price);
                 }
                 if (ask != null)

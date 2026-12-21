@@ -75,7 +75,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == actor || !Together(actor, other))
                         continue;
                     StreetOffer quote = OpenOffer(other, now);
-                    if (quote == null || quote.Buying == buying || quote.Units != units || !quote.Mature(now))
+                    if (quote == null || quote.Parcel is Bow || quote.Buying == buying || quote.Units != units || !quote.Mature(now))
                         continue;
                     if (best == null || (buying ? quote.Price < best.Price : quote.Price > best.Price) ||
                         (quote.Price == best.Price && quote.Opened < best.Opened))
@@ -84,6 +84,106 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             finally { nearby.Free(); }
             return best;
+        }
+
+        // Compare only public, visible counters. The catalogue is an upper bound,
+        // never evidence that a shop has a bow to sell or will buy this one.
+        private static int BowPrice(ResidentMobile body, ResidentRecord person, Bow bow, int retail)
+        {
+            if (retail <= 0 || person.Job != "Crafter" || person.Trade != "Bowcraft" ||
+                !BandageDelivery.Plain(body, bow) || IssuedPiece.Recorded(person, bow))
+                return 0;
+            WorkLot lot = person.Lots.Find(l => l.Serial == bow.Serial);
+            if (lot == null || lot.Source != "Craft" || lot.Units != 1 || lot.Cost <= 0 ||
+                lot.Cost >= retail || lot.MadeUtc > DateTime.UtcNow.Ticks ||
+                !WorkLots.ForSale(body, person, bow, 1, retail))
+                return 0;
+            int floor = lot.Cost;
+            IPooledEnumerable nearby = body.GetMobilesInRange(5);
+            try
+            {
+                foreach (Mobile mobile in nearby)
+                {
+                    BaseVendor shop = mobile as BaseVendor;
+                    if (shop != null && PublicStop(body, shop))
+                        floor = Math.Max(floor, TownTrade.Offer(shop, body, bow, 1));
+                }
+            }
+            finally { nearby.Free(); }
+            int price = floor + 1;
+            return price <= retail && price <= 60000 && Terms.Acceptable(price, 1, retail) ? price : 0;
+        }
+
+        private static bool TakeBow(ResidentMobile body, ResidentRecord person, StreetOffer ask, DateTime now)
+        {
+            return ask.Parcel is Bow && ask.Mature(now) && ask.Current(now) && ask.CustomerAllowed(body) &&
+                Together(body, ask.Body) && Ready(body, person) && Available(body, person, now) &&
+                OpenOffer(body, now) == null && person.Lots.Count < WorkLots.Limit &&
+                ExpeditionKit.BowOrder(body, person, (Bow)ask.Parcel) &&
+                body.Backpack.GetAmount(typeof(Gold)) >= ask.Price &&
+                TownTrade.Balance(body) - ask.Price >= TradeBook.Reserve(person) &&
+                CanCarry(body, ask.Parcel) && !MerchantWork.CheaperBow(body, person, ask.Price);
+        }
+
+        internal static bool BowCounter(ResidentMobile body, ResidentRecord person, DateTime now, ref bool posted)
+        {
+            bool maker = person.Job == "Crafter" && person.Trade == "Bowcraft";
+            if (!maker && (person.Job != "Adventurer" || ExpeditionKit.Skill(person) != SkillName.Marksmanship ||
+                body.Weapon is BaseRanged))
+                return false;
+
+            StreetOffer current = OpenOffer(body, now);
+            if (current != null)
+            {
+                if (!(current.Parcel is Bow))
+                    return false;
+                DailyLife.Wait(person, now, 5);
+                return true;
+            }
+            if (posted || !Ready(body, person) || !Available(body, person, now))
+                return false;
+            if (maker)
+            {
+                Bow bow = WorkRoute.SaleItem(body, person) as Bow;
+                if (bow == null)
+                    return false;
+                BaseVendor stop = StopHere(body);
+                if (stop == null)
+                    return false;
+                int retail = MerchantWork.Ask(typeof(Bow));
+                int price = BowPrice(body, person, bow, retail);
+                if (price <= 0)
+                    return false;
+                StreetOffer offer = new StreetOffer(body, person, stop, bow, 1, price, retail, now);
+                Offers.Add(body, offer);
+                posted = true;
+                MarketEvent(body, "posted", offer);
+                DailyLife.Wait(person, now, 5);
+                return true;
+            }
+
+            StreetOffer best = null;
+            IPooledEnumerable nearby = body.GetMobilesInRange(2);
+            try
+            {
+                foreach (Mobile mobile in nearby)
+                {
+                    ResidentMobile seller = mobile as ResidentMobile;
+                    StreetOffer ask;
+                    if (seller == null || seller == body || !Offers.TryGetValue(seller, out ask) ||
+                        !TakeBow(body, person, ask, now))
+                        continue;
+                    if (best == null || ask.Price < best.Price || (ask.Price == best.Price &&
+                        body.GetDistanceToSqrt(seller) < body.GetDistanceToSqrt(best.Body)))
+                        best = ask;
+                }
+            }
+            finally { nearby.Free(); }
+            if (best == null || !PayParcel(null, best, body, best.Body, best.Parcel, 1, best.Price, DateTime.UtcNow))
+                return false;
+            MarketEvent(body, "settled", best);
+            DailyLife.Wait(person, now, 3);
+            return true;
         }
 
         private static Bandage Supply(ResidentMobile body, ResidentRecord person, int units)
