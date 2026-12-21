@@ -479,7 +479,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (role == Voice.Traveler)
                         return PersonalReply(actor, TravelerTrade);
                     if (person != null)
-                        return "I'm not selling anything just now.";
+                        return ResidentEconomy.TradeReply(listener, resident);
                     return Work(role, null, actor);
                 case Topic.Memory:
                     if (resident != null)

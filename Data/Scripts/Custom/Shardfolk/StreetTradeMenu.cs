@@ -347,23 +347,59 @@ namespace Server.Custom.Confictura.Shardfolk
             StreetOffer offer = OpenOffer(worker, DateTime.UtcNow);
             if (Visitor(from, offer))
                 entries.Add(new StreetEntry(from, offer));
-            if (offer != null || worker.OnBreak)
-                return;
+            if (offer == null)
+            {
+                BowEnquiry enquiry = BowVisit(from, worker);
+                if (enquiry != null)
+                    entries.Add(enquiry);
+            }
+        }
+
+        // An answer describes the same public visit as the context menu.
+        // A request or sale still requires a separate, confirmed response.
+        internal static string TradeReply(Mobile from, ResidentMobile worker)
+        {
+            StreetOffer offer = OpenOffer(worker, DateTime.UtcNow);
+            if (offer != null)
+            {
+                if (!Visitor(from, offer))
+                    return "I can't trade with you here just now.";
+                if (offer.Parcel is Bow)
+                    return "I've a plain bow in full condition for " + offer.Price + " gold. Choose Buy to inspect it.";
+                string goods = offer.Units == 1 ? "one plain bandage" : offer.Units + " plain bandages";
+                if (offer.Buying)
+                    return "I'll pay " + offer.Price + " gold for " + goods + ". Choose Sell and show me that exact stack.";
+                return "I have " + goods + " for " + offer.Price + " gold in all. Choose Buy to see the offer.";
+            }
+            BowEnquiry pending;
+            if (Requests.TryGetValue(worker, out pending) && pending.Buyer == from && pending.Valid(DateTime.UtcNow))
+                return "I'm considering your bow request. Stay nearby. You haven't paid anything yet.";
+            BowEnquiry enquiry = BowVisit(from, worker);
+            if (enquiry != null)
+                return "I can try to make a plain bow. About " + enquiry.Estimate + " gold. Choose Buy to request one. No deposit.";
+            return "I'm not selling anything just now.";
+        }
+
+        private static BowEnquiry BowVisit(Mobile from, ResidentMobile worker)
+        {
+            if (worker.OnBreak)
+                return null;
             ResidentRecord person = ResidentRegistry.ActiveProfile(worker);
             DateTime now = DateTime.UtcNow;
             if (person == null || person.Trade != "Bowcraft" || !DailyLife.CanHearBow(worker) ||
                 !Available(worker, person, now) || !AtMarket(from, worker) || Requested(worker, from, now))
-                return;
+                return null;
             Server.Mobiles.BaseVendor shop = StopHere(worker);
             if (shop == null || !worker.InRange(shop, 2) || Math.Abs(shop.Z - worker.Z) > 16)
-                return;
+                return null;
             int retail = MerchantWork.Ask(typeof(Bow));
             int price = CraftWork.BowEstimate(worker, person, retail);
             if (price <= 0)
-                return;
+                return null;
             StreetOffer visit = new StreetOffer(worker, person, shop, null, 1, price, retail, now);
             if (from.Backpack != null && from.Backpack.GetAmount(typeof(Gold)) >= price && visit.CustomerAllowed(from))
-                entries.Add(new BowEnquiry(from, visit, price, retail));
+                return new BowEnquiry(from, visit, price, retail);
+            return null;
         }
     }
 }
