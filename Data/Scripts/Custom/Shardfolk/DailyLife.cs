@@ -58,17 +58,19 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        // A failed walk only describes a particular approach to a particular host.
         // Keep the two latest misses so alternating a shop and a visit cannot loop.
+        // Remember exact tiles only for small, exhausted walks to another floor.
         private sealed class MissedVisit
         {
             internal Point3D Origin;
             internal Waypoint Stop;
             internal DateTime Until;
+            internal List<Point3D> Explored;
 
             internal bool Current(ResidentMobile body, DateTime now)
             {
-                return now < Until && body.Map == Stop.Facet && body.Location == Origin && Stop.Exists();
+                return now < Until && body.Map == Stop.Facet &&
+                    (body.Location == Origin || (Explored != null && Explored.Contains(body.Location))) && Stop.Exists();
             }
 
             internal bool Matches(Waypoint site)
@@ -570,6 +572,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             RememberMiss(body, trip, now);
+            if (stop.Purpose == SiteUse.Citizen && Math.Abs(body.Z - stop.Focus.Z) > 16 && route.Expanded <= 512)
+                trip.Recent.Explored = new List<Point3D>(route.DiscoveredTiles);
         }
 
         private static void RememberMiss(ResidentMobile body, Outing trip, DateTime now)
