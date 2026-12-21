@@ -138,7 +138,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             foreach (SettlementRecord row in person.Transactions)
             {
-                if (row.Kind != "Purchase" || row.State != "Settled")
+                if (row.State != "Settled")
+                    continue;
+                if (row.Kind == "Listing" && person.Job == "Adventurer")
+                {
+                    // A receipt alone can refer to a reused serial. Require the paid parcel in our pack.
+                    WorkLot lot = person.Lots.Find(l => l.Serial == row.Item && l.Source == "Listing");
+                    if (lot != null && lot.Cost == row.Gold && lot.Units == 1 && row.Quantity == 1 &&
+                        WorkLots.Held(body, lot))
+                    {
+                        BaseRanged bow = World.FindItem(row.Item) as BaseRanged;
+                        if (ExpeditionKit.PlainBow(bow) && ExpeditionKit.Wear(body, person, bow))
+                        {
+                            person.Lots.Remove(lot);
+                            return true;
+                        }
+                    }
+                    continue;
+                }
+                if (row.Kind != "Purchase")
                     continue;
                 Item bought = World.FindItem(row.Item);
                 if (bought is BaseWeapon && person.Job == "Adventurer" &&

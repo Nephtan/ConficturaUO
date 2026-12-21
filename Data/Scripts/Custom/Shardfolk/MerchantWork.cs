@@ -138,12 +138,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Personal(person))
             {
                 Item goods = offer.Item;
-                if (goods.Amount <= 0 || !goods.Stackable || goods.Hue != 0 || goods.BlessedFor != null ||
+                if (goods.Amount <= 0 || goods.Hue != 0 || goods.BlessedFor != null ||
                     goods.InSecureTrade || goods.Spawner != null || goods.Insured || goods.QuestItem ||
                     goods.LootType != LootType.Regular || goods.IsLockedDown || goods.IsSecure ||
                     goods.HeldBy != null || goods.Items.Count != 0 || IssuedPiece.Recorded(person, goods) ||
                     SkillHandlers.StolenItem.IsStolen(goods) || person.Lots.Exists(lot => lot.Serial == goods.Serial) ||
-                    goods.Amount > Errands.PersonalNeed(body, person, goods))
+                    (goods is BaseRanged ? !ExpeditionKit.BowOrder(body, person, (BaseRanged)goods) :
+                        !goods.Stackable || goods.Amount > Errands.PersonalNeed(body, person, goods)))
                     return 0;
 
                 long retail = (long)Ask(goods.GetType()) * goods.Amount;

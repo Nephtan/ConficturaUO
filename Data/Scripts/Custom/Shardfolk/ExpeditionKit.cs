@@ -114,6 +114,37 @@ namespace Server.Custom.Confictura.Shardfolk
             return choices;
         }
 
+        // The stall must fill the same empty slot as a normal expedition purchase.
+        // Compare only standard player-made equipment with the shop's retail price.
+        internal static bool BowOrder(ResidentMobile body, ResidentRecord person, BaseRanged item)
+        {
+            int count;
+            TownTrade.ShoppingList request = Wanted(body, person, out count);
+            return request != null && count == 1 && PlainBow(item) &&
+                Array.IndexOf(request.Types, item.GetType()) >= 0 && Fits(body, person, item);
+        }
+
+        internal static bool PlainBow(BaseRanged item)
+        {
+            if (item == null || item.Deleted || item.Amount != 1 || item.Stackable || !item.PlayerConstructed ||
+                item.Resource != CraftResource.RegularWood || item.Layer != Layer.TwoHanded || item.Hue != 0 ||
+                item.Quality != WeaponQuality.Regular || item.DamageLevel != WeaponDamageLevel.Regular ||
+                item.AccuracyLevel != WeaponAccuracyLevel.Regular || item.DurabilityLevel != WeaponDurabilityLevel.Regular ||
+                item.HitPoints != item.MaxHitPoints || item.MaxHitPoints < item.InitMinHits ||
+                item.MaxHitPoints > item.InitMaxHits || item.Cursed || item.Poison != null || item.PoisonCharges != 0 ||
+                item.Slayer != SlayerName.None || item.Slayer2 != SlayerName.None || !item.Attributes.IsEmpty ||
+                !item.WeaponAttributes.IsEmpty || !item.SkillBonuses.IsEmpty || !item.AosElementDamages.IsEmpty ||
+                !String.IsNullOrEmpty(item.EngravedText) || Server.Engines.XmlSpawner2.XmlAttach.HasAttachments(item))
+                return false;
+
+            int art = item.ItemID;
+            if (item.GetType() == typeof(Crossbow))
+                return item.Name == "crossbow" && (art == 0xF50 || art == 0x2671);
+            return item.GetType() == typeof(Bow) && item.Name == "bow" &&
+                (art == 0x13B1 || art == 0x13B2 || art == 0x2667 || art == 0x2668 ||
+                    (art >= 0x63A2 && art <= 0x63A5));
+        }
+
         internal static int Shortage(ResidentMobile body, ResidentRecord person, Type kind)
         {
             int units;
