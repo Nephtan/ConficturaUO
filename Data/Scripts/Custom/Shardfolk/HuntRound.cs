@@ -109,12 +109,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 !HuntingTrip.Equipped(body, person) || !HuntChoice.Within(crossed, body) ||
                 !crossed.Permitted(body))
                 return false;
-            BaseCreature foe = HuntChoice.Nearest(body, crossed);
+            if (ResidentRegistry.ActiveProfile(body) != person || person.Controller != 0 || Party.Get(body) != null ||
+                (person.Job != "Mage" && person.Job != "Adventurer") || body.Blessed || body.NoAutoAttack)
+                return false;
+            BaseCreature foe = HuntChoice.Nearest(body, crossed, true);
             Action<ResidentMobile, DungeonRoad, BaseCreature> search = Searching;
             if (search != null)
             {
                 search(body, crossed, foe);
-                foe = HuntChoice.Nearest(body, crossed);
+                foe = HuntChoice.Nearest(body, crossed, true);
             }
             Item source = DungeonRoad.Source(foe);
             if (source == null || Active.ContainsKey(foe) || Active.ContainsKey(body) || foe.AIObject == null)
@@ -122,6 +125,20 @@ namespace Server.Custom.Confictura.Shardfolk
             foe.AIObject.Activate();
             if (foe.Deleted || foe.AIObject == null || !foe.AIObject.RespondingToHunter)
                 return false;
+            bool dormant = foe.Hidden;
+            if (dormant)
+            {
+                // Mirror BaseCreature's sight transition for this opponent only.
+                // Do not run RevealingAction, which also removes spell effects.
+                foe.CantWalk = foe.NoWalker;
+                foe.Hidden = false;
+                if (!HuntChoice.Eligible(body, foe, crossed) || !body.CheckAttack(foe) ||
+                    !body.WorldPermits(foe) || DungeonRoad.Source(foe) != source)
+                {
+                    RestoreDormancy(foe);
+                    return false;
+                }
+            }
             HuntRound fight = new HuntRound(body, person, crossed, foe, source);
             Active.Add(body, fight);
             Active.Add(foe, fight);
@@ -132,10 +149,22 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body.Combatant != foe && !TurnBasedCombatBridge.IsParticipant(body))
             {
                 fight.Close("refused");
+                if (dormant)
+                    RestoreDormancy(foe);
                 return false;
             }
             fight.Note("started");
             return true;
+        }
+
+        private static void RestoreDormancy(BaseCreature foe)
+        {
+            if (!foe.Deleted && foe.Alive && !foe.Controlled && foe.Combatant == null && !foe.Hidden &&
+                Server.Misc.MyServerSettings.LineOfSight(foe, false))
+            {
+                foe.CantWalk = true;
+                foe.Hidden = true;
+            }
         }
 
         private void Close(string reason)

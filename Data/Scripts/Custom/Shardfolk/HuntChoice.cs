@@ -103,7 +103,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 ActorRoutine.Perceives(hunter, foe, 16) && Exclusive(hunter, foe) && Lawful(hunter, foe);
         }
 
-        internal static BaseCreature Nearest(ResidentMobile hunter, DungeonRoad road)
+        // Visibility dormancy is distinct from stealth. Only a scheduled hunt may
+        // consider one of these opponents. A search never reveals any of them.
+        private static bool Dormant(ResidentMobile hunter, BaseCreature foe, DungeonRoad road)
+        {
+            return foe.CantWalk && !foe.NoWalker && !foe.Frozen && !foe.Paralyzed &&
+                foe.WhisperHue != 999 && foe.WhisperHue != 666 && foe.AllowedStealthSteps <= 0 &&
+                Server.Misc.MyServerSettings.LineOfSight(foe, true) && !Server.Misc.IntelligentAction.IsHiding(foe) &&
+                Within(road, foe) && Wild(foe) && ResidentDefense.Ordinary(hunter, foe) &&
+                Exclusive(hunter, foe) && Lawful(hunter, foe) && Utility.InUpdateRange(hunter, foe) &&
+                hunter.InLOS(foe) && foe.InLOS(hunter) && foe.CanSee(hunter) && foe.CanBeHarmful(hunter, false);
+        }
+
+        internal static BaseCreature Nearest(ResidentMobile hunter, DungeonRoad road, bool scouting = false)
         {
             BaseCreature best = null;
             int distance = Int32.MaxValue;
@@ -113,14 +125,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (Mobile mobile in area)
                 {
                     BaseCreature foe = mobile as BaseCreature;
-                    if (foe == null || foe.AIObject == null || foe.Hidden || foe.Hits != foe.HitsMax || foe.Combatant != null ||
+                    if (foe == null || foe.AIObject == null || foe.Hits != foe.HitsMax || foe.Combatant != null ||
                         TurnBasedCombatBridge.IsParticipant(foe) || !hunter.InRange(foe, 16) || ResidentDefense.Danger(hunter, foe) >= 1.0)
                         continue;
                     int range = RoadGraph.Distance(hunter.Location, foe.Location);
                     if (range > distance || (range == distance && best != null && foe.Serial.Value >= best.Serial.Value))
                         continue;
-                    if (!Eligible(hunter, foe, road) || DungeonRoad.Source(foe) == null ||
-                        !hunter.CheckAttack(foe) || !hunter.WorldPermits(foe))
+                    if (foe.Hidden ? !scouting || !Dormant(hunter, foe, road) :
+                        !Eligible(hunter, foe, road) || !hunter.CheckAttack(foe))
+                        continue;
+                    if (DungeonRoad.Source(foe) == null || !hunter.WorldPermits(foe))
                         continue;
                     distance = range;
                     best = foe;
