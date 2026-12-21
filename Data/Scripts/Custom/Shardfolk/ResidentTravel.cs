@@ -446,6 +446,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
+            // Only the first distant shop approach favors a quick route. Keep
+            // the normal search for retries, including a newly blocked street.
+            else if (trip.Local && trip.Attempts == 0 && trip.Reach > 0 && !trip.Center &&
+                DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal))
+                trip.Route = RoadGraph.Search.Counter(body, trip.Spot);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
             trip.Opened = null;

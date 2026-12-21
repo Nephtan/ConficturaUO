@@ -545,6 +545,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static bool WalkingToShop(ResidentMobile body, long epoch, Point3D goal)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Epoch == epoch && trip.Walking &&
+                trip.Target != null && trip.Target.Purpose == SiteUse.Shop &&
+                trip.Target.Facet == body.Map && trip.Target.Focus == goal;
+        }
+
         internal static bool Gathering(ResidentMobile body, long epoch, Point3D goal)
         {
             Outing trip;

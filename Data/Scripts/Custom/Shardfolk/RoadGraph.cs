@@ -494,6 +494,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
             }
 
+            internal static Search Counter(ResidentMobile actor, Point3D goal)
+            {
+                return new Search(actor, goal) { m_LongApproach = true };
+            }
+
             internal static Search Passage(ResidentMobile actor, Point3D goal, Func<Point3D, DateTime, bool> alternative)
             {
                 Search search = new Search(actor, goal, 4096, alternative);
@@ -604,7 +609,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (current.Cost != m_Costs[current.Tile])
                         continue;
 
-                    // On a long gate approach keep the first valid path to each
+                    // On a long approach keep the first valid path to each
                     // expanded tile. Costs are nonnegative, so -1 closes the tile
                     // to later detours and invalidates any queued duplicate.
                     if (m_LongApproach)
@@ -658,7 +663,7 @@ namespace Server.Custom.Confictura.Shardfolk
                             continue;
 
                         m_Costs[edge.End] = cost;
-                        // For home travel and long gate approaches favor a usable walk
+                        // For home travel and long approaches favor a usable walk
                         // within the normal search budget over a least-cost route.
                         int remaining = m_Bend == null ? Estimate(edge.End, Goal) :
                             Estimate(edge.End, m_Bend.Via) + m_AfterBend;
