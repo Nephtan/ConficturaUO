@@ -174,13 +174,15 @@ namespace Server.Custom.Confictura.Shardfolk
         // Save only a reason to replan. The current shift, paper, title and
         // map must still allow the trip after any interruption.
         internal const string CottageRoad = "On the cottage road";
+        internal const string TownRoad = "Returning to town";
 
         internal static bool WalkHomeRoad(ResidentMobile body, Point3D goal, int reach)
         {
             if (!StartLocal(body, goal, reach, true))
                 return false;
             Trips[body].Commute = true;
-            ResidentRegistry.ActiveProfile(body).Intent = CottageRoad;
+            ResidentRecord record = ResidentRegistry.ActiveProfile(body);
+            record.Intent = goal == new Point3D(record.X, record.Y, record.Z) ? TownRoad : CottageRoad;
             return true;
         }
 
@@ -344,7 +346,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
                 if (trip.Commute && result != "arrived")
                 {
-                    record.Intent = CottageRoad;
+                    record.Intent = trip.Goal == new Point3D(record.X, record.Y, record.Z) ? TownRoad : CottageRoad;
                     if (result == "no-route")
                     {
                         record.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
@@ -461,7 +463,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             return person != null && person.MapIndex == body.Map.MapIndex &&
-                trip.Goal == new Point3D(person.X, person.Y, person.Z);
+                (trip.Goal == new Point3D(person.X, person.Y, person.Z) ||
+                trip.Goal == HomeLife.Primary(body, person));
         }
 
         private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)

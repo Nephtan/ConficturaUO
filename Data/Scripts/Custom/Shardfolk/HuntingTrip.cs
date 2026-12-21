@@ -184,7 +184,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Home(ResidentMobile body, ResidentRecord person, ExperienceRecord note, DateTime now)
         {
-            Point3D home = new Point3D(person.X, person.Y, person.Z);
+            Point3D home = HomeLife.Primary(body, person);
             if (body.Map.MapIndex == person.MapIndex && RoadGraph.Distance(body.Location, home) > 6 &&
                 ResidentTravel.ReturnFromHunt(body, home))
             {
@@ -222,7 +222,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     body.Map.MapIndex == person.MapIndex && DungeonRoad.Area(body.Map, body.Location) == null)
                     return Home(body, person, note, now);
                 bool arrived = body.Map.MapIndex == person.MapIndex &&
-                    RoadGraph.Distance(body.Location, new Point3D(person.X, person.Y, person.Z)) <= 6;
+                    RoadGraph.Distance(body.Location, HomeLife.Primary(body, person)) <= 6;
                 Change(body, person, note, arrived ? "returned" : "interrupted", null, now, 12);
                 DailyLife.FinishOuting(body, person, arrived ? "returned" : "interrupted");
                 return true;

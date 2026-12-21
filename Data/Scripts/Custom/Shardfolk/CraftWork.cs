@@ -152,7 +152,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Trade == "Blacksmith")
                 return (site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil) &&
                     Waypoint.Workshop(body.Map, body.Location);
-            return site.Purpose == SiteUse.Residence && site.Focus == new Point3D(person.X, person.Y, person.Z) &&
+            return site.Purpose == SiteUse.Residence && site.Focus == HomeLife.Primary(body, person) &&
                 body.Map.MapIndex == person.MapIndex;
         }
 

@@ -9,16 +9,48 @@ namespace Server.Custom.Confictura.Shardfolk
     // steps, derived from the current position so a restart needs no walk queue.
     internal static class HomeLife
     {
-        private static SmallOldHouse PrivateHome(ResidentMobile body, ResidentRecord person)
+        private static SmallOldHouse AccessibleHome(ResidentMobile body, ResidentRecord person)
         {
-            if (person.House == 0 || body.Map == null || body.Map.MapIndex != person.MapIndex ||
+            if (person.House == 0 || person.PaidDeed == 0 || body.Map == null || body.Map.MapIndex != person.MapIndex ||
                 ResidentRegistry.ActiveProfile(body) != person)
                 return null;
             SmallOldHouse home = BuilderWork.Home(body, person);
-            if (home == null || home.Public || !home.IsActive || !home.IsOwner(body) ||
+            if (home == null || !home.IsActive || !home.IsOwner(body) ||
                 home.Doors.Count != 1 || !home.HasAccess(body) || home.IsBanned(body))
                 return null;
             return home;
+        }
+
+        private static SmallOldHouse PrivateHome(ResidentMobile body, ResidentRecord person)
+        {
+            SmallOldHouse home = AccessibleHome(body, person);
+            return home == null || home.Public ? null : home;
+        }
+
+        // The town and its accounting district stay on the profile. Recheck
+        // title and the public approach before using a cottage as a base.
+        internal static Point3D Primary(ResidentMobile body, ResidentRecord person)
+        {
+            SmallOldHouse home = AccessibleHome(body, person);
+            if (home != null)
+            {
+                Point3D front = BuilderWork.Front(home.Map, home.Location);
+                if (RoadGraph.Standing(home.Map, front) && RoadGraph.CanVisit(body, home.Map, front))
+                    return front;
+            }
+            return new Point3D(person.X, person.Y, person.Z);
+        }
+
+        // A failed local search can justify a trip for supplies, services or
+        // company. Never move the worker or settle an order from a distance.
+        internal static bool VisitTown(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            Point3D town = new Point3D(person.X, person.Y, person.Z);
+            if (person.House == 0 || person.BuildAfterUtc > now.Ticks || body.OnBreak ||
+                person.MapIndex != body.Map.MapIndex || body.InRange(town, DailyLife.WorkRadius))
+                return false;
+            Point3D home = Primary(body, person);
+            return home != town && body.InRange(home, 72) && ResidentTravel.WalkHomeRoad(body, town, 2);
         }
 
         internal static bool ReturnTonight(ResidentMobile body, ResidentRecord person, DateTime now)
@@ -30,23 +62,33 @@ namespace Server.Custom.Confictura.Shardfolk
                 PrivateHome(body, person) != null;
         }
 
-        internal static bool BackToTown(ResidentMobile body, ResidentRecord person, DateTime now, DailyLife.Shift shift)
+        internal static bool ResumeRoad(ResidentMobile body, ResidentRecord person, DateTime now, DailyLife.Shift shift)
         {
             Point3D town = new Point3D(person.X, person.Y, person.Z);
-            if (person.PaidDeed == 0 || body.Map.MapIndex != person.MapIndex || body.InRange(town, DailyLife.WorkRadius))
+            if (person.PaidDeed == 0 || body.Map.MapIndex != person.MapIndex)
                 return false;
-            bool road = person.Intent == ResidentTravel.CottageRoad;
-            if (!road && !body.InRange(new Point3D(person.PlotX, person.PlotY, person.PlotZ), 12))
+            bool homeward = person.Intent == ResidentTravel.CottageRoad;
+            bool townward = person.Intent == ResidentTravel.TownRoad;
+            if (!homeward && !townward && !body.InRange(new Point3D(person.PlotX, person.PlotY, person.PlotZ), 12))
                 return false;
             if (person.House == 0)
             {
-                // If the site is no longer clear or the work shift has ended,
-                // return to lodging with the original paper.
-                if (WorkRoute.Next(body, person, shift, 0) == WorkRoute.Need.Build)
+                // A paid deed alone does not change the worker's home.
+                if (body.InRange(town, DailyLife.WorkRadius) ||
+                    WorkRoute.Next(body, person, shift, 0) == WorkRoute.Need.Build)
                     return false;
             }
-            else if (shift == DailyLife.Shift.Night || PrivateHome(body, person) == null)
-                return false;
+            else
+            {
+                Point3D home = Primary(body, person);
+                if (home != town)
+                {
+                    if (homeward && person.BuildAfterUtc <= now.Ticks && !body.InRange(home, 2))
+                        return ResidentTravel.WalkHomeRoad(body, home, 0);
+                }
+                if (body.InRange(town, 2) || (home != town && !townward))
+                    return false;
+            }
             if (ResidentTravel.WalkHomeRoad(body, town, 2))
                 return true;
             person.BuildAfterUtc = now.AddMinutes(3).Ticks;

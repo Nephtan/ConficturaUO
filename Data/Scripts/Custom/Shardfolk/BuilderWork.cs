@@ -505,7 +505,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return "I paid the house agent for a stone and plaster cottage.";
         }
 
-        private static Point3D Front(Map map, Point3D center)
+        internal static Point3D Front(Map map, Point3D center)
         {
             int x = center.X + 2, y = center.Y + 6;
             return new Point3D(x, y, map.GetAverageZ(x, y));

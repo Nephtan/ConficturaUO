@@ -41,7 +41,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 Need housing = BuilderWork.Next(body, person);
                 if (housing != Need.None)
                     return housing;
-                if (HomeLife.Furnishing(body, person))
+                // Pick up furnishings on a visit to town. Do not drop a
+                // worthwhile task at the cottage just to shop for a decoration.
+                if (person.House != 0 && person.MapIndex == body.Map.MapIndex &&
+                    body.InRange(new Point3D(person.X, person.Y, person.Z), DailyLife.WorkRadius) &&
+                    HomeLife.Furnishing(body, person))
                     return Need.Furnish;
             }
             if (choice == 0 && (person.Job == "Merchant" ||
@@ -221,7 +225,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.Mill:
                     return BaseLog.IsMill(site.Entity);
                 case Need.Handwork:
-                    return body.Map.MapIndex == person.MapIndex && site.Focus == new Point3D(person.X, person.Y, person.Z);
+                    return body.Map.MapIndex == person.MapIndex && site.Focus == HomeLife.Primary(body, person);
                 case Need.WorkshopSupply:
                 case Need.Factor:
                     return WorkshopOrders.Sells(body, person, shop, need == Need.Factor);

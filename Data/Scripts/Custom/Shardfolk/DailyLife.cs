@@ -822,6 +822,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Point3D WorkCenter(ResidentMobile body, ResidentRecord profile)
         {
+            Point3D primary = HomeLife.Primary(body, profile);
+            if (profile.MapIndex == body.Map.MapIndex && RoadGraph.Distance(primary, body.Location) <= 72)
+                return primary;
             Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
             if (profile.MapIndex != body.Map.MapIndex || RoadGraph.Distance(home, body.Location) > 72)
             {
@@ -944,9 +947,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Remove(body);
                 return true;
             }
-            if (profile.Intent == ResidentTravel.CottageRoad)
+            if (profile.Intent == ResidentTravel.CottageRoad || profile.Intent == ResidentTravel.TownRoad)
                 Days.Remove(body);
-            if (HomeLife.BackToTown(body, profile, now, shift))
+            if (HomeLife.ResumeRoad(body, profile, now, shift))
             {
                 Days.Remove(body);
                 return true;
@@ -1182,7 +1185,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         return Alternate(body, profile, trip, now);
                 }
                 else if (use == SiteUse.Residence)
-                    trip.Target = new Waypoint(use, body.Map, home, 2, 0, false);
+                {
+                    Point3D task = home;
+                    if (work == WorkRoute.Need.Handwork && profile.House != 0 &&
+                        profile.MapIndex == body.Map.MapIndex && body.InRange(new Point3D(profile.X, profile.Y, profile.Z), 72))
+                        task = HomeLife.Primary(body, profile);
+                    trip.Target = new Waypoint(use, body.Map, task, 2, 0, false);
+                }
                 else
                 {
                     bool terrain = use == SiteUse.Tree || use == SiteUse.Mountain ||
@@ -1247,6 +1256,12 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.Target = trip.OtherFloor ?? trip.Fallback;
                         if (trip.Target == null || prospecting)
                         {
+                            if ((working || trip.Choice >= 2 || profile.Job == "Socialite") &&
+                                HomeLife.VisitTown(body, profile, now))
+                            {
+                                Days.Remove(body);
+                                return true;
+                            }
                             if (prospecting)
                             {
                                 // The second shop choice needs the very same seam.
@@ -1309,7 +1324,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 (gathering && !site.HarvestSight(body.Location)) ||
                 (use != SiteUse.Residence && use != SiteUse.Plot && body.Location == site.Focus))
             {
-                bool distant = use == SiteUse.Plot && !body.InRange(destination, WorkRadius);
+                bool distant = (use == SiteUse.Plot || (work == WorkRoute.Need.Handwork && profile.House != 0)) &&
+                    !body.InRange(destination, WorkRadius);
                 bool hauling = work == WorkRoute.Need.Spin || work == WorkRoute.Need.Weave ||
                     work == WorkRoute.Need.Mill || work == WorkRoute.Need.Forge;
                 if (trip.Walking || !(distant ? ResidentTravel.WalkHomeRoad(body, destination, reach) :
