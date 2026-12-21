@@ -7,6 +7,10 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     public sealed class ResidentMobile : PlayerMobile
     {
+        // Transient planning state only. A cold start reconsiders actual inventory and commitments.
+        internal int OutingNumber, OutingsSinceRest;
+        internal bool OnBreak, ClearedFoe;
+
         private string m_World;
         private string m_Profile;
         private string m_Incarnation;

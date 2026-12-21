@@ -137,6 +137,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 person.Intent = "Resting at home";
                 DailyLife.Wait(person, now, 90);
+                DailyLife.FinishOuting(body, person, "home-rest");
                 return true;
             }
             bool moved;

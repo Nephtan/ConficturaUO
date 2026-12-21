@@ -150,6 +150,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ResidentTravel.Through(body, road.Inward, road))
                 return false;
             body.HuntCycles = 0;
+            body.ClearedFoe = false;
             Change(body, person, Journal(person), "outbound", Address(road), now, 0);
             return true;
         }
@@ -166,6 +167,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool arrived = body.Map.MapIndex == person.MapIndex && RoadGraph.Distance(body.Location, home) <= 6;
             person.Intent = "Rest";
             Change(body, person, note, arrived ? "returned" : "interrupted", null, now, 12);
+            DailyLife.FinishOuting(body, person, arrived ? "returned" : "interrupted");
             return true;
         }
 
@@ -195,6 +197,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool arrived = body.Map.MapIndex == person.MapIndex &&
                     RoadGraph.Distance(body.Location, new Point3D(person.X, person.Y, person.Z)) <= 6;
                 Change(body, person, note, arrived ? "returned" : "interrupted", null, now, 12);
+                DailyLife.FinishOuting(body, person, arrived ? "returned" : "interrupted");
                 return true;
             }
             if (DungeonRoad.Area(body.Map, body.Location) == null)
@@ -221,25 +224,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
             bool current = same && now.Ticks < note.ExpiresUtc;
-            bool again = false;
+            // Old unseen intentions can return home but cannot issue a reward.
             if (phase == "unseen")
-            {
-                int earned = current ? UnseenHunt.Finish(body, person, now) : 0;
                 UnseenHunt.Cancel(body);
-                Note(body, earned == 0 ? "abandoned" : "earned", earned);
-                again = earned > 0 && body.HuntCycles < UnseenHunt.Cycles;
-            }
-            if (current && (phase == "scouting" || again) && UnseenHunt.Begin(body, person, road, now))
-            {
-                ++body.HuntCycles;
-                person.Intent = "Hunting";
-                Change(body, person, note, "unseen", route[1], now, UnseenHunt.Seconds);
-                return true;
-            }
-            if (current && phase == "scouting" && HuntChoice.Watched(road))
+            bool cleared = body.ClearedFoe;
+            body.ClearedFoe = false;
+            if (current && (phase == "scouting" || (phase == "hunting" && cleared)) &&
+                body.HuntCycles < UnseenHunt.Cycles && Equipped(body, person) &&
+                Mobile.BodyWeight + body.TotalWeight + 4 <= Server.Misc.WeightOverloading.GetMaxWeight(body))
             {
                 if (HuntRound.Start(body, person, road))
                 {
+                    ++body.HuntCycles;
                     person.Intent = "Hunting";
                     Change(body, person, note, "hunting", route[1], now, 0);
                     return true;

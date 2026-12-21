@@ -13112,6 +13112,11 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool RespondingToHunter
+        {
+            get { return CurrentController && m_Timer.Running; }
+        }
+
         public virtual void Activate()
         {
             if (CurrentController && !m_Timer.Running)
@@ -13304,7 +13309,7 @@ namespace Server.Mobiles
                     Sector sect = m_Owner.m_Mobile.Map.GetSector(m_Owner.m_Mobile);
                     // ARTEGORDONMOD
                     // begin PlayerRangeSensitiveMod delayed inactivation
-                    if (!sect.Active)
+                    if (!sect.Active && !Server.Custom.Confictura.Shardfolk.HuntRound.Engaged(m_Owner.m_Mobile))
                     {
                         if (DateTime.Now > m_Owner.m_DeactivationTime)
                         {

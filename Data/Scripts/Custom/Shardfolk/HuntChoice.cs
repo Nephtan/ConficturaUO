@@ -113,7 +113,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (Mobile mobile in area)
                 {
                     BaseCreature foe = mobile as BaseCreature;
-                    if (foe == null || foe.Hidden || foe.Hits != foe.HitsMax || foe.Combatant != null ||
+                    if (foe == null || foe.AIObject == null || foe.Hidden || foe.Hits != foe.HitsMax || foe.Combatant != null ||
                         TurnBasedCombatBridge.IsParticipant(foe) || !hunter.InRange(foe, 16) || ResidentDefense.Danger(hunter, foe) >= 1.0)
                         continue;
                     int range = RoadGraph.Distance(hunter.Location, foe.Location);

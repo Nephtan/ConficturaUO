@@ -88,8 +88,15 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool Allows()
         {
-            return Current() && HuntChoice.Eligible(m_Hunter, Foe, m_Road) &&
+            return Current() && Foe.AIObject != null && Foe.AIObject.RespondingToHunter && HuntChoice.Eligible(m_Hunter, Foe, m_Road) &&
                 DungeonRoad.Source(Foe) == m_Source && !ResidentDefense.Retreat(m_Hunter, m_Profile, Foe);
+        }
+
+        // Keep only this opponent on its normal AI timer, even if the sector sleeps.
+        internal static bool Engaged(BaseCreature foe)
+        {
+            HuntRound round;
+            return Active.TryGetValue(foe, out round) && round.Foe == foe && round.Current();
         }
 
         internal static bool Start(ResidentMobile body, ResidentRecord person, DungeonRoad road)
@@ -100,7 +107,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ActorRoutine.OwnsStep(body) || !ResidentDefense.Supplied(body, person) ||
                 !ResidentTravel.CanTravel(body, person) || ResidentTravel.Busy(body) ||
                 !HuntingTrip.Equipped(body, person) || !HuntChoice.Within(crossed, body) ||
-                !crossed.Permitted(body) || !HuntChoice.Watched(crossed))
+                !crossed.Permitted(body))
                 return false;
             BaseCreature foe = HuntChoice.Nearest(body, crossed);
             Action<ResidentMobile, DungeonRoad, BaseCreature> search = Searching;
@@ -110,7 +117,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 foe = HuntChoice.Nearest(body, crossed);
             }
             Item source = DungeonRoad.Source(foe);
-            if (source == null || Active.ContainsKey(foe) || Active.ContainsKey(body))
+            if (source == null || Active.ContainsKey(foe) || Active.ContainsKey(body) || foe.AIObject == null)
+                return false;
+            foe.AIObject.Activate();
+            if (foe.Deleted || foe.AIObject == null || !foe.AIObject.RespondingToHunter)
                 return false;
             HuntRound fight = new HuntRound(body, person, crossed, foe, source);
             Active.Add(body, fight);
@@ -212,6 +222,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 string action = m_Loot.Next();
                 if (action == null)
                 {
+                    m_Hunter.ClearedFoe = true;
                     Close("finished");
                     return false;
                 }

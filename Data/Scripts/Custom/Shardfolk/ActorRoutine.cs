@@ -318,30 +318,6 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        // Monsters can still be active after the last client disconnects. Permit
-        // escape and carried first aid without running a job, survey or hunt.
-        private static void EvadePursuit(Entry entry)
-        {
-            ResidentMobile body = entry.Actor as ResidentMobile;
-            if (body == null || entry.Busy || (body.Aggressors.Count == 0 && body.Aggressed.Count == 0) ||
-                TurnBasedCombatBridge.IsParticipant(body) || TurnBasedCombatBridge.GetTime(body) < entry.Due ||
-                !CanAct(body) || body.Hidden || body.Blessed || body.TargetLocked || ResidentRegistry.Paused)
-                return;
-
-            entry.Busy = true;
-            try
-            {
-                entry.Due = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(400);
-                string action = ResidentDefense.EvadePursuit(body, ref entry.NextCare);
-                if (action != null)
-                    Trace(body, null, action);
-            }
-            finally
-            {
-                entry.Busy = false;
-            }
-        }
-
         private static void Tick()
         {
             if (World.Loading || World.Saving)
@@ -350,11 +326,11 @@ namespace Server.Custom.Confictura.Shardfolk
             CompanionParty.Check();
             ResidentRegistry.Settle();
             bool populated = HasPlayer();
-            bool canSearch = populated;
+            bool running = !ResidentRegistry.Paused;
+            bool canSearch = running;
             DateTime utc = DateTime.UtcNow;
-            UnseenHunt.Observe(populated, utc);
-            DailyLife.Slice(populated);
-            ResidentTravel.Slice(populated);
+            DailyLife.Slice(running);
+            ResidentTravel.Slice(running);
             ResidentReturn.Slice();
             Surveys.Clear();
             int budget = Math.Min(Waiting.Count, 48);
@@ -369,11 +345,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
 
                 Waiting.Enqueue(entry);
-                if (!populated)
-                {
-                    EvadePursuit(entry);
+                // Only residents work in an empty world. Town actors retain their sector and player checks.
+                if (!populated && !(actor is ResidentMobile))
                     continue;
-                }
                 if (!TurnBasedCombatBridge.IsParticipant(actor))
                 {
                     ResidentMobile resident = actor as ResidentMobile;

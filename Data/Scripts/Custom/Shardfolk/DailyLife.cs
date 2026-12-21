@@ -229,6 +229,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Skills.TryGrant(skill, target - skill.BaseFixedPoint, null);
         }
 
+        // The historical timetable is retained for comparison. Current uses completed outings.
         internal static Shift Schedule(ResidentRecord profile, int minutes, out int period)
         {
             int left;
@@ -251,9 +252,27 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Shift Current(ResidentRecord profile, out int period)
         {
-            int hour, minute, total;
-            Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute, out total);
-            return Schedule(profile, total, out period);
+            // Route preferences change between outings. A shop can close while a worker
+            // is on the way, but a change of hour never abandons an order or journey.
+            ResidentMobile body = World.FindMobile(profile.Serial) as ResidentMobile;
+            period = body == null ? 0 : body.OutingNumber;
+            if (body != null && body.OnBreak)
+                return profile.House != 0 || Trait(profile, 11, 2) == 0 ? Shift.Night : Shift.Lunch;
+            return ((period + Trait(profile, 1, 2)) & 1) == 0 ? Shift.Early : Shift.Late;
+        }
+
+        internal static void FinishOuting(ResidentMobile body, ResidentRecord profile, string reason)
+        {
+            ++body.OutingNumber;
+            // Rest only between tasks. An ongoing job can outlast any clock period.
+            if (body.OnBreak)
+                body.OnBreak = false;
+            else if (++body.OutingsSinceRest >= 3 + Trait(profile, 57 + body.OutingNumber, 5))
+            {
+                body.OnBreak = true;
+                body.OutingsSinceRest = 0;
+            }
+            Notice(body, "finish", reason);
         }
 
         internal static void Slice(bool populated)
@@ -319,7 +338,7 @@ namespace Server.Custom.Confictura.Shardfolk
             DateTime now = DateTime.UtcNow;
             if (!ResidentTravel.CanTravel(body, profile) || trip.Epoch != profile.IntentEpoch ||
                 now.Ticks < profile.ResumeUtc || !Started(profile, now) || ResidentTravel.Busy(body) ||
-                ResidentPortal.Waiting(body) || FieldWork.Busy(body) || CraftWork.Busy(body) || !Nearby(body))
+                ResidentPortal.Waiting(body) || FieldWork.Busy(body) || CraftWork.Busy(body))
                 return;
 
             int period;
@@ -336,7 +355,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             // ActorRoutine supplies the combat bridge's local clock. Durable
-            // cooldowns and the first-login fence use UTC on every host.
+            // cooldowns and the initial stagger use UTC on every host.
             now = now.ToUniversalTime();
             if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
                 Facets[body.Map.MapIndex] >= LocalPlans ||
@@ -496,12 +515,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Wait(ResidentRecord profile, DateTime now, int seconds)
         {
-            // A long wait at night or at an unwatched stop must not eat into
-            // the next work period. Travel and combat delays are independent.
-            int hour, minute, total, period, left;
-            Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute, out total);
-            Schedule(profile, total, out period, out left);
-            profile.ResumeUtc = now.AddSeconds(Math.Min(seconds, left * Clock.SecondsPerUOMinute)).Ticks;
+            profile.ResumeUtc = now.AddSeconds(seconds).Ticks;
         }
 
         internal static BuilderWork.Inquiry HousingInquiry(ResidentMobile body)
@@ -641,7 +655,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (trip.Work == WorkRoute.Need.Inn)
             {
-                // Both food searches failed. Continue the shift without claiming
+                // Both food searches failed. Continue the outing without claiming
                 // a meal or lifting the native restrictions on a hungry worker.
                 trip.TryFoodAfter = now.AddMinutes(3);
                 trip.Choice = 0;
@@ -653,6 +667,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 trip.Choice = 0;
                 Wait(profile, now, 45 + Trait(profile, 15, 30));
+                FinishOuting(body, profile, "no-route");
             }
             profile.Intent = "Rest";
             Notice(body, "alternate", trip.Choice.ToString());
@@ -760,7 +775,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Period = period;
                 trip.Epoch = profile.IntentEpoch;
                 Days[body] = trip;
-                Notice(body, "shift", shift.ToString());
+                Notice(body, "task", shift.ToString());
             }
             if (trip.Recent != null && !trip.Recent.Current(body, now))
                 trip.Recent = null;
@@ -794,7 +809,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     Notice(body, "continue-forge", "Forge");
                 }
             }
-            // Restocking can stay on the list for a whole shift. Let an equipped
+            // Restocking can stay on the list for a whole outing. Let an equipped
             // hunter look for work before topping up. A failed search falls through.
             if ((shift == Shift.Early || shift == Shift.Late) && trip.Scan == null && trip.Target == null &&
                 (work == WorkRoute.Need.None || work == WorkRoute.Need.Supplies ||
@@ -949,8 +964,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         if (!trip.Scan.Finished && ++trip.Slices < trip.SearchLimit)
                         {
-                            if (!near)
-                                Wait(profile, now, 12);
                             return false;
                         }
                         // Keep a safe alternative ahead of a known danger.
@@ -1048,7 +1061,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
-            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23) + (near ? 0 : 45));
+            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
             trip.WorkedForge = false;
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
@@ -1076,6 +1089,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     Neighborhood.AskForAlms(body, profile, host, now);
             }
             Notice(body, "stop", profile.Intent);
+            if (body.OnBreak || (work == WorkRoute.Need.None && !FieldWork.Busy(body) && !CraftWork.Busy(body)) ||
+                (work == WorkRoute.Need.Deliver && WorkRoute.SaleItem(body, profile) == null) ||
+                (work == WorkRoute.Need.BrowseStalls && profile.Job != "Crafter" && WorkRoute.SaleItem(body, profile) == null))
+                FinishOuting(body, profile, body.OnBreak ? "rested" :
+                    work == WorkRoute.Need.None ? "visit" : work == WorkRoute.Need.Deliver ? "delivered" : "browsed");
             if (work == WorkRoute.Need.BrowseStalls)
             {
                 if (trip.VisitedStalls == null)
