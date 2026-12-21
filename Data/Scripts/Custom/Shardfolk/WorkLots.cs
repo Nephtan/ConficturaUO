@@ -12,10 +12,14 @@ namespace Server.Custom.Confictura.Shardfolk
         public int Serial, Units, Cost;
         public string Type, Source;
         public long MadeUtc;
+        public HuntOrigin Hunt;
 
         internal WorkLot Snapshot()
         {
-            return (WorkLot)MemberwiseClone();
+            WorkLot copy = (WorkLot)MemberwiseClone();
+            if (Hunt != null)
+                copy.Hunt = Hunt.Snapshot();
+            return copy;
         }
     }
 
@@ -41,6 +45,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (lot == null || serials.Contains(lot.Serial) || !((Serial)lot.Serial).IsItem ||
                     lot.Units <= 0 || lot.Units > 60000 || lot.Cost < 0 || String.IsNullOrEmpty(lot.Type) ||
+                    (lot.Hunt != null && (lot.Source != "Spoils" || !lot.Hunt.Known)) ||
                     lot.MadeUtc <= 0 || lot.MadeUtc > DateTime.MaxValue.Ticks ||
                     (lot.Source != "Gather" && lot.Source != "Smelt" && lot.Source != "Craft" &&
                         lot.Source != "Listing" && lot.Source != "Spoils" &&
@@ -65,16 +70,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 lot.Units = World.FindItem(lot.Serial).Amount;
         }
 
-        internal static void Record(ResidentMobile body, ResidentRecord person, Item product, string source, int cost)
+        internal static void Record(ResidentMobile body, ResidentRecord person, Item product, string source, int cost,
+            int spawner = 0)
         {
             Reconcile(body, person);
-            if (person.Lots.Count >= Limit || product == null || product.Parent != body.Backpack || product.Deleted ||
+            if ((spawner != 0 && source != "Spoils") || person.Lots.Count >= Limit || product == null || product.Parent != body.Backpack || product.Deleted ||
                 product.Amount <= 0 || IssuedPiece.Recorded(person, product) ||
                 person.Lots.Exists(lot => lot.Serial == product.Serial))
                 throw new InvalidOperationException("Cannot identify resident output.");
 
             person.Lots.Add(new WorkLot { Serial = product.Serial, Type = product.GetType().FullName,
-                Source = source, Units = product.Amount, Cost = cost, MadeUtc = DateTime.UtcNow.Ticks });
+                Source = source, Units = product.Amount, Cost = cost, MadeUtc = DateTime.UtcNow.Ticks,
+                Hunt = spawner == 0 ? null : HuntOrigin.From(spawner) });
         }
 
         internal static bool Crafted(WorkLot lot)

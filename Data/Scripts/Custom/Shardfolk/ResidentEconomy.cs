@@ -87,7 +87,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
-                bool settled = m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax, DateTime.UtcNow.Ticks, apply);
+                int spawner = kind == Deal.Spoils ? body.Hunt.LootSpawner : 0;
+                bool settled = m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax,
+                    DateTime.UtcNow.Ticks, apply, spawner);
                 if (settled)
                     ResidentStats.Payment(profile, kind, gold, tax);
                 return settled;

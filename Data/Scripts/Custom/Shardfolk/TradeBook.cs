@@ -34,7 +34,10 @@ namespace Server.Custom.Confictura.Shardfolk
             return row != null && Enum.TryParse(row.Kind, out deal) && Enum.IsDefined(typeof(Deal), deal) &&
                 deal.ToString() == row.Kind && row.Gold > 0 && row.Quantity > 0 && row.Tax >= 0 &&
                 row.Tax <= row.Gold && (deal == Deal.Listing || row.Tax == 0) &&
-                row.CreatedUtc > 0 && row.CreatedUtc <= DateTime.MaxValue.Ticks;
+                row.CreatedUtc > 0 && row.CreatedUtc <= DateTime.MaxValue.Ticks &&
+                (row.Hunt == null || (row.State != "Total" && (deal == Deal.Spoils || deal == Deal.Sale) &&
+                    (row.Hunt.Known || (deal == Deal.Sale &&
+                        row.Hunt.Version == 1 && row.Hunt.Spawner == 0))));
         }
 
         private static string Ticket(ResidentRecord person, long number)
@@ -207,6 +210,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         ledger.Add(new SettlementRecord { State = "Budget", Id = district,
                             Kind = row.Kind, Gold = row.Gold, CreatedUtc = row.CreatedUtc, Quantity = 1,
+                            Hunt = AnonymousOrigin(row, person),
                             Counterparty = row.Kind == "Expedition" ? row.Counterparty : 0 });
                     }
                 }
@@ -329,7 +333,56 @@ namespace Server.Custom.Confictura.Shardfolk
             return kind == "Deposit" || kind == "Withdrawal";
         }
 
-        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int host, ResidentRecord pairedSeller = null)
+        // Zero is unrelated to hunting. An untraceable payment counts against
+        // every possible spawner only for the remainder of its rolling hour.
+        private const int UnknownSpawner = -1;
+
+        private static bool Hunter(ResidentRecord person)
+        {
+            return person.Job == "Adventurer" || person.Job == "Mage";
+        }
+
+        private static int SaleSpawner(ResidentRecord seller, int serial)
+        {
+            if (seller == null)
+                return 0;
+            WorkLot lot = seller.Lots.Find(l => l.Serial == serial && l.Source == "Spoils");
+            if (lot != null && lot.Hunt != null && lot.Hunt.Known)
+                return lot.Hunt.Spawner;
+            return lot == null ? 0 : UnknownSpawner;
+        }
+
+        private static HuntOrigin SaleOrigin(ResidentRecord seller, int spawner)
+        {
+            // A current sale with no loot lot is ordinary. Older hunter sales
+            // and untraceable legacy loot must stay distinguishable on reload.
+            if (spawner > 0)
+                return HuntOrigin.From(spawner);
+            return spawner == 0 && Hunter(seller) ? new HuntOrigin { Version = 1 } : null;
+        }
+
+        private static int ChargedSpawner(SettlementRecord row, ResidentRecord person)
+        {
+            if (row.Kind == "Expedition")
+                return ((Serial)row.Counterparty).IsItem ? row.Counterparty : UnknownSpawner;
+            if (row.Hunt != null)
+                return row.Hunt.Spawner;
+            if (row.Kind == "Spoils" || (row.Kind == "Sale" && (person == null || Hunter(person))))
+                return UnknownSpawner;
+            return 0;
+        }
+
+        private static HuntOrigin AnonymousOrigin(SettlementRecord row, ResidentRecord person)
+        {
+            // Once the seller is gone we cannot tell an old gem sale from another
+            // sale. Mark known ordinary sales explicitly before dropping identity.
+            if (row.Kind == "Sale" && ChargedSpawner(row, person) == 0)
+                return new HuntOrigin { Version = 1 };
+            return row.Hunt == null ? null : row.Hunt.Snapshot();
+        }
+
+        private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int spawner,
+            ResidentRecord pairedSeller = null)
         {
             if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
                 !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
@@ -364,12 +417,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 world += charge.Gold;
                 if (charge.Id == districtKey)
                     district += charge.Gold;
-                if (kind == Deal.Expedition && charge.Kind == "Expedition")
+                int source = spawner == 0 ? 0 : ChargedSpawner(charge, null);
+                if (source != 0)
                 {
                     huntWorld += charge.Gold;
                     if (charge.Id == districtKey)
                         huntDistrict += charge.Gold;
-                    if (charge.Counterparty == host)
+                    if (source == spawner || source == UnknownSpawner || spawner == UnknownSpawner)
                         huntSource += charge.Gold;
                 }
             }
@@ -412,12 +466,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     bool local = row.BookedAt == null ? sameHome : row.BookedAt == districtKey;
                     if (local)
                         district += row.Gold;
-                    if (kind == Deal.Expedition && row.Kind == "Expedition")
+                    int source = spawner == 0 ? 0 : ChargedSpawner(row, person);
+                    if (source != 0)
                     {
                         huntWorld += row.Gold;
                         if (local)
                             huntDistrict += row.Gold;
-                        if (row.Counterparty == host)
+                        if (source == spawner || source == UnknownSpawner || spawner == UnknownSpawner)
                             huntSource += row.Gold;
                     }
                     if (person == actor && row.Kind == "Listing")
@@ -438,8 +493,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (kind == Deal.Deposit || kind == Deal.Withdrawal)
                 return true;
             return world + gold <= m_Terms.Limit(grant, false) && district + gold <= m_Terms.Limit(grant, true) &&
-                (kind != Deal.Expedition || (((Serial)host).IsItem &&
-                    m_Terms.WithinHuntBudget(huntSource + gold, huntDistrict + gold, huntWorld + gold))) &&
+                (spawner == 0 || m_Terms.WithinHuntBudget(huntSource + gold, huntDistrict + gold, huntWorld + gold)) &&
                 (kind != Deal.Listing || player + gold <= m_Terms.Hourly) &&
                 (kind != Deal.Training || (actor.Job == "Crafter" && training + gold <= TrainingLimit)) &&
                 ((kind != Deal.Training && kind != Deal.Practice && (kind != Deal.Listing || actor.Job != "Crafter")) ||
@@ -454,17 +508,27 @@ namespace Server.Custom.Confictura.Shardfolk
         // Effects must return false only after leaving the original goods and payment intact.
         // An exception leaves Pending in place, closing both trade and saving until recovery.
         internal bool Apply(ResidentRecord actor, string id, Deal kind, int host, int item, int quantity,
-            int gold, int tax, long now, Func<bool> effect)
+            int gold, int tax, long now, Func<bool> effect, int spawner = 0)
         {
+            if (kind != Deal.Spoils && spawner != 0)
+                return false;
+            if (kind == Deal.Expedition)
+                spawner = host;
+            if ((kind == Deal.Spoils || kind == Deal.Expedition) && !((Serial)spawner).IsItem)
+                return false;
+            if (kind == Deal.Sale)
+                spawner = SaleSpawner(actor, item);
             bool supplement = actor != null && kind == Deal.Grant && actor.Transactions.Count != 0;
             if (effect == null || actor == null || Busy || id != (supplement ? GrantTicket(actor) : Next(actor)) ||
                 (supplement && (host != 0 || item != 0)) || quantity <= 0 ||
-                (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now, host))
+                (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now, spawner))
                 return false;
 
             SettlementRecord receipt = new SettlementRecord
             {
                 Id = id, State = "Pending", Kind = kind.ToString(), Counterparty = host,
+                Hunt = kind == Deal.Spoils ? HuntOrigin.From(spawner) :
+                    kind == Deal.Sale ? SaleOrigin(actor, spawner) : null,
                 Item = item, Quantity = quantity, Gold = gold, Tax = tax, CreatedUtc = now
             };
             if (!Valid(receipt))

@@ -60,6 +60,30 @@ namespace Server.Custom.Confictura.Shardfolk
         }
     }
 
+    // Optional extension to the private XML. Older saves omit it. Keep the
+    // corpse or shop as counterparty even when the spawn site is known.
+    public sealed class HuntOrigin
+    {
+        public int Version, Spawner;
+
+        internal static HuntOrigin From(int spawner)
+        {
+            if (!((Serial)spawner).IsItem)
+                throw new InvalidDataException("Missing hunt spawner.");
+            return new HuntOrigin { Version = 1, Spawner = spawner };
+        }
+
+        internal bool Known
+        {
+            get { return Version == 1 && ((Serial)Spawner).IsItem; }
+        }
+
+        internal HuntOrigin Snapshot()
+        {
+            return (HuntOrigin)MemberwiseClone();
+        }
+    }
+
     public sealed class SettlementRecord
     {
         public string Id, Kind, State;
@@ -67,10 +91,14 @@ namespace Server.Custom.Confictura.Shardfolk
         public string BookedAt;
         public int Counterparty, Item, Quantity;
         public long Gold, Tax, CreatedUtc;
+        public HuntOrigin Hunt;
 
         internal SettlementRecord Snapshot()
         {
-            return (SettlementRecord)MemberwiseClone();
+            SettlementRecord copy = (SettlementRecord)MemberwiseClone();
+            if (Hunt != null)
+                copy.Hunt = Hunt.Snapshot();
+            return copy;
         }
     }
 

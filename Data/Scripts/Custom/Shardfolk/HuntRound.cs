@@ -178,7 +178,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     fight.Note("no-rights");
                     return;
                 }
-                fight.m_Loot = new HuntLoot(hunter, fight.m_Profile, remains);
+                fight.m_Loot = new HuntLoot(hunter, fight.m_Profile, remains, fight.m_Source.Serial);
                 fight.Note("earned");
             }
             catch (Exception error)
@@ -194,6 +194,11 @@ namespace Server.Custom.Confictura.Shardfolk
             HuntRound fight = body == null ? null : body.Hunt;
             return fight != null && fight.m_Loot != null && fight.m_Loot.Lifting(remains) &&
                 fight.Current() && fight.m_Loot.Available(fight.Foe);
+        }
+
+        internal int LootSpawner
+        {
+            get { return m_Loot == null ? 0 : m_Loot.Spawner; }
         }
 
         internal bool Payment(ResidentRecord person, int corpse, int item, int amount)

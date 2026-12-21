@@ -28,6 +28,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private int m_Index;
         private Item m_Lifting;
         private bool m_Collected;
+        internal readonly int Spawner;
         internal int LastGold { get; private set; }
 
         private void Collected()
@@ -39,8 +40,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal HuntLoot(ResidentMobile actor, ResidentRecord profile, Corpse remains)
+        internal HuntLoot(ResidentMobile actor, ResidentRecord profile, Corpse remains, int spawner)
         {
+            Spawner = spawner;
             m_Actor = actor;
             m_Profile = profile;
             m_Remains = remains;
@@ -139,7 +141,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkLots.Reconcile(m_Actor, m_Profile);
                 if (m_Profile.Lots.Count >= WorkLots.Limit || !Lift(stack))
                     return "left-gem";
-                WorkLots.Record(m_Actor, m_Profile, item, "Spoils", 0);
+                WorkLots.Record(m_Actor, m_Profile, item, "Spoils", 0, Spawner);
                 Collected();
                 ResidentStats.Add(ResidentEvent.Gems, stack.Amount);
                 return "gem";

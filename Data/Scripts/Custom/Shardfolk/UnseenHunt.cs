@@ -221,7 +221,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Body.Backpack.DropItem(gem);
                         if (gem.Parent != m_Body.Backpack)
                             return false;
-                        WorkLots.Record(m_Body, m_Profile, gem, "Spoils", 0);
+                        WorkLots.Record(m_Body, m_Profile, gem, "Spoils", 0, m_Host.Serial);
                     }
                     m_First.Consume(1);
                     if (m_Second != null)
