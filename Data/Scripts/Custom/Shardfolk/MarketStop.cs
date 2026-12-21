@@ -98,7 +98,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 lot.Cost >= retail || lot.MadeUtc > DateTime.UtcNow.Ticks ||
                 !WorkLots.ForSale(body, person, bow, 1, retail))
                 return 0;
-            int floor = lot.Cost;
+            return BowAsk(body, bow, lot.Cost, retail);
+        }
+
+        internal static int BowAsk(ResidentMobile body, Bow bow, int floor, int retail)
+        {
             IPooledEnumerable nearby = body.GetMobilesInRange(5);
             try
             {
@@ -106,7 +110,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     BaseVendor shop = mobile as BaseVendor;
                     if (shop != null && PublicStop(body, shop))
-                        floor = Math.Max(floor, TownTrade.Offer(shop, body, bow, 1));
+                    {
+                        if (bow != null)
+                            floor = Math.Max(floor, TownTrade.Offer(shop, body, bow, 1));
+                        else if (shop.IsActiveBuyer && !(shop is IronCounter))
+                            floor = Math.Max(floor, WorkshopOrders.PlainBid(shop, body, typeof(Bow)));
+                    }
                 }
             }
             finally { nearby.Free(); }

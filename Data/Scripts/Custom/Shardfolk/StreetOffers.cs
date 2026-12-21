@@ -23,7 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Point3D Origin;
             private readonly Map Facet;
             private readonly Region Area;
-            private readonly BaseVendor Stop;
+            internal readonly BaseVendor Stop;
             private readonly int Reference;
 
             internal StreetOffer(ResidentMobile body, ResidentRecord person, BaseVendor stop, Item item,
@@ -60,12 +60,16 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Current(DateTime now)
             {
                 StreetOffer registered;
+                return Offers.TryGetValue(Body, out registered) && registered == this && Present(now) && TermsUnchanged();
+            }
+
+            internal bool Present(DateTime now)
+            {
                 int period;
-                return Offers.TryGetValue(Body, out registered) && registered == this &&
-                    now >= Opened && now < Opened.AddMinutes(5) && Body.Map == Facet && Body.Region == Area &&
+                return now >= Opened && now < Opened.AddMinutes(5) && Body.Map == Facet && Body.Region == Area &&
                     Body.Location == Origin && Person.IntentEpoch == Epoch && Available(Body, Person, now) &&
                     Ticket == Next(Person) && DailyLife.Current(Person, out period) != DailyLife.Shift.Night &&
-                    period == Period && PublicStop(Body, Stop) && TermsUnchanged();
+                    period == Period && PublicStop(Body, Stop);
             }
 
             private bool TermsUnchanged()
@@ -85,7 +89,10 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Leave(ResidentMobile body)
         {
             if (body != null)
+            {
                 Offers.Remove(body);
+                Requests.Remove(body);
+            }
         }
 
         internal static StreetOffer OpenOffer(ResidentMobile body, DateTime now)

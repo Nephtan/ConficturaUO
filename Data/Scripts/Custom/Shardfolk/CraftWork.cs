@@ -19,7 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime Until;
             internal long Epoch;
             internal string Report;
-            internal bool Exceptional;
+            internal bool Exceptional, AtCounter;
             internal Board Wood;
             internal List<Item> Lessons;
             internal int Before, Used, Cost;
@@ -96,6 +96,28 @@ namespace Server.Custom.Confictura.Shardfolk
             attempt.Cost = (int)Math.Ceiling((double)price * units / original + wear);
         }
 
+        // Quote from the same single lot and tool wear as actual production.
+        // Nothing is reserved or consumed while the customer considers the price.
+        internal static int BowEstimate(ResidentMobile body, ResidentRecord person, int retail)
+        {
+            if (person.Job != "Crafter" || person.Trade != "Bowcraft" || !Space(body, person) ||
+                !TimeLeft(person, DateTime.UtcNow) || !body.CanBeginAction(typeof(CraftSystem)) ||
+                WorkRoute.SaleItem(body, person) != null)
+                return 0;
+            WorkshopOrders.Order order = WorkshopOrders.Select(body, person);
+            if (order == null || order.Recipe.ItemType != typeof(Bow) || order.Short != 0 ||
+                order.Tool == null || order.Tool.CraftSystem != order.System)
+                return 0;
+            Attempt estimate = new Attempt { Person = person, Order = order };
+            BowCost(body, estimate);
+            if (estimate.Wood == null || estimate.Cost <= 0)
+                return 0;
+            int price = ResidentEconomy.BowAsk(body, null, estimate.Cost, retail);
+            bool qualified = true;
+            double chance = order.Recipe.GetSuccessChance(body, order.Material, order.System, false, ref qualified);
+            return qualified && Math.Min(1.0, chance) * price > estimate.Cost ? price : 0;
+        }
+
         internal static bool Busy(ResidentMobile body)
         {
             return body != null && Pending.ContainsKey(body);
@@ -120,11 +142,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 Mobile.BodyWeight + body.TotalWeight + 12 <= WeightOverloading.GetMaxWeight(body);
         }
 
-        private static bool AtBench(ResidentMobile body, ResidentRecord person, Waypoint site)
+        private static bool AtBench(ResidentMobile body, ResidentRecord person, Waypoint site, bool counter)
         {
             if (!DailyLife.Eligible(body, site) || !body.InRange(site.Focus, site.Reach) ||
                 Math.Abs(site.Focus.Z - body.Z) > 16)
                 return false;
+            if (counter)
+                return person.Trade == "Bowcraft" && ResidentEconomy.PublicStop(body, site.Entity as Server.Mobiles.BaseVendor);
             if (person.Trade == "Blacksmith")
                 return (site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil) &&
                     Waypoint.Workshop(body.Map, body.Location);
@@ -138,7 +162,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return reason;
         }
 
-        internal static string Start(ResidentMobile body, ResidentRecord person, Waypoint site)
+        internal static string Start(ResidentMobile body, ResidentRecord person, Waypoint site, bool counter = false)
         {
             if (person.Job != "Crafter" || Busy(body) || FieldWork.Busy(body) ||
                 !ResidentEconomy.Ready(body, person) || !body.CanBeginAction(typeof(CraftSystem)) ||
@@ -147,7 +171,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkshopOrders.Order order = WorkshopOrders.Select(body, person);
             if (order == null || order.Tool == null || order.Short != 0)
                 return Refused(person, "I still need supplies before I can work.");
-            if (!AtBench(body, person, site))
+            if ((counter && order.Recipe.ItemType != typeof(Bow)) || !AtBench(body, person, site, counter))
                 return Refused(person, "I couldn't get into position to work.");
             WorkLots.Reconcile(body, person);
             if (!Space(body, person))
@@ -165,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
             context.MarkOption = CraftMarkOption.DoNotMark;
             context.SourceContainer = context.DestinationContainer = body.Backpack;
             DateTime now = DateTime.UtcNow;
-            Pending.Add(body, new Attempt { Person = person, Order = order, Site = site, Origin = body.Location,
+            Pending.Add(body, new Attempt { Person = person, Order = order, Site = site, Origin = body.Location, AtCounter = counter,
                 Epoch = person.IntentEpoch, Until = now.AddSeconds(15) });
             bool started = false;
             try
@@ -201,7 +225,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 attempt.Epoch != attempt.Person.IntentEpoch || DateTime.UtcNow >= attempt.Until ||
                 !DailyLife.Started(attempt.Person, DateTime.UtcNow) || !ResidentTravel.CanTravel(body, attempt.Person) ||
                 ResidentTravel.Busy(body) || !RoadGraph.PublicFloor(body.Map, body.Location) ||
-                !AtBench(body, attempt.Person, attempt.Site) || !Space(body, attempt.Person))
+                !AtBench(body, attempt.Person, attempt.Site, attempt.AtCounter) || !Space(body, attempt.Person))
                 return false;
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);

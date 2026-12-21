@@ -173,14 +173,159 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Visitor(Mobile from, StreetOffer offer)
         {
-            return offer != null && from != null && from.AccessLevel == AccessLevel.Player &&
+            return offer != null && AtMarket(from, offer.Body) && offer.Current(DateTime.UtcNow) && offer.CustomerAllowed(from);
+        }
+
+        private static bool AtMarket(Mobile from, ResidentMobile body)
+        {
+            return from != null && from.AccessLevel == AccessLevel.Player &&
                 ResidentRegistry.IsHumanOnline(from) && !from.Deleted && from.Alive &&
                 !from.Blessed && !from.Criminal && !from.Hidden && !from.Frozen && !from.Paralyzed &&
                 !from.Warmode && !from.HasTrade && from.Spell == null && from.Target == null &&
                 from.Holding == null && from.Combatant == null && from.Aggressed.Count == 0 &&
                 from.Aggressors.Count == 0 && !TurnBasedCombatBridge.IsParticipant(from) &&
-                !XmlPoints.AreInAnyGame(from) && Together(from, offer.Body) &&
-                offer.Current(DateTime.UtcNow) && offer.CustomerAllowed(from);
+                !XmlPoints.AreInAnyGame(from) && Together(from, body);
+        }
+
+        // A maximum is a signal to make one piece. It is never a deposit or a private sale.
+        private static readonly Dictionary<ResidentMobile, BowEnquiry> Requests =
+            new Dictionary<ResidentMobile, BowEnquiry>();
+
+        private sealed class BowEnquiry : ContextMenuEntry
+        {
+            internal readonly Mobile Buyer;
+            internal readonly StreetOffer Visit;
+            internal readonly int Estimate, Retail;
+            private readonly NetState Connection;
+            private readonly Point3D Position;
+            private readonly DateTime LastStep;
+
+            internal BowEnquiry(Mobile buyer, StreetOffer visit, int estimate, int retail) : base(6103, 2)
+            {
+                Buyer = buyer;
+                Visit = visit;
+                Estimate = estimate;
+                Retail = retail;
+                Connection = buyer.NetState;
+                Position = buyer.Location;
+                LastStep = buyer.LastMoveTime;
+            }
+
+            internal bool Valid(DateTime now)
+            {
+                return Connection != null && Buyer.NetState == Connection && Connection.Mobile == Buyer &&
+                    Buyer.Location == Position && Buyer.LastMoveTime == LastStep && !Visit.Body.OnBreak &&
+                    Visit.Present(now) && AtMarket(Buyer, Visit.Body) && Visit.CustomerAllowed(Buyer) &&
+                    !Offers.ContainsKey(Visit.Body) && Buyer.Backpack != null &&
+                    Buyer.Backpack.GetAmount(typeof(Gold)) >= Visit.Price && Retail == MerchantWork.Ask(typeof(Bow)) &&
+                    CraftWork.BowEstimate(Visit.Body, Visit.Person, Retail) == Estimate;
+            }
+
+            public override void OnClick()
+            {
+                if (Valid(DateTime.UtcNow) && DailyLife.CanHearBow(Visit.Body))
+                {
+                    Buyer.CloseGump(typeof(RequestBow));
+                    Buyer.SendGump(new RequestBow(this));
+                }
+                else
+                    Buyer.SendMessage("I can't take a bow request here any longer.");
+            }
+        }
+
+        private sealed class RequestBow : Gump
+        {
+            private readonly BowEnquiry Enquiry;
+
+            internal RequestBow(BowEnquiry enquiry) : base(55, 55)
+            {
+                Enquiry = enquiry;
+                AddPage(0);
+                AddBackground(0, 0, 432, 275, 5054);
+                AddLabel(20, 14, 1152, "Ask " + enquiry.Visit.Body.Name + " to make one plain bow");
+                AddLabel(20, 43, 1152, "Full condition. Uses arrows. No extra fee.");
+                AddLabel(20, 69, 1152, "Estimate is " + enquiry.Estimate + " gold. No deposit.");
+                AddLabel(20, 98, 1152, "Your maximum in gold");
+                AddBackground(209, 95, 98, 29, 9350);
+                AddTextEntry(214, 98, 84, 23, 0, 0, enquiry.Estimate.ToString(), 5);
+                AddLabel(20, 132, 1152, "Stay here. Work can start after one minute.");
+                AddLabel(20, 157, 1152, "The request expires in five minutes. Crafting can fail.");
+                AddLabel(20, 182, 1152, "Anyone may buy it. Confirm the final price with Buy.");
+                AddButton(20, 224, 4005, 4007, 1, GumpButtonType.Reply, 0);
+                AddLabel(60, 224, 1152, "Request");
+                AddButton(220, 224, 4017, 4019, 0, GumpButtonType.Reply, 0);
+                AddLabel(260, 224, 1152, "Cancel");
+            }
+
+            public override void OnResponse(NetState sender, RelayInfo info)
+            {
+                Mobile from = sender.Mobile;
+                if (from == null || from != Enquiry.Buyer || info.ButtonID != 1)
+                    return;
+                DateTime now = DateTime.UtcNow;
+                StreetOffer visit = Enquiry.Visit;
+                if (!Enquiry.Valid(now) || !DailyLife.CanHearBow(visit.Body) || Requested(visit.Body, from, now))
+                {
+                    from.SendMessage("That request is no longer available.");
+                    return;
+                }
+                TextRelay input = info.GetTextEntry(0);
+                int limit;
+                if (input == null || !Int32.TryParse(input.Text, out limit) || limit < Enquiry.Estimate ||
+                    limit > 60000 || from.Backpack.GetAmount(typeof(Gold)) < limit)
+                {
+                    from.SendMessage("Offer at least the estimate and no more than the gold in your pack.");
+                    return;
+                }
+                StreetOffer start = new StreetOffer(visit.Body, visit.Person, visit.Stop, null, 1, limit, Enquiry.Retail, now);
+                BowEnquiry order = new BowEnquiry(from, start, Enquiry.Estimate, Enquiry.Retail);
+                Requests.Add(visit.Body, order);
+                from.SendMessage("Request heard. Stay here while I consider it. You have paid nothing.");
+            }
+        }
+
+        private static bool Requested(ResidentMobile worker, Mobile buyer, DateTime now)
+        {
+            BowEnquiry old;
+            if (Requests.TryGetValue(worker, out old))
+            {
+                if (old.Valid(now))
+                    return true;
+                Requests.Remove(worker);
+            }
+            foreach (BowEnquiry other in Requests.Values)
+                if (other.Buyer == buyer && other.Valid(now))
+                    return true;
+            return false;
+        }
+
+        internal static bool ConsiderBow(ResidentMobile body, ResidentRecord person, DateTime now, ref bool heard)
+        {
+            BowEnquiry order;
+            if (!Requests.TryGetValue(body, out order))
+                return false;
+            heard = true;
+            if (!Ready(body, person) || !order.Valid(now))
+            {
+                Requests.Remove(body);
+                return false;
+            }
+            if (!order.Visit.Mature(now))
+            {
+                DailyLife.Wait(person, now, 5);
+                return true;
+            }
+
+            Requests.Remove(body);
+            CraftWork.Start(body, person, Waypoint.For(order.Visit.Stop), true);
+            if (!CraftWork.Busy(body))
+            {
+                order.Buyer.SendMessage("I couldn't start the bow. You have paid nothing.");
+                return false;
+            }
+            order.Buyer.SendMessage("I've started the bow. Check Buy when it's ready.");
+            DailyLife.Wait(person, now, 5);
+            return true;
         }
 
         private sealed class StreetEntry : ContextMenuEntry
@@ -202,6 +347,23 @@ namespace Server.Custom.Confictura.Shardfolk
             StreetOffer offer = OpenOffer(worker, DateTime.UtcNow);
             if (Visitor(from, offer))
                 entries.Add(new StreetEntry(from, offer));
+            if (offer != null || worker.OnBreak)
+                return;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(worker);
+            DateTime now = DateTime.UtcNow;
+            if (person == null || person.Trade != "Bowcraft" || !DailyLife.CanHearBow(worker) ||
+                !Available(worker, person, now) || !AtMarket(from, worker) || Requested(worker, from, now))
+                return;
+            Server.Mobiles.BaseVendor shop = StopHere(worker);
+            if (shop == null || !worker.InRange(shop, 2) || Math.Abs(shop.Z - worker.Z) > 16)
+                return;
+            int retail = MerchantWork.Ask(typeof(Bow));
+            int price = CraftWork.BowEstimate(worker, person, retail);
+            if (price <= 0)
+                return;
+            StreetOffer visit = new StreetOffer(worker, person, shop, null, 1, price, retail, now);
+            if (from.Backpack != null && from.Backpack.GetAmount(typeof(Gold)) >= price && visit.CustomerAllowed(from))
+                entries.Add(new BowEnquiry(from, visit, price, retail));
         }
     }
 }

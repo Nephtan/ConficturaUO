@@ -88,7 +88,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
-            internal bool CheckedStalls, AskedAboutDressings, OfferedBow;
+            internal bool CheckedStalls, AskedAboutDressings, OfferedBow, HeardBow;
             internal DressingLead Dressings;
             internal ResidentEconomy.DeliveryLead Delivery;
             internal bool TriedFieldEdge;
@@ -545,6 +545,12 @@ namespace Server.Custom.Confictura.Shardfolk
             profile.ResumeUtc = now.AddSeconds(seconds).Ticks;
         }
 
+        internal static bool CanHearBow(ResidentMobile body)
+        {
+            Outing trip;
+            return !body.OnBreak && (!Days.TryGetValue(body, out trip) || (!trip.OfferedBow && !trip.HeardBow));
+        }
+
         internal static BuilderWork.Inquiry HousingInquiry(ResidentMobile body)
         {
             Outing trip;
@@ -871,6 +877,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 return true;
             }
+            if (market && profile.Trade == "Bowcraft" && !trip.OfferedBow &&
+                ResidentEconomy.ConsiderBow(body, profile, now, ref trip.HeardBow))
+                return true;
             if (market && ResidentEconomy.BowCounter(body, profile, now, ref trip.OfferedBow))
                 return true;
             bool returning = false;

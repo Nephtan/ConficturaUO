@@ -212,25 +212,26 @@ namespace Server.Custom.Confictura.Shardfolk
 
             int price = 0;
             foreach (BaseVendor buyer in buyers)
-            {
-                bool begging;
-                int skill = buyer.SaleBarter(body, out begging);
-                if (begging || !buyer.CanSee(body) || !buyer.InLOS(body))
-                    continue;
-                foreach (IShopSellInfo line in buyer.GetSellInfo())
-                {
-                    GenericSellInfo normal = line as GenericSellInfo;
-                    if (normal == null)
-                        break;
-                    int quote = normal.PlainWorkshopQuote(order.Recipe.ItemType, skill);
-                    if (quote <= 0)
-                        continue;
-                    if (quote <= 60000)
-                        price = Math.Max(price, quote);
-                    break;
-                }
-            }
+                price = Math.Max(price, PlainBid(buyer, body, order.Recipe.ItemType));
             return Math.Min(1.0, chance) * price - cost - (double)replacement / order.Tool.UsesRemaining;
+        }
+
+        internal static int PlainBid(BaseVendor buyer, ResidentMobile body, Type product)
+        {
+            bool begging;
+            int skill = buyer.SaleBarter(body, out begging);
+            if (begging || !buyer.CanSee(body) || !buyer.InLOS(body))
+                return 0;
+            foreach (IShopSellInfo line in buyer.GetSellInfo())
+            {
+                GenericSellInfo normal = line as GenericSellInfo;
+                if (normal == null)
+                    break;
+                int quote = normal.PlainWorkshopQuote(product, skill);
+                if (quote > 0)
+                    return quote <= 60000 ? quote : 0;
+            }
+            return 0;
         }
 
         // A resident uses the PlayerMobile skill budget. At the limit a gain
