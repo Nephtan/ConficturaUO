@@ -115,7 +115,9 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static int ConnectedHumans()
         {
             int count = 0;
-            foreach (Mobile human in Present.Keys)
+            // Reading Mobile.NetState can raise Disconnected and remove this
+            // entry before the game loop drains the closed connections.
+            foreach (Mobile human in new List<Mobile>(Present.Keys))
                 if (IsHumanOnline(human))
                     ++count;
             return count;
