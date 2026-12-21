@@ -164,7 +164,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (price <= 0)
                     return false;
                 StreetOffer offer = new StreetOffer(body, person, stop, bow, 1, price, retail, now);
-                Offers.Add(body, offer);
+                offer.Publish(typeof(Bow));
                 posted = true;
                 MarketEvent(body, "posted", offer);
                 DailyLife.Wait(person, now, 5);

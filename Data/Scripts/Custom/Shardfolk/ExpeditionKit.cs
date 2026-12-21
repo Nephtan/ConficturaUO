@@ -114,14 +114,18 @@ namespace Server.Custom.Confictura.Shardfolk
             return choices;
         }
 
+        internal static bool NeedsWeapon(ResidentMobile body, ResidentRecord person, Type product)
+        {
+            int count;
+            TownTrade.ShoppingList request = Wanted(body, person, out count);
+            return request != null && count == 1 && Array.IndexOf(request.Types, product) >= 0;
+        }
+
         // The stall must fill the same empty slot as a normal expedition purchase.
         // Compare only standard player-made equipment with the shop's retail price.
         internal static bool BowOrder(ResidentMobile body, ResidentRecord person, BaseRanged item)
         {
-            int count;
-            TownTrade.ShoppingList request = Wanted(body, person, out count);
-            return request != null && count == 1 && PlainBow(item) &&
-                Array.IndexOf(request.Types, item.GetType()) >= 0 && Fits(body, person, item);
+            return PlainBow(item) && NeedsWeapon(body, person, item.GetType()) && Fits(body, person, item);
         }
 
         internal static bool PlainBow(BaseRanged item)

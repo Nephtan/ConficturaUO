@@ -25,6 +25,14 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Region Area;
             internal readonly BaseVendor Stop;
             private readonly int Reference;
+            internal PublicOffer Notice { get; private set; }
+            internal DateTime Expires { get { return Opened.AddMinutes(5); } }
+
+            internal void Publish(Type product)
+            {
+                Notice = new PublicOffer(Body.Serial, product, Buying, Units, Price, Facet, Origin, Opened, Expires);
+                Offers.Add(Body, this);
+            }
 
             internal StreetOffer(ResidentMobile body, ResidentRecord person, BaseVendor stop, Item item,
                 int units, int price, int reference, DateTime now)
@@ -54,7 +62,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Mature(DateTime now)
             {
-                return now >= Opened.AddMinutes(1) && now < Opened.AddMinutes(5);
+                return now >= Opened.AddMinutes(1) && now < Expires;
             }
 
             internal bool Current(DateTime now)
@@ -66,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Present(DateTime now)
             {
                 int period;
-                return now >= Opened && now < Opened.AddMinutes(5) && Body.Map == Facet && Body.Region == Area &&
+                return now >= Opened && now < Expires && Body.Map == Facet && Body.Region == Area &&
                     Body.Location == Origin && Person.IntentEpoch == Epoch && Available(Body, Person, now) &&
                     Ticket == Next(Person) && DailyLife.Current(Person, out period) != DailyLife.Shift.Night &&
                     period == Period && PublicStop(Body, Stop);
@@ -209,7 +217,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (price <= 0 || (parcel == null && !Wants(body, person, units, price, unit)))
                 return null;
             StreetOffer offer = new StreetOffer(body, person, stop, parcel, units, price, unit, now);
-            Offers.Add(body, offer);
+            offer.Publish(typeof(Bandage));
             return offer;
         }
 

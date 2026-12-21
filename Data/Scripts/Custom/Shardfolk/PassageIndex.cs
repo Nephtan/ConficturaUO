@@ -152,25 +152,62 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static ResidentPortal.Crossing Select(ResidentMobile actor, Map target, Point3D goal,
             List<Item> avoided, bool detour)
         {
-            int hops = Distance(actor.Map, target);
+            return SelectFrom(actor, actor.Map, actor.Location, target, goal, avoided, detour);
+        }
+
+        // A route estimate uses the same ordinary entrances and travel checks as a walk.
+        // It never reserves a destination or authorizes a crossing.
+        internal static int Estimate(ResidentMobile actor, Map target, Point3D goal)
+        {
+            Map map = actor.Map;
+            Point3D origin = actor.Location;
+            if (!m_Ready)
+                return map == target ? RoadGraph.Distance(origin, goal) : Int32.MaxValue;
+            int hops = Distance(map, target);
+            if (hops > 6)
+                return Int32.MaxValue;
+
+            int cost = 0;
+            for (int i = 0; i < Math.Max(1, hops); ++i)
+            {
+                if (map == target && RoadGraph.Distance(origin, goal) <= 48)
+                    break;
+                ResidentPortal.Crossing gate = SelectFrom(actor, map, origin, target, goal, null, false);
+                if (gate == null)
+                    break;
+                if (gate.Delay.TotalMinutes >= 5)
+                    return Int32.MaxValue;
+                cost += RoadGraph.Distance(origin, gate.Entrance) + 8 + (int)Math.Ceiling(gate.Delay.TotalSeconds / 2);
+                origin = gate.Exit;
+                map = gate.To;
+                if (map == target)
+                    break;
+            }
+            return map == target ? cost + RoadGraph.Distance(origin, goal) : Int32.MaxValue;
+        }
+
+        private static ResidentPortal.Crossing SelectFrom(ResidentMobile actor, Map from, Point3D start,
+            Map target, Point3D goal, List<Item> avoided, bool detour)
+        {
+            int hops = Distance(from, target);
             if (hops == 99)
                 return null;
 
-            int best = hops == 0 && !detour ? RoadGraph.Distance(actor.Location, goal) : Int32.MaxValue;
+            int best = hops == 0 && !detour ? RoadGraph.Distance(start, goal) : Int32.MaxValue;
             ResidentPortal.Crossing choice = null;
             ResidentPortal.Crossing fallback = null;
             int fallbackCost = best;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(actor);
             DateTime now = DateTime.UtcNow;
-            foreach (ResidentPortal.Crossing option in Exits[actor.Map.MapIndex])
+            foreach (ResidentPortal.Crossing option in Exits[from.MapIndex])
             {
-                if (option.Portal.Deleted || avoided.Contains(option.Portal))
+                if (option.Portal.Deleted || (avoided != null && avoided.Contains(option.Portal)))
                     continue;
                 int remaining = Hops[option.To.MapIndex, target.MapIndex];
                 if ((hops == 0 && option.To != target) || (hops > 0 && remaining >= hops))
                     continue;
 
-                int cost = RoadGraph.Distance(actor.Location, option.Entrance) + 8;
+                int cost = RoadGraph.Distance(start, option.Entrance) + 8;
                 if (option.To == target)
                     cost += RoadGraph.Distance(option.Exit, goal);
                 if (cost >= best || !RoadGraph.PublicFloor(option.From, option.Entrance) ||

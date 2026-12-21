@@ -651,6 +651,7 @@
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
     <Compile Include="Custom\Shardfolk\BandageRequest.cs" />
     <Compile Include="Custom\Shardfolk\MarketStop.cs" />
+    <Compile Include="Custom\Shardfolk\MarketTravel.cs" />
     <Compile Include="Custom\Shardfolk\Errands.cs" />
     <Compile Include="Custom\Shardfolk\Locality.cs" />
     <Compile Include="Custom\Shardfolk\Acquaintance.cs" />

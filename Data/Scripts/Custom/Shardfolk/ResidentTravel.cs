@@ -40,6 +40,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Steps;
             internal bool Detour;
             internal DateTime Deadline;
+            internal ResidentEconomy.PublicOffer Appointment;
             internal ResidentPortal.Crossing Exit, Pinned;
             internal DungeonRoad Entering, Scouting;
             internal RoadGraph.Search Route;
@@ -118,6 +119,20 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
         {
             return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
+        internal static bool VisitOffer(ResidentMobile body, ResidentEconomy.PublicOffer notice)
+        {
+            if (notice == null || !notice.Listed(DateTime.UtcNow))
+                return false;
+            bool local = body.Map == notice.Facet && RoadGraph.Distance(body.Location, notice.Place) <= 48;
+            if (!Begin(body, notice.Facet, notice.Place, 1, false, local))
+                return false;
+            Trip trip = Trips[body];
+            trip.Appointment = notice;
+            trip.Deadline = notice.Expires;
+            ResidentEconomy.Leave(body);
+            return true;
         }
 
         internal static bool Scout(ResidentMobile body, DungeonRoad road)
@@ -367,7 +382,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 ResidentRecord record = ResidentRegistry.ActiveProfile(pair.Key);
                 if (!populated || !CanTravel(pair.Key, record) || record.IntentEpoch != pair.Value.Epoch ||
-                    pair.Value.Deadline <= now)
+                    pair.Value.Deadline <= now || (pair.Value.Appointment != null &&
+                    !pair.Value.Crossing && !pair.Value.Appointment.Listed(now)))
                     Interrupted.Add(pair.Key);
             }
             foreach (ResidentMobile actor in Interrupted)

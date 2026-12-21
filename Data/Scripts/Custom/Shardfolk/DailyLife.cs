@@ -93,6 +93,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool CheckedStalls, AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow;
             internal DressingLead Dressings;
             internal ResidentEconomy.DeliveryLead Delivery;
+            internal ResidentEconomy.PublicOffer Appointment;
+            internal DateTime CheckOffersAfter;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
@@ -818,6 +820,42 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkRoute.Matches(body, profile, site, WorkRoute.Need.Mine, 0);
         }
 
+        private static bool VisitMarket(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        {
+            ResidentEconomy.PublicOffer offer = trip.Appointment;
+            if (offer != null)
+            {
+                bool acted = ResidentEconomy.Answer(body, profile, offer, now);
+                if (!acted || !offer.Listed(now))
+                {
+                    trip.Appointment = null;
+                    Notice(body, "market", acted ? "bought-or-sold" : "missed");
+                }
+                return acted;
+            }
+
+            // Finish prior commitments. A public lead can replace an idle search
+            // or a higher bid, never a delivery, a reserved task or a journey.
+            if (now < trip.CheckOffersAfter || trip.Target != null || trip.Walking || trip.Inquiry != null ||
+                trip.Delivery != null || trip.Dressings != null)
+                return false;
+            trip.CheckOffersAfter = now.AddSeconds(15);
+            offer = ResidentEconomy.Destination(body, profile, now);
+            if (offer == null || (body.Map == offer.Facet && body.InRange(offer.Place, 2)) ||
+                !ResidentTravel.VisitOffer(body, offer))
+                return false;
+
+            trip.Appointment = offer;
+            trip.CheckOffersAfter = DateTime.MaxValue;
+            trip.Work = WorkRoute.Need.None;
+            trip.Scan = null;
+            trip.Slices = 0;
+            trip.Epoch = profile.IntentEpoch;
+            Notice(body, "market", String.Join("|", "depart", offer.Trader.Value, offer.Product.Name,
+                offer.Price, offer.Facet.MapIndex, offer.Place, (int)(offer.Expires - now).TotalSeconds));
+            return true;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -878,9 +916,18 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Field != null && !trip.Field.Current(body, now))
                 trip.Field = null;
             if (trip.Epoch != profile.IntentEpoch)
+            {
+                if (trip.Appointment != null)
+                {
+                    trip.Appointment = null;
+                    Notice(body, "market", "interrupted");
+                }
                 return Alternate(body, profile, trip, now);
+            }
 
             bool market = shift == Shift.Early || shift == Shift.Late;
+            if (market && VisitMarket(body, profile, trip, now))
+                return true;
             if (market && profile.Job == "Merchant" &&
                 ResidentEconomy.CarryDressings(body, profile, now, ref trip.Delivery, ref trip.AskedAboutDressings))
             {
