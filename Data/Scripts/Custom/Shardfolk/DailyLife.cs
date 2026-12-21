@@ -58,6 +58,26 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        // A failed walk only describes a particular approach to a particular host.
+        // Keep the two latest misses so alternating a shop and a visit cannot loop.
+        private sealed class MissedVisit
+        {
+            internal Point3D Origin;
+            internal Waypoint Stop;
+            internal DateTime Until;
+
+            internal bool Current(ResidentMobile body, DateTime now)
+            {
+                return now < Until && body.Map == Stop.Facet && body.Location == Origin && Stop.Exists();
+            }
+
+            internal bool Matches(Waypoint site)
+            {
+                return Stop.Purpose == site.Purpose && Stop.Entity == site.Entity && Stop.Focus == site.Focus &&
+                    Stop.Generation == site.Generation;
+            }
+        }
+
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
@@ -71,6 +91,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool CheckedStalls;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
+            internal MissedVisit Recent, Prior;
             internal bool WorkedField, WorkedForge;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work;
@@ -489,6 +510,22 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
         }
 
+        internal static void MissedHost(ResidentMobile body, long epoch, Point3D goal, RoadGraph.Search route, DateTime now)
+        {
+            Outing trip;
+            if (!route.Exhausted || route.ClearApproach || route.Origin != body.Location ||
+                !Days.TryGetValue(body, out trip) || !trip.Walking || trip.Epoch != epoch)
+                return;
+
+            Waypoint stop = trip.Target;
+            if (stop == null || stop.Facet != body.Map || stop.Focus != goal || !(stop.Entity is Mobile) ||
+                (stop.Purpose != SiteUse.Shop && stop.Purpose != SiteUse.Citizen && stop.Purpose != SiteUse.Hangout))
+                return;
+
+            trip.Prior = trip.Recent;
+            trip.Recent = new MissedVisit { Origin = body.Location, Stop = stop, Until = now.AddMinutes(3) };
+        }
+
         internal static void FieldBoundary(ResidentMobile body, ResidentRecord profile, long epoch, Point3D goal,
             RoadGraph.Search search, DateTime now)
         {
@@ -705,12 +742,22 @@ namespace Server.Custom.Confictura.Shardfolk
             Outing trip;
             if (!Days.TryGetValue(body, out trip) || trip.Period != period)
             {
+                Outing lastTrip = trip;
                 trip = new Outing();
+                if (lastTrip != null)
+                {
+                    trip.Recent = lastTrip.Recent;
+                    trip.Prior = lastTrip.Prior;
+                }
                 trip.Period = period;
                 trip.Epoch = profile.IntentEpoch;
                 Days[body] = trip;
                 Notice(body, "shift", shift.ToString());
             }
+            if (trip.Recent != null && !trip.Recent.Current(body, now))
+                trip.Recent = null;
+            if (trip.Prior != null && !trip.Prior.Current(body, now))
+                trip.Prior = null;
             if (trip.Field != null && !trip.Field.Current(body, now))
                 trip.Field = null;
             if (trip.Epoch != profile.IntentEpoch)
@@ -837,6 +884,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.SearchLimit = working ? 64 : 16;
                     }
                     Waypoint next = trip.Scan.Advance(body, terrain ? (working ? 256 : 96) : 4);
+                    if (next != null && ((trip.Recent != null && trip.Recent.Matches(next)) ||
+                        (trip.Prior != null && trip.Prior.Matches(next))) &&
+                        !StandingSpots.Near(body.Map, body.Location, next.Focus, Math.Min(next.Reach, 2)))
+                    {
+                        Notice(body, "skip", "closed-route");
+                        next = null;
+                    }
                     if (next != null && work == WorkRoute.Need.BrowseStalls &&
                         trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
