@@ -35,6 +35,13 @@ namespace Server.Custom.Confictura.Shardfolk
             return Stock(body, person, typeof(Cotton)) ?? Stock(body, person, typeof(Flax));
         }
 
+        internal static bool InProgress(ResidentMobile body, ResidentRecord person)
+        {
+            Item thread = Stock(body, person, typeof(SpoolOfThread));
+            return Fibre(body, person) != null || (thread != null && thread.Amount >= 5) ||
+                Stock(body, person, typeof(BoltOfCloth)) != null;
+        }
+
         private static bool Clear(ResidentMobile body, ResidentRecord person, Type type)
         {
             Item item = Stock(body, person, type);

@@ -83,6 +83,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private enum SupplySearch { Shops, Stalls, Gather }
+
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
@@ -93,7 +95,16 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
-            internal bool CheckedStalls, AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow;
+            internal SupplySearch Materials;
+            internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow;
+
+            internal void Passed(Waypoint site)
+            {
+                if (VisitedStalls == null)
+                    VisitedStalls = new List<Serial>();
+                if (!VisitedStalls.Contains(site.Entity.Serial))
+                    VisitedStalls.Add(site.Entity.Serial);
+            }
             internal DressingLead Dressings;
             internal ResidentEconomy.DeliveryLead Delivery;
             internal ResidentEconomy.PublicOffer Appointment;
@@ -741,6 +752,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
+            // An interrupted walk or a vanished offer only rules out that counter.
+            bool missedShop = trip.Work == WorkRoute.Need.WorkshopSupply && trip.Target != null &&
+                trip.Target.Entity != null && trip.Materials == SupplySearch.Shops;
+            if (missedShop)
+                trip.Passed(trip.Target);
             trip.Inquiry = null;
             trip.Target = null;
             trip.Scan = null;
@@ -749,8 +765,19 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.WorkedField = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
-            if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
-                trip.CheckedStalls = true;
+            if (missedShop)
+                trip.Choice = 1;
+            else if (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops &&
+                WorkshopOrders.NeedsInputs(body, profile))
+            {
+                trip.Materials = SupplySearch.Stalls;
+                trip.Choice = 0;
+            }
+            else if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
+            {
+                trip.Materials = SupplySearch.Gather;
+                trip.Choice = 0;
+            }
             else if (TextileWork.Task(trip.Work))
             {
                 if (trip.Textiles != null)
@@ -1042,11 +1069,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
                 Notice(body, "ordinary", work.ToString());
             }
-            if (profile.Job == "Crafter" && !trip.CheckedStalls &&
-                (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.TimberTool ||
-                work == WorkRoute.Need.Timber) && WorkshopOrders.NeedsInputs(body, profile))
-                work = WorkRoute.Need.BrowseStalls;
-            if (work == WorkRoute.Need.WorkshopSupply && profile.Trade == "Tailoring")
+            // Keep the iron factor first. Finish owned raw materials before buying
+            // another batch. Rejections never grant a claim on the next seller.
+            bool sourcing = profile.Job == "Crafter" && (work == WorkRoute.Need.WorkshopSupply ||
+                work == WorkRoute.Need.TimberTool || work == WorkRoute.Need.Timber ||
+                work == WorkRoute.Need.Factor) && WorkshopOrders.NeedsInputs(body, profile);
+            if (sourcing)
+            {
+                if (profile.Trade == "Tailoring" && TextileWork.InProgress(body, profile))
+                    trip.Materials = SupplySearch.Gather;
+                if (trip.Materials == SupplySearch.Shops && work != WorkRoute.Need.Factor)
+                    work = WorkRoute.Need.WorkshopSupply;
+                else if (trip.Materials == SupplySearch.Stalls)
+                    work = WorkRoute.Need.BrowseStalls;
+                else if (trip.Materials == SupplySearch.Gather && work == WorkRoute.Need.Factor)
+                    work = WorkRoute.Need.WorkshopSupply;
+            }
+            if (work == WorkRoute.Need.WorkshopSupply && profile.Trade == "Tailoring" &&
+                (!sourcing || trip.Materials == SupplySearch.Gather))
             {
                 WorkshopOrders.Order order = WorkshopOrders.Select(body, profile);
                 if (order != null && order.Short > 0 && order.Material == typeof(Server.Items.Cloth) &&
@@ -1059,7 +1099,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         return false;
                 }
             }
-            if (work == WorkRoute.Need.WorkshopSupply && FieldWork.Metalworker(profile))
+            if (work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Gather &&
+                FieldWork.Metalworker(profile))
             {
                 WorkshopOrders.Order order = WorkshopOrders.Select(body, profile);
                 if (order != null && order.Tool != null && order.Short > 0 && order.Material == typeof(Server.Items.IronIngot))
@@ -1069,6 +1110,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!trip.Metal.Inspect(body, home, ref work))
                         return false;
                 }
+            }
+            if (sourcing && trip.Materials == SupplySearch.Gather && work == WorkRoute.Need.WorkshopSupply)
+            {
+                // Both markets and the gathering survey are exhausted for this outing.
+                trip.Choice = 2;
+                work = WorkRoute.Need.None;
             }
             Waypoint supplier = null;
             if ((work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition) &&
@@ -1362,11 +1409,9 @@ namespace Server.Custom.Confictura.Shardfolk
             // A catalog match is not a purchase. Try another supplier this outing
             // after a refusal, but keep a successful tool shop available for materials.
             if (work == WorkRoute.Need.BrowseStalls || refusedSupply)
-            {
-                if (trip.VisitedStalls == null)
-                    trip.VisitedStalls = new List<Serial>();
-                trip.VisitedStalls.Add(site.Entity.Serial);
-            }
+                trip.Passed(site);
+            if (work == WorkRoute.Need.Handwork || work == WorkRoute.Need.Smithy)
+                trip.Materials = SupplySearch.Shops;
             trip.Inquiry = null;
             trip.Last = site;
             trip.WorkedField = (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && FieldWork.Busy(body);
