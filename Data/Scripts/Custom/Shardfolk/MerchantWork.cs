@@ -87,7 +87,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentEconomy.Terms.Acceptable(offer.Price, item.Amount, Ask(item.GetType()));
         }
 
-        private static long Limit(ResidentMobile body, ResidentRecord person)
+        internal static long Limit(ResidentMobile body, ResidentRecord person)
         {
             return Math.Min(5000L, Math.Min(Budget(person), TownTrade.Balance(body) - TradeBook.Reserve(person)));
         }

@@ -63,7 +63,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return closest;
         }
 
-        private static StreetOffer Opposite(ResidentMobile actor, bool buying, int units, DateTime now)
+        private static StreetOffer Opposite(ResidentMobile actor, bool buying, int units, DateTime now, bool hearing = false)
         {
             StreetOffer best = null;
             IPooledEnumerable nearby = actor.GetMobilesInRange(2);
@@ -75,7 +75,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == actor || !Together(actor, other))
                         continue;
                     StreetOffer quote = OpenOffer(other, now);
-                    if (quote == null || quote.Parcel is Bow || quote.Buying == buying || quote.Units != units || !quote.Mature(now))
+                    if (quote == null || quote.Parcel is Bow || quote.Buying == buying || quote.Units != units || (!hearing && !quote.Mature(now)))
                         continue;
                     if (best == null || (buying ? quote.Price < best.Price : quote.Price > best.Price) ||
                         (quote.Price == best.Price && quote.Opened < best.Opened))
@@ -186,6 +186,87 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // A remembered bid is a destination and a spending ceiling, never a reservation.
+        // Only the paid parcel and its ordinary Listing lot survive the outing.
+        internal sealed class DeliveryLead
+        {
+            internal Map Facet;
+            internal Point3D Stop;
+            internal int Bid;
+            internal DateTime Until;
+            internal RoadGraph.Search Route;
+        }
+
+        internal static bool CarryDressings(ResidentMobile body, ResidentRecord person, DateTime now,
+            ref DeliveryLead lead, ref bool visited)
+        {
+            if (person.Job != "Merchant" || !Ready(body, person) || !Available(body, person, now))
+                return false;
+            Item held = WorkRoute.SaleItem(body, person);
+            if (held != null || OpenOffer(body, now) != null)
+            {
+                lead = null;
+                return held is Bandage && Attend(body, person, now, false, ref visited);
+            }
+
+            if (visited || Offers.Count == 0 || body.Hunger <= 11 || body.Backpack.GetAmount(typeof(Bandage)) != 0 ||
+                person.Lots.Count >= WorkLots.Limit || MerchantWork.Limit(body, person) <= 0)
+                return false;
+            if (lead != null && (lead.Facet != body.Map || now >= lead.Until))
+                lead = null;
+
+            StreetOffer bid = Opposite(body, false, 10, now, true);
+            if (bid != null)
+            {
+                // Don't compete against an end user at the maker's counter.
+                if (bid.CustomerAllowed(body) && Opposite(body, true, 10, now, true) == null &&
+                    StopHere(body) != null && (lead == null || bid.Price > lead.Bid))
+                {
+                    lead = new DeliveryLead { Facet = body.Map, Stop = body.Location, Bid = bid.Price,
+                        Until = bid.Opened.AddMinutes(5) };
+                    MarketEvent(body, "heard", bid);
+                }
+                return false;
+            }
+
+            if (lead == null || body.InRange(lead.Stop, 2) || !body.InRange(lead.Stop, DailyLife.WorkRadius))
+                return false;
+            StreetOffer ask = Opposite(body, true, 10, now);
+            if (ask == null || ask.Person.Job != "Crafter" || ask.Price >= lead.Bid ||
+                !ask.CustomerAllowed(body) || ask.Price > MerchantWork.Limit(body, person) ||
+                !CanCarry(body, ask.Parcel) || RoadDanger.Avoid(person, body.Map, lead.Stop, now))
+                return false;
+
+            // Preview only a short, local walk with no fares or required purchases.
+            // Use the existing shared travel budget and allow for another decision at the destination.
+            if (lead.Route == null || lead.Route.Origin != body.Location)
+                lead.Route = new RoadGraph.Search(body, lead.Stop, 256, null) { PublicDoorsOnly = true };
+            ResidentTravel.Survey(lead.Route, now);
+            if (!lead.Route.Finished)
+            {
+                DailyLife.Wait(person, now, 1);
+                return true;
+            }
+            if (lead.Route.Path == null || now.AddSeconds(lead.Route.Path.Count + 8) >= lead.Until)
+            {
+                lead = null;
+                MarketEvent(body, "missed", ask);
+                return false;
+            }
+            if (!PayParcel(null, ask, body, ask.Body, ask.Parcel, 10, ask.Price, DateTime.UtcNow))
+                return false;
+
+            Point3D destination = lead.Stop;
+            lead = null;
+            MarketEvent(body, "carrying", ask);
+            if (!ResidentTravel.StartLocal(body, destination, 0, true))
+            {
+                MarketEvent(body, "missed", ask);
+                DailyLife.Wait(person, now, 3);
+            }
+            return true;
+        }
+
         private static Bandage Supply(ResidentMobile body, ResidentRecord person, int units)
         {
             foreach (Item item in body.Backpack.Items)
@@ -202,7 +283,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Attend(ResidentMobile body, ResidentRecord person, DateTime now,
             bool checkedSupply, ref bool visited)
         {
-            if (person.Job != "Adventurer" && (person.Job != "Crafter" || person.Trade != "Tailoring"))
+            if (person.Job != "Adventurer" && person.Job != "Merchant" &&
+                (person.Job != "Crafter" || person.Trade != "Tailoring"))
                 return false;
             if (!Ready(body, person) || !Available(body, person, now))
             {
@@ -227,7 +309,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Bandage parcel = null;
                 if (!buying)
                 {
-                    parcel = Supply(body, person, units);
+                    parcel = person.Job == "Merchant" ? WorkRoute.SaleItem(body, person) as Bandage :
+                        Supply(body, person, units);
                     if (parcel == null)
                         return false;
                 }

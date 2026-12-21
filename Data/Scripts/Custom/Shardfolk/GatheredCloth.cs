@@ -50,15 +50,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 item.GetType() == typeof(BoltOfCloth));
         }
 
-        // Record only this tailor's own, separate, freshly produced material. A different
-        // stack or a new visit to this pack cannot inherit the title of a departing item.
+        private static bool Tracked(ResidentRecord person, WorkLot lot, Item item)
+        {
+            return lot.Serial == item.Serial && lot.Type == item.GetType().FullName &&
+                (lot.Source == "Gather" || (item is Bandage && person.Job == "Merchant" && lot.Source == "Listing"));
+        }
+
+        // A different stack or a new visit to this pack cannot inherit a departing item's title.
         internal static bool Protected(ResidentMobile body, Item item)
         {
             if (!Material(item) || item.Parent != body.Backpack || World.Loading)
                 return false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
-            return person != null && person.Lots.Exists(lot => lot.Serial == item.Serial &&
-                lot.Source == "Gather" && lot.Type == item.GetType().FullName);
+            return person != null && person.Lots.Exists(lot => Tracked(person, lot, item));
         }
 
         internal static void Forget(ResidentMobile body, Item item)
@@ -67,8 +71,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             if (person != null)
-                person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Source == "Gather" &&
-                    lot.Type == item.GetType().FullName);
+                person.Lots.RemoveAll(lot => Tracked(person, lot, item));
         }
 
         internal static bool Plain(Mobile owner, Item item, Type type)

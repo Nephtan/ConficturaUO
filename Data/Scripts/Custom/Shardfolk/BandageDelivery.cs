@@ -136,11 +136,12 @@ namespace Server.Custom.Confictura.Shardfolk
             int pay = m_To.GetAmount(typeof(Gold)), receive = m_From.GetAmount(typeof(Gold));
             Type kind = m_Parcel.GetType();
             int stock = m_From.GetAmount(kind), need = m_To.GetAmount(kind);
-            ResidentMobile archer = m_Parcel is Bow ? m_Buyer as ResidentMobile : null;
-            ResidentRecord customer = archer == null ? null : ResidentRegistry.ActiveProfile(archer);
-            if (archer != null && (customer == null || customer.Lots.Count >= WorkLots.Limit ||
+            ResidentMobile worker = m_Buyer as ResidentMobile;
+            ResidentRecord customer = worker == null ? null : ResidentRegistry.ActiveProfile(worker);
+            bool listing = worker != null && (m_Parcel is Bow || (customer != null && customer.Job == "Merchant"));
+            if (listing && (customer == null || customer.Lots.Count >= WorkLots.Limit ||
                 customer.Lots.Exists(l => l.Serial == m_Parcel.Serial) || IssuedPiece.Recorded(customer, m_Parcel) ||
-                !ExpeditionKit.BowOrder(archer, customer, (Bow)m_Parcel)))
+                (m_Parcel is Bow && !ExpeditionKit.BowOrder(worker, customer, (Bow)m_Parcel))))
                 return false;
             ResidentMobile maker = m_Seller as ResidentMobile;
             ResidentRecord person = maker == null ? null : ResidentRegistry.ActiveProfile(maker);
@@ -169,8 +170,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     stock - m_From.GetAmount(kind) == m_Units &&
                     m_To.GetAmount(kind) - need == m_Units &&
                     (person == null || !person.Lots.Exists(l => l.Serial == m_Parcel.Serial));
-                if (done && customer != null)
-                    WorkLots.Record(archer, customer, m_Parcel, "Listing", m_Total);
+                if (done && listing)
+                    WorkLots.Record(worker, customer, m_Parcel, "Listing", m_Total);
                 return done;
             }
             finally

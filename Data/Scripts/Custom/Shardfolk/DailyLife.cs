@@ -90,6 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal TextileWork.Supply Textiles;
             internal bool CheckedStalls, AskedAboutDressings, OfferedBow;
             internal DressingLead Dressings;
+            internal ResidentEconomy.DeliveryLead Delivery;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
@@ -858,6 +859,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
 
             bool market = shift == Shift.Early || shift == Shift.Late;
+            if (market && profile.Job == "Merchant" &&
+                ResidentEconomy.CarryDressings(body, profile, now, ref trip.Delivery, ref trip.AskedAboutDressings))
+            {
+                if (ResidentTravel.Busy(body))
+                {
+                    trip.Target = null;
+                    trip.Scan = null;
+                    trip.Walking = false;
+                    trip.Epoch = profile.IntentEpoch;
+                }
+                return true;
+            }
             if (market && ResidentEconomy.BowCounter(body, profile, now, ref trip.OfferedBow))
                 return true;
             bool returning = false;

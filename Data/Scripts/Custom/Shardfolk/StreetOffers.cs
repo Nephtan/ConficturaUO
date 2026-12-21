@@ -75,7 +75,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         Price == BowPrice(Body, Person, (Bow)Parcel, Reference);
                 return Reference == UnitAsk(Body, Stop, Units) &&
                     (Buying ? Wants(Body, Person, Units, Price, Reference) :
-                        TextileWork.Parcel(Body, Person, Parcel, Units) && Price == Asking(Body, Person, Parcel as Bandage, Stop, Reference));
+                        Parcel != null && Parcel.Amount == Units && Price == Asking(Body, Person, Parcel as Bandage, Stop, Reference));
             }
         }
 
@@ -148,6 +148,21 @@ namespace Server.Custom.Confictura.Shardfolk
         // of the actual cutting tool, and beat a reachable buyer by at least one gold.
         internal static int Asking(ResidentMobile body, ResidentRecord person, Bandage parcel, BaseVendor stop, int reference)
         {
+            if (person.Job == "Merchant")
+            {
+                if (parcel == null || parcel.Amount != 10 || !BandageDelivery.Plain(body, parcel) ||
+                    IssuedPiece.Recorded(person, parcel))
+                    return 0;
+                WorkLot lot = person.Lots.Find(l => l.Serial == parcel.Serial && l.Source == "Listing");
+                if (lot == null || lot.Cost <= 0 || lot.Cost >= 60000 || lot.MadeUtc > DateTime.UtcNow.Ticks)
+                    return 0;
+                int alternative = Math.Max(lot.Cost, TownTrade.Estimate(stop, body, parcel));
+                if (alternative >= 60000 || alternative >= (long)reference * parcel.Amount ||
+                    !Terms.Acceptable(alternative + 1, parcel.Amount, reference) ||
+                    !WorkLots.ForSale(body, person, parcel, parcel.Amount, alternative + 1))
+                    return 0;
+                return alternative + 1;
+            }
             if (reference <= 0 || parcel == null || !TextileWork.Parcel(body, person, parcel, parcel.Amount))
                 return 0;
             Item shears = WorkGear.Tool(body, typeof(Scissors));
@@ -227,6 +242,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     customer == null || !TakeBow((ResidentMobile)buyer, customer, ask, now))
                     return false;
             }
+            if (bid == null && parcel is Bandage && buyer is ResidentMobile)
+            {
+                ResidentMobile carrier = (ResidentMobile)buyer;
+                customer = ResidentRegistry.ActiveProfile(carrier);
+                if (customer == null || customer.Job != "Merchant" || !Ready(carrier, customer) ||
+                    !Available(carrier, customer, now) || ask == null || !ask.Current(now) || !ask.Mature(now) ||
+                    ask.Person.Job != "Crafter" || ask.Body != seller || ask.Parcel != parcel || ask.Price != price ||
+                    ask.Units != 10 || units != 10 || !Together(carrier, ask.Body) || !ask.CustomerAllowed(carrier) ||
+                    WorkRoute.SaleItem(carrier, customer) != null || price > MerchantWork.Limit(carrier, customer))
+                    return false;
+            }
             BandageDelivery goods = BandageDelivery.Plan(buyer, seller, parcel, units, price);
             if (goods == null)
                 return false;
@@ -247,7 +273,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     ResidentStats.Add(ResidentEvent.DirectEarned, price);
                     if (ask.Person.Transactions[ask.Person.Transactions.Count - 1].Kind == "Recovery")
                         ResidentStats.Add(ResidentEvent.Recovery, price);
-                    else
+                    else if (ask.Person.Job == "Crafter")
                         ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
                 }
                 return true;
