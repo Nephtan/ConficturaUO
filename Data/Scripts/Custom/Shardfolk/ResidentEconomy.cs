@@ -57,7 +57,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // A gift alone cannot establish earnings. Lost coins and healer costs
             // also reduce what is available above the original starting allowance.
-            long liquid = TownTrade.Balance(body) - profile.Transactions[0].Gold;
+            long liquid = TownTrade.Balance(body) - TradeBook.Funded(profile);
             return liquid <= 0 ? 0 : (long)Math.Max(0M, Math.Min(liquid, m_Book.NetEarned(profile)));
         }
 
@@ -102,13 +102,13 @@ namespace Server.Custom.Confictura.Shardfolk
         // This is the sole source of starting funds. Retrying an unfunded visit never refills a spent purse.
         internal static bool Establish(ResidentMobile body, ResidentRecord profile)
         {
-            if (profile.Transactions.Count != 0 || !Ready(body, profile))
+            if (m_Book == null || profile == null || TradeBook.Funded(profile) >= TradeBook.StarterTarget)
                 return false;
 
-            int amount = Terms.Grant(profile);
-            if (amount <= 0)
+            int amount = m_Book.Due(profile);
+            if (amount <= 0 || !Ready(body, profile))
                 return false;
-            return Settle(body, profile, Next(profile), Deal.Grant, 0, 0, 1, amount, 0, delegate
+            return Settle(body, profile, m_Book.GrantTicket(profile), Deal.Grant, 0, 0, 1, amount, 0, delegate
             {
                 int carried = Math.Min(1000, amount);
                 Container pack = body.Backpack;

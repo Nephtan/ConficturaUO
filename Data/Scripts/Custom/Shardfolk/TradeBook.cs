@@ -19,6 +19,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Dictionary<int, long> m_Archived = new Dictionary<int, long>();
         private readonly Dictionary<string, SettlementRecord> m_Totals = new Dictionary<string, SettlementRecord>();
         private readonly List<SettlementRecord> m_Budget = new List<SettlementRecord>();
+        internal const int StarterTarget = 1000;
         private const int PerPerson = 64;
         private const int PerWorld = 8192;
         private const long Hour = TimeSpan.TicksPerHour;
@@ -48,6 +49,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 WorkLots.Validate(person);
                 people.Add(person.Serial, person);
+                person.Supplement = null;
                 m_Archived.Add(person.Serial, 0);
             }
 
@@ -67,6 +69,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
                 ResidentRecord person;
+                if (total != null && total.State == "Supplement")
+                {
+                    if (!Valid(total) || total.Kind != "Grant" || total.Quantity != 1 || total.Item != 0 ||
+                        !DistrictKey(total.BookedAt) || !people.TryGetValue(total.Counterparty, out person) ||
+                        total.Id != person.Id + "/Supplement" || person.Supplement != null ||
+                        person.Transactions == null || person.Transactions.Count == 0 ||
+                        person.Transactions[0] == null || total.CreatedUtc < person.Transactions[0].CreatedUtc ||
+                        total.Gold >= StarterTarget || total.Gold + person.Transactions[0].Gold != StarterTarget)
+                        throw new InvalidDataException("Invalid supplementary grant.");
+                    person.Supplement = total;
+                    continue;
+                }
                 if (!Valid(total) || total.Kind == "Grant" || total.State != "Total" ||
                     !people.TryGetValue(total.Counterparty, out person) || total.Id != person.Id + "/" + total.Kind)
                     throw new InvalidDataException("Invalid archived commerce balance.");
@@ -133,6 +147,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     ((Serial)row.Counterparty).IsItem : row.Counterparty == 0);
         }
 
+        private static void RetainGrant(Dictionary<string, SettlementRecord> grants, string district, SettlementRecord row)
+        {
+            SettlementRecord grant;
+            if (!grants.TryGetValue(district, out grant))
+            {
+                grant = new SettlementRecord { State = "Budget", Id = district, Kind = "Grant", Quantity = 1 };
+                grants.Add(district, grant);
+            }
+            grant.Gold = checked(grant.Gold + row.Gold);
+            grant.CreatedUtc = Math.Max(grant.CreatedUtc, row.CreatedUtc);
+        }
+
         internal static List<SettlementRecord> AfterRemoval(ResidentState state, TradeTerms terms,
             Dictionary<int, ResidentRecord> removing, long now)
         {
@@ -159,6 +185,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
 
+                if (person.Supplement != null)
+                {
+                    if (!state.Ledger.Contains(person.Supplement) || person.Supplement.CreatedUtc > now)
+                        throw new InvalidDataException("Check the supplementary grant before removal.");
+                    RetainGrant(grants, person.Supplement.BookedAt, person.Supplement);
+                }
                 string current = District(person);
                 foreach (SettlementRecord row in person.Transactions)
                 {
@@ -167,14 +199,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         throw new InvalidDataException("Unsettled or future receipt.");
                     if (row.Kind == "Grant")
                     {
-                        SettlementRecord grant;
-                        if (!grants.TryGetValue(district, out grant))
-                        {
-                            grant = new SettlementRecord { State = "Budget", Id = district, Kind = "Grant", Quantity = 1 };
-                            grants.Add(district, grant);
-                        }
-                        grant.Gold = checked(grant.Gold + row.Gold);
-                        grant.CreatedUtc = Math.Max(grant.CreatedUtc, row.CreatedUtc);
+                        RetainGrant(grants, district, row);
                     }
                     else if (!Interior(row.Kind) && row.CreatedUtc > now - Retention)
                     {
@@ -261,9 +286,35 @@ namespace Server.Custom.Confictura.Shardfolk
             return Sum(person, Earnings) - Sum(person, Expenses);
         }
 
+        internal static long Funded(ResidentRecord person)
+        {
+            return person.Transactions.Count == 0 ? 0 : person.Transactions[0].Gold +
+                (person.Supplement == null ? 0 : person.Supplement.Gold);
+        }
+
+        internal int Due(ResidentRecord person)
+        {
+            int amount = m_Terms.Grant(person);
+            if (person.Transactions.Count == 0)
+                return amount;
+            // Only this correction to the 1,000 policy authorizes a supplemental payment.
+            if (person.Supplement != null || amount != StarterTarget)
+                return 0;
+            SettlementRecord original = person.Transactions[0];
+            if (original.Kind != "Grant" || original.State != "Settled" || original.Id != Ticket(person, 1) ||
+                original.Quantity != 1 || original.Gold <= 0 || original.Gold >= StarterTarget)
+                return 0;
+            return StarterTarget - (int)original.Gold;
+        }
+
+        internal string GrantTicket(ResidentRecord person)
+        {
+            return person.Transactions.Count == 0 ? Next(person) : person.Id + "/Supplement";
+        }
+
         internal static int Reserve(ResidentRecord person)
         {
-            return person.Transactions.Count == 0 ? Int32.MaxValue : (int)(person.Transactions[0].Gold / 4);
+            return person.Transactions.Count == 0 ? Int32.MaxValue : (int)(Funded(person) / 4);
         }
 
         private static bool Interior(string kind)
@@ -277,7 +328,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
                 return false;
             bool grant = kind == Deal.Grant;
-            if (grant != (actor.Transactions.Count == 0) || (grant && gold != m_Terms.Grant(actor)))
+            if (grant ? gold != Due(actor) : actor.Transactions.Count == 0)
                 return false;
 
             int active = 0;
@@ -326,7 +377,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool sameHome = actor.MapIndex == person.MapIndex && actor.Territory == person.Territory;
                 if (grant)
                 {
-                    world += rows[0].Gold;
+                    if (person.Supplement != null)
+                    {
+                        if (person.Supplement.CreatedUtc > now)
+                            return false;
+                        if (person.Supplement.BookedAt == districtKey)
+                            district += person.Supplement.Gold;
+                    }
+                    world += Funded(person);
                     if (rows[0].BookedAt == null ? sameHome : rows[0].BookedAt == districtKey)
                         district += rows[0].Gold;
                     continue;
@@ -388,7 +446,9 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool Apply(ResidentRecord actor, string id, Deal kind, int host, int item, int quantity,
             int gold, int tax, long now, Func<bool> effect)
         {
-            if (effect == null || actor == null || Busy || id != Next(actor) || quantity <= 0 ||
+            bool supplement = actor != null && kind == Deal.Grant && actor.Transactions.Count != 0;
+            if (effect == null || actor == null || Busy || id != (supplement ? GrantTicket(actor) : Next(actor)) ||
+                (supplement && (host != 0 || item != 0)) || quantity <= 0 ||
                 (kind == Deal.Grant && quantity != 1) || !Allows(actor, kind, gold, now, host))
                 return false;
 
@@ -401,9 +461,27 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             Busy = true;
-            actor.Transactions.Add(receipt);
+            // Keep the original grant, ordinary sequence numbers and folding boundary intact.
+            if (supplement)
+            {
+                receipt.Counterparty = actor.Serial;
+                receipt.BookedAt = District(actor);
+                m_State.Ledger.Add(receipt);
+            }
+            else
+                actor.Transactions.Add(receipt);
             bool success = effect();
-            if (success)
+            if (supplement)
+            {
+                if (success)
+                {
+                    receipt.State = "Supplement";
+                    actor.Supplement = receipt;
+                }
+                else
+                    m_State.Ledger.Remove(receipt);
+            }
+            else if (success)
                 receipt.State = "Settled";
             else
                 actor.Transactions.RemoveAt(actor.Transactions.Count - 1);

@@ -21,6 +21,9 @@ namespace Server.Custom.Confictura.Shardfolk
         public long BuildAfterUtc, TendedUtc, FitAfterUtc;
         public bool Retired, DeedMissing;
         public List<ExperienceRecord> Memories = new List<ExperienceRecord>();
+        // An index into the private ledger, rebuilt by TradeBook on every load.
+        [XmlIgnore]
+        internal SettlementRecord Supplement;
         public List<SettlementRecord> Transactions = new List<SettlementRecord>();
         public List<int> Gear = new List<int>();
         public List<IssuedPiece> Outfit = new List<IssuedPiece>();
