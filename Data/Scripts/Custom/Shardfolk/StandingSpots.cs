@@ -158,6 +158,21 @@ namespace Server.Custom.Confictura.Shardfolk
             List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen,
             Waypoint resource = null)
         {
+            return Find(actor, anchor, reach, center, excluded, now, passage, out chosen, resource, true);
+        }
+
+        // Check the same legal approach without reserving a tile during route selection.
+        internal static bool CanApproach(ResidentMobile actor, ResidentPortal.Crossing gate, DateTime now)
+        {
+            Point3D stand;
+            return gate != null && gate.From == actor.Map && Find(actor, gate.Entrance, gate.Use ? 2 : 1,
+                false, null, now, gate, out stand, null, false);
+        }
+
+        private static bool Find(ResidentMobile actor, Point3D anchor, int reach, bool center,
+            List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen,
+            Waypoint resource, bool reserve)
+        {
             chosen = Point3D.Zero;
             ResidentRecord profile = ResidentRegistry.ActiveProfile(actor);
             if (profile == null || !WorldActors.Playable(actor.Map) || reach < 0 || reach > 8 ||
@@ -179,11 +194,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         int score = 12 * RoadGraph.Distance(p, actor.Location) + 6 * RoadGraph.Distance(p, anchor) +
                             Math.Abs(p.Z - anchor.Z) + (((int)actor.Serial ^ (x * 17 + y * 29)) & 7);
-                        if (score >= best || excluded.Contains(p) || !Available(facet, p, actor, now) ||
+                        if (score >= best || (excluded != null && excluded.Contains(p)) || !Available(facet, p, actor, now) ||
                             (passage == null ? !Near(facet, p, anchor, reach) : !ResidentPortal.Approach(passage, actor, p)) ||
                             (resource != null && !resource.HarvestSight(p)))
                             continue;
                         chosen = p;
+                        if (!reserve)
+                            return true;
                         best = score;
                     }
                 }

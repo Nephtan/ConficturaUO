@@ -105,7 +105,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (++reviewed > 24)
                     break;
                 DungeonRoad road = DungeonRoad.Pair(gate);
-                if (road == null || !road.Permitted(body))
+                // Adjacent teleporters can share a destination while only the outer
+                // step has a legal approach. Do not discard it behind a blocked step.
+                if (road == null || !road.Permitted(body) || !StandingSpots.CanApproach(body, gate, now))
                     continue;
                 seen.Add(road);
                 DungeonRoad.Rating rating = road.Survey();
