@@ -206,9 +206,20 @@ namespace Server.Custom.Confictura.Shardfolk
             internal RoadGraph.Search Route;
         }
 
-        // A visible tailor at a public counter suggests a place to ask. Do not
-        // inspect that person's offer, inventory or prices before reaching them.
-        private static bool VisitTailor(ResidentMobile body, ResidentRecord person, StreetOffer bid, DateTime now)
+        internal static bool VisitAdventurer(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (person.Job != "Crafter" || person.Trade != "Tailoring" || body.Hunger < 6 ||
+                !Ready(body, person) || !Available(body, person, now) || OpenOffer(body, now) != null)
+                return false;
+            if (body.Backpack.GetAmount(typeof(Bandage)) == 0 &&
+                (WorkGear.Tool(body, typeof(Scissors)) == null || !CraftWork.TimeLeft(person, now)))
+                return false;
+            return VisitCounter(body, person, null, now);
+        }
+
+        // A merchant with a bid looks for a tailor. A tailor with surplus looks for
+        // an adventurer. Neither learns stock, demand or price by looking across town.
+        private static bool VisitCounter(ResidentMobile body, ResidentRecord person, StreetOffer bid, DateTime now)
         {
             ResidentMobile closest = null;
             IPooledEnumerable nearby = body.GetMobilesInRange(12);
@@ -217,12 +228,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (Mobile mobile in nearby)
                 {
                     ResidentMobile other = mobile as ResidentMobile;
-                    if (other == null || other.Region != body.Region || body.InRange(other, 2) || bid.Body.InRange(other, 2) ||
+                    if (other == null || other.Region != body.Region ||
+                        (bid != null && (body.InRange(other, 2) || bid.Body.InRange(other, 2))) ||
                         !ActorRoutine.Perceives(body, other, 12) || !RoadGraph.PublicFloor(body.Map, other.Location))
                         continue;
-                    ResidentRecord maker = ResidentRegistry.ActiveProfile(other);
-                    if (maker == null || maker.Job != "Crafter" || maker.Trade != "Tailoring" ||
-                        maker.Controller != 0 || other.Combatant != null || ResidentTravel.Busy(other) ||
+                    ResidentRecord worker = ResidentRegistry.ActiveProfile(other);
+                    if (worker == null || worker.Controller != 0 ||
+                        (bid == null ? worker.Job != "Adventurer" : worker.Job != "Crafter" || worker.Trade != "Tailoring") ||
+                        other.Combatant != null || ResidentTravel.Busy(other) ||
                         RoadDanger.Avoid(person, body.Map, other.Location, now))
                         continue;
                     BaseVendor counter = StopHere(other);
@@ -230,15 +243,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (site == null || !ActorRoutine.Perceives(body, counter, 12) ||
                         !counter.CheckVendorAccess(body) || DailyLife.BusyCounter(body, site))
                         continue;
+                    if (body.InRange(other, 2))
+                        return false;
                     if (closest == null || body.GetDistanceToSqrt(other) < body.GetDistanceToSqrt(closest))
                         closest = other;
                 }
             }
             finally { nearby.Free(); }
 
-            // Try the visible corner once. The maker may leave. No following or reserved sale.
-            return closest != null && now.AddSeconds(2 * RoadGraph.Distance(body.Location, closest.Location) + 16) <
-                bid.Opened.AddMinutes(5) && ResidentTravel.StartLocal(body, closest.Location, 1, false);
+            // Try the visible corner once. No following or reserved sale.
+            return closest != null && (bid == null || now.AddSeconds(2 * RoadGraph.Distance(body.Location, closest.Location) + 16) <
+                bid.Opened.AddMinutes(5)) && ResidentTravel.StartLocal(body, closest.Location, 1, false);
         }
 
         internal static bool CarryDressings(ResidentMobile body, ResidentRecord person, DateTime now,
@@ -269,7 +284,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     lead = new DeliveryLead { Facet = body.Map, Stop = body.Location, Bid = bid.Price,
                         Until = bid.Opened.AddMinutes(5) };
                     MarketEvent(body, "heard", bid);
-                    if (VisitTailor(body, person, bid, now))
+                    if (VisitCounter(body, person, bid, now))
                     {
                         MarketEvent(body, "approach", bid);
                         return true;

@@ -88,7 +88,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
-            internal bool CheckedStalls, AskedAboutDressings, OfferedBow, HeardBow;
+            internal bool CheckedStalls, AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow;
             internal DressingLead Dressings;
             internal ResidentEconomy.DeliveryLead Delivery;
             internal bool TriedFieldEdge;
@@ -885,8 +885,19 @@ namespace Server.Custom.Confictura.Shardfolk
             bool returning = false;
             if (market && ConsiderDressings(body, profile, trip, now, ref returning))
                 return true;
-            if (market && (returning || TextileWork.ReadyForMarket(body, profile)) &&
-                ResidentEconomy.Attend(body, profile, now, trip.Choice > 0 || trip.Visits > 0 ||
+            bool canAttend = market && (returning || TextileWork.ReadyForMarket(body, profile));
+            if (canAttend && !returning && !trip.AskedAboutDressings && !trip.VisitedAdventurer &&
+                ResidentEconomy.VisitAdventurer(body, profile, now))
+            {
+                trip.VisitedAdventurer = true;
+                trip.Target = null;
+                trip.Scan = null;
+                trip.Walking = false;
+                trip.Epoch = profile.IntentEpoch;
+                Notice(body, "dressings", "visit");
+                return true;
+            }
+            if (canAttend && ResidentEconomy.Attend(body, profile, now, trip.Choice > 0 || trip.Visits > 0 ||
                     (trip.Work == WorkRoute.Need.Supplies && trip.Scan != null && trip.Scan.Finished),
                     ref trip.AskedAboutDressings))
                 return true;
