@@ -278,7 +278,7 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (record.Intent == "Ghost" || (loading && record.Intent == "Travel"))
             {
                 ++record.IntentEpoch;
-                record.Intent = "Rest";
+                record.Intent = HuntingTrip.LoadedIntent(record);
             }
         }
 

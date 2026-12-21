@@ -36,6 +36,17 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.Memories.Find(m => m.Key == Key);
         }
 
+        private const string Resuming = "Resuming hunt";
+
+        // Only a saved walk in progress can request a fresh path after loading.
+        // An ordinary failed or cancelled walk has already lost its Travel intent.
+        internal static string LoadedIntent(ResidentRecord person)
+        {
+            ExperienceRecord note = Journal(person);
+            return person.Intent == "Travel" && note != null && note.Fact != null &&
+                note.Fact.StartsWith("outbound|", StringComparison.Ordinal) ? Resuming : "Rest";
+        }
+
         internal static bool Underway(ResidentRecord person)
         {
             ExperienceRecord note = Journal(person);
@@ -157,6 +168,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        private static bool ResumeOutbound(ResidentMobile body, ResidentRecord person, ExperienceRecord note,
+            string[] route, DateTime now)
+        {
+            if (route.Length != 2 || now.Ticks >= note.ExpiresUtc || body.Map.MapIndex != person.MapIndex ||
+                person.Transactions.Count == 0 || !ResidentEconomy.Terms.Enabled || !Equipped(body, person))
+                return false;
+
+            DungeonRoad road = DungeonRoad.Pair(PassageIndex.Lookup(World.FindItem(note.Subject)));
+            return road != null && road.Outward.Portal.Serial == note.Value && Address(road) == route[1] &&
+                road.Inward.From == body.Map && RoadGraph.Distance(body.Location, road.Inward.Entrance) <= 384 &&
+                road.Permitted(body) && StandingSpots.CanApproach(body, road.Inward, now) &&
+                ResidentTravel.ResumeEntry(body, road, note.SeenUtc, now);
+        }
+
         private static bool Home(ResidentMobile body, ResidentRecord person, ExperienceRecord note, DateTime now)
         {
             Point3D home = new Point3D(person.X, person.Y, person.Z);
@@ -206,6 +231,15 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (phase == "outbound")
                 {
+                    if (person.Intent == Resuming)
+                    {
+                        person.Intent = "Rest";
+                        if (ResumeOutbound(body, person, note, route, now))
+                        {
+                            Note(body, "resumed", note.Subject);
+                            return true;
+                        }
+                    }
                     Change(body, person, note, "failed", null, now, 15);
                     return true;
                 }

@@ -8,6 +8,8 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal static class ResidentTravel
     {
+        private static readonly TimeSpan TripLimit = TimeSpan.FromMinutes(35);
+
         private sealed class Trip
         {
             internal ResidentMobile Traveler;
@@ -178,6 +180,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        internal static bool ResumeEntry(ResidentMobile body, DungeonRoad road, long started, DateTime now)
+        {
+            // The walk keeps its original deadline even if the server restarts repeatedly.
+            if (road == null || started > now.Ticks || started <= now.Ticks - TripLimit.Ticks ||
+                !Through(body, road.Inward, road))
+                return false;
+            Trips[body].Deadline = new DateTime(started, DateTimeKind.Utc) + TripLimit;
+            return true;
+        }
+
         internal static bool AllowedPassage(ResidentMobile body, ResidentPortal.Crossing gate)
         {
             Trip trip;
@@ -212,7 +224,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Destination = map;
             trip.Epoch = ++profile.IntentEpoch;
             trip.Binding = binding;
-            trip.Deadline = DateTime.UtcNow + TimeSpan.FromMinutes(35);
+            trip.Deadline = DateTime.UtcNow + TripLimit;
             Trips.Add(body, trip);
             profile.Intent = "Travel";
             ActorRoutine.Wake(body);
