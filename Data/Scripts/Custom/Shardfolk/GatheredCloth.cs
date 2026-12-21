@@ -37,7 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentRecord person = ResidentRegistry.ActiveProfile(this);
                 if (person != null && (person.Trade == "Bowcraft" || person.Job == "Adventurer"))
                     person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Type == item.GetType().FullName &&
-                        (lot.Source == "Listing" || (lot.Source == "Craft" && lot.Cost > 0)));
+                        (lot.Source == "Listing" || (WorkLots.Crafted(lot) && lot.Cost > 0)));
             }
         }
     }

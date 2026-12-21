@@ -160,7 +160,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             long remaining = purchase.Gold;
             foreach (SettlementRecord row in person.Transactions)
-                if (row.Kind == "Sale" && row.State == "Settled" && row.CreatedUtc > purchase.CreatedUtc)
+                if ((row.Kind == "Sale" || row.Kind == "Recovery") && row.State == "Settled" && row.CreatedUtc > purchase.CreatedUtc)
                     remaining -= row.Gold;
             int floor = 1 + TownTrade.Estimate(stop, body, parcel);
             long price = Math.Max(floor, remaining);
@@ -245,7 +245,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     Leave(ask.Body);
                     ResidentStats.Add(ResidentEvent.DirectEarned, price);
-                    ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
+                    if (ask.Person.Transactions[ask.Person.Transactions.Count - 1].Kind == "Recovery")
+                        ResidentStats.Add(ResidentEvent.Recovery, price);
+                    else
+                        ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
                 }
                 return true;
             }

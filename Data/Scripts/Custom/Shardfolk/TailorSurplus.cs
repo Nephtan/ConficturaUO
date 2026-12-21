@@ -30,7 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // cloth recipe. A previous garment cannot qualify a newly woven bolt.
             foreach (WorkLot output in person.Lots)
             {
-                if (output.Source != "Craft" || output.Type != typeof(Bandana).FullName ||
+                if (!WorkLots.Crafted(output) || output.Type != typeof(Bandana).FullName ||
                     output.MadeUtc <= material.MadeUtc || output.MadeUtc > DateTime.UtcNow.Ticks ||
                     output.Units != 1 || !WorkLots.Held(body, output))
                     continue;

@@ -94,7 +94,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !BandageDelivery.Plain(body, bow) || IssuedPiece.Recorded(person, bow))
                 return 0;
             WorkLot lot = person.Lots.Find(l => l.Serial == bow.Serial);
-            if (lot == null || lot.Source != "Craft" || lot.Units != 1 || lot.Cost <= 0 ||
+            if (lot == null || !WorkLots.Crafted(lot) || lot.Units != 1 || lot.Cost <= 0 ||
                 lot.Cost >= retail || lot.MadeUtc > DateTime.UtcNow.Ticks ||
                 !WorkLots.ForSale(body, person, bow, 1, retail))
                 return 0;

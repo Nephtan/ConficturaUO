@@ -231,6 +231,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 (worker != null && TownTrade.Balance(worker) - total < TradeBook.Reserve(person)))
                 return false;
 
+            Deal purpose = Deal.Practice;
+            if (worker != null)
+            {
+                WorkshopOrders.Order order = WorkshopOrders.Select(worker, person);
+                if (order == null || order.Material != typeof(IronIngot) ||
+                    !WorkshopOrders.Materials(worker, person, order, count, price, out purpose))
+                    return false;
+            }
             Container money = ShopOrder.Funds(buyer, total);
             bool staff = buyer.AccessLevel >= AccessLevel.GameMaster;
             if (money == null && !staff)
@@ -263,12 +271,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (parcel.Parent != buyer.Backpack ||
                         (!staff && !money.ConsumeTotal(typeof(Gold), total)))
                         return false;
+                    if (purpose == Deal.Training)
+                        WorkLots.Record(worker, person, parcel, "Lesson", total);
                     taken = true;
                     return true;
                 };
 
                 bool paid = worker == null ? deliver() :
-                    ResidentEconomy.Settle(worker, person, ResidentEconomy.Next(person), Deal.Practice,
+                    ResidentEconomy.Settle(worker, person, ResidentEconomy.Next(person), purpose,
                         Serial, parcel.Serial, count, total, 0, deliver);
                 if (paid)
                 {

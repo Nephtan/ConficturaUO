@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal enum Deal
     {
-        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal, Spoils, Expedition
+        Grant, Purchase, Sale, Listing, Deed, Practice, Deposit, Withdrawal, Meal, Spoils, Expedition, Training, Recovery
     }
 
     // Owned by the world thread. A receipt is identified by its resident and a non-repeating sequence.
@@ -24,6 +24,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private const int PerWorld = 8192;
         private const long Hour = TimeSpan.TicksPerHour;
         private const long Retention = 2 * Hour;
+        // Gross at risk in a rolling game day, inside the existing workshop limit.
+        internal const int TrainingLimit = 60;
         internal bool Busy { get; private set; }
 
         private static bool Valid(SettlementRecord row)
@@ -281,9 +283,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return value;
         }
 
+        private static readonly string[] Training = { "Training" };
+        private static readonly string[] Recovered = { "Recovery" };
+
         internal decimal NetEarned(ResidentRecord person)
         {
-            return Sum(person, Earnings) - Sum(person, Expenses);
+            // A sample sale can offset training costs, but can never fund a deed by itself.
+            decimal loss = Math.Max(0M, Sum(person, Training) - Sum(person, Recovered));
+            return Sum(person, Earnings) - Sum(person, Expenses) - loss;
         }
 
         internal static long Funded(ResidentRecord person)
@@ -332,7 +339,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             int active = 0;
-            long world = 0, district = 0, player = 0, practice = 0;
+            long world = 0, district = 0, player = 0, practice = 0, training = 0;
             long huntWorld = 0, huntDistrict = 0, huntSource = 0;
             string districtKey = District(actor);
             for (int i = m_Budget.Count - 1; i >= 0; --i)
@@ -395,6 +402,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 for (int i = 1; i < rows.Count; ++i)
                 {
                     SettlementRecord row = rows[i];
+                    if (person == actor && row.Kind == "Training")
+                        training += row.Gold;
                     if (person == actor && (row.Kind == "Practice" || (row.Kind == "Listing" && actor.Job == "Crafter")))
                         practice += row.Gold;
                     if (row.CreatedUtc <= now - Hour || Interior(row.Kind))
@@ -432,8 +441,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 (kind != Deal.Expedition || (((Serial)host).IsItem &&
                     m_Terms.WithinHuntBudget(huntSource + gold, huntDistrict + gold, huntWorld + gold))) &&
                 (kind != Deal.Listing || player + gold <= m_Terms.Hourly) &&
-                ((kind != Deal.Practice && (kind != Deal.Listing || actor.Job != "Crafter")) ||
-                    practice + gold <= m_Terms.Practice);
+                (kind != Deal.Training || (actor.Job == "Crafter" && training + gold <= TrainingLimit)) &&
+                ((kind != Deal.Training && kind != Deal.Practice && (kind != Deal.Listing || actor.Job != "Crafter")) ||
+                    practice + training + gold <= m_Terms.Practice);
         }
 
         internal string Next(ResidentRecord actor)

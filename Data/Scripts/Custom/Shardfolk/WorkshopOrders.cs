@@ -192,6 +192,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     return 0;
             }
 
+            return Margin(body, person, order, offer.Price, buyers);
+        }
+
+        private static double Margin(ResidentMobile body, ResidentRecord person, Order order, int cost,
+            List<BaseVendor> buyers)
+        {
             int replacement = MerchantWork.Ask(order.Tool.GetType());
             SettlementRecord paid = person.Transactions.FindLast(t => t.Kind == "Practice" &&
                 t.Item == order.Tool.Serial && t.State == "Settled");
@@ -224,7 +230,64 @@ namespace Server.Custom.Confictura.Shardfolk
                     break;
                 }
             }
-            return Math.Min(1.0, chance) * price - offer.Price - (double)replacement / order.Tool.UsesRemaining;
+            return Math.Min(1.0, chance) * price - cost - (double)replacement / order.Tool.UsesRemaining;
+        }
+
+        // A resident uses the PlayerMobile skill budget. At the limit a gain
+        // is possible only if another skill can supply the loss (SkillCheck.Gain).
+        private static bool HasRoom(Skills skills, Skill target)
+        {
+            int total = skills.GetBaseTotal();
+            if (total != skills.Cap)
+                return total < skills.Cap;
+            for (int i = 0; i < skills.Length; ++i)
+            {
+                Skill other = skills[i];
+                if (other != null && other != target && other.Lock == SkillLock.Down && other.BaseFixedPoint > 0)
+                    return true;
+            }
+            return false;
+        }
+
+        // Match the ordinary passive skill check without rolling it or awarding a gain.
+        internal static bool CanLearn(ResidentMobile body, Order order)
+        {
+            Skill skill = body.Skills[order.System.MainSkill];
+            if (skill == null || skill.Lock != SkillLock.Up || skill.Base >= skill.Cap ||
+                body.Skills.Cap <= 0 || body.Region.IsPartOf(typeof(Server.Regions.Jail)) ||
+                (Core.AOS && Server.Factions.Faction.InSkillLoss(body)))
+                return false;
+            for (int i = 0; i < order.Recipe.Skills.Count; ++i)
+            {
+                CraftSkill window = order.Recipe.Skills.GetAt(i);
+                if (window.SkillToMake == order.System.MainSkill)
+                    return skill.Value >= window.MinSkill && skill.Value < window.MaxSkill && HasRoom(body.Skills, skill);
+            }
+            return false;
+        }
+
+        internal static bool Materials(ResidentMobile body, ResidentRecord person, Order order,
+            int amount, int price, out Deal purpose)
+        {
+            purpose = Deal.Practice;
+            if (order == null || order.Tool == null || order.Tool.UsesRemaining <= 0 ||
+                order.Tool.CraftSystem != order.System || !CraftWork.TimeLeft(person, DateTime.UtcNow) ||
+                amount <= 0 || amount != order.Short || price <= 0)
+                return false;
+
+            // Value even a partly stocked batch at replacement cost. No speculative
+            // quality premium, off-screen customer or prepayment for a partial batch.
+            int cost = 0;
+            if (!ShopOrder.AddCost(price, order.Recipe.Resources.GetAt(0).Amount, ref cost))
+                return false;
+            if (BaseVendor.BeggingPose(body) == 0 && Margin(body, person, order, cost,
+                MerchantWork.Buyers(body, person)) > 0)
+                return true;
+
+            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1)
+                return false;
+            purpose = Deal.Training;
+            return true;
         }
 
         private static GenericBuyInfo Line(BaseVendor shop, Order order)
@@ -344,16 +407,21 @@ namespace Server.Custom.Confictura.Shardfolk
             if (row == null)
                 return null;
             int amount = order.Tool == null ? 1 : Math.Min(order.Short, row.Amount);
-            Item purchase = TownTrade.Buy(body, person, site, row, amount, Deal.Practice);
+            Deal purpose = Deal.Practice;
+            if (order.Tool != null && !Materials(body, person, order, amount, row.Price, out purpose))
+                return "I left the workshop supplies on the shelf.";
+            Item purchase = TownTrade.Buy(body, person, site, row, amount, purpose);
             if (purchase == null)
                 return "I left the workshop supplies on the shelf.";
             if (purchase is Board && person.Trade == "Bowcraft")
             {
                 SettlementRecord payment = person.Transactions[person.Transactions.Count - 1];
-                if (payment.Item == purchase.Serial && payment.Kind == "Practice" && payment.State == "Settled" &&
+                if (payment.Item == purchase.Serial && payment.Kind == purpose.ToString() && payment.State == "Settled" &&
                     payment.Quantity == amount && payment.Gold > 0 && payment.Gold <= 60000)
                     CraftWork.Boards(body, purchase as Board, amount, (int)payment.Gold);
             }
+            if (purpose == Deal.Training)
+                return "I bought materials to practice my trade.";
             return order.Tool == null ? "I bought a tool for the workshop." : "I bought materials for my trade.";
         }
     }

@@ -21,6 +21,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal string Report;
             internal bool Exceptional;
             internal Board Wood;
+            internal List<Item> Lessons;
             internal int Before, Used, Cost;
         }
 
@@ -61,11 +62,13 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else
             {
-                WorkLot lot = attempt.Person.Lots.Find(l => l.Serial == boards.Serial && l.Source == "Listing");
+                WorkLot lot = attempt.Person.Lots.Find(l => l.Serial == boards.Serial &&
+                    (l.Source == "Listing" || l.Source == "Lesson"));
                 if (lot == null || lot.Units != boards.Amount || lot.Cost <= 0 || !WorkLots.Held(body, lot))
                     return;
                 SettlementRecord payment = attempt.Person.Transactions.FindLast(r => r.Item == boards.Serial);
-                if (payment == null || payment.Kind != "Listing" || payment.State != "Settled" ||
+                string purchase = lot.Source == "Lesson" ? "Training" : "Listing";
+                if (payment == null || payment.Kind != purchase || payment.State != "Settled" ||
                     payment.Gold != lot.Cost || payment.CreatedUtc > lot.MadeUtc || payment.Quantity < lot.Units)
                     return;
                 price = lot.Cost;
@@ -203,6 +206,19 @@ namespace Server.Custom.Confictura.Shardfolk
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);
             BowCost(body, attempt);
+            // Keep references through normal consumption. A different stack in the
+            // pack must not turn this item into a training result.
+            attempt.Lessons = null;
+            foreach (WorkLot lot in attempt.Person.Lots)
+            {
+                if (lot.Source != "Lesson" || !WorkLots.Held(body, lot))
+                    continue;
+                if (attempt.Lessons == null)
+                    attempt.Lessons = new List<Item>();
+                Item input = World.FindItem(lot.Serial);
+                lot.Units = input.Amount;
+                attempt.Lessons.Add(input);
+            }
             CraftContext context = system.GetContext(body);
             return order != null && order.Tool == tool && order.System == system && order.Short == 0 &&
                 order.Material == material && order.Recipe == recipe && context != null &&
@@ -239,7 +255,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 (attempt.Wood.Deleted ? attempt.Before == attempt.Used :
                     attempt.Wood.Parent == body.Backpack && attempt.Before - attempt.Wood.Amount == attempt.Used))
                 cost = attempt.Cost;
-            WorkLots.Record(body, attempt.Person, product, "Craft", cost);
+            bool training = attempt.Lessons != null && attempt.Lessons.Exists(item =>
+                item.Deleted || attempt.Person.Lots.Exists(l => l.Serial == item.Serial && item.Amount < l.Units));
+            WorkLots.Record(body, attempt.Person, product, training ? "Sample" : "Craft", cost);
             if (attempt.Person.Experience < Int32.MaxValue)
                 ++attempt.Person.Experience;
             attempt.Report = quality == 2 ? "I made an exceptional piece today." : "I finished a piece in the workshop.";

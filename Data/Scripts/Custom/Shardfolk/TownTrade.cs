@@ -131,7 +131,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static Item Buy(ResidentMobile body, ResidentRecord person, Waypoint site,
             GenericBuyInfo row, int units, Deal purpose)
         {
-            if (row == null || units < 1 || (purpose != Deal.Purchase && purpose != Deal.Practice &&
+            if (row == null || units < 1 || (purpose != Deal.Purchase && purpose != Deal.Practice && purpose != Deal.Training &&
                 purpose != Deal.Meal && purpose != Deal.Deed) ||
                 !Admitted(body, person, site) || !Customer(body, site, true))
                 return null;
@@ -175,6 +175,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;
+                        if (purpose == Deal.Training)
+                            WorkLots.Record(body, person, bought, "Lesson", total);
                         if (instrument)
                         {
                             person.PaidDeed = bought.Serial;
@@ -262,7 +264,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 sample.Delete();
             }
 
-            return ResidentEconomy.Settle(body, person, ResidentEconomy.Next(person), Deal.Sale,
+            return ResidentEconomy.Settle(body, person, ResidentEconomy.Next(person), WorkLots.Proceeds(person, product.Serial),
                 shop.Serial, product.Serial, count, price, 0, delegate
                 {
                     if (!Customer(body, site, false) || Offer(shop, body, product, count) != price)
@@ -320,7 +322,7 @@ namespace Server.Custom.Confictura.Shardfolk
             for (int i = person.Transactions.Count - 1; i >= 0; --i)
             {
                 SettlementRecord row = person.Transactions[i];
-                if (row.Kind != "Sale" || row.State != "Settled")
+                if ((row.Kind != "Sale" && row.Kind != "Recovery") || row.State != "Settled")
                     break;
                 total += row.Gold;
                 if (person.Job != "Miner" || total >= 60000)

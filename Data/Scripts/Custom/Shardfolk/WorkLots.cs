@@ -44,6 +44,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     lot.MadeUtc <= 0 || lot.MadeUtc > DateTime.MaxValue.Ticks ||
                     (lot.Source != "Gather" && lot.Source != "Smelt" && lot.Source != "Craft" &&
                         lot.Source != "Listing" && lot.Source != "Spoils" &&
+                        lot.Source != "Lesson" && lot.Source != "Sample" &&
                         lot.Source != "Supper" && lot.Source != "Home"))
                     throw new InvalidDataException("Invalid resident stock record.");
                 serials.Add(lot.Serial);
@@ -76,10 +77,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 Source = source, Units = product.Amount, Cost = cost, MadeUtc = DateTime.UtcNow.Ticks });
         }
 
+        internal static bool Crafted(WorkLot lot)
+        {
+            return lot.Source == "Craft" || lot.Source == "Sample";
+        }
+
+        internal static Deal Proceeds(ResidentRecord person, int item)
+        {
+            return person != null && person.Job == "Crafter" &&
+                person.Lots.Exists(l => l.Serial == item && l.Source == "Sample") ? Deal.Recovery : Deal.Sale;
+        }
+
         internal static Item First(ResidentMobile body, ResidentRecord person, string source, Type type)
         {
             foreach (WorkLot lot in person.Lots)
-                if (lot.Source == source && Held(body, lot))
+                if ((source == "Craft" ? Crafted(lot) : lot.Source == source) && Held(body, lot))
                 {
                     Item item = World.FindItem(lot.Serial);
                     if (type.IsInstanceOfType(item))
@@ -96,14 +108,14 @@ namespace Server.Custom.Confictura.Shardfolk
             // A number from a consumed purchase can later be assigned to new output.
             // Require the current lot to establish a later origin, even at a foundry.
             if (person.Transactions.Exists(t => t.Item == item.Serial && t.CreatedUtc >= lot.MadeUtc &&
-                (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Deed" || t.Kind == "Meal")))
+                (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Training" || t.Kind == "Deed" || t.Kind == "Meal")))
                 return false;
             if (lot.Source == "Listing")
                 return (person.Job == "Merchant" || person.Job == "Socialite") &&
                     amount == lot.Units && lot.Cost > 0 && price > lot.Cost;
             if (lot.Source == "Smelt")
                 return person.Job == "Miner" && item is BaseIngot;
-            if (lot.Source == "Craft")
+            if (Crafted(lot))
                 return person.Job == "Crafter";
             return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage");
         }

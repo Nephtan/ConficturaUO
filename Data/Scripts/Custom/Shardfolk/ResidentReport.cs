@@ -202,7 +202,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Line("Grants in gp", ResidentEvent.Grants, "Shop sales gp", ResidentEvent.Sales);
                 Line("Shop goods gp", ResidentEvent.Purchases, "Meals gp", ResidentEvent.Meals);
-                Line("Practice gp", ResidentEvent.Practice, "House deeds gp", ResidentEvent.Deeds);
+                Line("Training gp", ResidentEvent.Training, "Recovered gp", ResidentEvent.Recovery);
+                Line("Workshop gp", ResidentEvent.Practice, "House deeds gp", ResidentEvent.Deeds);
                 Line("Player stalls gp", ResidentEvent.Vendors, "Tax included", ResidentEvent.Tax);
                 Line("Deposits gp", ResidentEvent.Deposits, "Withdrawals gp", ResidentEvent.Withdrawals);
                 Line("Dressed", ResidentEvent.Dressed, "Pieces issued", ResidentEvent.Issued);

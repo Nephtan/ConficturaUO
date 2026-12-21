@@ -104,7 +104,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         // Only visible, ordinary public buyers in the same working district.
-        private static List<BaseVendor> Buyers(ResidentMobile body, ResidentRecord person)
+        internal static List<BaseVendor> Buyers(ResidentMobile body, ResidentRecord person)
         {
             List<BaseVendor> shops = new List<BaseVendor>();
             Point3D home = DailyLife.WorkCenter(body, person);

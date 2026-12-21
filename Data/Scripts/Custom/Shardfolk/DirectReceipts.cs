@@ -43,12 +43,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // Evaluate both before writing either. Reserve a second slot and gross amount
             // for the seller in the buyer's preflight, including the same-district case.
-            if ((seller != null && !Allows(seller, Deal.Sale, total, now, buyerSerial)) ||
+            Deal proceeds = WorkLots.Proceeds(seller, item);
+            if ((seller != null && !Allows(seller, proceeds, total, now, buyerSerial)) ||
                 (buyer != null && !Allows(buyer, Deal.Listing, total, now, sellerSerial, seller)))
                 return false;
 
             SettlementRecord debit = DirectLine(buyTicket, Deal.Listing, sellerSerial, item, quantity, total, now);
-            SettlementRecord credit = DirectLine(sellTicket, Deal.Sale, buyerSerial, item, quantity, total, now);
+            SettlementRecord credit = DirectLine(sellTicket, proceeds, buyerSerial, item, quantity, total, now);
             if ((debit != null && !Valid(debit)) || (credit != null && !Valid(credit)))
                 return false;
 

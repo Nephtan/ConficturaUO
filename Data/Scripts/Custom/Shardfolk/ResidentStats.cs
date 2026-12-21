@@ -16,7 +16,7 @@ namespace Server.Custom.Confictura.Shardfolk
         Death, Revive, Defense, Flee, Shelter, Bandage, Warning, Hunt, Kill, Rights, DeniedLoot,
         Corpses, Gems, NoTarget, Unseen, Abandoned,
         Grants, Sales, Purchases, Meals, Practice, Vendors, Tax, Deeds, Loot, Expeditions,
-        Healers, Deposits, Withdrawals, Dressed, Issued, Upgrades, UpgradeSpend, Banked, Overflow, NoRoom, Returned, ReturnDeferred, DirectEarned, DirectSpent,
+        Healers, Deposits, Withdrawals, Dressed, Issued, Upgrades, UpgradeSpend, Banked, Overflow, NoRoom, Returned, ReturnDeferred, DirectEarned, DirectSpent, Training, Recovery,
         Count
     }
 
@@ -222,6 +222,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Deal.Expedition: Add(ResidentEvent.Expeditions, amount); return;
                 case Deal.Deposit: Add(ResidentEvent.Deposits, amount); return;
                 case Deal.Withdrawal: Add(ResidentEvent.Withdrawals, amount); return;
+                case Deal.Training: Add(ResidentEvent.Training, amount); return;
+                case Deal.Recovery: Add(ResidentEvent.Recovery, amount); return;
                 case Deal.Sale:
                     Add(ResidentEvent.Sales, amount);
                     Craft(person, CraftEvent.Income, amount);
