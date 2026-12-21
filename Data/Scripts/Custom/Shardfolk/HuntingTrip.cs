@@ -265,15 +265,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 UnseenHunt.Cancel(body);
             bool cleared = body.ClearedFoe;
             body.ClearedFoe = false;
-            if (current && (phase == "scouting" || (phase == "hunting" && cleared)) &&
+            bool looked = phase == "exploring" && person.Intent == "Arrived";
+            if (current && (phase == "scouting" || looked || (phase == "hunting" && cleared)) &&
                 body.HuntCycles < UnseenHunt.Cycles && Equipped(body, person) &&
                 Mobile.BodyWeight + body.TotalWeight + 4 <= Server.Misc.WeightOverloading.GetMaxWeight(body))
             {
-                if (HuntRound.Start(body, person, road))
+                bool empty;
+                if (HuntRound.Start(body, person, road, out empty))
                 {
                     ++body.HuntCycles;
                     person.Intent = "Hunting";
                     Change(body, person, note, "hunting", route[1], now, 0);
+                    return true;
+                }
+                // One look beyond the entrance. A refusal, interruption or cold load
+                // must not buy another walk or another round.
+                if (empty && phase == "scouting" && ResidentTravel.Scout(body, body.DungeonEntry))
+                {
+                    Change(body, person, note, "exploring", route[1], now, 0);
                     return true;
                 }
                 Note(body, "no-target", note.Subject);

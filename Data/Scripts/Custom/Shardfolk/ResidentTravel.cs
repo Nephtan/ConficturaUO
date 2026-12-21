@@ -41,7 +41,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Detour;
             internal DateTime Deadline;
             internal ResidentPortal.Crossing Exit, Pinned;
-            internal DungeonRoad Entering;
+            internal DungeonRoad Entering, Scouting;
             internal RoadGraph.Search Route;
             internal BaseDoor Opened;
             internal int OpenedAt;
@@ -109,6 +109,16 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
         {
             return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
+        internal static bool Scout(ResidentMobile body, DungeonRoad road)
+        {
+            if (road == null || !StartLocal(body, body.Location, 0, false))
+                return false;
+            Trip trip = Trips[body];
+            trip.Scouting = road;
+            trip.Expected = body.Location;
+            return true;
         }
 
         internal static bool ReturnFromHunt(ResidentMobile body, Point3D home)
@@ -664,6 +674,23 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Cancel(body);
                 return false;
+            }
+
+            if (trip.Scouting != null)
+            {
+                DungeonRoad road = trip.Scouting;
+                if (body.Location != trip.Expected || body.DungeonEntry != road || trip.Attempts > 0 ||
+                    !road.Permitted(body) || !HuntChoice.Within(road, body) || !HuntingTrip.Equipped(body, record) ||
+                    !ResidentDefense.Supplied(body, record) || !ResidentEconomy.Terms.Enabled)
+                {
+                    Finish(body, trip, "interrupted");
+                    return false;
+                }
+                RoadGraph.Link look = trip.Steps < 12 ? HuntChoice.ScoutStep(body, record, road, now) : null;
+                if (look != null)
+                    return Walk(body, trip, look);
+                Finish(body, trip, "arrived");
+                return true;
             }
 
             if (trip.Route == null && !NextLeg(body, trip, now))

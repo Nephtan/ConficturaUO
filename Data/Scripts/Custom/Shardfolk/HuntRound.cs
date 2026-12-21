@@ -99,8 +99,9 @@ namespace Server.Custom.Confictura.Shardfolk
             return Active.TryGetValue(foe, out round) && round.Foe == foe && round.Current();
         }
 
-        internal static bool Start(ResidentMobile body, ResidentRecord person, DungeonRoad road)
+        internal static bool Start(ResidentMobile body, ResidentRecord person, DungeonRoad road, out bool empty)
         {
+            empty = false;
             DungeonRoad crossed = body.DungeonEntry;
             if (crossed == null || crossed.Inward.Portal != road.Inward.Portal ||
                 crossed.Outward.Portal != road.Outward.Portal || body.Hunt != null || body.Unseen != null ||
@@ -118,6 +119,11 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 search(body, crossed, foe);
                 foe = HuntChoice.Nearest(body, crossed, true);
+            }
+            if (foe == null)
+            {
+                empty = true;
+                return false;
             }
             Item source = DungeonRoad.Source(foe);
             if (source == null || Active.ContainsKey(foe) || Active.ContainsKey(body) || foe.AIObject == null)

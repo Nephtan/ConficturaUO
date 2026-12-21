@@ -115,6 +115,53 @@ namespace Server.Custom.Confictura.Shardfolk
                 hunter.InLOS(foe) && foe.InLOS(hunter) && foe.CanSee(hunter) && foe.CanBeHarmful(hunter, false);
         }
 
+        private static readonly int[] ScoutAngles = { 0, 1, -1, 2, -2 };
+
+        // Count both axes for progress. Walking beside a wall can increase one
+        // coordinate while the ordinary tile range stays the same.
+        private static int Progress(Point3D entry, Point3D floor)
+        {
+            return Math.Abs(floor.X - entry.X) + Math.Abs(floor.Y - entry.Y);
+        }
+
+        // Look along the passage, never toward the coordinates of an unseen foe.
+        // Every step must also work in reverse without a door or a crossing.
+        internal static RoadGraph.Link ScoutStep(ResidentMobile body, ResidentRecord person, DungeonRoad road, DateTime now)
+        {
+            if (Nearest(body, road, true) != null || RoadDanger.Avoid(person, body.Map, body.Location, now))
+                return null;
+            IPooledEnumerable nearby = body.GetMobilesInRange(16);
+            try
+            {
+                foreach (Mobile mobile in nearby)
+                    if (DungeonRoad.Hostile(mobile as BaseCreature) && ActorRoutine.Perceives(body, mobile, 16))
+                        return null;
+            }
+            finally
+            {
+                nearby.Free();
+            }
+
+            Point3D exit = road.Outward.Entrance;
+            Point3D start = body.Location;
+            int away = exit == start ? (int)body.Direction : (int)body.GetDirectionTo(exit) + 4;
+            RoadGraph graph = RoadGraph.For(body.Map);
+            foreach (int offset in ScoutAngles)
+            {
+                Direction heading = (Direction)((away + offset) & 7);
+                RoadGraph.Link step = graph.Probe(body, start, heading, null);
+                if (step == null || step.Door != null || !road.Contains(body.Map, step.End) ||
+                    RoadGraph.Distance(road.Inward.Exit, step.End) > Radius ||
+                    Progress(road.Inward.Exit, step.End) <= Progress(road.Inward.Exit, start) ||
+                    SiteScan.Guarded(body.Map, step.End) || !StandingSpots.Available(body.Map, step.End, body, now))
+                    continue;
+                RoadGraph.Link back = graph.Probe(body, step.End, (Direction)(((int)heading + 4) & 7), null);
+                if (back != null && back.End == start && back.Door == null)
+                    return step;
+            }
+            return null;
+        }
+
         internal static BaseCreature Nearest(ResidentMobile hunter, DungeonRoad road, bool scouting = false)
         {
             BaseCreature best = null;
