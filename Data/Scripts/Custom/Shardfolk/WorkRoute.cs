@@ -29,7 +29,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return choice == 0 ? Need.Meal : Need.Inn;
 
             if (parcel != null)
+            {
+                // Bank storage ends lot tracking. Keep the paid parcel for another visit.
+                if (choice == 1 && (person.Job == "Merchant" || person.Job == "Socialite"))
+                    return Need.None;
                 return choice == 1 && person.Job != "Miner" ? Need.Store : Need.Deliver;
+            }
 
             if (choice == 0)
             {

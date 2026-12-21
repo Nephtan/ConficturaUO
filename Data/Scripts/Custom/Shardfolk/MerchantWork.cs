@@ -126,12 +126,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return shops;
         }
 
-        private static bool Profitable(ResidentMobile body, VendorItem offer, List<BaseVendor> shops)
+        // A catalogue ask limits spending. Only a visible buyer's bid can justify resale.
+        private static double Margin(ResidentMobile body, ResidentRecord person, VendorItem offer, List<BaseVendor> shops)
         {
+            if (person.Job == "Crafter")
+                return WorkshopOrders.Margin(body, person, offer, shops);
+
+            int bid = 0;
             foreach (BaseVendor shop in shops)
-                if (TownTrade.Estimate(shop, body, offer.Item) > offer.Price)
-                    return true;
-            return false;
+                bid = Math.Max(bid, TownTrade.Estimate(shop, body, offer.Item));
+            return bid - offer.Price;
         }
 
         private static bool Suitable(ResidentMobile body, ResidentRecord person, Waypoint site, PlayerVendor shop)
@@ -158,9 +162,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             return Suitable(body, person, site, shop) && TownTrade.Present(body, site) &&
                 RoadGraph.PublicFloor(body.Map, body.Location) && Wanted(shop, offer, Limit(body, person), person.Job == "Crafter") &&
-                (person.Job == "Merchant" || (person.Job == "Crafter" ?
-                    WorkshopOrders.Margin(body, person, offer, Buyers(body, person)) > 0 :
-                    Profitable(body, offer, Buyers(body, person))));
+                Margin(body, person, offer, Buyers(body, person)) > 0;
         }
 
         internal static VendorItem Choose(ResidentMobile body, ResidentRecord person, Waypoint site)
@@ -173,19 +175,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             bool workshop = person.Job == "Crafter";
-            List<BaseVendor> buyers = person.Job == "Merchant" ? null : Buyers(body, person);
+            List<BaseVendor> buyers = Buyers(body, person);
+            if (buyers.Count == 0)
+                return null;
             VendorItem best = null;
-            double score = Double.MinValue;
+            double score = 0;
             foreach (Item item in shop.Backpack.Items)
             {
                 VendorItem offer = shop.GetVendorItem(item);
-                if (!Wanted(shop, offer, ceiling, workshop) || !ResidentEconomy.CanCarry(body, item) ||
-                    (!workshop && buyers != null && !Profitable(body, offer, buyers)))
+                if (!Wanted(shop, offer, ceiling, workshop) || !ResidentEconomy.CanCarry(body, item))
                     continue;
-                double savings = workshop ? WorkshopOrders.Margin(body, person, offer, buyers) :
-                    (long)Ask(item.GetType()) * item.Amount - offer.Price;
-                if (workshop && !(savings > 0))
-                    continue;
+                double savings = Margin(body, person, offer, buyers);
                 if (savings > score)
                 {
                     best = offer;

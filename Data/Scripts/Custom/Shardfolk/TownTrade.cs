@@ -347,6 +347,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Banker teller = site.Entity as Banker;
             if (teller != null && (!Regular(teller) || !teller.CheckVendorAccess(body)))
                 return false;
+            if (person.Job == "Merchant" || person.Job == "Socialite")
+                return false;
             Item product = person.Job == "Miner" ? null : WorkRoute.SaleItem(body, person);
             if (product == null)
                 product = WorkRoute.Stash(body, person);
