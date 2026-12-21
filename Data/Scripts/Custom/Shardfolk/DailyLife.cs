@@ -1028,8 +1028,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.SearchLimit = working ? 64 : 16;
                     }
                     Waypoint next = NextSite(body, trip, work, terrain ? (working ? 256 : 96) : 4);
-                    if (next != null && work == WorkRoute.Need.BrowseStalls &&
-                        trip.VisitedStalls != null && trip.VisitedStalls.Contains(next.Entity.Serial))
+                    if (next != null && next.Entity != null && trip.VisitedStalls != null &&
+                        (work == WorkRoute.Need.BrowseStalls || work == WorkRoute.Need.WorkshopSupply ||
+                            work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                         next = null;
@@ -1190,6 +1191,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!trip.Inquiry.Approved(body, profile).HasValue)
                     return Alternate(body, profile, trip, now);
             }
+            bool refusedSupply = false;
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
@@ -1214,7 +1216,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     trip.TryFoodAfter = now.AddMinutes(3);
                 bool smelting = work == WorkRoute.Need.Forge && profile.Job == "Miner";
                 int before = smelting ? FieldWork.Ingots(body, profile) : 0;
+                bool supplies = !off && host is Server.Mobiles.BaseVendor && profile.Job == "Crafter" &&
+                    (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor);
+                string ticket = supplies ? ResidentEconomy.Next(profile) : null;
                 Errands.Arrive(body, profile, site, now, off, work);
+                refusedSupply = supplies && ticket == ResidentEconomy.Next(profile);
+                if (refusedSupply)
+                    Notice(body, "declined-supply", host.Serial.Value.ToString());
                 trip.WorkedForge = smelting && FieldWork.Ingots(body, profile) > before;
                 if (off && work == WorkRoute.Need.None && host != null)
                     Neighborhood.AskForAlms(body, profile, host, now);
@@ -1225,7 +1233,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 (work == WorkRoute.Need.BrowseStalls && profile.Job != "Crafter" && WorkRoute.SaleItem(body, profile) == null))
                 FinishOuting(body, profile, body.OnBreak ? "rested" :
                     work == WorkRoute.Need.None ? "visit" : work == WorkRoute.Need.Deliver ? "delivered" : "browsed");
-            if (work == WorkRoute.Need.BrowseStalls)
+            // A catalog match is not a purchase. Try another supplier this outing
+            // after a refusal, but keep a successful tool shop available for materials.
+            if (work == WorkRoute.Need.BrowseStalls || refusedSupply)
             {
                 if (trip.VisitedStalls == null)
                     trip.VisitedStalls = new List<Serial>();
