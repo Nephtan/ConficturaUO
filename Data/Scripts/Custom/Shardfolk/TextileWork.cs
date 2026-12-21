@@ -87,6 +87,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal bool Exhausted;
             private SiteScan Scan;
+            internal SiteScan Pending { get { return Exhausted ? null : Scan; } }
             private WorkRoute.Need Surveying;
             private int Slices;
             private bool Crop, Wheel, Loom;

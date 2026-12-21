@@ -313,6 +313,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal sealed class MetalSupply
         {
             private SiteScan Scan;
+            internal SiteScan Pending { get { return Exhausted ? null : Scan; } }
             private bool FoundMine, FoundForge;
             private int Slices;
             internal bool Exhausted;

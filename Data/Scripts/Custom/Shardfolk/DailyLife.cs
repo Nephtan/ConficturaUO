@@ -333,9 +333,21 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Outing trip;
             if (!Awake || Planned >= MaxPlans || World.Loading || World.Saving || body.Deleted ||
-                !Days.TryGetValue(body, out trip) || trip.Target != null || trip.Scan == null ||
-                !trip.Scan.CanSurvey(body.Map, trip.Work == WorkRoute.Need.DiggingTool) ||
-                !WorldActors.Playable(body.Map) ||
+                !Days.TryGetValue(body, out trip) || trip.Target != null || !WorldActors.Playable(body.Map))
+                return;
+
+            // A crafter checks for local materials before choosing a destination.
+            // Share the same spare slot. Only a normal work turn can use the result.
+            SiteScan scan = trip.Scan;
+            bool prospecting = trip.Work == WorkRoute.Need.DiggingTool;
+            if (scan == null && trip.Metal != null)
+            {
+                scan = trip.Metal.Pending;
+                prospecting = true;
+            }
+            if (scan == null && trip.Textiles != null)
+                scan = trip.Textiles.Pending;
+            if (scan == null || !scan.CanSurvey(body.Map, prospecting) ||
                 Facets[body.Map.MapIndex] >= LocalPlans || !Locality.Available(body))
                 return;
 
@@ -354,7 +366,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ++Planned;
             ++Facets[body.Map.MapIndex];
             Locality.Charge(body);
-            trip.Scan.Survey(body.Map, trip.Work == WorkRoute.Need.DiggingTool);
+            scan.Survey(body.Map, prospecting);
         }
 
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
