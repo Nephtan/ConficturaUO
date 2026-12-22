@@ -55,7 +55,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Need.Music;
             if (choice == 0 && Stash(body, person) != null)
                 return Need.Store;
-            if (person.Job == "Miner")
+            if (FieldWork.Logger(person))
+                return FieldWork.Tool(body, false) == null ? Need.TimberTool : Need.Timber;
+            if (FieldWork.Miner(person))
             {
                 if (FieldWork.Ore(body, person) != null)
                     return Need.Forge;
@@ -101,7 +103,9 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (person.Job)
             {
-                case "Miner": return WorkLots.First(body, person, "Smelt", typeof(BaseIngot));
+                case "Miner":
+                    return FieldWork.Logger(person) ? FieldWork.Logs(body, person) :
+                        WorkLots.First(body, person, "Smelt", typeof(BaseIngot));
                 case "Crafter": return WorkLots.First(body, person, "Craft", typeof(Item));
                 case "Socialite":
                 case "Merchant": return WorkLots.First(body, person, "Listing", typeof(Item));
@@ -143,7 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     // A full set of unmatched tiny fragments is still real
                     // property. Store one instead of looking for a fifth load.
-                    if (person.Job == "Miner" && FieldWork.Loaded(body, person) && FieldWork.Ore(body, person) == null)
+                    if (FieldWork.Miner(person) && FieldWork.Loaded(body, person) && FieldWork.Ore(body, person) == null)
                         return ore;
                     continue;
                 }
@@ -158,7 +162,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             // Only the iron trades have a specialist-first pass. The second
             // pass still has to find a real shop and qualify the actual goods.
-            if (need != Need.Factor && (need != Need.Deliver || person.Job != "Miner" ||
+            if (need != Need.Factor && (need != Need.Deliver || !FieldWork.Miner(person) ||
                 !(SaleItem(body, person) is IronIngot)))
                 return false;
             return !IronCounter.Nearby(body.Map, origin, radius);
@@ -242,7 +246,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.Deliver:
                     if (shop == null)
                         return false;
-                    if (person.Job == "Miner")
+                    if (FieldWork.Miner(person))
                     {
                         Item metal = MetalFor(body, person, shop);
                         return metal != null && (!(metal is IronIngot) || choice != 0 || shop is IronCounter);
@@ -262,7 +266,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Item product = SaleItem(body, person);
             if (product == null)
                 return null;
-            if (person.Job == "Miner")
+            if (FieldWork.Miner(person))
                 product = MetalFor(body, person, site == null ? null : site.Entity as BaseVendor);
             if (product == null || !TownTrade.Sell(body, person, site, product, product.Amount))
                 return "I didn't make a sale at that counter.";
@@ -270,6 +274,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "I sold iron to the factor. A smith can ask there for it.";
             if (person.Job == "Merchant" || person.Job == "Socialite")
                 return "I resold my parcel at a profit.";
+            if (product is BaseLog && FieldWork.Logger(person))
+                return "I sold the timber I cut.";
             if (product is BaseIngot)
                 return "I sold the ingots I smelted.";
             return "I made a sale in town.";

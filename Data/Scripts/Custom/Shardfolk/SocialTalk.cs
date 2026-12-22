@@ -227,7 +227,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentRecord p = ResidentRegistry.ActiveProfile(actor as ResidentMobile);
             if (p == null)
                 return null;
-            return p.Job == "Crafter" && !String.IsNullOrEmpty(p.Trade) ? p.Trade : p.Job;
+            return p.Job == "Crafter" && !String.IsNullOrEmpty(p.Trade) ? p.Trade : FieldWork.Occupation(p);
         }
 
         private static string Mood(Mobile actor, Voice role)
@@ -345,6 +345,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             switch (RoleName(actor, voice))
             {
+                case "Woodcutter": return "I like the sound of an axe biting cleanly into wood.";
                 case "Miner": return "There's a note a pick makes when it strikes good ore. That sound makes my day.";
                 case "Blacksmith": return "I like the moment the iron begins to yield under my hammer.";
                 case "Tailoring": return "I love seeing the final stitch disappear into a neat seam.";

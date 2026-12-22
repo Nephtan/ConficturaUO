@@ -32,13 +32,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Enter one name.";
             if (String.IsNullOrEmpty(job))
                 job = Array.Find(JobOrder, j => !m_Plan.Excluded.ContainsKey(j));
-            if (Array.FindIndex(JobOrder, j => Insensitive.Equals(job, j)) < 0 || m_Plan.Excluded.ContainsKey(job))
+            string gathering = FieldWork.Requested(job);
+            string category = gathering == null ? job : "Miner";
+            if (Array.FindIndex(JobOrder, j => Insensitive.Equals(category, j)) < 0 || m_Plan.Excluded.ContainsKey(category))
                 return "Choose an enabled profession.";
             if (!String.IsNullOrEmpty(trade))
             {
-                if (!Insensitive.Equals(job, "Crafter") || CraftChoice.Requested(trade) < 0)
-                    return "Only crafters take a valid speciality.";
-                job = trade;
+                string choice = FieldWork.Requested(trade);
+                if (gathering == "Gatherer" && choice != null && choice != "Gatherer")
+                    job = choice;
+                else if (Insensitive.Equals(job, "Crafter") && CraftChoice.Requested(trade) >= 0)
+                    job = trade;
+                else
+                    return "Only crafters and gatherers take a matching speciality.";
             }
             string key = "staff-" + Guid.NewGuid().ToString("N").Substring(0, 24);
             return Create(from, job, key, name);
@@ -84,7 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         [Usage("BotCreate <name> [job] [speciality]")]
-        [Description("Create one resident nearby. Only a crafter takes a speciality.")]
+        [Description("Create one resident nearby. Choose Crafter plus a trade or Gatherer plus Miner or Woodcutter.")]
         internal static void NameCommand(CommandEventArgs e)
         {
             if (e == null || !IsHumanOnline(e.Mobile) || e.Mobile.AccessLevel < AccessLevel.Administrator)

@@ -37,14 +37,91 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.Job == "Crafter" && (person.Trade == "Blacksmith" || person.Trade == "Tinkering");
         }
 
+        // Keep the original job key for profiles, regional openings, caps and grants.
+        // No specialty on earlier saves means mining. Only a new admission makes a choice.
+        internal const string TimberTrade = "Lumberjacking";
+
+        internal static string Requested(string job)
+        {
+            if (String.Equals(job, "Gatherer", StringComparison.OrdinalIgnoreCase))
+                return "Gatherer";
+            if (String.Equals(job, "Miner", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(job, "Mining", StringComparison.OrdinalIgnoreCase))
+                return "Miner";
+            if (String.Equals(job, "Woodcutter", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(job, TimberTrade, StringComparison.OrdinalIgnoreCase))
+                return "Woodcutter";
+            return null;
+        }
+
+        internal static bool Logger(ResidentRecord person)
+        {
+            return person.Job == "Miner" && person.Trade == TimberTrade;
+        }
+
+        internal static bool Miner(ResidentRecord person)
+        {
+            return person.Job == "Miner" && String.IsNullOrEmpty(person.Trade);
+        }
+
+        internal static string Occupation(ResidentRecord person)
+        {
+            return Logger(person) ? "Woodcutter" : person.Job;
+        }
+
+        private static bool Stand(ResidentMobile body, Map map, Point3D home, SiteUse use)
+        {
+            SiteScan scan = new SiteScan(map, home, use, DailyLife.WorkRadius);
+            while (!scan.Finished)
+            {
+                Waypoint site = scan.Advance(body, 256);
+                if (site == null)
+                    continue;
+                foreach (Point3D spot in site.Approaches())
+                    if (RoadGraph.PublicFloor(map, spot) && RoadGraph.CanVisit(body, map, spot) &&
+                        (use == SiteUse.Forge || site.HarvestSight(spot)))
+                        return true;
+            }
+            return false;
+        }
+
+        // Public supply and demand guide the first occupation. A lead never
+        // reserves a tool or a resource. Real travel and checkout still follow.
+        internal static string Choose(ResidentMobile body, ResidentRecord person, List<ResidentRecord> people)
+        {
+            Map map = Map.Maps[person.MapIndex];
+            Point3D home = new Point3D(person.X, person.Y, person.Z);
+            CraftChoice.Market shops = CraftChoice.Survey(map, home, 25);
+            if (!shops.HasAxe || !shops.BuysLogs || !Stand(body, map, home, SiteUse.Tree))
+                return null;
+            if (shops.Pick && shops.BuysIron && Stand(body, map, home, SiteUse.Mountain) &&
+                Stand(body, map, home, SiteUse.Forge))
+            {
+                int miners = 0, cutters = 0;
+                foreach (ResidentRecord other in people)
+                {
+                    if (other == person || other.Retired || other.MapIndex != person.MapIndex ||
+                        other.Territory != person.Territory)
+                        continue;
+                    if (Miner(other))
+                        ++miners;
+                    else if (Logger(other))
+                        ++cutters;
+                }
+                if (miners < cutters || (miners == cutters && DailyLife.Trait(person, 61, 2) == 0))
+                    return null;
+            }
+            return TimberTrade;
+        }
+
         internal static bool Digger(ResidentRecord person)
         {
-            return person.Job == "Miner" || Metalworker(person);
+            return Miner(person) || Metalworker(person);
         }
 
         internal static bool Woodworker(ResidentRecord person)
         {
-            return person.Job == "Crafter" && (person.Trade == "Carpentry" || person.Trade == "Bowcraft");
+            return Logger(person) || (person.Job == "Crafter" && (person.Trade == "Carpentry" || person.Trade == "Bowcraft"));
         }
 
         internal static Item Tool(ResidentMobile body, bool mining)
@@ -109,7 +186,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Mobile.BodyWeight + body.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
                     WeightOverloading.GetMaxWeight(body))
             {
-                if (job.Person.Job == "Miner")
+                if (Miner(job.Person))
                     DailyLife.PackFull(body, job.Site, job.Epoch);
                 return false;
             }
@@ -152,7 +229,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // Leave room for the pick to come off, a possible bonus and the
             // replacement ingot stack before the native smelt consumes the ore.
             Container pack = body.Backpack;
-            return person.Job == "Miner" && Space(body) && !Loaded(body, person) &&
+            return Miner(person) && Space(body) && !Loaded(body, person) &&
                 person.Lots.Count + 3 <= WorkLots.Limit && Tool(body, true) != null &&
                 (pack.MaxItems == 0 || pack.TotalItems + 4 <= pack.MaxItems);
         }
@@ -178,7 +255,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (tool == null)
                 return mining ? "I need a digging tool before I can get to work." : "I need an axe for this timber.";
             WorkLots.Reconcile(body, person);
-            if (person.Job == "Miner" && (Loaded(body, person) || Ingots(body, person) != 0))
+            if (Logger(person) && Logs(body, person) != null)
+                return "I still have timber to sell.";
+            if (Miner(person) && (Loaded(body, person) || Ingots(body, person) != 0))
                 return "I need to finish this delivery before I dig again.";
             if (!Space(body) || person.Lots.Count + 2 > WorkLots.Limit)
                 return "I need to lighten my pack before I gather more.";

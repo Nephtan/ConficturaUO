@@ -51,7 +51,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Matches(ResidentMobile body, ResidentRecord r)
             {
                 return r != null && (body.Name ?? "").IndexOf(Name, StringComparison.OrdinalIgnoreCase) >= 0 &&
-                    (r.Job.StartsWith(Job, StringComparison.OrdinalIgnoreCase) ||
+                    (FieldWork.Occupation(r).StartsWith(Job, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Job == "Miner" && "Gatherer".StartsWith(Job, StringComparison.OrdinalIgnoreCase)) ||
                     (r.Trade ?? "").StartsWith(Job, StringComparison.OrdinalIgnoreCase)) &&
                     (body.Map == null ? "" : body.Map.Name).StartsWith(Facet, StringComparison.OrdinalIgnoreCase);
             }
@@ -87,7 +88,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (r.Job == "Builder")
                 return "Builder (legacy)";
-            return r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Trade : r.Job;
+            return r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Trade : FieldWork.Occupation(r);
         }
 
         private static string StateOf(ResidentMobile body, ResidentRecord r)

@@ -302,7 +302,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (r.Job)
             {
-                case "Miner": return "I like to know where the nearest forge is.";
+                case "Miner": return FieldWork.Logger(r) ? "I like to know who buys timber." : "I like to know where the nearest forge is.";
                 case "Builder": return BuilderWork.Interest(r);
                 case "Merchant": return "I'm curious what folks are buying.";
                 case "Mage": return "I'm always on the lookout for reagents.";
@@ -474,7 +474,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 chat.Reply = News(body, profile, other, utc, chat);
                 if (chat.Reply == null)
                     return false;
-                Remember(profile, Met + other.Id, other.Job, chat.First.Serial, utc, 240, chat.Map.MapIndex);
+                Remember(profile, Met + other.Id, FieldWork.Occupation(other), chat.First.Serial, utc, 240, chat.Map.MapIndex);
                 Speak(body, chat.First, chat.Reply);
                 return true;
             }
@@ -554,7 +554,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (chat.Opening == null)
                 return;
             Recent.Add(chat);
-            Remember(profile, Met + listener.Id, listener.Job, friend.Serial, now, 240, chat.Map.MapIndex);
+            Remember(profile, Met + listener.Id, FieldWork.Occupation(listener), friend.Serial, now, 240, chat.Map.MapIndex);
             Speak(body, friend, String.Format(chat.Opening, friend.Name));
         }
     }

@@ -218,7 +218,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (person.Job)
             {
-                case "Miner": return "I'm a miner.";
+                case "Miner": return FieldWork.Logger(person) ? "I'm a woodcutter." : "I'm a miner.";
                 case "Builder": return "I'm a builder.";
                 case "Merchant": return "I'm a merchant.";
                 case "Mage": return "I study magic.";
@@ -381,6 +381,9 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (person.Job)
             {
                 case "Miner":
+                    if (FieldWork.Logger(person))
+                        return early ? "I'm looking for straight timber today. Do you know a good stand?" :
+                            "I've been asking around to see who needs logs.";
                     return early ? "Give me a sharp pick and a patch of bare rock and I'm happy." :
                         "I could go for a wash. I can almost taste the dust.";
                 case "Builder":

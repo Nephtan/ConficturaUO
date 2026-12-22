@@ -74,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Tools;
             internal int Buyers;
             internal int Iron, Cloth, Boards;
-            internal bool Smithy;
+            internal bool Smithy, HasAxe, Pick, BuysLogs, BuysIron;
             private readonly bool m_Trained;
 
             internal Market(int skill)
@@ -84,7 +84,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal void Observe(Type type, int count)
             {
-                if (type == typeof(IronIngot))
+                if (type == typeof(Axe) || type == typeof(Hatchet))
+                    HasAxe = true;
+                else if (type == typeof(Pickaxe) || type == typeof(Shovel))
+                    Pick = true;
+                else if (type == typeof(IronIngot))
                     Iron = Math.Min(60000, Iron + Math.Min(60000, count));
                 else if (type == typeof(Board))
                     Boards = Math.Min(60000, Boards + Math.Min(60000, count));
@@ -94,7 +98,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal void Demand(Type type)
             {
-                if (type == typeof(Dagger))
+                if (type == typeof(Log))
+                    BuysLogs = true;
+                else if (type == typeof(IronIngot))
+                    BuysIron = true;
+                else if (type == typeof(Dagger))
                     Buyers |= 1;
                 else if (type == typeof(Bandana))
                     Buyers |= 2;
@@ -196,7 +204,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Capability.PlayerShop | Capability.Contract | Capability.Clone)) == Capability.Trade;
         }
 
-        private static Market Survey(Map map, Point3D home, int skill)
+        internal static Market Survey(Map map, Point3D home, int skill)
         {
             int seen = 0, shops = 0, workshops = 0;
             Market market = new Market(skill);
@@ -225,9 +233,13 @@ namespace Server.Custom.Confictura.Shardfolk
                             market.Smithy = Workshop(vendor);
                     }
                     if (vendor.IsActiveBuyer)
+                    {
+                        if (vendor is IronCounter)
+                            market.BuysIron = true;
                         foreach (IShopSellInfo book in vendor.GetSellInfo())
                             foreach (Type type in book.Types)
                                 market.Demand(type);
+                    }
                     if (++shops >= 32)
                         break;
                 }

@@ -9,6 +9,19 @@ namespace Server.Custom.Confictura.Shardfolk
         private const int SubmitAdmission = 223, CancelAdmission = 224;
         private const int NewName = 12, NewCount = 13, NewRadius = 14;
         private static readonly string[] Trades = { "Roll", "Blacksmith", "Tailor", "Carpenter", "Tinker", "Bowyer" };
+        private static readonly string[] Gathering = { "Local", "Miner", "Woodcutter" };
+
+        private string AdmissionJob(int index)
+        {
+            string category = ResidentRegistry.JobOrder[index];
+            return category == "Miner" ? "Gatherer" : category;
+        }
+
+        private string[] Specialties()
+        {
+            return AdmissionJob(Filter.NewJob) == "Gatherer" ? Gathering : Trades;
+        }
+
         private readonly Map AdmissionFacet;
         private readonly Point3D AdmissionCenter;
         private readonly int AdmissionCount;
@@ -31,15 +44,17 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (Owner.AccessLevel < AccessLevel.Administrator)
                 return;
-            string job = ResidentRegistry.JobOrder[Filter.NewJob];
-            string trade = Trades[Filter.NewTrade];
+            string job = AdmissionJob(Filter.NewJob);
+            string[] options = Specialties();
+            string trade = options[Filter.NewTrade];
+            bool specialty = job == "Crafter" || job == "Gatherer";
             if (Proposal != null)
             {
                 bool one = Proposal == "one";
                 bool local = Proposal == "nearby";
                 AddLabel(32, 95, Gold, one ? "Review resident" : "Review population increase");
                 if (one)
-                    Detail(129, Filter.Given + "     " + job + (job == "Crafter" ? "     " + trade : ""));
+                    Detail(129, Filter.Given + "     " + job + (specialty ? "     " + trade : ""));
                 else
                     Detail(129, String.Format("Add up to {0}. Current population {1} / {2}.", AdmissionCount,
                         ResidentRegistry.ActiveCount, ResidentRegistry.Capacity));
@@ -58,14 +73,14 @@ namespace Server.Custom.Confictura.Shardfolk
             Link(272, 95, AddOne, "Create one");
             Link(410, 95, (int)Section.Operations, "Controls");
             for (int i = 0; i < ResidentRegistry.JobOrder.Length; ++i)
-                Choice(32 + 127 * (i % 4), 128 + 24 * (i / 4), FirstJob + i, ResidentRegistry.JobOrder[i], Filter.NewJob == i);
-            if (job == "Crafter")
+                Choice(32 + 127 * (i % 4), 128 + 24 * (i / 4), FirstJob + i, AdmissionJob(i), Filter.NewJob == i);
+            if (specialty)
             {
-                for (int i = 0; i < Trades.Length; ++i)
-                    Choice(32 + 165 * (i % 3), 178 + 23 * (i / 3), FirstTrade + i, Trades[i], Filter.NewTrade == i);
+                for (int i = 0; i < options.Length; ++i)
+                    Choice(32 + 165 * (i % 3), 178 + 23 * (i / 3), FirstTrade + i, options[i], Filter.NewTrade == i);
             }
             else
-                Detail(187, "Single name, 2 to 16 characters. Choose Crafter for a trade.");
+                Detail(187, "One name, 2 to 16 letters. Crafters and gatherers have specialties.");
             AddImageTiled(30, 227, Width - 60, 2, 10001);
             AddLabel(32, 240, Gold, "How many to add");
             AdmissionInput(187, 238, 68, NewCount, Filter.Quantity, 4);
@@ -110,7 +125,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Filter.NewJob = id - FirstJob;
                 Filter.NewTrade = 0;
             }
-            else if (id >= FirstTrade && id < FirstTrade + Trades.Length)
+            else if (id >= FirstTrade && id < FirstTrade + Specialties().Length &&
+                (AdmissionJob(Filter.NewJob) == "Crafter" || AdmissionJob(Filter.NewJob) == "Gatherer"))
                 Filter.NewTrade = id - FirstTrade;
             else if (id == AddOne)
             {
@@ -140,8 +156,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                 {
                     if (Proposal == "one")
-                        note = ResidentRegistry.Named(Owner, Filter.Given, ResidentRegistry.JobOrder[Filter.NewJob],
-                            Filter.NewTrade == 0 ? null : Trades[Filter.NewTrade]);
+                        note = ResidentRegistry.Named(Owner, Filter.Given, AdmissionJob(Filter.NewJob),
+                            Filter.NewTrade == 0 ? null : Specialties()[Filter.NewTrade]);
                     else
                         note = ResidentRegistry.AddResidents(Owner, AdmissionCount, Proposal == "nearby" ? Int32.Parse(Filter.Radius) : 0);
                     Owner.SendMessage(note);

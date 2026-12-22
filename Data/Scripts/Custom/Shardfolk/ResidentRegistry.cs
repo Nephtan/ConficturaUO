@@ -378,6 +378,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Use a 1 to 32 character request key with letters, numbers or dashes.";
             if (Requests.TryGetValue(request, out existing))
                 return "Existing request. " + Inspect(request);
+            string gathering = FieldWork.Requested(job);
+            if (gathering != null)
+                job = "Miner";
             int craft = CraftChoice.Requested(job);
             if (craft >= 0)
                 job = "Crafter";
@@ -385,14 +388,16 @@ namespace Server.Custom.Confictura.Shardfolk
             Point3D place;
             bool local = String.Equals(job, "local", StringComparison.OrdinalIgnoreCase);
             if (!local && index < 0)
-                return "Choose local, Miner, Crafter, Merchant, Adventurer, Mage, Socialite, blacksmith, tailor, carpenter, tinker or bowyer.";
+                return "Choose local, Gatherer, Miner, Woodcutter, Crafter, Merchant, Adventurer, Mage, Socialite, blacksmith, tailor, carpenter, tinker or bowyer.";
             if (Paused || ActiveCount >= m_Cap || !FindPlace(from, out place))
                 return "Check pause state, global and local home limits and a clear nearby tile.";
 
             string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : JobOrder[index];
             if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
                 return "No opening. Check district density and enabled professions.";
-            return Admit(from.Map, place, occupation, request, craft, name);
+            if (local && occupation == "Miner")
+                gathering = "Gatherer";
+            return Admit(from.Map, place, gathering ?? occupation, request, craft, name);
         }
 
         private static void Startup()
@@ -495,12 +500,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Admit(Map map, Point3D place, string occupation, string request)
         {
+            if (occupation == "Miner")
+                occupation = "Gatherer";
             int craft = CraftChoice.Requested(occupation);
             return Admit(map, place, craft < 0 ? occupation : "Crafter", request, craft, null);
         }
 
         private static string Admit(Map map, Point3D place, string occupation, string request, int craft, string name)
         {
+            string gathering = FieldWork.Requested(occupation);
+            if (gathering != null)
+                occupation = "Miner";
             if (!CanChange() || Paused || ActiveCount >= m_Cap || !ValidRequest(request) ||
                 Requests.ContainsKey(request) || Array.IndexOf(JobOrder, occupation) < 0 || m_Plan.Excluded.ContainsKey(occupation) ||
                 !HomeQuotas.Available(State.People, map, place) || !SiteScan.Home(map, place) ||
@@ -538,7 +548,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Body = body.Female ? 0x191 : 0x190;
                 body.Hue = Utility.RandomSkinHue();
                 body.Name = name;
-                body.Title = "the " + r.Job.ToLowerInvariant();
+                if (gathering == "Gatherer")
+                    r.Trade = FieldWork.Choose(body, r, State.People);
+                else if (gathering == "Woodcutter")
+                    r.Trade = FieldWork.TimberTrade;
+                body.Title = "the " + FieldWork.Occupation(r).ToLowerInvariant();
                 body.RawStr = 70;
                 body.RawDex = 55;
                 body.RawInt = 50;
@@ -626,7 +640,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Mobile m = World.FindMobile(r.Serial);
             if (!IsResident(m))
                 return "Identity check failed.";
-            string role = r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Job + "/" + r.Trade : r.Job;
+            string role = r.Job == "Crafter" && !String.IsNullOrEmpty(r.Trade) ? r.Job + "/" + r.Trade : FieldWork.Occupation(r);
             string result = String.Format("{0} {1} {2} {3} {4} {5}", r.Request, role, r.Id, m.Serial,
                 r.Retired ? "held" : r.Intent, m.Map);
             if (r.Job == "Builder")

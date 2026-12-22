@@ -211,7 +211,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static int Prepare(ResidentMobile body, ResidentRecord profile, int craft)
         {
             Role role = Roles[profile.Job];
-            SkillName skill = role.Skill;
+            SkillName skill = FieldWork.Logger(profile) ? SkillName.Lumberjacking : role.Skill;
             if (profile.Job == "Crafter")
             {
                 skill = CraftChoice.Choose(profile, craft);
@@ -221,7 +221,7 @@ namespace Server.Custom.Confictura.Shardfolk
             body.Skills[skill].Base = 25 + Trait(profile, 4, 51);
             if (FieldWork.Metalworker(profile))
                 StartingSkill(body, SkillName.Mining, skill, 10);
-            if (FieldWork.Woodworker(profile))
+            if (profile.Job == "Crafter" && FieldWork.Woodworker(profile))
             {
                 body.Skills.Lumberjacking.Base = 25 + Trait(profile, 5, 36);
                 if (skill == SkillName.Bowcraft && body.Skills[skill].Base < 30)
@@ -473,6 +473,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static SiteUse Workplace(ResidentRecord profile, Shift shift, bool alternate)
         {
             Role role = Roles[profile.Job];
+            if (FieldWork.Logger(profile))
+                return alternate || shift == Shift.Late ? SiteUse.Shop : SiteUse.Tree;
             SiteUse site = alternate ? role.Alternate : shift == Shift.Early ? role.Early : role.Late;
             // Routines.cfg describes the smith's anvil and forge. Other crafts
             // need a supplier or materials when that day's first choice fails.
@@ -873,14 +875,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 ((use != SiteUse.Mountain && use != SiteUse.Tree) || last.HarvestSight(body.Location));
         }
 
-        private static bool UsableSeam(ResidentMobile body, ResidentRecord profile, Outing trip,
+        private static bool UsableResource(ResidentMobile body, ResidentRecord profile, Outing trip,
             Point3D home, DateTime now)
         {
             Waypoint site = trip.Prospect;
             return Eligible(body, site) && RoadGraph.Distance(home, site.Focus) <= WorkRadius &&
                 !RoadDanger.Avoid(profile, body.Map, site.Focus, now) &&
                 CanStandBeside(body, site, trip.Field) &&
-                WorkRoute.Matches(body, profile, site, WorkRoute.Need.Mine, 0);
+                WorkRoute.Matches(body, profile, site, FieldWork.Logger(profile) ? WorkRoute.Need.Timber : WorkRoute.Need.Mine, 0);
         }
 
         private static bool VisitMarket(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
@@ -1038,7 +1040,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
             // Continue only the current stop. Each visit still waits for the
             // scheduler and invokes the ordinary harvest or smelting target once.
-            if (profile.Job == "Miner" && trip.Choice == 0 && trip.Target == null && trip.Scan == null)
+            if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null)
             {
                 if (trip.WorkedField && trip.Work == WorkRoute.Need.Mine &&
                     (work == WorkRoute.Need.Forge || work == WorkRoute.Need.Store) &&
@@ -1143,16 +1145,17 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (supplier != null)
                 trip.Target = supplier;
-            // Find a usable seam before looking for a pick. Keep only a lead,
-            // never a claim on the vein or a guarantee of a path to it.
-            bool shoppingForPick = profile.Job == "Miner" && work == WorkRoute.Need.DiggingTool;
-            bool prospecting = shoppingForPick && trip.Prospect == null;
+            // Confirm a resource before shopping for its tool. Looking at a
+            // stand never reserves it or guarantees a path to it.
+            bool buyingTool = (FieldWork.Miner(profile) && work == WorkRoute.Need.DiggingTool) ||
+                (FieldWork.Logger(profile) && work == WorkRoute.Need.TimberTool);
+            bool prospecting = buyingTool && trip.Prospect == null;
             if (prospecting)
-                work = WorkRoute.Need.Mine;
-            else if (!shoppingForPick && trip.Prospect != null)
+                work = FieldWork.Logger(profile) ? WorkRoute.Need.Timber : WorkRoute.Need.Mine;
+            else if (!buyingTool && trip.Prospect != null)
             {
-                if (work == WorkRoute.Need.Mine && trip.Target == null &&
-                    UsableSeam(body, profile, trip, home, now))
+                if ((work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && trip.Target == null &&
+                    UsableResource(body, profile, trip, home, now))
                     trip.Target = trip.Prospect;
                 trip.Prospect = null;
             }
@@ -1264,7 +1267,7 @@ namespace Server.Custom.Confictura.Shardfolk
                             }
                             if (prospecting)
                             {
-                                // The second shop choice needs the very same seam.
+                                // The second shop choice needs the same resource.
                                 trip.Choice = 1;
                                 Notice(body, "no-prospect", trip.Scan.Finished ? "exhausted" : "limit");
                             }
@@ -1343,7 +1346,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if ((host != null && !ActorRoutine.Perceives(body, host, site.Reach)) ||
                 (fixture != null && (!body.CanSee(fixture) || !body.InLOS(fixture))))
                 return Alternate(body, profile, trip, now);
-            if (shoppingForPick && !UsableSeam(body, profile, trip, home, now))
+            if (buyingTool && !UsableResource(body, profile, trip, home, now))
             {
                 trip.Prospect = null;
                 Notice(body, "no-prospect", "changed");
@@ -1403,7 +1406,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);
-                bool smelting = work == WorkRoute.Need.Forge && profile.Job == "Miner";
+                bool smelting = work == WorkRoute.Need.Forge && FieldWork.Miner(profile);
                 int before = smelting ? FieldWork.Ingots(body, profile) : 0;
                 bool supplies = !off && host is Server.Mobiles.BaseVendor && profile.Job == "Crafter" &&
                     (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor);

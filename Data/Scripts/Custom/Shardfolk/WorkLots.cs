@@ -121,7 +121,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return (person.Job == "Merchant" || person.Job == "Socialite") &&
                     amount == lot.Units && lot.Cost > 0 && price > lot.Cost;
             if (lot.Source == "Smelt")
-                return person.Job == "Miner" && item is BaseIngot;
+                return FieldWork.Miner(person) && item is BaseIngot;
+            if (lot.Source == "Gather")
+                return FieldWork.Logger(person) && item is BaseLog;
             if (Crafted(lot))
                 return person.Job == "Crafter";
             return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage");

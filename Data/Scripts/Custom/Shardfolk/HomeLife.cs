@@ -213,7 +213,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (person.Job)
             {
-                case "Miner": return typeof(Pickaxe);
+                case "Miner": return FieldWork.Logger(person) ? typeof(Hatchet) : typeof(Pickaxe);
                 case "Merchant": return typeof(Sextant);
                 case "Socialite": return typeof(Tambourine);
                 case "Mage": return typeof(ScribesPen);
