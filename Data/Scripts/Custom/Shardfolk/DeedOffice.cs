@@ -6,18 +6,13 @@ using Server.Multis.Deeds;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // Legacy agents and ordinary architects each own their own copy of this stock.
+    // Opt-in public stock. The existing architects and placement tool are unchanged.
     public sealed class DeedOffice : BaseVendor
     {
         internal const int Price = 43800; // SmallOldHouse.DefaultPrice, before local tax.
         private readonly List<SBInfo> m_Books = new List<SBInfo>();
 
-        internal static bool SellsPlans(BaseVendor shop)
-        {
-            return shop is Architect || (shop is DeedOffice && shop.CantWalk);
-        }
-
-        internal sealed class Plans : SBInfo
+        private sealed class Plans : SBInfo
         {
             private readonly List<GenericBuyInfo> m_Stock = new List<GenericBuyInfo>();
             private readonly GenericSellInfo m_Empty = new GenericSellInfo();

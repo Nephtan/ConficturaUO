@@ -132,14 +132,14 @@ namespace Server.Custom.Confictura.Shardfolk
             GenericBuyInfo row, int units, Deal purpose)
         {
             if (row == null || units < 1 || (purpose != Deal.Purchase && purpose != Deal.Practice && purpose != Deal.Training &&
-                purpose != Deal.Meal && purpose != Deal.Deed) ||
+                purpose != Deal.Meal) ||
                 !Admitted(body, person, site) || !Customer(body, site, true))
                 return null;
 
             BaseVendor shop = (BaseVendor)site.Entity;
-            bool instrument = row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed);
-            if ((purpose == Deal.Deed) != instrument || (instrument && (!DeedOffice.SellsPlans(shop) ||
-                units != 1 || person.PaidDeed != 0 || person.House != 0)))
+            bool contract = row.Type == typeof(HousePlacementTool);
+            if (row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed) ||
+                (contract && (purpose != Deal.Purchase || units != 1)))
                 return null;
             int price = row.Price;
             shop.RefreshShop(body);
@@ -150,7 +150,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             Point3D center = Point3D.Zero;
-            if (instrument && !BuilderWork.CanPurchase(body, person, total, out center))
+            if (contract && !BuilderWork.CanPurchase(body, person, total, out center))
                 return null;
 
             using (ShopOrder order = new ShopOrder(shop, body, true))
@@ -171,15 +171,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         Point3D current;
                         if (!Customer(body, site, true) || Balance(body) - total < TradeBook.Reserve(person) ||
-                            (instrument && (row.Price != total || !DeedOffice.SellsPlans(shop) ||
+                            (contract && (row.Price != total || bought.GetType() != typeof(HousePlacementTool) ||
                             !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;
                         if (purpose == Deal.Training)
                             WorkLots.Record(body, person, bought, "Lesson", total);
-                        if (instrument)
+                        if (contract)
                         {
-                            person.PaidDeed = bought.Serial;
+                            // Only a survey. The tool confers no title or exclusive claim.
                             person.PlotX = center.X;
                             person.PlotY = center.Y;
                             person.PlotZ = center.Z;

@@ -65,7 +65,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool ResumeRoad(ResidentMobile body, ResidentRecord person, DateTime now, DailyLife.Shift shift)
         {
             Point3D town = new Point3D(person.X, person.Y, person.Z);
-            if (person.PaidDeed == 0 || body.Map.MapIndex != person.MapIndex)
+            if (body.Map.MapIndex != person.MapIndex || (person.PaidDeed == 0 && BuilderWork.Contract(body) == null))
                 return false;
             bool homeward = person.Intent == ResidentTravel.CottageRoad;
             bool townward = person.Intent == ResidentTravel.TownRoad;

@@ -426,12 +426,19 @@ namespace Server.Items
             }
 
             Point3D center = prevHouse.Location;
-            Map map = prevHouse.Map;
-
             prevHouse.Delete();
+            PlaceConfirmed(from, center);
+        }
+
+        // The player confirms the preview above. An autonomous buyer must first
+        // validate its own target and the same entry from the classic house list.
+        internal BaseHouse PlaceConfirmed(Mobile from, Point3D center)
+        {
+            if (!from.CheckAlive() || from.Backpack == null ||
+                from.Backpack.FindItemByType(typeof(HousePlacementTool)) == null)
+                return null;
 
             ArrayList toMove;
-            //Point3D center = new Point3D( p.X - m_Offset.X, p.Y - m_Offset.Y, p.Z - m_Offset.Z );
             HousePlacementResult res = HousePlacement.Check(from, m_MultiID, center, out toMove);
 
             switch (res)
@@ -450,7 +457,7 @@ namespace Server.Items
                         BaseHouse house = ConstructHouse(from);
 
                         if (house == null)
-                            return;
+                            return null;
 
                         house.Price = m_Cost;
 
@@ -487,7 +494,7 @@ namespace Server.Items
                                 house.RemoveKeys(from);
                                 house.Delete();
                                 from.SendLocalizedMessage(1060646); // You do not have the funds available in your bank box to purchase this house.  Try placing a smaller house, or adding gold or checks to your bank box.
-                                return;
+                                return null;
                             }
                         }
 
@@ -502,6 +509,7 @@ namespace Server.Items
                             else if (o is Item)
                                 ((Item)o).Location = house.BanLocation;
                         }
+                        return house;
                     }
 
                     break;
@@ -531,6 +539,7 @@ namespace Server.Items
                     break;
                 }
             }
+            return null;
         }
 
         public bool OnPlacement(Mobile from, Point3D p)

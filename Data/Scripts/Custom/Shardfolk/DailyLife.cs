@@ -1238,7 +1238,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.FollowedShopkeeper = false;
                 if (use == SiteUse.Plot)
                 {
-                    trip.Target = BuilderWork.Destination(body, profile);
+                    if (work == WorkRoute.Need.Build && profile.PaidDeed == 0)
+                    {
+                        // The construction contract is reusable. A previous choice of
+                        // site cannot reserve the land or guarantee today's route.
+                        if (trip.Inquiry == null)
+                            trip.Inquiry = new BuilderWork.Inquiry(body, profile);
+                        if (!trip.Inquiry.Finished(body, profile, now))
+                        {
+                            // Consume the saved road instruction once. Leaving it
+                            // active would discard the survey on every decision.
+                            profile.Intent = "Checking the roads to a cottage";
+                            return true;
+                        }
+                    }
+                    trip.Target = BuilderWork.Destination(body, profile, trip.Inquiry);
+                    trip.Inquiry = null;
                     if (trip.Target == null)
                         return Alternate(body, profile, trip, now);
                 }
@@ -1343,7 +1358,6 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Waypoint site = trip.Target;
             if (trip.Walking && working && use == SiteUse.Shop && !trip.FollowedShopkeeper &&
-                (work != WorkRoute.Need.Deed || site.Entity is Server.Mobiles.Architect) &&
                 site.Entity != null && site.Entity.Location != site.Focus)
             {
                 Waypoint fresh = MovedShopkeeper(body, profile, site, home, now);

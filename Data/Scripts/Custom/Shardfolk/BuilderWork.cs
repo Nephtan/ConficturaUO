@@ -263,7 +263,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 RoadGraph.Distance(new Point3D(person.X, person.Y, person.Z), center) <= DailyLife.WorkRadius;
         }
 
-        // This is a transient inquiry at the deed counter. No gold, item or
+        // This is a transient inquiry at the contract counter. No gold, item or
         // reservation changes hands while a route is being considered.
         internal sealed class Inquiry
         {
@@ -434,20 +434,48 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        private static HousePlacementEntry Cottage()
+        {
+            foreach (HousePlacementEntry entry in HousePlacementEntry.ClassicHouses)
+                if (entry.Type == typeof(SmallOldHouse) && entry.MultiID == 0x64 &&
+                    entry.Offset == new Point3D(0, 4, 0) && entry.Cost > 0)
+                    return entry;
+            return null;
+        }
+
+        internal static HousePlacementTool Contract(ResidentMobile body)
+        {
+            Item tool = body.Backpack == null ? null : body.Backpack.FindItemByType(typeof(HousePlacementTool));
+            if (tool == null || tool.Deleted || tool.Parent != body.Backpack || !tool.Movable ||
+                tool.GetType() != typeof(HousePlacementTool) || tool.Amount != 1 || tool.GetBounce() != null ||
+                tool.HeldBy != null || tool.InSecureTrade || !tool.IsAccessibleTo(body))
+                return null;
+            return (HousePlacementTool)tool;
+        }
+
         private static bool Funded(ResidentMobile body, ResidentRecord person, int quote)
         {
-            if (person.PaidDeed != 0 || person.House != 0 || quote < DeedOffice.Price ||
-                person.BuildAfterUtc > DateTime.UtcNow.Ticks || ResidentEconomy.HomeSavings(body, person) < quote)
+            if (person.PaidDeed != 0 || person.House != 0 || quote < 0 || body.Backpack == null)
                 return false;
+            HousePlacementEntry entry = Cottage();
             BankBox bank = body.FindBankNoCreate();
-            return bank != null && body.Backpack.FindItemByType(typeof(HouseDeed)) == null &&
-                bank.FindItemByType(typeof(HouseDeed)) == null;
+            return entry != null && bank != null && bank.Owner == body && bank.Parent == body &&
+                Banker.GetBalance(body) >= entry.Cost &&
+                ResidentEconomy.HomeSavings(body, person) >= (long)entry.Cost + quote &&
+                body.Backpack.FindItemByType(typeof(HouseDeed)) == null && bank.FindItemByType(typeof(HouseDeed)) == null;
+        }
+
+        private static bool NeedsContract(ResidentMobile body, ResidentRecord person, int quote)
+        {
+            return person.BuildAfterUtc <= DateTime.UtcNow.Ticks && Funded(body, person, quote) &&
+                body.Backpack.FindItemByType(typeof(HousePlacementTool)) == null &&
+                body.FindBankNoCreate().FindItemByType(typeof(HousePlacementTool)) == null;
         }
 
         internal static bool CanPurchase(ResidentMobile body, ResidentRecord person, int quote, out Point3D center)
         {
             center = Point3D.Zero;
-            if (Busy || !Funded(body, person, quote))
+            if (Busy || quote <= 0 || !NeedsContract(body, person, quote))
                 return false;
             Inquiry inquiry = DailyLife.HousingInquiry(body);
             if (inquiry != null)
@@ -467,10 +495,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Offered(ResidentMobile body, ResidentRecord person, BaseVendor shop)
         {
-            if (!DeedOffice.SellsPlans(shop))
-                return false;
-            GenericBuyInfo deed = TownTrade.Find(shop, typeof(StonePlasterHouseDeed));
-            return deed != null && Funded(body, person, deed.Price);
+            // Use the same visible stock at regular architects and real estate brokers.
+            GenericBuyInfo tool = TownTrade.Find(shop, typeof(HousePlacementTool));
+            return tool != null && NeedsContract(body, person, tool.Price);
         }
 
         internal static WorkRoute.Need Next(ResidentMobile body, ResidentRecord person)
@@ -478,32 +505,30 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.House != 0)
                 return person.TendedUtc <= DateTime.UtcNow.AddHours(-2).Ticks && Title(body, person) ?
                     WorkRoute.Need.Tend : WorkRoute.Need.None;
+            bool legacy = person.PaidDeed != 0;
+            bool buy = !legacy && Contract(body) == null;
             if (person.BuildAfterUtc > DateTime.UtcNow.Ticks ||
-                (person.PaidDeed == 0 ? !Funded(body, person, DeedOffice.Price) : Paper(body, person) == null))
+                (legacy ? Paper(body, person) == null : buy ? !NeedsContract(body, person, 0) : !Funded(body, person, 0)))
                 return WorkRoute.Need.None;
             if (Available(body, person) == null)
             {
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 return WorkRoute.Need.None;
             }
-            return person.PaidDeed == 0 ? WorkRoute.Need.Deed : WorkRoute.Need.Build;
+            return buy ? WorkRoute.Need.Deed : WorkRoute.Need.Build;
         }
 
         internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor office)
         {
             if (site == null || office != site.Entity || !Offered(body, person, office))
                 return null;
-            GenericBuyInfo offer = TownTrade.Find(office, typeof(StonePlasterHouseDeed));
-            if (offer == null)
-                return "There were no cottage deeds left.";
-            Item deed = TownTrade.Buy(body, person, site, offer, 1, Deal.Deed);
-            if (deed == null)
+            GenericBuyInfo offer = TownTrade.Find(office, typeof(HousePlacementTool));
+            if (TownTrade.Buy(body, person, site, offer, 1, Deal.Purchase) == null)
             {
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
-                return "I couldn't pay for the deed today.";
+                return "I couldn't buy the construction contract today.";
             }
-            return office is Architect ? "I paid the architect for a stone and plaster cottage." :
-                "I paid the house agent for a stone and plaster cottage.";
+            return "I bought a construction contract. The cottage will be paid for when I build it.";
         }
 
         internal static Point3D Front(Map map, Point3D center)
@@ -512,14 +537,36 @@ namespace Server.Custom.Confictura.Shardfolk
             return new Point3D(x, y, map.GetAverageZ(x, y));
         }
 
-        internal static Waypoint Destination(ResidentMobile body, ResidentRecord person)
+        internal static Waypoint Destination(ResidentMobile body, ResidentRecord person, Inquiry survey = null)
         {
             Point3D center;
             if (person.House == 0)
             {
                 Plot plot = Available(body, person);
-                if (plot == null || Paper(body, person) == null)
+                if (plot == null)
                     return null;
+                if (person.PaidDeed != 0)
+                {
+                    if (Paper(body, person) == null)
+                        return null;
+                }
+                else
+                {
+                    if (Contract(body) == null || !Funded(body, person, 0))
+                        return null;
+                    if (survey != null)
+                    {
+                        Point3D? chosen = survey.Approved(body, person);
+                        if (!chosen.HasValue)
+                            return null;
+                        plot = Plots.Find(p => p.Facet == person.MapIndex && p.Center == chosen.Value);
+                    }
+                    if (plot == null || (survey == null && !Nearby(body, person, plot.Center)))
+                        return null;
+                    person.PlotX = plot.Center.X;
+                    person.PlotY = plot.Center.Y;
+                    person.PlotZ = plot.Center.Z;
+                }
                 center = plot.Center;
                 plot.Worker = body;
                 plot.Until = DateTime.UtcNow.AddMinutes(Nearby(body, person, center) ? 3 : 35);
@@ -558,10 +605,46 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.House == 0)
             {
                 Plot plot = Held(body, goal);
-                return plot != null && PaidSite(person, plot.Center) && Paper(body, person) != null;
+                return plot != null && PaidSite(person, plot.Center) &&
+                    (person.PaidDeed != 0 ? Paper(body, person) != null : Contract(body) != null);
             }
             SmallOldHouse house = Home(body, person);
             return house != null && house.Map == body.Map && Front(house.Map, house.Location) == goal.Focus;
+        }
+
+        private static string Construct(ResidentMobile body, ResidentRecord person, Plot plot)
+        {
+            HousePlacementEntry entry = Cottage();
+            HousePlacementTool tool = Contract(body);
+            if (entry == null || tool == null || !Funded(body, person, 0))
+                return "I still need the contract and enough savings in the bank.";
+            Point3D center = plot.Center;
+            int balance = Banker.GetBalance(body);
+            // Only a successful placement earns the housing receipt. The reusable
+            // contract remains in the pack and its purchase is an ordinary expense.
+            bool placed = ResidentEconomy.Settle(body, person, ResidentEconomy.Next(person), Deal.Deed,
+                body.Serial, tool.Serial, 1, entry.Cost, 0, delegate
+                {
+                    if (Contract(body) != tool || !Funded(body, person, 0) || !Title(body, person) ||
+                        BaseHouse.HasAccountHouse(body) || !Plots.Contains(plot) || !Clear(plot, body, person) ||
+                        !SiteScan.EmptyPlot(body, center))
+                        return false;
+                    BaseHouse house = entry.PlaceConfirmed(body, center);
+                    if (house == null)
+                    {
+                        if (Banker.GetBalance(body) != balance || !Title(body, person))
+                            throw new InvalidOperationException("Incomplete construction refusal.");
+                        return false;
+                    }
+                    person.House = house.Serial;
+                    person.PaidDeed = tool.Serial;
+                    if (!Title(body, person) || Contract(body) != tool || Banker.GetBalance(body) != balance - entry.Cost)
+                        throw new InvalidOperationException("Check the construction contract, bank and title together.");
+                    return true;
+                });
+            if (!placed)
+                return "I couldn't build there today. I kept the contract.";
+            return MoveIn(body, person);
         }
 
         private static string Raise(ResidentMobile body, ResidentRecord person, Plot plot)
@@ -591,6 +674,11 @@ namespace Server.Custom.Confictura.Shardfolk
             person.PlotZ = center.Z;
             if (!Title(body, person))
                 throw new InvalidOperationException("Missing cottage or sign.");
+            return MoveIn(body, person);
+        }
+
+        private static string MoveIn(ResidentMobile body, ResidentRecord person)
+        {
             person.TendedUtc = DateTime.UtcNow.Ticks;
             person.BuildAfterUtc = 0;
             CityHomes.Built(body);
@@ -616,7 +704,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Busy = true;
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
-                return Raise(body, person, Held(body, goal));
+                Plot plot = Held(body, goal);
+                return person.PaidDeed == 0 ? Construct(body, person, plot) : Raise(body, person, plot);
             }
             catch (Exception)
             {
