@@ -1074,7 +1074,24 @@ namespace Server.Custom.Confictura.Shardfolk
         // access requires returning to the house, even for the owner.
         internal static Item ProtectedPiece(ResidentMobile body, ResidentRecord person)
         {
-            SmallOldHouse home = AccessibleHome(body, person);
+            return SecuredFurnishing(body, person, AccessibleHome(body, person));
+        }
+
+        // A retired owner has no active itinerary. A confirmed estate review
+        // can still verify title and custody without opening or using the box.
+        internal static Item ClosedShopFurnishing(ResidentMobile body, ResidentRecord person)
+        {
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (home == null || home.Public || !home.IsActive || home.MovingCrate != null ||
+                HomeShop.ReturnDue(person) != null || !home.HasSecureAccess(body, SecureLevel.Owner))
+                return null;
+            Item piece = SecuredFurnishing(body, person, home);
+            WoodenBox box = piece == null ? null : piece.Parent as WoodenBox;
+            return box != null && box.BlessedFor == null && HasPurchase(person, box) ? piece : null;
+        }
+
+        private static Item SecuredFurnishing(ResidentMobile body, ResidentRecord person, SmallOldHouse home)
+        {
             if (home == null || body.Account != null || body.AccessLevel != AccessLevel.Player ||
                 !BuilderWork.Title(body, person) || home.CoOwners.Count != 0 ||
                 home.Secures.Count != 1 || home.LockDowns.Count != 0 ||
@@ -1102,7 +1119,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Purchased(ResidentRecord person, Item item)
         {
-            return item != null && !item.Deleted && item.Amount == 1 && item.Movable && !item.Nontransferable &&
+            return item != null && item.Movable && HasPurchase(person, item);
+        }
+
+        private static bool HasPurchase(ResidentRecord person, Item item)
+        {
+            return !item.Deleted && item.Amount == 1 && !item.Nontransferable &&
                 item.IsStandardLoot() && item.GetBounce() == null && item.HeldBy == null && !item.InSecureTrade &&
                 item.Spawner == null && !IssuedPiece.Recorded(person, item) &&
                 person.Transactions.Exists(r => r.Item == item.Serial && r.Kind == "Purchase" &&

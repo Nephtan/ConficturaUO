@@ -72,6 +72,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly HouseSign Sign;
             internal readonly BaseHouseDoor Door;
             private readonly Item Display;
+            private readonly WoodenBox Storage;
             private readonly CityManagementStone Citizenship;
             internal readonly List<string> Lines = new List<string>();
             internal long Bank, Carried;
@@ -111,9 +112,20 @@ namespace Server.Custom.Confictura.Shardfolk
                     Door = House.Doors.Count == 1 ? House.Doors[0] as BaseHouseDoor : null;
                     WorkLot lot = person.Lots.Find(l => l.Source == "Home");
                     Display = lot == null ? null : HomeLife.Display(Body, person, lot);
+                    if (Display == null && House.Secures.Count != 0)
+                    {
+                        Display = HomeLife.ClosedShopFurnishing(Body, person);
+                        if (Display != null)
+                        {
+                            Storage = (WoodenBox)Display.Parent;
+                            Goods.Add(Storage.Serial, new Holding { Asset = Storage, Parent = House, Amount = 1,
+                                Name = Storage.Name, Art = Storage.ItemID, Hue = Storage.Hue });
+                            Lines.Add(String.Format("Owner box  {0}  {1}", Storage.Serial, Storage.GetType().Name));
+                        }
+                    }
                     if (Display != null)
                     {
-                        Goods.Add(Display.Serial, new Holding { Asset = Display, Parent = House, Amount = 1,
+                        Goods.Add(Display.Serial, new Holding { Asset = Display, Parent = Storage == null ? (object)House : Storage, Amount = 1,
                             Name = Display.Name, Art = Display.ItemID, Hue = Display.Hue });
                         Lines.Add(String.Format("Cottage  {0}  {1}", Display.Serial, Display.GetType().Name));
                     }
@@ -164,9 +176,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     House.VendorRentalContracts.Count == 0 && House.VendorInventories.Count == 0 &&
                     House.InternalizedVendors.Count == 0 && House.RelocatedEntities.Count == 0 &&
                     House.MovingCrate == null && House.Addons.Count == 0 &&
-                    House.LockDowns.Count == (Display == null ? 0 : 1) &&
-                    (Display == null || House.LockDowns.Contains(Display)) &&
-                    House.Secures.Count == 0 && House.GetHouseEntities().TrueForAll(i => i == Display) &&
+                    House.LockDowns.Count == (Display == null || Storage != null ? 0 : 1) &&
+                    (Display == null || Storage != null || House.LockDowns.Contains(Display)) &&
+                    House.Secures.Count == (Storage == null ? 0 : 1) &&
+                    House.GetHouseEntities().TrueForAll(i => i == (Storage == null ? Display : Storage)) &&
                     House.GetItems().Count == 0 && House.GetMobiles().TrueForAll(m => m == Body);
             }
 
@@ -193,7 +206,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     // The fresh review above binds the one recorded decoration to
                     // its actual house and owner. Unknown goods block full removal.
-                    if (Display != null)
+                    if (Storage != null)
+                    {
+                        if (HomeLife.ClosedShopFurnishing(Body, Person) != Display || Display.Parent != Storage)
+                            throw new InvalidDataException();
+                        House.ReleaseSecure(Body, Storage);
+                        if (Storage.IsSecure || !Storage.Movable || Storage.Items.Count != 1 || Display.Parent != Storage)
+                            throw new InvalidDataException();
+                        Display.Delete();
+                        if (Storage.Items.Count != 0)
+                            throw new InvalidDataException();
+                        Storage.Delete();
+                    }
+                    else if (Display != null)
                     {
                         House.Release(Body, Display);
                         if (Display.IsLockedDown || Display.Parent != null || !Display.Movable)
