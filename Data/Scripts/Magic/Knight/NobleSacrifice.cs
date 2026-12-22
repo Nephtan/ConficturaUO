@@ -106,8 +106,7 @@ namespace Server.Spells.Chivalry
                             if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 3))
                                 continue;
 
-                            Server.Items.HenchmanItem.ResurrectHenchman(m);
-
+                            // The offer belongs to the fallen target alone. Hires keep their own recovery terms.
                             sacrifice = true;
                         }
                     }
