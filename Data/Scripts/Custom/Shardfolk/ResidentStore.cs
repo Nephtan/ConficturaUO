@@ -31,6 +31,7 @@ namespace Server.Custom.Confictura.Shardfolk
         public long DiedUtc, ReturnUtc, Deaths, LostGold, ForfeitedGold, ReturnFees;
         public List<WorkLot> Lots = new List<WorkLot>();
         public List<long> WorkStarts = new List<long>();
+        public OwnerBoxRecord OwnerBox;
 
         internal ResidentRecord Snapshot()
         {
@@ -44,7 +45,20 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Outfit = Outfit.ConvertAll<IssuedPiece>(piece => piece.Snapshot());
             result.WorkStarts = new List<long>(WorkStarts);
             result.Lots = Lots.ConvertAll<WorkLot>(lot => lot.Snapshot());
+            result.OwnerBox = OwnerBox == null ? null : OwnerBox.Snapshot();
             return result;
+        }
+    }
+
+    // Optional in the paired XML. Never infer this binding from the contents
+    // of a house on load. The purchase itself can later fold into a budget.
+    public sealed class OwnerBoxRecord
+    {
+        public int Version, Owner, House, Box, Furnishing;
+
+        internal OwnerBoxRecord Snapshot()
+        {
+            return (OwnerBoxRecord)MemberwiseClone();
         }
     }
 

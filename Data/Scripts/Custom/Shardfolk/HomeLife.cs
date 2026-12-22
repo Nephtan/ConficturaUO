@@ -1087,7 +1087,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             Item piece = SecuredFurnishing(body, person, home);
             WoodenBox box = piece == null ? null : piece.Parent as WoodenBox;
-            return box != null && box.BlessedFor == null && HasPurchase(person, box) ? piece : null;
+            if (box == null || box.BlessedFor != null || !OrdinaryItem(person, box))
+                return null;
+
+            OwnerBoxRecord proof = person.OwnerBox;
+            if (proof == null)
+                return PaidFor(person, box) ? piece : null;
+            return proof.Version == 1 && proof.Owner == body.Serial && proof.House == home.Serial &&
+                proof.Box == box.Serial && proof.Furnishing == piece.Serial ? piece : null;
         }
 
         private static Item SecuredFurnishing(ResidentMobile body, ResidentRecord person, SmallOldHouse home)
@@ -1119,15 +1126,19 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Purchased(ResidentRecord person, Item item)
         {
-            return item != null && item.Movable && HasPurchase(person, item);
+            return item != null && item.Movable && OrdinaryItem(person, item) && PaidFor(person, item);
         }
 
-        private static bool HasPurchase(ResidentRecord person, Item item)
+        private static bool OrdinaryItem(ResidentRecord person, Item item)
         {
             return !item.Deleted && item.Amount == 1 && !item.Nontransferable &&
                 item.IsStandardLoot() && item.GetBounce() == null && item.HeldBy == null && !item.InSecureTrade &&
-                item.Spawner == null && !IssuedPiece.Recorded(person, item) &&
-                person.Transactions.Exists(r => r.Item == item.Serial && r.Kind == "Purchase" &&
+                item.Spawner == null && !IssuedPiece.Recorded(person, item);
+        }
+
+        private static bool PaidFor(ResidentRecord person, Item item)
+        {
+            return person.Transactions.Exists(r => r.Item == item.Serial && r.Kind == "Purchase" &&
                     r.Quantity == 1 && r.State == "Settled" && r.Gold > 0);
         }
 
@@ -1142,7 +1153,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 !home.IsInside(body) || BaseHouse.FindHouseAt(body) != home ||
                 home.Secures.Count != 0 || home.LockDowns.Count != 1 || home.CoOwners.Count != 0 ||
                 home.MovingCrate != null || home.RelocatedEntities.Count != 0 || home.GetItems().Count != 0 ||
-                !Purchased(person, box) || box.GetType() != typeof(WoodenBox) || box.Parent != body.Backpack ||
+                person.OwnerBox != null || !Purchased(person, box) || box.GetType() != typeof(WoodenBox) ||
+                box.Parent != body.Backpack ||
                 box.Items.Count != 0 || !box.CheckLift(body) || !box.VerifyMove(body))
                 return false;
             WorkLot lot = person.Lots.Find(l => l.Source == "Home");
@@ -1161,7 +1173,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 home.Release(body, piece);
                 if (piece.Movable && piece.CheckLift(body) && piece.VerifyMove(body) &&
                     !home.IsLockedDown(piece) && box.TryDropItem(body, piece, false) && piece.Parent == box)
-                    return OwnerStorage(body, person);
+                {
+                    if (!OwnerStorage(body, person))
+                        return false;
+                    person.OwnerBox = new OwnerBoxRecord { Version = 1, Owner = body.Serial,
+                        House = home.Serial, Box = box.Serial, Furnishing = piece.Serial };
+                    return true;
+                }
                 if (!piece.Deleted && piece.Parent == null && piece.Location == spot && !home.IsLockedDown(piece))
                     home.LockDown(body, piece);
             }

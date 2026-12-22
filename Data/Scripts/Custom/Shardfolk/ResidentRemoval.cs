@@ -136,6 +136,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 else if (Deed != 0 && !person.DeedMissing && World.FindItem(Deed) is StonePlasterHouseDeed &&
                     !Goods.ContainsKey(Deed))
                     Block = "Locate the outstanding deed before erasing.";
+                if (person.OwnerBox != null && Storage == null && Block == null)
+                    Block = "Review the recorded owner box before full removal.";
             }
 
             private void InspectItem(Item item, object parent, bool bank, int depth)
