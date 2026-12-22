@@ -372,6 +372,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return FieldWork.Smelt(body, person, site);
             if (site.Purpose == SiteUse.Bank)
             {
+                if (body.OwesBackTaxes && TownTrade.AtBank(body, person, site))
+                    CityHomes.Collect(body, person);
                 if (!leisure && work == WorkRoute.Need.Store)
                 {
                     if (TownTrade.StoreOutput(body, person, site))

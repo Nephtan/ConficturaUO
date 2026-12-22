@@ -198,7 +198,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     profile.Controller = 0;
                     if (profile.Intent == "Party")
                         profile.Intent = "Rest";
-                    ResidentLoss.Validate((ResidentMobile)World.FindMobile(profile.Serial), profile);
+                    ResidentMobile resident = (ResidentMobile)World.FindMobile(profile.Serial);
+                    CityHomes.ReadBills(resident, profile);
+                    ResidentLoss.Validate(resident, profile);
                     Acquaintance.Prune(profile, DateTime.UtcNow.Ticks);
                     Requests.Add(profile.Request, profile);
                     Bodies.Add(profile.Serial, profile);

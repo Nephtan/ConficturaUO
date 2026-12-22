@@ -1699,8 +1699,13 @@ namespace Server.Items
                                     );
 #endif
                                     PlayerMobile pm = (PlayerMobile)m;
-                                    pm.OwesBackTaxes = true;
-                                    pm.BackTaxesAmount += m_HousingTax;
+                                    if (pm is ResidentMobile)
+                                        CityHomes.Assess((ResidentMobile)pm, this, m_HousingTax);
+                                    else
+                                    {
+                                        pm.OwesBackTaxes = true;
+                                        pm.BackTaxesAmount += m_HousingTax;
+                                    }
                                 }
                         }
                     }
@@ -1856,6 +1861,12 @@ namespace Server.Items
                 m_Timer.Stop();
 
             base.OnDelete();
+        }
+
+        public override void OnAfterDelete()
+        {
+            base.OnAfterDelete();
+            CityHomes.Dissolved(this);
         }
 
         public override void OnMapChange()

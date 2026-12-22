@@ -358,7 +358,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (cash > earned && earned > 0) || (cash < Float / 2 && bank.GetAmount(typeof(Gold)) > 0));
         }
 
-        private static bool AtBank(ResidentMobile body, ResidentRecord person, Waypoint site)
+        internal static bool AtBank(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
             if (!Admitted(body, person, site) || !Present(body, site) || site.Purpose != SiteUse.Bank)
                 return false;
@@ -503,7 +503,11 @@ namespace Server.Custom.Confictura.Shardfolk
                         return Present(body, site) && MoveCoins(body, deposit ? pack : bank, deposit ? bank : pack, coins);
                     });
                 if (moved)
+                {
+                    if (deposit)
+                        CityHomes.Collect(body, person);
                     body.PlaySound(0x0037);
+                }
                 return moved;
             }
             finally

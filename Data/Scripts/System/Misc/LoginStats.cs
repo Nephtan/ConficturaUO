@@ -15,7 +15,7 @@ namespace Server.Misc
 
         internal static void CollectBackTaxes(PlayerMobile pm)
         {
-            if (pm == null || pm.Deleted || !pm.OwesBackTaxes)
+            if (pm == null || pm.Deleted || !pm.OwesBackTaxes || pm is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                 return;
 
             if (pm.City == null || pm.City.Deleted)

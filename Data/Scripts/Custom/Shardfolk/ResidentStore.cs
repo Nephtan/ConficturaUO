@@ -32,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
         public List<WorkLot> Lots = new List<WorkLot>();
         public List<long> WorkStarts = new List<long>();
         public OwnerBoxRecord OwnerBox;
+        public List<CityBill> CityBills = new List<CityBill>();
 
         internal ResidentRecord Snapshot()
         {
@@ -45,7 +46,27 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Outfit = Outfit.ConvertAll<IssuedPiece>(piece => piece.Snapshot());
             result.WorkStarts = new List<long>(WorkStarts);
             result.Lots = Lots.ConvertAll<WorkLot>(lot => lot.Snapshot());
+            result.CityBills = CityBills.ConvertAll<CityBill>(bill => bill.Snapshot());
             result.OwnerBox = OwnerBox == null ? null : OwnerBox.Snapshot();
+            return result;
+        }
+    }
+
+    // Only outstanding assessments are retained. An unresolved stone must
+    // never rebind to a later city that happens to reuse the same serial.
+    public sealed class CityBill
+    {
+        public int Version, Owner, Creditor, Due;
+        public bool Review;
+        [XmlIgnore]
+        internal Server.Items.CityManagementStone Stone;
+
+        internal CityBill Snapshot()
+        {
+            CityBill result = (CityBill)MemberwiseClone();
+            if (Stone == null || Stone.Deleted || World.FindItem(Creditor) != Stone)
+                result.Review = true;
+            result.Stone = null;
             return result;
         }
     }
