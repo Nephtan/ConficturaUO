@@ -1370,6 +1370,18 @@ namespace Server.Custom.Confictura.Shardfolk
                             profile.Intent = "Checking the roads to a cottage";
                             return true;
                         }
+                        if (trip.Inquiry.ViaTown)
+                        {
+                            // No claim while walking back from a shop. Survey again
+                            // at the town base in case the route or site has changed.
+                            Point3D town = new Point3D(profile.X, profile.Y, profile.Z);
+                            bool ready = trip.Inquiry.Approved(body, profile).HasValue;
+                            trip.Inquiry = null;
+                            if (!ready || !ResidentTravel.WalkHomeRoad(body, town, 0))
+                                return Alternate(body, profile, trip, now);
+                            trip.Epoch = profile.IntentEpoch;
+                            return true;
+                        }
                     }
                     trip.Target = BuilderWork.Destination(body, profile, trip.Inquiry);
                     trip.Inquiry = null;

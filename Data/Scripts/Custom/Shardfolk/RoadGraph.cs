@@ -591,8 +591,10 @@ namespace Server.Custom.Confictura.Shardfolk
             // Test either leg from its own endpoint without moving the purchaser.
             internal static Search Commute(ResidentMobile actor, Point3D start, Point3D goal, Point3D footprint)
             {
-                return new Search(actor, actor, goal, 4096, null, start)
+                Search search = new Search(actor, actor, goal, 4096, null, start)
                     { m_Commute = true, PublicDoorsOnly = true, m_Footprint = footprint };
+                search.BeginPassage();
+                return search;
             }
 
             private Search(Mobile actor, ResidentMobile resident, Point3D goal, int limit,

@@ -272,7 +272,9 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly Map Facet;
             private readonly long Epoch;
             private readonly List<Plot> Candidates;
-            private int Leg;
+            private enum Leg { TownToSite, SiteToTown, CounterToSite, CounterToTown }
+            private Leg Stage;
+            internal bool ViaTown { get { return Choice != null && Stage == Leg.CounterToTown; } }
             private RoadGraph.Search Route;
             private Plot Choice;
 
@@ -300,6 +302,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Point3D? Approved(ResidentMobile body, ResidentRecord person)
             {
                 if (Choice == null || !Current(body, person) || !Plots.Contains(Choice) ||
+                    (ViaTown && RoadDanger.Avoid(person, Facet, Town, DateTime.UtcNow)) ||
                     !Clear(Choice, body, person))
                     return null;
                 return Choice.Center;
@@ -315,7 +318,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!Plots.Contains(plot) || !Clear(plot, body, person))
                     {
                         Candidates.RemoveAt(0);
-                        Leg = 0;
+                        Stage = Leg.TownToSite;
                         return Candidates.Count == 0;
                     }
                     if (Nearby(body, person, plot.Center))
@@ -324,10 +327,11 @@ namespace Server.Custom.Confictura.Shardfolk
                         return true;
                     }
                     Point3D front = Front(Facet, plot.Center);
-                    // Counter to sign, sign to work, then work to sign. Never
-                    // rely on a shortcut across the footprint of the future house.
-                    Route = RoadGraph.Search.Commute(body, Leg == 0 ? Counter : Leg == 1 ? front : Town,
-                        Leg == 1 ? Town : front, plot.Center);
+                    // Check both work journeys before considering a detour from the shop.
+                    // Never route across the footprint of the future house.
+                    Point3D start = Stage == Leg.TownToSite ? Town : Stage == Leg.SiteToTown ? front : Counter;
+                    Point3D end = Stage == Leg.SiteToTown || Stage == Leg.CounterToTown ? Town : front;
+                    Route = RoadGraph.Search.Commute(body, start, end, plot.Center);
                 }
                 ResidentTravel.Survey(Route, now);
                 if (!Route.Finished)
@@ -336,12 +340,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 Route = null;
                 if (!connected)
                 {
+                    if (Stage == Leg.CounterToSite)
+                    {
+                        Stage = Leg.CounterToTown;
+                        return false;
+                    }
                     Candidates.RemoveAt(0);
-                    Leg = 0;
+                    Stage = Leg.TownToSite;
                     return Candidates.Count == 0;
                 }
-                if (++Leg < 3)
+                if (Stage == Leg.TownToSite)
+                {
+                    Stage = Leg.SiteToTown;
                     return false;
+                }
+                if (Stage == Leg.SiteToTown && Counter != Town)
+                {
+                    Stage = Leg.CounterToSite;
+                    return false;
+                }
                 Choice = plot;
                 return true;
             }
