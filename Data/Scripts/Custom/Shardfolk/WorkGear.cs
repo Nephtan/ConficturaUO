@@ -62,6 +62,22 @@ namespace Server.Custom.Confictura.Shardfolk
             return order == null || order.Tool != null ? null : order.Tools.Types;
         }
 
+        // Some crafted tools have no shop row of their own. Cap an unquoted
+        // workshop tool at the cheapest known way to do the same work.
+        private static int Ceiling(Type kind, Type[] choices, WorkRoute.Need work)
+        {
+            int price = MerchantWork.Ask(kind);
+            if (price > 0 || work != WorkRoute.Need.WorkshopSupply)
+                return price;
+            foreach (Type other in choices)
+            {
+                int ask = MerchantWork.Ask(other);
+                if (ask > 0 && (price == 0 || ask < price))
+                    price = ask;
+            }
+            return price;
+        }
+
         internal static bool Suitable(ResidentMobile body, ResidentRecord person, WorkRoute.Need work,
             Item tool, int price)
         {
@@ -72,7 +88,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 tool.InSecureTrade || tool.Spawner != null || tool.Insured || tool.QuestItem ||
                 tool.LootType != LootType.Regular || tool.IsLockedDown || tool.IsSecure || tool.HeldBy != null ||
                 tool.Items.Count != 0 || IssuedPiece.Recorded(person, tool) || SkillHandlers.StolenItem.IsStolen(tool) ||
-                person.Lots.Exists(lot => lot.Serial == tool.Serial) || price <= 0 || price > MerchantWork.Ask(tool.GetType()))
+                person.Lots.Exists(lot => lot.Serial == tool.Serial) || price <= 0 || price > Ceiling(tool.GetType(), choices, work))
                 return false;
 
             if (work == WorkRoute.Need.Shears)
