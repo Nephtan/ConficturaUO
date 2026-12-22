@@ -82,7 +82,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Reconcile(ResidentMobile body, ResidentRecord person)
         {
-            person.Lots.RemoveAll(lot => !Held(body, lot) && Stored(body, person, lot) == null && HomeLife.Display(body, person, lot) == null);
+            person.Lots.RemoveAll(lot => !Held(body, lot) && Stored(body, person, lot) == null &&
+                HomeLife.Display(body, person, lot) == null && HomeLife.StoredPiece(body, person, lot) == null &&
+                !HomeShop.OnShelf(body, person, lot));
             foreach (WorkLot lot in person.Lots)
                 lot.Units = World.FindItem(lot.Serial).Amount;
         }

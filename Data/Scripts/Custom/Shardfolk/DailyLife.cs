@@ -865,7 +865,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Choice = 1;
             }
             else if (trip.Work == WorkRoute.Need.Deed || trip.Work == WorkRoute.Need.Build ||
-                trip.Work == WorkRoute.Need.Furnish)
+                trip.Work == WorkRoute.Need.Furnish || trip.Work == WorkRoute.Need.InnPermit ||
+                (trip.Work == WorkRoute.Need.HomeStore && !HomeShop.Supplies(body, profile, 1)))
             {
                 profile.BuildAfterUtc = now.AddMinutes(3).Ticks;
                 trip.Choice = 0;
@@ -1023,6 +1024,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Remove(body);
                 return true;
             }
+            if (profile.House != 0 && !HuntingTrip.Underway(profile) &&
+                (CityHomes.ChangeShop(body, profile, now) || HomeShop.Visit(body, profile, now)))
+            {
+                Days.Remove(body);
+                return true;
+            }
             if (HomeLife.Passage(body, profile))
             {
                 Days.Remove(body);
@@ -1086,6 +1093,11 @@ namespace Server.Custom.Confictura.Shardfolk
             bool market = shift == Shift.Early || shift == Shift.Late;
             if (market && trip.Target == null && trip.Scan == null && trip.Appointment == null)
                 WorkLots.Consolidate(body, profile, now);
+            // Do not advertise the same parcel on the street while buying
+            // shop supplies. Keep existing offers and agreed visits intact.
+            if (market && trip.Appointment == null && profile.House != 0 &&
+                HomeShop.Supplies(body, profile, trip.Choice))
+                market = false;
             if (market && VisitMarket(body, profile, trip, now))
                 return true;
             if (market && profile.Job == "Merchant" &&

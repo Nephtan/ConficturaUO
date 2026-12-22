@@ -80,17 +80,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             CityPlayerVendor local = m_Vendor as CityPlayerVendor;
+            return (local == null || local.City == m_City) && Tax(m_Vendor, m_Price, out tax);
+        }
+
+        internal static bool Tax(PlayerVendor vendor, int price, out int tax)
+        {
+            tax = 0;
+            CityPlayerVendor local = vendor as CityPlayerVendor;
             if (local != null)
             {
-                if (local.City != m_City || m_City == null || m_City.Deleted || m_City.Vendors == null ||
-                    !m_City.Vendors.Contains(local) || local.TaxRate < 0 || local.TaxRate > 100 || local.IncomeTax < 0)
+                if (local.City == null || local.City.Deleted || local.City.Vendors == null ||
+                    !local.City.Vendors.Contains(local) || local.TaxRate < 0 || local.TaxRate > 100 || local.IncomeTax < 0)
                     return false;
                 // Preserve the city's existing double precision and midpoint rounding.
-                tax = Convert.ToInt32(m_Price * (local.TaxRate / 100.0));
+                tax = Convert.ToInt32(price * (local.TaxRate / 100.0));
                 if (local.IncomeTax > Int32.MaxValue - tax)
                     return false;
             }
-            return m_Vendor.HoldGold <= Int32.MaxValue - (m_Price - tax);
+            return vendor.HoldGold <= Int32.MaxValue - (price - tax);
         }
 
         // Plan the same order as the original gump and Banker.Withdraw. Keep
@@ -233,9 +240,20 @@ namespace Server.Custom.Confictura.Shardfolk
                     return true;
                 };
 
-                bool sold = worker == null ?
-                    m_Receipts.Append(m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle) :
-                    ResidentEconomy.Settle(worker, customer, ResidentEconomy.Next(customer), Deal.Listing,
+                bool sold;
+                if (worker == null)
+                {
+                    Func<bool> checkout = delegate
+                    {
+                        return m_Receipts.Append(m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle);
+                    };
+                    ResidentMobile owner = m_Seller as ResidentMobile;
+                    sold = owner == null ? checkout() :
+                        ResidentEconomy.ShopReceipt(ResidentRegistry.ActiveProfile(owner), m_Vendor,
+                            Deal.Sale, m_Product.Serial, m_Units, m_Price - tax, checkout);
+                }
+                else
+                    sold = ResidentEconomy.Settle(worker, customer, ResidentEconomy.Next(customer), Deal.Listing,
                         m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle);
                 return sold ? Result.Sold : refusal;
             }

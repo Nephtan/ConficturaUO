@@ -5,6 +5,638 @@ using Server.Multis;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
+    public sealed partial class ResidentMobile
+    {
+        // Only a reason to visit a bank. Never persist stock, a reservation or a payment.
+        internal HomeShop.Quote ShopVisit;
+        internal Item ShopSign;
+    }
+
+    internal static partial class ResidentEconomy
+    {
+        internal static bool ShopExperience(ResidentRecord person)
+        {
+            return m_Book != null && Terms.Enabled && !Busy && m_Book.RepeatSales(person);
+        }
+
+        internal static bool Merchandise(ResidentMobile body, ResidentRecord person, Item item)
+        {
+            if (item == null || item.Deleted || item.Parent != body.Backpack || body.Backpack == null ||
+                !item.Visible || !item.Movable || item.Nontransferable || item.Insured || item.QuestItem ||
+                item.LootType != LootType.Regular || !item.IsStandardLoot() || item.HeldBy != null ||
+                item.InSecureTrade || item.BlessedFor != null || item.Spawner != null || item.GetBounce() != null ||
+                item.IsLockedDown || item.IsSecure || item.Items.Count != 0 || SkillHandlers.StolenItem.IsStolen(item) ||
+                IssuedPiece.Recorded(person, item) || !WorkLots.SaleQuantity(item, item.Amount) ||
+                ((IIndividualListings)body).HasListing(item) || !item.IsAccessibleTo(body) || !item.VerifyMove(body))
+                return false;
+            WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+            return lot != null && lot.Units == item.Amount && lot.MadeUtc <= DateTime.UtcNow.Ticks &&
+                WorkLots.Held(body, lot) && (lot.Source == "Craft" || lot.Source == "Listing" ||
+                lot.Source == "Gather" || lot.Source == "Smelt" || (lot.Source == "Spoils" &&
+                lot.Hunt != null && lot.Hunt.Known && HuntLoot.Gem(item.GetType())));
+        }
+
+        internal static int ShelfPrice(ResidentMobile body, ResidentRecord person, Item item)
+        {
+            if (!Merchandise(body, person, item))
+                return 0;
+            Type type = item.GetType();
+            if (person.Job == "Crafter")
+            {
+                if (type == typeof(Bow))
+                    return BowPrice(body, person, (Bow)item, MerchantWork.Ask(type));
+                if (WorkshopOrders.WorkTool(type))
+                    return ToolPrice(body, person, item, WorkshopOrders.ToolReference(type));
+            }
+            if (person.Job == "Miner" && SupplyName(type) != null)
+                return SupplyPrice(body, person, item, MerchantWork.Ask(type));
+            // Match only a known ordinary retail line. Do not guess at the
+            // value of a special variant, a damaged item or a container.
+            int unit = MerchantWork.Ask(type);
+            long ask = (long)unit * item.Amount;
+            if (item.Hue != 0 || item.Name != null || item is Container || unit <= 0 || ask > 60000 ||
+                (item is IUsesRemaining && ((IUsesRemaining)item).UsesRemaining <= 0) ||
+                (item is BaseWeapon && ((BaseWeapon)item).HitPoints <= 0) ||
+                (item is BaseArmor && ((BaseArmor)item).HitPoints <= 0) ||
+                !Terms.Acceptable((int)ask, item.Amount, unit) ||
+                !WorkLots.ForSale(body, person, item, item.Amount, (int)ask))
+                return 0;
+            return (int)ask;
+        }
+
+        // A customer can shop while the proprietor is away. The vendor holds
+        // the proceeds. A later collection is only a transfer into the bank.
+        internal static bool ShopReceipt(ResidentRecord person, PlayerVendor shop, Deal kind,
+            int item, int units, int amount, Func<bool> transfer)
+        {
+            ResidentMobile owner = shop.Owner as ResidentMobile;
+            if (owner == null || person == null || m_Book == null || Busy || World.Loading || World.Saving ||
+                System.Threading.Thread.CurrentThread != Core.Thread || ResidentRegistry.ActiveProfile(owner) != person ||
+                !BuilderWork.Title(owner, person) || HomeShop.Seller(owner, BuilderWork.Home(owner, person)) != shop)
+                return false;
+            if (kind == Deal.Sale)
+            {
+                WorkLot lot = person.Lots.Find(l => l.Serial == item);
+                if (!StallOrder.Busy || lot == null || lot.Units != units || lot.Source == "Sample" ||
+                    !HomeShop.OnShelf(owner, person, lot) || (lot.Source == "Spoils" &&
+                    (lot.Hunt == null || !lot.Hunt.Known || !HuntLoot.Gem(World.FindItem(item).GetType()))))
+                    return false;
+                // The ordinary stall receipt still records a sale taxed in full.
+                if (amount == 0)
+                {
+                    if (!transfer())
+                        return false;
+                    person.Lots.Remove(lot);
+                    return true;
+                }
+            }
+            else if (kind != Deal.Deposit || !ActorRoutine.OwnsStep(owner))
+                return false;
+            try
+            {
+                if (!m_Book.Apply(person, Next(person), kind, shop.Serial, item, units, amount, 0,
+                    DateTime.UtcNow.Ticks, transfer))
+                    return false;
+                if (kind == Deal.Sale)
+                    person.Lots.RemoveAll(l => l.Serial == item);
+                ResidentStats.Payment(person, kind, amount, 0);
+                return true;
+            }
+            catch (Exception)
+            {
+                ResidentRegistry.Quarantine("Unconfirmed cottage payment. Inspect the last matched save.");
+                throw;
+            }
+        }
+    }
+
+    internal static class HomeShop
+    {
+        internal sealed class Quote
+        {
+            internal SmallOldHouse House;
+            internal Type Paper;
+            internal int Amount;
+            internal DateTime Until;
+        }
+
+        private static Type Permit(ResidentMobile body, SmallOldHouse home)
+        {
+            if (body.City == null)
+                return typeof(ContractOfEmployment);
+            if (!CityContractOfEmployment.CanCheckProperty(body.City, home))
+                return null;
+            return PlayerGovernmentSystem.CheckIfSpecificHouseInCity(home, body.City.PCRegion) ?
+                typeof(CityContractOfEmployment) : typeof(ContractOfEmployment);
+        }
+
+        private static bool Vacant(SmallOldHouse home)
+        {
+            return home != null && home.IsActive && !home.Public && home.CanPlaceNewVendor() &&
+                home.PlayerVendors.Count == 0 && home.VendorRentalContracts.Count == 0 &&
+                home.InternalizedVendors.Count == 0 && home.VendorInventories.Count == 0 &&
+                home.PlayerBarkeepers.Count == 0;
+        }
+
+        private static bool HasPaper(Container bag)
+        {
+            return bag != null && (bag.FindItemByType(typeof(ContractOfEmployment)) != null ||
+                bag.FindItemByType(typeof(CityContractOfEmployment)) != null);
+        }
+
+        private static Item Surplus(ResidentMobile body, ResidentRecord person, PlayerVendor seller)
+        {
+            if (body.Backpack == null || ResidentEconomy.OpenOffer(body, DateTime.UtcNow) != null)
+                return null;
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!WorkLots.Held(body, lot))
+                    continue;
+                Item item = World.FindItem(lot.Serial);
+                int ask = ResidentEconomy.ShelfPrice(body, person, item);
+                int tax = 0;
+                if (ask > 0 && (seller == null || StallOrder.Tax(seller, ask, out tax)) &&
+                    ask - tax > lot.Cost && WorkLots.ForSale(body, person, item, item.Amount, ask - tax))
+                    return item;
+            }
+            return null;
+        }
+
+        // An established seller can keep a private cottage by preference.
+        // A shop already open still needs care regardless of later income.
+        internal static bool Interested(ResidentMobile body, ResidentRecord person)
+        {
+            return person.House != 0 && !person.Retired && BaseHouse.NewVendorSystem &&
+                CityHomes.Pending(person) == null && !body.OwesBackTaxes && body.BackTaxesAmount <= 0 &&
+                Neighborhood.Disposition(person) != Neighborhood.Manner.Reserved &&
+                BuilderWork.Title(body, person) && ResidentEconomy.ShopExperience(person) &&
+                Surplus(body, person, null) != null;
+        }
+
+        private static Item InPack(ResidentMobile body, ResidentRecord person, Type type)
+        {
+            foreach (Item item in body.Backpack.Items)
+                if (item.GetType() == type && HomeLife.Purchased(person, item))
+                    return item;
+            return null;
+        }
+
+        private static bool Funds(ResidentMobile body, ResidentRecord person, long cost)
+        {
+            return cost >= 0 && ResidentEconomy.HomeSavings(body, person) >= cost &&
+                TownTrade.Balance(body) - cost >= TradeBook.Reserve(person);
+        }
+
+        private static Type ShoppingFor(ResidentMobile body, ResidentRecord person, SmallOldHouse home)
+        {
+            if (!Vacant(home) || !Interested(body, person) || HasPaper(body.Backpack) ||
+                HasPaper(body.FindBankNoCreate()) || home.GetItems().Count != 0 ||
+                home.Addons.Count != 0 || home.Access.Count != 0 || home.Friends.Count != 0)
+                return null;
+            Type permit = Permit(body, home);
+            if (permit == null)
+                return null;
+            if (HomeLife.ProtectedPiece(body, person) != null)
+                return permit;
+            WorkLot piece = person.Lots.Find(l => l.Source == "Home");
+            BankBox bank = body.FindBankNoCreate();
+            return piece != null && HomeLife.Display(body, person, piece) != null &&
+                home.Secures.Count == 0 && home.LockDowns.Count == 1 && home.CoOwners.Count == 0 &&
+                home.MovingCrate == null && home.RelocatedEntities.Count == 0 &&
+                body.Backpack.FindItemByType(typeof(WoodenBox)) == null && bank != null &&
+                bank.FindItemByType(typeof(WoodenBox)) == null ? typeof(WoodenBox) : null;
+        }
+
+        internal static bool Supplies(ResidentMobile body, ResidentRecord person, int choice)
+        {
+            if (person.House == 0 || person.BuildAfterUtc > DateTime.UtcNow.Ticks)
+                return false;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            Type type = ShoppingFor(body, person, home);
+            if (type == null || (choice == 1 && type != typeof(ContractOfEmployment)))
+                return false;
+            int price = MerchantWork.Ask(type);
+            int permit = type == typeof(WoodenBox) ? MerchantWork.Ask(Permit(body, home)) : 0;
+            return (type != typeof(WoodenBox) || permit > 0) && Funds(body, person, (long)price + permit);
+        }
+
+        internal static GenericBuyInfo Offer(ResidentMobile body, ResidentRecord person, BaseVendor seller)
+        {
+            if (seller == null || person.House == 0)
+                return null;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            Type type = ShoppingFor(body, person, home);
+            if (type == null)
+                return null;
+            GenericBuyInfo line = TownTrade.Find(seller, type);
+            int permit = type == typeof(WoodenBox) ? MerchantWork.Ask(Permit(body, home)) : 0;
+            return line != null && line.Price > 0 && line.Amount > 0 && (type != typeof(WoodenBox) || permit > 0) &&
+                Funds(body, person, (long)line.Price + permit) ? line : null;
+        }
+
+        internal static string Purchase(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor seller)
+        {
+            if (site.Entity != seller || !TownTrade.AtCounter(body, person, site))
+                return null;
+            GenericBuyInfo line = Offer(body, person, seller);
+            if (line == null)
+                return null;
+            if (line.Type != typeof(WoodenBox))
+                return BuyPermit(body, person, site, seller);
+            if (ShopOrder.Funds(body, line.Price) == null)
+            {
+                body.ShopVisit = new Quote { House = BuilderWork.Home(body, person), Paper = line.Type,
+                    Amount = line.Price, Until = DateTime.UtcNow.AddMinutes(5) };
+                return "I need to visit the bank before I buy that box.";
+            }
+            if (TownTrade.Buy(body, person, site, line, 1, Deal.Purchase) == null)
+                return null;
+            body.ShopVisit = null;
+            return "I bought a box for my personal things.";
+        }
+
+        // Work out the next ordinary action from the title, actual item and
+        // current position. A saved intention is never permission to open.
+        internal static bool Visit(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (person.BuildAfterUtc > now.Ticks || CityHomes.Pending(person) != null ||
+                !ActorRoutine.OwnsStep(body) || !ResidentTravel.CanTravel(body, person) ||
+                ResidentTravel.Busy(body) || person.MapIndex != body.Map.MapIndex ||
+                !BuilderWork.Title(body, person) || body.Backpack == null || body.HasTrade)
+                return false;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (home == null || !home.IsActive || !home.HasAccess(body) || home.IsBanned(body))
+                return false;
+            PlayerVendor shop = Seller(body, home);
+            bool collect = shop != null && shop.HoldGold > 4;
+            Item goods = shop == null ? null : Surplus(body, person, shop);
+            Item paper = null;
+            WoodenBox box = null;
+            if (shop == null)
+            {
+                if (!Vacant(home) || !Interested(body, person) || !Funds(body, person, 0))
+                    return false;
+                if (HomeLife.ProtectedPiece(body, person) == null)
+                    box = InPack(body, person, typeof(WoodenBox)) as WoodenBox;
+                else
+                    paper = InPack(body, person, Permit(body, home));
+                if (paper == null && box == null)
+                    return false;
+            }
+            else if (!collect && goods == null)
+                return false;
+
+            if (paper != null && body.ShopSign != home.Sign)
+            {
+                Point3D front = BuilderWork.Front(home.Map, home.Location);
+                if (body.Location != front)
+                {
+                    // A restart forgets a sign visit. Leave through the door and
+                    // read it again, without buying another contract.
+                    if (home.IsInside(body) || body.Region == home.Region)
+                        return HomeLife.Advance(body, person, now, false);
+                    if (HomeLife.Primary(body, person) == front && ResidentTravel.WalkHomeRoad(body, front, 0))
+                        return true;
+                    person.BuildAfterUtc = now.AddMinutes(3).Ticks;
+                    return false;
+                }
+                if (!ReadSign(body, person, paper))
+                {
+                    person.BuildAfterUtc = now.AddMinutes(3).Ticks;
+                    return false;
+                }
+            }
+            bool acted;
+            if (paper != null && body.X == home.X + 1 && body.Y == home.Y + 1 && Inside(body, home))
+                acted = Open(body, person, paper) != null;
+            else if (!AtCounter(body, home))
+                return GoInside(body, person, home, now);
+            else if (paper != null)
+                acted = HomeLife.WalkToCounter(body, person, now);
+            else if (box != null)
+                acted = HomeLife.StoreForShop(body, person, box);
+            else
+                acted = collect ? Collect(body, person, shop) : List(body, person, shop, goods);
+            if (!acted)
+            {
+                person.BuildAfterUtc = now.AddMinutes(3).Ticks;
+                return false;
+            }
+            person.ResumeUtc = now.AddSeconds(1).Ticks;
+            person.Intent = "Tending my shop";
+            return true;
+        }
+
+        // A public quote justifies carrying more than the ordinary float.
+        // Only a teller or a bank chest may release the missing money.
+        internal static int CashTarget(ResidentMobile body, ResidentRecord person)
+        {
+            Quote quote = body.ShopVisit;
+            if (quote == null)
+                return 0;
+            if (quote.Until <= DateTime.UtcNow || person.House == 0 || quote.House != BuilderWork.Home(body, person) ||
+                !Vacant(quote.House) || (quote.Paper == typeof(WoodenBox) ?
+                ShoppingFor(body, person, quote.House) != quote.Paper : Permit(body, quote.House) != quote.Paper) ||
+                HasPaper(body.Backpack) || HasPaper(body.FindBankNoCreate()) ||
+                quote.Amount > ResidentEconomy.HomeSavings(body, person) ||
+                TownTrade.Balance(body) - quote.Amount < TradeBook.Reserve(person))
+            {
+                body.ShopVisit = null;
+                return 0;
+            }
+            return quote.Amount;
+        }
+
+        internal static bool ReadSign(ResidentMobile body, ResidentRecord person, Item paper)
+        {
+            body.ShopSign = null;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (World.Loading || World.Saving || !ActorRoutine.OwnsStep(body) ||
+                !ResidentTravel.CanTravel(body, person) || ResidentTravel.Busy(body) ||
+                !Vacant(home) || HomeLife.ProtectedPiece(body, person) == null ||
+                !HomeLife.Purchased(person, paper) || paper.Parent != body.Backpack ||
+                Permit(body, home) != paper.GetType() || body.Map != home.Map ||
+                !body.InRange(home.Sign, 2) || !body.CanSee(home.Sign) || !body.InLOS(home.Sign))
+                return false;
+            home.Sign.OnDoubleClick(body);
+            body.ShopSign = home.Sign;
+            person.TendedUtc = DateTime.UtcNow.Ticks;
+            return true;
+        }
+
+        private static bool Inside(ResidentMobile body, SmallOldHouse home)
+        {
+            return home != null && home.Map == body.Map && home.IsInside(body) && BaseHouse.FindHouseAt(body) == home &&
+                body.AccessLevel == AccessLevel.Player && body.Account == null && home.Owner == body &&
+                body.CanSee(home.Sign) && body.InRange(home.Sign.GetWorldLocation(), 18) &&
+                !home.IsCombatRestricted(body);
+        }
+
+        // Once on the vendor's shelf a lot still belongs to this worker.
+        // Never treat a price, a pending prompt or a missing item as a sale.
+        internal static bool OnShelf(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            if (person.House == 0 || lot.Source == "Home")
+                return false;
+            Item goods = World.FindItem(lot.Serial);
+            PlayerVendor shop = goods == null ? null : goods.RootParent as PlayerVendor;
+            return shop != null && goods.Parent == shop.Backpack && goods.Amount == lot.Units &&
+                goods.GetType().FullName == lot.Type && shop.Owner == body && !shop.Deleted &&
+                shop.GetVendorItem(goods) != null;
+        }
+
+        private static bool AtShop(ResidentMobile body, ResidentRecord person, PlayerVendor shop)
+        {
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            return !World.Loading && !World.Saving && !StallOrder.Busy && !ResidentEconomy.Busy &&
+                ActorRoutine.OwnsStep(body) && ResidentTravel.CanTravel(body, person) &&
+                !ResidentTravel.Busy(body) && Inside(body, home) && HomeLife.OwnerStorage(body, person) &&
+                shop != null && shop == Seller(body, home) && shop.CanInteractWith(body, true) &&
+                body.InRange(shop, 2) && body.CanSee(shop) && body.InLOS(shop);
+        }
+
+        internal static bool List(ResidentMobile body, ResidentRecord person, PlayerVendor shop, Item item)
+        {
+            if (!AtShop(body, person, shop) || CityHomes.Pending(person) != null ||
+                body.Prompt != null || body.Holding != null ||
+                !ResidentEconomy.Merchandise(body, person, item))
+                return false;
+            WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+            if (lot == null || lot.Units != item.Amount || lot.Source == "Sample")
+                return false;
+            int ask = ResidentEconomy.ShelfPrice(body, person, item);
+            int tax;
+            if (ask <= 0 || !StallOrder.Tax(shop, ask, out tax) || ask - tax <= lot.Cost ||
+                !WorkLots.ForSale(body, person, item, item.Amount, ask - tax) || body.MovingStock != null)
+                return false;
+
+            // As with bank storage, leaving the backpack here does not change the owner.
+            body.MovingStock = item;
+            try
+            {
+                if (!shop.OnDragDrop(body, item))
+                    return false;
+            }
+            finally { body.MovingStock = null; }
+
+            VendorItem offer = shop.GetVendorItem(item);
+            if (body.Prompt != null && offer != null && !offer.IsForSale && OnShelf(body, person, lot))
+            {
+                Server.Prompts.Prompt prompt = body.Prompt;
+                body.Prompt = null;
+                prompt.OnResponse(body, ask.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                offer = shop.GetVendorItem(item);
+                if (offer != null && offer.IsForSale && offer.Price == ask && !StallOrder.Mature(offer) &&
+                    person.Lots.Contains(lot) && OnShelf(body, person, lot))
+                    return true;
+            }
+            ResidentRegistry.Quarantine("Check the last matched save for an unfinished cottage listing.");
+            return false;
+        }
+
+        // Keep the ordinary initial operating float. Collect at most one native
+        // bank deposit at a time, so a full bank can refuse the entire transfer.
+        internal static bool Collect(ResidentMobile body, ResidentRecord person, PlayerVendor shop)
+        {
+            if (!AtShop(body, person, shop) || !BaseHouse.NewVendorSystem || shop.HoldGold <= 4 ||
+                body.FindBankNoCreate() == null || body.FindBankNoCreate().Owner != body)
+                return false;
+            return Deposit(body, person, shop, shop.HoldGold - 4);
+        }
+
+        private static bool Deposit(ResidentMobile body, ResidentRecord person, PlayerVendor shop, int available)
+        {
+            int amount = Math.Min(1000000, available);
+            return ResidentEconomy.ShopReceipt(person, shop, Deal.Deposit, 0, 1, amount, delegate
+            {
+                int held = shop.HoldGold;
+                int paid = shop.GiveGold(body, amount);
+                if (paid == 0 && held == shop.HoldGold)
+                    return false;
+                if (paid != amount || shop.HoldGold != held - amount)
+                    throw new InvalidOperationException("Unconfirmed cottage deposit.");
+                return true;
+            });
+        }
+
+        internal static bool AtCounter(ResidentMobile body, SmallOldHouse home)
+        {
+            return body.X == home.X && body.Y == home.Y + 1 && Inside(body, home);
+        }
+
+        internal static bool GoInside(ResidentMobile body, ResidentRecord person, SmallOldHouse home, DateTime now)
+        {
+            Point3D front = BuilderWork.Front(home.Map, home.Location);
+            if (body.Location == front || HomeLife.Passage(body, person) ||
+                (body.Y == home.Y + 5 && body.X >= home.X && body.X <= home.X + 2 &&
+                Math.Abs(body.Z - home.Z) <= 16))
+                return HomeLife.Advance(body, person, now, true);
+            if (HomeLife.Primary(body, person) == front && ResidentTravel.WalkHomeRoad(body, front, 0))
+                return true;
+            person.BuildAfterUtc = now.AddMinutes(3).Ticks;
+            return false;
+        }
+
+        // Do not dismiss a vendor with someone else's claim, pending goods,
+        // or belongings we cannot account for. Return one whole listing per visit.
+        internal static bool WindDown(ResidentMobile body, ResidentRecord person, SmallOldHouse home, PlayerVendor shop)
+        {
+            if (!AtShop(body, person, shop) || shop.GetType() != typeof(PlayerVendor) ||
+                shop.Placeholder != null || shop.House != home || home.PlayerVendors.Count != 1 ||
+                home.VendorInventories.Count != 0 || home.VendorRentalContracts.Count != 0 ||
+                home.InternalizedVendors.Count != 0 || home.PlayerBarkeepers.Count != 0 ||
+                home.GetItems().Count != 0 || home.Addons.Count != 0 || shop.BankAccount != 0 ||
+                shop.HoldGold < 0 || !BaseHouse.NewVendorSystem || body.FindBankNoCreate() == null ||
+                body.FindBankNoCreate().Owner != body || shop.Backpack == null || shop.Holding != null ||
+                body.Holding != null || body.MovingStock != null || body.Prompt != null ||
+                !home.GetMobiles().TrueForAll(m => m == body || m == shop))
+                return false;
+
+            foreach (Item item in shop.Backpack.Items)
+            {
+                WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+                if (lot == null || !OnShelf(body, person, lot) || !shop.GetVendorItem(item).IsForSale ||
+                    !item.Movable || !item.Visible || item.HeldBy != null || item.GetBounce() != null ||
+                    item.InSecureTrade || item.Items.Count != 0 || !shop.CheckNonlocalLift(body, item))
+                    return false;
+            }
+            // Dismiss normally drops movable apparel in a bag on the floor.
+            // Bring it back by the same owner lift as remaining merchandise.
+            Item next = shop.Backpack.Items.Count > 0 ? shop.Backpack.Items[0] : null;
+            if (next == null)
+                foreach (Item garment in shop.Items)
+                    if (garment.Movable && garment != shop.Backpack && garment.Layer != Layer.Hair &&
+                        garment.Layer != Layer.FacialHair)
+                    {
+                        next = garment;
+                        break;
+                    }
+            if (next != null)
+            {
+                Item item = next;
+                object before = item.Parent;
+                if (!ResidentEconomy.CanCarry(body, item) || !shop.CheckNonlocalLift(body, item) ||
+                    !item.Visible || item.Items.Count > 0 || item.HeldBy != null || item.InSecureTrade ||
+                    item.GetBounce() != null || !body.CanSee(item))
+                    return false;
+                bool rejected;
+                Server.Network.LRReason reason;
+                int amount = item.Amount;
+                body.Lift(item, amount, out rejected, out reason);
+                if (rejected)
+                    return false;
+                if (body.Holding == item && body.Drop(body.Backpack, new Point3D(38, 65, 0)) &&
+                    body.Holding == null && !item.Deleted && item.Amount == amount &&
+                    item.Parent == body.Backpack && shop.GetVendorItem(item) == null)
+                    return true;
+                if (body.Holding == item)
+                    body.DropHolding();
+                if (body.Holding != null || item.Deleted || item.Parent != before || item.Amount != amount)
+                    ResidentRegistry.Quarantine("Unconfirmed stock return. Inspect the last matching world.");
+                return false;
+            }
+            if (shop.HoldGold > 0)
+                return Deposit(body, person, shop, shop.HoldGold);
+
+            shop.Dismiss(body);
+            if (!shop.Deleted || home.PlayerVendors.Count != 0)
+                return false;
+            home.Public = false;
+            home.ChangeLocks(body);
+            return true;
+        }
+
+        internal static PlayerVendor Seller(ResidentMobile body, SmallOldHouse home)
+        {
+            if (home == null || !home.Public || home.Owner != body || home.Deleted)
+                return null;
+            PlayerVendor owned = null;
+            foreach (Mobile occupant in home.GetMobiles())
+            {
+                PlayerVendor vendor = occupant as PlayerVendor;
+                if (vendor == null || vendor.Deleted || vendor.Owner != body || !vendor.IsOwner(body))
+                    continue;
+                CityPlayerVendor local = vendor as CityPlayerVendor;
+                if (owned != null || (local == null ? vendor.House != home || !home.PlayerVendors.Contains(vendor) :
+                    local.City == null || local.City != body.City || local.City.Deleted ||
+                    local.City.Vendors == null || !local.City.Vendors.Contains(local)))
+                    return null;
+                owned = vendor;
+            }
+            return owned;
+        }
+
+        // The eastern tile leaves the doorway, rest spot and owner-only storage clear.
+        // Open only after checking the exact title, security and paid permit in person.
+        internal static PlayerVendor Open(ResidentMobile body, ResidentRecord person, Item paper)
+        {
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (World.Loading || World.Saving || !ActorRoutine.OwnsStep(body) ||
+                !ResidentTravel.CanTravel(body, person) || ResidentTravel.Busy(body) ||
+                !Vacant(home) || !Inside(body, home) || body.ShopSign != home.Sign || !HomeLife.OwnerStorage(body, person) ||
+                home.GetItems().Count != 0 || home.Addons.Count != 0 || home.Access.Count != 0 || home.Friends.Count != 0 ||
+                !home.GetMobiles().TrueForAll(m => m == body) || !HomeLife.Purchased(person, paper) ||
+                paper.Parent != body.Backpack || !body.CanSee(paper) || !paper.IsAccessibleTo(body) ||
+                Permit(body, home) != paper.GetType() || body.X != home.X + 1 || body.Y != home.Y + 1 ||
+                !BaseHouse.NewVendorSystem)
+                return null;
+            if (paper is CityContractOfEmployment && (body.Region != home.Region || body.City == null ||
+                body.City.Vendors == null || body.City.Citizens == null || !body.City.Citizens.Contains(body)))
+                return null;
+            bool vendor, contract;
+            BaseHouse.IsThereVendor(body.Location, body.Map, out vendor, out contract);
+            if (vendor || contract)
+                return null;
+
+            // An ordinary refusal keeps the original locks and paper. No other actor
+            // can take a turn between these operations on the game thread.
+            body.ShopSign = null;
+            home.Public = true;
+            body.Use(paper);
+            PlayerVendor shop = Seller(body, home);
+            if (shop == null && !paper.Deleted)
+            {
+                home.Public = false;
+                return null;
+            }
+            if (shop == null || !paper.Deleted || shop.Location != body.Location ||
+                !HomeLife.OwnerStorage(body, person))
+            {
+                ResidentRegistry.Quarantine("Unconfirmed cottage vendor. Check the last matched save.");
+                return null;
+            }
+            home.RemoveKeys(body);
+            home.RemoveLocks();
+            return shop;
+        }
+
+        internal static string BuyPermit(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor seller)
+        {
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (!Vacant(home) || HomeLife.ProtectedPiece(body, person) == null ||
+                HasPaper(body.Backpack) || HasPaper(body.FindBankNoCreate()) ||
+                seller == null || site == null || site.Entity != seller || !TownTrade.AtCounter(body, person, site))
+                return null;
+            Type paper = Permit(body, home);
+            GenericBuyInfo offer = paper == null ? null : TownTrade.Find(seller, paper);
+            if (offer == null || offer.Amount < 1 || offer.Price <= 0 ||
+                ResidentEconomy.HomeSavings(body, person) < offer.Price ||
+                TownTrade.Balance(body) - offer.Price < TradeBook.Reserve(person))
+                return null;
+            if (ShopOrder.Funds(body, offer.Price) == null)
+            {
+                body.ShopVisit = new Quote { House = home, Paper = paper, Amount = offer.Price,
+                    Until = DateTime.UtcNow.AddMinutes(5) };
+                return "I'll need to take some gold out of the bank for that permit.";
+            }
+            Item bought = TownTrade.Buy(body, person, site, offer, 1, Deal.Purchase);
+            if (bought == null)
+                return null;
+            body.ShopVisit = null;
+            return "I bought a contract for my shop.";
+        }
+    }
+
     // The public route ends at the sign. Only this owner takes the last few
     // steps, derived from the current position so a restart needs no walk queue.
     internal static class HomeLife
@@ -19,6 +651,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 home.Doors.Count != 1 || !home.HasAccess(body) || home.IsBanned(body))
                 return null;
             return home;
+        }
+
+        private static SmallOldHouse Dwelling(ResidentMobile body, ResidentRecord person)
+        {
+            SmallOldHouse home = AccessibleHome(body, person);
+            if (home == null || !home.Public)
+                return home;
+            // A customer in the room may block a step. Never displace them.
+            // Let an owner already indoors leave even if storage later changes.
+            return home.IsInside(body) || ProtectedPiece(body, person) != null ? home : null;
         }
 
         private static SmallOldHouse PrivateHome(ResidentMobile body, ResidentRecord person)
@@ -59,7 +701,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (person.Intent == ResidentTravel.CottageRoad ||
                 body.InRange(new Point3D(person.PlotX, person.PlotY, person.PlotZ), 96) ||
                 body.InRange(new Point3D(person.X, person.Y, person.Z), 72)) &&
-                PrivateHome(body, person) != null;
+                Dwelling(body, person) != null;
         }
 
         internal static bool ResumeRoad(ResidentMobile body, ResidentRecord person, DateTime now, DailyLife.Shift shift)
@@ -103,7 +745,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int dx = body.X - person.PlotX, dy = body.Y - person.PlotY;
             if (dx < -2 || dx > 2 || dy < -2 || dy > 6)
                 return false;
-            SmallOldHouse home = PrivateHome(body, person);
+            SmallOldHouse home = Dwelling(body, person);
             if (home == null)
                 return false;
             if (home.IsInside(body) || body.Region == home.Region)
@@ -111,6 +753,14 @@ namespace Server.Custom.Confictura.Shardfolk
             int period;
             return ((dy == 6 || dy == 5) && dx >= 0) &&
                 person.BuildAfterUtc <= DateTime.UtcNow.Ticks && DailyLife.Current(person, out period) == DailyLife.Shift.Night;
+        }
+
+        internal static bool WalkToCounter(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            SmallOldHouse home = PrivateHome(body, person);
+            return home != null && body.ShopSign == home.Sign && body.X == home.X && body.Y == home.Y + 1 &&
+                ActorRoutine.OwnsStep(body) && ResidentTravel.CanTravel(body, person) && !ResidentTravel.Busy(body) &&
+                OwnerStorage(body, person) && Step(body, home, (BaseHouseDoor)home.Doors[0], 1, 1, now);
         }
 
         private static bool Step(ResidentMobile body, SmallOldHouse home, BaseHouseDoor door, int x, int y, DateTime now)
@@ -146,7 +796,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Advance(ResidentMobile body, ResidentRecord person, DateTime now, bool night)
         {
-            SmallOldHouse home = PrivateHome(body, person);
+            SmallOldHouse home = Dwelling(body, person);
             if (home == null || !ResidentTravel.CanTravel(body, person) || ResidentTravel.Busy(body))
                 return false;
             BaseHouseDoor door = home.Doors[0] as BaseHouseDoor;
@@ -259,6 +909,104 @@ namespace Server.Custom.Confictura.Shardfolk
             return "I bought something to keep in my cottage.";
         }
 
+        // A secured piece keeps the same paid lot. Custody and permission to
+        // open the house are separate checks. A change of access never proves a sale.
+        internal static Item StoredPiece(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            if (lot.Source != "Home" || person.House == 0 || lot.Cost <= 0 || lot.Units != 1)
+                return null;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            Item piece = World.FindItem(lot.Serial);
+            WoodenBox box = piece == null ? null : piece.Parent as WoodenBox;
+            if (home == null || piece == null || piece.Deleted || piece.GetType() != Piece(person) ||
+                piece.GetType().FullName != lot.Type || piece.Amount != 1 || piece.Items.Count != 0 ||
+                piece.HeldBy != null || piece.GetBounce() != null || piece.InSecureTrade ||
+                box == null || box.GetType() != typeof(WoodenBox) || box.Deleted || box.Parent != null ||
+                box.Map != home.Map || !home.IsInside(box) || !home.IsSecure(box) ||
+                !box.IsSecure || box.Movable || box.HeldBy != null || !box.Items.Contains(piece))
+                return null;
+            return piece;
+        }
+
+        // A shopper can remember the owner's security setting. Physical
+        // access requires returning to the house, even for the owner.
+        internal static Item ProtectedPiece(ResidentMobile body, ResidentRecord person)
+        {
+            SmallOldHouse home = AccessibleHome(body, person);
+            if (home == null || body.Account != null || body.AccessLevel != AccessLevel.Player ||
+                !BuilderWork.Title(body, person) || home.CoOwners.Count != 0 ||
+                home.Secures.Count != 1 || home.LockDowns.Count != 0 ||
+                home.MovingCrate != null || home.RelocatedEntities.Count != 0 ||
+                (!home.Public && home.GetItems().Count != 0))
+                return null;
+            SecureInfo info = home.Secures[0] as SecureInfo;
+            if (info == null || info.Level != SecureLevel.Owner || info.Item == null ||
+                info.Item.Items.Count != 1 ||
+                info.Item.X != home.X - 1 || info.Item.Y != home.Y + 1)
+                return null;
+            WorkLot furnishing = person.Lots.Find(l => l.Source == "Home");
+            Item item = furnishing == null ? null : StoredPiece(body, person, furnishing);
+            return item != null && item.Parent == info.Item &&
+                !item.IsSecure && !item.IsLockedDown && item.Spawner == null && item.BlessedFor == null &&
+                !item.Nontransferable && home.CheckSecureAccess(body, info.Item) == SecureAccessResult.Accessible ? item : null;
+        }
+
+        internal static bool OwnerStorage(ResidentMobile body, ResidentRecord person)
+        {
+            Item item = ProtectedPiece(body, person);
+            return item != null && item.IsAccessibleTo(body) && ((WoodenBox)item.Parent).IsAccessibleTo(body);
+        }
+
+        internal static bool Purchased(ResidentRecord person, Item item)
+        {
+            return item != null && !item.Deleted && item.Amount == 1 && item.Movable && !item.Nontransferable &&
+                item.IsStandardLoot() && item.GetBounce() == null && item.HeldBy == null && !item.InSecureTrade &&
+                item.Spawner == null && !IssuedPiece.Recorded(person, item) &&
+                person.Transactions.Exists(r => r.Item == item.Serial && r.Kind == "Purchase" &&
+                    r.Quantity == 1 && r.State == "Settled" && r.Gold > 0);
+        }
+
+        // The furnishing stays locked down while the box is installed. If
+        // storage fails, keep the cottage private and restore the original piece.
+        internal static bool StoreForShop(ResidentMobile body, ResidentRecord person, WoodenBox box)
+        {
+            SmallOldHouse home = PrivateHome(body, person);
+            if (home == null || !ActorRoutine.OwnsStep(body) || !ResidentTravel.CanTravel(body, person) ||
+                ResidentTravel.Busy(body) || body.Account != null || body.AccessLevel != AccessLevel.Player ||
+                World.Saving || World.Loading || !BuilderWork.Title(body, person) ||
+                !home.IsInside(body) || BaseHouse.FindHouseAt(body) != home ||
+                home.Secures.Count != 0 || home.LockDowns.Count != 1 || home.CoOwners.Count != 0 ||
+                home.MovingCrate != null || home.RelocatedEntities.Count != 0 || home.GetItems().Count != 0 ||
+                !Purchased(person, box) || box.GetType() != typeof(WoodenBox) || box.Parent != body.Backpack ||
+                box.Items.Count != 0 || !box.CheckLift(body) || !box.VerifyMove(body))
+                return false;
+            WorkLot lot = person.Lots.Find(l => l.Source == "Home");
+            Item piece = lot == null ? null : Display(body, person, lot);
+            if (piece == null || !body.InRange(piece, 1) || !body.CanSee(piece) || !body.InLOS(piece) ||
+                !piece.IsAccessibleTo(body) || RoadGraph.Occupied(home.Map, piece.Location, body))
+                return false;
+            Point3D spot = piece.Location;
+            if (!box.DropToWorld(body, spot))
+                return false;
+            if (box.Map == home.Map && box.X == spot.X && box.Y == spot.Y && home.IsInside(box) &&
+                body.CanSee(box) && body.InLOS(box))
+                home.AddSecure(body, box);
+            if (home.IsSecure(box) && box.IsAccessibleTo(body))
+            {
+                home.Release(body, piece);
+                if (piece.Movable && piece.CheckLift(body) && piece.VerifyMove(body) &&
+                    !home.IsLockedDown(piece) && box.TryDropItem(body, piece, false) && piece.Parent == box)
+                    return OwnerStorage(body, person);
+                if (!piece.Deleted && piece.Parent == null && piece.Location == spot && !home.IsLockedDown(piece))
+                    home.LockDown(body, piece);
+            }
+            if (home.IsSecure(box) && box.Items.Count == 0)
+                home.ReleaseSecure(body, box);
+            if (!box.Deleted && box.Movable && box.Parent == null && box.Map == body.Map && body.InRange(box, 2))
+                body.Backpack.TryDropItem(body, box, false);
+            return false;
+        }
+
         internal static Item Display(ResidentMobile body, ResidentRecord person, WorkLot lot)
         {
             if (person.House == 0 || lot.Source != "Home" || lot.Cost <= 0 || lot.Units != 1)
@@ -318,7 +1066,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !food.Eat(body))
                 return false;
             WorkLots.Reconcile(body, person);
-            SmallOldHouse home = PrivateHome(body, person);
+            SmallOldHouse home = Dwelling(body, person);
             if (home != null && home.IsInside(body))
                 Neighborhood.Outcome(person, new Waypoint(SiteUse.Plot, body.Map, body.Location, 0, 0, false),
                     now, "I brought supper home and ate it in my cottage.");

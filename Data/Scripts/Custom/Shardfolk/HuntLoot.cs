@@ -12,6 +12,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Type[] Gems = { typeof(Amber), typeof(Amethyst), typeof(Citrine),
             typeof(Diamond), typeof(Emerald), typeof(Ruby), typeof(Sapphire), typeof(StarSapphire), typeof(Tourmaline) };
 
+        internal static bool Gem(Type type)
+        {
+            return Array.IndexOf(Gems, type) >= 0;
+        }
+
         private sealed class Stack
         {
             internal Item Item;
@@ -60,7 +65,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 item.HeldBy == null && item.GetBounce() == null && item.Spawner == null &&
                 !item.QuestItem && !item.Insured && item.BlessedFor == null && item.LootType == LootType.Regular &&
                 !item.IsSecure && !item.IsLockedDown && item.Amount > 0 && item.Amount <= 60000 &&
-                (item.GetType() == typeof(Gold) || Array.IndexOf(Gems, item.GetType()) >= 0);
+                (item.GetType() == typeof(Gold) || Gem(item.GetType()));
         }
 
         internal bool Available(Mobile foe)

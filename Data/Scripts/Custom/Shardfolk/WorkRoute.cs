@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class WorkRoute
     {
         internal enum Need { None, Cash, DiggingTool, Mine, Forge, Deliver, Supplies, TimberTool, Timber,
-            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears, FirstAid }
+            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears, FirstAid, HomeStore, InnPermit }
 
         internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice,
             bool seekFood = true, SettlementRecord missedBankAfter = null)
@@ -24,11 +24,14 @@ namespace Server.Custom.Confictura.Shardfolk
             // Keep its parcel available until we have looked for a buyer.
             Item parcel = SaleItem(body, person);
             bool seekBank = choice == 0 && person.Transactions[person.Transactions.Count - 1] != missedBankAfter;
-            if (seekBank && parcel == null && TownTrade.BankDue(body, person))
+            if (seekBank && (parcel == null || HomeShop.CashTarget(body, person) > 0) && TownTrade.BankDue(body, person))
                 return Need.Cash;
 
             if (seekFood && Errands.Hungry(body, person, DateTime.UtcNow))
                 return choice == 0 ? Need.Meal : Need.Inn;
+
+            if (person.House != 0 && HomeShop.Supplies(body, person, choice))
+                return choice == 0 ? Need.HomeStore : Need.InnPermit;
 
             if (parcel != null)
             {
@@ -84,6 +87,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             switch (need)
             {
+                case Need.InnPermit:
                 case Need.Inn: return SiteUse.Hangout;
                 case Need.Build:
                 case Need.Tend: return SiteUse.Plot;
@@ -219,6 +223,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     return shop != null && Outfitter.Shopping(body, person, shop);
                 case Need.Music:
                     return shop != null && TownTrade.Find(shop, ResidentMusic.Missing(body, person)) != null;
+                case Need.HomeStore:
+                case Need.InnPermit:
+                    return HomeShop.Offer(body, person, shop) != null;
                 case Need.Furnish:
                     return shop != null && HomeLife.Furnishing(body, person) &&
                         TownTrade.Find(shop, HomeLife.Piece(person)) != null;

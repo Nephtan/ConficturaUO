@@ -944,6 +944,12 @@ namespace Server.Items
 
         public bool CheckVendorOwnerExist(Mobile owner, CityPlayerVendor vendor)
         {
+            // Registered residents have persistent identities and no player account.
+            // CheckVendors still checks the city and the location independently.
+            if (owner is ResidentMobile)
+                return vendor != null && !vendor.Deleted && vendor.Owner == owner &&
+                    ResidentRegistry.IsResident(owner);
+
             try
             {
                 Account a = (Account)owner.Account;
@@ -1291,6 +1297,9 @@ namespace Server.Items
 
                 foreach (CityPlayerVendor vend in m_Vendors)
                 {
+                    // A missing profile generation is not proof that an owner is gone.
+                    if (vend != null && vend.Owner is ResidentMobile && !ResidentRegistry.Healthy)
+                        continue;
                     if (vend == null || !CheckVendorOwnerExist(vend.Owner, vend))
                     {
                         removelist.Add(vend);

@@ -355,6 +355,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (site.Purpose != SiteUse.Shop && site.Purpose != SiteUse.Hangout)
                 return null;
             bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
+            if (!leisure && (work == WorkRoute.Need.HomeStore || work == WorkRoute.Need.InnPermit))
+                return HomeShop.Purchase(body, person, site, TownTrade.Browse(body, person, site));
             if (!leisure && !food && site.Purpose == SiteUse.Shop)
             {
                 string delivery = WorkRoute.Deliver(body, person, site);

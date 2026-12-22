@@ -44,6 +44,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentEconomy.Ready(body, person);
         }
 
+        internal static bool AtCounter(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            return Admitted(body, person, site) && Customer(body, site, true);
+        }
+
         internal static long Balance(Mobile customer)
         {
             int cash = customer.Backpack.GetAmount(typeof(Gold));
@@ -335,6 +340,10 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             int cash = body.Backpack.GetAmount(typeof(Gold));
             BankBox bank = body.FindBankNoCreate();
+            int target = HomeShop.CashTarget(body, person);
+            if (target > 0)
+                return cash < target && bank != null && bank.Owner == body &&
+                    bank.GetAmount(typeof(Gold)) >= target - cash;
             int earned = Proceeds(person);
             return bank != null && bank.Owner == body && (cash > Float ||
                 (cash > earned && earned > 0) || (cash < Float / 2 && bank.GetAmount(typeof(Gold)) > 0));
@@ -462,9 +471,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (carried < 0 || !BankDue(body, person))
                 return false;
 
-            bool deposit = carried > Float || (Proceeds(person) > 0 && carried > Proceeds(person));
+            int target = HomeShop.CashTarget(body, person);
+            bool deposit = target == 0 && (carried > Float || (Proceeds(person) > 0 && carried > Proceeds(person)));
             int amount = deposit ? Math.Min(60000, Math.Min(carried, Math.Max(carried - Float, Proceeds(person)))) :
-                Math.Min(Float - carried, bank.GetAmount(typeof(Gold)));
+                Math.Min(60000, Math.Min((target > 0 ? target : Float) - carried, bank.GetAmount(typeof(Gold))));
             // A large sale can refill a depleted purse on its own. Bank only
             // the surplus if a full deposit would trigger an immediate refill.
             if (deposit && carried > Float && carried - amount < Float / 2)
