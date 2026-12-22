@@ -353,7 +353,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Collectible(ResidentMobile body, ResidentRecord person, WorkLot lot)
         {
             Item item = WorkLots.Stored(body, person, lot);
-            return item != null && item.Visible && item.Movable && item.GetBounce() == null &&
+            return item != null && WorkLots.SaleQuantity(item, item.Amount) && item.Visible && item.Movable && item.GetBounce() == null &&
                 item.HeldBy == null && !item.InSecureTrade && item.IsStandardLoot() && !item.Nontransferable &&
                 !IssuedPiece.Recorded(person, item) && ResidentEconomy.CanCarry(body, item);
         }

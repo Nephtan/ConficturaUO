@@ -1063,6 +1063,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             bool market = shift == Shift.Early || shift == Shift.Late;
+            if (market && trip.Target == null && trip.Scan == null && trip.Appointment == null)
+                WorkLots.Consolidate(body, profile, now);
             if (market && VisitMarket(body, profile, trip, now))
                 return true;
             if (market && profile.Job == "Merchant" &&

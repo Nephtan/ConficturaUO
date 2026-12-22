@@ -158,6 +158,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Job == "Crafter")
                 return WorkshopOrders.Margin(body, person, offer, shops);
 
+            if (!WorkLots.SaleQuantity(offer.Item, offer.Item.Amount))
+                return 0;
             int bid = 0;
             foreach (BaseVendor shop in shops)
                 bid = Math.Max(bid, TownTrade.Estimate(shop, body, offer.Item));

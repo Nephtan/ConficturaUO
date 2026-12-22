@@ -113,13 +113,86 @@ namespace Server.Custom.Confictura.Shardfolk
                 person.Lots.Exists(l => l.Serial == item && l.Source == "Sample") ? Deal.Recovery : Deal.Sale;
         }
 
-        internal static Item First(ResidentMobile body, ResidentRecord person, string source, Type type)
+        internal static bool SaleQuantity(Item item, int units)
+        {
+            return item != null && !item.Deleted && units > 0 && units <= item.Amount &&
+                (!item.Stackable || units >= 5);
+        }
+
+        // A number from a consumed purchase can later be assigned to new output.
+        // Check both records before a merge removes one of the serials.
+        private static bool CurrentOutput(ResidentRecord person, WorkLot lot)
+        {
+            return !person.Transactions.Exists(t => t.Item == lot.Serial && t.CreatedUtc >= lot.MadeUtc &&
+                (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Training" || t.Kind == "Deed" || t.Kind == "Meal"));
+        }
+
+        private static Item SmallOutput(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            if (!Held(body, lot))
+                return null;
+            Item item = World.FindItem(lot.Serial);
+            if (SaleQuantity(item, item.Amount) || item.Amount != lot.Units || !item.Visible || !item.Movable ||
+                item.Nontransferable || item.Insured || item.LootType != LootType.Regular || item.QuestItem ||
+                item.BlessedFor != null || item.GetBounce() != null || item.HeldBy != null || item.InSecureTrade ||
+                item.IsLockedDown || item.IsSecure || item.Items.Count != 0 || item.Spawner != null ||
+                IssuedPiece.Recorded(person, item) || SkillHandlers.StolenItem.IsStolen(item) ||
+                ((IIndividualListings)body).HasListing(item) || !CurrentOutput(person, lot) ||
+                !item.VerifyMove(body) || !item.IsAccessibleTo(body))
+                return null;
+
+            // Unprocessed ore counts towards the trip limit. Supplies in a
+            // workshop and goods on display or in storage have their own custody.
+            if (lot.Source == "Smelt" && FieldWork.Miner(person) && item is BaseIngot ||
+                lot.Source == "Gather" && FieldWork.Logger(person) && item is BaseLog ||
+                Crafted(lot) && person.Job == "Crafter" ||
+                lot.Source == "Listing" && lot.Cost > 0 && (person.Job == "Merchant" || person.Job == "Socialite") ||
+                lot.Source == "Spoils" && lot.Hunt != null && lot.Hunt.Known &&
+                    (person.Job == "Mage" || person.Job == "Adventurer"))
+                return item;
+            return null;
+        }
+
+        internal static void Consolidate(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (person.Lots.Count < 2 || FieldWork.Busy(body) || CraftWork.Busy(body) ||
+                !ResidentEconomy.Ready(body, person) || ResidentEconomy.OpenOffer(body, now) != null)
+                return;
+
+            // Keep ready parcels intact. Never mix practice with earned goods
+            // or lose the original spawn source of a lawful hunt sale.
+            for (int i = 0; i < person.Lots.Count - 1; ++i)
+            {
+                WorkLot first = person.Lots[i];
+                Item stack = SmallOutput(body, person, first);
+                if (stack == null)
+                    continue;
+                for (int j = i + 1; j < person.Lots.Count && !SaleQuantity(stack, stack.Amount); ++j)
+                {
+                    WorkLot next = person.Lots[j];
+                    if (next.Type != first.Type || next.Source != first.Source || next.Cost > Int32.MaxValue - first.Cost ||
+                        (first.Hunt != null && (next.Hunt == null || next.Hunt.Spawner != first.Hunt.Spawner)))
+                        continue;
+                    Item part = SmallOutput(body, person, next);
+                    if (part == null || (stack is BaseIngot && ((BaseIngot)stack).Resource != ((BaseIngot)part).Resource) ||
+                        (stack is BaseLog && ((BaseLog)stack).Resource != ((BaseLog)part).Resource) ||
+                        !stack.StackWith(body, part, false))
+                        continue;
+                    first.Units = stack.Amount;
+                    first.Cost += next.Cost;
+                    person.Lots.Remove(next);
+                    --j;
+                }
+            }
+        }
+
+        internal static Item First(ResidentMobile body, ResidentRecord person, string source, Type type, bool forSale = false)
         {
             foreach (WorkLot lot in person.Lots)
                 if ((source == "Craft" ? Crafted(lot) : lot.Source == source) && Held(body, lot))
                 {
                     Item item = World.FindItem(lot.Serial);
-                    if (type.IsInstanceOfType(item))
+                    if (type.IsInstanceOfType(item) && (!forSale || SaleQuantity(item, item.Amount)))
                         return item;
                 }
             return null;
@@ -134,12 +207,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool ForSale(ResidentMobile body, ResidentRecord person, Item item, int amount, int price)
         {
             WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
-            if (lot == null || !Held(body, lot) || amount <= 0 || amount > item.Amount || price <= 0)
-                return false;
-            // A number from a consumed purchase can later be assigned to new output.
-            // Require the current lot to establish a later origin, even at a foundry.
-            if (person.Transactions.Exists(t => t.Item == item.Serial && t.CreatedUtc >= lot.MadeUtc &&
-                (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Training" || t.Kind == "Deed" || t.Kind == "Meal")))
+            if (lot == null || !Held(body, lot) || !SaleQuantity(item, amount) || price <= 0 || !CurrentOutput(person, lot))
                 return false;
             if (lot.Source == "Listing")
                 return (person.Job == "Merchant" || person.Job == "Socialite") &&

@@ -254,9 +254,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (tool == null)
                 return mining ? "I need a digging tool before I can get to work." : "I need an axe for this timber.";
             WorkLots.Reconcile(body, person);
-            if (Logger(person) && Logs(body, person) != null)
+            if (Logger(person) && WorkRoute.SaleItem(body, person) != null)
                 return "I still have timber to sell.";
-            if (Miner(person) && (Loaded(body, person) || Ingots(body, person) != 0))
+            if (Miner(person) && (Loaded(body, person) || WorkRoute.SaleItem(body, person) != null))
                 return "I need to finish this delivery before I dig again.";
             if (!Space(body) || person.Lots.Count + 2 > WorkLots.Limit)
                 return "I need to lighten my pack before I gather more.";

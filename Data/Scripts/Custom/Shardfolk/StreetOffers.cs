@@ -169,9 +169,11 @@ namespace Server.Custom.Confictura.Shardfolk
         // of the actual cutting tool, and beat a reachable buyer by at least one gold.
         internal static int Asking(ResidentMobile body, ResidentRecord person, Bandage parcel, BaseVendor stop, int reference)
         {
+            if (parcel == null || !WorkLots.SaleQuantity(parcel, parcel.Amount))
+                return 0;
             if (person.Job == "Merchant")
             {
-                if (parcel == null || parcel.Amount != 10 || !BandageDelivery.Plain(body, parcel) ||
+                if (parcel.Amount != 10 || !BandageDelivery.Plain(body, parcel) ||
                     IssuedPiece.Recorded(person, parcel))
                     return 0;
                 WorkLot lot = person.Lots.Find(l => l.Serial == parcel.Serial && l.Source == "Listing");

@@ -67,6 +67,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (buyer == null || buyer == seller || buyer.Deleted || buyer.Backpack == null ||
                 buyer.Backpack.Deleted || buyer.Backpack.Parent != buyer || units < 1 || units > 10 ||
+                (seller is ResidentMobile && !WorkLots.SaleQuantity(parcel, units)) ||
                 total < 1 || total > 60000 || !Plain(seller, parcel) || parcel.Amount != units)
                 return null;
             BandageDelivery plan = new BandageDelivery(buyer, seller, parcel, units, total);
@@ -109,6 +110,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (World.Loading || World.Saving || m_Buyer.Deleted || m_Seller.Deleted ||
                 m_Buyer.Backpack != m_To || m_To.Deleted || m_To.Parent != m_Buyer ||
                 m_Seller.Backpack != m_From || m_Parcel.Amount != m_Units ||
+                (m_Seller is ResidentMobile && !WorkLots.SaleQuantity(m_Parcel, m_Units)) ||
                 !Plain(m_Seller, m_Parcel) ||
                 !m_To.CheckHold(m_Buyer, m_Parcel, false) || !Carries(m_Buyer, m_Parcel.PileWeight))
                 return false;

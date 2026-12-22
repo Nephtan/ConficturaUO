@@ -108,13 +108,13 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (person.Job)
             {
                 case "Miner":
-                    return FieldWork.Logger(person) ? FieldWork.Logs(body, person) :
-                        WorkLots.First(body, person, "Smelt", typeof(BaseIngot));
-                case "Crafter": return WorkLots.First(body, person, "Craft", typeof(Item));
+                    return FieldWork.Logger(person) ? WorkLots.First(body, person, "Gather", typeof(BaseLog), true) :
+                        WorkLots.First(body, person, "Smelt", typeof(BaseIngot), true);
+                case "Crafter": return WorkLots.First(body, person, "Craft", typeof(Item), true);
                 case "Socialite":
-                case "Merchant": return WorkLots.First(body, person, "Listing", typeof(Item));
+                case "Merchant": return WorkLots.First(body, person, "Listing", typeof(Item), true);
                 case "Adventurer":
-                case "Mage": return WorkLots.First(body, person, "Spoils", typeof(Item));
+                case "Mage": return WorkLots.First(body, person, "Spoils", typeof(Item), true);
                 default: return null;
             }
         }
