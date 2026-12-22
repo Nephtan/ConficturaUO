@@ -37,7 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             int rank = Wardrobe.Tier(body, person);
             if (rank < 0)
-                return (person.Job == "Crafter" ? person.Trade : person.Job) + " clothes";
+                return (person.Job == "Crafter" ? person.Trade : FieldWork.Occupation(person)) + " clothes";
             Skills s = body.Skills;
             if (person.Job == "Mage")
                 return String.Format("{0}    Magery {1:0.#}    Str {2}", Levels[rank], s.Magery.Base, body.Str);
