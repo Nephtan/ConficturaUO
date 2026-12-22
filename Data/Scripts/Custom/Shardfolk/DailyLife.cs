@@ -812,6 +812,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
             {
+                // An unsuitable material offer says nothing about tools for gathering.
+                trip.VisitedStalls = null;
                 trip.Materials = SupplySearch.Gather;
                 trip.Choice = 0;
             }
