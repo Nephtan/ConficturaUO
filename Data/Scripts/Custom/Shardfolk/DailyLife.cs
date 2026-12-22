@@ -91,6 +91,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal long Epoch;
             internal Waypoint Target, Last, Fallback, OtherFloor, Prospect;
             internal List<Serial> VisitedStalls;
+            internal Serial PreviousShop;
             internal SiteScan Scan;
             internal BuilderWork.Inquiry Inquiry;
             internal WorkshopOrders.MetalSupply Metal;
@@ -1036,6 +1037,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     trip.Recent = lastTrip.Recent;
                     trip.Prior = lastTrip.Prior;
+                    if (lastTrip.Work == WorkRoute.Need.None && lastTrip.Last != null &&
+                        lastTrip.Last.Purpose == SiteUse.Shop && lastTrip.Last.Entity != null)
+                        trip.PreviousShop = lastTrip.Last.Entity.Serial;
                 }
                 trip.Period = period;
                 trip.Epoch = profile.IntentEpoch;
@@ -1314,10 +1318,18 @@ namespace Server.Custom.Confictura.Shardfolk
                         {
                             if (!RoadDanger.Avoid(profile, next.Facet, next.Focus, now))
                             {
+                                int rise = Math.Abs(body.Z - next.Focus.Z);
+                                // Prefer a fresh contact while browsing. Keep the previous
+                                // shop available if the short search finds no alternative.
+                                if (!working && use == SiteUse.Shop && next.Entity != null &&
+                                    trip.PreviousShop == next.Entity.Serial)
+                                {
+                                    trip.Fallback = next;
+                                    trip.SearchLimit = Math.Min(trip.SearchLimit, trip.Slices + 3);
+                                }
                                 // A neighbor directly below a balcony may be in a separate room.
                                 // Consider a few more hosts, keeping real stair routes eligible.
-                                int rise = Math.Abs(body.Z - next.Focus.Z);
-                                if (!working && use == SiteUse.Citizen && rise > 16)
+                                else if (!working && use == SiteUse.Citizen && rise > 16)
                                 {
                                     if (trip.OtherFloor == null || rise < Math.Abs(body.Z - trip.OtherFloor.Focus.Z))
                                         trip.OtherFloor = next;
