@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Server.Commands;
 using Server.Gumps;
 using Server.Items;
+using Server.Mobiles;
 using Server.Multis;
 using Server.Network;
 
@@ -64,12 +65,34 @@ namespace Server.Custom.Confictura.Shardfolk
                 Start(staff, null, staff.Map, homes);
         }
 
-        // Direct deletion of the title or either storage root would break the next paired save.
+        // Check custody before a single target or an entire selection reaches native deletion.
         private static bool ProtectedAsset(Mobile staff, object obj)
         {
             Item item = obj as Item;
+            object root = item == null ? obj : item.RootParent ?? item;
+            PlayerVendor vendor = root as PlayerVendor;
+            if (vendor != null && vendor.Owner is ResidentMobile)
+            {
+                staff.SendMessage("Settle the resident's shop and recover its stock before removal. Nothing deleted.");
+                return true;
+            }
             if (item == null)
                 return false;
+
+            // A secured box or a packed shop can hold goods that belong to an
+            // outstanding receipt. Check the outer container even for a single item.
+            Item storage = root as Item;
+            if (storage != null && (storage is MovingCrate || storage.IsSecure || storage.IsLockedDown))
+            {
+                MovingCrate crate = storage as MovingCrate;
+                BaseHouse property = crate == null ? BaseHouse.FindHouseAt(storage) : crate.House;
+                if (property != null && property.Owner is ResidentMobile &&
+                    (property.MovingCrate == storage || property.IsSecure(storage) || property.IsLockedDown(storage)))
+                {
+                    staff.SendMessage("Review the resident's house and belongings first. Nothing deleted.");
+                    return true;
+                }
+            }
 
             ResidentMobile body = item.Parent as ResidentMobile;
             BankBox bank = item as BankBox;

@@ -708,10 +708,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (r.Retired)
                 return "Already held.";
             ResidentMobile body = World.FindMobile(r.Serial) as ResidentMobile;
-            if (!AvailableForRemoval(body, r))
-                return "Resolve ownership, danger or outstanding obligations first.";
-
-            Withdraw(body, r);
+            // Direct retirement has the same obligations as the administrator's custody choice.
+            if (body == null)
+                return "No verified resident.";
+            Removal plan = new Removal(new List<ResidentMobile> { body }, null, false);
+            string problem = plan.Survey();
+            if (problem != null)
+                return problem;
+            string result = plan.Apply(false);
+            if (!plan.Applied)
+                return result;
             return r.House != 0 ? "Retired to custody with title, bank and inventory intact." :
                 "Retired to custody with bank and inventory intact.";
         }
