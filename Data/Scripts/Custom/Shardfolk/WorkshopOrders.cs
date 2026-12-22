@@ -46,6 +46,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 yield return kind;
         }
 
+        private static readonly List<Type> Products = new List<Type>(WorkTools());
+
+        internal static bool WorkTool(Type type)
+        {
+            return Products.Contains(type);
+        }
+
+        internal static int ToolReference(Type type)
+        {
+            int trade = ToolIndex(type);
+            return trade < 0 ? MerchantWork.Ask(type) :
+                WorkGear.Ceiling(type, Kits[trade].Types, WorkRoute.Need.WorkshopSupply);
+        }
+
         internal sealed class Order
         {
             internal CraftSystem System;
@@ -145,7 +159,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             Order best = null;
             double gain = 0;
-            foreach (Type product in WorkTools())
+            foreach (Type product in Products)
             {
                 Order plan = Plan(body, DefTinkering.CraftSystem, Tinker, product);
                 if (plan == null || plan.Material != typeof(IronIngot) || plan.Tool == null ||

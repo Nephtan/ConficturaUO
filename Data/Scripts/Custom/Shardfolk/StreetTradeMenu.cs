@@ -21,6 +21,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
     internal static partial class ResidentEconomy
     {
+        private static string ToolLabel(Item item)
+        {
+            string label = System.Text.RegularExpressions.Regex.Replace(item.GetType().Name, "([a-z])([A-Z])", "$1 $2");
+            IUsesRemaining tool = item as IUsesRemaining;
+            return tool == null ? label : label + " (" + tool.UsesRemaining + " uses left)";
+        }
+
         private sealed class Reply
         {
             private readonly Mobile Viewer;
@@ -29,6 +36,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private readonly StreetOffer Offer;
             private readonly string Name;
             private Item Parcel;
+            private readonly string Tool;
             private bool Closed;
 
             internal Reply(Mobile viewer, StreetOffer offer)
@@ -39,6 +47,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Offer = offer;
                 Name = offer.Body.Name;
                 Parcel = offer.Parcel;
+                if (Parcel != null && WorkshopOrders.WorkTool(Parcel.GetType()))
+                    Tool = ToolLabel(Parcel);
             }
 
             private bool Current()
@@ -89,6 +99,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
             private bool Eligible(Item parcel)
             {
+                if (Tool != null)
+                    return !Offer.Buying && parcel == Offer.Parcel && BandageDelivery.Plain(Offer.Body, parcel) &&
+                        Tool == ToolLabel(parcel);
                 if (parcel is Bow)
                     return !Offer.Buying && parcel == Offer.Parcel && BandageDelivery.Plain(Offer.Body, parcel);
                 Mobile seller = Offer.Buying ? Viewer : Offer.Body;
@@ -101,7 +114,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!Current() || !Eligible(selected))
                 {
-                    End(Offer.Parcel is Bow ? "The bow is no longer available." :
+                    End(Tool != null ? "That tool is no longer available." : Offer.Parcel is Bow ? "The bow is no longer available." :
                         "I need the exact stack of plain bandages. Nothing changed hands.");
                     return;
                 }
@@ -123,9 +136,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     AddBackground(0, 0, 418, 246, 5054);
                     AddLabel(20, 15, 1152, verb + request.Name);
                     Bow bow = request.Parcel as Bow;
-                    AddLabel(20, 45, 1152, bow == null ? offer.Units + " plain bandages, unused" :
+                    AddLabel(20, 45, 1152, request.Tool != null ? request.Tool : bow == null ? offer.Units + " plain bandages, unused" :
                         "One regular bow, full condition, uses arrows");
-                    AddLabel(20, 69, 1152, (bow == null ? "Stack " : "Bow ") + request.Parcel.Serial.ToString());
+                    AddLabel(20, 69, 1152, (request.Tool != null ? "Tool " : bow == null ? "Stack " : "Bow ") + request.Parcel.Serial.ToString());
                     AddLabel(20, 93, 1152, (offer.Buying ? "Receive " : "Pay ") + offer.Price + " backpack gold in total.");
                     AddLabel(20, 117, 1152, "Direct trade. No additional fee.");
                     AddLabel(20, 141, 1152, "Up to " + seconds + " seconds left when opened.");
@@ -162,7 +175,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     Parcel, Offer.Units, Offer.Price, DateTime.UtcNow);
                 if (done)
                 {
-                    End((selling ? "Sold " : "Bought ") + (Parcel is Bow ? "a bow" : Offer.Units + " bandages") +
+                    End((selling ? "Sold " : "Bought ") + (Tool != null ? Tool : Parcel is Bow ? "a bow" : Offer.Units + " bandages") +
                         " for " + Offer.Price + " gold.");
                     MarketEvent(Offer.Body, selling ? "human-sold" : "human-bought", Offer);
                 }
@@ -364,6 +377,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!Visitor(from, offer))
                     return "I can't trade with you here just now.";
+                if (offer.Parcel != null && WorkshopOrders.WorkTool(offer.Parcel.GetType()))
+                    return "I have a " + ToolLabel(offer.Parcel) + " for " + offer.Price + " gold. Choose Buy to inspect it.";
                 if (offer.Parcel is Bow)
                     return "I've a plain bow in full condition for " + offer.Price + " gold. Choose Buy to inspect it.";
                 string goods = offer.Units == 1 ? "one plain bandage" : offer.Units + " plain bandages";

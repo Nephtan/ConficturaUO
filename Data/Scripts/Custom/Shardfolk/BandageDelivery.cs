@@ -41,11 +41,19 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Plain(Mobile seller, Item parcel)
         {
-            if (!(parcel is Bow))
+            if (parcel == null)
+                return false;
+            if (parcel is Bandage)
                 return TextileWork.Plain(seller, parcel, typeof(Bandage)) && parcel.ItemID == 0xE21;
+            if (parcel is Bow ? !ExpeditionKit.PlainBow((Bow)parcel) :
+                !WorkshopOrders.WorkTool(parcel.GetType()) || parcel.Stackable || parcel.Amount != 1 ||
+                parcel.Spawner != null || parcel.QuestItem || parcel.BlessedFor != null || parcel.HeldBy != null ||
+                parcel.Items.Count != 0 || (parcel is IUsesRemaining && ((IUsesRemaining)parcel).UsesRemaining <= 0) ||
+                (parcel is BaseWeapon && ((BaseWeapon)parcel).HitPoints <= 0))
+                return false;
             return seller is ResidentMobile && !seller.Deleted && seller.Backpack != null &&
                 seller.Backpack.Parent == seller && !seller.Backpack.Deleted && parcel.Parent == seller.Backpack &&
-                ExpeditionKit.PlainBow((Bow)parcel) && parcel.Visible && parcel.Movable && !parcel.Nontransferable &&
+                parcel.Visible && parcel.Movable && !parcel.Nontransferable &&
                 !parcel.Insured && parcel.IsStandardLoot() && parcel.LootType == LootType.Regular &&
                 !parcel.IsLockedDown && !parcel.IsSecure && !parcel.InSecureTrade && !SkillHandlers.StolenItem.IsStolen(parcel) &&
                 parcel.GetBounce() == null && seller.Holding != parcel && parcel.VerifyMove(seller) &&
@@ -138,7 +146,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int stock = m_From.GetAmount(kind), need = m_To.GetAmount(kind);
             ResidentMobile worker = m_Buyer as ResidentMobile;
             ResidentRecord customer = worker == null ? null : ResidentRegistry.ActiveProfile(worker);
-            bool listing = worker != null && (m_Parcel is Bow || (customer != null && customer.Job == "Merchant"));
+            bool listing = worker != null && (!(m_Parcel is Bandage) || (customer != null && customer.Job == "Merchant"));
             if (listing && (customer == null || customer.Lots.Count >= WorkLots.Limit ||
                 customer.Lots.Exists(l => l.Serial == m_Parcel.Serial) || IssuedPiece.Recorded(customer, m_Parcel) ||
                 (m_Parcel is Bow && !ExpeditionKit.BowOrder(worker, customer, (Bow)m_Parcel))))
@@ -164,6 +172,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!m_To.CheckHold(m_Buyer, m_Parcel, false) || m_Parcel.Parent != m_From)
                     return false;
                 m_To.DropItem(m_Parcel);
+                // The maker keeps the lot if this transfer has to be reversed.
+                if (lot != null && WorkshopOrders.WorkTool(kind) && m_Parcel.Parent == m_To)
+                    person.Lots.Remove(lot);
                 done = !m_Parcel.Deleted && m_Parcel.Parent == m_To && m_Parcel.Amount == m_Units &&
                     pay - (long)m_To.GetAmount(typeof(Gold)) == m_Total &&
                     (long)m_From.GetAmount(typeof(Gold)) - receive == m_Total &&

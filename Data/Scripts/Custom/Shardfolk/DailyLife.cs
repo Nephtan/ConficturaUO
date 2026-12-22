@@ -96,7 +96,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
             internal SupplySearch Materials;
-            internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow;
+            internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow, OfferedTool;
 
             internal void Passed(Waypoint site)
             {
@@ -752,6 +752,12 @@ namespace Server.Custom.Confictura.Shardfolk
             Notice(body, "field-edge", site.Purpose.ToString());
         }
 
+        internal static WorkRoute.Need MissingTool(ResidentMobile body)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) ? trip.ToolSearch : WorkRoute.Need.None;
+        }
+
         internal static WorkRoute.Need RequestedTool(ResidentMobile body)
         {
             Outing trip;
@@ -794,6 +800,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkGear.Missing(body, profile, trip.Work) != null)
             {
                 trip.ToolSearch = trip.Work;
+                trip.CheckOffersAfter = now;
                 trip.Choice = 0;
                 Notice(body, "tool-search", trip.Work.ToString());
             }
@@ -936,8 +943,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             trip.CheckOffersAfter = now.AddSeconds(15);
             ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now);
-            if (offer == null || (body.Map == offer.Facet && body.InRange(offer.Place, 2)) ||
-                !ResidentTravel.VisitOffer(body, offer))
+            if (offer == null)
+                return false;
+            if (body.Map == offer.Facet && body.InRange(offer.Place, 2))
+            {
+                if (trip.ToolSearch == WorkRoute.Need.None || !WorkshopOrders.WorkTool(offer.Product) ||
+                    !ResidentEconomy.Answer(body, profile, offer, now))
+                    return false;
+                if (offer.Listed(now))
+                    trip.Appointment = offer;
+                return true;
+            }
+            if (!ResidentTravel.VisitOffer(body, offer))
                 return false;
 
             trip.Target = null;
@@ -1039,6 +1056,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (market && profile.Trade == "Bowcraft" && !trip.OfferedBow &&
                 ResidentEconomy.ConsiderBow(body, profile, now, ref trip.HeardBow))
+                return true;
+            if (market && profile.Trade == "Tinkering" &&
+                ResidentEconomy.OfferTool(body, profile, now, ref trip.OfferedTool))
                 return true;
             if (market && ResidentEconomy.BowCounter(body, profile, now, ref trip.OfferedBow))
                 return true;

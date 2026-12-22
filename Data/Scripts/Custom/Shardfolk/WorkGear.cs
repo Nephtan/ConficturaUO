@@ -64,7 +64,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Some crafted tools have no shop row of their own. Cap an unquoted
         // workshop tool at the cheapest known way to do the same work.
-        private static int Ceiling(Type kind, Type[] choices, WorkRoute.Need work)
+        internal static int Ceiling(Type kind, Type[] choices, WorkRoute.Need work)
         {
             int price = MerchantWork.Ask(kind);
             if (price > 0 || work != WorkRoute.Need.WorkshopSupply)
@@ -78,21 +78,26 @@ namespace Server.Custom.Confictura.Shardfolk
             return price;
         }
 
+        internal static bool ForWork(ResidentMobile body, ResidentRecord person, WorkRoute.Need work, Type type, int price)
+        {
+            Type[] choices = Missing(body, person, work);
+            return choices != null && Array.IndexOf(choices, type) >= 0 &&
+                price > 0 && price <= Ceiling(type, choices, work) &&
+                (work != WorkRoute.Need.Shears || DailyLife.CanBuyForDressings(body, person, price));
+        }
+
         internal static bool Suitable(ResidentMobile body, ResidentRecord person, WorkRoute.Need work,
             Item tool, int price)
         {
-            Type[] choices = Missing(body, person, work);
-            if (choices == null || Array.IndexOf(choices, tool.GetType()) < 0 ||
+            if (!ForWork(body, person, work, tool.GetType(), price) ||
                 tool.Amount != 1 || tool.Stackable || !Usable(tool) || tool.BlessedFor != null ||
                 ((tool.Layer == Layer.OneHanded || tool.Layer == Layer.TwoHanded) && !tool.CanEquip(body)) ||
                 tool.InSecureTrade || tool.Spawner != null || tool.Insured || tool.QuestItem ||
                 tool.LootType != LootType.Regular || tool.IsLockedDown || tool.IsSecure || tool.HeldBy != null ||
                 tool.Items.Count != 0 || IssuedPiece.Recorded(person, tool) || SkillHandlers.StolenItem.IsStolen(tool) ||
-                person.Lots.Exists(lot => lot.Serial == tool.Serial) || price <= 0 || price > Ceiling(tool.GetType(), choices, work))
+                person.Lots.Exists(lot => lot.Serial == tool.Serial))
                 return false;
 
-            if (work == WorkRoute.Need.Shears)
-                return DailyLife.CanBuyForDressings(body, person, price);
             if (work == WorkRoute.Need.WorkshopSupply)
             {
                 BaseTool kit = tool as BaseTool;

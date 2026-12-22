@@ -85,6 +85,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Parcel is Bow)
                     return Units == 1 && Reference == MerchantWork.Ask(typeof(Bow)) &&
                         Price == BowPrice(Body, Person, (Bow)Parcel, Reference);
+                if (Parcel != null && WorkshopOrders.WorkTool(Parcel.GetType()))
+                    return Units == 1 && Reference == WorkshopOrders.ToolReference(Parcel.GetType()) &&
+                        Price == ToolPrice(Body, Person, Parcel, Reference);
                 return Reference == UnitAsk(Body, Stop, Units) &&
                     (Buying ? Wants(Body, Person, Units, Price, Reference) :
                         Parcel != null && Parcel.Amount == Units && Price == Asking(Body, Person, Parcel as Bandage, Stop, Reference));
@@ -249,6 +252,18 @@ namespace Server.Custom.Confictura.Shardfolk
             if (bid == null && ask == null || !seller.CheckTrade(buyer, parcel, null, false, true, 0, 0))
                 return false;
             ResidentRecord customer = bid == null ? null : bid.Person;
+            if (parcel != null && WorkshopOrders.WorkTool(parcel.GetType()))
+            {
+                if (bid != null || units != 1 || ask == null || ask.Body != seller || ask.Parcel != parcel ||
+                    ask.Price != price || !ask.Current(now) || !ask.CustomerAllowed(buyer) || !Together(buyer, seller))
+                    return false;
+                if (buyer is ResidentMobile)
+                {
+                    customer = ResidentRegistry.ActiveProfile((ResidentMobile)buyer);
+                    if (customer == null || !TakeTool((ResidentMobile)buyer, customer, ask, now))
+                        return false;
+                }
+            }
             if (parcel is Bow && buyer is ResidentMobile)
             {
                 customer = ResidentRegistry.ActiveProfile((ResidentMobile)buyer);

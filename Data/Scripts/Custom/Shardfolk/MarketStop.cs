@@ -75,7 +75,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == actor || !Together(actor, other))
                         continue;
                     StreetOffer quote = OpenOffer(other, now);
-                    if (quote == null || quote.Parcel is Bow || quote.Buying == buying || quote.Units != units || (!hearing && !quote.Mature(now)))
+                    if (quote == null || (!quote.Buying && !(quote.Parcel is Bandage)) || quote.Buying == buying || quote.Units != units || (!hearing && !quote.Mature(now)))
                         continue;
                     if (best == null || (buying ? quote.Price < best.Price : quote.Price > best.Price) ||
                         (quote.Price == best.Price && quote.Opened < best.Opened))
@@ -119,8 +119,66 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             finally { nearby.Free(); }
+            return AboveCost(floor, retail);
+        }
+
+        private static int AboveCost(int floor, int retail)
+        {
             int price = floor + 1;
             return price <= retail && price <= 60000 && Terms.Acceptable(price, 1, retail) ? price : 0;
+        }
+
+        private static int ToolPrice(ResidentMobile body, ResidentRecord person, Item item, int retail)
+        {
+            if (retail <= 0 || person.Job != "Crafter" || person.Trade != "Tinkering" ||
+                !BandageDelivery.Plain(body, item) || IssuedPiece.Recorded(person, item))
+                return 0;
+            WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+            if (lot == null || lot.Source != "Craft" || lot.Units != 1 || lot.Cost <= 0 ||
+                lot.MadeUtc > DateTime.UtcNow.Ticks || !WorkLots.ForSale(body, person, item, 1, retail))
+                return 0;
+            // Empty shelves do not appear in the public catalogue. Honour
+            // profitable shop bids first without reading hidden quantities.
+            foreach (BaseVendor shop in MerchantWork.Buyers(body, person))
+                if (shop.CanSee(body) && shop.InLOS(body) && TownTrade.Offer(shop, body, item, 1) > lot.Cost)
+                    return 0;
+            return AboveCost(lot.Cost, retail);
+        }
+
+        private static bool TakeTool(ResidentMobile body, ResidentRecord person, StreetOffer ask, DateTime now)
+        {
+            return ask.Parcel != null && WorkshopOrders.WorkTool(ask.Parcel.GetType()) && ask.Mature(now) &&
+                ask.Current(now) && ask.CustomerAllowed(body) && Together(body, ask.Body) &&
+                Ready(body, person) && Available(body, person, now) && OpenOffer(body, now) == null &&
+                person.Lots.Count < WorkLots.Limit && WorkRoute.SaleItem(body, person) == null &&
+                MerchantWork.Limit(body, person) >= ask.Price && body.Backpack.GetAmount(typeof(Gold)) >= ask.Price &&
+                CanCarry(body, ask.Parcel) && WorkGear.Suitable(body, person, DailyLife.MissingTool(body), ask.Parcel, ask.Price);
+        }
+
+        internal static bool OfferTool(ResidentMobile body, ResidentRecord person, DateTime now, ref bool posted)
+        {
+            StreetOffer current = OpenOffer(body, now);
+            if (current == null)
+            {
+                if (posted || !Ready(body, person) || !Available(body, person, now))
+                    return false;
+                Item item = WorkRoute.SaleItem(body, person);
+                if (item == null || !WorkshopOrders.WorkTool(item.GetType()))
+                    return false;
+                BaseVendor stop = StopHere(body);
+                if (stop == null)
+                    return false;
+                int retail = WorkshopOrders.ToolReference(item.GetType());
+                int price = ToolPrice(body, person, item, retail);
+                if (price <= 0)
+                    return false;
+                current = new StreetOffer(body, person, stop, item, 1, price, retail, now);
+                current.Publish(item.GetType());
+                posted = true;
+                MarketEvent(body, "posted", current);
+            }
+            DailyLife.Wait(person, now, 5);
+            return true;
         }
 
         private static bool TakeBow(ResidentMobile body, ResidentRecord person, StreetOffer ask, DateTime now)
