@@ -45,8 +45,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (parcel is Bandage)
                 return TextileWork.Plain(seller, parcel, typeof(Bandage)) && parcel.ItemID == 0xE21;
+            bool material = ResidentEconomy.SupplyName(parcel.GetType()) != null;
+            if (material && (!parcel.Stackable || !WorkshopOrders.PlainMaterial(parcel)))
+                return false;
             if (parcel is Bow ? !ExpeditionKit.PlainBow((Bow)parcel) :
-                !WorkshopOrders.WorkTool(parcel.GetType()) || parcel.Stackable || parcel.Amount != 1 ||
+                (!material && (!WorkshopOrders.WorkTool(parcel.GetType()) || parcel.Stackable || parcel.Amount != 1)) ||
                 parcel.Spawner != null || parcel.QuestItem || parcel.BlessedFor != null || parcel.HeldBy != null ||
                 parcel.Items.Count != 0 || (parcel is IUsesRemaining && ((IUsesRemaining)parcel).UsesRemaining <= 0) ||
                 (parcel is BaseWeapon && ((BaseWeapon)parcel).HitPoints <= 0))
@@ -173,7 +176,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 m_To.DropItem(m_Parcel);
                 // The maker keeps the lot if this transfer has to be reversed.
-                if (lot != null && WorkshopOrders.WorkTool(kind) && m_Parcel.Parent == m_To)
+                if (lot != null && (WorkshopOrders.WorkTool(kind) || ResidentEconomy.SupplyName(kind) != null) && m_Parcel.Parent == m_To)
                     person.Lots.Remove(lot);
                 done = !m_Parcel.Deleted && m_Parcel.Parent == m_To && m_Parcel.Amount == m_Units &&
                     pay - (long)m_To.GetAmount(typeof(Gold)) == m_Total &&

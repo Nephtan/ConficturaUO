@@ -155,7 +155,45 @@ namespace Server.Custom.Confictura.Shardfolk
                 CanCarry(body, ask.Parcel) && WorkGear.Suitable(body, person, DailyLife.MissingTool(body), ask.Parcel, ask.Price);
         }
 
-        internal static bool OfferTool(ResidentMobile body, ResidentRecord person, DateTime now, ref bool posted)
+        // Match the same whole, ordinary inputs used by workshop orders. Keep
+        // the product list independent of custody, checkout and route selection.
+        internal static string SupplyName(Type product)
+        {
+            if (product == typeof(IronIngot))
+                return "iron ingot";
+            if (product == typeof(Log))
+                return "regular log";
+            return null;
+        }
+
+        private static int SupplyPrice(ResidentMobile body, ResidentRecord person, Item item, int retail)
+        {
+            if (retail <= 0 || item.Amount < 1 || item.Amount > 10 || person.Job != "Miner" ||
+                !BandageDelivery.Plain(body, item) || IssuedPiece.Recorded(person, item))
+                return 0;
+            WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+            if (lot == null || lot.Units != item.Amount || lot.MadeUtc > DateTime.UtcNow.Ticks ||
+                !WorkLots.ForSale(body, person, item, item.Amount, retail))
+                return 0;
+
+            // Allow for one use of the gathering tool per load, as for wood
+            // in the bow estimate. A customer still needs a profitable recipe.
+            Item tool = FieldWork.Tool(body, FieldWork.Miner(person));
+            BaseAxe axe = tool as BaseAxe;
+            IUsesRemaining counter = tool as IUsesRemaining;
+            int uses = axe != null ? axe.UsesRemaining : counter == null ? 0 : counter.UsesRemaining;
+            int replacement = tool == null ? 0 : WorkGear.Replacement(person, tool);
+            if (replacement <= 0 || uses <= 0)
+                return 0;
+            long price = lot.Cost + (long)Math.Ceiling((double)replacement / uses) + 1;
+            foreach (BaseVendor shop in MerchantWork.Buyers(body, person))
+                if (shop.CanSee(body) && shop.InLOS(body) && TownTrade.Offer(shop, body, item, item.Amount) > 0)
+                    return 0;
+            return price <= (long)item.Amount * retail && price <= 60000 &&
+                Terms.Acceptable((int)price, item.Amount, retail) ? (int)price : 0;
+        }
+
+        internal static bool OfferStock(ResidentMobile body, ResidentRecord person, DateTime now, ref bool posted)
         {
             StreetOffer current = OpenOffer(body, now);
             if (current == null)
@@ -163,16 +201,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (posted || !Ready(body, person) || !Available(body, person, now))
                     return false;
                 Item item = WorkRoute.SaleItem(body, person);
-                if (item == null || !WorkshopOrders.WorkTool(item.GetType()))
+                if (item == null || (!WorkshopOrders.WorkTool(item.GetType()) && SupplyName(item.GetType()) == null))
                     return false;
                 BaseVendor stop = StopHere(body);
                 if (stop == null)
                     return false;
-                int retail = WorkshopOrders.ToolReference(item.GetType());
-                int price = ToolPrice(body, person, item, retail);
+                bool material = SupplyName(item.GetType()) != null;
+                int retail = material ? MerchantWork.Ask(item.GetType()) : WorkshopOrders.ToolReference(item.GetType());
+                int price = material ? SupplyPrice(body, person, item, retail) : ToolPrice(body, person, item, retail);
                 if (price <= 0)
                     return false;
-                current = new StreetOffer(body, person, stop, item, 1, price, retail, now);
+                current = new StreetOffer(body, person, stop, item, item.Amount, price, retail, now);
                 current.Publish(item.GetType());
                 posted = true;
                 MarketEvent(body, "posted", current);

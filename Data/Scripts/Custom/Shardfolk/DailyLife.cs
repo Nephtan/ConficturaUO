@@ -96,7 +96,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
             internal SupplySearch Materials;
-            internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow, OfferedTool;
+            internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow, OfferedStock;
 
             internal void Passed(Waypoint site)
             {
@@ -758,6 +758,13 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) ? trip.ToolSearch : WorkRoute.Need.None;
         }
 
+        internal static bool SeekingMaterials(ResidentMobile body)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Materials == SupplySearch.Stalls &&
+                trip.ToolSearch == WorkRoute.Need.None;
+        }
+
         internal static WorkRoute.Need RequestedTool(ResidentMobile body)
         {
             Outing trip;
@@ -808,6 +815,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkshopOrders.NeedsInputs(body, profile))
             {
                 trip.Materials = SupplySearch.Stalls;
+                trip.CheckOffersAfter = now;
                 trip.Choice = 0;
             }
             else if (profile.Job == "Crafter" && trip.Work == WorkRoute.Need.BrowseStalls)
@@ -949,7 +957,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (body.Map == offer.Facet && body.InRange(offer.Place, 2))
             {
-                if (trip.ToolSearch == WorkRoute.Need.None || !WorkshopOrders.WorkTool(offer.Product) ||
+                if ((!WorkshopOrders.WorkTool(offer.Product) && ResidentEconomy.SupplyName(offer.Product) == null) ||
                     !ResidentEconomy.Answer(body, profile, offer, now))
                     return false;
                 if (offer.Listed(now))
@@ -1059,8 +1067,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (market && profile.Trade == "Bowcraft" && !trip.OfferedBow &&
                 ResidentEconomy.ConsiderBow(body, profile, now, ref trip.HeardBow))
                 return true;
-            if (market && profile.Trade == "Tinkering" &&
-                ResidentEconomy.OfferTool(body, profile, now, ref trip.OfferedTool))
+            // After trying both ordinary outlets a gatherer can already be
+            // standing at a public counter. Keep it available for this outing.
+            if (market && (profile.Trade == "Tinkering" || (profile.Job == "Miner" &&
+                trip.Choice >= 2 && trip.Target == null && trip.Scan == null)) &&
+                ResidentEconomy.OfferStock(body, profile, now, ref trip.OfferedStock))
                 return true;
             if (market && ResidentEconomy.BowCounter(body, profile, now, ref trip.OfferedBow))
                 return true;
@@ -1458,6 +1469,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
                 (work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition || work == WorkRoute.Need.Outfit) &&
                 ConsiderMarketTrip(body, profile, trip, now))
+                return true;
+            // Only advertise surplus after the normal delivery search failed
+            // and the worker actually reached a public counter on the fallback visit.
+            if (market && trip.Choice >= 2 && work == WorkRoute.Need.None && profile.Job == "Miner" &&
+                use == SiteUse.Shop && ResidentEconomy.OfferStock(body, profile, now, ref trip.OfferedStock))
                 return true;
             int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
             Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));

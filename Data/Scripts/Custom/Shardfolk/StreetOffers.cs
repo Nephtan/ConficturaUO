@@ -82,6 +82,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
             private bool TermsUnchanged()
             {
+                if (Parcel != null && SupplyName(Parcel.GetType()) != null)
+                    return Units == Parcel.Amount && Reference == MerchantWork.Ask(Parcel.GetType()) &&
+                        Price == SupplyPrice(Body, Person, Parcel, Reference);
                 if (Parcel is Bow)
                     return Units == 1 && Reference == MerchantWork.Ask(typeof(Bow)) &&
                         Price == BowPrice(Body, Person, (Bow)Parcel, Reference);
@@ -252,15 +255,28 @@ namespace Server.Custom.Confictura.Shardfolk
             if (bid == null && ask == null || !seller.CheckTrade(buyer, parcel, null, false, true, 0, 0))
                 return false;
             ResidentRecord customer = bid == null ? null : bid.Person;
-            if (parcel != null && WorkshopOrders.WorkTool(parcel.GetType()))
+            WorkshopOrders.Order batch = null;
+            if (parcel != null && (WorkshopOrders.WorkTool(parcel.GetType()) || SupplyName(parcel.GetType()) != null))
             {
-                if (bid != null || units != 1 || ask == null || ask.Body != seller || ask.Parcel != parcel ||
+                if (bid != null || ask == null || units != ask.Units || ask.Body != seller || ask.Parcel != parcel ||
                     ask.Price != price || !ask.Current(now) || !ask.CustomerAllowed(buyer) || !Together(buyer, seller))
                     return false;
                 if (buyer is ResidentMobile)
                 {
                     customer = ResidentRegistry.ActiveProfile((ResidentMobile)buyer);
-                    if (customer == null || !TakeTool((ResidentMobile)buyer, customer, ask, now))
+                    ResidentMobile worker = (ResidentMobile)buyer;
+                    if (customer == null)
+                        return false;
+                    if (SupplyName(parcel.GetType()) != null)
+                    {
+                        if (!ask.Mature(now) || !Ready(worker, customer) || !Available(worker, customer, now) ||
+                            OpenOffer(worker, now) != null || !CanCarry(worker, parcel))
+                            return false;
+                        batch = SupplyOrder(worker, customer, ask.Notice, ask.Stop);
+                        if (batch == null)
+                            return false;
+                    }
+                    else if (!TakeTool(worker, customer, ask, now))
                         return false;
                 }
             }
@@ -293,6 +309,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 if (customer != null)
                 {
+                    if (batch != null)
+                        WorkshopOrders.Received((ResidentMobile)buyer, batch, parcel);
                     Leave((ResidentMobile)buyer);
                     ResidentStats.Add(ResidentEvent.DirectSpent, price);
                 }

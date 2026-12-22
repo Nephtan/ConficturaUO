@@ -53,12 +53,33 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Product eligibility concerns this worker's needs and belongings only.
         // Work, ownership, price and acceptance are verified again at the counter.
+        private static WorkshopOrders.Order SupplyOrder(ResidentMobile body, ResidentRecord person,
+            PublicOffer offer, BaseVendor here)
+        {
+            if (person.Job != "Crafter" || !DailyLife.SeekingMaterials(body) || offer.Buying ||
+                offer.Units < 1 || offer.Units > 10 || offer.Price <= 0 || person.Lots.Count >= WorkLots.Limit ||
+                WorkRoute.SaleItem(body, person) != null || body.Backpack.GetAmount(typeof(Gold)) < offer.Price ||
+                MerchantWork.Limit(body, person) < offer.Price)
+                return null;
+            // The worker searched local shops first. Check again on arrival
+            // in case this counter can now supply the whole ordinary batch.
+            GenericBuyInfo line = here == null ? null : TownTrade.Find(here, offer.Product);
+            if (line != null && line.Hue == 0 && line.Amount >= offer.Units &&
+                TownTrade.Balance(body) - (long)line.Price * offer.Units >= TradeBook.Reserve(person))
+                return null;
+            return WorkshopOrders.ForParcel(body, person, offer.Product, offer.Units, offer.Price,
+                MerchantWork.Buyers(body, person));
+        }
+
         private static int Benefit(ResidentMobile body, ResidentRecord person, PublicOffer offer, BaseVendor here)
         {
             bool tool = WorkshopOrders.WorkTool(offer.Product);
             int retail = tool ? WorkshopOrders.ToolReference(offer.Product) : MerchantWork.Ask(offer.Product);
             if (retail <= 0 || offer.Price <= 0 || offer.Units <= 0 || offer.Price > (long)retail * offer.Units)
                 return 0;
+
+            if (SupplyName(offer.Product) != null)
+                return SupplyOrder(body, person, offer, here) == null ? 0 : 1 + retail * offer.Units - offer.Price;
 
             if (tool)
             {
@@ -118,7 +139,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static PublicOffer Destination(ResidentMobile body, ResidentRecord person, DateTime now)
         {
             bool needsTool = DailyLife.MissingTool(body) != WorkRoute.Need.None;
-            if (Offers.Count == 0 || person == null || (!needsTool && person.Job != "Adventurer" &&
+            bool inputs = DailyLife.SeekingMaterials(body);
+            if (Offers.Count == 0 || person == null || (!needsTool && !inputs && person.Job != "Adventurer" &&
                 person.Job != "Merchant" && person.Trade != "Tailoring") ||
                 !Ready(body, person) || !Available(body, person, now) ||
                 body.Hunger < 6 || body.OnBreak || Requests.ContainsKey(body))
@@ -126,7 +148,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             StreetOffer own = OpenOffer(body, now);
             if ((own != null && (!own.Buying || own.Notice == null)) ||
-                (!needsTool && person.Job != "Adventurer" && body.Backpack.GetAmount(typeof(Bandage)) == 0))
+                (!needsTool && !inputs && person.Job != "Adventurer" && body.Backpack.GetAmount(typeof(Bandage)) == 0))
                 return null;
 
             BaseVendor here = StopHere(body);
@@ -139,7 +161,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (notice == null || notice.Trader == body.Serial || now < notice.Opened || now >= notice.Expires)
                     continue;
                 if (needsTool != WorkshopOrders.WorkTool(notice.Product) ||
-                    notice.Buying == (needsTool || person.Job == "Adventurer") ||
+                    inputs != (SupplyName(notice.Product) != null) ||
+                    notice.Buying == (needsTool || inputs || person.Job == "Adventurer") ||
                     (own != null && (notice.Product != own.Notice.Product || notice.Price >= own.Price)))
                     continue;
                 int benefit = Benefit(body, person, notice, here);
@@ -196,6 +219,8 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (WorkshopOrders.WorkTool(notice.Product))
                 sold = TakeTool(body, person, other, now) &&
                     PayParcel(null, other, body, trader, other.Parcel, 1, other.Price, now);
+            else if (SupplyName(notice.Product) != null)
+                sold = PayParcel(null, other, body, trader, other.Parcel, notice.Units, other.Price, now);
             else if (notice.Product == typeof(Bandage))
             {
                 Bandage parcel = other.Buying ? DeliveryParcel(body, person, notice.Units) : null;

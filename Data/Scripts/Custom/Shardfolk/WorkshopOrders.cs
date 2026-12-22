@@ -285,10 +285,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Order ForParcel(ResidentMobile body, ResidentRecord person, VendorItem offer, List<BaseVendor> buyers)
         {
+            return !PlainMaterial(offer.Item) ? null : ForParcel(body, person, offer.Item.GetType(),
+                offer.Item.Amount, offer.Price, buyers);
+        }
+
+        internal static Order ForParcel(ResidentMobile body, ResidentRecord person, Type product, int units,
+            int price, List<BaseVendor> buyers)
+        {
             Order order = Select(body, person);
-            if (order == null || order.Short <= 0 || !PlainMaterial(offer.Item))
+            if (order == null || order.Short <= 0)
                 return null;
-            return BestBatch(body, person, order, buyers, offer.Item.GetType(), offer.Item.Amount, offer.Price, true);
+            return BestBatch(body, person, order, buyers, product, units, price, true);
         }
 
         internal static void Received(ResidentMobile body, Order order, Item item)
