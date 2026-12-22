@@ -10,7 +10,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class WorkRoute
     {
         internal enum Need { None, Cash, DiggingTool, Mine, Forge, Deliver, Supplies, TimberTool, Timber,
-            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears }
+            Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears, FirstAid }
 
         internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice,
             bool seekFood = true, SettlementRecord missedBankAfter = null)
@@ -211,6 +211,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.Meal:
                 case Need.Inn:
                     return Errands.ServesFood(body, shop);
+                case Need.FirstAid:
+                    return shop != null && Errands.FirstAidShop(body, person, shop);
                 case Need.Expedition:
                     return shop != null && ExpeditionKit.Shopping(body, person, shop);
                 case Need.Outfit:

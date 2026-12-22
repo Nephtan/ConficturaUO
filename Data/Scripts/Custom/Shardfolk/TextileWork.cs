@@ -160,7 +160,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Stock(body, person, type);
         }
 
-        private static void Use(ResidentMobile body, Item tool, Item target)
+        internal static void Use(ResidentMobile body, Item tool, Item target)
         {
             tool.OnDoubleClick(body);
             Target cursor = body.Target;

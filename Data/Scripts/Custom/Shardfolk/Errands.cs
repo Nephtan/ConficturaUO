@@ -175,6 +175,101 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // The ordinary shopping and public offer searches get the first chance.
+        // This cloth is for the adventurer's own use and creates no sale lot.
+        private static Cloth PersonalCloth(ResidentMobile body, ResidentRecord person)
+        {
+            foreach (Item item in body.Backpack.Items)
+                if (item is Cloth && TextileWork.Plain(body, item, typeof(Cloth)) &&
+                    WorkshopOrders.PlainMaterial(item) && !item.Nontransferable && item.BlessedFor == null &&
+                    !item.QuestItem && item.Spawner == null && item.HeldBy == null &&
+                    !SkillHandlers.StolenItem.IsStolen(item) && !IssuedPiece.Recorded(person, item) &&
+                    !((IIndividualListings)body).HasListing(item) && !person.Lots.Exists(l => l.Serial == item.Serial))
+                    return (Cloth)item;
+            return null;
+        }
+
+        private static GenericBuyInfo FirstAidLine(ResidentMobile body, ResidentRecord person, BaseVendor shop, out int units)
+        {
+            units = 0;
+            int missing = Need(body, typeof(Bandage));
+            if (person.Job != "Adventurer" || missing == 0 || shop == null)
+                return null;
+
+            GenericBuyInfo line = TownTrade.Find(shop, typeof(Bandage));
+            if (line == null || line.Hue != 0)
+            {
+                if (WorkGear.Tool(body, typeof(Scissors)) == null)
+                {
+                    line = TownTrade.Find(shop, typeof(Scissors));
+                    missing = 1;
+                }
+                else
+                {
+                    if (PersonalCloth(body, person) != null)
+                        return null;
+                    line = TownTrade.Find(shop, typeof(Cloth));
+                }
+            }
+            // The tailor's displayed hue varies. GenericBuyInfo.GetEntity creates ordinary cut cloth.
+            if (line == null || (line.Hue != 0 && line.Type != typeof(Cloth)) || line.Price <= 0)
+                return null;
+            long available = Math.Min(body.Backpack.GetAmount(typeof(Gold)), TownTrade.Balance(body) - TradeBook.Reserve(person));
+            units = (int)Math.Min(Math.Min(line.Amount, missing), available / line.Price);
+            return units > 0 ? line : null;
+        }
+
+        internal static bool FirstAidShop(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+        {
+            int units;
+            return FirstAidLine(body, person, shop, out units) != null;
+        }
+
+        internal static bool CutForTravel(ResidentMobile body, ResidentRecord person)
+        {
+            if (person.Job != "Adventurer" || !ResidentEconomy.Ready(body, person) ||
+                FieldWork.Busy(body) || CraftWork.Busy(body) || TextileWork.Busy(body) ||
+                ResidentEconomy.OpenOffer(body, DateTime.UtcNow) != null || body.Target != null || body.Holding != null)
+                return false;
+            int missing = Need(body, typeof(Bandage));
+            if (missing <= 0)
+                return false;
+            Scissors scissors = WorkGear.Tool(body, typeof(Scissors)) as Scissors;
+            Cloth cloth = PersonalCloth(body, person);
+            if (cloth == null || scissors == null || scissors.Parent != body.Backpack ||
+                !scissors.IsAccessibleTo(body) || scissors.GetBounce() != null || !body.CanSee(scissors) ||
+                !body.CanSee(cloth) || !ResidentEconomy.CanCarry(body, cloth))
+                return false;
+
+            int units = Math.Min(missing, cloth.Amount);
+            if (cloth.Amount > units)
+            {
+                int remaining = cloth.Amount - units;
+                Item rest = Mobile.LiftItemDupe(cloth, units);
+                if (!TextileWork.Plain(body, rest, typeof(Cloth)) || rest.Amount != remaining ||
+                    rest == cloth || cloth.Amount != units || cloth.Parent != body.Backpack)
+                    return false;
+            }
+            TextileWork.Use(body, scissors, cloth);
+            return cloth.Deleted && Need(body, typeof(Bandage)) == missing - units;
+        }
+
+        private static string FirstAid(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor shop)
+        {
+            int units;
+            GenericBuyInfo line = FirstAidLine(body, person, shop, out units);
+            if (line == null || ResidentEconomy.OpenOffer(body, DateTime.UtcNow) != null)
+                return null;
+            Item purchase = TownTrade.Buy(body, person, site, line, units, Deal.Purchase);
+            if (purchase is Scissors)
+                return "I bought scissors to make my own bandages.";
+            if (purchase is Bandage)
+                return "I found bandages for the road.";
+            if (purchase is Cloth)
+                return CutForTravel(body, person) ? "I cut my cloth into bandages." : "I bought cloth for bandages.";
+            return null;
+        }
+
         private static string Supplies(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor shop)
         {
             TownTrade.ShoppingList choices = ListFor(person);
@@ -273,6 +368,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Lunch(body, person, site, shop, now);
             // A single seller can stock tools, materials and food. Use the
             // purpose rechecked at arrival before considering other goods.
+            if (!leisure && work == WorkRoute.Need.FirstAid)
+                return FirstAid(body, person, site, shop);
             if (!leisure && work == WorkRoute.Need.Music)
                 return ResidentMusic.Shop(body, person, site, shop);
             if (!leisure && work == WorkRoute.Need.Furnish)

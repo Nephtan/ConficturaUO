@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using Server.Items;
 using Server.Mobiles;
 using Server.Regions;
@@ -11,6 +12,69 @@ namespace Server.Custom.Confictura.Shardfolk
     internal static class BankVisit
     {
         private const string Name = "the Bank";
+
+        private const string Returning = "Walking back from the bank";
+        private static readonly Dictionary<Serial, PublicDoor> Doors = new Dictionary<Serial, PublicDoor>();
+
+        // Index identities only. Moving a door or changing its destination
+        // cannot keep a stale location or permission alive.
+        internal static void Track(PublicDoor door)
+        {
+            if (door.GetType() == typeof(PublicDoor))
+                Doors[door.Serial] = door;
+        }
+
+        internal static void Forget(PublicDoor door)
+        {
+            Doors.Remove(door.Serial);
+        }
+
+        internal static Waypoint Further(ResidentMobile body, ResidentRecord person, WorkRoute.Need need,
+            List<Serial> missed, DateTime now)
+        {
+            if ((need != WorkRoute.Need.Cash && need != WorkRoute.Need.Store) ||
+                body.CharacterPublicDoor != null || Inside(body))
+                return null;
+
+            // Distance chooses the next attempt. Only a successful ordinary
+            // walk and double click can turn that attempt into a bank visit.
+            Waypoint best = null;
+            int nearest = Int32.MaxValue;
+            foreach (PublicDoor door in Doors.Values)
+            {
+                if (door.Deleted || door.Map != body.Map || door.Parent != null ||
+                    (missed != null && missed.Contains(door.Serial)))
+                    continue;
+                int distance = RoadGraph.Distance(body.Location, door.Location);
+                if (distance > nearest || (distance == nearest && best != null &&
+                    door.Serial.Value >= best.Entity.Serial.Value) || !Entrance(door) ||
+                    RoadDanger.Avoid(person, door.Map, door.Location, now))
+                    continue;
+                Waypoint place = Waypoint.For(door);
+                if (!DailyLife.Eligible(body, place) || DailyLife.BusyCounter(body, place) ||
+                    ExitNear(body, door.PointDest) == null)
+                    continue;
+                best = place;
+                nearest = distance;
+            }
+            return best;
+        }
+
+        internal static bool Resume(ResidentMobile body, ResidentRecord person)
+        {
+            if (person.Intent != Returning)
+                return false;
+            person.Intent = "Rest";
+            if (body.Map.MapIndex != person.MapIndex || body.CharacterPublicDoor != null)
+                return false;
+            Point3D town = new Point3D(person.X, person.Y, person.Z);
+            Point3D home = HomeLife.Primary(body, person);
+            Point3D goal = RoadGraph.Distance(body.Location, town) < RoadGraph.Distance(body.Location, home) ? town : home;
+            if (body.InRange(goal, DailyLife.WorkRadius) || !ResidentTravel.BankWalk(body, goal, 3, true))
+                return false;
+            person.Intent = Returning;
+            return true;
+        }
 
         private sealed class Journey
         {
@@ -295,7 +359,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Use(body, exit, trip, true))
                 return false;
 
-            profile.Intent = "Rest";
+            profile.Intent = Returning;
             ++profile.IntentEpoch;
             return true;
         }

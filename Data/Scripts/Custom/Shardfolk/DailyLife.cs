@@ -120,6 +120,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int SearchLimit;
             internal DateTime TryFoodAfter;
             internal SettlementRecord MissedBankAfter;
+            internal List<Serial> MissedBanks;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -787,6 +788,14 @@ namespace Server.Custom.Confictura.Shardfolk
             bool missedShop = trip.Target != null && trip.Target.Entity != null &&
                 (toolStall || ToolCounter(trip.Work) ||
                 (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops));
+            bool missedBank = trip.Target != null && trip.Target.Entity != null &&
+                (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store);
+            if (missedBank)
+            {
+                if (trip.MissedBanks == null)
+                    trip.MissedBanks = new List<Serial>();
+                trip.MissedBanks.Add(trip.Target.Entity.Serial);
+            }
             if (missedShop)
                 trip.Passed(trip.Target);
             trip.Inquiry = null;
@@ -797,6 +806,12 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.WorkedField = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
+            if (missedBank)
+            {
+                // Leave the errand open for another entrance, without retrying this one.
+                profile.Intent = "Looking for another bank entrance";
+                return false;
+            }
             if (missedShop)
                 trip.Choice = trip.Work == WorkRoute.Need.WorkshopSupply ? 1 : 0;
             else if (trip.Choice == 0 && profile.Transactions.Count > 0 &&
@@ -957,9 +972,9 @@ namespace Server.Custom.Confictura.Shardfolk
             return trip.Target == null && !trip.Walking && ConsiderMarketTrip(body, profile, trip, now);
         }
 
-        private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now, bool firstAid = false)
         {
-            if (now < trip.CheckOffersAfter || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
+            if ((!firstAid && now < trip.CheckOffersAfter) || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
                 return false;
             trip.CheckOffersAfter = now.AddSeconds(15);
             ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now);
@@ -967,7 +982,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (body.Map == offer.Facet && body.InRange(offer.Place, 2))
             {
-                if ((!WorkshopOrders.WorkTool(offer.Product) && ResidentEconomy.SupplyName(offer.Product) == null) ||
+                if ((!WorkshopOrders.WorkTool(offer.Product) && ResidentEconomy.SupplyName(offer.Product) == null &&
+                    !(firstAid && offer.Product == typeof(Bandage))) ||
                     !ResidentEconomy.Answer(body, profile, offer, now))
                     return false;
                 if (offer.Listed(now))
@@ -1001,6 +1017,11 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Days.Remove(body);
                 return BankVisit.Continue(body, profile, now);
+            }
+            if (BankVisit.Resume(body, profile))
+            {
+                Days.Remove(body);
+                return true;
             }
             if (HomeLife.Passage(body, profile))
             {
@@ -1115,6 +1136,9 @@ namespace Server.Custom.Confictura.Shardfolk
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter,
                 trip.MissedBankAfter);
+            if (work == WorkRoute.Need.Supplies && trip.Work == WorkRoute.Need.FirstAid &&
+                profile.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) > 0)
+                work = WorkRoute.Need.FirstAid;
             // Continue only the current stop. Each visit still waits for the
             // scheduler and invokes the ordinary harvest or smelting target once.
             if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null)
@@ -1310,6 +1334,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
                             work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
+                    if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
+                        ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
+                            RoadDanger.Avoid(profile, next.Facet, next.Focus, now)))
+                        next = null;
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                         next = null;
                     if (next != null)
@@ -1364,6 +1392,27 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Keep a safe alternative ahead of a known danger.
                         // Still run the live validity and occupancy checks below.
                         trip.Target = trip.OtherFloor ?? trip.Fallback;
+                        if (trip.Target == null && working && use == SiteUse.Bank)
+                            trip.Target = BankVisit.Further(body, profile, work, trip.MissedBanks, now);
+                        // Only turn to cloth after a completed shop search. A search
+                        // budget expiring tells us nothing about shelves not yet seen.
+                        if (trip.Target == null && market && trip.Scan.Finished && work == WorkRoute.Need.Supplies &&
+                            profile.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) > 0)
+                        {
+                            if (ConsiderMarketTrip(body, profile, trip, now, true))
+                                return true;
+                            if (Errands.CutForTravel(body, profile))
+                            {
+                                Notice(body, "supplies", "cut bandages");
+                                trip.Scan = null;
+                                return true;
+                            }
+                            trip.Work = WorkRoute.Need.FirstAid;
+                            trip.Scan = null;
+                            trip.Slices = 0;
+                            Notice(body, "supplies", "seek cloth or scissors");
+                            return false;
+                        }
                         if (trip.Target == null || prospecting)
                         {
                             if ((working || trip.Choice >= 2 || profile.Job == "Socialite") &&
@@ -1441,6 +1490,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool hauling = work == WorkRoute.Need.Spin || work == WorkRoute.Need.Weave ||
                     work == WorkRoute.Need.Mill || work == WorkRoute.Need.Forge;
                 if (trip.Walking || !(distant ? ResidentTravel.WalkHomeRoad(body, destination, reach) :
+                    working && use == SiteUse.Bank && site.Entity is Server.Items.PublicDoor ?
+                        ResidentTravel.BankWalk(body, destination, reach, false) :
                     gathering ? ResidentTravel.WalkToResource(body, site) :
                     hauling ? ResidentTravel.Haul(body, destination, reach) :
                     ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot)))
@@ -1465,7 +1516,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Direction = body.GetDirectionTo(site.Focus);
             if (fixture is Server.Items.PublicDoor)
             {
-                if (!BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work))
+                if (RoadDanger.Avoid(profile, site.Facet, site.Focus, now) ||
+                    !BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work))
                     return Alternate(body, profile, trip, now);
                 Days.Remove(body);
                 ++profile.IntentEpoch;
@@ -1491,8 +1543,9 @@ namespace Server.Custom.Confictura.Shardfolk
             // A reached shop still owns the walking target until checkout. Reconsider
             // personal purchases here after local offers, never during the approach.
             if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
-                (work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition || work == WorkRoute.Need.Outfit) &&
-                ConsiderMarketTrip(body, profile, trip, now))
+                (work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition || work == WorkRoute.Need.Outfit ||
+                    work == WorkRoute.Need.FirstAid) &&
+                ConsiderMarketTrip(body, profile, trip, now, work == WorkRoute.Need.FirstAid))
                 return true;
             // Only advertise surplus after the normal delivery search failed
             // and the worker actually reached a public counter on the fallback visit.
@@ -1553,6 +1606,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.Handwork || work == WorkRoute.Need.Smithy)
                 trip.Materials = SupplySearch.Shops;
             trip.Inquiry = null;
+            if (work == WorkRoute.Need.FirstAid)
+                trip.Work = WorkRoute.Need.None; // Recheck ordinary stock before the next purchase.
             trip.Last = site;
             trip.WorkedField = (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && FieldWork.Busy(body);
             trip.TriedFieldEdge = false;

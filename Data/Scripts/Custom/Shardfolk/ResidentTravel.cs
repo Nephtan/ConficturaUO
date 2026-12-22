@@ -20,7 +20,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Reach;
             internal bool Center;
             internal bool Local;
-            internal bool Commute;
+            internal bool Commute, BankRoad;
             internal bool HuntReturn;
             internal bool Hauling;
             internal long Epoch;
@@ -126,6 +126,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
         {
             return body != null && Begin(body, body.Map, goal, reach, center, true);
+        }
+
+        internal static bool BankWalk(ResidentMobile body, Point3D goal, int reach, bool returning)
+        {
+            if (!StartLocal(body, goal, reach, returning))
+                return false;
+            Trips[body].BankRoad = true;
+            return true;
         }
 
         internal static bool VisitOffer(ResidentMobile body, ResidentEconomy.PublicOffer notice)
@@ -579,6 +587,8 @@ namespace Server.Custom.Confictura.Shardfolk
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
             trip.Opened = null;
+            if (trip.BankRoad)
+                trip.Route.PublicDoorsOnly = true;
             trip.Route.ClearApproach = trip.ClearApproach;
             trip.ClearApproach = false;
             Note(body, "claimed", trip.Reach);
@@ -896,6 +906,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             RoadGraph.Link wanted = route.Path.Peek();
+            if (trip.BankRoad && RoadDanger.Avoid(record, body.Map, wanted.End, now))
+            {
+                Finish(body, trip, "no-route");
+                return false;
+            }
             RoadGraph graph = RoadGraph.For(body.Map);
             RoadGraph.Link step = graph.Probe(body, body.Location, wanted.Heading, null);
             if (step == null && trip.Steps - trip.OpenedAt <= 2 && AroundDoor(body, route, trip.Opened, now))
@@ -926,6 +941,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (step.Door != null)
             {
+                if (trip.BankRoad && !RoadGraph.PublicDoor(step.Door))
+                {
+                    Finish(body, trip, "no-route");
+                    return false;
+                }
                 if (!body.InRange(step.Door, 1) || !body.CanSee(step.Door) || !step.Door.IsAccessibleTo(body))
                     return Retry(body, trip, true, "inaccessible");
                 trip.Opened = RoadGraph.PublicDoor(step.Door) ? step.Door : null;

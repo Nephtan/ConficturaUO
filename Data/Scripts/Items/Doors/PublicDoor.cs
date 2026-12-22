@@ -49,6 +49,7 @@ namespace Server.Items
             Hue = 0;
             m_PointDest = new Point3D(0, 0, 0);
             m_MapDest = Map.Sosaria;
+            Server.Custom.Confictura.Shardfolk.BankVisit.Track(this);
         }
 
         public void DoPublicDoor(Mobile m)
@@ -316,7 +317,16 @@ namespace Server.Items
         }
 
         public PublicDoor(Serial serial)
-            : base(serial) { }
+            : base(serial)
+        {
+            Server.Custom.Confictura.Shardfolk.BankVisit.Track(this);
+        }
+
+        public override void OnAfterDelete()
+        {
+            Server.Custom.Confictura.Shardfolk.BankVisit.Forget(this);
+            base.OnAfterDelete();
+        }
 
         public override void Serialize(GenericWriter writer)
         {
