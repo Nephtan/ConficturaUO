@@ -81,53 +81,49 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        // At the counter, complete one usable spell before stocking spare reagents.
-        // Read the same pages, skill thresholds and spell ingredients as combat.
-        internal static int StudyFirst(ResidentMobile body, GenericBuyInfo[] offers)
+        // Search and checkout share the same first usable attack. A reagent
+        // stall is useful only after the book and a matching lesson are owned.
+        internal static Type FirstLesson(ResidentMobile body, Predicate<Type> available, out bool supplied)
         {
+            supplied = false;
             Spellbook book = MageCare.Book(body);
             if (book == null)
-                return -1;
+                return available(typeof(Spellbook)) ? typeof(Spellbook) : null;
 
-            int best = -1, fewest = Int32.MaxValue;
+            Type best = null;
+            int fewest = Int32.MaxValue;
             foreach (int page in Preference)
             {
                 if (body.Skills.Magery.Value < Minimum(page))
                     continue;
                 bool learned = book.HasSpell(page);
-                Type scroll = learned ? null : MageCare.Lesson(body, page);
-                if (!learned && scroll == null)
+                Type product = learned ? null : MageCare.Lesson(body, page);
+                if (!learned && (product == null || !available(product)))
                     continue;
-
-                int index = learned ? -1 : Offered(offers, scroll);
-                if (!learned && index < 0)
+                Spell spell = AttackSpell(body, page);
+                if (body.ManaMax - spell.ScaleMana(spell.GetMana()) < (body.ManaMax + 4) / 5)
                     continue;
                 int missing = learned ? 0 : 1;
-                foreach (Type ingredient in AttackSpell(body, page).Reagents)
+                foreach (Type ingredient in spell.Reagents)
                 {
-                    if (body.Backpack.GetAmount(ingredient) > 0)
+                    if (body.Backpack.GetAmount(ingredient) != 0)
                         continue;
                     ++missing;
-                    if (index < 0)
-                        index = Offered(offers, ingredient);
+                    if (learned && product == null && available(ingredient))
+                        product = ingredient;
                 }
                 if (missing == 0)
-                    return -1;
-                if (index >= 0 && missing < fewest)
+                {
+                    supplied = true;
+                    return null;
+                }
+                if (product != null && missing < fewest)
                 {
                     fewest = missing;
-                    best = index;
+                    best = product;
                 }
             }
             return best;
-        }
-
-        private static int Offered(GenericBuyInfo[] offers, Type product)
-        {
-            for (int i = 0; i < offers.Length; ++i)
-                if (offers[i] != null && offers[i].Type == product)
-                    return i;
-            return -1;
         }
 
         private static BattleMagic Choose(ResidentMobile body, ResidentRecord person, Mobile foe)

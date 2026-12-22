@@ -148,7 +148,11 @@ namespace Server.Custom.Confictura.Shardfolk
             int index = Array.IndexOf(Reagents, kind);
             if (person.Job == "Mage" && index >= 0 && item.ItemID == ReagentArt[index] &&
                 item.Name == (kind == typeof(BlackPearl) ? "black pearl" : null))
-                return Need(body, kind);
+            {
+                bool supplied;
+                Type first = BattleMagic.FirstLesson(body, t => t == kind, out supplied);
+                return supplied || first == kind ? Need(body, kind) : 0;
+            }
             return 0;
         }
 
@@ -163,12 +167,41 @@ namespace Server.Custom.Confictura.Shardfolk
                 FieldWork.Digger(person) ? Digging : FieldWork.Woodworker(person) ? Timber : null;
         }
 
+        private static GenericBuyInfo StudyLine(ResidentMobile body, ResidentRecord person,
+            GenericBuyInfo[] rows, out bool lesson)
+        {
+            long spare = TownTrade.Balance(body) - TradeBook.Reserve(person);
+            bool supplied;
+            Type next = BattleMagic.FirstLesson(body, delegate(Type kind)
+            {
+                foreach (GenericBuyInfo row in rows)
+                    if (row != null && row.Type == kind && row.Amount > 0 && row.Price <= spare &&
+                        ShopOrder.Funds(body, row.Price) != null)
+                        return true;
+                return false;
+            }, out supplied);
+            lesson = !supplied;
+            GenericBuyInfo result = null;
+            foreach (GenericBuyInfo row in rows)
+                if (row != null && (supplied || row.Type == next) && Need(body, row.Type) > 0)
+                {
+                    result = row;
+                    break;
+                }
+            return result;
+        }
+
         internal static bool Shopping(ResidentMobile body, ResidentRecord person, BaseVendor shop)
         {
             TownTrade.ShoppingList choices = ListFor(person);
             if (choices == null)
                 return false;
             GenericBuyInfo[] rows = shop == null ? null : choices.Check(shop);
+            if (choices == Studies && rows != null)
+            {
+                bool first;
+                return StudyLine(body, person, rows, out first) != null;
+            }
             for (int i = 0; i < choices.Types.Length; ++i)
                 if ((rows == null || rows[i] != null) && Need(body, choices.Types[i]) > 0)
                     return true;
@@ -276,16 +309,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choices == null)
                 return null;
             GenericBuyInfo[] offers = choices.Check(shop);
+            bool lesson = false;
             if (choices == Studies)
             {
-                int first = BattleMagic.StudyFirst(body, offers);
-                if (first > 0 && (long)offers[first].Price * Math.Min(offers[first].Amount, Need(body, offers[first].Type))
-                    <= TownTrade.Balance(body) - TradeBook.Reserve(person))
-                {
-                    GenericBuyInfo preferred = offers[first];
-                    offers[first] = offers[0];
-                    offers[0] = preferred;
-                }
+                GenericBuyInfo first = StudyLine(body, person, offers, out lesson);
+                if (first == null)
+                    return null;
+                offers = new GenericBuyInfo[] { first };
             }
             foreach (GenericBuyInfo line in offers)
             {
@@ -296,7 +326,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (need <= 0)
                     continue;
                 Deal reason = choices == Digging && FieldWork.Metalworker(person) ? Deal.Practice : Deal.Purchase;
-                if (TownTrade.Buy(body, person, site, line, Math.Min(line.Amount, need), reason) == null)
+                int units = lesson ? 1 : Math.Min(line.Amount, need);
+                Item bought = TownTrade.Buy(body, person, site, line, units, reason);
+                if (bought == null)
                     return "I found some supplies, but I couldn't bring them back.";
                 if (choices == Timber)
                     return "I bought an axe for cutting timber.";
