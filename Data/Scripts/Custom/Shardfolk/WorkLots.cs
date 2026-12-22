@@ -84,7 +84,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             person.Lots.RemoveAll(lot => !Held(body, lot) && Stored(body, person, lot) == null &&
                 HomeLife.Display(body, person, lot) == null && HomeLife.StoredPiece(body, person, lot) == null &&
-                !HomeShop.OnShelf(body, person, lot));
+                !HomeShop.OnShelf(body, person, lot) && !HomeShop.Packed(body, person, lot));
             foreach (WorkLot lot in person.Lots)
                 lot.Units = World.FindItem(lot.Serial).Amount;
         }

@@ -143,6 +143,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.House == 0 ? null : person.Memories.Find(note => note.Key == ShopChange);
         }
 
+        internal static void Recovered(ResidentMobile body, ResidentRecord person, int vendor)
+        {
+            ExperienceRecord note = Pending(person);
+            if (note == null || note.Value != vendor || note.Fact != person.House.ToString())
+                return;
+            person.Memories.Remove(note);
+            CityManagementStone city = World.FindItem(note.Subject) as CityManagementStone;
+            SmallOldHouse home = BuilderWork.Home(body, person);
+            if (city != null && Established(city) && body.City == null && !body.OwesBackTaxes &&
+                body.BackTaxesAmount <= 0 && home != null && home.Map == city.Map &&
+                PlayerGovernmentSystem.CheckIfSpecificHouseInCity(home, city.PCRegion))
+                Join(city, body);
+        }
+
         internal static bool ChangeShop(ResidentMobile body, ResidentRecord person, DateTime now)
         {
             ExperienceRecord note = Pending(person);
@@ -179,11 +193,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             person.ResumeUtc = now.AddSeconds(1).Ticks;
             if (seller.Deleted)
-            {
-                person.Memories.Remove(note);
-                if (!body.OwesBackTaxes && body.BackTaxesAmount <= 0)
-                    Join(city, body);
-            }
+                Recovered(body, person, note.Value);
             return true;
         }
 

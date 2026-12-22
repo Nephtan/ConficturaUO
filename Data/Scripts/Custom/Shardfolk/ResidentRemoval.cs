@@ -27,7 +27,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Party == null && r.Controller == 0 && !CompanionParty.HasSeat(body) && body.Guild == null &&
                 body.Spawner == null && body.Spell == null && body.Target == null && BandageContext.GetContext(body) == null &&
                 body.Hunt == null && body.Unseen == null && !ResidentPortal.Waiting(body) && !ActorRoutine.OwnsStep(body) &&
-                BuilderWork.Title(body, r) && !FieldWork.Busy(body) && !CraftWork.Busy(body) &&
+                BuilderWork.Title(body, r) && HomeShop.ReturnDue(r) == null && !FieldWork.Busy(body) && !CraftWork.Busy(body) &&
                 r.HeldItem == 0 && body.Holding == null && !r.Transactions.Exists(t => t.State != "Settled") &&
                 (r.Retired ? body.Map == Map.Internal : WorldActors.Playable(body.Map));
         }

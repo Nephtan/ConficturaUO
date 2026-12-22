@@ -712,7 +712,10 @@ namespace Server.Mobiles
 
                         foreach (Item item in list)
                         {
-                            House.MovingCrate.DropItem(item);
+                            if (Owner is Server.Custom.Confictura.Shardfolk.ResidentMobile && GetType() == typeof(PlayerVendor))
+                                House.MovingCrate.PackSeparate(item);
+                            else
+                                House.MovingCrate.DropItem(item);
                         }
                     }
                     else // Move to vendor inventory
@@ -1475,7 +1478,14 @@ namespace Server.Mobiles
 
                 if (pay > totalGold)
                 {
+                    BaseHouse home = m_Vendor.House;
+                    Mobile owner = m_Vendor.Owner;
+                    bool personal = owner is Server.Custom.Confictura.Shardfolk.ResidentMobile &&
+                        m_Vendor.GetType() == typeof(PlayerVendor) && BaseHouse.NewVendorSystem &&
+                        home != null && home.IsAosRules && home.Owner == owner && home.MovingCrate == null;
                     m_Vendor.Destroy(!BaseHouse.NewVendorSystem);
+                    if (personal && m_Vendor.Deleted)
+                        Server.Custom.Confictura.Shardfolk.HomeShop.Expired(owner, home, m_Vendor.Serial);
                 }
                 else
                 {

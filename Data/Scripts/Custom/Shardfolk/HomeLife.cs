@@ -259,13 +259,31 @@ namespace Server.Custom.Confictura.Shardfolk
         // current position. A saved intention is never permission to open.
         internal static bool Visit(ResidentMobile body, ResidentRecord person, DateTime now)
         {
-            if (person.BuildAfterUtc > now.Ticks || CityHomes.Pending(person) != null ||
+            if (person.BuildAfterUtc > now.Ticks || World.Loading || World.Saving ||
                 !ActorRoutine.OwnsStep(body) || !ResidentTravel.CanTravel(body, person) ||
                 ResidentTravel.Busy(body) || person.MapIndex != body.Map.MapIndex ||
                 !BuilderWork.Title(body, person) || body.Backpack == null || body.HasTrade)
                 return false;
             SmallOldHouse home = BuilderWork.Home(body, person);
             if (home == null || !home.IsActive || !home.HasAccess(body) || home.IsBanned(body))
+                return false;
+            ExperienceRecord due = ReturnDue(person);
+            if (due != null)
+            {
+                if (due.Fact != home.Serial.Value.ToString() || ResidentEconomy.Busy || StallOrder.Busy)
+                    return false;
+                if (!AtCounter(body, home))
+                    return GoInside(body, person, home, now);
+                if (!Unpack(body, person, home, due))
+                {
+                    person.BuildAfterUtc = now.AddMinutes(3).Ticks;
+                    return false;
+                }
+                person.Intent = "Recovering shop goods";
+                person.ResumeUtc = now.AddSeconds(1).Ticks;
+                return true;
+            }
+            if (CityHomes.Pending(person) != null)
                 return false;
             PlayerVendor shop = Seller(body, home);
             bool collect = shop != null && shop.HoldGold > 4;
@@ -477,6 +495,106 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal const string ReturnKey = "home/packed-shop";
+
+        internal static ExperienceRecord ReturnDue(ResidentRecord person)
+        {
+            return person.House == 0 ? null : person.Memories.Find(note => note.Key == ReturnKey);
+        }
+
+        // Only a missed wage on the owner's ordinary vendor can start this errand.
+        // Do not claim a pre-existing crate or use a new owner's title.
+        internal static void Expired(Mobile owner, BaseHouse home, Serial vendor)
+        {
+            ResidentMobile body = owner as ResidentMobile;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || home != BuilderWork.Home(body, person) || ReturnDue(person) != null)
+                return;
+            Acquaintance.Store(person, new ExperienceRecord { Key = ReturnKey, Subject = vendor,
+                Fact = home.Serial.Value.ToString(), Value = home.MovingCrate == null ? 0 : home.MovingCrate.Serial.Value,
+                SeenUtc = DateTime.UtcNow.Ticks, ExpiresUtc = DateTime.MaxValue.Ticks });
+        }
+
+        internal static bool Packed(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            if (person.House == 0 || lot.Source == "Home")
+                return false;
+            Item item = World.FindItem(lot.Serial);
+            PackingBox box = item == null ? null : item.Parent as PackingBox;
+            MovingCrate crate = box == null ? null : box.Parent as MovingCrate;
+            return crate != null && !crate.Deleted && crate.House != null && crate.House.MovingCrate == crate &&
+                crate.House == BuilderWork.Home(body, person) && item.Amount == lot.Units &&
+                item.GetType().FullName == lot.Type;
+        }
+
+        private static bool Take(ResidentMobile body, Item item, PlayerVendor shop)
+        {
+            object before = item.Parent;
+            if (!ResidentEconomy.CanCarry(body, item) || (shop != null && !shop.CheckNonlocalLift(body, item)) ||
+                !item.Visible || item.Items.Count > 0 || item.HeldBy != null || item.InSecureTrade ||
+                item.GetBounce() != null || !body.CanSee(item))
+                return false;
+            bool rejected;
+            Server.Network.LRReason reason;
+            int amount = item.Amount;
+            body.Lift(item, amount, out rejected, out reason);
+            if (rejected)
+                return false;
+            if (body.Holding == item && body.Drop(body.Backpack, new Point3D(38, 65, 0)) &&
+                body.Holding == null && !item.Deleted && item.Amount == amount &&
+                item.Parent == body.Backpack && (shop == null || shop.GetVendorItem(item) == null))
+                return true;
+            if (body.Holding == item)
+                body.DropHolding();
+            if (body.Holding != null || item.Deleted || item.Parent != before || item.Amount != amount)
+                ResidentRegistry.Quarantine("Unconfirmed stock return. Inspect the last matching world.");
+            return false;
+        }
+
+        // Same sign range, inside, ownership and combat checks as the house menu.
+        // Empty the crate one normal lift at a time. Refused goods stay in custody.
+        private static bool Unpack(ResidentMobile body, ResidentRecord person, SmallOldHouse home, ExperienceRecord note)
+        {
+            if (!Inside(body, home) || !home.Public || home.PlayerVendors.Count != 0 ||
+                home.InternalizedVendors.Count != 0 || home.VendorRentalContracts.Count != 0 ||
+                home.VendorInventories.Count != 0 || home.PlayerBarkeepers.Count != 0 ||
+                home.GetItems().Count != 0 || home.Addons.Count != 0 || !HomeLife.OwnerStorage(body, person) ||
+                body.Holding != null || body.MovingStock != null || body.Prompt != null ||
+                !home.GetMobiles().TrueForAll(m => m == body))
+                return false;
+            MovingCrate crate = home.MovingCrate;
+            if (crate != null)
+            {
+                if (crate.Deleted || crate.House != home || crate.Serial != note.Value || crate.Items.Count == 0)
+                    return false;
+                PackingBox box = crate.Items[0] as PackingBox;
+                if (box == null || box.Items.Count == 0)
+                    return false;
+                Item item = box.Items[0];
+                WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+                if (lot == null ? !(item is BaseClothing || item is BaseArmor) : !Packed(body, person, lot))
+                    return false;
+                if (crate.Map != home.Map || crate.Location != body.Location)
+                {
+                    crate.MoveToWorld(body.Location, body.Map);
+                    crate.RestartTimer();
+                    return true;
+                }
+                if (!crate.CheckItemUse(body, box) || !item.IsAccessibleTo(body) || !body.InLOS(item) ||
+                    !Take(body, item, null))
+                    return false;
+                if (home.MovingCrate != null)
+                    return true;
+            }
+            else if (note.Value != 0)
+                return false;
+            home.Public = false;
+            home.ChangeLocks(body);
+            person.Memories.Remove(note);
+            CityHomes.Recovered(body, person, note.Subject);
+            return true;
+        }
+
         // Do not dismiss a vendor with someone else's claim, pending goods,
         // or belongings we cannot account for. Return one whole listing per visit.
         internal static bool WindDown(ResidentMobile body, ResidentRecord person, SmallOldHouse home, PlayerVendor shop)
@@ -512,29 +630,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         break;
                     }
             if (next != null)
-            {
-                Item item = next;
-                object before = item.Parent;
-                if (!ResidentEconomy.CanCarry(body, item) || !shop.CheckNonlocalLift(body, item) ||
-                    !item.Visible || item.Items.Count > 0 || item.HeldBy != null || item.InSecureTrade ||
-                    item.GetBounce() != null || !body.CanSee(item))
-                    return false;
-                bool rejected;
-                Server.Network.LRReason reason;
-                int amount = item.Amount;
-                body.Lift(item, amount, out rejected, out reason);
-                if (rejected)
-                    return false;
-                if (body.Holding == item && body.Drop(body.Backpack, new Point3D(38, 65, 0)) &&
-                    body.Holding == null && !item.Deleted && item.Amount == amount &&
-                    item.Parent == body.Backpack && shop.GetVendorItem(item) == null)
-                    return true;
-                if (body.Holding == item)
-                    body.DropHolding();
-                if (body.Holding != null || item.Deleted || item.Parent != before || item.Amount != amount)
-                    ResidentRegistry.Quarantine("Unconfirmed stock return. Inspect the last matching world.");
-                return false;
-            }
+                return Take(body, next, shop);
             if (shop.HoldGold > 0)
                 return Deposit(body, person, shop, shop.HoldGold);
 
@@ -936,7 +1032,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (home == null || body.Account != null || body.AccessLevel != AccessLevel.Player ||
                 !BuilderWork.Title(body, person) || home.CoOwners.Count != 0 ||
                 home.Secures.Count != 1 || home.LockDowns.Count != 0 ||
-                home.MovingCrate != null || home.RelocatedEntities.Count != 0 ||
+                (home.MovingCrate != null && (HomeShop.ReturnDue(person) == null ||
+                HomeShop.ReturnDue(person).Value != home.MovingCrate.Serial)) || home.RelocatedEntities.Count != 0 ||
                 (!home.Public && home.GetItems().Count != 0))
                 return null;
             SecureInfo info = home.Secures[0] as SecureInfo;
