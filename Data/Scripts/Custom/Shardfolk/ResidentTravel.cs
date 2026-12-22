@@ -65,7 +65,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return (Nearby || CheckApproaches || HuntReturn) && (Resource == null || Resource.HarvestSight(point)) &&
+                return (Nearby || CheckApproaches || HuntReturn || BankRoad) && (Resource == null || Resource.HarvestSight(point)) &&
                     StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
@@ -572,8 +572,12 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (trip.Commute)
                 trip.Route = RoadGraph.Search.Commute(body, body.Location, trip.Spot, Point3D.Zero);
+            // A distant Bank door can have several legal approaches on the far
+            // side of a wall. Keep the long-walk search after yielding to traffic.
+            // Recheck an exhausted street normally before excluding other doors.
             else if ((trip.Pinned != null && trip.Exit != null) ||
-                (trip.HuntReturn && RoadGraph.Distance(body.Location, trip.Spot) > 48))
+                ((trip.HuntReturn || (trip.BankRoad && !trip.CheckApproaches)) &&
+                RoadGraph.Distance(body.Location, trip.Spot) > 48))
                 trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
