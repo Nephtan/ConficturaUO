@@ -7,7 +7,7 @@ using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // Only at first admission. A public catalog is a clue to local tool supply.
+    // A staff request for a generic crafter can still use the public catalog.
     // It never reserves stock or authorizes a later purchase.
     internal static class CraftChoice
     {
@@ -245,34 +245,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return Survey(map, home, skill).Choices(m_Weights);
         }
 
-        // Keep the first job of each kind. Before duplicating it, look for
-        // a missing town specialty with a tool, recipe stock and any station.
-        internal static string Opening(SettlementPlan.Town town, List<ResidentRecord> people, Point3D home, string job)
+        internal static string Specialty(string trade)
         {
-            int missing = town.Trades;
-            bool available = job == "Crafter";
-            foreach (ResidentRecord person in people)
-            {
-                if (person.Retired || person.MapIndex != town.Facet || person.Territory != town.Name)
-                    continue;
-                if (person.Job == job)
-                    available = true;
-                if (person.Job == "Crafter")
-                {
-                    int i = Array.FindIndex(Trades, trade => trade.ToString() == person.Trade);
-                    if (i >= 0)
-                        missing &= ~(1 << i);
-                }
-            }
-            if (!available || missing == 0)
-                return job;
+            int i = Array.FindIndex(Trades, t => t.ToString() == trade);
+            return i < 0 ? null : Labels[i];
+        }
 
-            Market local = Survey(Map.Maps[town.Facet], home, 25);
-            int possible = missing & local.Supplied(m_Weights);
-            if (possible == 0)
-                return job;
-            int wanted = possible & local.Buyers;
-            return Labels[Pick(m_Weights, wanted == 0 ? possible : wanted, Utility.Random(Int32.MaxValue))];
+        internal static bool Enabled(string career)
+        {
+            int i = Requested(career);
+            return i < 0 || m_Weights[i] > 0;
         }
 
         internal static int Pick(int[] weights, int choices, int roll)

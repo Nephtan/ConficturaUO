@@ -48,6 +48,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string job;
             if (!m_Local.Advance(people, m_Plan.Excluded, out place, out job))
                 return false;
+            job = m_Plan.Opening(people, m_Local.Facet, place, job, null);
             if (job == null)
             {
                 m_State = "No more local openings";
@@ -106,6 +107,7 @@ namespace Server.Custom.Confictura.Shardfolk
             string job;
             if (!m_Survey.Advance(people, m_Plan.Excluded, out home, out job))
                 return false;
+            job = m_Plan.Opening(people, m_Survey.Facet, home, job, m_Survey.Town);
             if (job == null)
             {
                 m_Full.Add(m_Survey.Town, true);
@@ -123,9 +125,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     int before = people.Count;
                     string key = "town-" + Guid.NewGuid().ToString("N").Substring(0, 24);
-                    if (m_Survey.Town.Site == null && !m_Plan.Excluded.ContainsKey("Crafter") &&
-                        Locality.At(m_Survey.Facet, home).Offers("Crafter"))
-                        job = CraftChoice.Opening(m_Survey.Town, people, home, job);
                     string message = admit(m_Survey.Facet, home, job, key);
                     if (people.Count != before + 1 || people[before].Request != key || ResidentRegistry.Reason != null)
                     {

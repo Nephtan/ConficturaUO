@@ -60,6 +60,90 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly bool m_Regional;
         internal readonly int Target;
 
+        // A target is relative to other enabled careers. Keep the saved job
+        // and trade names intact, including the original ore miners.
+        private static readonly string[] Careers = { "Adventurer", "Mage", "Merchant", "Socialite",
+            "Miner", "Woodcutter", "blacksmith", "tailor", "carpenter", "tinker", "bowyer" };
+        private readonly int[] m_Weights = new int[Careers.Length];
+
+        private static string Category(string career)
+        {
+            if (FieldWork.Requested(career) != null)
+                return "Miner";
+            return CraftChoice.Requested(career) >= 0 ? "Crafter" : career;
+        }
+
+        internal static string Career(ResidentRecord person)
+        {
+            if (person.Job == "Crafter")
+                return CraftChoice.Specialty(person.Trade);
+            if (person.Job == "Miner")
+                return FieldWork.Logger(person) ? "Woodcutter" : FieldWork.Miner(person) ? "Miner" : null;
+            return person.Job;
+        }
+
+        // Preserve legal openings and service-weighted towns. Among careers
+        // equally short shard-wide, prefer local gaps and permanent features.
+        // A counter or grove is a lead, never a guarantee of stock or a route.
+        private static int Fit(string career, Locality area, Town town, string preferred)
+        {
+            int craft = CraftChoice.Requested(career);
+            if (craft >= 0 && town != null && (town.Trades & (1 << craft)) != 0)
+                return 3;
+            if ((career == "Woodcutter" && area.Errand == SiteUse.Tree) ||
+                (career == "Miner" && (area.Errand == SiteUse.Mountain ||
+                    area.Errand == SiteUse.Forge || area.Errand == SiteUse.Anvil)))
+                return 3;
+            return Category(career) == preferred ? 1 : 0;
+        }
+
+        internal string Opening(List<ResidentRecord> people, Map map, Point3D home, string preferred, Town town)
+        {
+            if (preferred == null)
+                return null;
+            Locality area = Locality.At(map, home);
+            string district = Locality.Label(map, home);
+            int[] count = new int[Careers.Length], local = new int[Careers.Length];
+            int total = 0;
+            foreach (ResidentRecord person in people)
+            {
+                if (person.Retired)
+                    continue;
+                int index = Array.IndexOf(Careers, Career(person));
+                if (index < 0)
+                    continue;
+                ++count[index];
+                ++total;
+                if (person.MapIndex == map.MapIndex && person.Territory == district)
+                    ++local[index];
+            }
+
+            // Compare weight / (2 * occupied + 1) exactly. Rotate otherwise
+            // equivalent ties so the first line of the file gets no preference.
+            int best = -1, bestFit = -1;
+            for (int n = 0; n < Careers.Length; ++n)
+            {
+                int i = (total + n) % Careers.Length;
+                string career = Careers[i];
+                string job = Category(career);
+                if (m_Weights[i] == 0 || Excluded.ContainsKey(job) || !area.Offers(job) ||
+                    !CraftChoice.Enabled(career))
+                    continue;
+                int fit = Fit(career, area, town, preferred);
+                if (best >= 0)
+                {
+                    long score = (long)m_Weights[i] * (2 * count[best] + 1);
+                    long previous = (long)m_Weights[best] * (2 * count[i] + 1);
+                    if (score < previous || (score == previous && (local[i] > local[best] ||
+                        (local[i] == local[best] && fit <= bestFit))))
+                        continue;
+                }
+                best = i;
+                bestFit = fit;
+            }
+            return best < 0 ? null : Careers[best];
+        }
+
         private static int Number(string text, int minimum, int maximum)
         {
             int n;
@@ -70,7 +154,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal SettlementPlan(string[] lines, string[] jobs)
         {
-            bool target = false, facets = false, exclude = false;
+            bool target = false, facets = false, exclude = false, weighted = false;
+            for (int i = 0; i < m_Weights.Length; ++i)
+                m_Weights[i] = 1;
             Dictionary<int, bool> specified = new Dictionary<int, bool>();
             foreach (string raw in lines)
             {
@@ -109,6 +195,20 @@ namespace Server.Custom.Confictura.Shardfolk
                             Excluded.ContainsKey(job))
                             throw new InvalidDataException("Check disabled jobs.");
                         Excluded.Add(job, true);
+                    }
+                }
+                else if (f.Length == 2 && f[0] == "weights" && !weighted)
+                {
+                    weighted = true;
+                    bool[] seen = new bool[Careers.Length];
+                    foreach (string entry in f[1].Split(','))
+                    {
+                        string[] pair = entry.Split('=');
+                        int i = Array.FindIndex(Careers, c => String.Equals(c, pair[0], StringComparison.OrdinalIgnoreCase));
+                        if (pair.Length != 2 || i < 0 || seen[i])
+                            throw new InvalidDataException("Check settlement career weights.");
+                        seen[i] = true;
+                        m_Weights[i] = Number(pair[1], 0, 10000);
                     }
                 }
                 else if (f.Length == 6 && f[0] == "town")

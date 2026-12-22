@@ -395,10 +395,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "Check pause state, global and local home limits and a clear nearby tile.";
 
             string occupation = local ? Locality.At(from.Map, place).Profession(State.People, from.Map, place, m_Plan.Excluded) : JobOrder[index];
-            if (occupation == null || m_Plan.Excluded.ContainsKey(occupation))
+            if (local)
+            {
+                occupation = m_Plan.Opening(State.People, from.Map, place, occupation, null);
+                if (occupation == null)
+                    return "No opening. Check district density and enabled professions.";
+                return AdmitCareer(from.Map, place, occupation, request, name);
+            }
+            if (m_Plan.Excluded.ContainsKey(occupation))
                 return "No opening. Check district density and enabled professions.";
-            if (local && occupation == "Miner")
-                gathering = "Gatherer";
             return Admit(from.Map, place, gathering ?? occupation, request, craft, name);
         }
 
@@ -502,10 +507,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string Admit(Map map, Point3D place, string occupation, string request)
         {
-            if (occupation == "Miner")
-                occupation = "Gatherer";
+            return AdmitCareer(map, place, occupation, request, null);
+        }
+
+        private static string AdmitCareer(Map map, Point3D place, string occupation, string request, string name)
+        {
             int craft = CraftChoice.Requested(occupation);
-            return Admit(map, place, craft < 0 ? occupation : "Crafter", request, craft, null);
+            return Admit(map, place, craft < 0 ? occupation : "Crafter", request, craft, name);
         }
 
         private static string Admit(Map map, Point3D place, string occupation, string request, int craft, string name)
