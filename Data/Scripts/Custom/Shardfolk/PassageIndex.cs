@@ -61,6 +61,24 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        // Furnace's race exit is not a general travel edge. Start from
+        // indexed return pads, then verify the exact opposite door in world.
+        internal static List<ResidentPortal.Crossing> FurnaceReturns()
+        {
+            List<ResidentPortal.Crossing> pads = new List<ResidentPortal.Crossing>();
+            if (m_Ready)
+                foreach (ResidentPortal.Crossing gate in Exits[Map.SerpentIsland.MapIndex])
+                    if (gate.To == Map.SerpentIsland && gate.Portal.GetType() == typeof(Teleporter) &&
+                        gate.Delay == TimeSpan.Zero && gate.Entrance == new Point3D(gate.Exit.X + 2,
+                            gate.Exit.Y, gate.Exit.Z + 5) && DungeonRoad.Available(gate))
+                        pads.Add(gate);
+            pads.Sort(delegate(ResidentPortal.Crossing a, ResidentPortal.Crossing b)
+            {
+                return a.Entrance.Y.CompareTo(b.Entrance.Y);
+            });
+            return pads;
+        }
+
         internal static List<ResidentPortal.Crossing> SurveyEntrances()
         {
             List<ResidentPortal.Crossing> seeds = new List<ResidentPortal.Crossing>();

@@ -22,6 +22,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Local;
             internal bool Commute, BankRoad;
             internal bool HuntReturn;
+            internal FurnacePass Furnace;
             internal bool Hauling;
             internal long Epoch;
             internal long Binding;
@@ -67,6 +68,205 @@ namespace Server.Custom.Confictura.Shardfolk
                         false, Tried, now, Exit);
                 return (Nearby || CheckApproaches || HuntReturn || BankRoad) && (Resource == null || Resource.HarvestSight(point)) &&
                     StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
+            }
+        }
+
+        // A Furnace hunt crosses the race gate only as a planned leg of a
+        // walk. The ordinary return pad is immediately under the landing.
+        private sealed class FurnacePass
+        {
+            private readonly RaceTeleporter m_Door;
+            private readonly ResidentPortal.Crossing m_Back;
+            private readonly Point3D m_Street, m_Road, m_Home, m_Threshold;
+            private readonly DungeonRoad m_Hunt;
+            private int m_Preview;
+            internal bool Landed;
+
+            internal static bool City(Map map, Point3D place)
+            {
+                if (map != Map.SerpentIsland)
+                    return false;
+                for (Region area = Region.Find(place, map); area != null; area = area.Parent)
+                    if (area.Registered && !area.Dynamic && area.Name == "the City of Furnace")
+                        return true;
+                return false;
+            }
+
+            private FurnacePass(RaceTeleporter door, ResidentPortal.Crossing back,
+                Point3D street, Point3D road, Point3D home, DungeonRoad hunt, Point3D threshold)
+            {
+                m_Door = door;
+                m_Back = back;
+                m_Street = street;
+                m_Road = road;
+                m_Home = home;
+                m_Hunt = hunt;
+                m_Threshold = threshold;
+                m_Preview = hunt == null ? 2 : 0;
+            }
+
+            internal static FurnacePass Find(ResidentMobile body, Point3D home, DungeonRoad hunt, DateTime now)
+            {
+                Map map = body.Map;
+                Point3D threshold = Point3D.Zero;
+                if (!City(map, home) || (hunt != null && (hunt.Outward.To != map ||
+                    !StandingSpots.ApproachPoint(body, hunt.Inward, now, out threshold))))
+                    return null;
+
+                foreach (ResidentPortal.Crossing back in PassageIndex.FurnaceReturns())
+                {
+                    foreach (Item item in map.GetSector(back.Exit).Items)
+                    {
+                        if (item.Location != back.Exit || item.GetType() != typeof(RaceTeleporter))
+                            continue;
+                        RaceTeleporter door = (RaceTeleporter)item;
+                        Point3D street = new Point3D(door.X - 1, door.Y, door.Z);
+                        RoadGraph.Link clear = RoadGraph.For(map).Probe(body, back.Entrance, Direction.East, null);
+                        if (clear == null || clear.Door != null || !City(map, street) || City(map, clear.End))
+                            continue;
+                        FurnacePass pass = new FurnacePass(door, back, street, clear.End, home, hunt, threshold);
+                        if (pass.Safe(body, now))
+                            return pass;
+                    }
+                }
+                return null;
+            }
+
+            private bool Safe(ResidentMobile body, DateTime now)
+            {
+                Map map = body.Map;
+                Point3D exit;
+                if (map != Map.SerpentIsland || m_Door.Deleted || m_Door.Parent != null || m_Door.Movable ||
+                    m_Door.Map != map || m_Door.Location != m_Back.Exit || !m_Door.IsAccessibleTo(body) ||
+                    !m_Door.FurnaceExit(body, out exit) || exit != m_Back.Entrance ||
+                    !DungeonRoad.Available(m_Back) || !m_Back.Portal.IsAccessibleTo(body) ||
+                    !ResidentPortal.Approach(m_Back, body, m_Road) ||
+                    !StandingSpots.Available(map, m_Street, body, now) ||
+                    !StandingSpots.Available(map, m_Road, body, now))
+                    return false;
+                RoadGraph graph = RoadGraph.For(map);
+                RoadGraph.Link step = graph.Probe(body, m_Street, Direction.East, m_Door);
+                RoadGraph.Link off = graph.Probe(body, exit, Direction.East, null);
+                RoadGraph.Link inside = graph.Probe(body, m_Back.Exit, Direction.West, null);
+                if (step == null || step.Door != null || step.End != m_Back.Exit ||
+                    off == null || off.Door != null || off.End != m_Road ||
+                    inside == null || inside.Door != null || inside.End != m_Street)
+                    return false;
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                return person != null && map.CanFit(exit, 16, true, true) && map.CanFit(m_Back.Exit, 16, true, true) &&
+                    !StandingSpots.Reserved(map, exit, body, now) && !StandingSpots.Reserved(map, m_Back.Exit, body, now) &&
+                    !RoadDanger.Avoid(person, map, m_Street, now) && !RoadDanger.Avoid(person, map, m_Road, now) &&
+                    (m_Hunt == null || (m_Hunt.Permitted(body) && HuntingTrip.Equipped(body, person) &&
+                    StandingSpots.CanApproach(body, m_Hunt.Inward, now) &&
+                    !RoadDanger.Avoid(person, map, m_Hunt.Inward.Entrance, now)));
+            }
+
+            // Budget previews like any other route. No tile at a distant
+            // destination is reserved, and the trip itself replans there.
+            internal bool Prepare(ResidentMobile body, Trip trip, DateTime now)
+            {
+                if (m_Preview < 3)
+                {
+                    if (trip.Route == null)
+                    {
+                        trip.Expected = body.Location;
+                        Point3D start = m_Preview == 0 ? m_Road : m_Preview == 1 ? m_Hunt.Outward.Exit : m_Street;
+                        Point3D end = m_Preview == 0 ? m_Threshold : m_Preview == 1 ? m_Road : m_Home;
+                        trip.Route = RoadGraph.Search.PreviewPassage(body, start, end);
+                    }
+                    if (!trip.Route.Finished)
+                        Search(trip, now);
+                    if (trip.Route.Finished)
+                    {
+                        if (trip.Route.Path == null)
+                        {
+                            Note(body, "furnace-unreachable", m_Preview);
+                            Finish(body, trip, "no-route");
+                            return false;
+                        }
+                        trip.Route = null;
+                        ++m_Preview;
+                    }
+                    return false;
+                }
+                if (trip.Route != null)
+                    return true;
+                Point3D goal = trip.HuntReturn ? m_Road : m_Street;
+                if (!Safe(body, now) || !StandingSpots.Claim(body, goal, 0, true, null, now, null, out trip.Spot) ||
+                    trip.Spot != goal)
+                {
+                    // A long preview may outlive the vacancy of this lane.
+                    // Any alternate must pass its own full route checks.
+                    StandingSpots.Release(body);
+                    FurnacePass other = Find(body, m_Home, m_Hunt, now);
+                    if (other != null && other.m_Door != m_Door)
+                    {
+                        trip.Furnace = other;
+                        return Retry(body, trip, false, "furnace-replan");
+                    }
+                    Note(body, "furnace-closed", m_Preview);
+                    Finish(body, trip, "no-route");
+                    return false;
+                }
+                trip.Expected = body.Location;
+                trip.Reported = false;
+                trip.Route = RoadGraph.Search.Passage(body, goal, null);
+                return true;
+            }
+
+            // Step clear on the next movement turn. Otherwise a distant
+            // path search can occupy the public landing for many seconds.
+            internal bool ClearLanding(ResidentMobile body, ResidentRecord person, Trip trip, DateTime now)
+            {
+                trip.Furnace = null;
+                if (body.Map != Map.SerpentIsland || body.Location != trip.Expected)
+                {
+                    Cancel(body);
+                    return false;
+                }
+                Point3D clear = trip.HuntReturn ? m_Street : m_Road;
+                Direction heading = trip.HuntReturn ? Direction.West : Direction.East;
+                RoadGraph.Link step = RoadGraph.For(body.Map).Probe(body, body.Location, heading, null);
+                if (step == null || step.Door != null || step.End != clear ||
+                    !StandingSpots.Available(body.Map, clear, body, now) || RoadDanger.Avoid(person, body.Map, clear, now))
+                    return false;
+                return Walk(body, trip, step);
+            }
+
+            internal bool Cross(ResidentMobile body, Trip trip, DateTime now)
+            {
+                Point3D landing = trip.HuntReturn ? m_Back.Exit : m_Back.Entrance;
+                Direction heading = trip.HuntReturn ? Direction.West : Direction.East;
+                if (body.Location == (trip.HuntReturn ? m_Road : m_Street) && Safe(body, now) &&
+                    ResidentPortal.Accessible(body.Map, landing, body))
+                {
+                    trip.Crossing = true;
+                    try
+                    {
+                        body.Direction = heading;
+                        // RaceTeleporter returns false even on a successful transfer.
+                        body.Move(heading);
+                    }
+                    finally
+                    {
+                        trip.Crossing = false;
+                    }
+                    if (body.Map == Map.SerpentIsland && body.Location == landing)
+                    {
+                        StandingSpots.Release(body);
+                        trip.Route = null;
+                        trip.Tried.Clear();
+                        trip.Attempts = 0;
+                        Landed = true;
+                        trip.Expected = landing;
+                        WorldActors.Resolve(body, out trip.Binding);
+                        Note(body, trip.HuntReturn ? "furnace-in" : "furnace-out", m_Door.Serial.Value);
+                        return true;
+                    }
+                }
+                Note(body, "furnace-refused", m_Door.Serial.Value);
+                Finish(body, trip, "no-route");
+                return false;
             }
         }
 
@@ -160,10 +360,23 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        internal static bool OutsideFurnace(ResidentMobile body, Point3D home)
+        {
+            return body != null && FurnacePass.City(body.Map, home) && !FurnacePass.City(body.Map, body.Location);
+        }
+
         internal static bool ReturnFromHunt(ResidentMobile body, Point3D home)
         {
+            FurnacePass pass = null;
+            if (OutsideFurnace(body, home))
+            {
+                pass = FurnacePass.Find(body, home, null, DateTime.UtcNow);
+                if (pass == null)
+                    return false;
+            }
             if (!StartLocal(body, home, 5, true))
                 return false;
+            Trips[body].Furnace = pass;
             Trips[body].HuntReturn = true;
             return true;
         }
@@ -276,9 +489,22 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (body == null || gate == null || gate.From != body.Map ||
                 (entering != null && (entering.Inward != gate || !entering.Permitted(body))) ||
-                !DungeonRoad.Available(gate) || !Begin(body, gate.To, gate.Exit, 5, false, false))
+                !DungeonRoad.Available(gate))
+                return false;
+            FurnacePass pass = null;
+            if (entering != null && FurnacePass.City(body.Map, body.Location) && !FurnacePass.City(body.Map, gate.Entrance))
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (person == null || !CanTravel(body, person))
+                    return false;
+                pass = FurnacePass.Find(body, HomeLife.Primary(body, person), entering, DateTime.UtcNow);
+                if (pass == null)
+                    return false;
+            }
+            if (!Begin(body, gate.To, gate.Exit, 5, false, false))
                 return false;
             Trip trip = Trips[body];
+            trip.Furnace = pass;
             trip.Pinned = gate;
             trip.Entering = entering;
             return true;
@@ -812,6 +1038,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             }
 
+            if (trip.Furnace != null && trip.Furnace.Landed)
+                return trip.Furnace.ClearLanding(body, record, trip, now);
+            if (trip.Furnace != null && !trip.Furnace.Prepare(body, trip, now))
+                return false;
             if (trip.Route == null && !NextLeg(body, trip, now))
                 return false;
             if (!StandingSpots.Renew(body, trip.Spot, now))
@@ -901,6 +1131,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (body.Location != trip.Spot)
                     return Retry(body, trip, true, "displaced");
+                if (trip.Furnace != null)
+                    return trip.Furnace.Cross(body, trip, now);
                 if (trip.Exit != null)
                     return Cross(body, trip);
                 if (!StandingSpots.Near(body.Map, body.Location, trip.Goal, trip.Reach))

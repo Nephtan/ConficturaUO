@@ -240,6 +240,10 @@ namespace Server.Custom.Confictura.Shardfolk
                             return true;
                         }
                     }
+                    // A cancelled second leg can leave the hunter beyond
+                    // Furnace's walls. Take the lawful return before resting.
+                    if (ResidentTravel.OutsideFurnace(body, HomeLife.Primary(body, person)))
+                        return Home(body, person, note, now);
                     Change(body, person, note, "failed", null, now, 15);
                     return true;
                 }

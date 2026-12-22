@@ -562,6 +562,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 return search;
             }
 
+            internal static Search PreviewPassage(ResidentMobile actor, Point3D start, Point3D goal)
+            {
+                Search search = new Search(actor, actor, goal, 4096, null, start);
+                search.BeginPassage();
+                return search;
+            }
+
             // A bearing orders the same legal edges in the same search. It is
             // neither a destination nor a reason to reserve an intermediate tile.
             private void BeginPassage()

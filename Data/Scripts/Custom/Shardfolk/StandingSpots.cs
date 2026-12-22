@@ -165,6 +165,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool CanApproach(ResidentMobile actor, ResidentPortal.Crossing gate, DateTime now)
         {
             Point3D stand;
+            return ApproachPoint(actor, gate, now, out stand);
+        }
+
+        internal static bool ApproachPoint(ResidentMobile actor, ResidentPortal.Crossing gate,
+            DateTime now, out Point3D stand)
+        {
+            stand = Point3D.Zero;
             return gate != null && gate.From == actor.Map && Find(actor, gate.Entrance, gate.Use ? 2 : 1,
                 false, null, now, gate, out stand, null, false);
         }

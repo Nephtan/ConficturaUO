@@ -46,6 +46,16 @@ namespace Server.Items
             }
         }
 
+        internal bool FurnaceExit(Mobile m, out Point3D exit)
+        {
+            exit = Point3D.Zero;
+            if (Name != "furnace" || !(m is PlayerMobile) ||
+                (BaseRace.IsEvilDemonCreature(m) && !PlayerSettings.GetDiscovered(m, "the Serpent Island")))
+                return false;
+            exit = new Point3D(X + 2, Y, Z + 5);
+            return true;
+        }
+
         public void UseTeleporter(Mobile m)
         {
             Point3D loc = new Point3D(0, 0, 0);
@@ -89,37 +99,16 @@ namespace Server.Items
                 sound = 0x208;
                 allow = true;
             }
-            else if (
-                this.Name == "furnace"
-                && m is PlayerMobile
-                && !Server.Items.BaseRace.IsEvilDemonCreature(m)
-            )
+            else if (this.Name == "furnace" && m is PlayerMobile)
             {
-                loc = new Point3D(cur.X + 2, cur.Y, cur.Z + 5);
-                map = Map.SerpentIsland;
-                sound = 236;
-                allow = true;
-            }
-            else if (
-                this.Name == "furnace"
-                && m is PlayerMobile
-                && Server.Items.BaseRace.IsEvilDemonCreature(m)
-                && PlayerSettings.GetDiscovered(m, "the Serpent Island")
-            )
-            {
-                loc = new Point3D(cur.X + 2, cur.Y, cur.Z + 5);
-                map = Map.SerpentIsland;
-                sound = 236;
-                allow = true;
-            }
-            else if (
-                this.Name == "furnace"
-                && m is PlayerMobile
-                && Server.Items.BaseRace.IsEvilDemonCreature(m)
-                && !PlayerSettings.GetDiscovered(m, "the Serpent Island")
-            )
-            {
-                m.SendMessage("The guards feel it is unsafe to leave the city!");
+                if (FurnaceExit(m, out loc))
+                {
+                    map = Map.SerpentIsland;
+                    sound = 236;
+                    allow = true;
+                }
+                else
+                    m.SendMessage("The guards feel it is unsafe to leave the city!");
             }
             else if (
                 this.Name == "dead"
