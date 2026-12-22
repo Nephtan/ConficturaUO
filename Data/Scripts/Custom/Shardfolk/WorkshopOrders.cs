@@ -66,7 +66,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal CraftItem Recipe;
             internal Type Material;
             internal int Short, Outlay;
-            internal IronIngot Stock;
+            internal Item Stock;
             internal BaseTool Tool;
             internal TownTrade.ShoppingList Tools;
         }
@@ -99,6 +99,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return null;
                 material = typeof(Log);
             }
+            if (material == typeof(BaseLog))
+                material = typeof(Log);
             if (system.CraftSubRes.ResType == material)
             {
                 CraftSubResCol options = system.CraftSubRes;
@@ -127,6 +129,20 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (person.Job != "Crafter" || body.Backpack == null)
                 return null;
+            Order pending = body.ToolBatch;
+            if (pending != null && pending.System.MainSkill.ToString() == person.Trade && pending.Stock != null &&
+                pending.Stock.Parent == body.Backpack && !pending.Stock.Deleted && PlainMaterial(pending.Stock) &&
+                pending.Stock.Amount == pending.Recipe.Resources.GetAt(0).Amount &&
+                InPack(body.Backpack, pending.Material) == pending.Stock.Amount)
+            {
+                Order current = Plan(body, pending.System, pending.Tools, pending.Recipe.ItemType);
+                if (current != null && current.Material == pending.Material && current.Short == 0)
+                {
+                    current.Stock = pending.Stock;
+                    current.Outlay = pending.Outlay;
+                    return current;
+                }
+            }
             switch (person.Trade)
             {
                 case "Blacksmith":
@@ -141,7 +157,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return Plan(body, DefCarpentry.CraftSystem, Carpenter,
                         body.Skills.Carpentry.Value >= 60 ? typeof(WoodenShield) : typeof(Stool));
                 case "Tinkering":
-                    return Tinkering(body, person);
+                    return Plan(body, DefTinkering.CraftSystem, Tinker, typeof(Scissors));
                 case "Bowcraft":
                     return Plan(body, DefBowFletching.CraftSystem, Fletcher,
                         body.Skills.Bowcraft.Value < 30 ? typeof(Shaft) : typeof(Bow));
@@ -149,36 +165,111 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        // A purchase is for one identifiable batch. No remote bids, quality
-        // bonuses, partial deliveries or implied value for leftover metal.
-        private static Order BestTool(ResidentMobile body, ResidentRecord person, List<BaseVendor> buyers,
-            int available, int price, bool whole, bool owned = false)
+        // Only cache native recipe identities. Offers, buyer access, skills, balances,
+        // stock, and wear are evaluated at the counter for this worker every time.
+        private static readonly Dictionary<CraftSystem, List<CraftItem>> Catalogues =
+            new Dictionary<CraftSystem, List<CraftItem>>();
+
+        internal static bool Ordinary(CraftSystem system, CraftItem recipe)
         {
-            if (buyers == null || buyers.Count == 0 || available < 1 || price < 1 ||
-                BaseVendor.BeggingPose(body) != 0)
+            if (recipe.RequiredExpansion != Expansion.None || recipe.Recipe != null || recipe.UseAllRes ||
+                recipe.Resources.Count != 1 || recipe.Skills.Count != 1 || recipe.UseSubRes2 || recipe.NeedHeat ||
+                recipe.NeedMill || recipe.NeedOven || recipe.Hits != 0 || recipe.Stam != 0 || recipe.Mana != 0 ||
+                recipe.Skills.GetAt(0).SkillToMake != system.MainSkill || recipe.Resources.GetAt(0).Amount <= 0 ||
+                !typeof(Item).IsAssignableFrom(recipe.ItemType) || typeof(Container).IsAssignableFrom(recipe.ItemType) ||
+                recipe.ItemType.IsAbstract || system.CraftItems.SearchFor(recipe.ItemType) != recipe)
+                return false;
+            Type input = recipe.Resources.GetAt(0).ItemType;
+            return input == typeof(IronIngot) || input == typeof(Board) || input == typeof(Cloth) ||
+                input == typeof(Leather) || input == typeof(Log) || input == typeof(BaseLog);
+        }
+
+        private static List<CraftItem> Catalogue(CraftSystem system)
+        {
+            List<CraftItem> result;
+            if (!Catalogues.TryGetValue(system, out result))
+            {
+                result = new List<CraftItem>();
+                for (int i = 0; i < system.CraftItems.Count; ++i)
+                {
+                    CraftItem recipe = system.CraftItems.GetAt(i);
+                    if (Ordinary(system, recipe))
+                        result.Add(recipe);
+                }
+                Catalogues.Add(system, result);
+            }
+            return result;
+        }
+
+        private static Type Material(Type type)
+        {
+            if (type == typeof(UncutCloth))
+                return typeof(Cloth);
+            return type == typeof(BaseLog) ? typeof(Log) : type;
+        }
+
+        // Avoid assigning the cost of one purchase to other interchangeable materials.
+        private static int InPack(Container pack, Type material)
+        {
+            int held = Held(pack, material);
+            if (material == typeof(Leather))
+                held += pack.GetAmount(typeof(Hides));
+            if (material == typeof(Log))
+                held = pack.GetAmount(typeof(BaseLog)) + pack.GetAmount(typeof(Board));
+            return held;
+        }
+
+        private static Order BestBatch(ResidentMobile body, ResidentRecord person, Order basic,
+            List<BaseVendor> buyers, Type input, int available, int price, bool whole, bool owned = false)
+        {
+            if (buyers == null || buyers.Count == 0 || available < 1 || price < 1 || basic == null ||
+                basic.Tool == null || basic.Tool.CraftSystem != basic.System || basic.Tool.UsesRemaining <= 0 ||
+                BaseVendor.BeggingPose(body) != 0 || !CraftWork.TimeLeft(person, DateTime.UtcNow))
+                return null;
+            Type material = Material(input);
+            if (InPack(body.Backpack, material) != (owned ? available : 0))
+                return null;
+            int replacement = WorkGear.Replacement(person, basic.Tool);
+            if (replacement <= 0)
+                return null;
+            long spendable = owned ? Int64.MaxValue : TownTrade.Balance(body) - TradeBook.Reserve(person);
+            double wear = (double)replacement / basic.Tool.UsesRemaining;
+            List<QuoteBook> quotes = new List<QuoteBook>();
+            foreach (BaseVendor buyer in buyers)
+            {
+                QuoteBook book = OpenBook(buyer, body);
+                if (book != null)
+                    quotes.Add(book);
+            }
+            if (quotes.Count == 0)
                 return null;
             Order best = null;
             double gain = 0;
-            foreach (Type product in Products)
+            foreach (CraftItem recipe in Catalogue(basic.System))
             {
-                Order plan = Plan(body, DefTinkering.CraftSystem, Tinker, product);
-                if (plan == null || plan.Material != typeof(IronIngot) || plan.Tool == null ||
-                    plan.Tool.CraftSystem != plan.System || plan.Tool.UsesRemaining <= 0)
-                    continue;
-                int units = plan.Recipe.Resources.GetAt(0).Amount;
-                if (units > available || (whole && units != available))
+                CraftRes resource = recipe.Resources.GetAt(0);
+                int units = resource.Amount;
+                if (Material(resource.ItemType) != material || units > available || (whole && units != available))
                     continue;
                 int cost = 0;
-                if (!ShopOrder.AddCost(price, whole ? 1 : units, ref cost) ||
-                    (!owned && TownTrade.Balance(body) - cost < TradeBook.Reserve(person)))
+                if (!ShopOrder.AddCost(price, whole ? 1 : units, ref cost) || cost > spendable)
                     continue;
-                double profit = Margin(body, person, plan, cost, buyers);
-                if (profit > gain)
-                {
-                    gain = profit;
-                    plan.Outlay = cost;
-                    best = plan;
-                }
+                bool qualified = true;
+                double chance = recipe.GetSuccessChance(body, material, basic.System, false, ref qualified);
+                if (!qualified || !(chance > 0))
+                    continue;
+                int bid = 0;
+                foreach (QuoteBook book in quotes)
+                    bid = Math.Max(bid, book.Bid(recipe.ItemType));
+                double profit = Math.Min(1.0, chance) * bid - cost - wear;
+                if (profit <= gain)
+                    continue;
+                Order plan = Plan(body, basic.System, basic.Tools, recipe.ItemType);
+                if (plan == null || plan.Material != material || plan.Short != (owned ? 0 : units))
+                    continue;
+                gain = profit;
+                plan.Outlay = cost;
+                best = plan;
             }
             return best;
         }
@@ -186,27 +277,27 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static Order ForIron(ResidentMobile body, ResidentRecord person, Order order,
             int available, int price)
         {
-            if (person.Trade != "Tinkering" || order == null || order.Tool == null ||
-                order.Material != typeof(IronIngot) || order.Short <= 0 || body.Backpack.GetAmount(typeof(IronIngot)) != 0)
+            if (order == null || order.Tool == null || order.Material != typeof(IronIngot) || order.Short <= 0)
                 return order;
-            return BestTool(body, person, MerchantWork.Buyers(body, person), available, price, false) ?? order;
+            return BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+                typeof(IronIngot), available, price, false) ?? order;
         }
 
         internal static Order ForParcel(ResidentMobile body, ResidentRecord person, VendorItem offer, List<BaseVendor> buyers)
         {
-            if (person.Trade != "Tinkering" || offer.Item.GetType() != typeof(IronIngot) ||
-                body.Backpack.GetAmount(typeof(IronIngot)) != 0)
+            Order order = Select(body, person);
+            if (order == null || order.Short <= 0 || !PlainMaterial(offer.Item))
                 return null;
-            return BestTool(body, person, buyers, offer.Item.Amount, offer.Price, true);
+            return BestBatch(body, person, order, buyers, offer.Item.GetType(), offer.Item.Amount, offer.Price, true);
         }
 
         internal static void Received(ResidentMobile body, Order order, Item item)
         {
-            IronIngot stock = item as IronIngot;
-            if (order != null && order.Outlay > 0 && stock != null && stock.Parent == body.Backpack &&
-                stock.Amount == order.Recipe.Resources.GetAt(0).Amount && PlainMaterial(stock))
+            if (order != null && order.Outlay > 0 && item != null && item.Parent == body.Backpack &&
+                Material(item.GetType()) == order.Material && item.Amount == order.Recipe.Resources.GetAt(0).Amount &&
+                InPack(body.Backpack, order.Material) == item.Amount && PlainMaterial(item))
             {
-                order.Stock = stock;
+                order.Stock = item;
                 body.ToolBatch = order;
             }
         }
@@ -221,34 +312,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (paid.State != "Settled" || (paid.Kind != "Practice" && paid.Kind != "Listing") ||
                 paid.Gold <= 0 || paid.Gold > 60000)
                 return;
-            IronIngot stock = World.FindItem(paid.Item) as IronIngot;
+            Item stock = World.FindItem(paid.Item);
             if (stock == null || stock.Deleted || stock.Parent != body.Backpack || !PlainMaterial(stock) ||
-                stock.Amount != paid.Quantity || body.Backpack.GetAmount(typeof(IronIngot)) != stock.Amount ||
+                stock.Amount != paid.Quantity || InPack(body.Backpack, Material(stock.GetType())) != stock.Amount ||
                 IssuedPiece.Recorded(person, stock) || person.WorkStarts.Exists(t => t >= paid.CreatedUtc))
                 return;
             if (paid.Kind == "Listing" && !person.Lots.Exists(l => l.Serial == stock.Serial &&
                 l.Source == "Listing" && l.Cost == paid.Gold && WorkLots.Held(body, l)))
                 return;
-            Received(body, BestTool(body, person, MerchantWork.Buyers(body, person), stock.Amount,
-                (int)paid.Gold, true, true), stock);
-        }
-
-        private static Order Tinkering(ResidentMobile body, ResidentRecord person)
-        {
-            Order plan = body.ToolBatch;
-            if (plan != null && plan.Stock != null && plan.Stock.Parent == body.Backpack &&
-                plan.Stock.Amount == plan.Recipe.Resources.GetAt(0).Amount &&
-                body.Backpack.GetAmount(typeof(IronIngot)) == plan.Stock.Amount && PlainMaterial(plan.Stock))
-            {
-                Order current = Plan(body, plan.System, Tinker, plan.Recipe.ItemType);
-                if (current != null && current.Material == typeof(IronIngot) && current.Short == 0)
-                {
-                    current.Stock = plan.Stock;
-                    current.Outlay = plan.Outlay;
-                    return current;
-                }
-            }
-            return Plan(body, DefTinkering.CraftSystem, Tinker, typeof(Scissors));
+            Received(body, BestBatch(body, person, Select(body, person), MerchantWork.Buyers(body, person),
+                stock.GetType(), stock.Amount, (int)paid.Gold, true, true), stock);
         }
 
         internal static bool PlainMaterial(Item item)
@@ -321,7 +394,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (order == null || order.Short <= 0 || item.Amount < order.Short ||
                 (type != order.Material && !(type == typeof(UncutCloth) && order.Material == typeof(Cloth))) ||
-                (type == typeof(Log) && item.Amount != 1))
+                (parcel == null && type == typeof(Log) && item.Amount != 1))
                 return 0;
 
             int additional = order.Recipe.Resources.GetAt(0).Amount - order.Short;
@@ -355,22 +428,42 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Min(1.0, chance) * price - cost - (double)replacement / order.Tool.UsesRemaining;
         }
 
-        internal static int PlainBid(BaseVendor buyer, ResidentMobile body, Type product)
+        // A shop can list many recipes. Check sight and access only once per
+        // shop during a comparison. The next decision must read the books again.
+        private sealed class QuoteBook
         {
+            internal IShopSellInfo[] Lines;
+            internal int Barter;
+
+            internal int Bid(Type product)
+            {
+                foreach (IShopSellInfo line in Lines)
+                {
+                    GenericSellInfo normal = line as GenericSellInfo;
+                    if (normal == null)
+                        break;
+                    int quote = normal.PlainWorkshopQuote(product, Barter);
+                    if (quote > 0)
+                        return quote <= 60000 ? quote : 0;
+                }
+                return 0;
+            }
+        }
+
+        private static QuoteBook OpenBook(BaseVendor buyer, ResidentMobile body)
+        {
+            if (!TownTrade.Regular(buyer) || buyer.Deleted || !buyer.IsActiveBuyer || buyer is IronCounter ||
+                !buyer.CanSee(body) || !buyer.InLOS(body) || !buyer.CheckVendorAccess(body))
+                return null;
             bool begging;
             int skill = buyer.SaleBarter(body, out begging);
-            if (begging || !buyer.CanSee(body) || !buyer.InLOS(body))
-                return 0;
-            foreach (IShopSellInfo line in buyer.GetSellInfo())
-            {
-                GenericSellInfo normal = line as GenericSellInfo;
-                if (normal == null)
-                    break;
-                int quote = normal.PlainWorkshopQuote(product, skill);
-                if (quote > 0)
-                    return quote <= 60000 ? quote : 0;
-            }
-            return 0;
+            return begging ? null : new QuoteBook { Lines = buyer.GetSellInfo(), Barter = skill };
+        }
+
+        internal static int PlainBid(BaseVendor buyer, ResidentMobile body, Type product)
+        {
+            QuoteBook book = OpenBook(buyer, body);
+            return book == null ? 0 : book.Bid(product);
         }
 
         // A resident uses the PlayerMobile skill budget. At the limit a gain
@@ -492,7 +585,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!CraftWork.TimeLeft(person, DateTime.UtcNow))
                 return WorkRoute.Need.None;
-            if (person.Trade == "Tinkering" && body.ToolBatch == null)
+            if (body.ToolBatch == null)
                 Reconsider(body, person);
             Order order = Select(body, person);
             if (order == null)
@@ -530,8 +623,38 @@ namespace Server.Custom.Confictura.Shardfolk
             if (factor)
                 return counter != null && order.Material == typeof(IronIngot) && order.Short > 0 &&
                     counter.Stock != null && counter.Ask > 0;
-            return Line(shop, order) != null;
+            if (Line(shop, order) != null)
+                return true;
+            return order.Tool != null && order.Short > 0 && Alternative(body, person, shop, ref order) != null;
         }
+
+        // The old starter recipe can use a different input from an affordable
+        // ordinary order. Let another suitable material on this shelf compete
+        // before paying to practise. Do not promise a buyer on another street.
+        private static GenericBuyInfo Alternative(ResidentMobile body, ResidentRecord person, BaseVendor shop, ref Order order)
+        {
+            TownTrade.ShoppingList options = order.Tools == Tailor ? Fabrics :
+                order.Tools == Tinker || order.Tools == Carpenter || order.Tools == Fletcher ? Timber : null;
+            if (options == null)
+                return null;
+            foreach (GenericBuyInfo line in options.Check(shop))
+            {
+                if (line == null || line.Type == order.Material)
+                    continue;
+                Order other = BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+                    line.Type, line.Amount, line.Price, false);
+                if (other != null)
+                {
+                    order = other;
+                    return line;
+                }
+            }
+            return null;
+        }
+
+        private static readonly TownTrade.ShoppingList Fabrics = new TownTrade.ShoppingList(
+            typeof(Leather), typeof(Cloth), typeof(UncutCloth));
+        private static readonly TownTrade.ShoppingList Timber = new TownTrade.ShoppingList(typeof(Log));
 
         internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor shop)
         {
@@ -551,10 +674,17 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             GenericBuyInfo row = Line(shop, order);
+            if (order.Tool != null && order.Short > 0)
+            {
+                Order batch = row == null ? null : BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+                    row.Type, row.Amount, row.Price, false);
+                if (batch != null)
+                    order = batch;
+                else
+                    row = Alternative(body, person, shop, ref order) ?? row;
+            }
             if (row == null)
                 return null;
-            if (row.Type == typeof(IronIngot))
-                order = ForIron(body, person, order, row.Amount, row.Price);
             int amount = order.Tool == null ? 1 : Math.Min(order.Short, row.Amount);
             Deal purpose = Deal.Practice;
             if (order.Tool != null && !Materials(body, person, order, amount, row.Price, out purpose))

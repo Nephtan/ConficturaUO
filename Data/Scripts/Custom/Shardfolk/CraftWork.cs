@@ -269,7 +269,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (attempt.Wood.Deleted ? attempt.Before == attempt.Used :
                     attempt.Wood.Parent == body.Backpack && attempt.Before - attempt.Wood.Amount == attempt.Used))
                 cost = attempt.Cost;
-            if (attempt.Order.Stock != null && attempt.Order.Stock.Deleted &&
+            if (cost == 0 && attempt.Order.Stock != null && attempt.Order.Stock.Deleted &&
                 product.GetType() == attempt.Order.Recipe.ItemType)
                 cost = attempt.Order.Outlay;
             bool training = attempt.Lessons != null && attempt.Lessons.Exists(item =>
