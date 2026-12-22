@@ -29,8 +29,40 @@ namespace Server.Custom.Confictura.Shardfolk
             Doors.Remove(door.Serial);
         }
 
+        // An exhausted street search bounds the next choice of public entrance.
+        // Keep only the outer limits. A door within reach still gets a normal walk.
+        internal sealed class StreetBounds
+        {
+            private readonly Map m_Map;
+            private readonly Point3D m_Origin;
+            private readonly int m_Left, m_Right, m_Top, m_Bottom;
+
+            internal StreetBounds(ResidentMobile body, RoadGraph.Search search)
+            {
+                m_Map = body.Map;
+                m_Origin = body.Location;
+                m_Left = m_Right = m_Origin.X;
+                m_Top = m_Bottom = m_Origin.Y;
+                foreach (Point3D point in search.DiscoveredTiles)
+                {
+                    m_Left = Math.Min(m_Left, point.X);
+                    m_Right = Math.Max(m_Right, point.X);
+                    m_Top = Math.Min(m_Top, point.Y);
+                    m_Bottom = Math.Max(m_Bottom, point.Y);
+                }
+            }
+
+            internal bool Excludes(ResidentMobile body, Waypoint site)
+            {
+                return body.Map == m_Map && body.Location == m_Origin && site.Facet == m_Map &&
+                    site.Entity is PublicDoor &&
+                    (site.Focus.X + site.Reach < m_Left || site.Focus.X - site.Reach > m_Right ||
+                    site.Focus.Y + site.Reach < m_Top || site.Focus.Y - site.Reach > m_Bottom);
+            }
+        }
+
         internal static Waypoint Further(ResidentMobile body, ResidentRecord person, WorkRoute.Need need,
-            List<Serial> missed, DateTime now)
+            List<Serial> missed, DateTime now, StreetBounds streets = null)
         {
             if ((need != WorkRoute.Need.Cash && need != WorkRoute.Need.Store) ||
                 body.CharacterPublicDoor != null || Inside(body))
@@ -51,7 +83,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     RoadDanger.Avoid(person, door.Map, door.Location, now))
                     continue;
                 Waypoint place = Waypoint.For(door);
-                if (!DailyLife.Eligible(body, place) || DailyLife.BusyCounter(body, place) ||
+                if (place == null || (streets != null && streets.Excludes(body, place)) ||
+                    !DailyLife.Eligible(body, place) || DailyLife.BusyCounter(body, place) ||
                     ExitNear(body, door.PointDest) == null)
                     continue;
                 best = place;

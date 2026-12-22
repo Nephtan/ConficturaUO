@@ -122,6 +122,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime TryFoodAfter;
             internal SettlementRecord MissedBankAfter;
             internal List<Serial> MissedBanks;
+            internal BankVisit.StreetBounds BankStreets;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -603,7 +604,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
 
             Waypoint stop = trip.Target;
-            if (stop == null || stop.Facet != body.Map || stop.Focus != goal || !(stop.Entity is Mobile) ||
+            if (stop == null || stop.Facet != body.Map || stop.Focus != goal)
+                return;
+            if (stop.Purpose == SiteUse.Bank && stop.Entity is PublicDoor &&
+                (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store) &&
+                route.PublicDoorsOnly && route.AtStart)
+            {
+                trip.BankStreets = new BankVisit.StreetBounds(body, route);
+                return;
+            }
+            if (!(stop.Entity is Mobile) ||
                 (stop.Purpose != SiteUse.Shop && stop.Purpose != SiteUse.Citizen && stop.Purpose != SiteUse.Hangout))
                 return;
 
@@ -815,6 +825,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.Intent = "Looking for another bank entrance";
                 return false;
             }
+            trip.BankStreets = null;
             if (missedShop)
                 trip.Choice = trip.Work == WorkRoute.Need.WorkshopSupply ? 1 : 0;
             else if (trip.Choice == 0 && profile.Transactions.Count > 0 &&
@@ -1391,6 +1402,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         next = null;
                     if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
                         ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
+                            (trip.BankStreets != null && trip.BankStreets.Excludes(body, next)) ||
                             RoadDanger.Avoid(profile, next.Facet, next.Focus, now)))
                         next = null;
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
@@ -1448,7 +1460,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Still run the live validity and occupancy checks below.
                         trip.Target = trip.OtherFloor ?? trip.Fallback;
                         if (trip.Target == null && working && use == SiteUse.Bank)
-                            trip.Target = BankVisit.Further(body, profile, work, trip.MissedBanks, now);
+                            trip.Target = BankVisit.Further(body, profile, work, trip.MissedBanks, now, trip.BankStreets);
                         // Only turn to cloth after a completed shop search. A search
                         // budget expiring tells us nothing about shelves not yet seen.
                         if (trip.Target == null && market && trip.Scan.Finished && work == WorkRoute.Need.Supplies &&
