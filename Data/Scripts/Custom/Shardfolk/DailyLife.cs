@@ -114,7 +114,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal MissedVisit Recent, Prior;
             internal bool WorkedField, WorkedForge;
             internal bool FollowedShopkeeper;
-            internal WorkRoute.Need Work;
+            internal WorkRoute.Need Work, ToolSearch;
             internal bool Walking;
             internal int SearchLimit;
             internal DateTime TryFoodAfter;
@@ -752,11 +752,26 @@ namespace Server.Custom.Confictura.Shardfolk
             Notice(body, "field-edge", site.Purpose.ToString());
         }
 
+        internal static WorkRoute.Need RequestedTool(ResidentMobile body)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.BrowseStalls ?
+                trip.ToolSearch : WorkRoute.Need.None;
+        }
+
+        private static bool ToolCounter(WorkRoute.Need work)
+        {
+            return work == WorkRoute.Need.DiggingTool || work == WorkRoute.Need.TimberTool ||
+                work == WorkRoute.Need.Shears;
+        }
+
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
             // An interrupted walk or a vanished offer only rules out that counter.
-            bool missedShop = trip.Work == WorkRoute.Need.WorkshopSupply && trip.Target != null &&
-                trip.Target.Entity != null && trip.Materials == SupplySearch.Shops;
+            bool toolStall = trip.Work == WorkRoute.Need.BrowseStalls && trip.ToolSearch != WorkRoute.Need.None;
+            bool missedShop = trip.Target != null && trip.Target.Entity != null &&
+                (toolStall || ToolCounter(trip.Work) ||
+                (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops));
             if (missedShop)
                 trip.Passed(trip.Target);
             trip.Inquiry = null;
@@ -768,7 +783,20 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
             if (missedShop)
-                trip.Choice = 1;
+                trip.Choice = trip.Work == WorkRoute.Need.WorkshopSupply ? 1 : 0;
+            else if (toolStall)
+            {
+                // No usable tool at either kind of counter. Do not restart the search this outing.
+                trip.ToolSearch = WorkRoute.Need.None;
+                trip.Choice = 2;
+            }
+            else if ((profile.Job != "Miner" || trip.Prospect != null) &&
+                WorkGear.Missing(body, profile, trip.Work) != null)
+            {
+                trip.ToolSearch = trip.Work;
+                trip.Choice = 0;
+                Notice(body, "tool-search", trip.Work.ToString());
+            }
             else if (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops &&
                 WorkshopOrders.NeedsInputs(body, profile))
             {
@@ -1122,6 +1150,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Choice = 2;
                 work = WorkRoute.Need.None;
             }
+            if (trip.ToolSearch != WorkRoute.Need.None)
+            {
+                if (trip.ToolSearch == work && WorkGear.Missing(body, profile, work) != null)
+                    work = WorkRoute.Need.BrowseStalls;
+                else
+                    trip.ToolSearch = WorkRoute.Need.None;
+            }
             Waypoint supplier = null;
             if ((work == WorkRoute.Need.Supplies || work == WorkRoute.Need.Expedition) &&
                 trip.Target == null && trip.Scan == null)
@@ -1152,7 +1187,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool prospecting = buyingTool && trip.Prospect == null;
             if (prospecting)
                 work = FieldWork.Logger(profile) ? WorkRoute.Need.Timber : WorkRoute.Need.Mine;
-            else if (!buyingTool && trip.Prospect != null)
+            else if (!buyingTool && trip.Prospect != null && trip.ToolSearch == WorkRoute.Need.None)
             {
                 if ((work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && trip.Target == null &&
                     UsableResource(body, profile, trip, home, now))
@@ -1208,7 +1243,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     Waypoint next = NextSite(body, trip, work, terrain ? (working ? 256 : 96) : 4);
                     if (next != null && next.Entity != null && trip.VisitedStalls != null &&
-                        (work == WorkRoute.Need.BrowseStalls || work == WorkRoute.Need.WorkshopSupply ||
+                        (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
                             work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
                     if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
@@ -1408,8 +1443,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     trip.TryFoodAfter = now.AddMinutes(3);
                 bool smelting = work == WorkRoute.Need.Forge && FieldWork.Miner(profile);
                 int before = smelting ? FieldWork.Ingots(body, profile) : 0;
-                bool supplies = !off && host is Server.Mobiles.BaseVendor && profile.Job == "Crafter" &&
-                    (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor);
+                bool supplies = !off && host is Server.Mobiles.BaseVendor && (ToolCounter(work) ||
+                    (profile.Job == "Crafter" && (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor)));
                 string ticket = supplies ? ResidentEconomy.Next(profile) : null;
                 Errands.Arrive(body, profile, site, now, off, work);
                 refusedSupply = supplies && ticket == ResidentEconomy.Next(profile);
@@ -1422,12 +1457,19 @@ namespace Server.Custom.Confictura.Shardfolk
             Notice(body, "stop", profile.Intent);
             if (body.OnBreak || (work == WorkRoute.Need.None && !FieldWork.Busy(body) && !CraftWork.Busy(body)) ||
                 (work == WorkRoute.Need.Deliver && WorkRoute.SaleItem(body, profile) == null) ||
-                (work == WorkRoute.Need.BrowseStalls && profile.Job != "Crafter" && WorkRoute.SaleItem(body, profile) == null))
+                (work == WorkRoute.Need.BrowseStalls && trip.ToolSearch == WorkRoute.Need.None &&
+                    profile.Job != "Crafter" && WorkRoute.SaleItem(body, profile) == null))
                 FinishOuting(body, profile, body.OnBreak ? "rested" :
                     work == WorkRoute.Need.None ? "visit" : work == WorkRoute.Need.Deliver ? "delivered" : "browsed");
             // A catalog match is not a purchase. Try another supplier this outing
             // after a refusal, but keep a successful tool shop available for materials.
-            if (work == WorkRoute.Need.BrowseStalls || refusedSupply)
+            if (trip.ToolSearch != WorkRoute.Need.None && WorkGear.Missing(body, profile, trip.ToolSearch) == null)
+            {
+                trip.ToolSearch = WorkRoute.Need.None;
+                // Check the local shops again for the next, different need.
+                trip.VisitedStalls = null;
+            }
+            else if (work == WorkRoute.Need.BrowseStalls || refusedSupply)
                 trip.Passed(site);
             if (work == WorkRoute.Need.Handwork || work == WorkRoute.Need.Smithy)
                 trip.Materials = SupplySearch.Shops;

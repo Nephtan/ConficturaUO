@@ -152,6 +152,11 @@ namespace Server.Custom.Confictura.Shardfolk
             return 0;
         }
 
+        internal static Type[] FieldTools(bool mining)
+        {
+            return mining ? Digging.Types : Timber.Types;
+        }
+
         private static TownTrade.ShoppingList ListFor(ResidentRecord person)
         {
             return person.Job == "Mage" ? Studies : person.Job == "Adventurer" ? Remedies :

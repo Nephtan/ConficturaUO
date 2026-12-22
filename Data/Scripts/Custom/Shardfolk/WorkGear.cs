@@ -32,6 +32,60 @@ namespace Server.Custom.Confictura.Shardfolk
             return !item.Deleted && item.Movable && (uses == null || uses.UsesRemaining > 0);
         }
 
+        internal static SettlementRecord Payment(ResidentRecord person, Item tool)
+        {
+            return person.Transactions.FindLast(r => (r.Kind == "Practice" || r.Kind == "Listing") &&
+                r.Item == tool.Serial && r.State == "Settled" && r.Quantity == 1);
+        }
+
+        internal static int Replacement(ResidentRecord person, Item tool)
+        {
+            SettlementRecord paid = Payment(person, tool);
+            return paid == null ? MerchantWork.Ask(tool.GetType()) : (int)paid.Gold;
+        }
+
+        private static readonly Type[] Shears = { typeof(Scissors) };
+
+        // Only the job that exhausted its local shop search can request a tool.
+        // Reuse the same alternatives and actual recipe as the ordinary counter.
+        internal static Type[] Missing(ResidentMobile body, ResidentRecord person, WorkRoute.Need work)
+        {
+            if (work == WorkRoute.Need.DiggingTool && FieldWork.Digger(person) && FieldWork.Tool(body, true) == null)
+                return Errands.FieldTools(true);
+            if (work == WorkRoute.Need.TimberTool && FieldWork.Woodworker(person) && FieldWork.Tool(body, false) == null)
+                return Errands.FieldTools(false);
+            if (work == WorkRoute.Need.Shears && person.Trade == "Tailoring" && Tool(body, Shears) == null)
+                return Shears;
+            if (work != WorkRoute.Need.WorkshopSupply || !CraftWork.TimeLeft(person, DateTime.UtcNow))
+                return null;
+            WorkshopOrders.Order order = WorkshopOrders.Select(body, person);
+            return order == null || order.Tool != null ? null : order.Tools.Types;
+        }
+
+        internal static bool Suitable(ResidentMobile body, ResidentRecord person, WorkRoute.Need work,
+            Item tool, int price)
+        {
+            Type[] choices = Missing(body, person, work);
+            if (choices == null || Array.IndexOf(choices, tool.GetType()) < 0 ||
+                tool.Amount != 1 || tool.Stackable || !Usable(tool) || tool.BlessedFor != null ||
+                ((tool.Layer == Layer.OneHanded || tool.Layer == Layer.TwoHanded) && !tool.CanEquip(body)) ||
+                tool.InSecureTrade || tool.Spawner != null || tool.Insured || tool.QuestItem ||
+                tool.LootType != LootType.Regular || tool.IsLockedDown || tool.IsSecure || tool.HeldBy != null ||
+                tool.Items.Count != 0 || IssuedPiece.Recorded(person, tool) || SkillHandlers.StolenItem.IsStolen(tool) ||
+                person.Lots.Exists(lot => lot.Serial == tool.Serial) || price <= 0 || price > MerchantWork.Ask(tool.GetType()))
+                return false;
+
+            if (work == WorkRoute.Need.Shears)
+                return DailyLife.CanBuyForDressings(body, person, price);
+            if (work == WorkRoute.Need.WorkshopSupply)
+            {
+                BaseTool kit = tool as BaseTool;
+                return kit != null && kit.CraftSystem == WorkshopOrders.Select(body, person).System;
+            }
+            BaseWeapon weapon = tool as BaseWeapon;
+            return weapon == null || weapon.HitPoints > 0;
+        }
+
         internal static bool ClearHands(ResidentMobile body, Item next)
         {
             Container pack = body.Backpack;

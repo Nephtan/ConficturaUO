@@ -75,14 +75,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.Job == "Adventurer" || person.Job == "Mage";
         }
 
-        private static bool Wanted(PlayerVendor shop, VendorItem offer, long ceiling, ResidentRecord person)
+        private static bool Wanted(PlayerVendor shop, VendorItem offer, long ceiling, ResidentRecord person, bool tool)
         {
             if (!StallOrder.Mature(offer) || offer.Price <= 0 || offer.Price > ceiling)
                 return false;
             Item item = offer.Item;
             return item != null && !item.Deleted && item.Movable && item.Visible && !item.Nontransferable &&
                 item.Parent == shop.Backpack && item.GetBounce() == null && item.IsStandardLoot() &&
-                shop.GetVendorItem(item) == offer && (Personal(person) || Wants(item) ||
+                shop.GetVendorItem(item) == offer && (tool || Personal(person) || Wants(item) ||
                     (person.Job == "Crafter" && (item is UncutCloth || item is Log))) &&
                 ResidentEconomy.Terms.Acceptable(offer.Price, item.Amount, Ask(item.GetType()));
         }
@@ -135,6 +135,10 @@ namespace Server.Custom.Confictura.Shardfolk
         // A catalogue ask limits spending. Only a visible buyer's bid can justify resale.
         private static double Margin(ResidentMobile body, ResidentRecord person, VendorItem offer, List<BaseVendor> shops)
         {
+            WorkRoute.Need tool = DailyLife.RequestedTool(body);
+            if (tool != WorkRoute.Need.None)
+                return WorkGear.Suitable(body, person, tool, offer.Item, offer.Price) ?
+                    1.0 / offer.Price : 0;
             if (Personal(person))
             {
                 Item goods = offer.Item;
@@ -168,7 +172,8 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseHouse premises = BaseHouse.FindHouseAt(shop);
             return (premises == null || !premises.IsBanned(body)) &&
                 !shop.IsOwner(body) && !(shop.Owner is ResidentMobile) && shop.Owner != null && !shop.Owner.Deleted &&
-                (Personal(person) || person.Job == "Merchant" || Occasional(person) || WorkshopOrders.NeedsInputs(body, person)) &&
+                (Personal(person) || person.Job == "Merchant" || Occasional(person) ||
+                    DailyLife.RequestedTool(body) != WorkRoute.Need.None || WorkshopOrders.NeedsInputs(body, person)) &&
                 person.Lots.Count < WorkLots.Limit &&
                 WorkRoute.SaleItem(body, person) == null && (shop.House == null || !shop.House.IsBanned(body));
         }
@@ -192,9 +197,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Accepts(ResidentMobile body, ResidentRecord person, Waypoint site, PlayerVendor shop, VendorItem offer)
         {
+            bool tool = DailyLife.RequestedTool(body) != WorkRoute.Need.None;
             return Suitable(body, person, site, shop) && TownTrade.Present(body, site) &&
-                RoadGraph.PublicFloor(body.Map, body.Location) && Wanted(shop, offer, Limit(body, person), person) &&
-                Margin(body, person, offer, Personal(person) ? null : Buyers(body, person)) > 0;
+                RoadGraph.PublicFloor(body.Map, body.Location) && Wanted(shop, offer, Limit(body, person), person, tool) &&
+                Margin(body, person, offer, tool || Personal(person) ? null : Buyers(body, person)) > 0;
         }
 
         internal static VendorItem Choose(ResidentMobile body, ResidentRecord person, Waypoint site)
@@ -206,7 +212,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (ceiling <= 0)
                 return null;
 
-            List<BaseVendor> buyers = Personal(person) ? null : Buyers(body, person);
+            bool tool = DailyLife.RequestedTool(body) != WorkRoute.Need.None;
+            List<BaseVendor> buyers = tool || Personal(person) ? null : Buyers(body, person);
             if (buyers != null && buyers.Count == 0)
                 return null;
             VendorItem best = null;
@@ -214,7 +221,7 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (Item item in shop.Backpack.Items)
             {
                 VendorItem offer = shop.GetVendorItem(item);
-                if (!Wanted(shop, offer, ceiling, person) || !ResidentEconomy.CanCarry(body, item))
+                if (!Wanted(shop, offer, ceiling, person, tool) || !ResidentEconomy.CanCarry(body, item))
                     continue;
                 double savings = Margin(body, person, offer, buyers);
                 if (savings > score)
@@ -309,6 +316,8 @@ namespace Server.Custom.Confictura.Shardfolk
             StallOrder order = new StallOrder((PlayerVendor)site.Entity, offer);
             if (order.Purchase(body, person, site) != StallOrder.Result.Sold)
                 return "I couldn't complete my purchase at the stall.";
+            if (DailyLife.RequestedTool(body) != WorkRoute.Need.None)
+                return "I bought a tool for my work for " + offer.Price + " gold.";
             if (Personal(person))
                 return "I stocked up for the road for " + offer.Price + " gold.";
             if (person.Job == "Crafter")

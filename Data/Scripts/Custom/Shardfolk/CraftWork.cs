@@ -74,18 +74,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 price = lot.Cost;
                 original = payment.Quantity;
             }
-            int replacement = MerchantWork.Ask(order.Tool.GetType());
-            SettlementRecord tool = attempt.Person.Transactions.FindLast(r => r.Kind == "Practice" &&
-                r.State == "Settled" && r.Item == order.Tool.Serial && r.Quantity == 1);
-            if (tool != null)
-                replacement = (int)tool.Gold;
+            int replacement = WorkGear.Replacement(attempt.Person, order.Tool);
             if (replacement <= 0 || price > 60000 || original < boards.Amount)
                 return;
             double wear = (double)replacement / order.Tool.UsesRemaining;
             if (price == 0)
             {
                 BaseAxe axe = FieldWork.Tool(body, false) as BaseAxe;
-                int value = axe == null ? 0 : MerchantWork.Ask(axe.GetType());
+                int value = axe == null ? 0 : WorkGear.Replacement(attempt.Person, axe);
                 if (value <= 0 || axe.UsesRemaining <= 0)
                     return;
                 wear += (double)value / axe.UsesRemaining;

@@ -183,8 +183,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Item shears = WorkGear.Tool(body, typeof(Scissors));
             if (shears == null || shears.Parent != body.Backpack)
                 return 0;
-            SettlementRecord purchase = person.Transactions.FindLast(r => r.Kind == "Practice" &&
-                r.Item == shears.Serial && r.State == "Settled" && r.Quantity == 1);
+            SettlementRecord purchase = WorkGear.Payment(person, shears);
             if (purchase == null)
                 return 0;
 

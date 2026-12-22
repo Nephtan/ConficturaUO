@@ -126,8 +126,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Item Tool(ResidentMobile body, bool mining)
         {
-            return mining ? WorkGear.Tool(body, typeof(Pickaxe), typeof(Shovel)) :
-                WorkGear.Tool(body, typeof(Hatchet), typeof(Axe));
+            return WorkGear.Tool(body, Errands.FieldTools(mining));
         }
 
         private static bool Space(ResidentMobile body)

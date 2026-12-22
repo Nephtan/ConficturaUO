@@ -198,11 +198,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static double Margin(ResidentMobile body, ResidentRecord person, Order order, int cost,
             List<BaseVendor> buyers)
         {
-            int replacement = MerchantWork.Ask(order.Tool.GetType());
-            SettlementRecord paid = person.Transactions.FindLast(t => t.Kind == "Practice" &&
-                t.Item == order.Tool.Serial && t.State == "Settled");
-            if (paid != null)
-                replacement = (int)paid.Gold;
+            int replacement = WorkGear.Replacement(person, order.Tool);
             if (replacement <= 0)
                 return 0;
             bool qualified = true;
