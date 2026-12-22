@@ -95,6 +95,13 @@ namespace Server.Custom.Confictura.Shardfolk
             return body != null && Trips.ContainsKey(body);
         }
 
+        internal static bool ReadyToWalk(ResidentMobile body)
+        {
+            Trip trip;
+            return body != null && Trips.TryGetValue(body, out trip) && !trip.Queued &&
+                trip.Route != null && trip.Route.Finished && trip.Route.Path != null;
+        }
+
         private static void Note(ResidentMobile body, string result, int value)
         {
             Action<ResidentMobile, string, int> report = Progress;
@@ -395,15 +402,24 @@ namespace Server.Custom.Confictura.Shardfolk
             // Give unfinished searches a turn before a fresh request can spend the slice.
             // Only route geometry is computed here. ActorRoutine owns every world action.
             SurveyTurn(populated, now);
+            // Keep the normal budget. Continue in queue order for up to four milliseconds,
+            // finishing each search turn and visiting each waiting request at most once.
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
             int left = Pending.Count;
-            while (left-- > 0 && m_Budget > 0)
+            while (left-- > 0)
             {
+                if (m_Budget == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= until)
+                    break;
                 Trip trip = Pending.Dequeue();
                 trip.Queued = false;
                 Trip current;
                 if (Trips.TryGetValue(trip.Traveler, out current) && current == trip &&
                     trip.Route != null && !trip.Route.Finished)
+                {
+                    if (m_Budget == 0)
+                        m_Budget = 28;
                     Search(trip, now);
+                }
             }
         }
 

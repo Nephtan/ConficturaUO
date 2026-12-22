@@ -43,6 +43,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
         private static readonly Queue<Entry> Waiting = new Queue<Entry>();
         private static readonly List<ResidentMobile> Surveys = new List<ResidentMobile>(48);
+        private static readonly List<Entry> Walkers = new List<Entry>();
         private static Timer m_Timer;
 
         public static void Initialize()
@@ -318,6 +319,41 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // A ready traveler can miss several due steps while the general decision queue turns.
+        // Reuse the ordinary rotated order, actor deadline, checks and movement callback.
+        private static void WalkReady()
+        {
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
+            try
+            {
+                foreach (Entry entry in Waiting)
+                {
+                    ResidentMobile body = entry.Actor as ResidentMobile;
+                    if (body != null && !entry.Busy && ResidentTravel.ReadyToWalk(body) &&
+                        TurnBasedCombatBridge.GetTime(body) >= entry.Due)
+                        Walkers.Add(entry);
+                }
+
+                foreach (Entry entry in Walkers)
+                {
+                    if (System.Diagnostics.Stopwatch.GetTimestamp() >= until)
+                        break;
+
+                    ResidentMobile body = (ResidentMobile)entry.Actor;
+                    Entry active;
+                    if (!Entries.TryGetValue(body, out active) || active != entry || !OwnsRoutine(body) ||
+                        !ResidentTravel.ReadyToWalk(body) || body.Hunt != null ||
+                        !ResidentTravel.CanTravel(body, ResidentRegistry.ActiveProfile(body)))
+                        continue;
+                    Decide(entry, false);
+                }
+            }
+            finally
+            {
+                Walkers.Clear();
+            }
+        }
+
         private static void Tick()
         {
             if (World.Loading || World.Saving)
@@ -385,6 +421,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         Decide(entry, false);
                 }
             }
+
+            if (running && Waiting.Count > 48)
+                WalkReady();
 
             // Only spare planning slots can survey nearby venues. The actor's
             // deadline and all movement, trade and combat clocks stay unchanged.
