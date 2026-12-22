@@ -7729,13 +7729,23 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool PaidClone
+        {
+            get
+            {
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone clone =
+                    this as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+                return clone != null && clone.Paid;
+            }
+        }
+
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile ControlMaster
         {
             get { return m_ControlMaster; }
             set
             {
-                if (m_ControlMaster == value || this == value)
+                if (m_ControlMaster == value || this == value || (value != null && PaidClone))
                     return;
 
                 if (m_ControlMaster != null)
@@ -11231,6 +11241,10 @@ namespace Server.Mobiles
 
         public bool SetControlMaster(Mobile m)
         {
+            // A paid term belongs to its buyer. Refuse before changing slots, spawner or orders.
+            if (m != null && m != ControlMaster && PaidClone)
+                return false;
+
             if (m == null)
             {
                 ControlMaster = null;

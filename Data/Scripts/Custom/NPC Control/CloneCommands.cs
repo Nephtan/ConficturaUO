@@ -539,6 +539,15 @@ namespace Server.Commands
                 return false;
             }
 
+            BaseCreature follower = target as BaseCreature;
+            if (follower != null && (follower.Controlled || follower.ControlMaster != null ||
+                follower.Summoned || follower.SummonMaster != null || follower.CompanionToken != null ||
+                follower.IsStabled || follower.StableCustodian != null))
+            {
+                from.SendMessage("You cannot control an owned, hired, summoned or stabled follower.");
+                return false;
+            }
+
             if (from == target)
             {
                 from.SendMessage("You cannot control yourself.");
@@ -615,7 +624,11 @@ namespace Server.Commands
         {
             if (npc != null && !npc.Deleted)
             {
-                CopyMobileState(from, npc);
+                // An older control item can outlive automatic stabling on owner logout.
+                // Give back the equipment without moving the stored follower to the staff member.
+                BaseCreature follower = npc as BaseCreature;
+                if (follower == null || (!follower.IsStabled && follower.StableCustodian == null))
+                    CopyMobileState(from, npc);
                 MoveMobileInventory(from, npc, true);
                 RestoreNpcState(controlItem, npc);
             }

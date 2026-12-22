@@ -9904,9 +9904,8 @@ namespace Server.Mobiles
                         list.Add(
                             new InternalEntry(from, 6099, 14, m_Mobile, this, OrderType.Unfriend)
                         ); // Remove Friend
-                        list.Add(
-                            new InternalEntry(from, 6113, 14, m_Mobile, this, OrderType.Transfer)
-                        ); // Transfer
+                        if (!m_Mobile.PaidClone)
+                            list.Add(new InternalEntry(from, 6113, 14, m_Mobile, this, OrderType.Transfer));
                     }
 
                     list.Add(new InternalEntry(from, 6118, 14, m_Mobile, this, OrderType.Release)); // Release
@@ -9930,6 +9929,15 @@ namespace Server.Mobiles
                 created.Origin = new WeakReference(speech);
         }
 
+        private bool RefuseHireTransfer(Mobile from, OrderType order)
+        {
+            if (order != OrderType.Transfer || !m_Mobile.PaidClone)
+                return false;
+
+            from.SendMessage("A paid hire stays with the original buyer.");
+            return true;
+        }
+
         public virtual void BeginPickTarget(Mobile from, OrderType order)
         {
             if (
@@ -9951,6 +9959,9 @@ namespace Server.Mobiles
                 && order != OrderType.Stay
                 && order != OrderType.Stop
             )
+                return;
+
+            if (RefuseHireTransfer(from, order))
                 return;
 
             if (from.Target == null)
@@ -10008,6 +10019,9 @@ namespace Server.Mobiles
                 && order != OrderType.Stay
                 && order != OrderType.Stop
             )
+                return;
+
+            if (RefuseHireTransfer(from, order))
                 return;
 
             if (order == OrderType.Attack)
@@ -11787,6 +11801,7 @@ namespace Server.Mobiles
                 if (
                     Deleted
                     || m_Creature == null
+                    || (accepted && m_Creature.PaidClone)
                     || m_Creature.Deleted
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
@@ -11860,6 +11875,7 @@ namespace Server.Mobiles
                 if (
                     m_Creature == null
                     || m_Creature.Deleted
+                    || m_Creature.PaidClone
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
                     || !to.CheckAlive()
@@ -11901,6 +11917,13 @@ namespace Server.Mobiles
 
         public virtual bool DoOrderTransfer()
         {
+            if (m_Mobile.PaidClone)
+            {
+                m_Mobile.ControlTarget = null;
+                m_Mobile.ControlOrder = OrderType.Stay;
+                return true;
+            }
+
             if (m_Mobile.IsDeadPet)
                 return true;
 
