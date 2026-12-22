@@ -467,7 +467,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Offered(ResidentMobile body, ResidentRecord person, BaseVendor shop)
         {
-            if (!(shop is DeedOffice) || !shop.CantWalk)
+            if (!DeedOffice.SellsPlans(shop))
                 return false;
             GenericBuyInfo deed = TownTrade.Find(shop, typeof(StonePlasterHouseDeed));
             return deed != null && Funded(body, person, deed.Price);
@@ -489,20 +489,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.PaidDeed == 0 ? WorkRoute.Need.Deed : WorkRoute.Need.Build;
         }
 
-        internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, DeedOffice office)
+        internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor office)
         {
             if (site == null || office != site.Entity || !Offered(body, person, office))
                 return null;
             GenericBuyInfo offer = TownTrade.Find(office, typeof(StonePlasterHouseDeed));
             if (offer == null)
-                return "The house agent had no deeds left.";
+                return "There were no cottage deeds left.";
             Item deed = TownTrade.Buy(body, person, site, offer, 1, Deal.Deed);
             if (deed == null)
             {
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 return "I couldn't pay for the deed today.";
             }
-            return "I paid the house agent for a stone and plaster cottage.";
+            return office is Architect ? "I paid the architect for a stone and plaster cottage." :
+                "I paid the house agent for a stone and plaster cottage.";
         }
 
         internal static Point3D Front(Map map, Point3D center)

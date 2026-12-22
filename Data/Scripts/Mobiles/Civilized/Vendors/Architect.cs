@@ -34,6 +34,8 @@ namespace Server.Mobiles
                 m_SBInfos.Add(new SBHouseDeed());
 
             m_SBInfos.Add(new SBArchitect());
+            // Merchant guildmasters share SBArchitect but do not sell cottage deeds.
+            m_SBInfos.Add(new Server.Custom.Confictura.Shardfolk.DeedOffice.Plans());
         }
 
         ///////////////////////////////////////////////////////////////////////////

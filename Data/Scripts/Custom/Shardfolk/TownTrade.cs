@@ -138,8 +138,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             BaseVendor shop = (BaseVendor)site.Entity;
             bool instrument = row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed);
-            if ((purpose == Deal.Deed) != instrument || (instrument && (!(shop is DeedOffice) ||
-                !shop.CantWalk || units != 1 || person.PaidDeed != 0 || person.House != 0)))
+            if ((purpose == Deal.Deed) != instrument || (instrument && (!DeedOffice.SellsPlans(shop) ||
+                units != 1 || person.PaidDeed != 0 || person.House != 0)))
                 return null;
             int price = row.Price;
             shop.RefreshShop(body);
@@ -171,7 +171,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         Point3D current;
                         if (!Customer(body, site, true) || Balance(body) - total < TradeBook.Reserve(person) ||
-                            (instrument && (row.Price != total || !shop.CantWalk ||
+                            (instrument && (row.Price != total || !DeedOffice.SellsPlans(shop) ||
                             !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;

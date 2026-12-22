@@ -1343,12 +1343,15 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             Waypoint site = trip.Target;
             if (trip.Walking && working && use == SiteUse.Shop && !trip.FollowedShopkeeper &&
-                work != WorkRoute.Need.Deed && site.Entity != null && site.Entity.Location != site.Focus)
+                (work != WorkRoute.Need.Deed || site.Entity is Server.Mobiles.Architect) &&
+                site.Entity != null && site.Entity.Location != site.Focus)
             {
                 Waypoint fresh = MovedShopkeeper(body, profile, site, home, now);
                 if (fresh != null)
                 {
                     site = trip.Target = fresh;
+                    if (work == WorkRoute.Need.Deed)
+                        trip.Inquiry = null; // Recheck the commute from the new counter.
                     trip.Walking = false;
                     trip.FollowedShopkeeper = true;
                     Notice(body, "counter-step", use.ToString());
