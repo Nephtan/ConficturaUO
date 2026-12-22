@@ -969,13 +969,28 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         case "Tailoring": return typeof(SewingKit);
                         case "Carpentry": return typeof(Saw);
-                        case "Tinkering": return typeof(TinkerTools);
+                        case "Tinkering": return typeof(TinkersTools);
                         case "Blacksmith": return typeof(SmithHammer);
                         case "Bowcraft": return typeof(FletcherTools);
                     }
                     break;
             }
             return null;
+        }
+
+        // The guild and ordinary NPC counters sell TinkersTools. Keep the
+        // older TinkerTools display valid under its own item and receipt.
+        internal static GenericBuyInfo FurnishingLine(ResidentRecord person, BaseVendor shop)
+        {
+            Type type = Piece(person);
+            GenericBuyInfo line = TownTrade.Find(shop, type);
+            return line == null && type == typeof(TinkersTools) ? TownTrade.Find(shop, typeof(TinkerTools)) : line;
+        }
+
+        private static bool MatchesPiece(ResidentRecord person, Item item)
+        {
+            Type type = Piece(person);
+            return item.GetType() == type || (type == typeof(TinkersTools) && item.GetType() == typeof(TinkerTools));
         }
 
         internal static bool Furnishing(ResidentMobile body, ResidentRecord person)
@@ -992,16 +1007,15 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!Furnishing(body, person))
                 return null;
-            GenericBuyInfo line = TownTrade.Find(shop, Piece(person));
+            GenericBuyInfo line = FurnishingLine(person, shop);
             if (line == null)
                 return null;
-            Item piece = TownTrade.Buy(body, person, site, line, 1, Deal.Purchase);
+            Item piece = TownTrade.Buy(body, person, site, line, 1, Deal.Purchase, true);
             if (piece == null)
             {
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 return null;
             }
-            WorkLots.Record(body, person, piece, "Home", line.Price);
             return "I bought something to keep in my cottage.";
         }
 
@@ -1014,7 +1028,7 @@ namespace Server.Custom.Confictura.Shardfolk
             SmallOldHouse home = BuilderWork.Home(body, person);
             Item piece = World.FindItem(lot.Serial);
             WoodenBox box = piece == null ? null : piece.Parent as WoodenBox;
-            if (home == null || piece == null || piece.Deleted || piece.GetType() != Piece(person) ||
+            if (home == null || piece == null || piece.Deleted || !MatchesPiece(person, piece) ||
                 piece.GetType().FullName != lot.Type || piece.Amount != 1 || piece.Items.Count != 0 ||
                 piece.HeldBy != null || piece.GetBounce() != null || piece.InSecureTrade ||
                 box == null || box.GetType() != typeof(WoodenBox) || box.Deleted || box.Parent != null ||
@@ -1110,7 +1124,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             SmallOldHouse home = BuilderWork.Home(body, person);
             Item item = World.FindItem(lot.Serial);
-            if (home == null || item == null || item.Deleted || item.GetType() != Piece(person) ||
+            if (home == null || item == null || item.Deleted || !MatchesPiece(person, item) ||
                 item.GetType().FullName != lot.Type || item.Parent != null || item.Map != home.Map ||
                 item.X != home.X - 1 || item.Y != home.Y + 1 || !home.IsInside(item) ||
                 !home.IsLockedDown(item) || !item.IsLockedDown || item.Movable || item.IsSecure ||
@@ -1128,7 +1142,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             Item item = World.FindItem(lot.Serial);
             Point3D spot = new Point3D(home.X - 1, home.Y + 1, body.Z);
-            if (item.GetType() != Piece(person) || !item.Movable || !item.VerifyMove(body) ||
+            if (!MatchesPiece(person, item) || !item.Movable || !item.VerifyMove(body) ||
                 item.GetBounce() != null || !item.CheckLift(body) || item.Amount != 1 || !item.IsStandardLoot() ||
                 !body.InLOS(spot) || !home.IsInside(spot, 16) || RoadGraph.Occupied(home.Map, spot, body))
                 return false;

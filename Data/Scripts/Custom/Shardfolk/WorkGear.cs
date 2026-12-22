@@ -12,15 +12,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 (item.Layer == Layer.OneHanded || item.Layer == Layer.TwoHanded);
         }
 
+        private static bool Available(ResidentMobile owner, Item item)
+        {
+            if (!Usable(item))
+                return false;
+            // A paid furnishing can be in transit while the owner takes another job.
+            ResidentRecord person = ResidentRegistry.ActiveProfile(owner);
+            return person == null || person.House == 0 ||
+                !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source == "Home");
+        }
+
         internal static Item Tool(ResidentMobile owner, params Type[] types)
         {
             foreach (Type type in types)
             {
                 foreach (Item worn in owner.Items)
-                    if (Worn(owner, worn) && worn.GetType() == type && Usable(worn))
+                    if (Worn(owner, worn) && worn.GetType() == type && Available(owner, worn))
                         return worn;
                 foreach (Item packed in owner.Backpack.Items)
-                    if (packed.GetType() == type && Usable(packed))
+                    if (packed.GetType() == type && Available(owner, packed))
                         return packed;
             }
             return null;

@@ -134,7 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static Item Buy(ResidentMobile body, ResidentRecord person, Waypoint site,
-            GenericBuyInfo row, int units, Deal purpose)
+            GenericBuyInfo row, int units, Deal purpose, bool furnishing = false)
         {
             if (row == null || units < 1 || (purpose != Deal.Purchase && purpose != Deal.Practice && purpose != Deal.Training &&
                 purpose != Deal.Meal) ||
@@ -142,6 +142,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             BaseVendor shop = (BaseVendor)site.Entity;
+            if (furnishing && (purpose != Deal.Purchase || units != 1 || !HomeLife.Furnishing(body, person) ||
+                HomeLife.FurnishingLine(person, shop) != row))
+                return null;
             bool contract = row.Type == typeof(HousePlacementTool);
             if (row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed) ||
                 (contract && (purpose != Deal.Purchase || units != 1)))
@@ -164,7 +167,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     return null;
 
                 Item bought = order.First;
-                if (person.Job == "Adventurer" && bought is BaseWeapon && purpose == Deal.Purchase &&
+                // A purchased display dagger goes straight into the household inventory.
+                // Only an expedition purchase needs to fit the current weapon school.
+                if (furnishing && (bought.GetType() != row.Type || bought.Amount != 1))
+                    return null;
+                if (!furnishing && person.Job == "Adventurer" && bought is BaseWeapon && purpose == Deal.Purchase &&
                     (units != 1 || !ExpeditionKit.Fits(body, person, (BaseWeapon)bought)))
                     return null;
                 if (bought is BaseArmor && (person.Job == "Mage" || person.Job == "Adventurer") &&
@@ -180,6 +187,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;
+                        if (furnishing)
+                            WorkLots.Record(body, person, bought, "Home", total);
                         if (purpose == Deal.Training)
                             WorkLots.Record(body, person, bought, "Lesson", total);
                         if (contract)
@@ -192,7 +201,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         return true;
                     }))
                     return null;
-                if (bought is BaseTool)
+                if (!furnishing && bought is BaseTool)
                     ResidentStats.Craft(person, CraftEvent.Tools, units);
                 if (bought is BaseArmor && purpose == Deal.Purchase)
                 {

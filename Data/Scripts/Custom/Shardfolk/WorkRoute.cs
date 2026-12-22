@@ -228,7 +228,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return HomeShop.Offer(body, person, shop) != null;
                 case Need.Furnish:
                     return shop != null && HomeLife.Furnishing(body, person) &&
-                        TownTrade.Find(shop, HomeLife.Piece(person)) != null;
+                        HomeLife.FurnishingLine(person, shop) != null;
                 case Need.Deed:
                     return BuilderWork.Offered(body, person, shop);
                 case Need.Build:
