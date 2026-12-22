@@ -334,6 +334,7 @@ namespace Server.Mobiles
 
         public override void OnAfterDelete()
         {
+            Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             ReleaseDisplays();
             base.OnAfterDelete();
         }
@@ -347,6 +348,7 @@ namespace Server.Mobiles
 
             InitSBInfo();
 
+            Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             m_ArmorBuyInfo.Clear();
             m_ArmorSellInfo.Clear();
 
@@ -356,6 +358,7 @@ namespace Server.Mobiles
                 m_ArmorBuyInfo.AddRange(sbInfo.BuyInfo);
                 m_ArmorSellInfo.Add(sbInfo.SellInfo);
                 Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
+                Server.Custom.Confictura.Shardfolk.BuilderWork.IndexOffice(this, sbInfo.BuyInfo);
             }
         }
 

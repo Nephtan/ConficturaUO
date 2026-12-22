@@ -94,6 +94,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Serial PreviousShop;
             internal SiteScan Scan;
             internal BuilderWork.Inquiry Inquiry;
+            internal BuilderWork.OfficeTrip Offices;
+            internal List<Serial> MissedOffices;
             internal CounterVisit Counter;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
@@ -801,6 +803,14 @@ namespace Server.Custom.Confictura.Shardfolk
             bool missedShop = trip.Target != null && trip.Target.Entity != null &&
                 (toolStall || ToolCounter(trip.Work) ||
                 (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops));
+            bool missedOffice = trip.Target != null && trip.Target.Entity != null && trip.Work == WorkRoute.Need.Deed;
+            if (missedOffice)
+            {
+                if (trip.MissedOffices == null)
+                    trip.MissedOffices = new List<Serial>();
+                trip.MissedOffices.Add(trip.Target.Entity.Serial);
+            }
+            trip.Offices = null;
             bool missedBank = trip.Target != null && trip.Target.Entity != null &&
                 (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store);
             if (missedBank)
@@ -819,6 +829,11 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.WorkedField = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
+            if (missedOffice)
+            {
+                profile.Intent = "Looking for another architect";
+                return false;
+            }
             if (missedBank)
             {
                 // Leave the errand open for another entrance, without retrying this one.
@@ -1312,10 +1327,27 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.WorkedField = false;
                 trip.TriedFieldEdge = false;
                 trip.Inquiry = null;
+                trip.Offices = null;
+                trip.MissedOffices = null;
                 trip.Scan = null;
                 trip.Slices = 0;
                 trip.Target = null;
                 trip.Walking = false;
+            }
+            if (work == WorkRoute.Need.Deed && trip.Offices != null)
+            {
+                if (!trip.Offices.Finished(body, profile, now, out trip.Target))
+                {
+                    profile.Intent = "Checking the roads to an architect";
+                    return true;
+                }
+                trip.Offices = null;
+                if (trip.Target == null)
+                    return Alternate(body, profile, trip, now);
+                trip.Epoch = profile.IntentEpoch;
+                trip.Walking = true;
+                Notice(body, "bound", "Architect");
+                return true;
             }
             if (supplier != null)
                 trip.Target = supplier;
@@ -1412,6 +1444,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
                             work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
                         next = null;
+                    if (work == WorkRoute.Need.Deed && trip.MissedOffices != null && next != null &&
+                        next.Entity != null && trip.MissedOffices.Contains(next.Entity.Serial))
+                        next = null;
                     if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
                         ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
                             (trip.BankStreets != null && trip.BankStreets.Excludes(body, next)) ||
@@ -1471,6 +1506,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Keep a safe alternative ahead of a known danger.
                         // Still run the live validity and occupancy checks below.
                         trip.Target = trip.OtherFloor ?? trip.Fallback;
+                        if (work == WorkRoute.Need.Deed && (trip.Target == null ||
+                            RoadDanger.Avoid(profile, body.Map, trip.Target.Focus, now)))
+                        {
+                            trip.Target = null;
+                            trip.Offices = new BuilderWork.OfficeTrip(body, profile, trip.MissedOffices);
+                            return true;
+                        }
                         if (trip.Target == null && working && use == SiteUse.Bank)
                             trip.Target = BankVisit.Further(body, profile, work, trip.MissedBanks, now, trip.BankStreets);
                         // Only turn to cloth after a completed shop search. A search

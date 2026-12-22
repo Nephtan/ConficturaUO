@@ -510,6 +510,123 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // Register the same catalogues used for normal shopping, without
+        // constructing a vendor, forcing a restock or reserving the contract.
+        private static readonly Dictionary<Serial, BaseVendor> Offices = new Dictionary<Serial, BaseVendor>();
+
+        internal static void Forget(BaseVendor seller)
+        {
+            Offices.Remove(seller.Serial);
+        }
+
+        internal static void IndexOffice(BaseVendor seller, List<GenericBuyInfo> rows)
+        {
+            foreach (GenericBuyInfo row in rows)
+                if (row != null && row.Type == typeof(HousePlacementTool))
+                {
+                    Offices[seller.Serial] = seller;
+                    return;
+                }
+        }
+
+        // Look beyond the ordinary shopping area only after local options
+        // fail. Reuse the housing travel budget, in both directions. This
+        // search owns neither the plot nor a place at the counter.
+        internal sealed class OfficeTrip
+        {
+            private readonly Inquiry Site;
+            private readonly List<Waypoint> Sellers = new List<Waypoint>();
+            private readonly List<Point3D> Seats = new List<Point3D>();
+            private RoadGraph.Search Route;
+            private bool Surveyed, Returning;
+
+            internal OfficeTrip(ResidentMobile body, ResidentRecord person, List<Serial> missed)
+            {
+                Site = new Inquiry(body, person);
+                foreach (BaseVendor office in Offices.Values)
+                {
+                    if (office.Deleted || office.Map != body.Map || (missed != null && missed.Contains(office.Serial)) ||
+                        !Offered(body, person, office))
+                        continue;
+                    Waypoint candidate = Waypoint.For(office);
+                    if (candidate != null && candidate.Purpose == SiteUse.Shop)
+                        Sellers.Add(candidate);
+                }
+                Sellers.Sort(delegate(Waypoint a, Waypoint b)
+                {
+                    int order = RoadGraph.Distance(body.Location, a.Focus).CompareTo(RoadGraph.Distance(body.Location, b.Focus));
+                    return order != 0 ? order : a.Entity.Serial.Value.CompareTo(b.Entity.Serial.Value);
+                });
+            }
+
+            private static bool Usable(ResidentMobile body, ResidentRecord person, Waypoint office, DateTime now)
+            {
+                return DailyLife.Eligible(body, office) && !DailyLife.BusyCounter(body, office) &&
+                    !RoadDanger.Avoid(person, body.Map, office.Focus, now) &&
+                    Offered(body, person, (BaseVendor)office.Entity);
+            }
+
+            internal bool Finished(ResidentMobile body, ResidentRecord person, DateTime now, out Waypoint seller)
+            {
+                seller = null;
+                if (Sellers.Count == 0)
+                    return true;
+                if (!Surveyed)
+                {
+                    if (!Site.Finished(body, person, now))
+                        return false;
+                    if (!Site.Approved(body, person).HasValue)
+                        return true;
+                    Surveyed = true;
+                }
+
+                Waypoint office = Sellers[0];
+                if (Seats.Count == 0 && Usable(body, person, office, now))
+                {
+                    foreach (Point3D p in office.Approaches())
+                        if (RoadGraph.PublicFloor(body.Map, p) && StandingSpots.Available(body.Map, p, body, now))
+                            Seats.Add(p);
+                    Seats.Sort(delegate(Point3D a, Point3D b)
+                    {
+                        return RoadGraph.Distance(a, office.Focus).CompareTo(RoadGraph.Distance(b, office.Focus));
+                    });
+                }
+                if (Seats.Count == 0)
+                {
+                    Sellers.RemoveAt(0);
+                    return Sellers.Count == 0;
+                }
+
+                Point3D point = Seats[0];
+                Point3D town = new Point3D(person.X, person.Y, person.Z);
+                if (Route == null)
+                    Route = RoadGraph.Search.Commute(body, Returning ? point : body.Location,
+                        Returning ? town : point, Point3D.Zero);
+                ResidentTravel.Survey(Route, now);
+                if (!Route.Finished)
+                    return false;
+                bool reachable = Route.Path != null;
+                Route = null;
+                if (reachable && !Returning)
+                {
+                    Returning = true;
+                    return false;
+                }
+                Returning = false;
+                Seats.RemoveAt(0);
+                if (Seats.Count == 0)
+                    Sellers.RemoveAt(0);
+                if (!reachable || !StandingSpots.Available(body.Map, point, body, now) ||
+                    !Usable(body, person, office, now))
+                    return Sellers.Count == 0;
+
+                if (Site.Approved(body, person).HasValue && !RoadDanger.Avoid(person, body.Map, town, now) &&
+                    ResidentTravel.WalkHomeRoad(body, point, 0))
+                    seller = office;
+                return true;
+            }
+        }
+
         internal static bool Offered(ResidentMobile body, ResidentRecord person, BaseVendor shop)
         {
             // Use the same visible stock at regular architects and real estate brokers.
