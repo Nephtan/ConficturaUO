@@ -36,6 +36,29 @@ namespace Server.Custom.Confictura.Shardfolk
                 lot.Hunt != null && lot.Hunt.Known && HuntLoot.Gem(item.GetType())));
         }
 
+        private static bool ShelfLabel(ResidentRecord person, Item item)
+        {
+            // Ordinary materials carry a resource label. A different metal or
+            // a renamed stack must not inherit the quote for plain stock.
+            if (item is BaseIngot || item is BaseWoodBoard || item is BaseLeather ||
+                item is BaseLog || item is Cloth || item is UncutCloth)
+                return WorkshopOrders.PlainMaterial(item);
+
+            if (item.Name == null)
+                return true;
+            // Some ordinary equipment constructors set the item name. Accept
+            // that label only for the maker's own tracked, crafted equipment.
+            if (person.Job != "Crafter" || !person.Lots.Exists(l => l.Serial == item.Serial && l.Source == "Craft") ||
+                !String.Equals(item.Name, Server.Misc.MorphingItem.AddSpacesToSentence(item.GetType().Name),
+                    StringComparison.OrdinalIgnoreCase))
+                return false;
+            BaseWeapon weapon = item as BaseWeapon;
+            BaseArmor armor = item as BaseArmor;
+            BaseClothing clothing = item as BaseClothing;
+            return (weapon != null && weapon.PlayerConstructed) || (armor != null && armor.PlayerConstructed) ||
+                (clothing != null && clothing.PlayerConstructed);
+        }
+
         internal static int ShelfPrice(ResidentMobile body, ResidentRecord person, Item item)
         {
             if (!Merchandise(body, person, item))
@@ -54,7 +77,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // value of a special variant, a damaged item or a container.
             int unit = MerchantWork.Ask(type);
             long ask = (long)unit * item.Amount;
-            if (item.Hue != 0 || item.Name != null || item is Container || unit <= 0 || ask > 60000 ||
+            if (item.Hue != 0 || !ShelfLabel(person, item) || item is Container || unit <= 0 || ask > 60000 ||
                 (item is IUsesRemaining && ((IUsesRemaining)item).UsesRemaining <= 0) ||
                 (item is BaseWeapon && ((BaseWeapon)item).HitPoints <= 0) ||
                 (item is BaseArmor && ((BaseArmor)item).HitPoints <= 0) ||
