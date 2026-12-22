@@ -118,6 +118,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Walking;
             internal int SearchLimit;
             internal DateTime TryFoodAfter;
+            internal SettlementRecord MissedBankAfter;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -797,6 +798,14 @@ namespace Server.Custom.Confictura.Shardfolk
             BuilderWork.Release(body);
             if (missedShop)
                 trip.Choice = trip.Work == WorkRoute.Need.WorkshopSupply ? 1 : 0;
+            else if (trip.Choice == 0 && profile.Transactions.Count > 0 &&
+                (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store))
+            {
+                // Trying the next supplier resets Choice. Do not let the same
+                // failed bank search interrupt every step of that search.
+                trip.MissedBankAfter = profile.Transactions[profile.Transactions.Count - 1];
+                trip.Choice = 0;
+            }
             else if (toolStall)
             {
                 // No usable tool at either kind of counter. Do not restart the search this outing.
@@ -1098,7 +1107,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Point3D home = WorkCenter(body, profile);
 
             Locality area = Locality.At(body.Map, home);
-            WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter);
+            WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter,
+                trip.MissedBankAfter);
             // Continue only the current stop. Each visit still waits for the
             // scheduler and invokes the ordinary harvest or smelting target once.
             if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null)

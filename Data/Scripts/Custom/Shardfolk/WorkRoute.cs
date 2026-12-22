@@ -12,7 +12,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal enum Need { None, Cash, DiggingTool, Mine, Forge, Deliver, Supplies, TimberTool, Timber,
             Mill, WorkshopSupply, Smithy, Handwork, Factor, Store, BrowseStalls, Deed, Build, Tend, Outfit, Meal, Inn, Expedition, Furnish, Music, PickFibre, Spin, Weave, Shears }
 
-        internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice, bool seekFood = true)
+        internal static Need Next(ResidentMobile body, ResidentRecord person, DailyLife.Shift shift, int choice,
+            bool seekFood = true, SettlementRecord missedBankAfter = null)
         {
             if (choice > 1 || (shift != DailyLife.Shift.Early && shift != DailyLife.Shift.Late) ||
                 person.Transactions.Count == 0 || !ResidentEconomy.Terms.Enabled)
@@ -22,7 +23,8 @@ namespace Server.Custom.Confictura.Shardfolk
             // A large purchase can leave pocket cash below the refill threshold.
             // Keep its parcel available until we have looked for a buyer.
             Item parcel = SaleItem(body, person);
-            if (choice == 0 && parcel == null && TownTrade.BankDue(body, person))
+            bool seekBank = choice == 0 && person.Transactions[person.Transactions.Count - 1] != missedBankAfter;
+            if (seekBank && parcel == null && TownTrade.BankDue(body, person))
                 return Need.Cash;
 
             if (seekFood && Errands.Hungry(body, person, DateTime.UtcNow))
@@ -53,9 +55,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Need.BrowseStalls;
             if (choice == 0 && shift == DailyLife.Shift.Late && ResidentMusic.Missing(body, person) != null)
                 return Need.Music;
-            if (choice == 0 && person.Job == "Crafter" && TownTrade.CollectionDue(body, person))
+            if (seekBank && person.Job == "Crafter" && TownTrade.CollectionDue(body, person))
                 return Need.Store;
-            if (choice == 0 && Stash(body, person) != null)
+            if (seekBank && Stash(body, person) != null)
                 return Need.Store;
             if (FieldWork.Logger(person))
                 return FieldWork.Tool(body, false) == null ? Need.TimberTool : Need.Timber;
