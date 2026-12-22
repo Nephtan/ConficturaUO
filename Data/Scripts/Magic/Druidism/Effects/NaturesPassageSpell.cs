@@ -111,6 +111,8 @@ namespace Server.Spells.Herbalist
             }
             else if (CheckSequence())
             {
+                Map origin = Caster.Map;
+                Point3D departure = Caster.Location;
                 BaseCreature.TeleportPets(Caster, loc, map, false);
                 if (m_Book != null)
                     --m_Book.CurCharges;
@@ -119,6 +121,7 @@ namespace Server.Spells.Herbalist
                 Effects.SendLocationParticles(Caster, 0x54F5, 9, 10, 5025);
                 Caster.Map = map;
                 Caster.Location = loc;
+                Server.Custom.Confictura.Shardfolk.CompanionParty.Recalled(Caster, origin, departure, map, loc);
                 Caster.PlaySound(0x16);
                 Effects.SendLocationParticles(Caster, 0x54F5, 9, 10, 5025);
             }

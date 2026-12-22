@@ -1,6 +1,8 @@
 using System;
 using Server.Engines.PartySystem;
 using Server.Items;
+using Server.Misc;
+using Server.Spells;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -71,6 +73,86 @@ namespace Server.Custom.Confictura.Shardfolk
                 !FieldWork.Busy(resident) && !CraftWork.Busy(resident) && !BankVisit.Inside(resident) &&
                 BandageContext.GetClockContext(resident) == null && !resident.Blessed &&
                 !resident.TargetLocked && ResidentTravel.FreeToTravel(resident, m_Profile);
+        }
+
+        // Rune travel completes synchronously. The spell has already checked and moved
+        // its caster and ordinary pets. Select a different free tile for each resident.
+        private static bool RuneLanding(ResidentMobile body, Mobile leader, int start, out Point3D landing)
+        {
+            Map map = leader.Map;
+            DateTime now = DateTime.UtcNow;
+            for (int i = 0; i < 8; ++i)
+            {
+                Direction step = (Direction)((start + i) & 7);
+                int x = leader.X, y = leader.Y, z;
+                Server.Movement.Movement.Offset(step, ref x, ref y);
+                if (x < 0 || y < 0 || x >= map.Width || y >= map.Height ||
+                    !Server.Movement.Movement.CheckMovement(leader, step, out z))
+                    continue;
+
+                Point3D spot = new Point3D(x, y, z);
+                if (WorldActors.ReleaseSite(leader, spot) && StandingSpots.Near(map, spot, leader.Location, 1) &&
+                    StandingSpots.Available(map, spot, body, now) && !SpellHelper.CheckMulti(spot, map) &&
+                    Worlds.RegionAllowedTeleport(map, spot, x, y) &&
+                    SpellHelper.CheckTravel(body, map, spot, TravelCheckType.RecallTo) &&
+                    ResidentPortal.Accessible(map, spot, body))
+                {
+                    landing = spot;
+                    return true;
+                }
+            }
+            landing = Point3D.Zero;
+            return false;
+        }
+
+        private static bool AtDeparture(ResidentMobile body, Map origin, Point3D departure)
+        {
+            return body.Map == origin && body.InRange(departure, 10) && body.InLOS(departure) &&
+                body.CharacterPublicDoor == null && !ResidentPortal.Waiting(body) &&
+                RoadGraph.CanVisit(body, origin, departure) &&
+                Mobile.BodyWeight + body.TotalWeight <= WeightOverloading.GetMaxWeight(body) + WeightOverloading.OverloadAllowance &&
+                !SpellHelper.CheckCombat(body) && Worlds.AllowEscape(body, origin, body.Location, body.X, body.Y) &&
+                Worlds.RegionAllowedRecall(origin, body.Location, body.X, body.Y) &&
+                SpellHelper.CheckTravel(body, TravelCheckType.RecallFrom);
+        }
+
+        internal static void Recalled(Mobile caster, Map origin, Point3D departure, Map destination, Point3D arrival)
+        {
+            if (Seats.Count == 0 || caster == null || !caster.Player || caster.AccessLevel != AccessLevel.Player ||
+                caster.Party == null || !Present(caster) || !WorldActors.Playable(origin) ||
+                caster.Map != destination || caster.Location != arrival ||
+                (origin == destination && departure == arrival))
+                return;
+
+            bool notified = false;
+            foreach (CompanionParty seat in View())
+            {
+                ResidentMobile body = seat.m_Body as ResidentMobile;
+                if (body == null || seat.m_Owner != caster || seat.m_PostMap != null || body.Map != origin ||
+                    !body.InRange(departure, 10) || !seat.Bound())
+                    continue;
+
+                Point3D spot;
+                if (caster.Map != destination || caster.Location != arrival || !seat.CanWalk(body) ||
+                    !AtDeparture(body, origin, departure) || !RoadGraph.CanVisit(body, destination, arrival) ||
+                    !RoadGraph.PublicFloor(destination, arrival) ||
+                    !RuneLanding(body, caster, seat.Station(), out spot))
+                {
+                    if (!notified && !caster.Hidden && !body.Hidden)
+                    {
+                        caster.SendMessage("One or more companions could not follow your journey.");
+                        notified = true;
+                    }
+                    continue;
+                }
+                seat.ForgetPassage();
+                seat.m_Arrival = null;
+                seat.m_RallyMap = null;
+                body.DungeonEntry = null;
+                StandingSpots.Release(body);
+                body.MoveToWorld(spot, destination);
+                ActorRoutine.Alert(body);
+            }
         }
 
         internal static void Crossed(Item gate, Mobile leader, Map origin, Point3D departure)
