@@ -313,9 +313,12 @@ namespace Server.Custom.Confictura.Shardfolk
             VendorItem offer = Choose(body, person, site);
             if (offer == null)
                 return Passed;
+            WorkshopOrders.Order batch = person.Trade == "Tinkering" && offer.Item is IronIngot ?
+                WorkshopOrders.ForParcel(body, person, offer, Buyers(body, person)) : null;
             StallOrder order = new StallOrder((PlayerVendor)site.Entity, offer);
             if (order.Purchase(body, person, site) != StallOrder.Result.Sold)
                 return "I couldn't complete my purchase at the stall.";
+            WorkshopOrders.Received(body, batch, offer.Item);
             if (DailyLife.RequestedTool(body) != WorkRoute.Need.None)
                 return "I bought a tool for my work for " + offer.Price + " gold.";
             if (Personal(person))

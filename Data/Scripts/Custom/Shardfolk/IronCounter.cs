@@ -232,9 +232,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             Deal purpose = Deal.Practice;
+            WorkshopOrders.Order order = null;
             if (worker != null)
             {
-                WorkshopOrders.Order order = WorkshopOrders.Select(worker, person);
+                order = WorkshopOrders.ForIron(worker, person, WorkshopOrders.Select(worker, person), stock.Amount, price);
                 if (order == null || order.Material != typeof(IronIngot) ||
                     !WorkshopOrders.Materials(worker, person, order, count, price, out purpose))
                     return false;
@@ -282,6 +283,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         Serial, parcel.Serial, count, total, 0, deliver);
                 if (paid)
                 {
+                    if (worker != null && purpose == Deal.Practice)
+                        WorkshopOrders.Received(worker, order, parcel);
                     buyer.PlaySound(0x32);
                     SayTo(buyer, true, "Here is your iron. That comes to {0} gold.", staff ? 0 : total);
                 }

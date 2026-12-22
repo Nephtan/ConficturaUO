@@ -13,8 +13,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Board BowBoards;
         internal int BoardUnits, BoardLeft, BoardPrice;
 
+        // A shopping decision expires with its input. Only the paid metal,
+        // finished goods and receipts are authoritative across a restart.
+        internal WorkshopOrders.Order ToolBatch;
+
         bool IIndividualListings.HasListing(Item item)
         {
+            if (ToolBatch != null && ToolBatch.Stock == item)
+                return true;
             if (item is Board && !World.Loading && item.Parent == Backpack)
             {
                 if (item == BowBoards)
@@ -32,6 +38,8 @@ namespace Server.Custom.Confictura.Shardfolk
             TextileWork.Forget(this, item);
             if (item == BowBoards)
                 BowBoards = null;
+            if (ToolBatch != null && ToolBatch.Stock == item)
+                ToolBatch = null;
             if (!World.Loading && (item is Bow || item is Board))
             {
                 ResidentRecord person = ResidentRegistry.ActiveProfile(this);

@@ -125,7 +125,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (lot.Source == "Gather")
                 return FieldWork.Logger(person) && item is BaseLog;
             if (Crafted(lot))
-                return person.Job == "Crafter";
+                return person.Job == "Crafter" && (person.Trade != "Tinkering" ||
+                    lot.Source == "Sample" || lot.Cost == 0 || price > lot.Cost);
             return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage");
         }
     }

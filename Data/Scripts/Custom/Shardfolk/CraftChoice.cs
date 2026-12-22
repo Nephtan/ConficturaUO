@@ -52,18 +52,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static int Tool(Type kind)
         {
-            if (kind == typeof(Tongs) || kind == typeof(SmithHammer) || kind == typeof(SledgeHammer))
-                return 0;
-            if (kind == typeof(SewingKit))
-                return 1;
-            if (kind == typeof(DovetailSaw) || kind == typeof(Saw) || kind == typeof(Hammer) ||
-                kind == typeof(DrawKnife) || kind == typeof(Froe) || kind == typeof(Inshave) ||
-                kind == typeof(JointingPlane) || kind == typeof(MouldingPlane) || kind == typeof(Nails) ||
-                kind == typeof(Scorp) || kind == typeof(SmoothingPlane))
-                return 2;
-            if (kind == typeof(TinkerTools) || kind == typeof(TinkersTools))
-                return 3;
-            return kind == typeof(FletcherTools) ? 4 : -1;
+            return WorkshopOrders.ToolIndex(kind);
         }
 
         // Only an admission hint. Native recipes supply the minimum stock for
