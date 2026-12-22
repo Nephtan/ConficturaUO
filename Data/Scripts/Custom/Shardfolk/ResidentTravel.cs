@@ -683,7 +683,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             RoadGraph.Link wanted = route.Path.Peek();
-            if (wanted.Door != null || wanted.End.Z != body.Z)
+            if (wanted.Door != null)
                 return false;
 
             int heading = (int)wanted.Heading;
@@ -697,7 +697,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return ReplaceSteps(body, route, 1, wanted.End, now, clear, across);
             }
 
-            if (door.Location != wanted.End || route.Path.Count < 2)
+            if (wanted.End.Z != body.Z || door.Location != wanted.End || route.Path.Count < 2)
                 return false;
 
             Queue<RoadGraph.Link>.Enumerator links = route.Path.GetEnumerator();
@@ -723,8 +723,10 @@ namespace Server.Custom.Confictura.Shardfolk
             for (int i = 0; i < headings.Length; ++i)
             {
                 RoadGraph.Link edge = graph.Probe(body, from, headings[i], null);
-                if (edge == null || edge.Door != null || edge.End.Z != body.Z ||
-                    !StandingSpots.Available(body.Map, edge.End, body, now))
+                // The clear side of a diagonal may be a stair. Stay between the
+                // original elevations and rejoin the exact planned tile and Z.
+                if (edge == null || edge.Door != null || edge.End.Z < Math.Min(body.Z, join.Z) ||
+                    edge.End.Z > Math.Max(body.Z, join.Z) || !StandingSpots.Available(body.Map, edge.End, body, now))
                     return false;
                 steps[i] = edge;
                 from = edge.End;
