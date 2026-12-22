@@ -569,10 +569,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
-            // Only the first distant shop approach favors a quick route. Keep
-            // the normal search for retries, including a newly blocked street.
-            else if (trip.Local && trip.Attempts == 0 && trip.Reach > 0 && !trip.Center &&
-                DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal))
+            // A distant public offer can expire while the buyer searches for a
+            // cheaper route. Favor progress on the first direct approach only.
+            else if (trip.Attempts == 0 && trip.Reach > 0 && !trip.Center &&
+                ((trip.Local && DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal)) ||
+                (!trip.Local && trip.Appointment != null && trip.Exit == null &&
+                RoadGraph.Distance(body.Location, trip.Goal) > 48)))
                 trip.Route = RoadGraph.Search.Counter(body, trip.Spot);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
