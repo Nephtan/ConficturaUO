@@ -438,9 +438,11 @@ namespace Server.Mobiles
 
             Server.Mobiles.AnimalTrainer.CleanClaimList(from);
 
-            if (!hasMount)
+            // Skip the global item search only when no ethereal has ever named this resident.
+            Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                from as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (!hasMount && (resident == null || resident.HadEtherealMount))
             {
-                ArrayList ethy = new ArrayList();
                 foreach (Item item in World.Items.Values)
                 {
                     if (item is EtherealMount)

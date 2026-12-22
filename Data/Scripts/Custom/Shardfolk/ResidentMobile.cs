@@ -11,6 +11,10 @@ namespace Server.Custom.Confictura.Shardfolk
         internal int OutingNumber, OutingsSinceRest;
         internal bool OnBreak, ClearedFoe;
 
+        // EtherealMount saves Rider, not Owner. A past assignment keeps the full lookup
+        // available for this body even if one of several mounts changes hands.
+        internal bool HadEtherealMount;
+
         private string m_World;
         private string m_Profile;
         private string m_Incarnation;

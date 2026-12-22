@@ -466,7 +466,15 @@ namespace Server.Mobiles
         public Mobile Owner
         {
             get { return m_Owner; }
-            set { m_Owner = value; }
+            set
+            {
+                Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                    value as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+                if (resident != null)
+                    resident.HadEtherealMount = true;
+
+                m_Owner = value;
+            }
         }
 
         public virtual int EtherealHue
