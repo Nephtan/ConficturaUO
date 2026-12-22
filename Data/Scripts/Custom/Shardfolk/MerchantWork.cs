@@ -32,8 +32,8 @@ namespace Server.Custom.Confictura.Shardfolk
             return Lowest.TryGetValue(goods, out price) ? price : 0;
         }
 
-        // A street-side seller may be inside a public house. The point
-        // selected for the customer must still pass every normal floor check.
+        // Discover a public address without inspecting its stock. Recheck the
+        // actual visitor, house, sight and reach at the time of purchase.
         internal static bool StreetAccess(Waypoint site)
         {
             if (site.Purpose != SiteUse.PlayerShop)
@@ -45,12 +45,28 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseHouse house = BaseHouse.FindHouseAt(shop);
             if (house == null)
                 return shop.House == null && RoadGraph.PublicFloor(site.Facet, site.Focus);
-            if (house.Deleted || !house.Public || (house != shop.House && !(shop is CityPlayerVendor)))
+            return PublicShop(house, shop) && RoadGraph.VisitFloor(site.Facet, site.Focus, house);
+        }
+
+        internal static bool PublicShop(BaseHouse house, PlayerVendor shop)
+        {
+            HouseFoundation foundation = house as HouseFoundation;
+            return house != null && !house.Deleted && house.IsActive && house.Public &&
+                (foundation == null || foundation.Customizer == null) &&
+                (house == shop.House || (shop is CityPlayerVendor && shop.House == null));
+        }
+
+        internal static bool AtCounter(ResidentMobile body, Waypoint site)
+        {
+            PlayerVendor vendor = site == null ? null : site.Entity as PlayerVendor;
+            if (vendor == null || !TownTrade.Present(body, site) || !vendor.CanInteractWith(body, false))
                 return false;
-            foreach (Point3D p in site.Approaches())
-                if (RoadGraph.PublicFloor(site.Facet, p))
-                    return true;
-            return false;
+            BaseHouse home = BaseHouse.FindHouseAt(vendor);
+            if (home != null && (!PublicShop(home, vendor) || home.IsBanned(body) || home.IsCombatRestricted(body)))
+                return false;
+            return RoadGraph.PublicFloor(body.Map, body.Location) || (home != null && home.IsInside(body) &&
+                !RoadGraph.Occupied(body.Map, body.Location, body) &&
+                RoadGraph.VisitFloor(body.Map, body.Location, home) && RoadGraph.CanVisit(body, body.Map, body.Location));
         }
 
         private static bool Wants(Item item)
@@ -173,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             BaseHouse premises = BaseHouse.FindHouseAt(shop);
             return (premises == null || !premises.IsBanned(body)) &&
-                !shop.IsOwner(body) && !(shop.Owner is ResidentMobile) && shop.Owner != null && !shop.Owner.Deleted &&
+                !shop.IsOwner(body) && shop.Owner != null && !shop.Owner.Deleted &&
                 (Personal(person) || person.Job == "Merchant" || Occasional(person) ||
                     DailyLife.RequestedTool(body) != WorkRoute.Need.None || WorkshopOrders.NeedsInputs(body, person)) &&
                 person.Lots.Count < WorkLots.Limit &&
@@ -200,15 +216,15 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Accepts(ResidentMobile body, ResidentRecord person, Waypoint site, PlayerVendor shop, VendorItem offer)
         {
             bool tool = DailyLife.RequestedTool(body) != WorkRoute.Need.None;
-            return Suitable(body, person, site, shop) && TownTrade.Present(body, site) &&
-                RoadGraph.PublicFloor(body.Map, body.Location) && Wanted(shop, offer, Limit(body, person), person, tool) &&
+            return Suitable(body, person, site, shop) && AtCounter(body, site) &&
+                Wanted(shop, offer, Limit(body, person), person, tool) &&
                 Margin(body, person, offer, tool || Personal(person) ? null : Buyers(body, person)) > 0;
         }
 
         internal static VendorItem Choose(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
             PlayerVendor shop = site.Entity as PlayerVendor;
-            if (!Suitable(body, person, site, shop) || !TownTrade.Present(body, site))
+            if (!Suitable(body, person, site, shop) || !AtCounter(body, site))
                 return null;
             long ceiling = Limit(body, person);
             if (ceiling <= 0)
@@ -310,7 +326,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Visit(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            if (!ResidentEconomy.Ready(body, person) || !TownTrade.Present(body, site))
+            if (!ResidentEconomy.ReadyAtStall(body, person, site))
                 return null;
             VendorItem offer = Choose(body, person, site);
             if (offer == null)
@@ -328,6 +344,179 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Job == "Crafter")
                 return "I bought supplies for my workshop for " + offer.Price + " gold.";
             return "I bought a parcel from a local seller for " + offer.Price + " gold.";
+        }
+    }
+
+    // A short walk between one public shop and the street. Keep only an
+    // approach in memory. After a reload the visitor leaves without ordering.
+    internal sealed class CounterVisit
+    {
+        internal const string Entering = "Visiting a public shop";
+        internal const string Leaving = "Leaving a public shop";
+        private readonly BaseHouse m_House;
+        private readonly Mobile m_Owner;
+        private readonly Waypoint m_Site;
+        private readonly List<Point3D> m_Path;
+        private int m_Index;
+        private bool m_Return;
+        internal bool Active { get; private set; }
+        internal Point3D Street { get { return m_Path[0]; } }
+
+        private CounterVisit(BaseHouse house, Waypoint site, List<Point3D> path)
+        {
+            m_House = house;
+            m_Owner = house.Owner;
+            m_Site = site;
+            m_Path = path;
+            if (site == null)
+            {
+                Active = m_Return = true;
+                m_Index = path.Count - 1;
+            }
+        }
+
+        internal static bool Interrupted(ResidentMobile body, ResidentRecord profile)
+        {
+            return (profile.Intent == Entering || profile.Intent == Leaving) &&
+                !RoadGraph.PublicFloor(body.Map, body.Location);
+        }
+
+        internal static CounterVisit Resume(ResidentMobile body, DateTime now)
+        {
+            BaseHouse house = BaseHouse.FindHouseAt(body);
+            for (Region r = body.Region; house == null && r != null; r = r.Parent)
+                if (r is Server.Regions.HouseRegion)
+                    house = ((Server.Regions.HouseRegion)r).House;
+            return house == null || house.Deleted || house.IsOwner(body) ? null :
+                Find(body, house, null, now);
+        }
+
+        internal static CounterVisit Approach(ResidentMobile body, Waypoint site, DateTime now)
+        {
+            PlayerVendor vendor = site.Entity as PlayerVendor;
+            if (vendor == null || vendor.IsOwner(body))
+                return null;
+            BaseHouse home = BaseHouse.FindHouseAt(vendor);
+            if (!MerchantWork.PublicShop(home, vendor) || home.IsBanned(body) || home.IsCombatRestricted(body))
+                return null;
+            return Find(body, home, site, now);
+        }
+
+        // Work outwards from the public counter or a stranded visitor. Preview
+        // the return and the approach before committing to either direction.
+        private static CounterVisit Find(ResidentMobile body, BaseHouse home, Waypoint site, DateTime now)
+        {
+            Point3D start = site == null ? body.Location : site.Focus;
+            Dictionary<Point3D, Point3D> parent = new Dictionary<Point3D, Point3D>();
+            Queue<Point3D> open = new Queue<Point3D>();
+            parent.Add(start, start);
+            open.Enqueue(start);
+            while (open.Count != 0 && parent.Count <= 1024)
+            {
+                Point3D point = open.Dequeue();
+                for (int d = 0; d < 8; d += 2)
+                {
+                    Point3D next, back;
+                    BaseHouseDoor door, reverse;
+                    if (!RoadGraph.ShopStep(body, home, point, (Direction)d, now, out next, out door) ||
+                        parent.ContainsKey(next))
+                        continue;
+                    if (site != null && point != start &&
+                        (!RoadGraph.ShopStep(body, home, next, (Direction)((d + 4) & 7), now, out back, out reverse) ||
+                        back != point))
+                        continue;
+                    parent.Add(next, point);
+                    if (RoadGraph.PublicFloor(body.Map, next))
+                    {
+                        if (door != null || !StandingSpots.Available(body.Map, next, body, now))
+                            continue;
+                        List<Point3D> path = new List<Point3D>();
+                        for (Point3D p = next; p != start; p = parent[p])
+                            path.Add(p);
+                        if (site == null)
+                            path.Add(start);
+                        return new CounterVisit(home, site, path);
+                    }
+                    open.Enqueue(next);
+                }
+            }
+            return null;
+        }
+
+        internal bool Matches(Waypoint site)
+        {
+            return site == m_Site && !m_House.Deleted && m_House.Owner == m_Owner &&
+                BaseHouse.FindHouseAt((PlayerVendor)site.Entity) == m_House;
+        }
+
+        internal void Start(ResidentRecord profile)
+        {
+            Active = true;
+            profile.Intent = Entering;
+        }
+
+        private bool Move(ResidentMobile body, int index, DateTime now)
+        {
+            if (index < 0 || index >= m_Path.Count || body.Location != m_Path[m_Index])
+                return false;
+            Point3D next = m_Path[index], exact;
+            Direction heading = body.GetDirectionTo(next);
+            BaseHouseDoor door;
+            if (!RoadGraph.ShopStep(body, m_House, body.Location, heading, now, out exact, out door) ||
+                exact != next)
+                return false;
+            if (door != null)
+            {
+                if (!body.InRange(door, 1) || !body.CanSee(door) || !door.IsAccessibleTo(body))
+                    return false;
+                body.Use(door);
+                return door.Open;
+            }
+            body.Direction = heading;
+            if (!body.Move(heading) || body.Map != m_House.Map || body.Location != next)
+                return false;
+            m_Index = index;
+            return true;
+        }
+
+        internal bool Continue(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            if (!Active || !ActorRoutine.OwnsStep(body) || !ResidentTravel.CanTravel(body, profile) ||
+                ResidentTravel.Busy(body))
+                return false;
+            profile.ResumeUtc = now.AddSeconds(1).Ticks;
+            if (!m_Return)
+            {
+                if (m_Site.Exists() && Matches(m_Site) && DailyLife.Eligible(body, m_Site) &&
+                    MerchantWork.Browse(body, profile, m_Site) && !m_House.IsCombatRestricted(body) &&
+                    !DailyLife.BusyCounter(body, m_Site) && body.Location == m_Path[m_Index])
+                {
+                    if (MerchantWork.AtCounter(body, m_Site))
+                    {
+                        body.Direction = body.GetDirectionTo(m_Site.Focus);
+                        Errands.Arrive(body, profile, m_Site, now, false, WorkRoute.Need.BrowseStalls);
+                    }
+                    else if (Move(body, m_Index + 1, now))
+                        return true;
+                }
+                m_Return = true;
+                profile.Intent = Leaving;
+                return true;
+            }
+            if (RoadGraph.PublicFloor(body.Map, body.Location))
+            {
+                Active = false;
+                profile.Intent = "Back on the street";
+                return true;
+            }
+            if (Move(body, m_Index - 1, now))
+                return true;
+
+            // Never force a door or move another character. Try a different
+            // lawful way out next time, even if the original seller is gone.
+            profile.ResumeUtc = now.AddSeconds(4).Ticks;
+            Active = false;
+            return false;
         }
     }
 }

@@ -142,6 +142,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool PublicFloor(Map map, Point3D p)
         {
+            return VisitFloor(map, p, null);
+        }
+
+        // Pass a specific property only for a purposeful visit. No house tile
+        // ever becomes part of the shared road graph.
+        internal static bool VisitFloor(Map map, Point3D p, BaseHouse visiting)
+        {
             if (!WorldActors.Playable(map) || p.X < 0 || p.Y < 0 || p.X >= map.Width || p.Y >= map.Height)
                 return false;
             Region active = Region.Find(p, map);
@@ -149,10 +156,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (map == Map.Atlantis && active.IsDefault)
                 return false;
             for (Region region = active; region != null; region = region.Parent)
-                if (region is HouseRegion || region is StartRegion || region is PrisonArea ||
+                if ((region is HouseRegion && (visiting == null || ((HouseRegion)region).House != visiting)) ||
+                    region is StartRegion || region is PrisonArea ||
                     region is WantedRegion || region is CrashRegion || region is SavageRegion)
                     return false;
-            return BaseHouse.FindHouseAt(p, map, 16) == null && BaseBoat.FindBoatAt(p, map) == null;
+            BaseHouse house = BaseHouse.FindHouseAt(p, map, 16);
+            return (house == visiting || (visiting != null && house == null && active.IsPartOf(visiting.Region))) &&
+                BaseBoat.FindBoatAt(p, map) == null;
         }
 
         // Keep permission out of the shared geometry cache. Recheck even a previously
@@ -244,6 +254,50 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Terrain.AlwaysIgnoreDoors = saved;
             }
+        }
+
+        // A shop walk is local to the visitor. Never insert these steps into
+        // the shared road cache or treat a customer's destination as a shortcut.
+        internal static bool ShopStep(ResidentMobile body, BaseHouse home, Point3D from, Direction heading,
+            DateTime now, out Point3D next, out BaseHouseDoor door)
+        {
+            next = Point3D.Zero;
+            door = null;
+            if (home == null || home.Deleted || body.Map != home.Map || ((int)heading & 1) != 0)
+                return false;
+            Map map = body.Map;
+            int x = from.X, y = from.Y, z;
+            Walk.Offset(heading, ref x, ref y);
+            if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                return false;
+            bool clear = Check(body, map, from, heading, false, out z);
+            if (!clear && !Check(body, map, from, heading, true, out z))
+                return false;
+            next = new Point3D(x, y, z);
+            if ((!PublicFloor(map, next) && !VisitFloor(map, next, home)) || !CanVisit(body, map, next) ||
+                Occupied(map, next, body) || StandingSpots.Reserved(map, next, body, now))
+                return false;
+            foreach (Item item in map.GetSector(next).Items)
+            {
+                if (item == home || item.Deleted || item.X != x || item.Y != y ||
+                    item.Z >= z + 16 || item.Z + Math.Max(1, (int)item.ItemData.Height) <= z)
+                    continue;
+                BaseHouseDoor leaf = item as BaseHouseDoor;
+                if (leaf != null)
+                {
+                    if (door != null || leaf.Open || !leaf.Visible || leaf.FindHouse() != home ||
+                        !leaf.CheckAccess(body) || (leaf.Locked && leaf.UseLocks()) || leaf.UseChainedFunctionality)
+                        return false;
+                    BaseHouseDoor other = leaf.Link as BaseHouseDoor;
+                    if (leaf.Link != null && (other == null || other.Deleted || other.FindHouse() != home ||
+                        !other.Visible || !other.CheckAccess(body) || (other.Locked && other.UseLocks())))
+                        return false;
+                    door = leaf;
+                }
+                else if (item is BaseDoor || item.BlocksFit || Trigger(item))
+                    return false;
+            }
+            return clear || door != null;
         }
 
         internal Link Probe(ResidentMobile actor, Point3D from, Direction heading, Item permitted)

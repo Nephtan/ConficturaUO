@@ -398,7 +398,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int spawner,
-            ResidentRecord pairedSeller = null)
+            ResidentRecord pairedSeller = null, int pairedTax = 0)
         {
             if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
                 !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
@@ -499,9 +499,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (pairedSeller != null)
             {
                 ++active;
-                world += gold;
+                world += gold - pairedTax;
                 if (District(pairedSeller) == districtKey)
-                    district += gold;
+                    district += gold - pairedTax;
             }
 
             if (!grant && (active >= PerWorld || actor.Transactions.Count > PerPerson))

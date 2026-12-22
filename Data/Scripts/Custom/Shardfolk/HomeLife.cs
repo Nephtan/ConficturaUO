@@ -90,7 +90,7 @@ namespace Server.Custom.Confictura.Shardfolk
         // A customer can shop while the proprietor is away. The vendor holds
         // the proceeds. A later collection is only a transfer into the bank.
         internal static bool ShopReceipt(ResidentRecord person, PlayerVendor shop, Deal kind,
-            int item, int units, int amount, Func<bool> transfer)
+            int item, int units, int amount, Func<bool> transfer, ResidentRecord buyer = null, int tax = 0)
         {
             ResidentMobile owner = shop.Owner as ResidentMobile;
             if (owner == null || person == null || m_Book == null || Busy || World.Loading || World.Saving ||
@@ -105,7 +105,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     (lot.Hunt == null || !lot.Hunt.Known || !HuntLoot.Gem(World.FindItem(item).GetType()))))
                     return false;
                 // The ordinary stall receipt still records a sale taxed in full.
-                if (amount == 0)
+                if (buyer == null && amount == 0)
                 {
                     if (!transfer())
                         return false;
@@ -117,12 +117,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             try
             {
-                if (!m_Book.Apply(person, Next(person), kind, shop.Serial, item, units, amount, 0,
+                if (buyer != null)
+                {
+                    if (kind != Deal.Sale || amount < 0 || tax < 0 || tax > Int32.MaxValue - amount ||
+                        !m_Book.Direct(buyer, buyer.Serial, Next(buyer), person, person.Serial, Next(person),
+                            item, units, amount + tax, DateTime.UtcNow.Ticks, transfer, shop.Serial, tax))
+                        return false;
+                    ResidentStats.Payment(buyer, Deal.Listing, amount + tax, tax);
+                }
+                else if (!m_Book.Apply(person, Next(person), kind, shop.Serial, item, units, amount, 0,
                     DateTime.UtcNow.Ticks, transfer))
                     return false;
                 if (kind == Deal.Sale)
                     person.Lots.RemoveAll(l => l.Serial == item);
-                ResidentStats.Payment(person, kind, amount, 0);
+                if (amount > 0)
+                    ResidentStats.Payment(person, kind, amount, 0);
                 return true;
             }
             catch (Exception)

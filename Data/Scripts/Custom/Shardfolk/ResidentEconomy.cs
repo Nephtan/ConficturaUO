@@ -27,13 +27,19 @@ namespace Server.Custom.Confictura.Shardfolk
             return Ready(body, profile, false);
         }
 
-        private static bool Ready(ResidentMobile body, ResidentRecord profile, bool completingSong)
+        internal static bool ReadyAtStall(ResidentMobile body, ResidentRecord profile, Waypoint site)
+        {
+            return site != null && site.Purpose == SiteUse.PlayerShop && Ready(body, profile, false, site);
+        }
+
+        private static bool Ready(ResidentMobile body, ResidentRecord profile, bool completingSong, Waypoint stall = null)
         {
             if (m_Book == null || !Terms.Enabled || Busy || Thread.CurrentThread != Core.Thread ||
                 World.Loading || World.Saving || body == null || profile == null ||
                 ResidentRegistry.ActiveProfile(body) != profile || (!completingSong && !ActorRoutine.OwnsStep(body)) ||
                 !DailyLife.Started(profile, DateTime.UtcNow) || !ResidentTravel.CanTravel(body, profile) ||
-                ResidentTravel.Busy(body) || !RoadGraph.PublicFloor(body.Map, body.Location))
+                ResidentTravel.Busy(body) || !(stall == null ? RoadGraph.PublicFloor(body.Map, body.Location) :
+                    MerchantWork.AtCounter(body, stall)))
                 return false;
 
             BankBox bank = body.FindBankNoCreate();
@@ -67,7 +73,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static bool Settle(ResidentMobile body, ResidentRecord profile, string ticket, Deal kind,
-            int host, int item, int quantity, int gold, int tax, Func<bool> apply)
+            int host, int item, int quantity, int gold, int tax, Func<bool> apply, Waypoint stall = null)
         {
             if (kind == Deal.Spoils)
             {
@@ -79,6 +85,12 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!Ready(body, profile, true) || quantity != 1 || tax != 0 ||
                     !body.Performance.Payment(body, profile, ticket, host, item, gold))
+                    return false;
+            }
+            else if (stall != null)
+            {
+                if (kind != Deal.Listing || !StallOrder.Busy || !ReadyAtStall(body, profile, stall) ||
+                    stall.Entity == null || stall.Entity.Serial != host)
                     return false;
             }
             else if (!Ready(body, profile) || (kind == Deal.Expedition && (body.Unseen == null ||

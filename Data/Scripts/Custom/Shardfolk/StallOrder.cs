@@ -194,7 +194,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return Result.Owner;
                 ResidentMobile worker = buyer as ResidentMobile;
                 if ((worker == null) != (customer == null) || (worker != null &&
-                    (!ResidentEconomy.Ready(worker, customer) || !MerchantWork.Accepts(worker, customer, site, m_Vendor, m_Offer))))
+                    (!ResidentEconomy.ReadyAtStall(worker, customer, site) || !MerchantWork.Accepts(worker, customer, site, m_Vendor, m_Offer))))
                     return Result.Unavailable;
                 Container pack = buyer.Backpack;
                 if (pack == null || !pack.CheckHold(buyer, m_Product, false, true) ||
@@ -252,9 +252,12 @@ namespace Server.Custom.Confictura.Shardfolk
                         ResidentEconomy.ShopReceipt(ResidentRegistry.ActiveProfile(owner), m_Vendor,
                             Deal.Sale, m_Product.Serial, m_Units, m_Price - tax, checkout);
                 }
+                else if (m_Seller is ResidentMobile)
+                    sold = ResidentEconomy.ShopReceipt(ResidentRegistry.ActiveProfile((ResidentMobile)m_Seller),
+                        m_Vendor, Deal.Sale, m_Product.Serial, m_Units, m_Price - tax, settle, customer, tax);
                 else
                     sold = ResidentEconomy.Settle(worker, customer, ResidentEconomy.Next(customer), Deal.Listing,
-                        m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle);
+                        m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle, site);
                 return sold ? Result.Sold : refusal;
             }
             catch (Exception)

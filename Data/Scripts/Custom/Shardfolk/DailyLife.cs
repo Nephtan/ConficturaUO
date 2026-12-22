@@ -94,6 +94,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Serial PreviousShop;
             internal SiteScan Scan;
             internal BuilderWork.Inquiry Inquiry;
+            internal CounterVisit Counter;
             internal WorkshopOrders.MetalSupply Metal;
             internal TextileWork.Supply Textiles;
             internal SupplySearch Materials;
@@ -397,7 +398,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 Facets[body.Map.MapIndex] >= LocalPlans ||
                 !Started(profile, now))
                 return;
-            bool privateSteps = HomeLife.Passage(body, profile);
+            Outing shopping;
+            bool privateSteps = HomeLife.Passage(body, profile) || CounterVisit.Interrupted(body, profile) ||
+                (Days.TryGetValue(body, out shopping) && shopping.Counter != null && shopping.Counter.Active);
             if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
             {
                 // A gathering trip can be interrupted inside a champion area. Only offer the
@@ -1012,6 +1015,46 @@ namespace Server.Custom.Confictura.Shardfolk
             now = now.ToUniversalTime();
             if (!ResidentTravel.CanTravel(body, profile) || ResidentTravel.Busy(body))
                 return false;
+            Outing visit;
+            Days.TryGetValue(body, out visit);
+            if (visit != null && visit.Counter != null && visit.Counter.Active)
+            {
+                bool moved = visit.Counter.Continue(body, profile, now);
+                if (!visit.Counter.Active)
+                {
+                    if (visit.Target != null)
+                        visit.Passed(visit.Target);
+                    if (visit.ToolSearch != WorkRoute.Need.None &&
+                        WorkGear.Missing(body, profile, visit.ToolSearch) == null)
+                    {
+                        visit.ToolSearch = WorkRoute.Need.None;
+                        visit.VisitedStalls = null;
+                    }
+                    visit.Last = visit.Target;
+                    visit.Counter = null;
+                    visit.Target = null;
+                    visit.Scan = null;
+                    visit.Slices = visit.Choice = 0;
+                    visit.Walking = false;
+                    ++visit.Visits;
+                    if (moved && visit.ToolSearch == WorkRoute.Need.None && profile.Job != "Crafter" &&
+                        WorkRoute.SaleItem(body, profile) == null)
+                        FinishOuting(body, profile, "browsed");
+                }
+                return moved;
+            }
+            if (CounterVisit.Interrupted(body, profile))
+            {
+                CounterVisit exit = CounterVisit.Resume(body, now);
+                if (exit == null)
+                {
+                    profile.ResumeUtc = now.AddSeconds(4).Ticks;
+                    return false;
+                }
+                Days[body] = new Outing { Counter = exit, Period = body.OutingNumber, Epoch = profile.IntentEpoch };
+                profile.Intent = CounterVisit.Leaving;
+                return true;
+            }
             int period;
             Shift shift = Current(profile, out period);
             if (BankVisit.Inside(body))
@@ -1486,7 +1529,24 @@ namespace Server.Custom.Confictura.Shardfolk
                     reach = 1;
             }
             Point3D destination = site.Focus;
-            if (exact)
+            if (use == SiteUse.PlayerShop && work == WorkRoute.Need.BrowseStalls &&
+                Server.Multis.BaseHouse.FindHouseAt((Mobile)site.Entity) != null &&
+                !MerchantWork.AtCounter(body, site))
+            {
+                if (trip.Counter == null || !trip.Counter.Matches(site))
+                    trip.Counter = CounterVisit.Approach(body, site, now);
+                if (trip.Counter == null)
+                    return Alternate(body, profile, trip, now);
+                destination = trip.Counter.Street;
+                if (body.Location == destination)
+                {
+                    trip.Counter.Start(profile);
+                    return true;
+                }
+                reach = 0;
+                exact = true;
+            }
+            else if (exact)
             {
                 if (!WorkRoute.AnvilSpot(body, site, now, out destination))
                     return Alternate(body, profile, trip, now);
