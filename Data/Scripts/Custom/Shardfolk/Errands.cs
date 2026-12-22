@@ -245,8 +245,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 return FieldWork.Smelt(body, person, site);
             if (site.Purpose == SiteUse.Bank)
             {
-                if (!leisure && work == WorkRoute.Need.Store && TownTrade.StoreOutput(body, person, site))
-                    return "I put some of my work away at the bank.";
+                if (!leisure && work == WorkRoute.Need.Store)
+                {
+                    if (TownTrade.StoreOutput(body, person, site))
+                        return "I put some of my work away at the bank.";
+                    if (TownTrade.CollectOutput(body, person, site))
+                        return "I picked up a piece of my work to take to a buyer.";
+                }
                 if (!TownTrade.Bank(body, person, site))
                     return null;
                 return person.Transactions[person.Transactions.Count - 1].Kind == "Deposit" ?

@@ -257,19 +257,13 @@ namespace Server.Custom.Confictura.Shardfolk
             attempt.Exceptional = quality == 2;
             // Recipes have already consumed inputs. Even an unexpected overweight
             // result stays in the maker's custody rather than falling on the ground.
-            if (!ResidentEconomy.CanCarry(body, product))
-            {
-                BankBox bank = body.FindBankNoCreate();
-                if (bank != null && bank.Owner == body && bank.CheckHold(body, product, false))
-                {
-                    bank.DropItem(product);
-                    if (product.Parent == bank)
-                        ResidentStats.Add(ResidentEvent.Overflow);
-                    attempt.Report = "I finished an order and had to store it at the bank.";
-                    return;
-                }
-            }
-            body.Backpack.DropItem(product);
+            BankBox bank = body.FindBankNoCreate();
+            bool overflow = !ResidentEconomy.CanCarry(body, product) && bank != null && bank.Parent == body &&
+                bank.Owner == body && bank.CheckHold(body, product, false);
+            if (overflow)
+                bank.DropItem(product);
+            else
+                body.Backpack.DropItem(product);
             int cost = 0;
             if (product is Bow && attempt.Wood != null &&
                 (attempt.Wood.Deleted ? attempt.Before == attempt.Used :
@@ -281,6 +275,12 @@ namespace Server.Custom.Confictura.Shardfolk
             bool training = attempt.Lessons != null && attempt.Lessons.Exists(item =>
                 item.Deleted || attempt.Person.Lots.Exists(l => l.Serial == item.Serial && item.Amount < l.Units));
             WorkLots.Record(body, attempt.Person, product, training ? "Sample" : "Craft", cost);
+            if (overflow)
+            {
+                ResidentStats.Add(ResidentEvent.Overflow);
+                attempt.Report = "I finished an order and had to store it at the bank.";
+                return;
+            }
             if (attempt.Person.Experience < Int32.MaxValue)
                 ++attempt.Person.Experience;
             attempt.Report = quality == 2 ? "I made an exceptional piece today." : "I finished a piece in the workshop.";

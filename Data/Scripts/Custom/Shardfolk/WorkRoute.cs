@@ -30,7 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (parcel != null)
             {
-                // Bank storage ends lot tracking. Keep the paid parcel for another visit.
+                // A reseller keeps the paid parcel for another visit.
                 if (choice == 1 && (person.Job == "Merchant" || person.Job == "Socialite"))
                     return Need.None;
                 return choice == 1 && person.Job != "Miner" ? Need.Store : Need.Deliver;
@@ -53,6 +53,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Need.BrowseStalls;
             if (choice == 0 && shift == DailyLife.Shift.Late && ResidentMusic.Missing(body, person) != null)
                 return Need.Music;
+            if (choice == 0 && person.Job == "Crafter" && TownTrade.CollectionDue(body, person))
+                return Need.Store;
             if (choice == 0 && Stash(body, person) != null)
                 return Need.Store;
             if (FieldWork.Logger(person))

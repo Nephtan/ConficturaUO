@@ -340,14 +340,100 @@ namespace Server.Custom.Confictura.Shardfolk
                 (cash > earned && earned > 0) || (cash < Float / 2 && bank.GetAmount(typeof(Gold)) > 0));
         }
 
-        internal static bool StoreOutput(ResidentMobile body, ResidentRecord person, Waypoint site)
+        private static bool AtBank(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            if (!Admitted(body, person, site) || !Present(body, site) ||
-                site.Purpose != SiteUse.Bank || (!(site.Entity is Banker) && !(site.Entity is BankChest)))
+            if (!Admitted(body, person, site) || !Present(body, site) || site.Purpose != SiteUse.Bank)
+                return false;
+            BankBox bank = body.FindBankNoCreate();
+            Banker teller = site.Entity as Banker;
+            return bank != null && !bank.Deleted && bank.Parent == body && bank.Owner == body &&
+                (site.Entity is BankChest || (Regular(teller) && teller.CheckVendorAccess(body)));
+        }
+
+        private static bool Collectible(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            Item item = WorkLots.Stored(body, person, lot);
+            return item != null && item.Visible && item.Movable && item.GetBounce() == null &&
+                item.HeldBy == null && !item.InSecureTrade && item.IsStandardLoot() && !item.Nontransferable &&
+                !IssuedPiece.Recorded(person, item) && ResidentEconomy.CanCarry(body, item);
+        }
+
+        internal static bool CollectionDue(ResidentMobile body, ResidentRecord person)
+        {
+            if (body.ToCollect != null && body.CollectUntil > DateTime.UtcNow &&
+                person.Lots.Contains(body.ToCollect) && Collectible(body, person, body.ToCollect))
+                return true;
+            body.ToCollect = null;
+            List<BaseVendor> buyers = null;
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!Collectible(body, person, lot))
+                    continue;
+                if (buyers == null)
+                    buyers = MerchantWork.Buyers(body, person);
+                if (buyers.Count == 0)
+                    return false;
+                Item product = World.FindItem(lot.Serial);
+                foreach (BaseVendor buyer in buyers)
+                {
+                    if (!WorkLots.CraftPrice(person, lot, Estimate(buyer, body, product)))
+                        continue;
+                    // Remember the errand during the walk, never a guaranteed price.
+                    body.ToCollect = lot;
+                    body.CollectUntil = DateTime.UtcNow.AddMinutes(3);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool MoveStock(ResidentMobile body, ResidentRecord person, Item product, Container destination)
+        {
+            if (body.MovingStock != null)
+                return false;
+            // Removing a paid bow normally releases its cost record. Only an
+            // uninterrupted move between this maker's own containers can keep it.
+            body.MovingStock = product;
+            try
+            {
+                destination.DropItem(product);
+                return product.Parent == destination;
+            }
+            finally
+            {
+                body.MovingStock = null;
+                WorkLots.Reconcile(body, person);
+            }
+        }
+
+        internal static bool CollectOutput(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            WorkLot lot = body.ToCollect;
+            if (lot == null || !AtBank(body, person, site) || body.CollectUntil <= DateTime.UtcNow ||
+                !person.Lots.Contains(lot) || !Collectible(body, person, lot) || WorkRoute.SaleItem(body, person) != null)
                 return false;
 
-            Banker teller = site.Entity as Banker;
-            if (teller != null && (!Regular(teller) || !teller.CheckVendorAccess(body)))
+            body.ToCollect = null;
+            BankBox bank = body.FindBankNoCreate();
+            Item product = WorkLots.Stored(body, person, lot);
+            bool opened = bank.Opened;
+            try
+            {
+                if (!opened)
+                    bank.Open();
+                return product != null && product.Parent == bank && product.IsAccessibleTo(body) &&
+                    product.VerifyMove(body) && product.CheckLift(body) && MoveStock(body, person, product, body.Backpack);
+            }
+            finally
+            {
+                if (!opened)
+                    bank.Close();
+            }
+        }
+
+        internal static bool StoreOutput(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            if (!AtBank(body, person, site))
                 return false;
             if (person.Job == "Merchant" || person.Job == "Socialite")
                 return false;
@@ -359,9 +445,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !product.Movable || !product.VerifyMove(body) || !product.CheckLift(body) ||
                 !bank.CheckHold(body, product, false))
                 return false;
-            bank.DropItem(product);
-            WorkLots.Reconcile(body, person);
-            if (product.Parent != bank)
+            if (!MoveStock(body, person, product, bank))
                 return false;
             ResidentStats.Add(ResidentEvent.Banked);
             return true;
@@ -369,11 +453,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Bank(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            if (!Admitted(body, person, site) || site.Purpose != SiteUse.Bank || !Present(body, site) ||
-                (!(site.Entity is Banker) && !(site.Entity is BankChest)))
-                return false;
-            Banker teller = site.Entity as Banker;
-            if (teller != null && (!Regular(teller) || !teller.CheckVendorAccess(body)))
+            if (!AtBank(body, person, site))
                 return false;
 
             Container pack = body.Backpack;

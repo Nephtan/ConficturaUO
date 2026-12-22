@@ -17,6 +17,11 @@ namespace Server.Custom.Confictura.Shardfolk
         // finished goods and receipts are authoritative across a restart.
         internal WorkshopOrders.Order ToolBatch;
 
+        // A quote can prompt a bank visit. Only the actual lot survives a restart.
+        internal WorkLot ToCollect;
+        internal DateTime CollectUntil;
+        internal Item MovingStock;
+
         bool IIndividualListings.HasListing(Item item)
         {
             if (ToolBatch != null && ToolBatch.Stock == item)
@@ -40,7 +45,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 BowBoards = null;
             if (ToolBatch != null && ToolBatch.Stock == item)
                 ToolBatch = null;
-            if (!World.Loading && (item is Bow || item is Board))
+            if (!World.Loading && item != MovingStock && (item is Bow || item is Board))
             {
                 ResidentRecord person = ResidentRegistry.ActiveProfile(this);
                 if (person != null && (person.Trade == "Bowcraft" || person.Job == "Adventurer"))

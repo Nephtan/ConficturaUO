@@ -63,9 +63,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 item.GetType().FullName == lot.Type && item.Amount <= lot.Units;
         }
 
+        private static bool InWorkshopBank(ResidentMobile body, ResidentRecord person, Item item, string source)
+        {
+            if (person.Job != "Crafter" || (source != "Craft" && source != "Sample") || item == null || item.Deleted)
+                return false;
+            BankBox bank = body.FindBankNoCreate();
+            return bank != null && !bank.Deleted && bank.Parent == body && bank.Owner == body && item.Parent == bank;
+        }
+
+        internal static Item Stored(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            if (!Crafted(lot))
+                return null;
+            Item item = World.FindItem(lot.Serial);
+            return InWorkshopBank(body, person, item, lot.Source) && item.GetType().FullName == lot.Type &&
+                item.Amount > 0 && item.Amount == lot.Units ? item : null;
+        }
+
         internal static void Reconcile(ResidentMobile body, ResidentRecord person)
         {
-            person.Lots.RemoveAll(lot => !Held(body, lot) && HomeLife.Display(body, person, lot) == null);
+            person.Lots.RemoveAll(lot => !Held(body, lot) && Stored(body, person, lot) == null && HomeLife.Display(body, person, lot) == null);
             foreach (WorkLot lot in person.Lots)
                 lot.Units = World.FindItem(lot.Serial).Amount;
         }
@@ -74,7 +91,8 @@ namespace Server.Custom.Confictura.Shardfolk
             int spawner = 0)
         {
             Reconcile(body, person);
-            if ((spawner != 0 && source != "Spoils") || person.Lots.Count >= Limit || product == null || product.Parent != body.Backpack || product.Deleted ||
+            if ((spawner != 0 && source != "Spoils") || person.Lots.Count >= Limit || product == null || product.Deleted ||
+                (product.Parent != body.Backpack && !InWorkshopBank(body, person, product, source)) ||
                 product.Amount <= 0 || IssuedPiece.Recorded(person, product) ||
                 person.Lots.Exists(lot => lot.Serial == product.Serial))
                 throw new InvalidOperationException("Cannot identify resident output.");
@@ -107,6 +125,12 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal static bool CraftPrice(ResidentRecord person, WorkLot lot, int price)
+        {
+            return person.Job == "Crafter" && price > 0 && (person.Trade != "Tinkering" ||
+                lot.Source == "Sample" || lot.Cost == 0 || price > lot.Cost);
+        }
+
         internal static bool ForSale(ResidentMobile body, ResidentRecord person, Item item, int amount, int price)
         {
             WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
@@ -125,8 +149,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (lot.Source == "Gather")
                 return FieldWork.Logger(person) && item is BaseLog;
             if (Crafted(lot))
-                return person.Job == "Crafter" && (person.Trade != "Tinkering" ||
-                    lot.Source == "Sample" || lot.Cost == 0 || price > lot.Cost);
+                return CraftPrice(person, lot, price);
             return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage");
         }
     }
