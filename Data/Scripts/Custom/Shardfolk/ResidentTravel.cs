@@ -22,6 +22,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool Local;
             internal bool Commute, BankRoad;
             internal bool HuntReturn;
+            internal Dictionary<Point3D, bool> Retrace;
             internal FurnacePass Furnace;
             internal bool Hauling;
             internal long Epoch;
@@ -507,6 +508,13 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Furnace = pass;
             trip.Pinned = gate;
             trip.Entering = entering;
+            if (entering != null)
+            {
+                // Only remember actual steps outside this dungeon, never a special crossing.
+                body.HuntTrail = pass == null ? new Dictionary<Point3D, bool>() : null;
+                if (body.HuntTrail != null)
+                    body.HuntTrail[body.Location] = true;
+            }
             return true;
         }
 
@@ -820,6 +828,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.BankRoad)
                 trip.Route.PublicDoorsOnly = true;
             trip.Route.ClearApproach = trip.ClearApproach;
+            if (trip.Retrace != null)
+            {
+                trip.Route.Preferred = trip.Retrace;
+                trip.Retrace = null;
+            }
             trip.ClearApproach = false;
             Note(body, "claimed", trip.Reach);
             return true;
@@ -1115,6 +1128,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         Finish(body, trip, "no-route");
                         return false;
                     }
+                    // Try the outward walk on just one existing retry if the ordinary
+                    // search ran out of budget. Keep later attempts independent.
+                    if (trip.HuntReturn && trip.Furnace == null && trip.Exit == null &&
+                        !route.Exhausted && route.Expanded == 4096 && body.HuntTrail != null)
+                    {
+                        trip.Retrace = body.HuntTrail;
+                        body.HuntTrail = null;
+                    }
                     return Retry(body, trip, !trip.Nearby, "unreachable");
                 }
                 if (route.Arrival != trip.Spot)
@@ -1212,6 +1233,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 graph.Invalidate(step.End);
                 return Retry(body, trip, false, "obstructed");
             }
+            if (trip.Entering != null && trip.Legs == 0 && body.HuntTrail != null && body.HuntTrail.Count < 4096)
+                body.HuntTrail[body.Location] = true;
             trip.Expected = body.Location;
             trip.Pauses = 0;
             Note(body, visible ? "visible" : "unobserved", ++trip.Steps);

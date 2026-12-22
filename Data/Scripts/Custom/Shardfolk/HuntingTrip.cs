@@ -56,6 +56,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Change(ResidentMobile body, ResidentRecord person, ExperienceRecord note,
             string state, string address, DateTime now, int wait)
         {
+            if (address == null)
+                body.HuntTrail = null;
             note.Fact = address == null ? state : state + "|" + address;
             note.SeenUtc = now.Ticks;
             note.ExpiresUtc = now.AddHours(12).Ticks;

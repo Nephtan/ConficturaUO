@@ -516,6 +516,7 @@ namespace Server.Custom.Confictura.Shardfolk
             private int m_AfterBend;
             private Point3D m_Footprint;
             private Visit m_Backup;
+            internal Dictionary<Point3D, bool> Preferred;
             internal bool ClearApproach;
             internal bool LeavingLanding;
             internal bool PublicDoorsOnly;
@@ -733,6 +734,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         int remaining = m_Bend == null ? Estimate(edge.End, Goal) :
                             Estimate(edge.End, m_Bend.Via) + m_AfterBend;
                         int rank = cost + (m_Commute || m_LongApproach ? remaining * 2 : remaining);
+                        // A remembered street changes search order only. The link,
+                        // access, traffic and cost checks above still apply.
+                        if (Preferred != null && !occupied && Preferred.ContainsKey(edge.End))
+                            rank = cost;
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
                 }

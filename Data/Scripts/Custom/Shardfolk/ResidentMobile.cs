@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -72,6 +73,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Map TreatmentMap;
         internal bool UrgentTreatment;
         internal DungeonRoad DungeonEntry;
+        internal Dictionary<Point3D, bool> HuntTrail;
         internal HuntRound Hunt;
         internal UnseenHunt Unseen;
         internal int HuntCycles;

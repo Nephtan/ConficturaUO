@@ -53,6 +53,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 new DateTime(profile.DiedUtc, DateTimeKind.Utc));
             UnseenHunt.Cancel(body);
             body.DungeonEntry = null;
+            body.HuntTrail = null;
             HuntingTrip.Lost(profile);
         }
 
