@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -172,6 +173,10 @@ namespace Server.Items
 
         public override void OnComponentUsed(AddonComponent ac, Mobile from)
         {
+            // A companion cannot claim a shared pedestal on its own.
+            if (from is ResidentMobile)
+                return;
+
             if (!from.InRange(GetWorldLocation(), 2))
             {
                 from.SendMessage("You will have to get closer to take that.");

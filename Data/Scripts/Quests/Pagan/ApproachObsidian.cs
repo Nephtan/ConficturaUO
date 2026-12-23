@@ -1,4 +1,5 @@
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using System.Collections;
 using Server;
@@ -38,6 +39,14 @@ namespace Server.Items
                     if (triangle is ObeliskTip)
                     {
                         ObeliskTip tip = (ObeliskTip)triangle;
+                        ResidentMobile companion = pm as ResidentMobile;
+                        if (companion != null)
+                        {
+                            if (CompanionParty.MayFinishEther(companion, tip) && MyServerSettings.TryCompleteEther(companion))
+                                tip.Delete();
+                            return true;
+                        }
+
                         if (!tip.Deleted && tip.ObeliskOwner == m
                             && tip.WonAir > 0 && tip.WonFire > 0
                             && tip.WonEarth > 0 && tip.WonWater > 0

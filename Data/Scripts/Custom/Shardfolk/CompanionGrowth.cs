@@ -226,9 +226,80 @@ namespace Server.Custom.Confictura.Shardfolk
                 sink(body, foe, added);
         }
 
+        private static ObeliskTip PersonalTip(PlayerMobile person)
+        {
+            if (person.Backpack == null)
+                return null;
+            ObeliskTip tip = person.Backpack.FindItemByType(typeof(ObeliskTip)) as ObeliskTip;
+            return tip != null && !tip.Deleted && tip.ObeliskOwner == person ? tip : null;
+        }
+
+        private PlayerMobile EtherLeader()
+        {
+            if (m_Profile == null || !m_Joined || m_Owner != m_Leader || m_Body.Blessed ||
+                m_Leader.Blessed || !m_Leader.Player || m_Leader.Map != m_Body.Map || !Current())
+                return null;
+            return m_Leader as PlayerMobile;
+        }
+
+        private static bool CompleteTip(ObeliskTip tip)
+        {
+            return tip != null && tip.HasAir > 0 && tip.HasFire > 0 && tip.HasEarth > 0 && tip.HasWater > 0 &&
+                tip.WonAir > 0 && tip.WonFire > 0 && tip.WonEarth > 0 && tip.WonWater > 0;
+        }
+
+        internal static bool MayFinishEther(ResidentMobile body, ObeliskTip tip)
+        {
+            CompanionParty seat;
+            if (World.Saving || World.Loading || !Seats.TryGetValue(body, out seat) ||
+                !CompleteTip(tip) || PersonalTip(body) != tip)
+                return false;
+            PlayerMobile leader = seat.EtherLeader();
+            return leader != null && leader.InRange(body, 4) && leader.CanSee(body) &&
+                (leader.StatCap >= 300 || CompleteTip(PersonalTip(leader)));
+        }
+
+        // The ordinary Titan already accepted the kill and settled the human prizes.
+        // Match its personal range and element, without entering the player reward path.
+        private static void CreditTitan(BaseCreature foe, ResidentMobile body, PlayerMobile leader)
+        {
+            if (body.SkillEther != 0 || body.StatCap > 250 || body.Map != foe.Map || leader.Map != foe.Map ||
+                !body.InRange(foe, 30) || !leader.InRange(foe, 30))
+                return;
+            ObeliskTip mine = PersonalTip(body);
+            if (mine == null)
+                return;
+            ObeliskTip theirs = PersonalTip(leader);
+            bool titan = leader.StatCap >= 300;
+            if (foe is TitanStratos && mine.HasAir > 0 && mine.WonAir == 0 &&
+                (titan || (theirs != null && theirs.HasAir > 0 && theirs.WonAir > 0)))
+                mine.WonAir = 1;
+            else if (foe is TitanPyros && mine.HasFire > 0 && mine.WonFire == 0 &&
+                (titan || (theirs != null && theirs.HasFire > 0 && theirs.WonFire > 0)))
+                mine.WonFire = 1;
+            else if (foe is TitanLithos && mine.HasEarth > 0 && mine.WonEarth == 0 &&
+                (titan || (theirs != null && theirs.HasEarth > 0 && theirs.WonEarth > 0)))
+                mine.WonEarth = 1;
+            else if (foe is TitanHydros && mine.HasWater > 0 && mine.WonWater == 0 &&
+                (titan || (theirs != null && theirs.HasWater > 0 && theirs.WonWater > 0)))
+                mine.WonWater = 1;
+        }
+
         internal static void Defeated(BaseCreature foe)
         {
-            if (Seats.Count == 0 || m_Growth == 0 || World.Saving || World.Loading || !Teaches(foe))
+            if (Seats.Count == 0 || World.Saving || World.Loading)
+                return;
+            if (foe is TitanStratos || foe is TitanPyros || foe is TitanLithos || foe is TitanHydros)
+            {
+                foreach (CompanionParty seat in View())
+                {
+                    PlayerMobile leader = seat.EtherLeader();
+                    if (leader != null)
+                        CreditTitan(foe, (ResidentMobile)seat.m_Body, leader);
+                }
+                return;
+            }
+            if (m_Growth == 0 || !Teaches(foe))
                 return;
             foreach (DamageEntry entry in foe.DamageEntries.ToArray())
             {

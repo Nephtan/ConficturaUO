@@ -1,4 +1,5 @@
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using System.Collections;
 using Server;
@@ -26,7 +27,7 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || from.Deleted || Deleted)
+            if (from == null || from.Deleted || Deleted || from is ResidentMobile)
                 return;
 
             if (from is PlayerMobile)
