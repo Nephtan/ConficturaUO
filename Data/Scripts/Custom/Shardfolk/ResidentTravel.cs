@@ -727,6 +727,34 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Goal == HomeLife.Primary(body, person));
         }
 
+        private static void LeaveGate(ResidentMobile body, Trip trip, DateTime now)
+        {
+            // Only the first step off the return gate. An outward trip or a fresh login
+            // without a walked trail keeps the ordinary landing choice.
+            if (trip.Pinned == null || trip.Entering != null || trip.Legs != 1 || trip.Exit != null ||
+                trip.Pinned.To != body.Map || body.Location != trip.Pinned.Exit ||
+                body.HuntTrail == null || body.HuntTrail.ContainsKey(trip.Spot))
+                return;
+
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            RoadGraph graph = RoadGraph.For(body.Map);
+            if (profile == null || profile.MapIndex != body.Map.MapIndex || graph == null)
+                return;
+
+            for (int i = 0; i < 8; ++i)
+            {
+                RoadGraph.Link step = graph.Probe(body, body.Location, (Direction)i, null);
+                if (step == null || step.Door != null || !body.HuntTrail.ContainsKey(step.End) ||
+                    RoadDanger.Avoid(profile, body.Map, step.End, now))
+                    continue;
+                if (StandingSpots.Redirect(body, trip.Spot, step.End, trip.Goal, trip.Reach, false, trip.Tried, now))
+                {
+                    trip.Spot = step.End;
+                    return;
+                }
+            }
+        }
+
         private static bool NextLeg(ResidentMobile body, Trip trip, DateTime now)
         {
             if (trip.Pinned != null)
@@ -777,6 +805,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Retry(body, trip, false, "unavailable");
             }
 
+            LeaveGate(body, trip, now);
             trip.Expected = body.Location;
             trip.Reported = false;
             // Nearby work can inspect all viable approaches together. Rebuild once
