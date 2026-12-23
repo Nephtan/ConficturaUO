@@ -181,9 +181,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // Allow for one use of the gathering tool per load, as for wood
             // in the bow estimate. A customer still needs a profitable recipe.
             Item tool = FieldWork.Tool(body, FieldWork.Miner(person));
-            BaseAxe axe = tool as BaseAxe;
-            IUsesRemaining counter = tool as IUsesRemaining;
-            int uses = axe != null ? axe.UsesRemaining : counter == null ? 0 : counter.UsesRemaining;
+            int uses = WorkGear.Uses(tool);
             int replacement = tool == null ? 0 : WorkGear.Replacement(person, tool);
             if (replacement <= 0 || uses <= 0)
                 return 0;

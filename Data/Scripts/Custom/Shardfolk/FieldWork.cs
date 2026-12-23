@@ -77,6 +77,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime Expires;
             internal string Job, Trade;
             internal bool Started, Delivered, Harvested;
+            internal Container Pack;
         }
 
         private static readonly Dictionary<ResidentMobile, Attempt> Pending =
@@ -180,9 +181,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return Logger(person) || (person.Job == "Crafter" && (person.Trade == "Carpentry" || person.Trade == "Bowcraft"));
         }
 
+        // Extra tools already owned. Buying and making stock use the ordinary
+        // list in Errands. Named relics and encounter-triggering tools stay out.
+        private static readonly Type[] SpareDigging =
+            { typeof(SturdyPickaxe), typeof(SturdyShovel), typeof(OreShovel) };
+        private static readonly Type[] SpareTimber =
+        {
+            typeof(LumberAxe), typeof(BattleAxe), typeof(DoubleAxe), typeof(ExecutionersAxe),
+            typeof(LargeBattleAxe), typeof(OrnateAxe), typeof(TwoHandedAxe), typeof(Bardiche), typeof(Halberd)
+        };
+
         internal static Item Tool(ResidentMobile body, bool mining)
         {
-            return WorkGear.Tool(body, Errands.FieldTools(mining));
+            Item ordinary = WorkGear.FindTool(body, Errands.FieldTools(mining), true);
+            return ordinary ?? WorkGear.FindTool(body, mining ? SpareDigging : SpareTimber, true);
         }
 
         private static bool Space(ResidentMobile body)
@@ -204,7 +216,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ResidentEconomy.Busy && !World.Saving && !World.Loading && Thread.CurrentThread == Core.Thread &&
                 ResidentTravel.CanTravel(body, job.Person) && !ResidentTravel.Busy(body) &&
                 Tool(body, system == Mining.System) == tool &&
-                (tool.Parent == body || (tool is Shovel && tool.Parent == body.Backpack)) &&
+                body.Holding == null && tool.IsAccessibleTo(body) &&
+                (job.Pack == null ? tool.Parent == body :
+                    system == Mining.System && job.Pack == body.Backpack && tool.Parent == job.Pack) &&
                 Space(body) && DailyLife.Eligible(body, job.Site) &&
                 body.InRange(job.Site.Focus, job.Site.Reach) && body.CanSee(target) && body.InLOS(target);
         }
@@ -319,7 +333,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (Loaded(body, person))
                 return "I need to lighten my pack before I gather more.";
-            if (!WorkGear.ReadyTool(body, tool))
+            if (body.Target != null || !MyServerSettings.AllowMacroResources() || !WorkGear.ReadyTool(body, tool, mining))
                 return "I couldn't get my tools ready.";
 
             object target = site.HarvestTarget();
@@ -328,6 +342,7 @@ namespace Server.Custom.Confictura.Shardfolk
             HarvestSystem system = mining ? (HarvestSystem)Mining.System : Lumberjacking.System;
             HarvestDefinition definition = mining ? Mining.System.OreAndStone : Lumberjacking.System.Definition;
             Attempt job = new Attempt { Person = person, Tool = tool, Target = target,
+                Pack = tool.Parent == body.Backpack ? body.Backpack : null,
                 System = system, Site = site, Start = body.Location, Epoch = person.IntentEpoch,
                 Job = person.Job, Trade = person.Trade,
                 Expires = DateTime.UtcNow.AddSeconds(15) };
@@ -337,7 +352,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!system.CheckResources(body, tool, definition, site.Facet, site.Focus, false))
                     return mining ? "The seam I tried was worked out." : "There was no timber left to cut.";
                 // Begin once. HarvestLoopController owns retries and cancellation.
-                new HarvestTarget(tool, system).Invoke(body, target);
+                tool.OnDoubleClick(body);
+                HarvestTarget cursor = body.Target as HarvestTarget;
+                if (cursor != null)
+                    cursor.Invoke(body, target);
             }
             finally
             {

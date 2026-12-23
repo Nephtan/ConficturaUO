@@ -123,9 +123,9 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Container pack = body.Backpack;
             if (Array.IndexOf(Digging.Types, product) >= 0)
-                return WorkGear.Tool(body, Digging.Types) == null ? 1 : 0;
+                return FieldWork.Tool(body, true) == null ? 1 : 0;
             if (Array.IndexOf(Timber.Types, product) >= 0)
-                return WorkGear.Tool(body, Timber.Types) == null ? 1 : 0;
+                return FieldWork.Tool(body, false) == null ? 1 : 0;
             if (product == typeof(Spellbook) || typeof(SpellScroll).IsAssignableFrom(product))
                 return MageCare.Need(body, product);
             int goal = Array.IndexOf(Reagents, product) >= 0 ? 20 : product == typeof(Bandage) ? DressingTarget :

@@ -80,11 +80,12 @@ namespace Server.Custom.Confictura.Shardfolk
             double wear = (double)replacement / order.Tool.UsesRemaining;
             if (price == 0)
             {
-                BaseAxe axe = FieldWork.Tool(body, false) as BaseAxe;
+                Item axe = FieldWork.Tool(body, false);
                 int value = axe == null ? 0 : WorkGear.Replacement(attempt.Person, axe);
-                if (value <= 0 || axe.UsesRemaining <= 0)
+                int remaining = WorkGear.Uses(axe);
+                if (value <= 0 || remaining <= 0)
                     return;
-                wear += (double)value / axe.UsesRemaining;
+                wear += (double)value / remaining;
             }
             attempt.Wood = boards;
             attempt.Before = boards.Amount;

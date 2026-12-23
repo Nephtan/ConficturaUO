@@ -13,28 +13,45 @@ namespace Server.Custom.Confictura.Shardfolk
                 (item.Layer == Layer.OneHanded || item.Layer == Layer.TwoHanded);
         }
 
-        private static bool Available(ResidentMobile owner, Item item)
+        private static bool Available(ResidentMobile owner, Item item, bool field)
         {
             if (!Usable(item))
                 return false;
             // A paid furnishing can be in transit while the owner takes another job.
             ResidentRecord person = ResidentRegistry.ActiveProfile(owner);
-            return person == null || person.House == 0 ||
-                !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source == "Home");
+            if (person == null)
+                return true;
+            if (field)
+                // A stall purchase can be our own working tool. Keep output,
+                // practice samples and other earmarked goods in their custody.
+                return !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source != "Listing");
+            return person.House == 0 || !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source == "Home");
         }
 
         internal static Item Tool(ResidentMobile owner, params Type[] types)
         {
+            return FindTool(owner, types, false);
+        }
+
+        internal static Item FindTool(ResidentMobile owner, Type[] types, bool field)
+        {
             foreach (Type type in types)
             {
                 foreach (Item worn in owner.Items)
-                    if (Worn(owner, worn) && worn.GetType() == type && Available(owner, worn))
+                    if (Worn(owner, worn) && worn.GetType() == type && Available(owner, worn, field))
                         return worn;
                 foreach (Item packed in owner.Backpack.Items)
-                    if (packed.GetType() == type && Available(owner, packed))
+                    if (packed.GetType() == type && Available(owner, packed, field))
                         return packed;
             }
             return null;
+        }
+
+        internal static int Uses(Item item)
+        {
+            BaseAxe axe = item as BaseAxe;
+            IUsesRemaining counter = item as IUsesRemaining;
+            return axe != null ? axe.UsesRemaining : counter == null ? 0 : counter.UsesRemaining;
         }
 
         private static bool Usable(Item item)
@@ -157,7 +174,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        internal static bool ReadyTool(ResidentMobile body, Item item)
+        internal static bool ReadyTool(ResidentMobile body, Item item, bool mining = false)
         {
             if (item == null || !Usable(item))
                 return false;
@@ -166,12 +183,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (item.Parent != body.Backpack || !item.IsAccessibleTo(body) || !item.VerifyMove(body) || !item.CheckLift(body))
                 return false;
 
-            // A shovel or sewing kit can be used in the pack. An equippable
-            // tool must meet its own race, gender, stat and attachment checks.
+            // Mining also accepts a tool still in the pack. Only a successful
+            // normal equip grants weapon bonuses. Timber still requires a hand.
             if (item.Layer != Layer.OneHanded && item.Layer != Layer.TwoHanded)
-                return ClearHands(body, null);
-            return item.CanEquip(body) && ClearHands(body, item) &&
-                body.EquipItem(item) && Worn(body, item);
+                return mining ? body.Holding == null : ClearHands(body, null);
+            if (item.CanEquip(body) && ClearHands(body, item) && body.EquipItem(item) && Worn(body, item))
+                return true;
+            return mining && body.Holding == null && item.Parent == body.Backpack;
         }
     }
 }
