@@ -139,6 +139,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private int Units;
         private readonly Map Facet;
         private readonly List<Point3D> Centers = new List<Point3D>();
+        private readonly List<Point3D> Declined = new List<Point3D>();
         private SiteScan Scan;
         private Waypoint Site;
         private WorkshopRoad Outward, Home;
@@ -146,6 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool Processed;
         private readonly long Epoch;
         internal bool Away { get; private set; }
+        internal bool Deferred { get; private set; }
 
         private static int Load(ResidentMobile body, ResidentRecord p, WorkRoute.Need work)
         {
@@ -202,12 +204,21 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static WorkshopVisit Consider(ResidentMobile body, ResidentRecord p, WorkRoute.Need work,
-            Point3D searched, DateTime now)
+            Point3D searched, DateTime now, WorkshopVisit prior = null)
         {
             int units = Load(body, p, work);
             if (units == 0 || p.MapIndex != body.Map.MapIndex || !RoadGraph.PublicFloor(body.Map, body.Location) ||
                 DungeonRoad.Area(body.Map, body.Location) != null || RoadDanger.Avoid(p, body.Map, body.Location, now))
                 return null;
+            // Resume only the unexamined leads. A changed task, position or
+            // load needs fresh estimates. No route or permission carries over.
+            if (prior != null && prior.Deferred && prior.Work == work && prior.Units == units &&
+                prior.Facet == body.Map && prior.Origin == body.Location && prior.Searched == searched &&
+                prior.Epoch == p.IntentEpoch)
+            {
+                prior.Deferred = false;
+                return prior;
+            }
             WorkshopVisit visit = new WorkshopVisit(body, p, work, body.Location);
             visit.Searched = searched;
             visit.Units = units;
@@ -279,7 +290,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Site = Scan.Advance(body, 256);
                 Point3D at;
                 if (Site == null || RoadGraph.Distance(Searched, Site.Focus) <= DailyLife.WorkRadius ||
-                    !Suitable(body, p, now) || !Seat(body, now, out at))
+                    !Suitable(body, p, now) || !Seat(body, now, out at) || Declined.Contains(at))
                     return true;
                 Outward = new WorkshopRoad(body, Origin, at) { Load = Units, Station = Site };
                 Home = new WorkshopRoad(body, at, Origin) { Load = Units };
@@ -302,7 +313,13 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 DailyLife.Notice(body, "workshop-declined", String.Join("|", Work, units, Outward.Ready, Home.Ready,
                     Outward.Effort, Home.Effort));
+                // Give local supplies and other errands a turn before planning
+                // another journey. Several parts of a mill can share one spot.
+                Declined.Add(Outward.End);
+                Site = null;
                 Outward = Home = null;
+                Deferred = true;
+                return false;
             }
             return true;
         }

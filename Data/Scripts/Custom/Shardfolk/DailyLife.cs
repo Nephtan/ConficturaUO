@@ -100,6 +100,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal SiteScan Scan;
             internal SiteScan MissingStation;
             internal WorkshopVisit Workshop;
+            internal WorkshopVisit DeferredWorkshop;
             internal bool CheckedWorkshops;
             internal BuilderWork.Inquiry Inquiry;
             internal BuilderWork.OfficeTrip Offices;
@@ -1221,6 +1222,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     ActorRoutine.Wake(body, true);
                     if (visit.Workshop.Plan(body, profile, now))
                         return true;
+                    if (visit.Workshop.Deferred)
+                        visit.DeferredWorkshop = visit.Workshop;
                     visit.Workshop = null;
                     return Alternate(body, profile, visit, now);
                 }
@@ -1325,6 +1328,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     trip.Recent = lastTrip.Recent;
                     trip.Prior = lastTrip.Prior;
+                    if (lastTrip.CheckedWorkshops)
+                        trip.DeferredWorkshop = lastTrip.DeferredWorkshop;
                     if (lastTrip.Work == WorkRoute.Need.None && lastTrip.Last != null &&
                         lastTrip.Last.Purpose == SiteUse.Shop && lastTrip.Last.Entity != null)
                         trip.PreviousShop = lastTrip.Last.Entity.Serial;
@@ -1742,7 +1747,8 @@ namespace Server.Custom.Confictura.Shardfolk
                                 use == SiteUse.Wheel || use == SiteUse.Loom))
                             {
                                 trip.CheckedWorkshops = true;
-                                trip.Workshop = WorkshopVisit.Consider(body, profile, work, home, now);
+                                trip.Workshop = WorkshopVisit.Consider(body, profile, work, home, now, trip.DeferredWorkshop);
+                                trip.DeferredWorkshop = null;
                                 if (trip.Workshop != null)
                                 {
                                     ActorRoutine.Wake(body, true);
