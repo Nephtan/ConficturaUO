@@ -6,31 +6,20 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal static partial class ResidentEconomy
     {
-        internal static int HeardRequest(ResidentMobile maker, ResidentRecord person, DateTime now)
+        internal static StreetOffer DressingRequest(ResidentMobile maker, ResidentRecord person, DateTime now)
         {
             if (!ActorRoutine.OwnsStep(maker) || person.Job != "Crafter" || person.Trade != "Tailoring" ||
                 !Available(maker, person, now) || StopHere(maker) == null)
-                return 0;
+                return null;
 
-            int best = 0;
-            IPooledEnumerable local = maker.GetMobilesInRange(2);
-            try
-            {
-                foreach (Mobile visitor in local)
-                {
-                    ResidentMobile other = visitor as ResidentMobile;
-                    if (other == null || other == maker || !Together(maker, other))
-                        continue;
+            // Hearing a request does not remove the standing offer's protected minute.
+            return Opposite(maker, false, null, now, true);
+        }
 
-                    // Asking about supplies is allowed before the minute is up.
-                    // MatchOffers still requires a mature standing instruction.
-                    StreetOffer bid = OpenOffer(other, now);
-                    if (bid != null && bid.Buying && bid.Units == 10 && bid.Price > best)
-                        best = bid.Price;
-                }
-            }
-            finally { local.Free(); }
-            return best;
+        internal static int HeardRequest(ResidentMobile maker, ResidentRecord person, DateTime now)
+        {
+            StreetOffer bid = DressingRequest(maker, person, now);
+            return bid == null ? 0 : bid.Price;
         }
     }
 
@@ -41,6 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Map Facet;
             internal Point3D Stop;
             internal bool Returning, Missed;
+            internal int Units;
         }
 
         private static bool NeedScissorsOnly(ResidentMobile body, ResidentRecord person)
@@ -91,18 +81,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 FieldWork.Busy(body) || CraftWork.Busy(body) || TextileWork.Busy(body))
                 return false;
 
-            Cloth made = TextileWork.Input(body, person, 10);
-            if (made == null && body.Backpack.GetAmount(typeof(Cloth)) != 0)
-                return false;
             if (trip.Dressings == null)
             {
-                if (ResidentEconomy.HeardRequest(body, person, now) <= 0)
+                ResidentEconomy.StreetOffer bid = ResidentEconomy.DressingRequest(body, person, now);
+                if (bid == null || (body.Backpack.GetAmount(typeof(Cloth)) != 0 &&
+                    TextileWork.Input(body, person, bid.Units) == null))
                     return false;
-                trip.Dressings = new DressingLead { Facet = body.Map, Stop = body.Location };
+                trip.Dressings = new DressingLead { Facet = body.Map, Stop = body.Location, Units = bid.Units };
                 Notice(body, "dressings", "heard");
             }
             DressingLead lead = trip.Dressings;
-            if (lead.Missed || made == null)
+            if (lead.Missed || TextileWork.Input(body, person, lead.Units) == null)
                 return false;
             if (lead.Facet != body.Map || !RoadGraph.PublicFloor(lead.Facet, lead.Stop) ||
                 !body.InRange(lead.Stop, WorkRadius))

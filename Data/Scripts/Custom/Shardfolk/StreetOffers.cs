@@ -149,7 +149,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static int UnitAsk(ResidentMobile body, BaseVendor stop, int units)
         {
             int reference = MerchantWork.Ask(typeof(Bandage));
-            if (reference < 1 || units < 1 || units > 10)
+            if (reference < 1 || units < 1 || units > TradeBook.DirectLimit)
                 return 0;
             GenericBuyInfo shelf = TownTrade.Find(stop, typeof(Bandage));
             if (shelf != null && shelf.Amount >= units && shelf.Hue == 0)
@@ -160,9 +160,25 @@ namespace Server.Custom.Confictura.Shardfolk
         private static bool Wants(ResidentMobile body, ResidentRecord person, int units, int price, int reference)
         {
             return person.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) == units &&
-                reference > 0 && units > 0 && units <= 10 && price > 0 && price <= (long)units * reference &&
+                reference > 0 && units > 0 && units <= TradeBook.DirectLimit && price > 0 && price <= (long)units * reference &&
                 body.Backpack.GetAmount(typeof(Gold)) >= price &&
                 TownTrade.Balance(body) - price >= TradeBook.Reserve(person) && Terms.Acceptable(price, units, reference);
+        }
+
+        private static long ScissorsDue(ResidentMobile body, ResidentRecord person)
+        {
+            Item shears = WorkGear.Tool(body, typeof(Scissors));
+            if (shears == null || shears.Parent != body.Backpack)
+                return Int32.MaxValue;
+            SettlementRecord purchase = WorkGear.Payment(person, shears);
+            if (purchase == null)
+                return Int32.MaxValue;
+
+            long remaining = purchase.Gold;
+            foreach (SettlementRecord row in person.Transactions)
+                if ((row.Kind == "Sale" || row.Kind == "Recovery") && row.State == "Settled" && row.CreatedUtc > purchase.CreatedUtc)
+                    remaining -= row.Gold;
+            return Math.Max(0, remaining);
         }
 
         // Gathered cloth has no paid input cost. Charge only the unrecovered cash cost
@@ -173,7 +189,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return 0;
             if (person.Job == "Merchant")
             {
-                if (parcel.Amount != 10 || !BandageDelivery.Plain(body, parcel) ||
+                if (parcel.Amount > TradeBook.DirectLimit || !BandageDelivery.Plain(body, parcel) ||
                     IssuedPiece.Recorded(person, parcel))
                     return 0;
                 WorkLot lot = person.Lots.Find(l => l.Serial == parcel.Serial && l.Source == "Listing");
@@ -188,17 +204,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (reference <= 0 || parcel == null || !TextileWork.Parcel(body, person, parcel, parcel.Amount))
                 return 0;
-            Item shears = WorkGear.Tool(body, typeof(Scissors));
-            if (shears == null || shears.Parent != body.Backpack)
-                return 0;
-            SettlementRecord purchase = WorkGear.Payment(person, shears);
-            if (purchase == null)
-                return 0;
-
-            long remaining = purchase.Gold;
-            foreach (SettlementRecord row in person.Transactions)
-                if ((row.Kind == "Sale" || row.Kind == "Recovery") && row.State == "Settled" && row.CreatedUtc > purchase.CreatedUtc)
-                    remaining -= row.Gold;
+            long remaining = ScissorsDue(body, person);
             int floor = 1 + TownTrade.Estimate(stop, body, parcel);
             long price = Math.Max(floor, remaining);
             if (price > (long)parcel.Amount * reference || price > 60000 ||
@@ -296,7 +302,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (customer == null || customer.Job != "Merchant" || !Ready(carrier, customer) ||
                     !Available(carrier, customer, now) || ask == null || !ask.Current(now) || !ask.Mature(now) ||
                     ask.Person.Job != "Crafter" || ask.Body != seller || ask.Parcel != parcel || ask.Price != price ||
-                    ask.Units != 10 || units != 10 || !Together(carrier, ask.Body) || !ask.CustomerAllowed(carrier) ||
+                    ask.Units != units || units < 1 || units > TradeBook.DirectLimit || !Together(carrier, ask.Body) || !ask.CustomerAllowed(carrier) ||
                     WorkRoute.SaleItem(carrier, customer) != null || price > MerchantWork.Limit(carrier, customer))
                     return false;
             }

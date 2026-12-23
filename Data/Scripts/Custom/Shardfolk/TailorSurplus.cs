@@ -16,10 +16,13 @@ namespace Server.Custom.Confictura.Shardfolk
             // A previous unsold parcel keeps its own title. Attendance still checks
             // the ordinary access, offer, need, receipt and item rules.
             foreach (Item item in body.Backpack.Items)
-                if (item is Bandage && Parcel(body, person, item, 10))
+                if (item is Bandage && Parcel(body, person, item, item.Amount))
                     return true;
 
-            Cloth input = Input(body, person, 10);
+            if (body.Backpack.GetAmount(typeof(Cloth)) == 0)
+                return false;
+            ResidentEconomy.StreetOffer bid = ResidentEconomy.DressingRequest(body, person, DateTime.UtcNow);
+            Cloth input = Input(body, person, bid == null ? Errands.DressingTarget : bid.Units);
             if (input == null)
                 return false;
             WorkLot material = person.Lots.Find(l => l.Serial == input.Serial);

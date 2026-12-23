@@ -63,7 +63,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return closest;
         }
 
-        private static StreetOffer Opposite(ResidentMobile actor, bool buying, int units, DateTime now, bool hearing = false)
+        private static StreetOffer Opposite(ResidentMobile actor, bool buying, int? units, DateTime now, bool hearing = false)
         {
             StreetOffer best = null;
             IPooledEnumerable nearby = actor.GetMobilesInRange(2);
@@ -75,7 +75,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (other == null || other == actor || !Together(actor, other))
                         continue;
                     StreetOffer quote = OpenOffer(other, now);
-                    if (quote == null || (!quote.Buying && !(quote.Parcel is Bandage)) || quote.Buying == buying || quote.Units != units || (!hearing && !quote.Mature(now)))
+                    if (quote == null || (!quote.Buying && !(quote.Parcel is Bandage)) || quote.Buying == buying ||
+                        (units.HasValue && quote.Units != units.Value) || (!hearing && !quote.Mature(now)) ||
+                        !quote.CustomerAllowed(actor))
                         continue;
                     if (best == null || (buying ? quote.Price < best.Price : quote.Price > best.Price) ||
                         (quote.Price == best.Price && quote.Opened < best.Opened))
@@ -298,7 +300,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             internal Map Facet;
             internal Point3D Stop;
-            internal int Bid;
+            internal int Bid, Units;
             internal DateTime Until;
             internal RoadGraph.Search Route;
         }
@@ -371,14 +373,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (lead != null && (lead.Facet != body.Map || now >= lead.Until))
                 lead = null;
 
-            StreetOffer bid = Opposite(body, false, 10, now, true);
+            StreetOffer bid = Opposite(body, false, null, now, true);
             if (bid != null)
             {
                 // Don't compete against an end user at the maker's counter.
-                if (bid.CustomerAllowed(body) && Opposite(body, true, 10, now, true) == null &&
+                if (Opposite(body, true, bid.Units, now, true) == null &&
                     StopHere(body) != null && (lead == null || bid.Price > lead.Bid))
                 {
-                    lead = new DeliveryLead { Facet = body.Map, Stop = body.Location, Bid = bid.Price,
+                    lead = new DeliveryLead { Facet = body.Map, Stop = body.Location, Bid = bid.Price, Units = bid.Units,
                         Until = bid.Opened.AddMinutes(5) };
                     MarketEvent(body, "heard", bid);
                     if (VisitCounter(body, person, bid, now))
@@ -392,7 +394,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (lead == null || body.InRange(lead.Stop, 2) || !body.InRange(lead.Stop, DailyLife.WorkRadius))
                 return false;
-            StreetOffer ask = Opposite(body, true, 10, now, true);
+            StreetOffer ask = Opposite(body, true, lead.Units, now, true);
             if (ask == null || ask.Person.Job != "Crafter" || ask.Price >= lead.Bid ||
                 !ask.CustomerAllowed(body) || ask.Price > MerchantWork.Limit(body, person) ||
                 !CanCarry(body, ask.Parcel) || RoadDanger.Avoid(person, body.Map, lead.Stop, now))
@@ -426,7 +428,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 MarketEvent(body, "missed", ask);
                 return false;
             }
-            if (!PayParcel(null, ask, body, ask.Body, ask.Parcel, 10, ask.Price, DateTime.UtcNow))
+            if (!PayParcel(null, ask, body, ask.Body, ask.Parcel, lead.Units, ask.Price, DateTime.UtcNow))
                 return false;
 
             Point3D destination = lead.Stop;
@@ -440,11 +442,17 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        private static Bandage Supply(ResidentMobile body, ResidentRecord person, int units)
+        private static Bandage Supply(ResidentMobile body, ResidentRecord person, DateTime now)
         {
+            // Never recut or combine a previously offered parcel.
             foreach (Item item in body.Backpack.Items)
-                if (TextileWork.Parcel(body, person, item, units))
+                if (item is Bandage && TextileWork.Parcel(body, person, item, item.Amount))
                     return (Bandage)item;
+
+            StreetOffer request = Opposite(body, false, null, now, true);
+            if (request != null && request.Price < ScissorsDue(body, person))
+                return null;
+            int units = request == null ? Errands.DressingTarget : request.Units;
             Cloth input = TextileWork.Input(body, person, units);
             if (input == null || MerchantWork.Ask(typeof(Bandage)) <= 0)
                 return null;
@@ -470,11 +478,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (visited)
                     return false;
                 bool buying = person.Job == "Adventurer";
-                int units = buying ? Errands.Need(body, typeof(Bandage)) : 10;
-                if ((buying && !checkedSupply) || units <= 0)
+                if (buying && (!checkedSupply || Errands.Need(body, typeof(Bandage)) <= 0))
                     return false;
-                if (!buying && TextileWork.Input(body, person, units) == null &&
-                    body.Backpack.GetAmount(typeof(Bandage)) == 0)
+                if (!buying && body.Backpack.GetAmount(typeof(Bandage)) == 0 &&
+                    body.Backpack.GetAmount(typeof(Cloth)) == 0)
                     return false;
                 BaseVendor stop = StopHere(body);
                 if (stop == null)
@@ -483,7 +490,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!buying)
                 {
                     parcel = person.Job == "Merchant" ? WorkRoute.SaleItem(body, person) as Bandage :
-                        Supply(body, person, units);
+                        Supply(body, person, now);
                     if (parcel == null)
                         return false;
                 }

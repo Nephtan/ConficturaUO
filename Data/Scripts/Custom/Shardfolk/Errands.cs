@@ -9,6 +9,7 @@ namespace Server.Custom.Confictura.Shardfolk
     // One small purchase or bank visit on arrival. A planned stop is never a receipt.
     internal static class Errands
     {
+        internal const int DressingTarget = 10;
         private static readonly Type[] Fare = { typeof(Apple), typeof(Pear), typeof(BreadLoaf),
             typeof(FrenchBread), typeof(Grapes), typeof(Peach), typeof(Muffins), typeof(CheeseSlice) };
         private static readonly TownTrade.ShoppingList Studies = new TownTrade.ShoppingList(
@@ -127,7 +128,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return WorkGear.Tool(body, Timber.Types) == null ? 1 : 0;
             if (product == typeof(Spellbook) || typeof(SpellScroll).IsAssignableFrom(product))
                 return MageCare.Need(body, product);
-            int goal = Array.IndexOf(Reagents, product) >= 0 ? 20 : product == typeof(Bandage) ? 10 :
+            int goal = Array.IndexOf(Reagents, product) >= 0 ? 20 : product == typeof(Bandage) ? DressingTarget :
                 product == typeof(CurePotion) || product == typeof(HealPotion) ? 2 : 0;
             return Math.Max(0, goal - pack.GetAmount(product));
         }

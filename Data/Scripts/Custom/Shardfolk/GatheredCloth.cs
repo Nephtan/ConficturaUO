@@ -114,13 +114,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Parcel(ResidentMobile body, ResidentRecord person, Item item, int units)
         {
-            return units > 0 && units <= 10 && Proven(body, person, item, typeof(Bandage)) &&
+            return units > 0 && units <= TradeBook.DirectLimit && Proven(body, person, item, typeof(Bandage)) &&
                 item.Amount == units && item.ItemID == 0xE21;
         }
 
         internal static Cloth Input(ResidentMobile body, ResidentRecord person, int units)
         {
-            if (body == null || body.Backpack == null || units < 1 || units > 10)
+            if (body == null || body.Backpack == null || units < 1 || units > TradeBook.DirectLimit)
                 return null;
             Cloth best = null;
             foreach (Item item in body.Backpack.Items)

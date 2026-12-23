@@ -102,7 +102,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (offer.Buying)
             {
-                if (offer.Product != typeof(Bandage) || offer.Units != 10 || here == null)
+                if (offer.Product != typeof(Bandage) || offer.Units < 1 || offer.Units > TradeBook.DirectLimit || here == null)
                     return 0;
                 Bandage parcel = DeliveryParcel(body, person, offer.Units);
                 if (parcel == null || parcel.Amount != offer.Units)
