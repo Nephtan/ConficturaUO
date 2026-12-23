@@ -283,7 +283,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         Serial, parcel.Serial, count, total, 0, deliver);
                 if (paid)
                 {
-                    if (worker != null && purpose == Deal.Practice)
+                    if (worker != null && (purpose == Deal.Practice || purpose == Deal.Training))
                         WorkshopOrders.Received(worker, order, parcel);
                     buyer.PlaySound(0x32);
                     SayTo(buyer, true, "Here is your iron. That comes to {0} gold.", staff ? 0 : total);

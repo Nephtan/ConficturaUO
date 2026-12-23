@@ -276,13 +276,70 @@ namespace Server.Custom.Confictura.Shardfolk
             return best;
         }
 
+        // A whole, unmixed training batch uses the same tool,
+        // item custody and native craft checks as an ordinary profitable order.
+        private static Order Lesson(ResidentMobile body, ResidentRecord person, Order basic, Type input,
+            int available, int price, bool owned)
+        {
+            if (basic == null || basic.Tool == null || basic.Tool.UsesRemaining <= 0 ||
+                basic.Tool.CraftSystem != basic.System || available <= 0 || price <= 0)
+                return null;
+            Type material = Material(input);
+            if (InPack(body.Backpack, material) != (owned ? available : 0))
+                return null;
+            long cash = owned ? Int64.MaxValue : TownTrade.Balance(body) - TradeBook.Reserve(person);
+            Order best = null;
+            foreach (CraftItem recipe in Catalogue(basic.System))
+            {
+                CraftRes resource = recipe.Resources.GetAt(0);
+                if (Material(resource.ItemType) != material || resource.Amount > available ||
+                    (owned && resource.Amount != available))
+                    continue;
+                int cost = 0;
+                if (!ShopOrder.AddCost(price, owned ? 1 : resource.Amount, ref cost) ||
+                    cost > TradeBook.TrainingLimit || cost > cash || (best != null && cost >= best.Outlay))
+                    continue;
+                Order next = Plan(body, basic.System, basic.Tools, recipe.ItemType);
+                if (next == null || next.Material != material || next.Short != (owned ? 0 : resource.Amount) ||
+                    !CanLearn(body, next))
+                    continue;
+                next.Outlay = cost;
+                best = next;
+            }
+            return best;
+        }
+
+        private static GenericBuyInfo PracticeLine(ResidentMobile body, ResidentRecord person,
+            BaseVendor shop, ref Order order)
+        {
+            Order chosen = null;
+            GenericBuyInfo row = null;
+            foreach (GenericBuyInfo line in TownTrade.Listed(shop.GetBuyInfo(), shop.ShelfLimit))
+            {
+                Type type = line.Type;
+                if (type == null || !Catalogue(order.System).Exists(recipe =>
+                    Material(recipe.Resources.GetAt(0).ItemType) == Material(type)) || TownTrade.Find(shop, type) != line)
+                    continue;
+                Order candidate = Lesson(body, person, order, type, line.Amount, line.Price, false);
+                if (candidate != null && (chosen == null || candidate.Outlay < chosen.Outlay))
+                {
+                    row = line;
+                    chosen = candidate;
+                }
+            }
+            if (chosen != null)
+                order = chosen;
+            return row;
+        }
+
         internal static Order ForIron(ResidentMobile body, ResidentRecord person, Order order,
             int available, int price)
         {
             if (order == null || order.Tool == null || order.Material != typeof(IronIngot) || order.Short <= 0)
                 return order;
             return BestBatch(body, person, order, MerchantWork.Buyers(body, person),
-                typeof(IronIngot), available, price, false) ?? order;
+                typeof(IronIngot), available, price, false) ??
+                Lesson(body, person, order, typeof(IronIngot), available, price, false) ?? order;
         }
 
         internal static Order ForParcel(ResidentMobile body, ResidentRecord person, VendorItem offer, List<BaseVendor> buyers)
@@ -346,7 +403,7 @@ namespace Server.Custom.Confictura.Shardfolk
             while (index > 0 && paid.State == "Settled" &&
                 (paid.Kind == "Meal" || paid.Kind == "Deposit" || paid.Kind == "Withdrawal"))
                 paid = person.Transactions[--index];
-            if (paid.State != "Settled" || (paid.Kind != "Practice" && paid.Kind != "Listing") ||
+            if (paid.State != "Settled" || (paid.Kind != "Practice" && paid.Kind != "Listing" && paid.Kind != "Training") ||
                 paid.Gold <= 0 || paid.Gold > 60000)
                 return;
             Item stock = World.FindItem(paid.Item);
@@ -357,6 +414,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (paid.Kind == "Listing" && !person.Lots.Exists(l => l.Serial == stock.Serial &&
                 l.Source == "Listing" && l.Cost == paid.Gold && WorkLots.Held(body, l)))
                 return;
+            if (paid.Kind == "Training")
+            {
+                if (person.Lots.Exists(l => l.Serial == stock.Serial && l.Source == "Lesson" &&
+                    l.Units == paid.Quantity && l.Cost == paid.Gold && WorkLots.Held(body, l)))
+                    Received(body, Lesson(body, person, Select(body, person), stock.GetType(),
+                        stock.Amount, (int)paid.Gold, true), stock);
+                return;
+            }
             Received(body, BestBatch(body, person, Select(body, person), MerchantWork.Buyers(body, person),
                 stock.GetType(), stock.Amount, (int)paid.Gold, true, true), stock);
         }
@@ -657,7 +722,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     counter.Stock != null && counter.Ask > 0;
             if (Line(shop, order) != null)
                 return true;
-            return order.Tool != null && order.Short > 0 && Alternative(body, person, shop, ref order) != null;
+            return order.Tool != null && order.Short > 0 &&
+                (Alternative(body, person, shop, ref order) != null || PracticeLine(body, person, shop, ref order) != null);
         }
 
         // The old starter recipe can use a different input from an affordable
@@ -713,7 +779,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (batch != null)
                     order = batch;
                 else
+                {
                     row = Alternative(body, person, shop, ref order) ?? row;
+                    Deal original;
+                    if (order.Outlay == 0 && (row == null || row.Amount < order.Short ||
+                        !Materials(body, person, order, order.Short, row.Price, out original) || original == Deal.Training))
+                        row = PracticeLine(body, person, shop, ref order) ?? row;
+                }
             }
             if (row == null)
                 return null;
@@ -724,7 +796,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Item purchase = TownTrade.Buy(body, person, site, row, amount, purpose);
             if (purchase == null)
                 return "I left the workshop supplies on the shelf.";
-            if (purpose == Deal.Practice)
+            if (purpose == Deal.Practice || purpose == Deal.Training)
                 Received(body, order, purchase);
             if (purchase is Board && person.Trade == "Bowcraft")
             {
