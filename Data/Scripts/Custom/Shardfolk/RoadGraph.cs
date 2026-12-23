@@ -741,8 +741,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         int rank = cost + (m_Commute || m_LongApproach ? remaining * 2 : remaining);
                         // A remembered street changes search order only. The link,
                         // access, traffic and cost checks above still apply.
-                        if (Preferred != null && !occupied && Preferred.ContainsKey(edge.End))
-                            rank = cost;
+                        if (Preferred != null)
+                        {
+                            // A drop on the way out can require stairs on the way back.
+                            // Follow available trail tiles first. At a gap favor the next
+                            // step toward home without charging the walk so far again.
+                            rank = !occupied && Preferred.ContainsKey(edge.End) ? 0 :
+                                remaining + (cost - current.Cost);
+                        }
                         Push(new Visit { Tile = edge.End, Step = edge, Cost = cost, Rank = rank, Previous = current });
                     }
                 }
