@@ -204,8 +204,34 @@ namespace Server.Custom.Confictura.Shardfolk
             return map == target ? cost + RoadGraph.Distance(origin, goal) : Int32.MaxValue;
         }
 
+        // Include workshops near a public landing outside a town. A hint
+        // does not establish access, a safe return or the presence of a site.
+        internal static void WorkshopLandings(ResidentMobile actor, ResidentRecord p,
+            Dictionary<Point3D, int> centers, DateTime now)
+        {
+            if (!m_Ready)
+                return;
+            foreach (ResidentPortal.Crossing gate in Exits[actor.Map.MapIndex])
+            {
+                int walk = RoadGraph.Distance(actor.Location, gate.Entrance);
+                if (gate.To != actor.Map || walk > DailyLife.WorkRadius ||
+                    RoadGraph.Distance(actor.Location, gate.Exit) <= DailyLife.WorkRadius ||
+                    !WorkshopRoad.Passage(actor, p, gate, now))
+                    continue;
+                int effort = walk + 8 + (int)Math.Ceiling(gate.Delay.TotalSeconds / 2);
+                int previous;
+                if (!centers.TryGetValue(gate.Exit, out previous) || effort < previous)
+                    centers[gate.Exit] = effort;
+            }
+        }
+
+        internal static ResidentPortal.Crossing WorkshopGate(ResidentMobile actor, Point3D start, Point3D goal)
+        {
+            return SelectFrom(actor, actor.Map, start, actor.Map, goal, null, false, true);
+        }
+
         private static ResidentPortal.Crossing SelectFrom(ResidentMobile actor, Map from, Point3D start,
-            Map target, Point3D goal, List<Item> avoided, bool detour)
+            Map target, Point3D goal, List<Item> avoided, bool detour, bool workshop = false)
         {
             int hops = Distance(from, target);
             if (hops == 99)
@@ -232,6 +258,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     !RoadGraph.PublicFloor(option.To, option.Exit) || !option.To.CanFit(option.Exit, 16, true, false) ||
                     !RoadGraph.CanVisit(actor, option.From, option.Entrance) ||
                     !RoadGraph.CanVisit(actor, option.To, option.Exit))
+                    continue;
+                // Adjacent tiles can share one landing. An unusable first tile
+                // must not hide the door or step next to it.
+                if (workshop && (!WorkshopRoad.Passage(actor, profile, option, now) ||
+                    !StandingSpots.CanApproach(actor, option, now)))
                     continue;
 
                 // A loss just inside a gate also warns those considering the

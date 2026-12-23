@@ -99,6 +99,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Serial PreviousShop;
             internal SiteScan Scan;
             internal SiteScan MissingStation;
+            internal WorkshopVisit Workshop;
+            internal bool CheckedWorkshops;
             internal BuilderWork.Inquiry Inquiry;
             internal BuilderWork.OfficeTrip Offices;
             internal List<Serial> MissedOffices;
@@ -645,7 +647,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private static void Notice(ResidentMobile body, string what, string detail)
+        internal static void Notice(ResidentMobile body, string what, string detail)
         {
             Action<ResidentMobile, string, string> seen = Observed;
             if (seen != null)
@@ -1080,9 +1082,13 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             ActorRoutine.AfterUse(body, profile);
             Outing trip;
-            if (Days.TryGetValue(body, out trip) && trip.Target != null &&
-                (trip.Work == WorkRoute.Need.Forge || trip.Work == WorkRoute.Need.Mill))
-                trip.UsedStation = true;
+            if (Days.TryGetValue(body, out trip))
+            {
+                if (trip.Workshop != null && trip.Workshop.Away)
+                    trip.Workshop.Processed = true;
+                else if (trip.Target != null && (trip.Work == WorkRoute.Need.Forge || trip.Work == WorkRoute.Need.Mill))
+                    trip.UsedStation = true;
+            }
         }
 
         private static bool AtWork(ResidentMobile body, ResidentRecord profile, Waypoint last,
@@ -1198,6 +1204,35 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             Outing visit;
             Days.TryGetValue(body, out visit);
+            if (profile.Intent == WorkshopRoad.Intent && (visit == null || visit.Workshop == null))
+            {
+                // A restart retains the cargo and the reason to return, never
+                // an old path or permission to process the same item again.
+                WorkshopVisit homeward = WorkshopVisit.Resume(body, profile);
+                if (homeward == null)
+                    profile.Intent = "Rest";
+                else
+                    Days[body] = visit = new Outing { Workshop = homeward, Period = body.OutingNumber, Epoch = profile.IntentEpoch };
+            }
+            if (visit != null && visit.Workshop != null)
+            {
+                if (!visit.Workshop.Away)
+                {
+                    ActorRoutine.Wake(body, true);
+                    if (visit.Workshop.Plan(body, profile, now))
+                        return true;
+                    visit.Workshop = null;
+                    return Alternate(body, profile, visit, now);
+                }
+                if (TextileWork.Busy(body) || CraftWork.Busy(body) || FieldWork.Busy(body) ||
+                    visit.Workshop.Continue(body, profile, now))
+                    return true;
+                Days.Remove(body);
+                profile.Intent = "Rest";
+                FinishOuting(body, profile, visit.Workshop.Returned(body) ? "workshop" : "workshop-interrupted");
+                ActorRoutine.Wake(body, true);
+                return true;
+            }
             if (visit != null && visit.Counter != null && visit.Counter.Active)
             {
                 bool moved = visit.Counter.Continue(body, profile, now);
@@ -1701,6 +1736,18 @@ namespace Server.Custom.Confictura.Shardfolk
                             {
                                 trip.MissingStation = trip.Scan;
                                 ActorRoutine.Wake(body, true);
+                            }
+                            if (working && trip.Scan.Finished && !trip.CheckedWorkshops &&
+                                (use == SiteUse.Forge || use == SiteUse.Mill || use == SiteUse.Anvil ||
+                                use == SiteUse.Wheel || use == SiteUse.Loom))
+                            {
+                                trip.CheckedWorkshops = true;
+                                trip.Workshop = WorkshopVisit.Consider(body, profile, work, home, now);
+                                if (trip.Workshop != null)
+                                {
+                                    ActorRoutine.Wake(body, true);
+                                    return true;
+                                }
                             }
                             if (prospecting)
                             {

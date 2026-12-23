@@ -25,6 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Dictionary<Point3D, bool> Retrace;
             internal FurnacePass Furnace;
             internal bool Hauling;
+            internal WorkshopRoad Workshop;
             internal long Epoch;
             internal long Binding;
             internal bool Crossing;
@@ -400,6 +401,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        internal static bool WorkshopWalk(ResidentMobile body, WorkshopRoad road)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || !road.Ready || body.Location != road.Start ||
+                !road.Open(body, person, DateTime.UtcNow) || !StartLocal(body, road.End, 0, true))
+                return false;
+            Trip trip = Trips[body];
+            trip.Workshop = road;
+            trip.Pinned = road.Gate;
+            trip.Hauling = true;
+            person.Intent = WorkshopRoad.Intent;
+            return true;
+        }
+
         // Save only a reason to replan. The current shift, paper, title and
         // map must still allow the trip after any interruption.
         internal const string CottageRoad = "On the cottage road";
@@ -531,10 +546,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool AllowedPassage(ResidentMobile body, ResidentPortal.Crossing gate)
         {
             Trip trip;
-            if (!Trips.TryGetValue(body, out trip) || trip.Pinned == null)
+            if (!Trips.TryGetValue(body, out trip))
                 return true;
+            if (trip.Pinned == null)
+                return trip.Workshop == null;
             ResidentPortal.Crossing link = trip.Pinned;
             return trip.Legs == 0 && trip.Crossing && gate != null &&
+                (trip.Workshop == null || trip.Workshop.Open(body, ResidentRegistry.ActiveProfile(body), DateTime.UtcNow)) &&
                 (link.Portal == gate.Portal || ResidentPortal.EquivalentStep(link.Portal, gate.Portal)) &&
                 DungeonRoad.Available(link) && (trip.Entering == null || trip.Entering.Permitted(body));
         }
@@ -594,6 +612,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (record != null && record.IntentEpoch == trip.Epoch)
             {
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
+                if (trip.Workshop != null)
+                {
+                    record.Intent = WorkshopRoad.Intent;
+                    ActorRoutine.Wake(body, true);
+                }
                 if (trip.Commute && result != "arrived")
                 {
                     record.Intent = trip.Goal == new Point3D(record.X, record.Y, record.Z) ? TownRoad : CottageRoad;
@@ -782,6 +805,18 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Point3D anchor = trip.Exit == null ? trip.Goal : trip.Exit.Entrance;
             int reach = trip.Exit == null ? trip.Reach : (trip.Exit.Use ? 2 : 1);
+            if (trip.Workshop != null)
+            {
+                // A remote visit holds no place at the gate or workshop. The
+                // walker yields to live traffic just like any other traveler.
+                trip.Spot = trip.Exit == null ? trip.Goal : trip.Workshop.Approach;
+                trip.Expected = body.Location;
+                trip.Reported = false;
+                trip.Route = trip.Workshop.Depart(body, trip.Exit != null, trip.Spot);
+                trip.Route.ClearApproach = trip.ClearApproach;
+                trip.ClearApproach = false;
+                return true;
+            }
             if (!StandingSpots.Claim(body, anchor, reach, trip.Exit == null && trip.Center, trip.Tried, now, trip.Exit,
                 out trip.Spot, trip.Exit == null ? trip.Resource : null))
             {
@@ -1097,7 +1132,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (trip.Route == null && !NextLeg(body, trip, now))
                 return false;
-            if (!StandingSpots.Renew(body, trip.Spot, now))
+            if (trip.Workshop != null && trip.Exit != null && body.Location == trip.Spot &&
+                !trip.Workshop.Open(body, record, now))
+            {
+                Finish(body, trip, "no-route");
+                return false;
+            }
+            if (trip.Workshop == null && !StandingSpots.Renew(body, trip.Spot, now))
                 return Retry(body, trip, false, "expired");
 
             RoadGraph.Search route = trip.Route;
@@ -1203,7 +1244,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             RoadGraph.Link wanted = route.Path.Peek();
-            if (trip.BankRoad && RoadDanger.Avoid(record, body.Map, wanted.End, now))
+            if (((trip.BankRoad || trip.Workshop != null) && RoadDanger.Avoid(record, body.Map, wanted.End, now)) ||
+                (trip.Workshop != null && DungeonRoad.Area(body.Map, wanted.End) != null))
             {
                 Finish(body, trip, "no-route");
                 return false;
@@ -1238,7 +1280,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (step.Door != null)
             {
-                if (trip.BankRoad && !RoadGraph.PublicDoor(step.Door))
+                if ((trip.BankRoad || trip.Workshop != null) && !RoadGraph.PublicDoor(step.Door))
                 {
                     Finish(body, trip, "no-route");
                     return false;

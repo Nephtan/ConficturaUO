@@ -42,6 +42,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 Stock(body, person, typeof(BoltOfCloth)) != null;
         }
 
+        internal static int Workload(ResidentMobile body, ResidentRecord person, WorkRoute.Need work)
+        {
+            if (person.Trade != "Tailoring" || !Space(body, person) ||
+                WorkGear.Tool(body, typeof(Scissors)) == null || !Clear(body, person, typeof(SpoolOfThread)) ||
+                body.Backpack.GetAmount(typeof(BoltOfCloth)) != 0)
+                return 0;
+            Item thread = Stock(body, person, typeof(SpoolOfThread));
+            if (work == WorkRoute.Need.Weave)
+                return thread != null && thread.Amount >= 5 ? 5 : 0;
+            Item fibre = Fibre(body, person);
+            return work == WorkRoute.Need.Spin && fibre != null && fibre.Amount == 1 ? 1 : 0;
+        }
+
         private static bool Clear(ResidentMobile body, ResidentRecord person, Type type)
         {
             Item item = Stock(body, person, type);
@@ -113,8 +126,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 Item thread = Stock(body, person, typeof(SpoolOfThread));
                 bool weave = thread != null && thread.Amount >= 5;
                 bool spin = !weave && Fibre(body, person) != null;
-                WorkRoute.Need need = !weave && !spin && !Crop ? WorkRoute.Need.PickFibre :
-                    !weave && !Wheel ? WorkRoute.Need.Spin : !Loom ? WorkRoute.Need.Weave : WorkRoute.Need.None;
+                // Already carrying the input. Let the ordinary search try a
+                // public workshop before giving up on this step. Never pick a
+                // new crop on the assumption that a distant station will work.
+                if (weave || spin)
+                {
+                    work = WorkGear.Tool(body, typeof(Scissors)) == null ? WorkRoute.Need.Shears :
+                        weave ? WorkRoute.Need.Weave : WorkRoute.Need.Spin;
+                    return true;
+                }
+                WorkRoute.Need need = !Crop ? WorkRoute.Need.PickFibre :
+                    !Wheel ? WorkRoute.Need.Spin : !Loom ? WorkRoute.Need.Weave : WorkRoute.Need.None;
                 if (need != WorkRoute.Need.None)
                 {
                     if (Scan == null || need != Surveying)
@@ -142,7 +164,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return false;
                 }
                 work = WorkGear.Tool(body, typeof(Scissors)) == null ? WorkRoute.Need.Shears :
-                    weave ? WorkRoute.Need.Weave : spin ? WorkRoute.Need.Spin : WorkRoute.Need.PickFibre;
+                    WorkRoute.Need.PickFibre;
                 return true;
             }
         }

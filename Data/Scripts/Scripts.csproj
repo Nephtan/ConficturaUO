@@ -707,6 +707,7 @@
     <Compile Include="Custom\Shardfolk\TailorSurplus.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
+    <Compile Include="Custom\Shardfolk\WorkshopRoad.cs" />
     <Compile Include="Custom\Shardfolk\CraftWork.cs" />
     <Compile Include="Custom\Shardfolk\IronCounter.cs" />
     <Compile Include="Custom\Shardfolk\DeedOffice.cs" />
