@@ -1,5 +1,4 @@
 using System;
-using Server.Engines.Harvest;
 using Server.Items;
 using Server.Mobiles;
 
@@ -304,9 +303,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return site.Static || site.Entity is Item;
                 case Need.Mine:
                 case Need.Timber:
-                    HarvestDefinition def = need == Need.Mine ? Mining.System.OreAndStone : Lumberjacking.System.Definition;
-                    HarvestBank bank = def.GetBank(site.Facet, site.Focus.X, site.Focus.Y);
-                    return bank != null && bank.Current > 0;
+                    return FieldWork.WorthVisiting(body, site);
                 case Need.Deliver:
                     Item product = ForBuyer(body, person, shop);
                     return product != null && (!FieldWork.Miner(person) || !(product is IronIngot) ||

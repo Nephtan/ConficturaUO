@@ -86,7 +86,11 @@ namespace Server.Engines.Harvest
             bool available = (bank != null && bank.Current > 0);
 
             if (!available)
+            {
+                if (from is ResidentMobile)
+                    FieldWork.WorkedOut((ResidentMobile)from, tool, def, map, loc);
                 def.SendMessageTo(from, timed ? def.DoubleHarvestMessage : def.NoResourcesMessage);
+            }
 
             return available;
         }

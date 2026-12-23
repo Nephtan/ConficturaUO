@@ -716,9 +716,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static Waypoint NextSite(ResidentMobile body, Outing trip, WorkRoute.Need work, int budget)
         {
             bool gather = work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber;
-            // After a full survey, several consecutive tiles may be on the wrong
-            // floor. Share one tile budget and count every rejection as before.
-            int checks = gather && trip.Field != null ? 8 : 1;
+            // Consecutive tiles can share the same empty vein or inaccessible floor.
+            // Keep the existing tile budget and charge every rejection to this search.
+            bool replacing = gather && trip.Last != null && trip.Last.Purpose == WorkRoute.Purpose(work) &&
+                !FieldWork.WorthVisiting(body, trip.Last);
+            int checks = gather && (trip.Field != null || replacing) ? 8 : 1;
             while (true)
             {
                 Waypoint site = trip.Scan.AdvanceWithin(body, ref budget);
@@ -728,6 +730,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     (trip.Prior != null && trip.Prior.Matches(site))) &&
                     !StandingSpots.Near(body.Map, body.Location, site.Focus, Math.Min(site.Reach, 2)))
                     Notice(body, "skip", "closed-route");
+                else if (gather && !FieldWork.WorthVisiting(body, site))
+                    Notice(body, "skip", "worked-out");
                 else if (gather && !CanStandBeside(body, site, trip.Field))
                     Notice(body, "skip", "no-standing-room");
                 else
@@ -1806,6 +1810,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 refusedSupply = supplies && !settled;
                 if (!visiting && (settled || refusedSupply))
                     ActorRoutine.Wake(body, true);
+                // An empty target starts no swing, so no harvest callback will wake the worker.
+                if (!visiting && gathering && !FieldWork.Busy(body) && !FieldWork.WorthVisiting(body, site))
+                    ActorRoutine.AfterUse(body, profile);
                 if (refusedSupply)
                     Notice(body, "declined-supply", host.Serial.Value.ToString());
                 trip.WorkedForge = ore != null && (ore.Deleted || ore.Amount != before);

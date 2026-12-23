@@ -9,8 +9,62 @@ using Server.Targeting;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
+    public sealed partial class ResidentMobile
+    {
+        // Resource pools also start fresh on a cold load.
+        internal List<FieldWork.EmptyPatch> EmptyPatches;
+    }
+
     internal static class FieldWork
     {
+        internal sealed class EmptyPatch
+        {
+            internal Map Facet;
+            internal HarvestDefinition Definition;
+            internal int X, Y;
+            internal DateTime Revisit;
+        }
+
+        // Only a failed resource check at our own target reveals an empty patch.
+        // The usual first refill interval is an estimate, not the bank's clock.
+        internal static void WorkedOut(ResidentMobile body, Item tool, HarvestDefinition definition,
+            Map map, Point3D point)
+        {
+            Attempt job;
+            if (!Pending.TryGetValue(body, out job) || job.Tool != tool || job.Site.Facet != map ||
+                job.Site.Focus.X != point.X || job.Site.Focus.Y != point.Y ||
+                job.Epoch != job.Person.IntentEpoch || body.Map != map || !body.InRange(point, job.Site.Reach) ||
+                definition != (job.System == Mining.System ? Mining.System.OreAndStone : Lumberjacking.System.Definition))
+                return;
+
+            if (body.EmptyPatches == null)
+                body.EmptyPatches = new List<EmptyPatch>();
+            if (WorthVisiting(body, job.Site))
+                body.EmptyPatches.Add(new EmptyPatch { Facet = map, Definition = definition,
+                    X = point.X / definition.BankWidth, Y = point.Y / definition.BankHeight,
+                    Revisit = DateTime.UtcNow + definition.MinRespawn });
+        }
+
+        internal static bool WorthVisiting(ResidentMobile body, Waypoint site)
+        {
+            List<EmptyPatch> patches = body.EmptyPatches;
+            if (patches == null || patches.Count == 0)
+                return true;
+            HarvestDefinition def = site.Purpose == SiteUse.Mountain ?
+                Mining.System.OreAndStone : Lumberjacking.System.Definition;
+            int x = site.Focus.X / def.BankWidth, y = site.Focus.Y / def.BankHeight;
+            DateTime now = DateTime.UtcNow;
+            for (int i = patches.Count - 1; i >= 0; --i)
+            {
+                EmptyPatch patch = patches[i];
+                if (patch.Revisit <= now)
+                    patches.RemoveAt(i);
+                else if (patch.Facet == site.Facet && patch.Definition == def && patch.X == x && patch.Y == y)
+                    return false;
+            }
+            return true;
+        }
+
         private sealed class Attempt
         {
             internal ResidentRecord Person;
@@ -273,9 +327,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 return "I couldn't reach the spot I wanted to work.";
             HarvestSystem system = mining ? (HarvestSystem)Mining.System : Lumberjacking.System;
             HarvestDefinition definition = mining ? Mining.System.OreAndStone : Lumberjacking.System.Definition;
-            if (!system.CheckResources(body, tool, definition, site.Facet, site.Focus, false))
-                return mining ? "The seam I tried was worked out." : "There was no timber left to cut.";
-
             Attempt job = new Attempt { Person = person, Tool = tool, Target = target,
                 System = system, Site = site, Start = body.Location, Epoch = person.IntentEpoch,
                 Job = person.Job, Trade = person.Trade,
@@ -283,6 +334,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Pending.Add(body, job);
             try
             {
+                if (!system.CheckResources(body, tool, definition, site.Facet, site.Focus, false))
+                    return mining ? "The seam I tried was worked out." : "There was no timber left to cut.";
                 // Begin once. HarvestLoopController owns retries and cancellation.
                 new HarvestTarget(tool, system).Invoke(body, target);
             }
