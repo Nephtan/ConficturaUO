@@ -270,9 +270,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 (attempt.Wood.Deleted ? attempt.Before == attempt.Used :
                     attempt.Wood.Parent == body.Backpack && attempt.Before - attempt.Wood.Amount == attempt.Used))
                 cost = attempt.Cost;
-            if (cost == 0 && attempt.Order.Stock != null && attempt.Order.Stock.Deleted &&
-                product.GetType() == attempt.Order.Recipe.ItemType)
-                cost = attempt.Order.Outlay;
+            WorkshopOrders.Order order = attempt.Order;
+            Item stock = order.Stock;
+            if (cost == 0 && stock != null && product.GetType() == order.Recipe.ItemType)
+            {
+                int used = order.Recipe.Resources.GetAt(0).Amount;
+                if (stock.Deleted && used == order.StockUnits)
+                    cost = order.Outlay;
+                else if (!stock.Deleted && stock.Parent == body.Backpack && stock.Amount == order.StockUnits - used)
+                {
+                    // Charge the first piece once. Keep the paid receipt and
+                    // remaining units without assigning the same cost twice.
+                    WorkLot lot = attempt.Person.Lots.Find(l => l.Serial == stock.Serial &&
+                        l.Source == "Listing" && l.Cost == order.Outlay && WorkLots.Held(body, l));
+                    if (lot != null)
+                    {
+                        cost = lot.Cost;
+                        lot.Cost = 0;
+                    }
+                }
+            }
             bool training = attempt.Lessons != null && attempt.Lessons.Exists(item =>
                 item.Deleted || attempt.Person.Lots.Exists(l => l.Serial == item.Serial && item.Amount < l.Units));
             WorkLots.Record(body, attempt.Person, product, training ? "Sample" : "Craft", cost);
@@ -293,6 +310,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Pending.TryGetValue(body, out attempt))
                 return;
             Pending.Remove(body);
+            Item stock = attempt.Order.Stock;
+            if (stock != null && body.ToolBatch != null && body.ToolBatch.Stock == stock &&
+                (stock.Deleted || stock.Amount != attempt.Order.StockUnits))
+                body.ToolBatch = null;
             // The same stack can supply several attempts. Preserve its original
             // unit price, accepting only consumption during this native recipe.
             Board wood = attempt.Wood;

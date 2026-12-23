@@ -65,7 +65,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal CraftSystem System;
             internal CraftItem Recipe;
             internal Type Material;
-            internal int Short, Outlay;
+            internal int Short, Outlay, StockUnits;
             internal double ExpectedGain;
             internal Item Stock;
             internal BaseTool Tool;
@@ -133,13 +133,14 @@ namespace Server.Custom.Confictura.Shardfolk
             Order pending = body.ToolBatch;
             if (pending != null && pending.System.MainSkill.ToString() == person.Trade && pending.Stock != null &&
                 pending.Stock.Parent == body.Backpack && !pending.Stock.Deleted && PlainMaterial(pending.Stock) &&
-                pending.Stock.Amount == pending.Recipe.Resources.GetAt(0).Amount &&
+                pending.Stock.Amount == pending.StockUnits &&
                 InPack(body.Backpack, pending.Material) == pending.Stock.Amount)
             {
                 Order current = Plan(body, pending.System, pending.Tools, pending.Recipe.ItemType);
                 if (current != null && current.Material == pending.Material && current.Short == 0)
                 {
                     current.Stock = pending.Stock;
+                    current.StockUnits = pending.StockUnits;
                     current.Outlay = pending.Outlay;
                     return current;
                 }
@@ -221,8 +222,9 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static Order BestBatch(ResidentMobile body, ResidentRecord person, Order basic,
-            List<BaseVendor> buyers, Type input, int available, int price, bool whole, bool owned = false)
+            List<BaseVendor> buyers, Type input, int available, int price, bool whole, SettlementRecord paid = null)
         {
+            bool owned = paid != null;
             if (buyers == null || buyers.Count == 0 || available < 1 || price < 1 || basic == null ||
                 basic.Tool == null || basic.Tool.CraftSystem != basic.System || basic.Tool.UsesRemaining <= 0 ||
                 BaseVendor.BeggingPose(body) != 0 || !CraftWork.TimeLeft(person, DateTime.UtcNow))
@@ -246,11 +248,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             Order best = null;
             double gain = 0;
+            // A whole public supply lot can leave useful stock. The first
+            // product alone must cover the entire price, risk and tool wear.
+            bool surplus = whole && ResidentEconomy.SupplyName(input) != null &&
+                (!owned || paid.Kind == "Listing");
             foreach (CraftItem recipe in Catalogue(basic.System))
             {
                 CraftRes resource = recipe.Resources.GetAt(0);
                 int units = resource.Amount;
-                if (Material(resource.ItemType) != material || units > available || (whole && units != available))
+                if (Material(resource.ItemType) != material || units > available || (whole && !surplus && units != available))
                     continue;
                 int cost = 0;
                 if (!ShopOrder.AddCost(price, whole ? 1 : units, ref cost) || cost > spendable)
@@ -270,6 +276,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 gain = profit;
                 plan.Outlay = cost;
+                plan.StockUnits = whole ? available : units;
                 plan.ExpectedGain = profit;
                 best = plan;
             }
@@ -381,11 +388,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Received(ResidentMobile body, Order order, Item item)
         {
-            if (order != null && order.Outlay > 0 && item != null && item.Parent == body.Backpack &&
-                Material(item.GetType()) == order.Material && item.Amount == order.Recipe.Resources.GetAt(0).Amount &&
+            if (order == null || order.Outlay <= 0 || item == null || item.Parent != body.Backpack)
+                return;
+            int units = order.StockUnits > 0 ? order.StockUnits : order.Recipe.Resources.GetAt(0).Amount;
+            if (Material(item.GetType()) == order.Material && item.Amount == units &&
                 InPack(body.Backpack, order.Material) == item.Amount && PlainMaterial(item))
             {
                 order.Stock = item;
+                order.StockUnits = units;
                 body.ToolBatch = order;
             }
         }
@@ -423,7 +433,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             }
             Received(body, BestBatch(body, person, Select(body, person), MerchantWork.Buyers(body, person),
-                stock.GetType(), stock.Amount, (int)paid.Gold, true, true), stock);
+                stock.GetType(), stock.Amount, (int)paid.Gold, true, paid), stock);
         }
 
         internal static bool PlainMaterial(Item item)
