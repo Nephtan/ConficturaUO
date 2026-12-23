@@ -144,6 +144,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 entry.Due = DateTime.MinValue;
         }
 
+        // Keep a successful use on the same timetable as PacketHandlers.UseReq.
+        // Both clocks must be ready before the next ordinary work decision.
+        internal static void AfterUse(ResidentMobile body, ResidentRecord profile)
+        {
+            Entry entry;
+            if (!OwnsStep(body) || !Entries.TryGetValue(body, out entry) || TurnBasedCombatBridge.IsParticipant(body))
+                return;
+
+            DateTime ready = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(500);
+            if (body.NextActionTime > ready)
+                ready = body.NextActionTime;
+            entry.Due = ready;
+            profile.ResumeUtc = ready.ToUniversalTime().Ticks;
+        }
+
         internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
         {
             CompanionParty.RebaseCare(actor, logical, wall);

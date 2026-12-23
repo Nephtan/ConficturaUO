@@ -1639,7 +1639,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Remove(body);
                 ++profile.IntentEpoch;
                 profile.Intent = "Entering the bank";
-                profile.ResumeUtc = now.AddSeconds(3).Ticks;
+                ActorRoutine.AfterUse(body, profile);
                 Notice(body, "entrance", "Bank");
                 return true;
             }

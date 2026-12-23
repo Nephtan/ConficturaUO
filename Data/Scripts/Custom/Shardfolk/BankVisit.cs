@@ -349,10 +349,11 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Continue(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             Journey trip = Read(body);
-            profile.ResumeUtc = now.AddSeconds(12).Ticks;
+            // Only failed visits need a retry delay. Walking already has its own clock.
             if (trip == null)
             {
                 profile.Intent = "Waiting for the bank entrance";
+                profile.ResumeUtc = now.AddSeconds(12).Ticks;
                 return false;
             }
 
@@ -378,23 +379,33 @@ namespace Server.Custom.Confictura.Shardfolk
                     body.Direction = body.GetDirectionTo(site.Focus);
                     Neighborhood.Arrive(body, profile, site, now, DailyLife.Nearby(body));
                     Errands.Arrive(body, profile, site, now, false, work);
+                    ActorRoutine.AfterUse(body, profile);
                     return true;
                 }
+                ActorRoutine.Wake(body, true);
                 return false;
             }
 
             PublicDoor exit = ExitNear(body, trip.Entrance.PointDest);
             profile.Intent = "Waiting to leave the bank";
-            if (exit == null)
-                return false;
-            if (!body.InRange(exit, 2) || !body.InLOS(exit))
-                return ResidentTravel.StartLocal(body, exit.Location, 2, false);
-            if (!Use(body, exit, trip, true))
-                return false;
+            if (exit != null)
+            {
+                if (!body.InRange(exit, 2) || !body.InLOS(exit))
+                {
+                    if (ResidentTravel.StartLocal(body, exit.Location, 2, false))
+                        return true;
+                }
+                else if (Use(body, exit, trip, true))
+                {
+                    profile.Intent = Returning;
+                    ++profile.IntentEpoch;
+                    ActorRoutine.AfterUse(body, profile);
+                    return true;
+                }
+            }
 
-            profile.Intent = Returning;
-            ++profile.IntentEpoch;
-            return true;
+            profile.ResumeUtc = now.AddSeconds(12).Ticks;
+            return false;
         }
     }
 }
