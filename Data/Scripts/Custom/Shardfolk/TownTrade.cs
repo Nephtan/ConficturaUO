@@ -56,7 +56,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return cash < 0 || bank < 0 ? 0 : (long)cash + bank;
         }
 
-        // One decision reads a single shelf. GetBuyInfo copies the entire
+        // Each lookup reads a single shelf. GetBuyInfo copies the entire
         // catalogue. Never retain this view across turns or trust it for payment.
         private static IEnumerable<GenericBuyInfo> Visible(BaseVendor shop)
         {

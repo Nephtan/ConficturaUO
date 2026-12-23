@@ -38,6 +38,8 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Limit = m_Tiles ? range : (range + (1 << Map.SectorShift) - 1) >> Map.SectorShift;
         }
 
+        internal bool Queued { get { return m_Choices.Count > 0; } }
+
         internal bool Finished { get { return m_Ring > m_Limit && m_Choices.Count == 0; } }
 
         internal static bool Guarded(Map map, Point3D p)

@@ -743,6 +743,41 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static Waypoint NextMatch(ResidentMobile body, ResidentRecord profile, Outing trip,
+            WorkRoute.Need work, SiteUse use, int budget, DateTime now)
+        {
+            // A sector can contain several unrelated counters. Use only choices
+            // already found, retaining the visit order and charging every rejection.
+            bool working = work != WorkRoute.Need.None;
+            int attempts = working && use == SiteUse.Shop ? 4 : 1;
+            Waypoint next;
+            while (true)
+            {
+                next = NextSite(body, trip, work, budget);
+                if (next == null)
+                    return null;
+                if (next.Entity != null && trip.VisitedStalls != null &&
+                    (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
+                        work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
+                    next = null;
+                if (work == WorkRoute.Need.Deed && trip.MissedOffices != null && next != null &&
+                    next.Entity != null && trip.MissedOffices.Contains(next.Entity.Serial))
+                    next = null;
+                if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
+                    ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
+                        (trip.BankStreets != null && trip.BankStreets.Excludes(body, next)) ||
+                        RoadDanger.Avoid(profile, next.Facet, next.Focus, now)))
+                    next = null;
+                if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
+                    next = null;
+                if (next != null || --attempts == 0 || !trip.Scan.Queued ||
+                    trip.Slices + 1 >= trip.SearchLimit)
+                    return next;
+                ++trip.Slices;
+                budget = 0;
+            }
+        }
+
         internal static bool WalkingToShop(ResidentMobile body, long epoch, Point3D goal)
         {
             Outing trip;
@@ -1500,21 +1535,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
                         trip.SearchLimit = working ? 64 : 16;
                     }
-                    Waypoint next = NextSite(body, trip, work, terrain ? (working ? 256 : 96) : 4);
-                    if (next != null && next.Entity != null && trip.VisitedStalls != null &&
-                        (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
-                            work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
-                        next = null;
-                    if (work == WorkRoute.Need.Deed && trip.MissedOffices != null && next != null &&
-                        next.Entity != null && trip.MissedOffices.Contains(next.Entity.Serial))
-                        next = null;
-                    if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
-                        ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
-                            (trip.BankStreets != null && trip.BankStreets.Excludes(body, next)) ||
-                            RoadDanger.Avoid(profile, next.Facet, next.Focus, now)))
-                        next = null;
-                    if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
-                        next = null;
+                    Waypoint next = NextMatch(body, profile, trip, work, use,
+                        terrain ? (working ? 256 : 96) : 4, now);
                     if (next != null)
                     {
                         bool repeated = !working && trip.Last != null && trip.Last.Purpose == use &&
