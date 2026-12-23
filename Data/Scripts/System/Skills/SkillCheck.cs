@@ -775,6 +775,11 @@ namespace Server.Misc
                     return false;
             }
 
+            return CanRaiseIndividual(from, stat);
+        }
+
+        private static bool CanRaiseIndividual(Mobile from, Stat stat)
+        {
             if (from.StatCap > 250)
             {
                 switch (stat)
@@ -806,6 +811,12 @@ namespace Server.Misc
         public static void IncreaseStat(Mobile from, Stat stat, bool atrophy)
         {
             atrophy = atrophy || (from.RawStatTotal >= from.StatCap);
+
+            // One donor point makes room at the total cap. It cannot lift an
+            // individual limit or make an already excessive total eligible.
+            if (atrophy && from is PlayerMobile &&
+                (from.RawStatTotal > from.StatCap || !CanRaiseIndividual(from, stat)))
+                return;
 
             switch (stat)
             {
