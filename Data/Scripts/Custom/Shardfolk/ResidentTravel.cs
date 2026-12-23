@@ -34,6 +34,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool CheckedField;
             internal Waypoint FieldSite, Resource;
             internal bool Nearby;
+            internal bool SharedApproach;
             internal bool CheckApproaches;
             internal int Pauses;
             internal ResidentMobile Requester;
@@ -77,7 +78,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
-                return (Nearby || CheckApproaches || HuntReturn || BankRoad) && (Resource == null || Resource.HarvestSight(point)) &&
+                return (Nearby || SharedApproach || CheckApproaches || HuntReturn || BankRoad) &&
+                    (Resource == null || Resource.HarvestSight(point)) &&
                     StandingSpots.Redirect(Traveler, Spot, point, Goal, Reach, Center, Tried, now);
             }
         }
@@ -336,9 +338,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 !TurnBasedCombatBridge.IsParticipant(body) && WorldActors.Playable(body.Map);
         }
 
-        internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center)
+        internal static bool StartLocal(ResidentMobile body, Point3D goal, int reach, bool center, bool publicStop = false)
         {
-            return body != null && Begin(body, body.Map, goal, reach, center, true);
+            if (body == null || !Begin(body, body.Map, goal, reach, center, true))
+                return false;
+            Trips[body].SharedApproach = publicStop && !center && reach > 0;
+            return true;
         }
 
         internal static bool BankWalk(ResidentMobile body, Point3D goal, int reach, bool returning)
@@ -406,7 +411,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Haul(ResidentMobile body, Point3D goal, int reach)
         {
-            if (!StartLocal(body, goal, reach, false))
+            if (!StartLocal(body, goal, reach, false, true))
                 return false;
             Trips[body].Hauling = true;
             return true;
@@ -882,8 +887,7 @@ namespace Server.Custom.Confictura.Shardfolk
             LeaveGate(body, trip, now);
             trip.Expected = body.Location;
             trip.Reported = false;
-            // Nearby work can inspect all viable approaches together. Rebuild once
-            // for a changed doorway. Keep long journeys and explicit travel intact.
+            // Nearby work keeps its shorter search and doorway retry.
             trip.Nearby = trip.Local && trip.Exit == null && trip.Reach > 0 &&
                 RoadGraph.Distance(body.Location, trip.Goal) <= 12;
             // A wall may separate two valid sides of the same entrance. Share
@@ -929,12 +933,19 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
+            // Check the other legal sides of a town stop in the same search.
+            // A mill across town may need a more direct bearing on the first retry.
+            else if (trip.SharedApproach)
+            {
+                bool direct = (trip.Attempts == 0 && DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal)) ||
+                    (trip.Hauling && trip.Attempts == 1 && trip.Steps == 0);
+                trip.Route = direct ? RoadGraph.Search.Approach(body, trip.Spot, trip.Alternative) :
+                    new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
+            }
             // A distant public offer can expire while the buyer searches for a
             // cheaper route. Favor progress on the first direct approach only.
-            else if (trip.Attempts == 0 && trip.Reach > 0 && !trip.Center &&
-                ((trip.Local && DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal)) ||
-                (!trip.Local && trip.Appointment != null && trip.Exit == null &&
-                RoadGraph.Distance(body.Location, trip.Goal) > 48)))
+            else if (trip.Attempts == 0 && trip.Reach > 0 && !trip.Center && !trip.Local &&
+                trip.Appointment != null && trip.Exit == null && RoadGraph.Distance(body.Location, trip.Goal) > 48)
                 trip.Route = RoadGraph.Search.Counter(body, trip.Spot);
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);

@@ -1841,12 +1841,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     !body.InRange(destination, WorkRadius);
                 bool hauling = work == WorkRoute.Need.Spin || work == WorkRoute.Need.Weave ||
                     work == WorkRoute.Need.Mill || work == WorkRoute.Need.Forge;
+                bool publicStop = use == SiteUse.Shop || use == SiteUse.Citizen ||
+                    use == SiteUse.Hangout || use == SiteUse.Healer;
                 if (trip.Walking || !(distant ? ResidentTravel.WalkHomeRoad(body, destination, reach) :
                     working && use == SiteUse.Bank && site.Entity is Server.Items.PublicDoor ?
                         ResidentTravel.BankWalk(body, destination, reach, false) :
                     gathering ? ResidentTravel.WalkToResource(body, site) :
                     hauling ? ResidentTravel.Haul(body, destination, reach) :
-                    ResidentTravel.StartLocal(body, destination, reach, exact || use == SiteUse.Residence || use == SiteUse.Plot)))
+                    ResidentTravel.StartLocal(body, destination, reach,
+                        exact || use == SiteUse.Residence || use == SiteUse.Plot, publicStop)))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
