@@ -259,6 +259,21 @@ namespace Server.Custom.Confictura.Shardfolk
                 (leader.StatCap >= 300 || CompleteTip(PersonalTip(leader)));
         }
 
+        // Only the adjacent formation step can choose this otherwise forbidden
+        // trigger. The native floor still owns completion and all cap checks.
+        internal static bool CanFollowThroughObsidian(ResidentMobile body, Mobile owner)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(body, out seat) || seat.m_Leader != owner)
+                return false;
+            if (body.SkillEther == 0 && body.StatCap <= 250)
+                return MayFinishEther(body, PersonalTip(body));
+
+            // A completed Titan must also be able to walk back out.
+            return body.SkillEther == 5000 && body.StatCap >= 300 && seat.EtherLeader() == owner &&
+                owner.InRange(body, 4) && owner.CanSee(body);
+        }
+
         // The ordinary Titan already accepted the kill and settled the human prizes.
         // Match its personal range and element, without entering the player reward path.
         private static void CreditTitan(BaseCreature foe, ResidentMobile body, PlayerMobile leader)

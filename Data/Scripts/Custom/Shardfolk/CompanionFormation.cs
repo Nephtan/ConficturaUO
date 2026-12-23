@@ -1,5 +1,6 @@
 using System;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
 
@@ -386,6 +387,29 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Abs(range - radius) * 16 + Math.Min(difference, perimeter - difference);
         }
 
+        private static RoadGraph.Link ObsidianStep(RoadGraph road, ResidentMobile body, Mobile owner,
+            Direction heading, int x, int y, DateTime now)
+        {
+            Map map = body.Map;
+            if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                return null;
+
+            foreach (Item item in map.GetSector(x, y).Items)
+            {
+                if (item.X != x || item.Y != y || item.Deleted || item.GetType() != typeof(ApproachObsidian) ||
+                    item.Parent != null || item.Map != map || item.BlocksFit || item.Movable)
+                    continue;
+
+                if (!CompanionParty.CanFollowThroughObsidian(body, owner))
+                    return null;
+                RoadGraph.Link step = road.Probe(body, body.Location, heading, item);
+                if (step != null && step.Door == null && step.End == item.Location &&
+                    map.CanFit(step.End, 16, true, false) && StandingSpots.Free(map, step.End, body, now))
+                    return step;
+            }
+            return null;
+        }
+
         private static int RallyScore(Mobile owner, int x, int y, int side, int radius, Mobile avoid)
         {
             int range = Math.Max(Math.Abs(x - owner.X), Math.Abs(y - owner.Y));
@@ -431,8 +455,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (score >= best)
                     continue;
                 RoadGraph.Link step = road.Probe(body, body.Location, heading, null);
+                if (step == null && avoid == null)
+                    step = ObsidianStep(road, body, owner, heading, a, b, now);
+                else if (step != null && !StandingSpots.Available(map, step.End, body, now))
+                    continue;
                 if (step == null || step.Door != null || landing == step.End ||
-                    !StandingSpots.Available(map, step.End, body, now) ||
                     !StandingSpots.Near(map, step.End, owner.Location, avoid == null ? 3 : 18))
                     continue;
 
