@@ -339,7 +339,13 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (person.Transactions.Count == 0 || body.Backpack == null)
                 return;
-            SettlementRecord paid = person.Transactions[person.Transactions.Count - 1];
+            // Meals and cash transfers do not supersede a paid material order.
+            // Stop at the first other receipt, even if the purchase no longer qualifies.
+            int index = person.Transactions.Count - 1;
+            SettlementRecord paid = person.Transactions[index];
+            while (index > 0 && paid.State == "Settled" &&
+                (paid.Kind == "Meal" || paid.Kind == "Deposit" || paid.Kind == "Withdrawal"))
+                paid = person.Transactions[--index];
             if (paid.State != "Settled" || (paid.Kind != "Practice" && paid.Kind != "Listing") ||
                 paid.Gold <= 0 || paid.Gold > 60000)
                 return;
