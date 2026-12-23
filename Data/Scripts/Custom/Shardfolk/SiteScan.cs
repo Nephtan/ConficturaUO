@@ -223,12 +223,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 return 1;
             }
-            if (m_Purpose == SiteUse.PlayerShop)
+            if (m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Shop)
             {
                 bool found = false;
                 foreach (Mobile actor in sector.Mobiles)
                 {
-                    if (!(actor is Server.Mobiles.PlayerVendor))
+                    // Only a BaseVendor can yield an ordinary shop in Waypoint.For.
+                    // Any possible counter still costs a full sector and all checks.
+                    if (m_Purpose == SiteUse.PlayerShop ? !(actor is Server.Mobiles.PlayerVendor) :
+                        !(actor is Server.Mobiles.BaseVendor))
                         continue;
                     found = true;
                     Consider(Waypoint.ForPurpose(actor, m_Purpose));
@@ -243,7 +246,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             foreach (Mobile actor in sector.Mobiles)
                 Consider(Waypoint.ForPurpose(actor, m_Purpose));
-            if (m_Purpose == SiteUse.Shop || m_Purpose == SiteUse.Healer ||
+            if (m_Purpose == SiteUse.Healer ||
                 m_Purpose == SiteUse.Hangout || m_Purpose == SiteUse.Citizen)
                 return 1;
             foreach (Item item in sector.Items)
@@ -276,7 +279,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
             // Up to 16 simple exclusions per ordinary sector.
-            int quick = m_Equipment || m_Purpose == SiteUse.PlayerShop ? budget * 16 : 0;
+            int quick = m_Equipment || m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Shop ? budget * 16 : 0;
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget > 0)
             {
                 int r = m_Ring;
