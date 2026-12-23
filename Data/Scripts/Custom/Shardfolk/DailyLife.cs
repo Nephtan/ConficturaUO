@@ -797,8 +797,11 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static WorkRoute.Need RequestedTool(ResidentMobile body)
         {
             Outing trip;
-            return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.BrowseStalls ?
-                trip.ToolSearch : WorkRoute.Need.None;
+            if (!Days.TryGetValue(body, out trip))
+                return WorkRoute.Need.None;
+            if (trip.ShopTool != WorkRoute.Need.None)
+                return trip.ShopTool;
+            return trip.Work == WorkRoute.Need.BrowseStalls ? trip.ToolSearch : WorkRoute.Need.None;
         }
 
         private static bool ToolCounter(WorkRoute.Need work)
@@ -1009,10 +1012,10 @@ namespace Server.Custom.Confictura.Shardfolk
         // Compare the shop we actually reached. A missed public offer must
         // leave the ordinary shop search available, including this counter.
         private static bool CompareCounter(ResidentMobile body, ResidentRecord profile, Outing trip,
-            DateTime now, WorkRoute.Need work, Server.Mobiles.BaseVendor counter)
+            DateTime now, WorkRoute.Need work, Server.Mobiles.BaseVendor counter, out Waypoint stall)
         {
-            if (!ResidentEconomy.HasNotices || trip.ToolSearch != WorkRoute.Need.None ||
-                trip.CheckOffersAfter == DateTime.MaxValue || !ResidentEconomy.PublicStop(body, counter))
+            stall = null;
+            if (trip.ToolSearch != WorkRoute.Need.None || !ResidentEconomy.PublicStop(body, counter))
                 return false;
             if (WorkGear.Missing(body, profile, work) != null)
                 trip.ShopTool = work;
@@ -1021,7 +1024,17 @@ namespace Server.Custom.Confictura.Shardfolk
             else
                 return false;
 
-            bool chosen = ConsiderMarketTrip(body, profile, trip, now, false, counter);
+            double value;
+            stall = MerchantWork.CompareHere(body, profile, now, out value);
+            if (stall != null && value <= ResidentEconomy.CounterValue(body, profile, counter))
+            {
+                stall = null;
+                value = 0;
+            }
+            bool chosen = ResidentEconomy.HasNotices && trip.CheckOffersAfter != DateTime.MaxValue &&
+                ConsiderMarketTrip(body, profile, trip, now, false, counter, value);
+            if (!chosen && stall != null)
+                trip.ToolSearch = trip.ShopTool;
             if (trip.Appointment == null)
                 trip.EndComparison();
             if (chosen)
@@ -1030,12 +1043,12 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip,
-            DateTime now, bool firstAid = false, Server.Mobiles.BaseVendor counter = null)
+            DateTime now, bool firstAid = false, Server.Mobiles.BaseVendor counter = null, double available = 0)
         {
             if ((!firstAid && counter == null && now < trip.CheckOffersAfter) || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
                 return false;
             trip.CheckOffersAfter = now.AddSeconds(15);
-            ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now, counter);
+            ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now, counter, available);
             if (offer == null)
                 return false;
             if (body.Map == offer.Facet && body.InRange(offer.Place, 2))
@@ -1695,9 +1708,21 @@ namespace Server.Custom.Confictura.Shardfolk
             bool refusedSupply = false;
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
             if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
-                (ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply) &&
-                CompareCounter(body, profile, trip, now, work, (Server.Mobiles.BaseVendor)host))
-                return true;
+                (ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply))
+            {
+                Waypoint stall;
+                if (CompareCounter(body, profile, trip, now, work, (Server.Mobiles.BaseVendor)host, out stall))
+                    return true;
+                if (stall != null)
+                {
+                    // Both counters are in reach now. Commit to one normal visit.
+                    trip.Work = work = WorkRoute.Need.BrowseStalls;
+                    site = stall;
+                    use = stall.Purpose;
+                    host = (Mobile)stall.Entity;
+                    body.Direction = body.GetDirectionTo(stall.Focus);
+                }
+            }
             // A reached shop still owns the walking target until checkout. Reconsider
             // personal purchases here after local offers, never during the approach.
             if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&

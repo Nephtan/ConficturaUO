@@ -66,11 +66,23 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool HasNotices { get { return Offers.Count != 0; } }
 
-        // Reuse the fraction of the offer window left after travel. Small savings
-        // can disappear on a risky detour. There is no additional fee or hold.
-        internal static bool WorthTrip(int price, int local, double remaining)
+        // Compare like needs. A cheaper usable tool scores higher, while
+        // materials compete on the return from a whole attainable batch.
+        internal static double CounterValue(ResidentMobile body, ResidentRecord person, BaseVendor here)
         {
-            return price > 0 && local > 0 && price < local * remaining;
+            if (here == null)
+                return 0;
+            WorkRoute.Need need = DailyLife.MissingTool(body);
+            if (need == WorkRoute.Need.None)
+                return WorkshopOrders.ShelfGain(body, person, here, MerchantWork.Buyers(body, person));
+            Type[] choices = WorkGear.Missing(body, person, need);
+            if (choices == null)
+                return 0;
+            GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here));
+            if (stock == null || stock.Hue != 0 || stock.Price > TownTrade.Balance(body) - TradeBook.Reserve(person) ||
+                (need == WorkRoute.Need.Shears && !DailyLife.CanBuyForDressings(body, person, stock.Price)))
+                return 0;
+            return 1.0 / stock.Price;
         }
 
         private static double Benefit(ResidentMobile body, ResidentRecord person, PublicOffer offer,
@@ -95,19 +107,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     body.Backpack.GetAmount(typeof(Gold)) < offer.Price || MerchantWork.Limit(body, person) < offer.Price ||
                     !WorkGear.ForWork(body, person, work, offer.Product, offer.Price))
                     return 0;
-                if (here != null)
-                {
-                    Type[] choices = WorkGear.Missing(body, person, work);
-                    if (choices == null)
-                        return 0;
-                    long funds = TownTrade.Balance(body) - TradeBook.Reserve(person);
-                    GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here));
-                    if (stock != null && stock.Hue == 0 && stock.Price <= funds &&
-                        (work != WorkRoute.Need.Shears || DailyLife.CanBuyForDressings(body, person, stock.Price)) &&
-                        !WorthTrip(offer.Price, stock.Price, remaining))
-                        return 0;
-                }
-                return 1 + retail - offer.Price;
+                double value = 1.0 / offer.Price;
+                return value * remaining > CounterValue(body, person, here) ? value : 0;
             }
             if (offer.Buying)
             {
@@ -146,7 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static PublicOffer Destination(ResidentMobile body, ResidentRecord person, DateTime now,
-            BaseVendor counter = null)
+            BaseVendor counter = null, double available = 0)
         {
             bool needsTool = DailyLife.MissingTool(body) != WorkRoute.Need.None;
             bool inputs = DailyLife.SeekingMaterials(body);
@@ -190,6 +191,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     !RoadGraph.CanVisit(body, notice.Facet, notice.Place))
                     continue;
                 double value = benefit * remaining;
+                if (value <= available)
+                    continue;
                 if (best == null || value > score || (value == score && cost < shortest))
                 {
                     best = notice;

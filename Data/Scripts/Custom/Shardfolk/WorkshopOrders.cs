@@ -307,14 +307,19 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             List<BaseVendor> buyers = MerchantWork.Buyers(body, person);
             Order plan = ForParcel(body, person, product, units, price, buyers);
-            if (plan == null || shop == null)
-                return plan;
+            return plan != null && plan.ExpectedGain * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;
+        }
+
+        internal static double ShelfGain(ResidentMobile body, ResidentRecord person, BaseVendor shop, List<BaseVendor> buyers)
+        {
+            if (shop == null)
+                return 0;
             Order basic = Select(body, person);
             GenericBuyInfo row = basic == null ? null : Line(shop, basic);
             if (row == null || row.Hue != 0)
-                return plan;
+                return 0;
             Order local = BestBatch(body, person, basic, buyers, row.Type, row.Amount, row.Price, false);
-            return local == null || plan.ExpectedGain * remaining > local.ExpectedGain ? plan : null;
+            return local == null ? 0 : local.ExpectedGain;
         }
 
         internal static void Received(ResidentMobile body, Order order, Item item)

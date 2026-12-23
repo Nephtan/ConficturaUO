@@ -223,6 +223,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static VendorItem Choose(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
+            double score;
+            return Choose(body, person, site, out score);
+        }
+
+        private static VendorItem Choose(ResidentMobile body, ResidentRecord person, Waypoint site, out double score)
+        {
+            score = 0;
             PlayerVendor shop = site.Entity as PlayerVendor;
             if (!Suitable(body, person, site, shop) || !AtCounter(body, site))
                 return null;
@@ -235,7 +242,6 @@ namespace Server.Custom.Confictura.Shardfolk
             if (buyers != null && buyers.Count == 0)
                 return null;
             VendorItem best = null;
-            double score = 0;
             foreach (Item item in shop.Backpack.Items)
             {
                 VendorItem offer = shop.GetVendorItem(item);
@@ -290,10 +296,16 @@ namespace Server.Custom.Confictura.Shardfolk
         // Only inspect goods at the normal buying distance, never across town.
         internal static Waypoint SuppliesHere(ResidentMobile body, ResidentRecord person, DateTime now)
         {
-            if (!Personal(person))
-                return null;
+            double value;
+            return Personal(person) ? CompareHere(body, person, now, out value) : null;
+        }
+
+        // The vendor must be close enough for a legal purchase right now.
+        // Knowing an address never reveals a price or the contents of a pack.
+        internal static Waypoint CompareHere(ResidentMobile body, ResidentRecord person, DateTime now, out double value)
+        {
+            value = 0;
             Waypoint best = null;
-            double value = 0;
             IPooledEnumerable nearby = body.GetMobilesInRange(3);
             try
             {
@@ -306,10 +318,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (site == null || site.Purpose != SiteUse.PlayerShop || DailyLife.BusyCounter(body, site) ||
                         RoadDanger.Avoid(person, body.Map, site.Focus, now) || !vendor.CanInteractWith(body, false))
                         continue;
-                    VendorItem offer = Choose(body, person, site);
-                    if (offer == null)
+                    double score;
+                    if (Choose(body, person, site, out score) == null)
                         continue;
-                    double score = Margin(body, person, offer, null);
                     if (score > value)
                     {
                         value = score;
