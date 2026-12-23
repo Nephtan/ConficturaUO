@@ -27,8 +27,11 @@ namespace Server.Custom.Confictura.Shardfolk
             public DateTime Expires;
         }
 
+        private enum PlanTurn { Other, Served, Waiting }
+
         private sealed class Entry
         {
+            public PlanTurn Plan;
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
@@ -42,6 +45,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
         private static readonly Queue<Entry> Waiting = new Queue<Entry>();
+        private static readonly List<Entry> Round = new List<Entry>(48);
+        private static readonly List<Entry> PlanOrder = new List<Entry>(48);
         private static readonly List<ResidentMobile> Surveys = new List<ResidentMobile>(48);
         private static readonly List<Entry> Walkers = new List<Entry>();
         private static Timer m_Timer;
@@ -237,7 +242,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (plan != null)
                         plan(body, profile, now);
                     if (entry.Next == null)
-                        DailyLife.Plan(body, profile, now);
+                    {
+                        bool retry;
+                        DailyLife.Plan(body, profile, now, out retry);
+                        if (entry.Next != null)
+                            entry.Plan = PlanTurn.Served;
+                        else if (retry)
+                        {
+                            entry.Plan = PlanTurn.Waiting;
+                            entry.Due = DateTime.MinValue;
+                            return true;
+                        }
+                    }
                 }
                 Request request = entry.Next;
                 if (request == null)
@@ -385,6 +401,32 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentTravel.Slice(running);
             ResidentReturn.Slice();
             Surveys.Clear();
+            try
+            {
+                RunRound(populated, canSearch, utc);
+            }
+            finally
+            {
+                // Only the planning slots change hands. Keep both groups in arrival
+                // order so an odd group cannot keep giving one worker the same slot.
+                foreach (Entry entry in Round)
+                    if (entry.Plan == PlanTurn.Waiting)
+                        PlanOrder.Add(entry);
+                if (PlanOrder.Count > 0)
+                    foreach (Entry entry in Round)
+                        if (entry.Plan == PlanTurn.Served)
+                            PlanOrder.Add(entry);
+                int next = 0;
+                foreach (Entry entry in Round)
+                    Waiting.Enqueue(entry.Plan == PlanTurn.Other || PlanOrder.Count == 0 ? entry : PlanOrder[next++]);
+                PlanOrder.Clear();
+                Round.Clear();
+            }
+            FinishRound(running);
+        }
+
+        private static void RunRound(bool populated, bool canSearch, DateTime utc)
+        {
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)
             {
@@ -396,7 +438,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
 
-                Waiting.Enqueue(entry);
+                Round.Add(entry);
+                entry.Plan = PlanTurn.Other;
                 // Only residents work in an empty world. Town actors retain their sector and player checks.
                 if (!populated && !(actor is ResidentMobile))
                     continue;
@@ -439,7 +482,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         Decide(entry, false);
                 }
             }
+        }
 
+        private static void FinishRound(bool running)
+        {
             if (running && Waiting.Count > 48)
                 WalkReady();
 

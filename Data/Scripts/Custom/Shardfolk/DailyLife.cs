@@ -401,20 +401,41 @@ namespace Server.Custom.Confictura.Shardfolk
             scan.Survey(body.Map, prospecting);
         }
 
-        internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now)
+        // A full planning slot is not a visit. Only continue a current work search.
+        private static bool Searching(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
+            Outing trip;
+            if (profile.ResumeUtc > now.Ticks || !Days.TryGetValue(body, out trip) ||
+                trip.Epoch != profile.IntentEpoch || trip.Walking || trip.Target != null ||
+                trip.Work == WorkRoute.Need.None || (trip.Scan == null &&
+                (trip.Metal == null || trip.Metal.Pending == null) &&
+                (trip.Textiles == null || trip.Textiles.Pending == null)))
+                return false;
+            int period;
+            Current(profile, out period);
+            return trip.Period == period && Locality.Here(body).Decisions > 0 &&
+                RoadGraph.PublicFloor(body.Map, body.Location);
+        }
+
+        internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now, out bool retry)
+        {
+            retry = false;
             // ActorRoutine supplies the combat bridge's local clock. Durable
             // cooldowns and the initial stagger use UTC on every host.
             now = now.ToUniversalTime();
-            if (!Awake || Planned >= MaxPlans || !ResidentTravel.CanTravel(body, profile) ||
-                Facets[body.Map.MapIndex] >= LocalPlans ||
-                !Started(profile, now))
+            if (!Awake || !ResidentTravel.CanTravel(body, profile) || !Started(profile, now))
                 return;
+            if (Planned >= MaxPlans || Facets[body.Map.MapIndex] >= LocalPlans)
+            {
+                retry = Searching(body, profile, now);
+                return;
+            }
             Outing shopping;
             bool privateSteps = HomeLife.Passage(body, profile) || CounterVisit.Interrupted(body, profile) ||
                 (Days.TryGetValue(body, out shopping) && shopping.Counter != null && shopping.Counter.Active);
             if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
             {
+                retry = Searching(body, profile, now);
                 // A gathering trip can be interrupted inside a champion area. Only offer the
                 // walk back to a nearby public work center. No errands or payments here.
                 if (body.Region is Server.Engines.CannedEvil.ChampionSpawnRegion &&
