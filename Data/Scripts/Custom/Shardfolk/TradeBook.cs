@@ -290,22 +290,6 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly string[] Training = { "Training" };
         private static readonly string[] Recovered = { "Recovery" };
 
-        // Each archived Sale records the number of transactions, never units.
-        // Gifts, bank transfers and practice recovery cannot establish demand.
-        internal bool RepeatSales(ResidentRecord person)
-        {
-            SettlementRecord total;
-            int count = m_Totals.TryGetValue(person.Id + "/Sale", out total) ? total.Quantity : 0;
-            if (count >= 2)
-                return true;
-            foreach (SettlementRecord row in person.Transactions)
-                if (row.Kind == "Sale" && row.State == "Settled" && row.Gold > 0 &&
-                    ((Serial)row.Counterparty).IsMobile && row.Counterparty > 0 &&
-                    ((Serial)row.Item).IsItem && ++count >= 2)
-                    return true;
-            return false;
-        }
-
         internal decimal NetEarned(ResidentRecord person)
         {
             // A sample sale can offset training costs, but can never fund a deed by itself.

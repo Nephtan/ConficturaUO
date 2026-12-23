@@ -258,6 +258,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                     sold = ResidentEconomy.Settle(worker, customer, ResidentEconomy.Next(customer), Deal.Listing,
                         m_Vendor.Serial, m_Product.Serial, m_Units, m_Price, tax, settle, site);
+                if (sold && m_Seller is ResidentMobile)
+                    HomeShop.Purchased((ResidentMobile)m_Seller, buyer, m_Product, m_Price);
                 return sold ? Result.Sold : refusal;
             }
             catch (Exception)

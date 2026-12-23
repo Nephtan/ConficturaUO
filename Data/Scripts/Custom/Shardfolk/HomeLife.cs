@@ -10,14 +10,13 @@ namespace Server.Custom.Confictura.Shardfolk
         // Only a reason to visit a bank. Never persist stock, a reservation or a payment.
         internal HomeShop.Quote ShopVisit;
         internal Item ShopSign;
+        internal int SalesOuting;
+        internal long SalesVisitUtc;
     }
 
     internal static partial class ResidentEconomy
     {
-        internal static bool ShopExperience(ResidentRecord person)
-        {
-            return m_Book != null && Terms.Enabled && !Busy && m_Book.RepeatSales(person);
-        }
+        internal static bool ShopTrading { get { return m_Book != null && Terms.Enabled && !Busy; } }
 
         internal static bool Merchandise(ResidentMobile body, ResidentRecord person, Item item)
         {
@@ -144,6 +143,46 @@ namespace Server.Custom.Confictura.Shardfolk
 
     internal static class HomeShop
     {
+        internal const string Demand = "customer/";
+
+        // Only confirmed customer checkouts get here. Sales totals also include
+        // town vendors and lose product detail, so never reconstruct a visit from them.
+        internal static void Purchased(ResidentMobile owner, Mobile buyer, Item item, int price)
+        {
+            if (owner == null || buyer == null || owner == buyer || item == null || price <= 0 ||
+                buyer.AccessLevel != AccessLevel.Player)
+                return;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(owner);
+            ResidentMobile worker = buyer as ResidentMobile;
+            if (person == null || (worker == null ? !ResidentRegistry.IsHumanOnline(buyer) :
+                ResidentRegistry.ActiveProfile(worker) == null))
+                return;
+
+            // Several lots on one outing are one occasion. An offer never survives
+            // a restart. A new visit still needs a new payment after loading.
+            DateTime now = DateTime.UtcNow;
+            if (owner.SalesVisitUtc == 0 || owner.SalesOuting != owner.OutingNumber)
+            {
+                owner.SalesOuting = owner.OutingNumber;
+                owner.SalesVisitUtc = now.Ticks;
+            }
+            string key = Demand + item.GetType().FullName;
+            ExperienceRecord prior = Acquaintance.Find(person, key, now);
+            if (prior != null && prior.SeenUtc >= owner.SalesVisitUtc)
+                return;
+            bool repeat = prior != null && prior.Subject == person.Serial && prior.Fact == "paid" &&
+                prior.SeenUtc > 0 && (prior.Value == 1 || prior.Value == 2);
+            Acquaintance.Store(person, new ExperienceRecord { Key = key, Subject = person.Serial, Fact = "paid",
+                Value = repeat ? 2 : 1, SeenUtc = owner.SalesVisitUtc, ExpiresUtc = DateTime.MaxValue.Ticks });
+        }
+
+        internal static bool RepeatSales(ResidentRecord person, Item item)
+        {
+            ExperienceRecord note = Acquaintance.Find(person, Demand + item.GetType().FullName, DateTime.UtcNow);
+            return note != null && note.Fact == "paid" && note.Subject == person.Serial &&
+                note.SeenUtc > 0 && note.Value == 2;
+        }
+
         internal sealed class Quote
         {
             internal SmallOldHouse House;
@@ -185,6 +224,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!WorkLots.Held(body, lot))
                     continue;
                 Item item = World.FindItem(lot.Serial);
+                if (seller == null && (item == null || !RepeatSales(person, item)))
+                    continue;
                 int ask = ResidentEconomy.ShelfPrice(body, person, item);
                 int tax = 0;
                 if (ask > 0 && (seller == null || StallOrder.Tax(seller, ask, out tax)) &&
@@ -201,7 +242,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return person.House != 0 && !person.Retired && BaseHouse.NewVendorSystem &&
                 CityHomes.Pending(person) == null && !body.OwesBackTaxes && body.BackTaxesAmount <= 0 &&
                 Neighborhood.Disposition(person) != Neighborhood.Manner.Reserved &&
-                BuilderWork.Title(body, person) && ResidentEconomy.ShopExperience(person) &&
+                BuilderWork.Title(body, person) && ResidentEconomy.ShopTrading &&
                 Surplus(body, person, null) != null;
         }
 
@@ -385,9 +426,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (quote == null)
                 return 0;
             if (quote.Until <= DateTime.UtcNow || person.House == 0 || quote.House != BuilderWork.Home(body, person) ||
-                !Vacant(quote.House) || (quote.Paper == typeof(WoodenBox) ?
-                ShoppingFor(body, person, quote.House) != quote.Paper : Permit(body, quote.House) != quote.Paper) ||
-                HasPaper(body.Backpack) || HasPaper(body.FindBankNoCreate()) ||
+                ShoppingFor(body, person, quote.House) != quote.Paper ||
                 quote.Amount > ResidentEconomy.HomeSavings(body, person) ||
                 TownTrade.Balance(body) - quote.Amount < TradeBook.Reserve(person))
             {

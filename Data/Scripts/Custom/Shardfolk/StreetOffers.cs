@@ -328,8 +328,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     ResidentStats.Add(ResidentEvent.DirectEarned, price);
                     if (ask.Person.Transactions[ask.Person.Transactions.Count - 1].Kind == "Recovery")
                         ResidentStats.Add(ResidentEvent.Recovery, price);
-                    else if (ask.Person.Job == "Crafter")
-                        ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
+                    else
+                    {
+                        HomeShop.Purchased(ask.Body, buyer, parcel, price);
+                        if (ask.Person.Job == "Crafter")
+                            ResidentStats.Craft(ask.Person, CraftEvent.Income, price);
+                    }
                 }
                 return true;
             }

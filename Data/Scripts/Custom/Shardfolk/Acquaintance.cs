@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Neighborhood.PublicFact(key))
                 return Audience.Public;
             if (Neighborhood.PrivateNote(key) || key == HuntingTrip.Key || key == CityHomes.ShopChange || key == HomeShop.ReturnKey ||
+                key.StartsWith(HomeShop.Demand, StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.RetreatPrefix, StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
                 return Audience.Actor;
@@ -124,7 +125,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (key.StartsWith(Prefix + "aid/", StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
                 return 2;
-            return key.StartsWith(Prefix + "pair/", StringComparison.Ordinal) ||
+            return key.StartsWith(HomeShop.Demand, StringComparison.Ordinal) ||
+                key.StartsWith(Prefix + "pair/", StringComparison.Ordinal) ||
                 key.StartsWith(Prefix + "battle/", StringComparison.Ordinal) ? 1 : 0;
         }
 
