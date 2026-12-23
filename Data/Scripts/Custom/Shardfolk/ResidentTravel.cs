@@ -816,6 +816,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 ((trip.HuntReturn || (trip.BankRoad && !trip.CheckApproaches)) &&
                 RoadGraph.Distance(body.Location, trip.Spot) > 48))
                 trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
+            // An upstairs lodging can have several valid seats beyond the same
+            // staircase. Search them together before retrying individual seats.
+            else if (trip.Local && trip.Exit == null && trip.Reach > 0 && trip.Attempts == 0 &&
+                !trip.BankRoad && !trip.HuntReturn && !trip.Hauling && Math.Abs(body.Z - trip.Goal.Z) > 16 &&
+                ReturningToLodging(body, trip))
+            {
+                trip.CheckApproaches = true;
+                trip.Route = RoadGraph.Search.Approach(body, trip.Spot, trip.Alternative);
+            }
             else if (trip.CheckApproaches)
                 trip.Route = new RoadGraph.Search(body, trip.Spot, 4096, trip.Alternative);
             // A distant public offer can expire while the buyer searches for a

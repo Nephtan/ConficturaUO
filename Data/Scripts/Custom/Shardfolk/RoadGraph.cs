@@ -553,7 +553,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal static Search Counter(ResidentMobile actor, Point3D goal)
             {
-                return new Search(actor, goal) { m_LongApproach = true };
+                return Approach(actor, goal, null);
+            }
+
+            internal static Search Approach(ResidentMobile actor, Point3D goal, Func<Point3D, DateTime, bool> alternative)
+            {
+                return new Search(actor, goal, 4096, alternative) { m_LongApproach = true };
             }
 
             internal static Search Passage(ResidentMobile actor, Point3D goal, Func<Point3D, DateTime, bool> alternative)
