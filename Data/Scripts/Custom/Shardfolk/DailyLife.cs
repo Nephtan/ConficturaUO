@@ -406,23 +406,6 @@ namespace Server.Custom.Confictura.Shardfolk
             scan.Survey(body.Map, prospecting);
         }
 
-        // Retry only a current search. A missed planning slot starts no visit.
-        private static bool Searching(ResidentMobile body, ResidentRecord profile, DateTime now)
-        {
-            Outing trip;
-            if (profile.ResumeUtc > now.Ticks || !Days.TryGetValue(body, out trip) ||
-                trip.Epoch != profile.IntentEpoch || trip.Walking || trip.Target != null)
-                return false;
-            if (trip.Work == WorkRoute.Need.None ? !trip.ChoosingVisit :
-                trip.Scan == null && (trip.Metal == null || trip.Metal.Pending == null) &&
-                (trip.Textiles == null || trip.Textiles.Pending == null))
-                return false;
-            int period;
-            Current(profile, out period);
-            return trip.Period == period && Locality.Here(body).Decisions > 0 &&
-                RoadGraph.PublicFloor(body.Map, body.Location);
-        }
-
         internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now, out bool retry)
         {
             retry = false;
@@ -431,17 +414,21 @@ namespace Server.Custom.Confictura.Shardfolk
             now = now.ToUniversalTime();
             if (!Awake || !ResidentTravel.CanTravel(body, profile) || !Started(profile, now))
                 return;
-            if (Planned >= MaxPlans || Facets[body.Map.MapIndex] >= LocalPlans)
-            {
-                retry = Searching(body, profile, now);
-                return;
-            }
             Outing shopping;
             bool privateSteps = HomeLife.Passage(body, profile) || CounterVisit.Interrupted(body, profile) ||
                 (Days.TryGetValue(body, out shopping) && shopping.Counter != null && shopping.Counter.Active);
-            if (!privateSteps && (!Locality.Available(body) || !RoadGraph.PublicFloor(body.Map, body.Location)))
+            bool accessible = privateSteps || RoadGraph.PublicFloor(body.Map, body.Location);
+            // Capacity is shared. Missing a slot starts no personal delay or reservation.
+            // ActorRoutine checks the worker and the task again on the next ordinary turn.
+            bool ready = now.Ticks >= profile.ResumeUtc && accessible && (privateSteps || Locality.Here(body).Decisions > 0);
+            if (Planned >= MaxPlans || Facets[body.Map.MapIndex] >= LocalPlans)
             {
-                retry = Searching(body, profile, now);
+                retry = ready;
+                return;
+            }
+            if (!privateSteps && (!accessible || !Locality.Available(body)))
+            {
+                retry = ready;
                 // A gathering trip can be interrupted inside a champion area. Only offer the
                 // walk back to a nearby public work center. No errands or payments here.
                 if (body.Region is Server.Engines.CannedEvil.ChampionSpawnRegion &&

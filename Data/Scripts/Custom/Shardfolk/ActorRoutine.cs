@@ -32,6 +32,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Entry
         {
             public PlanTurn Plan;
+            public int Missed;
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
@@ -407,38 +408,57 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             finally
             {
-                // Only the planning slots change hands. Keep both groups in arrival
-                // order so an odd group cannot keep giving one worker the same slot.
                 foreach (Entry entry in Round)
-                    if (entry.Plan == PlanTurn.Waiting)
-                        PlanOrder.Add(entry);
-                if (PlanOrder.Count > 0)
-                    foreach (Entry entry in Round)
-                        if (entry.Plan == PlanTurn.Served)
-                            PlanOrder.Add(entry);
-                int next = 0;
-                foreach (Entry entry in Round)
-                    Waiting.Enqueue(entry.Plan == PlanTurn.Other || PlanOrder.Count == 0 ? entry : PlanOrder[next++]);
-                PlanOrder.Clear();
+                {
+                    if (entry == null)
+                        continue;
+                    entry.Missed = entry.Plan == PlanTurn.Waiting ? entry.Missed + 1 : 0;
+                    Waiting.Enqueue(entry);
+                }
                 Round.Clear();
+                PlanOrder.Clear();
             }
             FinishRound(running);
         }
 
-        private static void RunRound(bool populated, bool canSearch, DateTime utc)
+        // The next group of 48 can straddle two earlier groups. Compare the
+        // planning turns that actually compete, keeping equal waits in order.
+        private static void TakeRound()
         {
             int budget = Math.Min(Waiting.Count, 48);
             while (budget-- > 0)
             {
                 Entry entry = Waiting.Dequeue();
+                Round.Add(entry);
+                if (entry.Plan == PlanTurn.Other)
+                    continue;
+
+                int index = PlanOrder.Count;
+                while (index > 0 && PlanOrder[index - 1].Missed < entry.Missed)
+                    --index;
+                PlanOrder.Insert(index, entry);
+            }
+
+            int next = 0;
+            for (int i = 0; i < Round.Count; ++i)
+                if (Round[i].Plan != PlanTurn.Other)
+                    Round[i] = PlanOrder[next++];
+        }
+
+        private static void RunRound(bool populated, bool canSearch, DateTime utc)
+        {
+            TakeRound();
+            for (int i = 0; i < Round.Count; ++i)
+            {
+                Entry entry = Round[i];
                 Mobile actor = entry.Actor;
                 if (!OwnsRoutine(actor) || (!(actor is ResidentMobile) && !actor.Map.GetSector(actor).Active))
                 {
                     Entries.Remove(actor);
+                    Round[i] = null;
                     continue;
                 }
 
-                Round.Add(entry);
                 entry.Plan = PlanTurn.Other;
                 // Only residents work in an empty world. Town actors retain their sector and player checks.
                 if (!populated && !(actor is ResidentMobile))
