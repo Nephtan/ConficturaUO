@@ -167,21 +167,20 @@ namespace Server.Custom.Confictura.Shardfolk
             Skill skill = body.Skills[name];
             if (amount < 1 || skill.Lock != SkillLock.Up)
                 return 0;
-            amount = Math.Min(amount, Math.Min(1000, skill.CapFixedPoint) - skill.BaseFixedPoint);
-            amount = Math.Min(amount, Math.Min(7000, body.Skills.Cap) - body.Skills.GetBaseTotal());
+            amount = Math.Min(amount, skill.CapFixedPoint - skill.BaseFixedPoint);
+            amount = Math.Min(amount, body.Skills.Cap - body.Skills.GetBaseTotal());
             return amount > 0 && body.Skills.TryGrant(skill, amount, null) ? amount : 0;
         }
 
         private static void TrainStat(ResidentMobile body, SkillName skill, double danger)
         {
-            if (body.RawStatTotal >= Math.Min(225, body.StatCap) ||
+            if (body.RawStatTotal >= body.StatCap ||
                 Utility.RandomDouble() >= Math.Min(0.5, 0.1 * danger) * m_Growth)
                 return;
             SkillInfo info = body.Skills[skill].Info;
             SkillCheck.Stat stat = info.IntGain > Math.Max(info.DexGain, info.StrGain) ? SkillCheck.Stat.Int :
                 info.DexGain > info.StrGain ? SkillCheck.Stat.Dex : SkillCheck.Stat.Str;
-            int value = stat == SkillCheck.Stat.Int ? body.RawInt : stat == SkillCheck.Stat.Dex ? body.RawDex : body.RawStr;
-            if (value < 100 && SkillCheck.CanRaise(body, stat))
+            if (SkillCheck.CanRaise(body, stat))
                 SkillCheck.GainStat(body, stat);
         }
 

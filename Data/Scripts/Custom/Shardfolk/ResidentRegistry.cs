@@ -226,7 +226,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                 {
-                    ResidentLoss.Load(body, ActiveProfile(body));
+                    ResidentRecord active = ActiveProfile(body);
+                    if (active != null && body.SkillStart == 0)
+                    {
+                        // Before shared creation, residents inherited the unconfigured Mobile defaults.
+                        // Keep custom limits and unknown origins intact for staff review.
+                        if (body.SkillBoost == 0 && body.SkillEther == 0 && body.Skills.Cap == 7000 && body.StatCap == 225)
+                            Server.Misc.CharacterCreation.ApplyStartingCaps(body);
+                        else
+                            Console.WriteLine("Shardfolk {0} retained unrecognized progression limits. Review before changing.", body.Serial);
+                    }
+                    ResidentLoss.Load(body, active);
                     ReconcileActivity(body, true);
                     ActorRoutine.RegisterResident(body);
                 }
@@ -548,6 +558,7 @@ namespace Server.Custom.Confictura.Shardfolk
             try
             {
                 ResidentMobile body = new ResidentMobile(State.WorldKey, r.Id, r.Incarnation);
+                Server.Misc.CharacterCreation.ApplyStartingCaps(body);
                 r.Serial = body.Serial;
                 if (!Match(r, body))
                     throw new InvalidDataException();

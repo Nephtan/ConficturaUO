@@ -152,6 +152,12 @@ namespace Server.Misc
             return null;
         }
 
+        internal static void ApplyStartingCaps(PlayerMobile character)
+        {
+            character.StatCap = 250;
+            MyServerSettings.SkillBegin("default", character);
+        }
+
         private static void EventSink_CharacterCreated(CharacterCreatedEventArgs args)
         {
             if (args == null || args.State == null)
@@ -178,8 +184,7 @@ namespace Server.Misc
             m_Mobile = newChar;
 
             newChar.Player = true;
-            newChar.StatCap = 250;
-            Server.Misc.MyServerSettings.SkillBegin("default", (PlayerMobile)newChar);
+            ApplyStartingCaps((PlayerMobile)newChar);
             newChar.AccessLevel = account.AccessLevel;
             newChar.Female = args.Female;
             newChar.Race = Race.Human;
