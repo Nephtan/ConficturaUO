@@ -109,6 +109,22 @@ namespace Server.Custom.Confictura.Shardfolk
             return Forge(item.ItemID) || item.GetType().IsDefined(typeof(ForgeAttribute), false);
         }
 
+        // The sector search can rule out unrelated items cheaply. A match
+        // still needs full classification, visibility and access checks.
+        internal static SiteUse? Equipment(Item item)
+        {
+            if (item.Movable)
+                return null;
+            AddonComponent part = item as AddonComponent;
+            if (part != null && part.Addon is ISpinningWheel)
+                return SiteUse.Wheel;
+            if (part != null && part.Addon is ILoom)
+                return SiteUse.Loom;
+            if (BaseLog.IsMill(item))
+                return SiteUse.Mill;
+            return null;
+        }
+
         internal static Waypoint For(Item item)
         {
             if (item == null || item.Deleted || item.Parent != null || !WorldActors.Playable(item.Map))
@@ -131,18 +147,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 item is ObsidianGate || item is QuestTeleporter || item is RuneStoneGate ||
                 item is GolemPorterItem || item is PrisonExit || item is RandomExit)
                 return new Waypoint(SiteUse.Special, item, 1);
-            if (!item.Movable)
-            {
-                if (item is FarmableCotton || item is FarmableFlax)
-                    return new Waypoint(SiteUse.Fibre, item, 2);
-                AddonComponent part = item as AddonComponent;
-                if (part != null && part.Addon is ISpinningWheel)
-                    return new Waypoint(SiteUse.Wheel, item, 3);
-                if (part != null && part.Addon is ILoom)
-                    return new Waypoint(SiteUse.Loom, item, 3);
-            }
-            if (!item.Movable && BaseLog.IsMill(item))
-                return new Waypoint(SiteUse.Mill, item, 2);
+            if (!item.Movable && (item is FarmableCotton || item is FarmableFlax))
+                return new Waypoint(SiteUse.Fibre, item, 2);
+            SiteUse? equipment = Equipment(item);
+            if (equipment.HasValue)
+                return new Waypoint(equipment.Value, item, equipment.Value == SiteUse.Mill ? 2 : 3);
             if (IsForge(item))
                 return new Waypoint(SiteUse.Forge, item, 2);
             if (IsAnvil(item))

@@ -15,6 +15,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly SiteUse m_Purpose;
         private readonly int m_Range;
         private readonly bool m_Tiles;
+        private readonly bool m_Equipment;
         private readonly int m_Limit;
         private readonly Queue<Waypoint> m_Choices = new Queue<Waypoint>();
         private readonly List<TrailMark> m_Marks;
@@ -36,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Marks = ResidentRegistry.NearbyMarks(map, origin, TrailMark.Name(purpose), range, 4);
             m_Tiles = purpose == SiteUse.Mountain || purpose == SiteUse.Tree || purpose == SiteUse.Plot ||
                 purpose == SiteUse.Residence || purpose == SiteUse.Forge || purpose == SiteUse.Anvil;
+            m_Equipment = purpose == SiteUse.Mill || purpose == SiteUse.Wheel || purpose == SiteUse.Loom;
             m_Limit = m_Tiles ? range : (range + (1 << Map.SectorShift) - 1) >> Map.SectorShift;
         }
 
@@ -202,9 +204,25 @@ namespace Server.Custom.Confictura.Shardfolk
                 return 1;
 
             Sector sector = m_Map.GetSector(x, y);
-            // Only PlayerVendor and its subclasses can be stalls. Count each
-            // cheap exclusion against a separate bound. A possible stall always
-            // costs a normal sector, even if the house is private or closed.
+            // Charge only cheap exclusions to the small secondary budget.
+            // A possible match still costs a normal sector, even on private land.
+            if (m_Equipment)
+            {
+                bool found = false;
+                foreach (Item item in sector.Items)
+                {
+                    if (Waypoint.Equipment(item) != m_Purpose)
+                        continue;
+                    found = true;
+                    Consider(Waypoint.For(item));
+                }
+                if (!found && quick > sector.Items.Count)
+                {
+                    quick -= 1 + sector.Items.Count;
+                    return 0;
+                }
+                return 1;
+            }
             if (m_Purpose == SiteUse.PlayerShop)
             {
                 bool found = false;
@@ -257,8 +275,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return 0;
             }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
-            // Up to 16 simple sector or mobile checks per full block.
-            int quick = m_Purpose == SiteUse.PlayerShop ? budget * 16 : 0;
+            // Up to 16 simple exclusions per ordinary sector.
+            int quick = m_Equipment || m_Purpose == SiteUse.PlayerShop ? budget * 16 : 0;
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget > 0)
             {
                 int r = m_Ring;
