@@ -174,15 +174,18 @@ namespace Server.Engines.Harvest
         {
             from.EndAction(locked);
             ResidentMobile worker = from as ResidentMobile;
+            bool resolved = false;
             try
             {
-                if (worker == null || FieldWork.Allowed(worker, tool, this, toHarvest))
-                    ResolveHarvest(from, tool, def, toHarvest);
+                if (worker != null && !FieldWork.Allowed(worker, tool, this, toHarvest))
+                    return;
+                ResolveHarvest(from, tool, def, toHarvest);
+                resolved = true;
             }
             finally
             {
-                if (worker != null)
-                    FieldWork.End(worker, toHarvest);
+                if (worker != null && !resolved)
+                    HarvestLoopController.StopLoop(from);
             }
         }
 
@@ -837,6 +840,7 @@ namespace Server.Engines.Harvest
                             // The unissued roll stays in the vein. Do not drop
                             // unattended resident stock on a public tile.
                             item.Delete();
+                            HarvestLoopController.StopLoop(from);
                             return;
                         }
                         bank.Consume(item.Amount, from);
@@ -1184,8 +1188,7 @@ namespace Server.Engines.Harvest
                 return;
             if (worker != null)
                 FieldWork.Started(worker);
-            else
-                HarvestLoopController.BeginLoop(from, tool, this, toHarvest, from.Map, from.Location);
+            HarvestLoopController.BeginLoop(from, tool, this, toHarvest, from.Map, from.Location);
         }
 
         internal bool StartHarvestingFromLoop(Mobile from, Item tool, object toHarvest)
@@ -1193,6 +1196,9 @@ namespace Server.Engines.Harvest
             Map map;
             Point3D loc;
 
+            ResidentMobile worker = from as ResidentMobile;
+            if (worker != null && !FieldWork.Retry(worker, tool, this, toHarvest))
+                return false;
             return TryStartHarvesting(from, tool, toHarvest, out map, out loc);
         }
 

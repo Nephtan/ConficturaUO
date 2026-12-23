@@ -566,7 +566,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Waiting.Remove(body);
             Trips.Add(body, trip);
             profile.Intent = "Travel";
-            ActorRoutine.Wake(body);
+            // The first route slice should not wait out the previous work decision.
+            ActorRoutine.Wake(body, true);
             Note(body, "start", map.MapIndex);
             return true;
         }

@@ -205,7 +205,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     else
                         Flax.OnSpun(sender, body, input);
                     if (Identify(body, person, typeof(SpoolOfThread), prior + 6) != null)
+                    {
+                        ActorRoutine.Wake(body);
                         Neighborhood.Outcome(person, site, DateTime.UtcNow, "I spun thread for my next bolt of cloth.");
+                    }
                 }, body, input);
             }
             catch

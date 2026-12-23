@@ -312,6 +312,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 attempt.Epoch != attempt.Person.IntentEpoch || body.Map != attempt.Site.Facet)
                 return;
             WorkLots.Reconcile(body, attempt.Person);
+            if (!interrupted)
+                ActorRoutine.Wake(body);
             string words = attempt.Report ?? (interrupted ? "I had to stop work." : "My last piece didn't turn out.");
             Neighborhood.Outcome(attempt.Person, attempt.Site, DateTime.UtcNow, words);
         }

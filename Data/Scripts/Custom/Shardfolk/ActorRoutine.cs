@@ -136,10 +136,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal static void Wake(ResidentMobile body)
+        internal static void Wake(ResidentMobile body, bool progressed = false)
         {
             Entry entry;
-            if (Entries.TryGetValue(body, out entry) && !entry.Busy && !TurnBasedCombatBridge.IsParticipant(body))
+            if (Entries.TryGetValue(body, out entry) && (!entry.Busy || (progressed && OwnsStep(body))) &&
+                !TurnBasedCombatBridge.IsParticipant(body))
                 entry.Due = DateTime.MinValue;
         }
 

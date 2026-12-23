@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -182,6 +183,13 @@ namespace Server.Engines.Harvest
 
             if (!MyServerSettings.AllowMacroResources())
             {
+                // A resident cannot answer a prompt meant for a connected player.
+                if (state.From is ResidentMobile)
+                {
+                    Cancel(state.From);
+                    return;
+                }
+
                 state.WaitingForCaptcha = true;
                 CaptchaGump.sendCaptcha(
                     state.From,
@@ -299,7 +307,16 @@ namespace Server.Engines.Harvest
             if (from == null)
                 return false;
 
-            return m_States.Remove(from);
+            ResidentMobile worker = from as ResidentMobile;
+            HarvestLoopState state;
+            if (worker == null)
+                return m_States.Remove(from);
+            if (!m_States.TryGetValue(from, out state))
+                return false;
+
+            m_States.Remove(from);
+            FieldWork.End(worker, state.ToHarvest);
+            return true;
         }
 
         private static void OnMovement(MovementEventArgs e)

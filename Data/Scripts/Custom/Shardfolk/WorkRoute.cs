@@ -154,7 +154,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (ore != null && FieldWork.Skilled(body, ore))
                 {
                     // A full set of unmatched tiny fragments is still real
-                    // property. Store one instead of looking for a fifth load.
+                    // property. Store one when there is no room to continue.
                     if (FieldWork.Miner(person) && FieldWork.Loaded(body, person) && FieldWork.Ore(body, person) == null)
                         return ore;
                     continue;

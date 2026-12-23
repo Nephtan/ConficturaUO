@@ -21,7 +21,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Point3D Start;
             internal long Epoch;
             internal DateTime Expires;
-            internal bool Started, Delivered;
+            internal string Job, Trade;
+            internal bool Started, Delivered, Harvested;
         }
 
         private static readonly Dictionary<ResidentMobile, Attempt> Pending =
@@ -29,7 +30,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Busy(ResidentMobile body)
         {
-            return body != null && (Pending.ContainsKey(body) || TextileWork.Busy(body));
+            return body != null && (Pending.ContainsKey(body) || !body.CanBeginAction(typeof(HarvestSystem)) ||
+                TextileWork.Busy(body));
         }
 
         internal static bool Metalworker(ResidentRecord person)
@@ -141,7 +143,8 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             Attempt job;
             return Pending.TryGetValue(body, out job) && job.Tool == tool && job.Target == target &&
-                job.System == system && job.Start == body.Location && job.Epoch == job.Person.IntentEpoch &&
+                !body.Deleted && job.System == system && job.Start == body.Location && job.Epoch == job.Person.IntentEpoch &&
+                job.Person.Job == job.Job && job.Person.Trade == job.Trade &&
                 job.Expires > DateTime.UtcNow && ResidentRegistry.ActiveProfile(body) == job.Person &&
                 DailyLife.Started(job.Person, DateTime.UtcNow) && ResidentEconomy.Terms.Enabled &&
                 !ResidentEconomy.Busy && !World.Saving && !World.Loading && Thread.CurrentThread == Core.Thread &&
@@ -157,6 +160,21 @@ namespace Server.Custom.Confictura.Shardfolk
             Pending[body].Started = true;
         }
 
+        // The native loop owns this target until it stops. Renew only the
+        // next swing's delivery and expiry, never the trip, permissions or tool.
+        internal static bool Retry(ResidentMobile body, Item tool, HarvestSystem system, object target)
+        {
+            if (!Allowed(body, tool, system, target))
+                return false;
+            Attempt job = Pending[body];
+            if (!job.Started || Loaded(body, job.Person) ||
+                RoadDanger.Avoid(job.Person, body.Map, job.Site.Focus, DateTime.UtcNow))
+                return false;
+            job.Delivered = false;
+            job.Expires = DateTime.UtcNow.AddSeconds(15);
+            return true;
+        }
+
         internal static void End(ResidentMobile body, object target)
         {
             Attempt job;
@@ -166,7 +184,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (ResidentRegistry.ActiveProfile(body) != job.Person || !body.Alive || !job.Started ||
                 job.Epoch != job.Person.IntentEpoch || job.Site.Facet != body.Map)
                 return;
-            string words = job.Delivered ? job.System == Mining.System ?
+            ActorRoutine.Wake(body);
+            string words = job.Harvested ? job.System == Mining.System ?
                 "I brought ore out of the mine." : "I cut some timber." :
                 "I came away empty-handed that time.";
             Neighborhood.Outcome(job.Person, job.Site, DateTime.UtcNow, words);
@@ -185,13 +204,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 Mobile.BodyWeight + body.TotalWeight + resource.TotalWeight + resource.PileWeight + 2 >
                     WeightOverloading.GetMaxWeight(body))
             {
-                if (Miner(job.Person))
-                    DailyLife.PackFull(body, job.Site, job.Epoch);
                 return false;
             }
             body.Backpack.DropItem(resource);
             WorkLots.Record(body, job.Person, resource, "Gather", 0);
-            job.Delivered = true;
+            job.Harvested = job.Delivered = true;
             if (job.Person.Experience < Int32.MaxValue)
                 ++job.Person.Experience;
             return true;
@@ -209,28 +226,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        private const int MaxLoads = 4;
-
-        // A delivered ore stack has its own serial. Its amount varies. Neither a
-        // missed swing nor a separate bonus item uses a load, even after a save.
+        // Keep space for the tool, a bonus and the replacement stack created
+        // before the ore is consumed. Each delivery still needs its own record.
         internal static bool Loaded(ResidentMobile body, ResidentRecord person)
         {
-            int count = 0;
-            foreach (WorkLot lot in person.Lots)
-                if (lot.Source == "Gather" && WorkLots.Held(body, lot) &&
-                    World.FindItem(lot.Serial) is BaseOre && ++count >= MaxLoads)
-                    return true;
-            return false;
-        }
-
-        internal static bool AnotherLoad(ResidentMobile body, ResidentRecord person)
-        {
-            // Leave room for the pick to come off, a possible bonus and the
-            // replacement ingot stack before the native smelt consumes the ore.
             Container pack = body.Backpack;
-            return Miner(person) && Space(body) && !Loaded(body, person) &&
-                person.Lots.Count + 3 <= WorkLots.Limit && Tool(body, true) != null &&
-                (pack.MaxItems == 0 || pack.TotalItems + 4 <= pack.MaxItems);
+            int records = Digger(person) ? 3 : 2;
+            return !Space(body) || person.Lots.Count + records > WorkLots.Limit ||
+                (pack.MaxItems > 0 && pack.TotalItems + records + 1 > pack.MaxItems);
         }
 
         internal static int Ingots(ResidentMobile body, ResidentRecord person)
@@ -256,9 +259,9 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkLots.Reconcile(body, person);
             if (Logger(person) && WorkRoute.SaleItem(body, person) != null)
                 return "I still have timber to sell.";
-            if (Miner(person) && (Loaded(body, person) || WorkRoute.SaleItem(body, person) != null))
+            if (Miner(person) && WorkRoute.SaleItem(body, person) != null)
                 return "I need to finish this delivery before I dig again.";
-            if (!Space(body) || person.Lots.Count + 2 > WorkLots.Limit)
+            if (Loaded(body, person))
                 return "I need to lighten my pack before I gather more.";
             if (!WorkGear.ReadyTool(body, tool))
                 return "I couldn't get my tools ready.";
@@ -273,12 +276,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Attempt job = new Attempt { Person = person, Tool = tool, Target = target,
                 System = system, Site = site, Start = body.Location, Epoch = person.IntentEpoch,
+                Job = person.Job, Trade = person.Trade,
                 Expires = DateTime.UtcNow.AddSeconds(15) };
             Pending.Add(body, job);
             try
             {
-                // A single NPC work action goes through the normal target, region,
-                // range, resource, tool, skill, effect and wear rules.
+                // Begin once. HarvestLoopController owns retries and cancellation.
                 new HarvestTarget(tool, system).Invoke(body, target);
             }
             finally
@@ -377,11 +380,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkLots.Reconcile(body, person);
             }
             int ingots = Ingots(body, person);
+            int count = ore.Amount;
             ore.OnDoubleClick(body);
             Target hammer = body.Target;
             if (hammer != null)
                 hammer.Invoke(body, furnace);
             WorkLots.Reconcile(body, person);
+            if (ore.Deleted || ore.Amount < count)
+                ActorRoutine.Wake(body, true);
             return Ingots(body, person) > ingots ?
                 "I smelted some ore into ingots." : "I tried the forge, but made no ingots.";
         }
@@ -423,6 +429,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (target != null)
                 target.Invoke(body, saw);
             WorkLots.Reconcile(body, person);
+            if (logs.Deleted || logs.Amount < count)
+                ActorRoutine.Wake(body, true);
             if (logs.Deleted && body.Backpack.GetAmount(material) - previous == count)
             {
                 if (previous == 0 && material == typeof(Board) && person.Trade == "Bowcraft")

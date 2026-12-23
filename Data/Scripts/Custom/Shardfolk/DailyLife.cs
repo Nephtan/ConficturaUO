@@ -116,7 +116,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
-            internal bool WorkedField, WorkedForge;
+            internal bool WorkedForge;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work, ToolSearch;
             internal bool Walking;
@@ -826,7 +826,6 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Scan = null;
             trip.Slices = 0;
             trip.Walking = false;
-            trip.WorkedField = false;
             trip.Epoch = profile.IntentEpoch;
             BuilderWork.Release(body);
             if (missedOffice)
@@ -869,6 +868,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkshopOrders.NeedsInputs(body, profile))
             {
                 trip.Materials = SupplySearch.Stalls;
+                ActorRoutine.Wake(body, true);
                 trip.CheckOffersAfter = now;
                 trip.Choice = 0;
             }
@@ -877,6 +877,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 // An unsuitable material offer says nothing about tools for gathering.
                 trip.VisitedStalls = null;
                 trip.Materials = SupplySearch.Gather;
+                ActorRoutine.Wake(body, true);
                 trip.Choice = 0;
             }
             else if (TextileWork.Task(trip.Work))
@@ -954,15 +955,6 @@ namespace Server.Custom.Confictura.Shardfolk
 
             Waypoint fresh = Waypoint.For(seller);
             return fresh != null && fresh.Purpose == old.Purpose && fresh.Generation == old.Generation ? fresh : null;
-        }
-
-        // A roll can be heavier than the free space. A skill miss may retry,
-        // but a capacity refusal must let a partial load go to the forge.
-        internal static void PackFull(ResidentMobile body, Waypoint site, long epoch)
-        {
-            Outing trip;
-            if (Days.TryGetValue(body, out trip) && trip.Epoch == epoch && trip.Last == site)
-                trip.WorkedField = false;
         }
 
         private static bool AtWork(ResidentMobile body, ResidentRecord profile, Waypoint last,
@@ -1220,24 +1212,15 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.Supplies && trip.Work == WorkRoute.Need.FirstAid &&
                 profile.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) > 0)
                 work = WorkRoute.Need.FirstAid;
-            // Continue only the current stop. Each visit still waits for the
-            // scheduler and invokes the ordinary harvest or smelting target once.
-            if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null)
+            // The harvest loop already followed the target through misses and
+            // successes. Continue processing the remaining ore at this forge.
+            if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null &&
+                trip.WorkedForge && trip.Work == WorkRoute.Need.Forge && work == WorkRoute.Need.Deliver &&
+                FieldWork.Ore(body, profile) != null && AtWork(body, profile, trip.Last, home, SiteUse.Forge, now))
             {
-                if (trip.WorkedField && trip.Work == WorkRoute.Need.Mine &&
-                    (work == WorkRoute.Need.Forge || work == WorkRoute.Need.Store) &&
-                    FieldWork.AnotherLoad(body, profile) &&
-                    AtWork(body, profile, trip.Last, home, SiteUse.Mountain, now) &&
-                    WorkRoute.Matches(body, profile, trip.Last, WorkRoute.Need.Mine, 0))
-                    work = WorkRoute.Need.Mine;
-                else if (trip.WorkedForge && trip.Work == WorkRoute.Need.Forge &&
-                    work == WorkRoute.Need.Deliver && FieldWork.Ore(body, profile) != null &&
-                    AtWork(body, profile, trip.Last, home, SiteUse.Forge, now))
-                {
-                    work = WorkRoute.Need.Forge;
-                    trip.Target = trip.Last;
-                    Notice(body, "continue-forge", "Forge");
-                }
+                work = WorkRoute.Need.Forge;
+                trip.Target = trip.Last;
+                Notice(body, "continue-forge", "Forge");
             }
             // Restocking can stay on the list for a whole outing. Let an equipped
             // hunter look for work before topping up. A failed search falls through.
@@ -1283,7 +1266,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (trip.Textiles == null)
                         trip.Textiles = new TextileWork.Supply();
                     if (!trip.Textiles.Inspect(body, profile, home, ref work))
+                    {
+                        ActorRoutine.Wake(body, true);
                         return false;
+                    }
                 }
             }
             if (work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Gather &&
@@ -1295,7 +1281,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (trip.Metal == null)
                         trip.Metal = new WorkshopOrders.MetalSupply();
                     if (!trip.Metal.Inspect(body, home, ref work))
+                    {
+                        ActorRoutine.Wake(body, true);
                         return false;
+                    }
                 }
             }
             if (sourcing && trip.Materials == SupplySearch.Gather && work == WorkRoute.Need.WorkshopSupply)
@@ -1324,7 +1313,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Work == WorkRoute.Need.Build)
                     BuilderWork.Release(body);
                 trip.Work = work;
-                trip.WorkedField = false;
                 trip.TriedFieldEdge = false;
                 trip.Inquiry = null;
                 trip.Offices = null;
@@ -1370,20 +1358,6 @@ namespace Server.Custom.Confictura.Shardfolk
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
                 use = SiteUse.Plot;
             bool near = Nearby(body);
-            // A missed swing leaves the worker at the resource. Do not plan another
-            // trip to a blocked cliff while the same work is possible from here.
-            if (trip.WorkedField && trip.Target == null && trip.Scan == null)
-            {
-                trip.WorkedField = false;
-                Waypoint last = trip.Last;
-                if ((work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) &&
-                    AtWork(body, profile, last, home, use, now) &&
-                    WorkRoute.Matches(body, profile, last, work, trip.Choice))
-                {
-                    trip.Target = last;
-                    Notice(body, "continue-field", use.ToString());
-                }
-            }
             if (trip.Target == null)
             {
                 trip.FollowedShopkeeper = false;
@@ -1501,6 +1475,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         if (!trip.Scan.Finished && ++trip.Slices < trip.SearchLimit)
                         {
+                            // This search has more work. Yield to the normal queue
+                            // and its per-facet budget, without an idle visit.
+                            if (working)
+                                ActorRoutine.Wake(body, true);
                             return false;
                         }
                         // Keep a safe alternative ahead of a known danger.
@@ -1560,6 +1538,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Target = null;
                 trip.Scan = null;
                 trip.Slices = 0;
+                ActorRoutine.Wake(body, true);
                 Notice(body, "prospect", trip.Prospect.Focus.ToString());
                 return false;
             }
@@ -1690,8 +1669,13 @@ namespace Server.Custom.Confictura.Shardfolk
             if (market && trip.Choice >= 2 && work == WorkRoute.Need.None && profile.Job == "Miner" &&
                 use == SiteUse.Shop && ResidentEconomy.OfferStock(body, profile, now, ref trip.OfferedStock))
                 return true;
-            int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
-            Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
+            bool visiting = !working || off || shift == Shift.Night || work == WorkRoute.Need.Meal ||
+                work == WorkRoute.Need.Inn;
+            if (visiting)
+            {
+                int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
+                Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
+            }
             trip.WorkedForge = false;
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
@@ -1715,9 +1699,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 int before = smelting ? FieldWork.Ingots(body, profile) : 0;
                 bool supplies = !off && host is Server.Mobiles.BaseVendor && (ToolCounter(work) ||
                     (profile.Job == "Crafter" && (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor)));
-                string ticket = supplies ? ResidentEconomy.Next(profile) : null;
+                string ticket = !visiting || supplies ? ResidentEconomy.Next(profile) : null;
                 Errands.Arrive(body, profile, site, now, off, work);
-                refusedSupply = supplies && ticket == ResidentEconomy.Next(profile);
+                bool settled = ticket != null && ticket != ResidentEconomy.Next(profile);
+                refusedSupply = supplies && !settled;
+                if (!visiting && (settled || refusedSupply))
+                    ActorRoutine.Wake(body, true);
                 if (refusedSupply)
                     Notice(body, "declined-supply", host.Serial.Value.ToString());
                 trip.WorkedForge = smelting && FieldWork.Ingots(body, profile) > before;
@@ -1747,7 +1734,6 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.FirstAid)
                 trip.Work = WorkRoute.Need.None; // Recheck ordinary stock before the next purchase.
             trip.Last = site;
-            trip.WorkedField = (work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber) && FieldWork.Busy(body);
             trip.TriedFieldEdge = false;
             ++trip.Visits;
             trip.Choice = 0;
