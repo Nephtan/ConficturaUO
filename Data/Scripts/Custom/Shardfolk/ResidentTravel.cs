@@ -289,8 +289,10 @@ namespace Server.Custom.Confictura.Shardfolk
             internal RoadGraph.Search Route;
             internal long Epoch;
             internal int Outing;
+            internal bool Continue;
         }
 
+        private static readonly Queue<Preview> Unfinished = new Queue<Preview>();
         private static readonly Queue<Preview> Surveys = new Queue<Preview>();
         private static readonly Dictionary<ResidentMobile, Preview> Waiting = new Dictionary<ResidentMobile, Preview>();
         private static int m_Budget;
@@ -440,8 +442,9 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         // A buyer at a counter can run out of time if walkers consume every slice.
-        // Queue just one turn. Only a fresh decision can ask for more or spend gold.
-        internal static void Survey(RoadGraph.Search route, DateTime now)
+        // A workshop can use spare time for geometry only. Travel, processing
+        // and payment still require a fresh turn with current access.
+        internal static void Survey(RoadGraph.Search route, DateTime now, bool keepChecking = false)
         {
             ResidentMobile body = route.Surveyor;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
@@ -458,12 +461,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Budget > 0)
             {
                 Spend(route, now);
-                return;
+                if (!keepChecking || route.Finished)
+                    return;
             }
 
-            Preview request = new Preview { Route = route, Epoch = person.IntentEpoch, Outing = body.OutingNumber };
+            Preview request = new Preview { Route = route, Epoch = person.IntentEpoch, Outing = body.OutingNumber, Continue = keepChecking };
             Waiting.Add(body, request);
-            Surveys.Enqueue(request);
+            if (keepChecking)
+                Unfinished.Enqueue(request);
+            else
+                Surveys.Enqueue(request);
         }
 
         private static void SurveyTurn(bool running, DateTime now)
@@ -472,11 +479,12 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Waiting.Clear();
                 Surveys.Clear();
+                Unfinished.Clear();
                 return;
             }
-            while (Surveys.Count > 0)
+            while (Surveys.Count > 0 || Unfinished.Count > 0)
             {
-                Preview request = Surveys.Dequeue();
+                Preview request = Surveys.Count > 0 ? Surveys.Dequeue() : Unfinished.Dequeue();
                 ResidentMobile body = request.Route.Surveyor;
                 Preview current;
                 if (!Waiting.TryGetValue(body, out current) || current != request)
@@ -489,6 +497,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
 
                 Spend(request.Route, now);
+                if (request.Continue && !request.Route.Finished)
+                {
+                    Waiting.Add(body, request);
+                    Unfinished.Enqueue(request);
+                }
                 break;
             }
         }
@@ -682,10 +695,18 @@ namespace Server.Custom.Confictura.Shardfolk
             // Unfinished searches rejoin the tail. Give everyone ahead of them
             // a turn before using spare time for another pass in the same slice.
             long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
-            while (Pending.Count > 0)
+            while (Pending.Count > 0 || (Unfinished.Count > 0 && Surveys.Count == 0))
             {
                 if (m_Budget == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= until)
                     break;
+                if (Pending.Count == 0)
+                {
+                    // Existing walkers get first use of spare time. Rotate the remaining previews.
+                    if (m_Budget == 0)
+                        m_Budget = 28;
+                    SurveyTurn(populated, now);
+                    continue;
+                }
                 Trip trip = Pending.Dequeue();
                 trip.Queued = false;
                 Trip current;

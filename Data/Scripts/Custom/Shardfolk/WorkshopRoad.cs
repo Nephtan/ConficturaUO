@@ -74,7 +74,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (Gate != null && !Before.Finished)
             {
-                ResidentTravel.Survey(Before, now);
+                ResidentTravel.Survey(Before, now, true);
                 return false;
             }
             if (Gate != null && After == null && !Safe(p, Facet, Before, now))
@@ -85,7 +85,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             if (After == null)
                 After = RoadGraph.Search.Commute(body, Gate == null ? Start : Gate.Exit, End, Point3D.Zero);
-            ResidentTravel.Survey(After, now);
+            ResidentTravel.Survey(After, now, true);
             if (!After.Finished)
                 return false;
             Ready = Safe(p, Facet, After, now) && Open(body, p, now);
