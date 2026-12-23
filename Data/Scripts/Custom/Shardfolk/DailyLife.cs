@@ -1276,6 +1276,18 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
 
             Point3D home = WorkCenter(body, profile);
+            // The loom made a real bolt. Cutting it is a separate scissors action.
+            if (market && trip.Work == WorkRoute.Need.Weave && trip.Target == null &&
+                AtWork(body, profile, trip.Last, home, SiteUse.Loom, now))
+            {
+                trip.Work = WorkRoute.Need.None;
+                string result = TextileWork.Cut(body, profile);
+                if (result != null)
+                {
+                    Neighborhood.Outcome(profile, trip.Last, now, result);
+                    return true;
+                }
+            }
 
             Locality area = Locality.At(body.Map, home);
             WorkRoute.Need work = WorkRoute.Next(body, profile, shift, trip.Choice, now >= trip.TryFoodAfter,
@@ -1784,7 +1796,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);
                 bool smelting = work == WorkRoute.Need.Forge && FieldWork.Miner(profile);
-                int before = smelting ? FieldWork.Ingots(body, profile) : 0;
+                BaseOre ore = smelting ? FieldWork.Ore(body, profile) : null;
+                int before = ore == null ? 0 : ore.Amount;
                 bool supplies = !off && host is Server.Mobiles.BaseVendor && (ToolCounter(work) ||
                     (profile.Job == "Crafter" && (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor)));
                 string ticket = !visiting || supplies ? ResidentEconomy.Next(profile) : null;
@@ -1795,7 +1808,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     ActorRoutine.Wake(body, true);
                 if (refusedSupply)
                     Notice(body, "declined-supply", host.Serial.Value.ToString());
-                trip.WorkedForge = smelting && FieldWork.Ingots(body, profile) > before;
+                trip.WorkedForge = ore != null && (ore.Deleted || ore.Amount != before);
                 if (off && work == WorkRoute.Need.None && host != null)
                     Neighborhood.AskForAlms(body, profile, host, now);
             }

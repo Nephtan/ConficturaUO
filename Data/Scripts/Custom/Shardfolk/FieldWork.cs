@@ -380,6 +380,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 // This is a verified two-serial combination, not a gift.
                 person.Lots.Find(l => l.Serial == ore.Serial).Units = 2;
                 WorkLots.Reconcile(body, person);
+                // Combining and smelting are separate uses. Recheck the forge and custody on the next turn.
+                ActorRoutine.AfterUse(body, person);
+                return "I combined two pieces of ore for the forge.";
             }
             int ingots = Ingots(body, person);
             int count = ore.Amount;
@@ -389,7 +392,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 hammer.Invoke(body, furnace);
             WorkLots.Reconcile(body, person);
             if (ore.Deleted || ore.Amount < count)
-                ActorRoutine.Wake(body, true);
+                ActorRoutine.AfterUse(body, person);
             return Ingots(body, person) > ingots ?
                 "I smelted some ore into ingots." : "I tried the forge, but made no ingots.";
         }
@@ -432,7 +435,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 target.Invoke(body, saw);
             WorkLots.Reconcile(body, person);
             if (logs.Deleted || logs.Amount < count)
-                ActorRoutine.Wake(body, true);
+                ActorRoutine.AfterUse(body, person);
             if (logs.Deleted && body.Backpack.GetAmount(material) - previous == count)
             {
                 if (previous == 0 && material == typeof(Board) && person.Trade == "Bowcraft")

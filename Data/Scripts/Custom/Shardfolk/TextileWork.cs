@@ -252,8 +252,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (fibre != null || body.Backpack.GetAmount(type) != 0)
                     return null;
                 item.OnDoubleClick(body);
-                return Identify(body, person, type, 1) == null ? null :
-                    item is FarmableCotton ? "I picked cotton for thread." : "I gathered flax for thread.";
+                if (Identify(body, person, type, 1) == null)
+                    return null;
+                ActorRoutine.AfterUse(body, person);
+                return item is FarmableCotton ? "I picked cotton for thread." : "I gathered flax for thread.";
             }
             if (work == WorkRoute.Need.Spin)
             {
@@ -286,7 +288,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Item bolt = Identify(body, person, typeof(BoltOfCloth), 1);
             if (bolt == null)
                 return null;
-            return Cut(body, person);
+            ActorRoutine.AfterUse(body, person);
+            return "I wove a bolt of cloth.";
         }
 
         internal static string Cut(ResidentMobile body, ResidentRecord person)
@@ -299,6 +302,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             int cloth = body.Backpack.GetAmount(typeof(Cloth));
             Unroll(body, person, bolt, scissors);
+            ActorRoutine.AfterUse(body, person);
             WorkLots.Reconcile(body, person);
             return bolt.Deleted && body.Backpack.GetAmount(typeof(Cloth)) == cloth + 50 ?
                 "I cut my woven bolt into cloth." : "I kept my woven bolt.";
