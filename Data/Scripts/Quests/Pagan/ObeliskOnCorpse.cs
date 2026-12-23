@@ -27,7 +27,9 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || from.Deleted || Deleted || from is ResidentMobile)
+            ResidentMobile companion = from as ResidentMobile;
+            if (from == null || from.Deleted || Deleted ||
+                (companion != null && !CompanionParty.DirectedCollection(companion, this)))
                 return;
 
             if (from is PlayerMobile)
@@ -50,6 +52,9 @@ namespace Server.Items
                         {
                             if (((ObeliskTip)item).ObeliskOwner == from)
                             {
+                                // Never recall a companion's existing property from elsewhere.
+                                if (companion != null)
+                                    return;
                                 targets.Add(item);
                                 HasObelisk = true;
                             }
@@ -69,7 +74,8 @@ namespace Server.Items
 
                 if (!HasObelisk)
                 {
-                    SetupObelisk(from);
+                    if (!SetupObelisk(from))
+                        return;
                     from.SendMessage("You take possession of the blackrock Obelisk Tip!");
                     from.SendSound(0x3D);
                     LoggingFunctions.LogGeneric(from, "has found the Obelisk Tip.");
@@ -78,7 +84,7 @@ namespace Server.Items
             }
         }
 
-        public void SetupObelisk(Mobile from)
+        private bool SetupObelisk(Mobile from)
         {
             ObeliskTip tip = new ObeliskTip();
 
@@ -93,7 +99,16 @@ namespace Server.Items
             tip.HasWater = 0;
             tip.WonWater = 0;
 
-            from.AddToBackpack(tip);
+            ResidentMobile companion = from as ResidentMobile;
+            if (companion == null)
+            {
+                from.AddToBackpack(tip);
+                return true;
+            }
+            if (ResidentEconomy.CanCarry(companion, tip) && companion.Backpack.TryDropItem(companion, tip, false))
+                return true;
+            tip.Delete();
+            return false;
         }
 
         public ObeliskOnCorpse(Serial serial)

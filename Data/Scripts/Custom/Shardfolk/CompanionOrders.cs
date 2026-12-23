@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
+using Server.Targeting;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -11,7 +13,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private enum Instruction
         {
-            None, Follow, Stay, Come, Status, Leave, Help, Attack, Heal, Aggressive, Defensive, Passive
+            None, Follow, Stay, Come, Status, Leave, Help, Attack, Heal, Aggressive, Defensive, Passive, Collect
         }
 
         private Point3D m_Post;
@@ -67,6 +69,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case "report":
                 case "status":
                     return Instruction.Status;
+                case "collect obelisk":
+                    return Instruction.Collect;
                 case "leave":
                 case "dismiss":
                 case "go home":
@@ -157,14 +161,19 @@ namespace Server.Custom.Confictura.Shardfolk
             if (mine.Count == 0 || (words.Length > 0 && Char.IsDigit(words[0])))
                 return false;
 
+            bool addressed = to != null;
             if (Starts(words, "all"))
+            {
+                addressed = false;
                 words = words.Substring(3);
+            }
             else if (named != null)
             {
                 if (ambiguous)
                     return false;
                 mine.Clear();
                 mine.Add(named);
+                addressed = true;
                 words = words.Substring(longest);
             }
             else if (speech != null)
@@ -173,6 +182,15 @@ namespace Server.Custom.Confictura.Shardfolk
             Instruction order = Parse(words.TrimStart(' ', ',', ':'));
             if (order == Instruction.None)
                 return false;
+
+            if (order == Instruction.Collect)
+            {
+                if (!addressed || mine.Count != 1 || !mine[0].BeginCollection(from, speech))
+                    return false;
+                if (speech != null)
+                    speech.ClaimResponse();
+                return true;
+            }
 
             if (order == Instruction.Attack)
             {
@@ -265,6 +283,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
                 case Instruction.Help:
                     answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
+                    if (m_Profile != null && m_Leader == m_Owner)
+                        answer += " Name one companion to collect obelisk.";
                     break;
                 case Instruction.Status:
                     answer = Status();
@@ -315,6 +335,114 @@ namespace Server.Custom.Confictura.Shardfolk
             replied = true;
             if (order == Instruction.Leave)
                 Withdraw();
+        }
+
+        // A single directed use, scoped to this membership, connection and physical item.
+        private Item m_Collecting;
+
+        private bool BeginCollection(Mobile from, SpeechEventArgs speech)
+        {
+            int range = speech != null && speech.Type == MessageType.Whisper ? 1 : 4;
+            if (EtherLeader() != from || !CanDirect(from, range))
+                return false;
+            if (from.Target != null)
+                from.SendMessage("Finish your other target first.");
+            else
+            {
+                from.Target = new CollectionTarget(this, from);
+                from.Target.BeginTimeout(from, TimeSpan.FromSeconds(30));
+                from.SendMessage("Choose the spare Obelisk Tip on a corpse or the filled pedestal for {0}.", m_Body.Name);
+            }
+            return true;
+        }
+
+        private sealed class CollectionTarget : Target
+        {
+            private readonly CompanionParty m_Seat;
+            private readonly NetState m_Connection;
+            private readonly Map m_Map;
+            private readonly DateTime m_Expires = DateTime.UtcNow.AddSeconds(30);
+
+            internal CollectionTarget(CompanionParty seat, Mobile leader) : base(2, false, TargetFlags.None)
+            {
+                m_Seat = seat;
+                m_Connection = leader.NetState;
+                m_Map = leader.Map;
+            }
+
+            protected override void OnTarget(Mobile from, object targeted)
+            {
+                if (from != m_Seat.m_Leader || from.NetState != m_Connection || from.Map != m_Map ||
+                    DateTime.UtcNow >= m_Expires)
+                    return;
+                if (m_Seat.Collect(from, targeted as Item))
+                    from.SendMessage("{0} collected that piece.", m_Seat.m_Body.Name);
+                else
+                    from.SendMessage("Both of you must be close and able to use it. Complete that step first.");
+            }
+        }
+
+        private static bool HasElement(ObeliskTip tip, int kind)
+        {
+            return tip != null && (kind == 1 && tip.HasAir > 0 || kind == 2 && tip.HasFire > 0 ||
+                kind == 3 && tip.HasEarth > 0 || kind == 4 && tip.HasWater > 0);
+        }
+
+        private static bool Spare(PlayerMobile leader, ResidentMobile body, Item item)
+        {
+            if (body.SkillEther != 0 || body.StatCap > 250 || body.Backpack == null ||
+                item == null || item.Deleted || item.InSecureTrade || item.Map != body.Map ||
+                CloneThings.IsReplica(item))
+                return false;
+            ObeliskTip theirs = PersonalTip(leader);
+            bool titan = leader.StatCap >= 300;
+            if (item is ObeliskOnCorpse)
+            {
+                Corpse corpse = item.Parent as Corpse;
+                return (titan || theirs != null) && corpse != null && !corpse.Deleted && corpse.Parent == null &&
+                    !corpse.IsCriminalAction(leader) && !corpse.IsCriminalAction(body) &&
+                    corpse.CanLoot(leader, item) && corpse.CanLoot(body, item) &&
+                    body.Backpack.FindItemByType(typeof(ObeliskTip)) == null;
+            }
+            AddonComponent part = item as AddonComponent;
+            PaganBase pedestal = part == null ? null : part.Addon as PaganBase;
+            if (pedestal == null || pedestal.Deleted || pedestal.Map != body.Map ||
+                !pedestal.Components.Contains(part) || pedestal.ItemType < 1 || pedestal.ItemType > 4 ||
+                !leader.InRange(pedestal, 2) || !body.InRange(pedestal, 2))
+                return false;
+            ObeliskTip mine = PersonalTip(body);
+            return mine != null && !HasElement(mine, pedestal.ItemType) &&
+                (titan || HasElement(theirs, pedestal.ItemType));
+        }
+
+        private static bool CanReachPiece(Mobile actor, Item piece)
+        {
+            return actor.InRange(piece.GetWorldLocation(), 2) && actor.CanSee(piece) && actor.InLOS(piece) &&
+                piece.IsAccessibleTo(actor) && piece.CheckItemUse(actor, piece);
+        }
+
+        private bool Collect(Mobile from, Item piece)
+        {
+            PlayerMobile leader = EtherLeader();
+            ResidentMobile body = m_Body as ResidentMobile;
+            if (leader == null || leader != from || body == null || !CanDirect(from, 4) || m_Collecting != null ||
+                !Spare(leader, body, piece) || !CanReachPiece(leader, piece) || !CanReachPiece(body, piece))
+                return false;
+            m_Collecting = piece;
+            try
+            {
+                body.Use(piece);
+                return piece.Deleted && PersonalTip(body) != null;
+            }
+            finally { m_Collecting = null; }
+        }
+
+        internal static bool DirectedCollection(ResidentMobile body, Item piece)
+        {
+            CompanionParty seat;
+            return piece != null && Seats.TryGetValue(body, out seat) && seat.m_Collecting == piece &&
+                seat.EtherLeader() != null && seat.CanDirect(seat.m_Leader, 4) &&
+                Spare((PlayerMobile)seat.m_Leader, body, piece);
         }
     }
 }

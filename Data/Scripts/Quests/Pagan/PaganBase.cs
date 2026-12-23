@@ -174,7 +174,8 @@ namespace Server.Items
         public override void OnComponentUsed(AddonComponent ac, Mobile from)
         {
             // A companion cannot claim a shared pedestal on its own.
-            if (from is ResidentMobile)
+            if (from is ResidentMobile && (ac == null || ac.Addon != this ||
+                !CompanionParty.DirectedCollection((ResidentMobile)from, ac)))
                 return;
 
             if (!from.InRange(GetWorldLocation(), 2))
@@ -283,37 +284,7 @@ namespace Server.Items
                 }
                 else
                 {
-                    from.SendMessage(
-                        "This piece of blackrock does not belong to you so it vanishes!"
-                    );
-                    bool remove = true;
-                    foreach (Account a in Accounts.GetAccounts())
-                    {
-                        if (a == null)
-                            break;
-
-                        int index = 0;
-
-                        for (int i = 0; i < a.Length; ++i)
-                        {
-                            Mobile m = a[i];
-
-                            if (m == null)
-                                continue;
-
-                            if (m == tip.ObeliskOwner)
-                            {
-                                m.AddToBackpack(this);
-                                remove = false;
-                            }
-
-                            ++index;
-                        }
-                    }
-                    if (remove)
-                    {
-                        this.Delete();
-                    }
+                    tip.ReturnMisplaced(from);
                 }
             }
             else

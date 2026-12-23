@@ -1,6 +1,8 @@
 using System;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Mobiles;
 using Server.Multis;
@@ -151,6 +153,47 @@ namespace Server.Items
             }
         }
 
+        private static bool VerifiedOwner(Mobile owner)
+        {
+            if (owner == null || owner.Deleted || World.FindMobile(owner.Serial) != owner)
+                return false;
+            ResidentMobile resident = owner as ResidentMobile;
+            if (resident != null)
+                return ResidentRegistry.ActiveProfile(resident) != null;
+            Account account = owner.Account as Account;
+            if (!owner.Player || account == null || Accounts.GetAccount(account.Username) != account)
+                return false;
+            for (int i = 0; i < account.Length; ++i)
+                if (account[i] == owner)
+                    return true;
+            return false;
+        }
+
+        // Both opening the tip and using a pedestal can discover a misplaced piece.
+        // A failed return must leave the original where the finder was holding it.
+        internal void ReturnMisplaced(Mobile finder)
+        {
+            if (Deleted || finder == null || finder.Deleted || finder == ObeliskOwner ||
+                finder.Backpack == null || !IsChildOf(finder.Backpack))
+                return;
+            Mobile owner = ObeliskOwner;
+            if (!VerifiedOwner(owner) || CloneThings.IsReplica(this))
+            {
+                finder.SendMessage("The owner of this Obelisk Tip could not be verified. Keep it safe for now.");
+                return;
+            }
+            Container pack = owner.Backpack;
+            if (World.Saving || World.Loading || InSecureTrade || pack == null || pack.Deleted ||
+                pack.Parent != owner || (owner is ResidentMobile && !ResidentEconomy.CanCarry((ResidentMobile)owner, this)) ||
+                !pack.TryDropItem(owner, this, false))
+            {
+                finder.SendMessage("The owner's pack cannot accept this Obelisk Tip. It stays with you.");
+                return;
+            }
+            finder.SendMessage("The Obelisk Tip was returned to its owner.");
+            owner.SendMessage("Your missing Obelisk Tip has been returned to your pack.");
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (from == null || from.Deleted)
@@ -162,35 +205,7 @@ namespace Server.Items
             }
             else if (ObeliskOwner != from)
             {
-                from.SendMessage("This blackrock does not belong to you so it vanishes!");
-                bool remove = true;
-                foreach (Account a in Accounts.GetAccounts())
-                {
-                    if (a == null)
-                        break;
-
-                    int index = 0;
-
-                    for (int i = 0; i < a.Length; ++i)
-                    {
-                        Mobile m = a[i];
-
-                        if (m == null)
-                            continue;
-
-                        if (m == ObeliskOwner)
-                        {
-                            m.AddToBackpack(this);
-                            remove = false;
-                        }
-
-                        ++index;
-                    }
-                }
-                if (remove)
-                {
-                    this.Delete();
-                }
+                ReturnMisplaced(from);
             }
             else
             {
