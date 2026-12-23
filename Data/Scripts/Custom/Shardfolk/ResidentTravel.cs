@@ -647,11 +647,10 @@ namespace Server.Custom.Confictura.Shardfolk
             // Give unfinished searches a turn before a fresh request can spend the slice.
             // Only route geometry is computed here. ActorRoutine owns every world action.
             SurveyTurn(populated, now);
-            // Keep the normal budget. Continue in queue order for up to four milliseconds,
-            // finishing each search turn and visiting each waiting request at most once.
+            // Unfinished searches rejoin the tail. Give everyone ahead of them
+            // a turn before using spare time for another pass in the same slice.
             long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
-            int left = Pending.Count;
-            while (left-- > 0)
+            while (Pending.Count > 0)
             {
                 if (m_Budget == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= until)
                     break;
