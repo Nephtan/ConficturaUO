@@ -171,6 +171,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 // Only an expedition purchase needs to fit the current weapon school.
                 if (furnishing && (bought.GetType() != row.Type || bought.Amount != 1))
                     return null;
+                if (!furnishing && purpose == Deal.Purchase && FieldWork.Woodworker(person) &&
+                    Array.IndexOf(Errands.FieldTools(false), row.Type) >= 0 &&
+                    (units != 1 || bought.GetType() != row.Type || !bought.CanEquip(body)))
+                    return null;
                 if (!furnishing && person.Job == "Adventurer" && bought is BaseWeapon && purpose == Deal.Purchase &&
                     (units != 1 || !ExpeditionKit.Fits(body, person, (BaseWeapon)bought)))
                     return null;

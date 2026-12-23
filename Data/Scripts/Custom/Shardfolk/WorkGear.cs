@@ -13,35 +13,44 @@ namespace Server.Custom.Confictura.Shardfolk
                 (item.Layer == Layer.OneHanded || item.Layer == Layer.TwoHanded);
         }
 
-        private static bool Available(ResidentMobile owner, Item item, bool field)
+        private static bool Available(ResidentMobile owner, Item item, bool? mining)
         {
-            if (!Usable(item))
+            if (!Usable(item) || (mining == false && !Worn(owner, item) && !CanSwing(owner, item as BaseWeapon)))
                 return false;
             // A paid furnishing can be in transit while the owner takes another job.
             ResidentRecord person = ResidentRegistry.ActiveProfile(owner);
             if (person == null)
                 return true;
-            if (field)
-                // A stall purchase can be our own working tool. Keep output,
-                // practice samples and other earmarked goods in their custody.
+            // A stall purchase can be our own working tool. Keep output,
+            // practice samples and other earmarked goods in their custody.
+            if (mining.HasValue)
                 return !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source != "Listing");
             return person.House == 0 || !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source == "Home");
         }
 
         internal static Item Tool(ResidentMobile owner, params Type[] types)
         {
-            return FindTool(owner, types, false);
+            return FindTool(owner, types, null);
         }
 
-        internal static Item FindTool(ResidentMobile owner, Type[] types, bool field)
+        // Compare the requirements shown by BaseWeapon.CanEquip without
+        // treating a busy hand as a reason to spend money on another axe.
+        internal static bool CanSwing(ResidentMobile owner, BaseWeapon tool)
+        {
+            return tool != null && (tool.RequiredRace == null || owner.Race == tool.RequiredRace) &&
+                owner.Dex >= tool.DexRequirement && owner.Int >= tool.IntRequirement &&
+                owner.Str >= AOS.Scale(tool.StrRequirement, 100 - tool.GetLowerStatReq());
+        }
+
+        internal static Item FindTool(ResidentMobile owner, Type[] types, bool? mining)
         {
             foreach (Type type in types)
             {
                 foreach (Item worn in owner.Items)
-                    if (Worn(owner, worn) && worn.GetType() == type && Available(owner, worn, field))
+                    if (Worn(owner, worn) && worn.GetType() == type && Available(owner, worn, mining))
                         return worn;
                 foreach (Item packed in owner.Backpack.Items)
-                    if (packed.GetType() == type && Available(owner, packed, field))
+                    if (packed.GetType() == type && Available(owner, packed, mining))
                         return packed;
             }
             return null;
@@ -74,11 +83,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Only compare the tools already accepted for this job. Keep the
         // usual preference order for ties and use the same choice at checkout.
-        internal static GenericBuyInfo Lowest(GenericBuyInfo[] alternatives)
+        internal static GenericBuyInfo Lowest(GenericBuyInfo[] alternatives, ResidentMobile buyer = null)
         {
             GenericBuyInfo best = null;
             foreach (GenericBuyInfo tool in alternatives)
-                if (tool != null && (best == null || tool.Price < best.Price))
+                if (tool != null && (best == null || tool.Price < best.Price) &&
+                    (buyer == null || Array.IndexOf(Errands.FieldTools(false), tool.Type) < 0 ||
+                        CanSwing(buyer, tool.GetDisplayEntity() as BaseWeapon)))
                     best = tool;
             return best;
         }
@@ -129,7 +140,8 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!ForWork(body, person, work, tool.GetType(), price) ||
                 tool.Amount != 1 || tool.Stackable || !Usable(tool) || tool.BlessedFor != null ||
-                ((tool.Layer == Layer.OneHanded || tool.Layer == Layer.TwoHanded) && !tool.CanEquip(body)) ||
+                (work != WorkRoute.Need.DiggingTool &&
+                    (tool.Layer == Layer.OneHanded || tool.Layer == Layer.TwoHanded) && !tool.CanEquip(body)) ||
                 tool.InSecureTrade || tool.Spawner != null || tool.Insured || tool.QuestItem ||
                 tool.LootType != LootType.Regular || tool.IsLockedDown || tool.IsSecure || tool.HeldBy != null ||
                 tool.Items.Count != 0 || IssuedPiece.Recorded(person, tool) || SkillHandlers.StolenItem.IsStolen(tool) ||

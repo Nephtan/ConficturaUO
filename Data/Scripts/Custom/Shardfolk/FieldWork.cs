@@ -193,8 +193,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static Item Tool(ResidentMobile body, bool mining)
         {
-            Item ordinary = WorkGear.FindTool(body, Errands.FieldTools(mining), true);
-            return ordinary ?? WorkGear.FindTool(body, mining ? SpareDigging : SpareTimber, true);
+            Item ordinary = WorkGear.FindTool(body, Errands.FieldTools(mining), mining);
+            return ordinary ?? WorkGear.FindTool(body, mining ? SpareDigging : SpareTimber, mining);
         }
 
         private static bool Space(ResidentMobile body)

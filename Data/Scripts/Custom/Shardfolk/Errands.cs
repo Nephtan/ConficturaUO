@@ -198,6 +198,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choices == null)
                 return false;
             GenericBuyInfo[] rows = shop == null ? null : choices.Check(shop);
+            if (choices == Timber && rows != null)
+                return FieldWork.Tool(body, false) == null && WorkGear.Lowest(rows, body) != null;
             if (choices == Studies && rows != null)
             {
                 bool first;
@@ -311,7 +313,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             GenericBuyInfo[] offers = choices.Check(shop);
             if (choices == Digging || choices == Timber)
-                offers = new GenericBuyInfo[] { WorkGear.Lowest(offers) };
+                offers = new GenericBuyInfo[] { WorkGear.Lowest(offers, body) };
             bool lesson = false;
             if (choices == Studies)
             {

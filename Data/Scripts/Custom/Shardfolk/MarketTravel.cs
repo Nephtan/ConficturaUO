@@ -78,7 +78,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Type[] choices = WorkGear.Missing(body, person, need);
             if (choices == null)
                 return 0;
-            GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here));
+            GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here), body);
             if (stock == null || stock.Hue != 0 || stock.Price > TownTrade.Balance(body) - TradeBook.Reserve(person) ||
                 (need == WorkRoute.Need.Shears && !DailyLife.CanBuyForDressings(body, person, stock.Price)))
                 return 0;
