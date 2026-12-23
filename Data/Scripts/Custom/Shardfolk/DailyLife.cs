@@ -1515,9 +1515,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         }
                         else
                         {
-                            // Check more choices in this block. An unavailable
-                            // counter need not hold the whole outing up for a minute.
-                            trip.SearchLimit = Math.Min(trip.SearchLimit, trip.Slices + 3);
+                            // A closed shop says nothing about the other counters in town.
+                            // Keep the normal work search budget and yield between blocks.
+                            if (!working || (use != SiteUse.Shop && use != SiteUse.PlayerShop))
+                                trip.SearchLimit = Math.Min(trip.SearchLimit, trip.Slices + 3);
                             Notice(body, "skip", repeated ? "repeat" : "unavailable");
                         }
                     }
