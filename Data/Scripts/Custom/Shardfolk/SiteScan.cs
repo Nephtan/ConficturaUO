@@ -184,19 +184,41 @@ namespace Server.Custom.Confictura.Shardfolk
                         Consider(Waypoint.For(item));
         }
 
-        private void SectorAt(int x, int y)
+        private int ScanSector(int x, int y, ref int quick)
         {
             if (x < 0 || y < 0 || x >= m_Map.Width || y >= m_Map.Height)
-                return;
+                return 1;
 
             Sector sector = m_Map.GetSector(x, y);
+            // Only PlayerVendor and its subclasses can be stalls. Count each
+            // cheap exclusion against a separate bound. A possible stall always
+            // costs a normal sector, even if the house is private or closed.
+            if (m_Purpose == SiteUse.PlayerShop)
+            {
+                bool found = false;
+                foreach (Mobile actor in sector.Mobiles)
+                {
+                    if (!(actor is Server.Mobiles.PlayerVendor))
+                        continue;
+                    found = true;
+                    Consider(Waypoint.ForPurpose(actor, m_Purpose));
+                }
+                if (!found && quick > sector.Mobiles.Count)
+                {
+                    quick -= 1 + sector.Mobiles.Count;
+                    return 0;
+                }
+                return 1;
+            }
+
             foreach (Mobile actor in sector.Mobiles)
                 Consider(Waypoint.ForPurpose(actor, m_Purpose));
-            if (m_Purpose == SiteUse.Shop || m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Healer ||
+            if (m_Purpose == SiteUse.Shop || m_Purpose == SiteUse.Healer ||
                 m_Purpose == SiteUse.Hangout || m_Purpose == SiteUse.Citizen)
-                return;
+                return 1;
             foreach (Item item in sector.Items)
                 Consider(Waypoint.For(item));
+            return 1;
         }
 
         internal bool CanSurvey(Map map, bool prospecting = false)
@@ -223,9 +245,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return 0;
             }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
+            // Up to 16 simple sector or mobile checks per full block.
+            int quick = m_Purpose == SiteUse.PlayerShop ? budget * 16 : 0;
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget > 0)
             {
-                --budget;
                 int r = m_Ring;
                 int dx = 0;
                 int dy = 0;
@@ -242,10 +265,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     ++m_Ring;
                 }
                 if (m_Tiles)
+                {
+                    --budget;
                     Tile(m_Origin.X + dx, m_Origin.Y + dy);
+                }
                 else
-                    SectorAt(((m_Origin.X >> Map.SectorShift) + dx) << Map.SectorShift,
-                        ((m_Origin.Y >> Map.SectorShift) + dy) << Map.SectorShift);
+                    budget -= ScanSector(((m_Origin.X >> Map.SectorShift) + dx) << Map.SectorShift,
+                        ((m_Origin.Y >> Map.SectorShift) + dy) << Map.SectorShift, ref quick);
             }
             return budget;
         }
