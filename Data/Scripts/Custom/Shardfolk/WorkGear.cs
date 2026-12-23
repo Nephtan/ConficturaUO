@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Server.Items;
+using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -54,10 +55,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return paid == null ? MerchantWork.Ask(tool.GetType()) : (int)paid.Gold;
         }
 
+        // Only compare the tools already accepted for this job. Keep the
+        // usual preference order for ties and use the same choice at checkout.
+        internal static GenericBuyInfo Lowest(GenericBuyInfo[] alternatives)
+        {
+            GenericBuyInfo best = null;
+            foreach (GenericBuyInfo tool in alternatives)
+                if (tool != null && (best == null || tool.Price < best.Price))
+                    best = tool;
+            return best;
+        }
+
         private static readonly Type[] Shears = { typeof(Scissors) };
 
-        // Only the job that exhausted its local shop search can request a tool.
-        // Reuse the same alternatives and actual recipe as the ordinary counter.
+        // Shop and public comparisons need the same missing tool and recipe.
         internal static Type[] Missing(ResidentMobile body, ResidentRecord person, WorkRoute.Need work)
         {
             if (work == WorkRoute.Need.DiggingTool && FieldWork.Digger(person) && FieldWork.Tool(body, true) == null)

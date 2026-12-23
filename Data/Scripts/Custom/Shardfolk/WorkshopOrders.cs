@@ -66,6 +66,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal CraftItem Recipe;
             internal Type Material;
             internal int Short, Outlay;
+            internal double ExpectedGain;
             internal Item Stock;
             internal BaseTool Tool;
             internal TownTrade.ShoppingList Tools;
@@ -269,6 +270,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 gain = profit;
                 plan.Outlay = cost;
+                plan.ExpectedGain = profit;
                 best = plan;
             }
             return best;
@@ -296,6 +298,23 @@ namespace Server.Custom.Confictura.Shardfolk
             if (order == null || order.Short <= 0)
                 return null;
             return BestBatch(body, person, order, buyers, product, units, price, true);
+        }
+
+        // A public lot must be bought whole. A shop can sell just enough for
+        // a different recipe. Compare both against the same actual buyers.
+        internal static Order CompareParcel(ResidentMobile body, ResidentRecord person, Type product, int units,
+            int price, BaseVendor shop, double remaining)
+        {
+            List<BaseVendor> buyers = MerchantWork.Buyers(body, person);
+            Order plan = ForParcel(body, person, product, units, price, buyers);
+            if (plan == null || shop == null)
+                return plan;
+            Order basic = Select(body, person);
+            GenericBuyInfo row = basic == null ? null : Line(shop, basic);
+            if (row == null || row.Hue != 0)
+                return plan;
+            Order local = BestBatch(body, person, basic, buyers, row.Type, row.Amount, row.Price, false);
+            return local == null || plan.ExpectedGain * remaining > local.ExpectedGain ? plan : null;
         }
 
         internal static void Received(ResidentMobile body, Order order, Item item)
@@ -533,12 +552,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static GenericBuyInfo Line(BaseVendor shop, Order order)
         {
             if (order.Tool == null)
-            {
-                foreach (GenericBuyInfo tool in order.Tools.Check(shop))
-                    if (tool != null)
-                        return tool;
-                return null;
-            }
+                return WorkGear.Lowest(order.Tools.Check(shop));
             if (order.Short == 0)
                 return null;
             GenericBuyInfo row = TownTrade.Find(shop, order.Material);

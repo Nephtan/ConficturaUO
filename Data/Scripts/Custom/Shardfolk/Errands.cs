@@ -310,6 +310,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choices == null)
                 return null;
             GenericBuyInfo[] offers = choices.Check(shop);
+            if (choices == Digging || choices == Timber)
+                offers = new GenericBuyInfo[] { WorkGear.Lowest(offers) };
             bool lesson = false;
             if (choices == Studies)
             {

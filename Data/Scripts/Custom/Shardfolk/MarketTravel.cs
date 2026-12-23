@@ -54,24 +54,27 @@ namespace Server.Custom.Confictura.Shardfolk
         // Product eligibility concerns this worker's needs and belongings only.
         // Work, ownership, price and acceptance are verified again at the counter.
         private static WorkshopOrders.Order SupplyOrder(ResidentMobile body, ResidentRecord person,
-            PublicOffer offer, BaseVendor here)
+            PublicOffer offer, BaseVendor here, double remaining = 1)
         {
             if (person.Job != "Crafter" || !DailyLife.SeekingMaterials(body) || offer.Buying ||
                 offer.Units < 1 || offer.Units > TradeBook.DirectLimit || offer.Price <= 0 || person.Lots.Count >= WorkLots.Limit ||
                 WorkRoute.SaleItem(body, person) != null || body.Backpack.GetAmount(typeof(Gold)) < offer.Price ||
                 MerchantWork.Limit(body, person) < offer.Price)
                 return null;
-            // The worker searched local shops first. Check again on arrival
-            // in case this counter can now supply the whole ordinary batch.
-            GenericBuyInfo line = here == null ? null : TownTrade.Find(here, offer.Product);
-            if (line != null && line.Hue == 0 && line.Amount >= offer.Units &&
-                TownTrade.Balance(body) - (long)line.Price * offer.Units >= TradeBook.Reserve(person))
-                return null;
-            return WorkshopOrders.ForParcel(body, person, offer.Product, offer.Units, offer.Price,
-                MerchantWork.Buyers(body, person));
+            return WorkshopOrders.CompareParcel(body, person, offer.Product, offer.Units, offer.Price, here, remaining);
         }
 
-        private static int Benefit(ResidentMobile body, ResidentRecord person, PublicOffer offer, BaseVendor here)
+        internal static bool HasNotices { get { return Offers.Count != 0; } }
+
+        // Reuse the fraction of the offer window left after travel. Small savings
+        // can disappear on a risky detour. There is no additional fee or hold.
+        internal static bool WorthTrip(int price, int local, double remaining)
+        {
+            return price > 0 && local > 0 && price < local * remaining;
+        }
+
+        private static double Benefit(ResidentMobile body, ResidentRecord person, PublicOffer offer,
+            BaseVendor here, double remaining = 1)
         {
             bool tool = WorkshopOrders.WorkTool(offer.Product);
             int retail = tool ? WorkshopOrders.ToolReference(offer.Product) : MerchantWork.Ask(offer.Product);
@@ -79,7 +82,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return 0;
 
             if (SupplyName(offer.Product) != null)
-                return SupplyOrder(body, person, offer, here) == null ? 0 : 1 + retail * offer.Units - offer.Price;
+            {
+                WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);
+                return plan == null ? 0 : plan.ExpectedGain;
+            }
 
             if (tool)
             {
@@ -89,15 +95,18 @@ namespace Server.Custom.Confictura.Shardfolk
                     body.Backpack.GetAmount(typeof(Gold)) < offer.Price || MerchantWork.Limit(body, person) < offer.Price ||
                     !WorkGear.ForWork(body, person, work, offer.Product, offer.Price))
                     return 0;
-                // A suitable local shop remains first even if it restocked during the trip.
                 if (here != null)
-                    foreach (Type choice in WorkGear.Missing(body, person, work))
-                    {
-                        GenericBuyInfo stock = TownTrade.Find(here, choice);
-                        if (stock != null && stock.Amount > 0 && stock.Hue == 0 && stock.Price > 0 &&
-                            TownTrade.Balance(body) - stock.Price >= TradeBook.Reserve(person))
-                            return 0;
-                    }
+                {
+                    Type[] choices = WorkGear.Missing(body, person, work);
+                    if (choices == null)
+                        return 0;
+                    long funds = TownTrade.Balance(body) - TradeBook.Reserve(person);
+                    GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here));
+                    if (stock != null && stock.Hue == 0 && stock.Price <= funds &&
+                        (work != WorkRoute.Need.Shears || DailyLife.CanBuyForDressings(body, person, stock.Price)) &&
+                        !WorthTrip(offer.Price, stock.Price, remaining))
+                        return 0;
+                }
                 return 1 + retail - offer.Price;
             }
             if (offer.Buying)
@@ -136,7 +145,8 @@ namespace Server.Custom.Confictura.Shardfolk
             return 1 + retail * offer.Units - offer.Price;
         }
 
-        internal static PublicOffer Destination(ResidentMobile body, ResidentRecord person, DateTime now)
+        internal static PublicOffer Destination(ResidentMobile body, ResidentRecord person, DateTime now,
+            BaseVendor counter = null)
         {
             bool needsTool = DailyLife.MissingTool(body) != WorkRoute.Need.None;
             bool inputs = DailyLife.SeekingMaterials(body);
@@ -151,7 +161,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (!needsTool && !inputs && person.Job != "Adventurer" && body.Backpack.GetAmount(typeof(Bandage)) == 0))
                 return null;
 
-            BaseVendor here = StopHere(body);
+            BaseVendor here = counter ?? StopHere(body);
             PublicOffer best = null;
             double score = 0;
             int shortest = Int32.MaxValue;
@@ -165,13 +175,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     notice.Buying == (needsTool || inputs || person.Job == "Adventurer") ||
                     (own != null && (notice.Product != own.Notice.Product || notice.Price >= own.Price)))
                     continue;
-                int benefit = Benefit(body, person, notice, here);
-                if (benefit <= 0)
-                    continue;
-                if (RoadDanger.Avoid(person, notice.Facet, notice.Place, now) ||
-                    !RoadGraph.CanVisit(body, notice.Facet, notice.Place))
-                    continue;
-
                 int cost = PassageIndex.Estimate(body, notice.Facet, notice.Place);
                 if (cost == Int32.MaxValue)
                     continue;
@@ -181,7 +184,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 double travel = 2.0 * cost + 16;
                 if (seconds <= travel)
                     continue;
-                double value = benefit * (seconds - travel) / seconds;
+                double remaining = (seconds - travel) / seconds;
+                double benefit = Benefit(body, person, notice, here, remaining);
+                if (benefit <= 0 || RoadDanger.Avoid(person, notice.Facet, notice.Place, now) ||
+                    !RoadGraph.CanVisit(body, notice.Facet, notice.Place))
+                    continue;
+                double value = benefit * remaining;
                 if (best == null || value > score || (value == score && cost < shortest))
                 {
                     best = notice;

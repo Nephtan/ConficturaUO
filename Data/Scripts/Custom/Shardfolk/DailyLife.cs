@@ -112,6 +112,15 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DressingLead Dressings;
             internal ResidentEconomy.DeliveryLead Delivery;
             internal ResidentEconomy.PublicOffer Appointment;
+            internal WorkRoute.Need ShopTool;
+            internal bool ShopInputs;
+
+            internal void EndComparison()
+            {
+                ShopTool = WorkRoute.Need.None;
+                ShopInputs = false;
+            }
+
             internal DateTime CheckOffersAfter;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
@@ -773,14 +782,16 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static WorkRoute.Need MissingTool(ResidentMobile body)
         {
             Outing trip;
-            return Days.TryGetValue(body, out trip) ? trip.ToolSearch : WorkRoute.Need.None;
+            if (!Days.TryGetValue(body, out trip))
+                return WorkRoute.Need.None;
+            return trip.ShopTool != WorkRoute.Need.None ? trip.ShopTool : trip.ToolSearch;
         }
 
         internal static bool SeekingMaterials(ResidentMobile body)
         {
             Outing trip;
-            return Days.TryGetValue(body, out trip) && trip.Materials == SupplySearch.Stalls &&
-                trip.ToolSearch == WorkRoute.Need.None;
+            return Days.TryGetValue(body, out trip) && (trip.ShopInputs || trip.Materials == SupplySearch.Stalls) &&
+                trip.ShopTool == WorkRoute.Need.None && trip.ToolSearch == WorkRoute.Need.None;
         }
 
         internal static WorkRoute.Need RequestedTool(ResidentMobile body)
@@ -986,6 +997,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!acted || !offer.Listed(now))
                 {
                     trip.Appointment = null;
+                    trip.EndComparison();
                     Notice(body, "market", acted ? "bought-or-sold" : "missed");
                 }
                 return acted;
@@ -994,12 +1006,36 @@ namespace Server.Custom.Confictura.Shardfolk
             return trip.Target == null && !trip.Walking && ConsiderMarketTrip(body, profile, trip, now);
         }
 
-        private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now, bool firstAid = false)
+        // Compare the shop we actually reached. A missed public offer must
+        // leave the ordinary shop search available, including this counter.
+        private static bool CompareCounter(ResidentMobile body, ResidentRecord profile, Outing trip,
+            DateTime now, WorkRoute.Need work, Server.Mobiles.BaseVendor counter)
         {
-            if ((!firstAid && now < trip.CheckOffersAfter) || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
+            if (!ResidentEconomy.HasNotices || trip.ToolSearch != WorkRoute.Need.None ||
+                trip.CheckOffersAfter == DateTime.MaxValue || !ResidentEconomy.PublicStop(body, counter))
+                return false;
+            if (WorkGear.Missing(body, profile, work) != null)
+                trip.ShopTool = work;
+            else if (work == WorkRoute.Need.WorkshopSupply && WorkshopOrders.NeedsInputs(body, profile))
+                trip.ShopInputs = true;
+            else
+                return false;
+
+            bool chosen = ConsiderMarketTrip(body, profile, trip, now, false, counter);
+            if (trip.Appointment == null)
+                trip.EndComparison();
+            if (chosen)
+                Notice(body, "market", "compare|" + work);
+            return chosen;
+        }
+
+        private static bool ConsiderMarketTrip(ResidentMobile body, ResidentRecord profile, Outing trip,
+            DateTime now, bool firstAid = false, Server.Mobiles.BaseVendor counter = null)
+        {
+            if ((!firstAid && counter == null && now < trip.CheckOffersAfter) || trip.Inquiry != null || trip.Delivery != null || trip.Dressings != null)
                 return false;
             trip.CheckOffersAfter = now.AddSeconds(15);
-            ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now);
+            ResidentEconomy.PublicOffer offer = ResidentEconomy.Destination(body, profile, now, counter);
             if (offer == null)
                 return false;
             if (body.Map == offer.Facet && body.InRange(offer.Place, 2))
@@ -1146,6 +1182,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Appointment != null)
                 {
                     trip.Appointment = null;
+                    trip.EndComparison();
                     Notice(body, "market", "interrupted");
                 }
                 return Alternate(body, profile, trip, now);
@@ -1657,6 +1694,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             bool refusedSupply = false;
             bool off = shift == Shift.Lunch || shift == Shift.Evening || trip.Choice >= 2;
+            if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
+                (ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply) &&
+                CompareCounter(body, profile, trip, now, work, (Server.Mobiles.BaseVendor)host))
+                return true;
             // A reached shop still owns the walking target until checkout. Reconsider
             // personal purchases here after local offers, never during the approach.
             if (market && !off && use == SiteUse.Shop && host is Server.Mobiles.BaseVendor &&
