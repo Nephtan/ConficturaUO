@@ -56,6 +56,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Alternative(Point3D point, DateTime now)
             {
+                if (Workshop != null)
+                    return Exit == null && Workshop.Alternate(Traveler, point, Tried, now);
                 if (Exit != null)
                     return StandingSpots.Alternative(Traveler, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
@@ -65,6 +67,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Redirect(Point3D point, DateTime now)
             {
+                if (Workshop != null)
+                {
+                    if (!Alternative(point, now))
+                        return false;
+                    Goal = Workshop.End = point;
+                    return true;
+                }
                 if (Pinned != null && Exit != null)
                     return StandingSpots.Redirect(Traveler, Spot, point, Exit.Entrance, Exit.Use ? 2 : 1,
                         false, Tried, now, Exit);
@@ -812,7 +821,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Spot = trip.Exit == null ? trip.Goal : trip.Workshop.Approach;
                 trip.Expected = body.Location;
                 trip.Reported = false;
-                trip.Route = trip.Workshop.Depart(body, trip.Exit != null, trip.Spot);
+                if (trip.Exit == null && trip.Workshop.Station != null && trip.ClearApproach &&
+                    RoadGraph.Distance(body.Location, trip.Spot) <= 12)
+                {
+                    // Only a nearby obstruction calls for a different side
+                    // of the same station. Do not claim a distant work tile.
+                    trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
+                    trip.Route.PublicDoorsOnly = true;
+                }
+                else
+                    trip.Route = trip.Workshop.Depart(body, trip.Exit != null, trip.Spot);
                 trip.Route.ClearApproach = trip.ClearApproach;
                 trip.ClearApproach = false;
                 return true;

@@ -9,7 +9,9 @@ namespace Server.Custom.Confictura.Shardfolk
     internal sealed class WorkshopRoad
     {
         internal const string Intent = "On a workshop trip";
-        internal readonly Point3D Start, End;
+        internal readonly Point3D Start;
+        internal Point3D End;
+        internal Waypoint Station;
         internal readonly Map Facet;
         internal ResidentPortal.Crossing Gate;
         internal WorkshopRoad Return;
@@ -100,6 +102,16 @@ namespace Server.Custom.Confictura.Shardfolk
                     Effort += Before.Path.Count + 8 + (int)Math.Ceiling(Gate.Delay.TotalSeconds / 2);
             }
             return true;
+        }
+
+        internal bool Alternate(ResidentMobile body, Point3D at, List<Point3D> tried, DateTime now)
+        {
+            return Station != null && Station.Facet == body.Map &&
+                StandingSpots.Alternative(body, at, Station.Focus, Station.Reach, false, tried, now) &&
+                Station.Exists() && RoadGraph.PublicFloor(Facet, at) && RoadGraph.Standing(Facet, at) &&
+                DungeonRoad.Area(Facet, at) == null &&
+                !RoadDanger.Avoid(ResidentRegistry.ActiveProfile(body), Facet, at, now) &&
+                (Station.Purpose != SiteUse.Anvil || Waypoint.Workshop(Facet, at));
         }
 
         // Reuse a verified path once, on its actual starting tile. Ordinary
@@ -269,7 +281,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Site == null || RoadGraph.Distance(Searched, Site.Focus) <= DailyLife.WorkRadius ||
                     !Suitable(body, p, now) || !Seat(body, now, out at))
                     return true;
-                Outward = new WorkshopRoad(body, Origin, at) { Load = Units };
+                Outward = new WorkshopRoad(body, Origin, at) { Load = Units, Station = Site };
                 Home = new WorkshopRoad(body, at, Origin) { Load = Units };
             }
             if (!Outward.Finished(body, p, now) || (Outward.Ready && !Home.Finished(body, p, now)))
@@ -320,7 +332,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 WalkingBack = false;
                 Outward = Home = null;
             }
-            if (Outward != null && body.Location == Outward.End && Home.Open(body, p, now) &&
+            // A detour to the other side of the same equipment changes the
+            // start of the return walk. Check that walk before using any goods.
+            if (Home == null || Home.Start != body.Location || (Home.Ready && !Home.Open(body, p, now)))
+                Home = new WorkshopRoad(body, body.Location, Origin);
+            if (!Home.Finished(body, p, now))
+            {
+                ActorRoutine.Wake(body, true);
+                return true;
+            }
+            if (Outward != null && body.Location == Outward.End && Home.Ready && Home.Open(body, p, now) &&
                 (!Worked || Processed) &&
                 Load(body, p, Work) > 0 && Suitable(body, p, now) &&
                 (Work != WorkRoute.Need.Smithy || Waypoint.Workshop(Facet, body.Location)))
@@ -339,13 +360,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     p.Intent = WorkshopRoad.Intent;
                     return true;
                 }
-            }
-            if (Home == null || Home.Start != body.Location || (Home.Ready && !Home.Open(body, p, now)))
-                Home = new WorkshopRoad(body, body.Location, Origin);
-            if (!Home.Finished(body, p, now))
-            {
-                ActorRoutine.Wake(body, true);
-                return true;
             }
             WalkingBack = ResidentTravel.WorkshopWalk(body, Home);
             DailyLife.Notice(body, "workshop-return", WalkingBack ? "started" : "unavailable");
