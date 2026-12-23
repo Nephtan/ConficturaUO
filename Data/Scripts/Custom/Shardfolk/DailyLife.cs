@@ -130,7 +130,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
-            internal bool WorkedForge;
+            internal bool UsedStation;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work, ToolSearch;
             internal bool Walking;
@@ -1088,6 +1088,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return fresh != null && fresh.Purpose == old.Purpose && fresh.Generation == old.Generation ? fresh : null;
         }
 
+        internal static void UsedStation(ResidentMobile body, ResidentRecord profile)
+        {
+            ActorRoutine.AfterUse(body, profile);
+            Outing trip;
+            if (Days.TryGetValue(body, out trip) && trip.Target != null &&
+                (trip.Work == WorkRoute.Need.Forge || trip.Work == WorkRoute.Need.Mill))
+                trip.UsedStation = true;
+        }
+
         private static bool AtWork(ResidentMobile body, ResidentRecord profile, Waypoint last,
             Point3D home, SiteUse use, DateTime now)
         {
@@ -1392,15 +1401,18 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.Supplies && trip.Work == WorkRoute.Need.FirstAid &&
                 profile.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) > 0)
                 work = WorkRoute.Need.FirstAid;
-            // The harvest loop already followed the target through misses and
-            // successes. Continue processing the remaining ore at this forge.
-            if (FieldWork.Miner(profile) && trip.Choice == 0 && trip.Target == null && trip.Scan == null &&
-                trip.WorkedForge && trip.Work == WorkRoute.Need.Forge && work == WorkRoute.Need.Deliver &&
-                FieldWork.Ore(body, profile) != null && AtWork(body, profile, trip.Last, home, SiteUse.Forge, now))
+            // Reuse a station only after actual progress and a fresh decision.
+            // Miners finish their ore before delivery. Crafters can stop once a recipe is ready.
+            bool processed = trip.UsedStation;
+            trip.UsedStation = false;
+            if (processed && trip.Choice == 0 && trip.Target == null && trip.Scan == null &&
+                (work == trip.Work || (trip.Work == WorkRoute.Need.Forge && work == WorkRoute.Need.Deliver &&
+                    FieldWork.Miner(profile) && FieldWork.Ore(body, profile) != null)) &&
+                AtWork(body, profile, trip.Last, home, WorkRoute.Purpose(trip.Work), now))
             {
-                work = WorkRoute.Need.Forge;
+                work = trip.Work;
                 trip.Target = trip.Last;
-                Notice(body, "continue-forge", "Forge");
+                Notice(body, work == WorkRoute.Need.Forge ? "continue-forge" : "continue-mill", trip.Last.Purpose.ToString());
             }
             // Restocking can stay on the list for a whole outing. Let an equipped
             // hunter look for work before topping up. A failed search falls through.
@@ -1861,7 +1873,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
                 Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
             }
-            trip.WorkedForge = false;
             if (shift == Shift.Night)
                 profile.Intent = "Rest";
             else if (work == WorkRoute.Need.Handwork)
@@ -1880,9 +1891,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);
-                bool smelting = work == WorkRoute.Need.Forge && FieldWork.Miner(profile);
-                BaseOre ore = smelting ? FieldWork.Ore(body, profile) : null;
-                int before = ore == null ? 0 : ore.Amount;
                 bool supplies = !off && host is Server.Mobiles.BaseVendor && (ToolCounter(work) ||
                     (profile.Job == "Crafter" && (work == WorkRoute.Need.WorkshopSupply || work == WorkRoute.Need.Factor)));
                 string ticket = !visiting || supplies ? ResidentEconomy.Next(profile) : null;
@@ -1896,7 +1904,6 @@ namespace Server.Custom.Confictura.Shardfolk
                     ActorRoutine.AfterUse(body, profile);
                 if (refusedSupply)
                     Notice(body, "declined-supply", host.Serial.Value.ToString());
-                trip.WorkedForge = ore != null && (ore.Deleted || ore.Amount != before);
                 if (off && work == WorkRoute.Need.None && host != null)
                     Neighborhood.AskForAlms(body, profile, host, now);
             }
