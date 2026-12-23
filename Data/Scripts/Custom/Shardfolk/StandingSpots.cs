@@ -90,28 +90,48 @@ namespace Server.Custom.Confictura.Shardfolk
                 new Point3D(anchor.X, anchor.Y, anchor.Z + 1));
         }
 
-        internal static IEnumerable<Point3D> Levels(Map map, int x, int y, int target)
+        private static bool NewLevel(int z, int target, int land, bool step, ref long seen, ref List<int> extra)
         {
+            if (z == target || z == land)
+                return false;
+            if (Math.Abs(z - target) > 16)
+            {
+                if (!step || z < -128 || z > 127)
+                    return false;
+                if (extra == null)
+                    extra = new List<int>();
+                if (extra.Contains(z))
+                    return false;
+                extra.Add(z);
+                return true;
+            }
+            long bit = 1L << (z - target + 16);
+            if ((seen & bit) != 0)
+                return false;
+            seen |= bit;
+            return true;
+        }
+
+        internal static IEnumerable<Point3D> Levels(Map map, int x, int y, int target,
+            ResidentPortal.Crossing passage = null)
+        {
+            // Only a step portal can use a steep approach. ResidentPortal
+            // checks the actual walk onto the pad before a spot can be claimed.
+            bool step = passage != null && !passage.Use;
             int land = map.GetAverageZ(x, y);
             yield return new Point3D(x, y, target);
-            if (land != target && Math.Abs(land - target) <= 16)
+            if (land != target && (step || Math.Abs(land - target) <= 16))
                 yield return new Point3D(x, y, land);
 
             // A bridge, stair landing or raised shop floor may not share either Z.
             long seen = 0;
+            List<int> extra = null;
             foreach (StaticTile tile in map.Tiles.GetStaticTiles(x, y, true))
             {
                 ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
                 int z = tile.Z + data.CalcHeight;
-                if (!data.Surface || data.Impassable || z == target || z == land || Math.Abs(z - target) > 16)
-                    continue;
-
-                long bit = 1L << (z - target + 16);
-                if ((seen & bit) == 0)
-                {
-                    seen |= bit;
+                if (data.Surface && !data.Impassable && NewLevel(z, target, land, step, ref seen, ref extra))
                     yield return new Point3D(x, y, z);
-                }
             }
             foreach (Item item in map.GetSector(x, y).Items)
             {
@@ -119,15 +139,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 ItemData data = item.ItemData;
                 int z = item.Z + data.CalcHeight;
-                if (!data.Surface || data.Impassable || z == target || z == land || Math.Abs(z - target) > 16)
-                    continue;
-
-                long bit = 1L << (z - target + 16);
-                if ((seen & bit) == 0)
-                {
-                    seen |= bit;
+                if (data.Surface && !data.Impassable && NewLevel(z, target, land, step, ref seen, ref extra))
                     yield return new Point3D(x, y, z);
-                }
             }
         }
 
@@ -142,7 +155,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     !DungeonRoad.Available(passage) || !ResidentPortal.Approach(passage, actor, point)))
                 return false;
 
-            foreach (Point3D p in Levels(actor.Map, point.X, point.Y, anchor.Z))
+            foreach (Point3D p in Levels(actor.Map, point.X, point.Y, anchor.Z, passage))
                 if (p == point)
                     return true;
             return false;
@@ -201,7 +214,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     int y = anchor.Y + dy;
                     if ((dx == 0 && dy == 0 && !center) || x < 0 || y < 0 || x >= facet.Width || y >= facet.Height)
                         continue;
-                    foreach (Point3D p in Levels(facet, x, y, anchor.Z))
+                    foreach (Point3D p in Levels(facet, x, y, anchor.Z, passage))
                     {
                         int score = 12 * RoadGraph.Distance(p, actor.Location) + 6 * RoadGraph.Distance(p, anchor) +
                             Math.Abs(p.Z - anchor.Z) + (((int)actor.Serial ^ (x * 17 + y * 29)) & 7);

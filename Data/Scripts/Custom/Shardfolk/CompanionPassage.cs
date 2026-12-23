@@ -163,7 +163,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             ResidentPortal.Crossing trip = ResidentPortal.Describe(gate);
             if (trip == null || origin != trip.From || RoadGraph.Distance(departure, trip.Entrance) > (trip.Use ? 2 : 1) ||
-                Math.Abs(departure.Z - trip.Entrance.Z) > 16 || leader.Map != trip.To || leader.Location != trip.Exit ||
+                !ResidentPortal.ValidHeight(trip, departure) || leader.Map != trip.To || leader.Location != trip.Exit ||
                 !DungeonRoad.Available(trip))
                 return;
 

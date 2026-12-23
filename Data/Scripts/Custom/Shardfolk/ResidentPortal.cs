@@ -117,6 +117,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 a.Parent == null && b.Parent == null;
         }
 
+        private static bool Touches(Crossing trip, int z)
+        {
+            int gate = trip.Entrance.Z;
+            return gate == z || (gate + trip.Portal.ItemData.Height > z && z + 15 > gate);
+        }
+
+        // Mobile.Move tests overlap at the new floor before OnMoveOver. On a
+        // steep stair the traveler still stands on the previous floor here.
+        internal static bool ValidHeight(Crossing trip, Point3D stand)
+        {
+            if (Math.Abs(stand.Z - trip.Entrance.Z) <= 16)
+                return true;
+            if (trip.Use || RoadGraph.Distance(stand, trip.Entrance) != 1)
+                return false;
+
+            int z;
+            return Server.Movement.MovementImpl.CheckFoot(trip.From, stand,
+                Utility.GetDirection(stand, trip.Entrance), out z) && Touches(trip, z);
+        }
+
         // Use the same vertical overlap as Mobile.Move. LOS applies to a click.
         // A step may be valid on a stair even when the gate is above foot level.
         internal static bool Approach(Crossing trip, ResidentMobile body, Point3D stand)
@@ -128,12 +148,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return StandingSpots.Near(trip.From, stand, trip.Entrance, trip.Portal is Moongate ? 1 : 2);
 
             Point3D p = trip.Entrance;
-            if (RoadGraph.Distance(stand, p) != 1)
+            if (RoadGraph.Distance(stand, p) != 1 || !ValidHeight(trip, stand))
                 return false;
             Direction direction = Utility.GetDirection(stand, p);
             RoadGraph.Link step = RoadGraph.For(trip.From).Probe(body, stand, direction, trip.Portal);
-            return step != null && step.Door == null && step.End.X == p.X && step.End.Y == p.Y &&
-                (p.Z == step.End.Z || (p.Z + trip.Portal.ItemData.Height > step.End.Z && step.End.Z + 15 > p.Z));
+            return step != null && step.Door == null && step.End.X == p.X && step.End.Y == p.Y && Touches(trip, step.End.Z);
         }
 
         internal static bool Accessible(Map facet, Point3D point, ResidentMobile body)
@@ -154,7 +173,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !HealingPlace.PermitsExit(body, record, trip)) ||
                 !ResidentTravel.AllowedPassage(body, trip) ||
                 ResidentRegistry.ActiveProfile(body) != record || body.Map != trip.From ||
-                !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || Math.Abs(body.Z - trip.Entrance.Z) > 16 ||
+                !body.InRange(trip.Entrance, trip.Use ? 2 : 1) || !ValidHeight(trip, body.Location) ||
                 !trip.Portal.IsAccessibleTo(body) || (trip.Use && (!body.CanSee(trip.Portal) || !body.InLOS(trip.Portal))) ||
                 (trip.Combat && SpellHelper.CheckCombat(body)))
                 return false;
