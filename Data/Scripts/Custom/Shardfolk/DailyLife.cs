@@ -88,6 +88,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
+            internal SiteUse[] VisitOrder;
+            internal bool ChoosingVisit
+            {
+                get { return Work == WorkRoute.Need.None && VisitOrder != null && Choice < 4; }
+            }
             internal long Epoch;
             internal Waypoint Target, Last, Fallback, OtherFloor, Prospect;
             internal List<Serial> VisitedStalls;
@@ -401,15 +406,16 @@ namespace Server.Custom.Confictura.Shardfolk
             scan.Survey(body.Map, prospecting);
         }
 
-        // A full planning slot is not a visit. Only continue a current work search.
+        // Retry only a current search. A missed planning slot starts no visit.
         private static bool Searching(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             Outing trip;
             if (profile.ResumeUtc > now.Ticks || !Days.TryGetValue(body, out trip) ||
-                trip.Epoch != profile.IntentEpoch || trip.Walking || trip.Target != null ||
-                trip.Work == WorkRoute.Need.None || (trip.Scan == null &&
-                (trip.Metal == null || trip.Metal.Pending == null) &&
-                (trip.Textiles == null || trip.Textiles.Pending == null)))
+                trip.Epoch != profile.IntentEpoch || trip.Walking || trip.Target != null)
+                return false;
+            if (trip.Work == WorkRoute.Need.None ? !trip.ChoosingVisit :
+                trip.Scan == null && (trip.Metal == null || trip.Metal.Pending == null) &&
+                (trip.Textiles == null || trip.Textiles.Pending == null))
                 return false;
             int period;
             Current(profile, out period);
@@ -483,7 +489,52 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        private static SiteUse Stop(ResidentRecord profile, Shift shift, Outing trip, Locality area)
+        private static readonly SiteUse[] SocialStops = { SiteUse.Hangout, SiteUse.Citizen, SiteUse.Shop };
+
+        private static SiteUse[] VisitOrder(ResidentRecord profile, int facet, DateTime now, int first, int start)
+        {
+            SiteUse[] stops = new SiteUse[4];
+            for (int i = 0; i < stops.Length; ++i)
+                stops[i] = SocialStops[(first + i) % SocialStops.Length];
+            if (start == 3)
+                return stops;
+
+            // Acquaintance.Store appends visits in order, including arrivals on the same clock tick.
+            int count = Math.Min(SocialStops.Length, stops.Length - start);
+            bool[] seen = new bool[stops.Length];
+            int latest = -1;
+            foreach (ExperienceRecord note in profile.Memories)
+            {
+                SiteUse place;
+                if (!Neighborhood.Firsthand(facet, note, now, out place))
+                    continue;
+                int index = Array.IndexOf(stops, place, start, count);
+                if (index >= 0)
+                {
+                    seen[index] = true;
+                    latest = index;
+                }
+            }
+            if (!seen[start])
+                return stops;
+
+            // Keep personal preferences within each group. No stop is required or ruled out.
+            SiteUse[] order = (SiteUse[])stops.Clone();
+            int next = start;
+            for (int i = start; i < start + count; ++i)
+                if (!seen[i])
+                    order[next++] = stops[i];
+            for (int i = start; i < start + count; ++i)
+                if (seen[i] && i != latest)
+                    order[next++] = stops[i];
+            order[next] = stops[latest];
+            if (start == 0)
+                order[3] = order[0];
+            return order;
+        }
+
+        private static SiteUse Stop(ResidentMobile body, ResidentRecord profile, Shift shift, Outing trip,
+            Locality area, DateTime now)
         {
             if (shift == Shift.Night || trip.Choice >= 4)
                 return SiteUse.Residence;
@@ -495,8 +546,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 int first = Trait(profile, 9, 3);
                 if (shift == Shift.Lunch)
                     first = 0;
-                int venue = (first + choice + trip.Visits) % 3;
-                return venue == 0 ? SiteUse.Hangout : venue == 1 ? SiteUse.Citizen : SiteUse.Shop;
+                // A memory expiring mid-walk must not change an active search or destination.
+                if (trip.VisitOrder == null)
+                    trip.VisitOrder = VisitOrder(profile, body.Map.MapIndex, now, first + trip.Visits, choice);
+                return trip.VisitOrder[choice];
             }
             // Vary a working shift with an errand between bouts of work.
             // If the first stop failed, keep trying the other job sites first.
@@ -872,6 +925,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
+            bool anotherVisit = trip.ChoosingVisit && trip.Scan != null && trip.Target == null &&
+                trip.Epoch == profile.IntentEpoch;
             // An interrupted walk or a vanished offer only rules out that counter.
             bool toolStall = trip.Work == WorkRoute.Need.BrowseStalls && trip.ToolSearch != WorkRoute.Need.None;
             bool missedShop = trip.Target != null && trip.Target.Entity != null &&
@@ -992,6 +1047,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Wait(profile, now, 45 + Trait(profile, 15, 30));
                 FinishOuting(body, profile, "no-route");
             }
+            else if (anotherVisit && trip.ChoosingVisit)
+                ActorRoutine.Wake(body, true);
             profile.Intent = "Rest";
             Notice(body, "alternate", trip.Choice.ToString());
             return false;
@@ -1164,6 +1221,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     visit.Slices = visit.Choice = 0;
                     visit.Walking = false;
                     ++visit.Visits;
+                    visit.VisitOrder = null;
                     if (moved && visit.ToolSearch == WorkRoute.Need.None && profile.Job != "Crafter" &&
                         WorkRoute.SaleItem(body, profile) == null)
                         FinishOuting(body, profile, "browsed");
@@ -1435,6 +1493,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Work == WorkRoute.Need.Build)
                     BuilderWork.Release(body);
                 trip.Work = work;
+                trip.VisitOrder = null;
                 trip.TriedFieldEdge = false;
                 trip.Inquiry = null;
                 trip.Offices = null;
@@ -1476,7 +1535,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Prospect = null;
             }
             bool working = work != WorkRoute.Need.None;
-            SiteUse use = working ? WorkRoute.Purpose(work) : Stop(profile, shift, trip, area);
+            SiteUse use = working ? WorkRoute.Purpose(work) : Stop(body, profile, shift, trip, area, now);
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
                 use = SiteUse.Plot;
             bool near = Nearby(body);
@@ -1587,7 +1646,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         {
                             // This search has more work. Yield to the normal queue
                             // and its per-facet budget, without an idle visit.
-                            if (working)
+                            if (working || trip.ChoosingVisit)
                                 ActorRoutine.Wake(body, true);
                             return false;
                         }
@@ -1866,6 +1925,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Last = site;
             trip.TriedFieldEdge = false;
             ++trip.Visits;
+            trip.VisitOrder = null;
             trip.Choice = 0;
             trip.Target = null;
             trip.Scan = null;
