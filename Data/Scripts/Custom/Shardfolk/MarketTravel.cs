@@ -175,11 +175,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 int cost = PassageIndex.Estimate(body, notice.Facet, notice.Place);
                 if (cost == Int32.MaxValue)
                     continue;
-                bool local = body.Map == notice.Facet && RoadGraph.Distance(body.Location, notice.Place) <= 48;
-                // Use the same walking allowance as a local delivery. Longer trips also
-                // pay the ordinary pause on arrival. A winding road can still take longer.
+                // Estimate includes gate delays. Keep the same walking and checkout
+                // allowance on either side of the local search radius.
                 double seconds = (notice.Expires - now).TotalSeconds;
-                double travel = 2.0 * cost + 16 + (local ? 0 : 45);
+                double travel = 2.0 * cost + 16;
                 if (seconds <= travel)
                     continue;
                 double value = benefit * (seconds - travel) / seconds;

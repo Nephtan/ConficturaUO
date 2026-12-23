@@ -603,7 +603,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         record.ResumeUtc = record.BuildAfterUtc;
                     }
                 }
-                if (!trip.Local)
+                // VisitMarket checks the original notice and player priority on arrival.
+                // Keep retries, staff travel and dungeon crossings on their own schedules.
+                if (!trip.Local && (trip.Appointment == null || result != "arrived"))
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
