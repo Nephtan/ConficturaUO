@@ -117,8 +117,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool SaleQuantity(Item item, int units)
         {
-            return item != null && !item.Deleted && units > 0 && units <= item.Amount &&
-                (!item.Stackable || units >= 5);
+            return item != null && !item.Deleted && units > 0 && units <= item.Amount;
         }
 
         // A number from a consumed purchase can later be assigned to new output.
@@ -134,7 +133,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!Held(body, lot))
                 return null;
             Item item = World.FindItem(lot.Serial);
-            if (SaleQuantity(item, item.Amount) || item.Amount != lot.Units || !item.Visible || !item.Movable ||
+            if (!item.Stackable || item.Amount >= TradeBook.DirectLimit || item.Amount != lot.Units ||
+                !item.Visible || !item.Movable ||
                 item.Nontransferable || item.Insured || item.LootType != LootType.Regular || item.QuestItem ||
                 item.BlessedFor != null || item.GetBounce() != null || item.HeldBy != null || item.InSecureTrade ||
                 item.IsLockedDown || item.IsSecure || item.Items.Count != 0 || item.Spawner != null ||
@@ -161,22 +161,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ResidentEconomy.Ready(body, person) || ResidentEconomy.OpenOffer(body, now) != null)
                 return;
 
-            // Keep ready parcels intact. Never mix practice with earned goods
-            // or lose the original spawn source of a lawful hunt sale.
+            // Pack compatible output for an in-person handoff without making
+            // a larger existing stack ineligible at an ordinary counter.
             for (int i = 0; i < person.Lots.Count - 1; ++i)
             {
                 WorkLot first = person.Lots[i];
                 Item stack = SmallOutput(body, person, first);
                 if (stack == null)
                     continue;
-                for (int j = i + 1; j < person.Lots.Count && !SaleQuantity(stack, stack.Amount); ++j)
+                for (int j = i + 1; j < person.Lots.Count && stack.Amount < TradeBook.DirectLimit; ++j)
                 {
                     WorkLot next = person.Lots[j];
                     if (next.Type != first.Type || next.Source != first.Source || next.Cost > Int32.MaxValue - first.Cost ||
                         (first.Hunt != null && (next.Hunt == null || next.Hunt.Spawner != first.Hunt.Spawner)))
                         continue;
                     Item part = SmallOutput(body, person, next);
-                    if (part == null || (stack is BaseIngot && ((BaseIngot)stack).Resource != ((BaseIngot)part).Resource) ||
+                    if (part == null || part.Amount > TradeBook.DirectLimit - stack.Amount ||
+                        (stack is BaseIngot && ((BaseIngot)stack).Resource != ((BaseIngot)part).Resource) ||
                         (stack is BaseLog && ((BaseLog)stack).Resource != ((BaseLog)part).Resource) ||
                         !stack.StackWith(body, part, false))
                         continue;

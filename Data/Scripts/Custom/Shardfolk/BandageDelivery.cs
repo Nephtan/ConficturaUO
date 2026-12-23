@@ -66,7 +66,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static BandageDelivery Plan(Mobile buyer, Mobile seller, Item parcel, int units, int total)
         {
             if (buyer == null || buyer == seller || buyer.Deleted || buyer.Backpack == null ||
-                buyer.Backpack.Deleted || buyer.Backpack.Parent != buyer || units < 1 || units > 10 ||
+                buyer.Backpack.Deleted || buyer.Backpack.Parent != buyer || units < 1 || units > TradeBook.DirectLimit ||
                 (seller is ResidentMobile && !WorkLots.SaleQuantity(parcel, units)) ||
                 total < 1 || total > 60000 || !Plain(seller, parcel) || parcel.Amount != units)
                 return null;

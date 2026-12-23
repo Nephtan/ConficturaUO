@@ -57,7 +57,7 @@ namespace Server.Custom.Confictura.Shardfolk
             PublicOffer offer, BaseVendor here)
         {
             if (person.Job != "Crafter" || !DailyLife.SeekingMaterials(body) || offer.Buying ||
-                offer.Units < 1 || offer.Units > 10 || offer.Price <= 0 || person.Lots.Count >= WorkLots.Limit ||
+                offer.Units < 1 || offer.Units > TradeBook.DirectLimit || offer.Price <= 0 || person.Lots.Count >= WorkLots.Limit ||
                 WorkRoute.SaleItem(body, person) != null || body.Backpack.GetAmount(typeof(Gold)) < offer.Price ||
                 MerchantWork.Limit(body, person) < offer.Price)
                 return null;

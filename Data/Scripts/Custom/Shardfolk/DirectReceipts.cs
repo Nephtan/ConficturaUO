@@ -5,6 +5,8 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class TradeBook
     {
+        internal const int DirectLimit = 10;
+
         private bool DirectParty(ResidentRecord person, int serial, string ticket)
         {
             if (!((Serial)serial).IsMobile)
@@ -39,7 +41,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool stall = vendor != 0;
             if (stall ? !((Serial)vendor).IsMobile || buyer == null || seller == null ||
                 vendor == buyerSerial || vendor == sellerSerial || tax < 0 || tax > total :
-                tax != 0 || quantity > 10)
+                tax != 0 || quantity > DirectLimit)
                 return false;
             if (Busy || exchange == null || buyer == seller || buyerSerial == sellerSerial ||
                 !((Serial)item).IsItem || quantity < 1 || total < 1 ||

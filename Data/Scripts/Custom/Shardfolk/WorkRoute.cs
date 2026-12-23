@@ -23,6 +23,8 @@ namespace Server.Custom.Confictura.Shardfolk
             // A large purchase can leave pocket cash below the refill threshold.
             // Keep its parcel available until we have looked for a buyer.
             Item parcel = SaleItem(body, person);
+            if (choice == 0 && parcel != null && KeepGathering(body, person, parcel))
+                parcel = null;
             bool seekBank = choice == 0 && person.Transactions[person.Transactions.Count - 1] != missedBankAfter;
             if (seekBank && (parcel == null || HomeShop.CashTarget(body, person) > 0) && TownTrade.BankDue(body, person))
                 return Need.Cash;
@@ -123,16 +125,65 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        // A vein can yield both iron and a second metal. A refusal on one
-        // stack must not hide other smelted lots from this particular buyer.
-        private static Item MetalFor(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+        // A cheap remnant can wait for another load. A reference price helps
+        // decide whether to look for a customer. It cannot authorize a sale.
+        internal static bool KeepGathering(ResidentMobile body, ResidentRecord person, Item parcel)
         {
+            bool mining = FieldWork.Miner(person);
+            if ((!mining && !FieldWork.Logger(person)) || !parcel.Stackable ||
+                parcel.Amount >= TradeBook.DirectLimit || FieldWork.Loaded(body, person))
+                return false;
+            Item tool = FieldWork.Tool(body, mining);
+            if (tool == null || TownTrade.Balance(body) <= TradeBook.Reserve(person))
+                return false;
+
+            int replacement = WorkGear.Replacement(person, tool);
+            long value = 0;
             foreach (WorkLot lot in person.Lots)
             {
-                if (lot.Source != "Smelt" || !WorkLots.Held(body, lot))
+                if (lot.Source != (mining ? "Smelt" : "Gather") || !WorkLots.Held(body, lot))
                     continue;
-                BaseIngot product = World.FindItem(lot.Serial) as BaseIngot;
-                if (product == null || IssuedPiece.Recorded(person, product))
+                Item goods = World.FindItem(lot.Serial);
+                if (!(mining ? goods is BaseIngot : goods is BaseLog))
+                    continue;
+                value += (long)goods.Amount * MerchantWork.Ask(goods.GetType());
+                if (goods.Amount >= TradeBook.DirectLimit || (replacement > 0 && value >= replacement))
+                    return false;
+            }
+
+            // Take a bid already within reach, even on a single unit.
+            IPooledEnumerable nearby = body.GetMobilesInRange(2);
+            try
+            {
+                foreach (Mobile m in nearby)
+                {
+                    BaseVendor shop = m as BaseVendor;
+                    if (!TownTrade.Regular(shop))
+                        continue;
+                    Waypoint site = Waypoint.For(shop);
+                    if (site != null && site.Purpose == SiteUse.Shop && TownTrade.Customer(body, site, false) &&
+                        !DailyLife.BusyCounter(body, site) && ForBuyer(body, person, shop) != null)
+                        return false;
+                }
+            }
+            finally
+            {
+                nearby.Free();
+            }
+            return true;
+        }
+
+        // Refusal on one parcel must not hide the other goods from this buyer.
+        private static Item ForBuyer(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+        {
+            if (!TownTrade.Regular(shop) || (shop is IronCounter && !FieldWork.Miner(person)))
+                return null;
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!WorkLots.Held(body, lot))
+                    continue;
+                Item product = World.FindItem(lot.Serial);
+                if (IssuedPiece.Recorded(person, product))
                     continue;
                 int total = TownTrade.Offer(shop, body, product, product.Amount);
                 if (total > 0 && WorkLots.ForSale(body, person, product, product.Amount, total))
@@ -257,18 +308,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     HarvestBank bank = def.GetBank(site.Facet, site.Focus.X, site.Focus.Y);
                     return bank != null && bank.Current > 0;
                 case Need.Deliver:
-                    if (shop == null)
-                        return false;
-                    if (FieldWork.Miner(person))
-                    {
-                        Item metal = MetalFor(body, person, shop);
-                        return metal != null && (!(metal is IronIngot) || choice != 0 || shop is IronCounter);
-                    }
-                    Item product = SaleItem(body, person);
-                    if (product == null || shop is IronCounter)
-                        return false;
-                    int offer = TownTrade.Offer(shop, body, product, product.Amount);
-                    return WorkLots.ForSale(body, person, product, product.Amount, offer);
+                    Item product = ForBuyer(body, person, shop);
+                    return product != null && (!FieldWork.Miner(person) || !(product is IronIngot) ||
+                        choice != 0 || shop is IronCounter || TownTrade.Customer(body, site, false));
                 default:
                     return shop != null && Errands.Shopping(body, person, shop);
             }
@@ -276,12 +318,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Deliver(ResidentMobile body, ResidentRecord person, Waypoint site)
         {
-            Item product = SaleItem(body, person);
+            if (site == null || SaleItem(body, person) == null)
+                return null;
+            Item product = ForBuyer(body, person, site.Entity as BaseVendor);
             if (product == null)
                 return null;
-            if (FieldWork.Miner(person))
-                product = MetalFor(body, person, site == null ? null : site.Entity as BaseVendor);
-            if (product == null || !TownTrade.Sell(body, person, site, product, product.Amount))
+            if (!TownTrade.Sell(body, person, site, product, product.Amount))
                 return "I didn't make a sale at that counter.";
             if (site.Entity is IronCounter)
                 return "I sold iron to the factor. A smith can ask there for it.";

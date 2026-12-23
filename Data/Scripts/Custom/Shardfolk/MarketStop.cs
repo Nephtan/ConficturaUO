@@ -168,7 +168,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static int SupplyPrice(ResidentMobile body, ResidentRecord person, Item item, int retail)
         {
-            if (retail <= 0 || item.Amount < 1 || item.Amount > 10 || person.Job != "Miner" ||
+            if (retail <= 0 || item.Amount < 1 || item.Amount > TradeBook.DirectLimit || person.Job != "Miner" ||
                 !BandageDelivery.Plain(body, item) || IssuedPiece.Recorded(person, item))
                 return 0;
             WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);

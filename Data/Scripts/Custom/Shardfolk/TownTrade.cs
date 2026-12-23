@@ -30,7 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return chest != null && body.CanSee(chest) && body.InLOS(chest);
         }
 
-        private static bool Customer(ResidentMobile body, Waypoint site, bool buying)
+        internal static bool Customer(ResidentMobile body, Waypoint site, bool buying)
         {
             BaseVendor shop = site.Entity as BaseVendor;
             return Regular(shop) && (buying ? shop.IsActiveSeller : shop.IsActiveBuyer || shop is IronCounter) &&
