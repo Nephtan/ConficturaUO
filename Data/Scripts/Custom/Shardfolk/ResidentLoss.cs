@@ -54,7 +54,7 @@ namespace Server.Custom.Confictura.Shardfolk
             UnseenHunt.Cancel(body);
             body.DungeonEntry = null;
             body.HuntTrail = null;
-            HuntingTrip.Lost(profile);
+            HuntingTrip.Lost(profile, profile.Controller == 0 && Party.Get(body) == null);
         }
 
         private static bool Wrap(ResidentMobile body, Item item)
@@ -106,6 +106,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (Generated(body, wrap))
                     wrap.Delete();
             }
+            if (body.GhostWalk != null)
+            {
+                ResidentPortal.Release(body);
+                body.GhostWalk = null;
+            }
+            HuntingTrip.Rescued(body, profile);
             profile.Shroud = 0;
             profile.DiedUtc = profile.ReturnUtc = 0;
             WorkLots.Reconcile(body, profile);

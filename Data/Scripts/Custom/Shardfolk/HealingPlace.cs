@@ -135,10 +135,121 @@ namespace Server.Custom.Confictura.Shardfolk
             return local && options.Count == 0 ? Near(body, profile, null, home, now) : null;
         }
 
+        // Ghosts have no living AI binding, job or tile lease. Keep their only
+        // journey inside the normal recovery turn, one native step at a time.
+        internal sealed class ExitWalk
+        {
+            internal ResidentPortal.Crossing Gate;
+            internal RoadGraph.Search Search;
+            internal Point3D Expected;
+            internal long Death;
+            internal bool Crossing;
+        }
+
+        internal static bool PermitsExit(ResidentMobile body, ResidentRecord person, ResidentPortal.Crossing gate)
+        {
+            ExitWalk walk = body.GhostWalk;
+            DateTime now = DateTime.UtcNow;
+            return walk != null && walk.Crossing && person != null && walk.Death == person.DiedUtc &&
+                walk.Expected == body.Location && Ready(body, person, now) &&
+                (walk.Gate.Portal == gate.Portal || ResidentPortal.EquivalentStep(walk.Gate.Portal, gate.Portal)) &&
+                DungeonRoad.Available(walk.Gate) && HuntingTrip.ExitAfterDeath(body, person, now) == walk.Gate &&
+                ResidentPortal.Approach(gate, body, body.Location) &&
+                !RoadGraph.Occupied(body.Map, gate.Entrance, body) &&
+                !RoadGraph.Occupied(gate.To, gate.Exit, body) && !StandingSpots.Reserved(gate.To, gate.Exit, body, now);
+        }
+
+        private static bool WalkOut(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (!Ready(body, person, now))
+                return false;
+            ResidentPortal.Crossing gate = HuntingTrip.ExitAfterDeath(body, person, now);
+            if (gate == null)
+                return false;
+            ExitWalk walk = body.GhostWalk;
+            if (walk == null)
+            {
+                Point3D stand;
+                if (!StandingSpots.ApproachPoint(body, gate, now, out stand))
+                    return false;
+                walk = new ExitWalk { Gate = gate, Expected = body.Location, Death = person.DiedUtc,
+                    Search = RoadGraph.Search.Passage(body, stand, delegate(Point3D p, DateTime t)
+                    {
+                        return StandingSpots.Available(body.Map, p, body, t) && ResidentPortal.Approach(gate, body, p);
+                    }) };
+                walk.Search.PublicDoorsOnly = true;
+                body.GhostWalk = walk;
+            }
+            if (walk.Gate != gate || walk.Expected != body.Location || walk.Death != person.DiedUtc)
+                return false;
+            if (walk.Crossing)
+                return ResidentPortal.Waiting(body);
+
+            RoadGraph.Search route = walk.Search;
+            if (!route.Finished)
+                route.Advance(28, now);
+            if (!route.Finished)
+                return true;
+            if (route.Path == null)
+                return false;
+            if (route.Path.Count == 0)
+            {
+                walk.Crossing = true;
+                if (!PermitsExit(body, person, gate))
+                    return false;
+                if (gate.Use)
+                    body.Use(gate.Portal);
+                else
+                {
+                    body.Direction = body.GetDirectionTo(gate.Entrance);
+                    body.Move(body.Direction);
+                }
+                return ResidentPortal.Waiting(body);
+            }
+
+            RoadGraph.Link wanted = route.Path.Peek();
+            RoadGraph graph = RoadGraph.For(body.Map);
+            RoadGraph.Link step = graph.Probe(body, body.Location, wanted.Heading, null);
+            if (step == null || step.End != wanted.End || !Allowed(body, step.End) ||
+                DungeonRoad.Area(body.Map, step.End) != DungeonRoad.Area(gate.From, gate.Entrance) ||
+                RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
+                return false;
+            if (step.Door != null)
+            {
+                if (!RoadGraph.PublicDoor(step.Door) || !body.InRange(step.Door, 1) ||
+                    !body.CanSee(step.Door) || !step.Door.IsAccessibleTo(body))
+                    return false;
+                body.Use(step.Door);
+                graph.Invalidate(step.End);
+                return step.Door.Open;
+            }
+            body.Direction = step.Heading;
+            if (!body.Move(step.Heading) || body.Location != step.End || body.Map != gate.From)
+                return false;
+            route.Path.Dequeue();
+            walk.Expected = body.Location;
+            return true;
+        }
+
         internal static bool Recover(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
+            if (body != null && body.GhostWalk != null)
+            {
+                if (!WalkOut(body, profile, now))
+                {
+                    ResidentPortal.Release(body);
+                    body.GhostWalk = null;
+                }
+                return false;
+            }
             HealingPlace place = Find(body, profile, now);
-            if (place == null || !place.CanEnter(body, profile, now))
+            if (place == null)
+            {
+                if (body != null && !WalkOut(body, profile, now))
+                    body.GhostWalk = null;
+                return false;
+            }
+            if (!place.CanEnter(body, profile, now))
                 return false;
 
             // Movement can notify a healer or another resurrection source. Only

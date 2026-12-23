@@ -65,15 +65,59 @@ namespace Server.Custom.Confictura.Shardfolk
             Note(body, state, note.Subject);
         }
 
-        internal static void Lost(ResidentRecord person)
+        // A rescue can leave the hunter inside the same dungeon. Keep only
+        // the directions, never a pending step or a right to resume combat.
+        internal static void Rescued(ResidentMobile body, ResidentRecord person)
+        {
+            if (person.DiedUtc == 0 || World.Loading ||
+                ExitAfterDeath(body, person, DateTime.UtcNow) == null)
+                return;
+
+            ExperienceRecord note = Journal(person);
+            note.Fact = "rescued:" + note.Fact.Substring("lost:".Length);
+        }
+
+        internal static void Lost(ResidentRecord person, bool solo = false)
         {
             ExperienceRecord note = Journal(person);
             if (Underway(person))
             {
-                note.Fact = "lost";
+                // Keep the known crossing in the existing private fact. A lost
+                // hunt is never underway and cannot resume combat or earn loot.
+                string[] route = note.Fact.Split('|');
+                note.Fact = solo && route.Length == 2 && route[0] != "homeward" ?
+                    "lost:" + route[1] : "lost";
                 note.SeenUtc = person.DiedUtc;
                 note.ExpiresUtc = person.DiedUtc + 12 * TimeSpan.TicksPerHour;
             }
+            else if (note != null && note.Fact != null && note.Fact.StartsWith("rescued:", StringComparison.Ordinal))
+            {
+                // Bind the same directions to the new death without refreshing
+                // their expiry. ExitAfterDeath rechecks the room and live gate.
+                // The verified rescue orders two deaths even within one clock tick.
+                bool known = solo && note.SeenUtc > 0 && note.SeenUtc <= person.DiedUtc &&
+                    person.DiedUtc < note.ExpiresUtc;
+                note.Fact = known ? "lost:" + note.Fact.Substring("rescued:".Length) : "lost";
+                if (known)
+                    note.SeenUtc = person.DiedUtc;
+            }
+        }
+
+        internal static ResidentPortal.Crossing ExitAfterDeath(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            ExperienceRecord note = Journal(person);
+            if (note == null || note.SeenUtc != person.DiedUtc || now.Ticks >= note.ExpiresUtc ||
+                note.Fact == null || !note.Fact.StartsWith("lost:", StringComparison.Ordinal))
+                return null;
+
+            ResidentPortal.Crossing gate = PassageIndex.Lookup(World.FindItem(note.Value));
+            if (gate == null || gate.From != body.Map || gate.To.MapIndex != person.MapIndex ||
+                gate.Portal is Moongate || !note.Fact.EndsWith("/" + Address(gate), StringComparison.Ordinal) ||
+                !DungeonRoad.Available(gate) || DungeonRoad.Area(body.Map, body.Location) == null ||
+                DungeonRoad.Area(gate.From, gate.Entrance) != DungeonRoad.Area(body.Map, body.Location) ||
+                DungeonRoad.Area(gate.To, gate.Exit) != null)
+                return null;
+            return gate;
         }
 
         internal static bool Equipped(ResidentMobile body, ResidentRecord person)

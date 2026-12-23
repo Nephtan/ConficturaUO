@@ -403,6 +403,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             try
                             {
                                 HealingPlace.Recover(resident, ghost, utc);
+                                if (resident.GhostWalk != null && !ResidentPortal.Waiting(resident))
+                                    entry.TryReturn = utc.AddSeconds(0.4);
                             }
                             catch (Exception error)
                             {

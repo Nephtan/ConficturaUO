@@ -73,6 +73,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Map TreatmentMap;
         internal bool UrgentTreatment;
         internal DungeonRoad DungeonEntry;
+        internal HealingPlace.ExitWalk GhostWalk;
         internal Dictionary<Point3D, bool> HuntTrail;
         internal HuntRound Hunt;
         internal UnseenHunt Unseen;
