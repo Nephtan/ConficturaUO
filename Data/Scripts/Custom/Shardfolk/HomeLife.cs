@@ -484,6 +484,42 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.InRange(shop, 2) && body.CanSee(shop) && body.InLOS(shop);
         }
 
+        // Ordinary drops pick random coordinates. Keep each new listing visible
+        // without rearranging existing stock or changing a full pack's rules.
+        private static void ArrangeListing(Container pack, Item item)
+        {
+            Rectangle2D area = pack.Bounds;
+            Rectangle2D art = item.GetGraphicBounds();
+            if (art.Width <= 0 || art.Height <= 0)
+                return;
+
+            for (int y = area.Y; y + art.Height <= area.End.Y; ++y)
+            {
+                int x = area.X;
+                while (x + art.Width <= area.End.X)
+                {
+                    int next = x;
+                    foreach (Item other in pack.Items)
+                    {
+                        if (other == item)
+                            continue;
+                        Rectangle2D occupied = other.GetGraphicBounds();
+                        int left = other.X + occupied.X;
+                        int top = other.Y + occupied.Y;
+                        if (x < left + occupied.Width && x + art.Width > left &&
+                            y < top + occupied.Height && y + art.Height > top)
+                            next = Math.Max(next, left + occupied.Width);
+                    }
+                    if (next == x)
+                    {
+                        item.Location = new Point3D(x - art.X, y - art.Y, 0);
+                        return;
+                    }
+                    x = next;
+                }
+            }
+        }
+
         internal static bool List(ResidentMobile body, ResidentRecord person, PlayerVendor shop, Item item)
         {
             if (!AtShop(body, person, shop) || CityHomes.Pending(person) != null ||
@@ -517,7 +553,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 offer = shop.GetVendorItem(item);
                 if (offer != null && offer.IsForSale && offer.Price == ask && !StallOrder.Mature(offer) &&
                     person.Lots.Contains(lot) && OnShelf(body, person, lot))
+                {
+                    ArrangeListing(shop.Backpack, item);
                     return true;
+                }
             }
             ResidentRegistry.Quarantine("Check the last matched save for an unfinished cottage listing.");
             return false;
