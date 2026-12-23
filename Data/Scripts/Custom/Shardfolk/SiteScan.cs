@@ -21,6 +21,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private int m_NextMark;
         private int m_Ring;
         private int m_Side;
+        private bool m_SawSite;
 
         internal SiteScan(Map map, Point3D origin, SiteUse purpose, int range)
         {
@@ -41,6 +42,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool Queued { get { return m_Choices.Count > 0; } }
 
         internal bool Finished { get { return m_Ring > m_Limit && m_Choices.Count == 0; } }
+
+        internal bool EmptyStation(Map map, Point3D center, SiteUse use)
+        {
+            return Finished && !m_SawSite && m_Map == map && m_Origin == center &&
+                m_Range == DailyLife.WorkRadius && m_Purpose == use &&
+                (use == SiteUse.Forge || use == SiteUse.Anvil || use == SiteUse.Mill ||
+                    use == SiteUse.Wheel || use == SiteUse.Loom);
+        }
 
         internal static bool Guarded(Map map, Point3D p)
         {
@@ -155,8 +164,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private void Consider(Waypoint site)
         {
-            if (site == null || site.Purpose != m_Purpose || RoadGraph.Distance(site.Focus, m_Origin) > m_Range ||
-                !site.Exists() || !MerchantWork.StreetAccess(site))
+            if (site == null || site.Purpose != m_Purpose || RoadGraph.Distance(site.Focus, m_Origin) > m_Range)
+                return;
+            // Inaccessible or stale equipment makes the survey inconclusive.
+            m_SawSite = true;
+            if (!site.Exists() || !MerchantWork.StreetAccess(site))
                 return;
             m_Choices.Enqueue(site);
         }

@@ -98,6 +98,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal List<Serial> VisitedStalls;
             internal Serial PreviousShop;
             internal SiteScan Scan;
+            internal SiteScan MissingStation;
             internal BuilderWork.Inquiry Inquiry;
             internal BuilderWork.OfficeTrip Offices;
             internal List<Serial> MissedOffices;
@@ -1588,6 +1589,14 @@ namespace Server.Custom.Confictura.Shardfolk
                         use == SiteUse.Forge || use == SiteUse.Anvil;
                     if (trip.Scan == null)
                     {
+                        // A duplicate equipment search would delay the next
+                        // supplier. Keep the normal shop and stall alternatives.
+                        if (working && trip.MissingStation != null && trip.MissingStation.EmptyStation(body.Map, home, use))
+                        {
+                            Notice(body, "absent-station", work.ToString());
+                            ActorRoutine.Wake(body, true);
+                            return Alternate(body, profile, trip, now);
+                        }
                         trip.Fallback = null;
                         trip.OtherFloor = null;
                         trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
@@ -1687,6 +1696,11 @@ namespace Server.Custom.Confictura.Shardfolk
                             {
                                 Days.Remove(body);
                                 return true;
+                            }
+                            if (working && trip.Scan.EmptyStation(body.Map, home, use))
+                            {
+                                trip.MissingStation = trip.Scan;
+                                ActorRoutine.Wake(body, true);
                             }
                             if (prospecting)
                             {
