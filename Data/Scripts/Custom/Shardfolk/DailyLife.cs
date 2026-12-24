@@ -1290,6 +1290,19 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        private static bool BankOpening(ResidentMobile body, DateTime now)
+        {
+            Outing trip;
+            if (!Days.TryGetValue(body, out trip) || trip.Target == null || body.CharacterPublicDoor != null ||
+                (trip.Work != WorkRoute.Need.Cash && trip.Work != WorkRoute.Need.Store))
+                return false;
+
+            PublicDoor door = trip.Target.Entity as PublicDoor;
+            return door != null && door.Serial == trip.WaitedAtBank && door.Map == body.Map &&
+                door.Location == trip.Target.Focus && body.InRange(door, 2) && BankVisit.Entrance(door) &&
+                StandingSpots.Free(door.MapDest, door.PointDest, body, now);
+        }
+
         private static bool UseBankDoor(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
             Waypoint site = trip.Target;
@@ -1317,6 +1330,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         Notice(body, "bank-landing", "stepping-aside");
                         return true;
                     }
+                    ActorRoutine.AfterUse(body, profile, BankOpening);
                     return false;
                 }
                 if (busy)

@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public Standby Pending;
             public LinkedListNode<Entry> Signal;
             public Standby Notified;
+            public Func<ResidentMobile, DateTime, bool> Opening;
             public bool Urgent;
             public Mobile Actor;
             public DateTime Due;
@@ -154,6 +155,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Signals.Remove(entry.Signal);
             entry.Notified = new Standby();
+            entry.Opening = null;
             entry.Urgent = false;
         }
 
@@ -171,7 +173,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (SameTask(entry.Notified, body, person) && (!urgent || entry.Urgent))
                     return;
-                Signals.Remove(entry.Signal);
+                ClearSignal(entry);
             }
 
             entry.Notified = new Standby { Profile = person, Map = body.Map,
@@ -209,14 +211,20 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
                 DateTime now = TurnBasedCombatBridge.GetTime(body);
-                if (entry.Busy || now < entry.Due || (!entry.Urgent &&
-                    (now < body.NextActionTime || (!ResidentTravel.Busy(body) && now.ToUniversalTime().Ticks < person.ResumeUtc))))
+                bool early = now < entry.Due;
+                if (entry.Busy || (early && entry.Opening == null) || (!entry.Urgent &&
+                    (now < body.NextActionTime || (!ResidentTravel.Busy(body) && now.ToUniversalTime().Ticks < person.ResumeUtc))) ||
+                    (early && (ResidentTravel.Busy(body) || !entry.Opening(body, now.ToUniversalTime()))))
                 {
                     Signals.RemoveFirst();
                     Signals.AddLast(entry.Signal);
                     continue;
                 }
 
+                // A real opening can replace the idle interval only. The
+                // ordinary decision still has to acquire a slot and recheck it.
+                if (early)
+                    entry.Due = now;
                 ClearSignal(entry);
                 Waiting.Remove(entry.Slot);
                 Round.Add(entry);
@@ -250,17 +258,19 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Keep a successful use on the same timetable as PacketHandlers.UseReq.
         // Both clocks must be ready before the next ordinary work decision.
-        internal static void AfterUse(ResidentMobile body, ResidentRecord profile)
+        internal static void AfterUse(ResidentMobile body, ResidentRecord profile,
+            Func<ResidentMobile, DateTime, bool> opening = null)
         {
-            ContinueAfter(body, profile, 500);
+            ContinueAfter(body, profile, 500, opening);
         }
 
         internal static void AfterStep(ResidentMobile body, ResidentRecord profile)
         {
-            ContinueAfter(body, profile, 400);
+            ContinueAfter(body, profile, 400, null);
         }
 
-        private static void ContinueAfter(ResidentMobile body, ResidentRecord profile, int milliseconds)
+        private static void ContinueAfter(ResidentMobile body, ResidentRecord profile, int milliseconds,
+            Func<ResidentMobile, DateTime, bool> opening)
         {
             Entry entry;
             if (!OwnsStep(body) || !Entries.TryGetValue(body, out entry) || TurnBasedCombatBridge.IsParticipant(body))
@@ -269,9 +279,12 @@ namespace Server.Custom.Confictura.Shardfolk
             DateTime ready = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(milliseconds);
             if (body.NextActionTime > ready)
                 ready = body.NextActionTime;
-            entry.Due = ready;
+            if (opening == null || entry.Due < ready)
+                entry.Due = ready;
             profile.ResumeUtc = ready.ToUniversalTime().Ticks;
             Prompt(entry, body, false);
+            if (!entry.Urgent && entry.Signal != null && entry.Signal.List != null)
+                entry.Opening = opening;
         }
 
         internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
