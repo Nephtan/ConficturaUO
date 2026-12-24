@@ -1359,6 +1359,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (trip.SharedApproach && !trip.Nearby && trip.Steps == 0 && trip.Exit == null &&
                         route.Expanded == 4096 && !route.Exhausted && DailyLife.OptionalVisit(body, trip.Epoch, trip.Goal))
                     {
+                        DailyLife.MissedHost(body, trip.Epoch, trip.Goal, route, now);
                         Finish(body, trip, "no-route");
                         return false;
                     }

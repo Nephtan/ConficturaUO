@@ -133,7 +133,19 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime CheckOffersAfter;
             internal bool TriedFieldEdge;
             internal FieldReach Field;
-            internal MissedVisit Recent, Prior;
+            internal MissedVisit Recent, Prior, TriedVisit;
+
+            // An unfinished search says nothing about access. Give a different
+            // social stop one turn, then consider the same host normally again.
+            internal bool TryAnotherVisit(ResidentMobile body, Waypoint site, DateTime now)
+            {
+                if (TriedVisit == null || !ChoosingVisit || !TriedVisit.Matches(site))
+                    return false;
+                MissedVisit previous = TriedVisit;
+                TriedVisit = null;
+                return now < previous.Until && body.Map == site.Facet && site.Exists() &&
+                    !StandingSpots.Near(body.Map, body.Location, site.Focus, Math.Min(site.Reach, 2));
+            }
             internal bool UsedStation, SoldHere;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work, ToolSearch;
@@ -716,13 +728,20 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void MissedHost(ResidentMobile body, long epoch, Point3D goal, RoadGraph.Search route, DateTime now)
         {
             Outing trip;
-            if (!route.Exhausted || route.ClearApproach || route.Origin != body.Location ||
+            if (route.ClearApproach || route.Origin != body.Location ||
                 !Days.TryGetValue(body, out trip) || !trip.Walking || trip.Epoch != epoch)
                 return;
 
             Waypoint stop = trip.Target;
             if (stop == null || stop.Facet != body.Map || stop.Focus != goal)
                 return;
+            if (!route.Exhausted)
+            {
+                if (trip.ChoosingVisit && route.Finished && route.Path == null && route.AtStart &&
+                    stop.Entity is Mobile && Array.IndexOf(SocialStops, stop.Purpose) >= 0 && stop.Exists())
+                    trip.TriedVisit = new MissedVisit { Origin = body.Location, Stop = stop, Until = now.AddMinutes(3) };
+                return;
+            }
             if (stop.Purpose == SiteUse.Bank && stop.Entity is PublicDoor &&
                 (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store) &&
                 route.PublicDoorsOnly && route.AtStart)
@@ -1376,6 +1395,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     trip.Recent = lastTrip.Recent;
                     trip.Prior = lastTrip.Prior;
+                    trip.TriedVisit = lastTrip.TriedVisit;
                     trip.BankStreets = lastTrip.BankStreets;
                     if (lastTrip.CheckedWorkshops)
                         trip.DeferredWorkshop = lastTrip.DeferredWorkshop;
@@ -1752,7 +1772,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         bool repeated = !working && trip.Last != null && trip.Last.Purpose == use &&
                             trip.Last.Facet == next.Facet && trip.Last.Focus == next.Focus;
-                        if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
+                        if (!working && trip.TryAnotherVisit(body, next, now))
+                            Notice(body, "another-visit", use.ToString());
+                        else if (!repeated && Eligible(body, next) && !BusyCounter(body, next))
                         {
                             if (!RoadDanger.Avoid(profile, next.Facet, next.Focus, now))
                             {
