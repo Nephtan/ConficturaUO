@@ -226,12 +226,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return doors;
         }
 
-        internal static bool ClearStop(ResidentMobile body, Point3D anchor, DateTime now)
+        internal static bool ClearStop(ResidentMobile body, Point3D anchor, DateTime now, bool blocked = true)
         {
             Map map = body.Map;
             Point3D here = body.Location;
-            return Near(map, here, anchor, 1) && Region.Find(here, map) == Region.Find(anchor, map) &&
-                Available(map, here, body, now) && Traffic(map, here) == 0;
+            // A door's immediate neighbors are part of the approach too.
+            bool crossing = OnCrossing(map, anchor);
+            return (blocked || crossing) && Near(map, here, anchor, crossing ? 2 : 1) && Region.Find(here, map) == Region.Find(anchor, map) &&
+                RoadGraph.PublicFloor(map, here) && Available(map, here, body, now) && Traffic(map, here) == 0;
         }
 
         internal const int CrossingCost = 120;

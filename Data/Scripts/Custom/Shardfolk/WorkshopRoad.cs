@@ -107,11 +107,11 @@ namespace Server.Custom.Confictura.Shardfolk
         internal Point3D? ReturnStop;
 
         // A public return ends the outing. It does not grant access to any service.
-        internal bool StopBeside(ResidentMobile body, ResidentRecord p, DateTime now)
+        internal bool StopBeside(ResidentMobile body, ResidentRecord p, DateTime now, bool blocked = true)
         {
             if (Station != null || Return != null || !Open(body, p, now) ||
                 RoadDanger.Avoid(p, Facet, body.Location, now) || DungeonRoad.Area(Facet, body.Location) != null ||
-                !StandingSpots.ClearStop(body, End, now))
+                !StandingSpots.ClearStop(body, End, now, blocked))
                 return false;
 
             ReturnStop = body.Location;

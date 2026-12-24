@@ -1494,15 +1494,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 graph.Invalidate(wanted.End);
                 return Retry(body, trip, false, "changed");
             }
-            if (RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
+            bool crowded = RoadGraph.Occupied(body.Map, step.End, body) ||
+                StandingSpots.Reserved(body.Map, step.End, body, now);
+            // A return to a public starting point grants no service. Stop before
+            // the doorway instead of entering it and asking for a way back out.
+            if (trip.Workshop != null && trip.Exit == null && route.Path.Count <= 2 &&
+                trip.Spot == trip.Workshop.End && trip.Workshop.StopBeside(body, record, now,
+                    crowded && step.Door == null && route.Path.Count == 1 && step.End == trip.Spot))
             {
-                if (trip.Workshop != null && trip.Exit == null && step.Door == null && route.Path.Count == 1 &&
-                    step.End == trip.Workshop.End && trip.Workshop.StopBeside(body, record, now))
-                {
-                    Note(body, "returned-beside", trip.Steps);
-                    Finish(body, trip, "arrived");
-                    return true;
-                }
+                Note(body, "returned-beside", trip.Steps);
+                Finish(body, trip, "arrived");
+                return true;
+            }
+            if (crowded)
+            {
                 Note(body, "crowded", ++trip.Pauses);
                 if (trip.Local && trip.Pauses < 3)
                     AskForSpace(body, step.End);
