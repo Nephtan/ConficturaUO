@@ -305,8 +305,10 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 DungeonRoad.Rating rating = road.Survey();
                 person.Intent = "Scouting";
-                Change(body, person, note, "scouting", route[1], now, 15);
+                Change(body, person, note, "scouting", route[1], now, 0);
                 Note(body, "dangers", rating.Samples);
+                ActorRoutine.Wake(body, true);
+                ActorRoutine.Arrived(body);
                 return true;
             }
             bool current = same && now.Ticks < note.ExpiresUtc;

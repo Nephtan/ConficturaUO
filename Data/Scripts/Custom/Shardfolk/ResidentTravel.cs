@@ -653,9 +653,11 @@ namespace Server.Custom.Confictura.Shardfolk
                         record.ResumeUtc = record.BuildAfterUtc;
                     }
                 }
-                // VisitMarket checks the original notice and player priority on arrival.
-                // Keep retries, staff travel and dungeon crossings on their own schedules.
-                if (!trip.Local && (trip.Appointment == null || result != "arrived"))
+                // The portal and the walk off its landing have already finished.
+                // Recheck the hunt on the next eligible turn. Failed travel keeps its backoff.
+                if (result == "arrived" && (trip.Local || (trip.Pinned != null && HuntingTrip.Underway(record))))
+                    ActorRoutine.Arrived(body);
+                else if (!trip.Local && (trip.Appointment == null || result != "arrived"))
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
                     ++record.IntentEpoch;
@@ -664,8 +666,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (result == "no-route" && trip.FieldSite != null && body.Map == trip.Destination)
                     DailyLife.FieldMiss(body, record, trip.Epoch, trip.Goal, trip.FieldSite);
             }
-            if (result == "arrived" && trip.Local && record != null && record.IntentEpoch == trip.Epoch)
-                ActorRoutine.Arrived(body);
             Note(body, result, trip.Steps);
         }
 
