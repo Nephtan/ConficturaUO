@@ -853,6 +853,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Target.Facet == body.Map && trip.Target.Focus == goal;
         }
 
+        internal static bool OptionalVisit(ResidentMobile body, long epoch, Point3D goal)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Walking && trip.Epoch == epoch &&
+                trip.ChoosingVisit && trip.Target != null && trip.Target.Facet == body.Map &&
+                trip.Target.Focus == goal;
+        }
+
         internal static bool Gathering(ResidentMobile body, long epoch, Point3D goal)
         {
             Outing trip;

@@ -1269,6 +1269,18 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (!trip.Reported)
             {
+                // Keep the work of finding a distant counter or Bank entrance.
+                // Each continuation spends one of the same six walk attempts.
+                if (trip.Local && !trip.Nearby && trip.Steps == 0 && trip.Attempts < 5 &&
+                    trip.Exit == null && trip.Workshop == null && !trip.Center &&
+                    trip.Destination == body.Map && trip.Spot == route.Goal && route.Path == null &&
+                    (trip.BankRoad || (trip.SharedApproach && DailyLife.WalkingToShop(body, trip.Epoch, trip.Goal) &&
+                    !DailyLife.OptionalVisit(body, trip.Epoch, trip.Goal))) && route.ContinueApproach())
+                {
+                    Note(body, "continued", ++trip.Attempts);
+                    Search(trip, now);
+                    return false;
+                }
                 trip.Reported = true;
                 ResidentStats.Add(route.Path == null ? ResidentEvent.FailedRoutes : ResidentEvent.Routes);
                 Note(body, "search", route.Expanded);
@@ -1278,6 +1290,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     // for a normal retry within the existing attempt budget.
                     if (route.ClearApproach)
                         return Retry(body, trip, false, "waiting");
+                    // A casual visit can give way to the next ordinary choice
+                    // without recording the destination as unreachable.
+                    if (trip.SharedApproach && !trip.Nearby && trip.Steps == 0 && trip.Exit == null &&
+                        route.Expanded == 4096 && !route.Exhausted && DailyLife.OptionalVisit(body, trip.Epoch, trip.Goal))
+                    {
+                        Finish(body, trip, "no-route");
+                        return false;
+                    }
                     if (trip.Local && trip.Exit == null && !trip.Center && !trip.Hauling && !trip.Commute &&
                         !trip.CheckedField && DailyLife.Gathering(body, trip.Epoch, trip.Goal))
                     {

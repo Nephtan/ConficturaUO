@@ -508,7 +508,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal readonly Point3D Origin;
             internal readonly Point3D Goal;
             private readonly Func<Point3D, DateTime, bool> m_Alternative;
-            private readonly int m_Limit;
+            private int m_Limit;
             private readonly Point3D m_ActorStart;
             private bool m_Commute;
             private bool m_LongApproach;
@@ -665,6 +665,20 @@ namespace Server.Custom.Confictura.Shardfolk
                     m_Heap[i] = tail;
                 }
                 return best;
+            }
+
+            // Continue from the same frontier only when the search already
+            // considers every legal approach. An empty frontier is a real miss.
+            internal bool ContinueApproach()
+            {
+                if (!Finished || Path != null || m_Alternative == null || ClearApproach ||
+                    m_Heap.Count == 0 || Expanded != m_Limit || m_Limit % 4096 != 0 ||
+                    m_Limit >= 6 * 4096 || !AtStart || m_Actor.Location != Origin)
+                    return false;
+
+                m_Limit += 4096;
+                Finished = false;
+                return true;
             }
 
             internal void Advance(int budget, DateTime now)
