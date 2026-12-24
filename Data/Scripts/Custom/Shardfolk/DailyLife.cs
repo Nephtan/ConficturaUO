@@ -814,17 +814,17 @@ namespace Server.Custom.Confictura.Shardfolk
         private static Waypoint NextMatch(ResidentMobile body, ResidentRecord profile, Outing trip,
             WorkRoute.Need work, SiteUse use, int budget, DateTime now)
         {
-            // A sector can contain several unrelated counters. Use only choices
-            // already found, retaining the visit order and charging every rejection.
+            // Empty streets and unsuitable counters still count against the outing.
+            // Check up to four in order while the work stays cheap. Tile searches
+            // already have their own budget for terrain and standing room.
             bool working = work != WorkRoute.Need.None;
-            int attempts = working && use == SiteUse.Shop ? 4 : 1;
+            int attempts = trip.Scan.SearchesTiles ? 1 : 4;
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 4000;
             Waypoint next;
             while (true)
             {
                 next = NextSite(body, trip, work, budget);
-                if (next == null)
-                    return null;
-                if (next.Entity != null && trip.VisitedStalls != null &&
+                if (next != null && next.Entity != null && trip.VisitedStalls != null &&
                     (work == WorkRoute.Need.BrowseStalls || ToolCounter(work) || work == WorkRoute.Need.WorkshopSupply ||
                         work == WorkRoute.Need.Factor) && trip.VisitedStalls.Contains(next.Entity.Serial))
                     next = null;
@@ -838,11 +838,10 @@ namespace Server.Custom.Confictura.Shardfolk
                     next = null;
                 if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
                     next = null;
-                if (next != null || --attempts == 0 || !trip.Scan.Queued ||
-                    trip.Slices + 1 >= trip.SearchLimit)
+                if (next != null || --attempts == 0 || trip.Scan.Finished ||
+                    trip.Slices + 1 >= trip.SearchLimit || System.Diagnostics.Stopwatch.GetTimestamp() >= until)
                     return next;
                 ++trip.Slices;
-                budget = 0;
             }
         }
 

@@ -303,6 +303,7 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             WorldActors.Released += Release;
+            Core.Slice += ContinueRoads;
         }
 
         internal static bool Busy(ResidentMobile body)
@@ -679,8 +680,66 @@ namespace Server.Custom.Confictura.Shardfolk
             StandingSpots.Release(body);
         }
 
+        private static void PendingTurn(DateTime now)
+        {
+            Trip trip = Pending.Dequeue();
+            trip.Queued = false;
+            Trip current;
+            if (Trips.TryGetValue(trip.Traveler, out current) && current == trip &&
+                trip.Route != null && !trip.Route.Finished)
+            {
+                if (m_Budget == 0)
+                    m_Budget = 28;
+                Search(trip, now);
+            }
+        }
+
+        private static int RoadTurns;
+
+        // RunUO has flushed player messages. Only advance unfinished geometry.
+        // An actor still needs an ordinary turn to claim, open a door or move.
+        private static void ContinueRoads()
+        {
+            if (RoadTurns == 0 || Pending.Count == 0 || World.Loading || World.Saving ||
+                Core.Closing || ResidentRegistry.Paused)
+                return;
+
+            int saved = m_Budget;
+            int turns = Math.Min(4, RoadTurns);
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 1000;
+            DateTime now = DateTime.UtcNow;
+            try
+            {
+                while (turns-- > 0 && Pending.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() < until)
+                {
+                    Trip trip = Pending.Peek();
+                    ResidentMobile body = trip.Traveler;
+                    Trip current;
+                    if (Trips.TryGetValue(body, out current) && current == trip)
+                    {
+                        ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+                        long binding;
+                        if (!CanTravel(body, profile) || trip.Epoch != profile.IntentEpoch || trip.Deadline <= now ||
+                            trip.Route == null || !trip.Route.AtStart || trip.Expected != body.Location ||
+                            (WorldActors.Resolve(body, out binding) & Capability.Resident) == 0 || binding != trip.Binding ||
+                            (trip.Appointment != null && !trip.Appointment.Listed(now)))
+                            break;
+                    }
+
+                    --RoadTurns;
+                    m_Budget = 28;
+                    PendingTurn(now);
+                }
+            }
+            finally
+            {
+                m_Budget = saved;
+            }
+        }
+
         internal static void Slice(bool populated)
         {
+            RoadTurns = populated ? 24 : 0;
             DateTime now = DateTime.UtcNow;
             StandingSpots.Expire(now);
             m_Budget = 84;
@@ -714,16 +773,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     SurveyTurn(populated, now);
                     continue;
                 }
-                Trip trip = Pending.Dequeue();
-                trip.Queued = false;
-                Trip current;
-                if (Trips.TryGetValue(trip.Traveler, out current) && current == trip &&
-                    trip.Route != null && !trip.Route.Finished)
-                {
-                    if (m_Budget == 0)
-                        m_Budget = 28;
-                    Search(trip, now);
-                }
+                PendingTurn(now);
             }
         }
 
