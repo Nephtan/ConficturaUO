@@ -825,7 +825,8 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        private static bool Retry(ResidentMobile actor, Trip trip, bool changeSpot, string reason, bool checkApproaches = false)
+        private static bool Retry(ResidentMobile actor, Trip trip, bool changeSpot, string reason, bool checkApproaches = false,
+            bool traffic = false)
         {
             Note(actor, reason, trip.Attempts);
             trip.CheckApproaches = checkApproaches;
@@ -836,7 +837,11 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Pauses = 0;
             trip.Crossing = false;
             if (++trip.Attempts >= 6)
+            {
+                if (traffic && trip.BankRoad && trip.Local && !trip.Center)
+                    DailyLife.CrowdedBankRoad(actor, trip.Epoch, trip.Goal);
                 Finish(actor, trip, "no-route");
+            }
             return false;
         }
 
@@ -1353,7 +1358,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     // A blocked exit is transient. Keep the destination eligible
                     // for a normal retry within the existing attempt budget.
                     if (route.ClearApproach)
-                        return Retry(body, trip, false, "waiting");
+                        return Retry(body, trip, false, "waiting", traffic: true);
                     // A casual visit can give way to the next ordinary choice
                     // without recording the destination as unreachable.
                     if (trip.SharedApproach && !trip.Nearby && trip.Steps == 0 && trip.Exit == null &&
@@ -1472,7 +1477,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (trip.Pauses >= 3)
                 {
                     trip.ClearApproach = true;
-                    return Retry(body, trip, false, "detoured");
+                    return Retry(body, trip, false, "detoured", traffic: true);
                 }
                 return false;
             }

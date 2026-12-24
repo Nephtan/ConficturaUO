@@ -725,6 +725,26 @@ namespace Server.Custom.Confictura.Shardfolk
             return Days.TryGetValue(body, out trip) && trip.Work == WorkRoute.Need.Deed ? trip.Inquiry : null;
         }
 
+        // Once local detours have failed, treat foot traffic like a busy
+        // landing. Alternate can continue the outing without blacklisting the door.
+        internal static void CrowdedBankRoad(ResidentMobile body, long epoch, Point3D goal)
+        {
+            Outing trip;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || person.IntentEpoch != epoch || !Days.TryGetValue(body, out trip) ||
+                trip.Epoch != epoch || !trip.Walking ||
+                (trip.Work != WorkRoute.Need.Cash && trip.Work != WorkRoute.Need.Store))
+                return;
+            Waypoint stop = trip.Target;
+            if (stop == null || stop.Purpose != SiteUse.Bank || stop.Facet != body.Map ||
+                stop.Focus != goal || !stop.Exists() || !BankVisit.Entrance(stop.Entity as PublicDoor) ||
+                RoadGraph.Distance(WorkCenter(body, person), goal) > WorkRadius)
+                return;
+
+            trip.Target = null;
+            Notice(body, "bank-road", "crowded");
+        }
+
         internal static void MissedHost(ResidentMobile body, long epoch, Point3D goal, RoadGraph.Search route, DateTime now)
         {
             Outing trip;
