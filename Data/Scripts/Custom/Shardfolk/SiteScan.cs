@@ -229,6 +229,34 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 return 1;
             }
+            if (m_Purpose == SiteUse.Bank || m_Purpose == SiteUse.Hangout)
+            {
+                bool bank = m_Purpose == SiteUse.Bank;
+                bool found = false;
+                foreach (Mobile actor in sector.Mobiles)
+                {
+                    if (bank ? !(actor is Server.Mobiles.Banker) : !Waypoint.GatheringHost(actor))
+                        continue;
+                    found = true;
+                    Consider(Waypoint.ForPurpose(actor, m_Purpose));
+                }
+                if (bank)
+                    foreach (Item item in sector.Items)
+                    {
+                        if (!(item is Server.Items.BankChest) && !(item is Server.Items.PublicDoor))
+                            continue;
+                        found = true;
+                        Consider(Waypoint.For(item));
+                    }
+
+                int inspected = sector.Mobiles.Count + (bank ? sector.Items.Count : 0);
+                if (!found && quick > inspected)
+                {
+                    quick -= 1 + inspected;
+                    return 0;
+                }
+                return 1;
+            }
             if (m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Shop)
             {
                 bool found = false;
@@ -252,8 +280,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             foreach (Mobile actor in sector.Mobiles)
                 Consider(Waypoint.ForPurpose(actor, m_Purpose));
-            if (m_Purpose == SiteUse.Healer ||
-                m_Purpose == SiteUse.Hangout || m_Purpose == SiteUse.Citizen)
+            if (m_Purpose == SiteUse.Healer || m_Purpose == SiteUse.Citizen)
                 return 1;
             foreach (Item item in sector.Items)
                 Consider(Waypoint.For(item));
@@ -285,7 +312,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             budget = Math.Min(budget, m_Tiles ? 256 : 4);
             // Up to 16 simple exclusions per ordinary sector.
-            int quick = m_Equipment || m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Shop ? budget * 16 : 0;
+            int quick = m_Equipment || m_Purpose == SiteUse.PlayerShop || m_Purpose == SiteUse.Shop ||
+                m_Purpose == SiteUse.Bank || m_Purpose == SiteUse.Hangout ? budget * 16 : 0;
             while (m_Ring <= m_Limit && m_Choices.Count == 0 && budget > 0)
             {
                 int r = m_Ring;

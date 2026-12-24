@@ -29,22 +29,28 @@ namespace Server.Custom.Confictura.Shardfolk
             Doors.Remove(door.Serial);
         }
 
-        // An exhausted street search bounds the next choice of public entrance.
-        // Keep only the outer limits. A door within reach still gets a normal walk.
+        // After a complete search, another start on the same explored floor
+        // cannot reach farther without a change to the streets or access.
         internal sealed class StreetBounds
         {
             private readonly Map m_Map;
-            private readonly Point3D m_Origin;
-            private readonly int m_Left, m_Right, m_Top, m_Bottom;
+            private readonly Dictionary<Point3D, bool> m_Floor;
+            private readonly DateTime m_Until;
+            private readonly int m_Left, m_Right, m_Top, m_Bottom, m_Low, m_High;
 
-            internal StreetBounds(ResidentMobile body, RoadGraph.Search search)
+            internal StreetBounds(ResidentMobile body, RoadGraph.Search search, DateTime now)
             {
                 m_Map = body.Map;
-                m_Origin = body.Location;
-                m_Left = m_Right = m_Origin.X;
-                m_Top = m_Bottom = m_Origin.Y;
+                m_Until = now.AddMinutes(3);
+                m_Floor = new Dictionary<Point3D, bool>(search.Expanded);
+                m_Left = m_Right = body.X;
+                m_Top = m_Bottom = body.Y;
+                m_Low = m_High = body.Z;
                 foreach (Point3D point in search.DiscoveredTiles)
                 {
+                    m_Floor.Add(point, true);
+                    m_Low = Math.Min(m_Low, point.Z);
+                    m_High = Math.Max(m_High, point.Z);
                     m_Left = Math.Min(m_Left, point.X);
                     m_Right = Math.Max(m_Right, point.X);
                     m_Top = Math.Min(m_Top, point.Y);
@@ -52,11 +58,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
 
-            internal bool Excludes(ResidentMobile body, Waypoint site)
+            internal bool Current(ResidentMobile body, DateTime now)
             {
-                return body.Map == m_Map && body.Location == m_Origin && site.Facet == m_Map &&
-                    site.Entity is PublicDoor &&
-                    (site.Focus.X + site.Reach < m_Left || site.Focus.X - site.Reach > m_Right ||
+                return now < m_Until && body.Map == m_Map && m_Floor.ContainsKey(body.Location);
+            }
+
+            internal bool Excludes(ResidentMobile body, Waypoint site, DateTime now)
+            {
+                // Keep every entrance that could still satisfy StandingSpots.Near.
+                return site.Entity is PublicDoor && site.Facet == m_Map && Current(body, now) &&
+                    (site.Focus.Z + 16 < m_Low || site.Focus.Z - 16 > m_High ||
+                    site.Focus.X + site.Reach < m_Left || site.Focus.X - site.Reach > m_Right ||
                     site.Focus.Y + site.Reach < m_Top || site.Focus.Y - site.Reach > m_Bottom);
             }
         }
@@ -83,7 +95,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     RoadDanger.Avoid(person, door.Map, door.Location, now))
                     continue;
                 Waypoint place = Waypoint.For(door);
-                if (place == null || (streets != null && streets.Excludes(body, place)) ||
+                if (place == null || (streets != null && streets.Excludes(body, place, now)) ||
                     !DailyLife.Eligible(body, place) || DailyLife.BusyCounter(body, place) ||
                     ExitNear(body, door.PointDest) == null)
                     continue;

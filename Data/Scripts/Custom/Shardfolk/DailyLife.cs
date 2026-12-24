@@ -727,7 +727,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (trip.Work == WorkRoute.Need.Cash || trip.Work == WorkRoute.Need.Store) &&
                 route.PublicDoorsOnly && route.AtStart)
             {
-                trip.BankStreets = new BankVisit.StreetBounds(body, route);
+                trip.BankStreets = new BankVisit.StreetBounds(body, route, now);
                 return;
             }
             if (!(stop.Entity is Mobile) ||
@@ -850,7 +850,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     next = null;
                 if (working && use == SiteUse.Bank && next != null && next.Entity != null &&
                     ((trip.MissedBanks != null && trip.MissedBanks.Contains(next.Entity.Serial)) ||
-                        (trip.BankStreets != null && trip.BankStreets.Excludes(body, next)) ||
+                        (trip.BankStreets != null && trip.BankStreets.Excludes(body, next, now)) ||
                         RoadDanger.Avoid(profile, next.Facet, next.Focus, now)))
                     next = null;
                 if (next != null && !WorkRoute.Matches(body, profile, next, work, trip.Choice))
@@ -1007,7 +1007,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.Intent = "Looking for another bank entrance";
                 return false;
             }
-            trip.BankStreets = null;
             if (missedShop)
                 trip.Choice = trip.Work == WorkRoute.Need.WorkshopSupply ? 1 : 0;
             else if (trip.Choice == 0 && profile.Transactions.Count > 0 &&
@@ -1377,6 +1376,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     trip.Recent = lastTrip.Recent;
                     trip.Prior = lastTrip.Prior;
+                    trip.BankStreets = lastTrip.BankStreets;
                     if (lastTrip.CheckedWorkshops)
                         trip.DeferredWorkshop = lastTrip.DeferredWorkshop;
                     if (lastTrip.Work == WorkRoute.Need.None && lastTrip.Last != null &&
@@ -1392,6 +1392,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Recent = null;
             if (trip.Prior != null && !trip.Prior.Current(body, now))
                 trip.Prior = null;
+            if (trip.BankStreets != null && !trip.BankStreets.Current(body, now))
+                trip.BankStreets = null;
             if (trip.Field != null && !trip.Field.Current(body, now))
                 trip.Field = null;
             if (trip.Epoch != profile.IntentEpoch)
