@@ -399,7 +399,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
             if (!leisure && (work == WorkRoute.Need.HomeStore || work == WorkRoute.Need.InnPermit))
                 return HomeShop.Purchase(body, person, site, TownTrade.Browse(body, person, site));
-            if (!leisure && !food && site.Purpose == SiteUse.Shop)
+            if (!leisure && !food && site.Purpose == SiteUse.Shop && !(site.Entity is BaseHealer))
             {
                 string delivery = WorkRoute.Deliver(body, person, site);
                 if (delivery != null)

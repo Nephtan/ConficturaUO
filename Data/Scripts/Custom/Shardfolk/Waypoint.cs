@@ -69,6 +69,18 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        // An active healer can also sell ordinary supplies. Keep the primary
+        // role for healing, directions, street offers and delivery searches.
+        internal static Waypoint ForSupplies(Mobile actor)
+        {
+            Waypoint site = For(actor);
+            if (site == null || site.Purpose != SiteUse.Healer)
+                return site;
+            BaseVendor vendor = actor as BaseVendor;
+            return TownTrade.Regular(vendor) && vendor.IsActiveSeller ?
+                new Waypoint(SiteUse.Shop, actor, site.Reach) : null;
+        }
+
         // Social use does not replace the native vendor or citizen role.
         internal static bool GatheringHost(Mobile actor)
         {

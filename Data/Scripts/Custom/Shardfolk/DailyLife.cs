@@ -1167,7 +1167,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 RoadDanger.Avoid(profile, body.Map, seller.Location, now))
                 return null;
 
-            Waypoint fresh = Waypoint.For(seller);
+            Waypoint fresh = Waypoint.ForSupplies(seller);
             return fresh != null && fresh.Purpose == old.Purpose && fresh.Generation == old.Generation ? fresh : null;
         }
 
@@ -1921,7 +1921,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         }
                         trip.Fallback = null;
                         trip.OtherFloor = null;
-                        trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40);
+                        trip.Scan = new SiteScan(body.Map, home, use, working ? WorkRadius : terrain ? 16 : 40,
+                            work == WorkRoute.Need.Supplies || work == WorkRoute.Need.FirstAid);
                         trip.SearchLimit = working ? 64 : 16;
                     }
                     Waypoint next = NextMatch(body, profile, trip, work, use,

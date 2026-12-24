@@ -16,6 +16,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly int m_Range;
         private readonly bool m_Tiles;
         private readonly bool m_Equipment;
+        private readonly bool m_Supplies;
         private readonly int m_Limit;
         private readonly Queue<Waypoint> m_Choices = new Queue<Waypoint>();
         private readonly List<TrailMark> m_Marks;
@@ -24,7 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private int m_Side;
         private bool m_SawSite;
 
-        internal SiteScan(Map map, Point3D origin, SiteUse purpose, int range)
+        internal SiteScan(Map map, Point3D origin, SiteUse purpose, int range, bool supplies = false)
         {
             if (!WorldActors.Playable(map) || range < 0 || range > 256 ||
                 origin.X < 0 || origin.Y < 0 || origin.X >= map.Width || origin.Y >= map.Height)
@@ -34,6 +35,7 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Origin = origin;
             m_Range = range;
             m_Purpose = purpose;
+            m_Supplies = supplies && purpose == SiteUse.Shop;
             m_Marks = ResidentRegistry.NearbyMarks(map, origin, TrailMark.Name(purpose), range, 4);
             m_Tiles = purpose == SiteUse.Mountain || purpose == SiteUse.Tree || purpose == SiteUse.Plot ||
                 purpose == SiteUse.Residence || purpose == SiteUse.Forge || purpose == SiteUse.Anvil;
@@ -268,7 +270,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         !(actor is Server.Mobiles.BaseVendor))
                         continue;
                     found = true;
-                    Consider(Waypoint.ForPurpose(actor, m_Purpose));
+                    Consider(m_Supplies ? Waypoint.ForSupplies(actor) : Waypoint.ForPurpose(actor, m_Purpose));
                 }
                 if (!found && quick > sector.Mobiles.Count)
                 {
