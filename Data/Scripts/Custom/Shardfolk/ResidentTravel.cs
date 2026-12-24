@@ -6,6 +6,13 @@ using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
+    public sealed partial class ResidentMobile
+    {
+        // Trips are transient. Inspect the actual tile once on first use and
+        // after an interrupted pass, without saving the old direction or route.
+        internal bool CheckSharedStep = true;
+    }
+
     internal static class ResidentTravel
     {
         private static readonly TimeSpan TripLimit = TimeSpan.FromMinutes(35);
@@ -39,6 +46,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal int Pauses;
             internal ResidentMobile Requester;
             internal bool GaveWay;
+            internal Point3D? PassedFrom;
             internal bool ClearApproach;
             internal int Legs;
             internal int Steps;
@@ -815,7 +823,46 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Plan(ResidentMobile body)
         {
-            return Busy(body) && ActorRoutine.Offer(body, ActorRoutine.Activity.Travel, Advance);
+            if (Busy(body))
+                return ActorRoutine.Offer(body, ActorRoutine.Activity.Travel, Advance);
+            if (body == null || !body.CheckSharedStep)
+                return false;
+
+            body.CheckSharedStep = false;
+            if (!RoadGraph.Occupied(body.Map, body.Location, body) || !RoadGraph.PublicFloor(body.Map, body.Location) ||
+                body.CharacterPublicDoor != null || body.Hunt != null || DungeonRoad.Area(body.Map, body.Location) != null ||
+                !CanTravel(body, ResidentRegistry.ActiveProfile(body)) || ResidentEconomy.OpenOffer(body, DateTime.UtcNow) != null)
+                return false;
+
+            foreach (Mobile other in body.Map.GetSector(body).Mobiles)
+            {
+                if (other != body && other.X == body.X && other.Y == body.Y && Math.Abs(other.Z - body.Z) < 16 &&
+                    other.AccessLevel == AccessLevel.Player && !other.Hidden && ActorRoutine.Perceives(body, other, 1))
+                {
+                    body.CheckSharedStep = true;
+                    return ActorRoutine.Offer(body, ActorRoutine.Activity.Work, ClearSharedStep);
+                }
+            }
+            return false;
+        }
+
+        private static bool ClearSharedStep(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            if (!ActorRoutine.OwnsStep(body) || Busy(body) || !CanTravel(body, profile) ||
+                !RoadGraph.Occupied(body.Map, body.Location, body))
+                return false;
+
+            for (int i = 0; i < 8; i++)
+            {
+                Direction heading = (Direction)(((int)body.Direction + i) & 7);
+                RoadGraph.Link step = ClearBeyond(body, profile, body.Location, heading, DateTime.UtcNow, null);
+                if (step != null && StartLocal(body, step.End, 0, true))
+                {
+                    ActorRoutine.Arrived(body);
+                    return true;
+                }
+            }
+            return false;
         }
 
         internal static bool Seen(Map facet, Point3D location)
@@ -1311,6 +1358,87 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // Give way once first. Move owns the shove and its stamina cost,
+        // including the usual map and mobile exceptions.
+        private static bool CanPass(ResidentMobile body, ResidentRecord p, Trip trip,
+            RoadGraph.Link first, DateTime now, out string kind)
+        {
+            kind = null;
+            if (trip.Pauses != 1 || first.Door != null || !trip.Local ||
+                trip.Route.Path.Count < 2 || first.End.Z != body.Z ||
+                body.Stam != body.StamMax || body.Stam <= 10 || body.AccessLevel != AccessLevel.Player ||
+                trip.Scouting != null || trip.Entering != null || trip.Furnace != null ||
+                body.CharacterPublicDoor != null || ResidentPortal.Waiting(body) ||
+                TurnBasedCombatBridge.IsParticipant(body) || !RoadGraph.PublicFloor(body.Map, first.End) ||
+                RoadDanger.Avoid(p, body.Map, first.End, now) || DungeonRoad.Area(body.Map, first.End) != null ||
+                StandingSpots.Reserved(body.Map, first.End, body, now))
+                return false;
+
+            Mobile occupant = null;
+            foreach (Mobile other in body.Map.GetSector(first.End).Mobiles)
+            {
+                if (other == body || other.Deleted || other.X != first.End.X || other.Y != first.End.Y ||
+                    Math.Abs(other.Z - first.End.Z) >= 16)
+                    continue;
+                Server.Mobiles.BaseCreature npc = other as Server.Mobiles.BaseCreature;
+                if (occupant != null || other.AccessLevel != AccessLevel.Player || other.Hidden ||
+                    !ActorRoutine.Perceives(body, other, 1) || other.Combatant != null || other.Warmode ||
+                    other.Aggressors.Count != 0 || other.Aggressed.Count != 0 || other.IsDeadBondedPet ||
+                    TurnBasedCombatBridge.IsParticipant(other) ||
+                    (npc != null && (npc.AlwaysMurderer || DungeonRoad.Hostile(npc))))
+                    return false;
+                occupant = other;
+            }
+            if (occupant == null)
+                return false;
+
+            Queue<RoadGraph.Link>.Enumerator steps = trip.Route.Path.GetEnumerator();
+            if (!steps.MoveNext() || steps.Current.End != first.End || !steps.MoveNext())
+                return false;
+            RoadGraph.Link next = steps.Current;
+            if (next.Door != null || next.End == body.Location ||
+                ClearBeyond(body, p, first.End, next.Heading, now, next.End) == null)
+                return false;
+            kind = occupant is ResidentMobile ? "resident" : occupant.Player ? "player" : "other";
+            return true;
+        }
+
+        private static RoadGraph.Link ClearBeyond(ResidentMobile body, ResidentRecord p,
+            Point3D from, Direction heading, DateTime now, Point3D? expected)
+        {
+            RoadGraph.Link step = SideStep(body, from, heading, now);
+            if (step == null || (expected.HasValue && expected.Value != step.End) ||
+                !RoadGraph.PublicFloor(body.Map, step.End) || RoadDanger.Avoid(p, body.Map, step.End, now) ||
+                DungeonRoad.Area(body.Map, step.End) != null || StandingSpots.OnCrossing(body.Map, step.End))
+                return null;
+            return step;
+        }
+
+        private static bool LeaveSharedTile(ResidentMobile body, ResidentRecord p, Trip trip, DateTime now)
+        {
+            RoadGraph.Link next = trip.Route.Path.Peek();
+            RoadGraph.Link step = ClearBeyond(body, p, body.Location, next.Heading, now, next.End);
+            bool forward = step != null;
+            if (!forward)
+            {
+                // Another traveler took the exit after we moved. Prefer our previous tile.
+                int back = (int)body.GetDirectionTo(trip.PassedFrom.Value);
+                for (int i = 0; step == null && i < 8; ++i)
+                    step = ClearBeyond(body, p, body.Location, (Direction)((back + i) & 7), now, null);
+            }
+            if (step == null && RoadGraph.Occupied(body.Map, body.Location, body))
+                return false;
+            trip.PassedFrom = null;
+            if (step == null || !Walk(body, trip, step))
+                return false;
+            DailyLife.Notice(body, forward ? "pass-clear" : "pass-aside", body.Stam.ToString());
+            if (forward)
+                trip.Route.Path.Dequeue();
+            else
+                Retry(body, trip, false, "yielded");
+            return true;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord record, DateTime logical)
         {
             Trip trip;
@@ -1358,8 +1486,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             }
             if (trip.Workshop == null && !StandingSpots.Renew(body, trip.Spot, now))
+            {
+                // Losing the destination also invalidates its onward step.
+                // Clear the shared tile as an interrupted walk before replanning.
+                if (trip.PassedFrom.HasValue)
+                {
+                    Cancel(body);
+                    ActorRoutine.Arrived(body);
+                    return false;
+                }
                 return Retry(body, trip, false, "expired");
+            }
 
+            if (trip.PassedFrom.HasValue)
+                return LeaveSharedTile(body, record, trip, now);
             RoadGraph.Search route = trip.Route;
             if (trip.Requester != null)
             {
@@ -1517,6 +1657,23 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (crowded)
             {
+                string kind;
+                if (CanPass(body, record, trip, step, now, out kind))
+                {
+                    Point3D from = body.Location;
+                    int stamina = body.Stam;
+                    bool passed = Walk(body, trip, step);
+                    DailyLife.Notice(body, passed ? "pass-step" : "pass-refused",
+                        String.Join("|", kind, stamina, body.Stam, from, step.End));
+                    if (passed)
+                    {
+                        body.CheckSharedStep = true;
+                        trip.PassedFrom = from;
+                        route.Path.Dequeue();
+                        ActorRoutine.Arrived(body);
+                    }
+                    return passed;
+                }
                 Note(body, "crowded", ++trip.Pauses);
                 if (trip.Local && trip.Pauses < 3)
                     AskForSpace(body, step.End);
@@ -1569,6 +1726,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (trip.Entering != null && trip.Legs == 0 && body.HuntTrail != null && body.HuntTrail.Count < 4096)
                 body.HuntTrail[body.Location] = true;
+            body.CheckSharedStep = false;
             trip.Expected = body.Location;
             trip.Pauses = 0;
             Note(body, visible ? "visible" : "unobserved", ++trip.Steps);
