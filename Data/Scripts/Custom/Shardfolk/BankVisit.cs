@@ -307,8 +307,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 map = door.MapDest;
             }
 
-            if (!StandingSpots.Available(map, point, body, DateTime.UtcNow))
+            DateTime now = DateTime.UtcNow;
+            if (!StandingSpots.Available(map, point, body, now))
             {
+                trip.LandingBusy = !StandingSpots.Free(map, point, body, now);
                 if (request.Leaving)
                 {
                     DailyLife.Notice(body, "bank-return", "blocked");
@@ -321,8 +323,6 @@ namespace Server.Custom.Confictura.Shardfolk
                             DailyLife.RequestRoom(waiting, body);
                     }
                 }
-                else if (!StandingSpots.Free(map, point, body, DateTime.UtcNow))
-                    trip.LandingBusy = true;
                 return;
             }
 
@@ -511,6 +511,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     ++profile.IntentEpoch;
                     ActorRoutine.AfterUse(body, profile);
                     return true;
+                }
+                else if (trip.LandingBusy)
+                {
+                    // Retry the same return ticket on the door clock, without revisiting the counter.
+                    ActorRoutine.AfterUse(body, profile);
+                    return false;
                 }
             }
 
