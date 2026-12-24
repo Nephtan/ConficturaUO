@@ -664,6 +664,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (result == "no-route" && trip.FieldSite != null && body.Map == trip.Destination)
                     DailyLife.FieldMiss(body, record, trip.Epoch, trip.Goal, trip.FieldSite);
             }
+            if (result == "arrived" && trip.Local && record != null && record.IntentEpoch == trip.Epoch)
+                ActorRoutine.Arrived(body);
             Note(body, result, trip.Steps);
         }
 

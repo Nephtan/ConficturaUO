@@ -32,7 +32,12 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Entry
         {
             public PlanTurn Plan;
-            public int Missed;
+            public LinkedListNode<Entry> Slot;
+            public LinkedListNode<Entry> Claim;
+            public Standby Pending;
+            public LinkedListNode<Entry> Signal;
+            public Standby Notified;
+            public bool Urgent;
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
@@ -45,9 +50,21 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static readonly Dictionary<Mobile, Entry> Entries = new Dictionary<Mobile, Entry>();
-        private static readonly Queue<Entry> Waiting = new Queue<Entry>();
+        private static readonly LinkedList<Entry> Waiting = new LinkedList<Entry>();
         private static readonly List<Entry> Round = new List<Entry>(48);
-        private static readonly List<Entry> PlanOrder = new List<Entry>(48);
+        private struct Standby
+        {
+            internal Entry Owner;
+            internal ResidentRecord Profile;
+            internal Map Map;
+            internal Point3D Origin;
+            internal long Epoch;
+            internal DateTime Due;
+        }
+
+        private static readonly List<Standby> Deferred = new List<Standby>(48);
+        private static readonly LinkedList<Entry> Signals = new LinkedList<Entry>();
+        private static readonly LinkedList<Entry> Claims = new LinkedList<Entry>();
         private static readonly List<ResidentMobile> Surveys = new List<ResidentMobile>(48);
         private static readonly List<Entry> Walkers = new List<Entry>();
         private static Timer m_Timer;
@@ -128,7 +145,83 @@ namespace Server.Custom.Confictura.Shardfolk
             entry.Actor = actor;
             entry.Due = TurnBasedCombatBridge.GetTime(actor) + TimeSpan.FromMilliseconds(100 + ((int)actor.Serial % 31) * 100);
             Entries.Add(actor, entry);
-            Waiting.Enqueue(entry);
+            entry.Slot = Waiting.AddLast(entry);
+        }
+
+        private static void ClearSignal(Entry entry)
+        {
+            if (entry.Signal == null || entry.Signal.List == null)
+                return;
+            Signals.Remove(entry.Signal);
+            entry.Notified = new Standby();
+            entry.Urgent = false;
+        }
+
+        // Keep one reminder per resident. An alert can promote a routine reminder.
+        private static void Prompt(Entry entry, ResidentMobile body, bool urgent)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            if (person == null || body.Deleted || !body.Alive || ResidentRegistry.Paused ||
+                TurnBasedCombatBridge.IsParticipant(body))
+                return;
+
+            if (entry.Signal == null)
+                entry.Signal = new LinkedListNode<Entry>(entry);
+            else if (entry.Signal.List != null)
+            {
+                if (SameTask(entry.Notified, body, person) && (!urgent || entry.Urgent))
+                    return;
+                Signals.Remove(entry.Signal);
+            }
+
+            entry.Notified = new Standby { Profile = person, Map = body.Map,
+                Origin = body.Location, Epoch = person.IntentEpoch };
+            entry.Urgent = urgent;
+            if (urgent)
+                Signals.AddFirst(entry.Signal);
+            else
+                Signals.AddLast(entry.Signal);
+        }
+
+        internal static void Arrived(ResidentMobile body)
+        {
+            Entry entry;
+            if (Entries.TryGetValue(body, out entry))
+                Prompt(entry, body, false);
+        }
+
+        // The signal never contains an action. Reuse a normal slot at its legal time.
+        private static void TakeSignals(int budget)
+        {
+            int inspect = Math.Min(Signals.Count, 12);
+            int places = Math.Min(budget / 2, 3);
+            while (inspect-- > 0 && places > 0)
+            {
+                Entry entry = Signals.First.Value;
+                ResidentMobile body = (ResidentMobile)entry.Actor;
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (entry.Slot.List != Waiting || body.Deleted || !body.Alive ||
+                    !SameTask(entry.Notified, body, person) || ResidentRegistry.Paused ||
+                    TurnBasedCombatBridge.IsParticipant(body) ||
+                    (!entry.Urgent && (!Available(body, person) || (entry.Claim != null && entry.Claim.List != null))))
+                {
+                    ClearSignal(entry);
+                    continue;
+                }
+                DateTime now = TurnBasedCombatBridge.GetTime(body);
+                if (entry.Busy || now < entry.Due || (!entry.Urgent &&
+                    (now < body.NextActionTime || (!ResidentTravel.Busy(body) && now.ToUniversalTime().Ticks < person.ResumeUtc))))
+                {
+                    Signals.RemoveFirst();
+                    Signals.AddLast(entry.Signal);
+                    continue;
+                }
+
+                ClearSignal(entry);
+                Waiting.Remove(entry.Slot);
+                Round.Add(entry);
+                --places;
+            }
         }
 
         internal static void Alert(ResidentMobile body)
@@ -139,6 +232,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 DateTime limit = DateTime.Now.AddMilliseconds(400);
                 if (entry.Due > limit)
                     entry.Due = limit;
+                Prompt(entry, body, true);
             }
         }
 
@@ -147,7 +241,11 @@ namespace Server.Custom.Confictura.Shardfolk
             Entry entry;
             if (Entries.TryGetValue(body, out entry) && (!entry.Busy || (progressed && OwnsStep(body))) &&
                 !TurnBasedCombatBridge.IsParticipant(body))
+            {
                 entry.Due = DateTime.MinValue;
+                if (!progressed)
+                    Prompt(entry, body, false);
+            }
         }
 
         // Keep a successful use on the same timetable as PacketHandlers.UseReq.
@@ -173,6 +271,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ready = body.NextActionTime;
             entry.Due = ready;
             profile.ResumeUtc = ready.ToUniversalTime().Ticks;
+            Prompt(entry, body, false);
         }
 
         internal static void ReturnToWallTime(Mobile actor, DateTime logical, DateTime wall)
@@ -232,7 +331,40 @@ namespace Server.Custom.Confictura.Shardfolk
                 (entry.Next.Kind == Activity.Work || entry.Next.Kind == Activity.Social);
         }
 
-        private static bool TryActivity(Entry entry, DateTime now)
+        // Give each facet first use of its share. A deferred worker can use
+        // a spare slot this pulse, but must still qualify for the same work.
+        private static void ShareUnused()
+        {
+            for (int i = 0; i < Deferred.Count && DailyLife.HasRoom; ++i)
+            {
+                Standby claim = Deferred[i];
+                Entry entry = claim.Owner;
+                ResidentMobile body = (ResidentMobile)entry.Actor;
+                Entry current;
+                if (entry.Plan != PlanTurn.Waiting || entry.Due != DateTime.MinValue || entry.Busy ||
+                    !Entries.TryGetValue(body, out current) || current != entry || body.Deleted ||
+                    !SameTask(claim, body, ResidentRegistry.ActiveProfile(body)) ||
+                    !Available(body, claim.Profile) || ResidentTravel.Busy(body))
+                    continue;
+
+                entry.Busy = true;
+                try
+                {
+                    DateTime now = TurnBasedCombatBridge.GetTime(body);
+                    entry.Due = claim.Due;
+                    entry.Plan = PlanTurn.Other;
+                    TryActivity(entry, now, true);
+                    if (body.Hunt != null)
+                        entry.Due = now.AddMilliseconds(400);
+                }
+                finally
+                {
+                    entry.Busy = false;
+                }
+            }
+        }
+
+        private static bool TryActivity(Entry entry, DateTime now, bool borrowed = false)
         {
             Planner plan = Planning;
             ResidentMobile body = entry.Actor as ResidentMobile;
@@ -244,22 +376,26 @@ namespace Server.Custom.Confictura.Shardfolk
 
             try
             {
-                if (entry.Terrain == null)
+                if (!borrowed && entry.Terrain == null)
                     entry.Terrain = new ResidentReturn.Survey();
-                if (entry.Terrain.Check(body, profile, DateTime.UtcNow))
+                if (!borrowed && entry.Terrain.Check(body, profile, DateTime.UtcNow))
                     return true;
-                if (!ResidentTravel.Plan(body))
+                if (borrowed || !ResidentTravel.Plan(body))
                 {
-                    if (plan != null)
+                    if (!borrowed && plan != null)
                         plan(body, profile, now);
                     if (entry.Next == null)
                     {
                         bool retry;
-                        DailyLife.Plan(body, profile, now, out retry);
+                        DailyLife.Plan(body, profile, now, out retry, borrowed);
                         if (entry.Next != null)
                             entry.Plan = PlanTurn.Served;
                         else if (retry)
                         {
+                            if (!borrowed && DailyLife.AtShare(body))
+                                Deferred.Add(new Standby { Owner = entry, Profile = profile, Map = body.Map,
+                                    Origin = body.Location, Epoch = profile.IntentEpoch, Due = entry.Due });
+                            Remember(entry, body, profile);
                             entry.Plan = PlanTurn.Waiting;
                             entry.Due = DateTime.MinValue;
                             return true;
@@ -415,6 +551,8 @@ namespace Server.Custom.Confictura.Shardfolk
             try
             {
                 RunRound(populated, canSearch, utc);
+                if (running)
+                    ShareUnused();
             }
             finally
             {
@@ -422,37 +560,78 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     if (entry == null)
                         continue;
-                    entry.Missed = entry.Plan == PlanTurn.Waiting ? entry.Missed + 1 : 0;
-                    Waiting.Enqueue(entry);
+                    Waiting.AddLast(entry.Slot);
+                    if (entry.Plan != PlanTurn.Waiting)
+                        ReleaseClaim(entry);
                 }
                 Round.Clear();
-                PlanOrder.Clear();
+                Deferred.Clear();
             }
             FinishRound(running);
         }
 
-        // The next group of 48 can straddle two earlier groups. Compare the
-        // planning turns that actually compete, keeping equal waits in order.
+        private static void ReleaseClaim(Entry entry)
+        {
+            if (entry.Claim != null && entry.Claim.List != null)
+            {
+                Claims.Remove(entry.Claim);
+                entry.Pending = new Standby();
+            }
+        }
+
+        private static bool SameTask(Standby claim, ResidentMobile body, ResidentRecord profile)
+        {
+            return claim.Map == body.Map && claim.Origin == body.Location &&
+                profile != null && claim.Profile == profile && claim.Epoch == profile.IntentEpoch;
+        }
+
+        private static void Remember(Entry entry, ResidentMobile body, ResidentRecord profile)
+        {
+            if (entry.Claim == null)
+                entry.Claim = new LinkedListNode<Entry>(entry);
+            if (entry.Claim.List != null)
+            {
+                if (SameTask(entry.Pending, body, profile))
+                    return;
+                ReleaseClaim(entry);
+            }
+
+            entry.Pending = new Standby { Profile = profile, Map = body.Map,
+                Origin = body.Location, Epoch = profile.IntentEpoch };
+            Claims.AddLast(entry.Claim);
+        }
+
+        // Only move queue positions. The ordinary round still checks the actor
+        // and replans in place. At least half of a full round stays in rotation.
         private static void TakeRound()
         {
             int budget = Math.Min(Waiting.Count, 48);
-            while (budget-- > 0)
+            TakeSignals(budget);
+            int inspect = Math.Min(budget - Round.Count, Math.Min(24 - Round.Count, DailyLife.PlanLimit));
+            LinkedListNode<Entry> next = Claims.First;
+            while (next != null && inspect-- > 0)
             {
-                Entry entry = Waiting.Dequeue();
-                Round.Add(entry);
-                if (entry.Plan == PlanTurn.Other)
+                Entry entry = next.Value;
+                next = next.Next;
+                if (entry.Slot.List != Waiting)
                     continue;
+                ResidentMobile body = (ResidentMobile)entry.Actor;
+                if (entry.Plan != PlanTurn.Waiting || entry.Due != DateTime.MinValue || entry.Busy ||
+                    body.Deleted || !SameTask(entry.Pending, body, ResidentRegistry.ActiveProfile(body)) ||
+                    !Available(body, entry.Pending.Profile) || ResidentTravel.Busy(body))
+                {
+                    ReleaseClaim(entry);
+                    continue;
+                }
 
-                int index = PlanOrder.Count;
-                while (index > 0 && PlanOrder[index - 1].Missed < entry.Missed)
-                    --index;
-                PlanOrder.Insert(index, entry);
+                Waiting.Remove(entry.Slot);
+                Round.Add(entry);
             }
-
-            int next = 0;
-            for (int i = 0; i < Round.Count; ++i)
-                if (Round[i].Plan != PlanTurn.Other)
-                    Round[i] = PlanOrder[next++];
+            while (Round.Count < budget)
+            {
+                Round.Add(Waiting.First.Value);
+                Waiting.RemoveFirst();
+            }
         }
 
         private static void RunRound(bool populated, bool canSearch, DateTime utc)
@@ -464,6 +643,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Mobile actor = entry.Actor;
                 if (!OwnsRoutine(actor) || (!(actor is ResidentMobile) && !actor.Map.GetSector(actor).Active))
                 {
+                    ReleaseClaim(entry);
+                    ClearSignal(entry);
                     Entries.Remove(actor);
                     Round[i] = null;
                     continue;
@@ -556,6 +737,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (entry.Busy || (!defending && now < entry.Due))
                 return false;
 
+            ClearSignal(entry);
             entry.Busy = true;
             ResidentMobile resident = actor as ResidentMobile;
             string before = resident == null ? null : resident.LastDecision;

@@ -412,7 +412,16 @@ namespace Server.Custom.Confictura.Shardfolk
             scan.Survey(body.Map, prospecting);
         }
 
-        internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now, out bool retry)
+        internal static int PlanLimit { get { return MaxPlans; } }
+
+        internal static bool HasRoom { get { return Planned < MaxPlans; } }
+
+        internal static bool AtShare(ResidentMobile body)
+        {
+            return HasRoom && Facets[body.Map.MapIndex] >= LocalPlans;
+        }
+
+        internal static void Plan(ResidentMobile body, ResidentRecord profile, DateTime now, out bool retry, bool borrowed)
         {
             retry = false;
             // ActorRoutine supplies the combat bridge's local clock. Durable
@@ -427,7 +436,9 @@ namespace Server.Custom.Confictura.Shardfolk
             // Capacity is shared. Missing a slot starts no personal delay or reservation.
             // ActorRoutine checks the worker and the task again on the next ordinary turn.
             bool ready = now.Ticks >= profile.ResumeUtc && accessible && (privateSteps || Locality.Here(body).Decisions > 0);
-            if (Planned >= MaxPlans || Facets[body.Map.MapIndex] >= LocalPlans)
+            if (borrowed && !ready)
+                return;
+            if (Planned >= MaxPlans || (!borrowed && Facets[body.Map.MapIndex] >= LocalPlans))
             {
                 retry = ready;
                 return;
@@ -2001,7 +2012,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 bool settled = ticket != null && ticket != ResidentEconomy.Next(profile);
                 refusedSupply = supplies && !settled;
                 if (!visiting && (settled || refusedSupply))
+                {
                     ActorRoutine.Wake(body, true);
+                    ActorRoutine.Arrived(body);
+                }
                 // An empty target starts no swing, so no harvest callback will wake the worker.
                 if (!visiting && gathering && !FieldWork.Busy(body) && !FieldWork.WorthVisiting(body, site))
                     ActorRoutine.AfterUse(body, profile);
