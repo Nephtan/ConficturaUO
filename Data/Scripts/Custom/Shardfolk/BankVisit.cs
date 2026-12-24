@@ -207,6 +207,31 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Street != origin.Location && StandingSpots.Near(origin.Map, trip.Street, origin.Location, 2);
         }
 
+        // A return ticket is a reason to prefer another waiting place, never a
+        // block on walking. Check only visitors near this bank's actual landing.
+        internal static void StreetReturns(PublicDoor door, List<Point3D> returns)
+        {
+            if (!Entrance(door))
+                return;
+            IPooledEnumerable people = door.MapDest.GetMobilesInRange(door.PointDest, 10);
+            try
+            {
+                foreach (Mobile actor in people)
+                {
+                    ResidentMobile visitor = actor as ResidentMobile;
+                    if (visitor == null || visitor.CharacterPublicDoor == null)
+                        continue;
+                    Journey trip = Read(visitor);
+                    if (trip != null && trip.Entrance == door)
+                        returns.Add(trip.Street);
+                }
+            }
+            finally
+            {
+                people.Free();
+            }
+        }
+
         private static Journey Read(ResidentMobile body)
         {
             string text = body.CharacterPublicDoor;

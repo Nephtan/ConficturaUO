@@ -10,6 +10,8 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         private static readonly List<ResidentPortal.Crossing>[] Exits = new List<ResidentPortal.Crossing>[7];
         private static readonly Dictionary<Item, ResidentPortal.Crossing> Known = new Dictionary<Item, ResidentPortal.Crossing>();
+        // Different entrances can share one landing. Keep it busy until the last link changes.
+        private static readonly Dictionary<Point3D, int>[] Landings = new Dictionary<Point3D, int>[7];
         private static readonly int[,] Hops = new int[7, 7];
         private static bool m_Ready;
         private static bool m_Dirty;
@@ -20,12 +22,20 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Ready)
                 return;
             for (int i = 0; i < Exits.Length; ++i)
+            {
                 Exits[i] = new List<ResidentPortal.Crossing>();
+                Landings[i] = new Dictionary<Point3D, int>();
+            }
             m_Ready = true;
             m_Dirty = true;
             foreach (Item item in World.Items.Values)
                 if (item is Teleporter || item is DoorTeleporter || item is moongates)
                     Changed(item);
+        }
+
+        internal static bool Landing(Map facet, Point3D point)
+        {
+            return m_Ready && WorldActors.Playable(facet) && Landings[facet.MapIndex].ContainsKey(point);
         }
 
         internal static void Changed(Item item)
@@ -37,6 +47,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Known.TryGetValue(item, out old))
             {
                 Exits[old.From.MapIndex].Remove(old);
+                Dictionary<Point3D, int> arrivals = Landings[old.To.MapIndex];
+                if (--arrivals[old.Exit] == 0)
+                    arrivals.Remove(old.Exit);
                 Known.Remove(item);
                 m_Dirty = true;
             }
@@ -45,6 +58,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (link != null)
             {
                 Exits[link.From.MapIndex].Add(link);
+                Dictionary<Point3D, int> arrivals = Landings[link.To.MapIndex];
+                int count;
+                arrivals.TryGetValue(link.Exit, out count);
+                arrivals[link.Exit] = count + 1;
                 Known.Add(item, link);
                 m_Dirty = true;
             }

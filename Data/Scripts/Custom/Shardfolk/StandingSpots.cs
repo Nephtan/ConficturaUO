@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Server.Items;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -193,6 +194,57 @@ namespace Server.Custom.Confictura.Shardfolk
                 false, null, now, gate, out stand, null, false);
         }
 
+        // Inspect the neighborhood once when choosing a stop. Keep all legal
+        // options, including a sole approach and a required activation tile.
+        private static List<Point3D> Crossings(Map map, Point3D anchor, int reach)
+        {
+            List<Point3D> doors = null;
+            IPooledEnumerable items = map.GetItemsInRange(anchor, reach + 2);
+            try
+            {
+                foreach (Item item in items)
+                {
+                    BaseDoor leaf = item as BaseDoor;
+                    PublicDoor entry = item as PublicDoor;
+                    if (item.Deleted ||
+                        (leaf == null && entry == null && !(item is DoorTeleporter) &&
+                        !(item is Teleporter) && !(item is moongates)))
+                        continue;
+                    if (doors == null)
+                        doors = new List<Point3D>();
+                    doors.Add(item.Location);
+                    if (leaf != null && leaf.Open)
+                        doors.Add(new Point3D(leaf.X - leaf.Offset.X, leaf.Y - leaf.Offset.Y, leaf.Z - leaf.Offset.Z));
+                    if (entry != null)
+                        BankVisit.StreetReturns(entry, doors);
+                }
+            }
+            finally
+            {
+                items.Free();
+            }
+            return doors;
+        }
+
+        private static int Traffic(Map map, Point3D spot, List<Point3D> doors)
+        {
+            if (PassageIndex.Landing(map, spot))
+                return 120;
+            int penalty = 0;
+            if (doors != null)
+                foreach (Point3D door in doors)
+                {
+                    if (Math.Abs(door.Z - spot.Z) >= 16)
+                        continue;
+                    int distance = RoadGraph.Distance(door, spot);
+                    if (distance == 0)
+                        return 120;
+                    if (distance == 1)
+                        penalty = 24;
+                }
+            return penalty;
+        }
+
         private static bool Find(ResidentMobile actor, Point3D anchor, int reach, bool center,
             List<Point3D> excluded, DateTime now, ResidentPortal.Crossing passage, out Point3D chosen,
             Waypoint resource, bool reserve)
@@ -206,6 +258,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             int best = Int32.MaxValue;
             Map facet = actor.Map;
+            bool choosing = reserve && reach > 0;
+            List<Point3D> doors = choosing ? Crossings(facet, anchor, reach) : null;
             for (int dx = -reach; dx <= reach; ++dx)
             {
                 for (int dy = -reach; dy <= reach; ++dy)
@@ -222,6 +276,12 @@ namespace Server.Custom.Confictura.Shardfolk
                             (passage == null ? !Near(facet, p, anchor, reach) : !ResidentPortal.Approach(passage, actor, p)) ||
                             (resource != null && !resource.HarvestSight(p)))
                             continue;
+                        if (choosing)
+                        {
+                            score += Traffic(facet, p, doors);
+                            if (score >= best)
+                                continue;
+                        }
                         chosen = p;
                         if (!reserve)
                             return true;
