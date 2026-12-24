@@ -142,6 +142,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal DateTime TryFoodAfter;
             internal SettlementRecord MissedBankAfter;
             internal List<Serial> MissedBanks;
+            internal Serial WaitedAtBank;
+            internal ResidentMobile LeavingBank;
             internal BankVisit.StreetBounds BankStreets;
         }
 
@@ -653,6 +655,17 @@ namespace Server.Custom.Confictura.Shardfolk
             Action<ResidentMobile, string, string> seen = Observed;
             if (seen != null)
                 seen(body, what, detail);
+        }
+
+        internal static void RequestRoom(ResidentMobile waiting, ResidentMobile visitor)
+        {
+            Outing trip;
+            if (Days.TryGetValue(waiting, out trip) && !ResidentTravel.Busy(waiting) &&
+                ResidentTravel.CanTravel(waiting, ResidentRegistry.ActiveProfile(waiting)))
+            {
+                trip.LeavingBank = visitor;
+                Notice(waiting, "bank-landing", "requested");
+            }
         }
 
         internal static void Wait(ResidentRecord profile, DateTime now, int seconds)
@@ -1356,6 +1369,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
             }
 
+            if (trip.LeavingBank != null)
+            {
+                ResidentMobile visitor = trip.LeavingBank;
+                trip.LeavingBank = null;
+                if (trip.Appointment == null && trip.Counter == null && trip.Inquiry == null &&
+                    trip.Workshop == null &&
+                    !TextileWork.Busy(body) && BankVisit.MakeRoom(body, profile, visitor, now))
+                {
+                    trip.Epoch = profile.IntentEpoch;
+                    trip.Walking = false;
+                    trip.Scan = null;
+                    trip.Slices = 0;
+                    Notice(body, "bank-landing", "stepping-aside");
+                    return true;
+                }
+            }
             bool market = shift == Shift.Early || shift == Shift.Late;
             if (market && trip.Target == null && trip.Scan == null && trip.Appointment == null)
                 WorkLots.Consolidate(body, profile, now);
@@ -1871,9 +1900,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Direction = body.GetDirectionTo(site.Focus);
             if (fixture is Server.Items.PublicDoor)
             {
-                if (RoadDanger.Avoid(profile, site.Facet, site.Focus, now) ||
-                    !BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work))
+                if (RoadDanger.Avoid(profile, site.Facet, site.Focus, now))
                     return Alternate(body, profile, trip, now);
+                bool busy;
+                if (!BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work, out busy))
+                {
+                    // A visitor on the shared landing can finish before our next
+                    // normal turn. Use the same door again under all the usual checks.
+                    if (busy && trip.WaitedAtBank != fixture.Serial)
+                    {
+                        trip.WaitedAtBank = fixture.Serial;
+                        profile.Intent = "Waiting to enter the bank";
+                        Notice(body, "bank-landing", "waiting");
+                        return false;
+                    }
+                    if (busy)
+                        Notice(body, "bank-landing", "busy");
+                    return Alternate(body, profile, trip, now);
+                }
                 Days.Remove(body);
                 ++profile.IntentEpoch;
                 profile.Intent = "Entering the bank";

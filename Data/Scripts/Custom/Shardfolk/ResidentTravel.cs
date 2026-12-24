@@ -1052,22 +1052,27 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Route.Path.Peek().End != peer.Location))
                 return null;
 
-            RoadGraph graph = RoadGraph.For(body.Map);
             int toward = (int)body.GetDirectionTo(peer);
             for (int side = 2; side <= 6; side += 4)
             {
                 Direction heading = (Direction)((toward + side) & 7);
-                RoadGraph.Link step = graph.Probe(body, body.Location, heading, null);
-                if (step == null || step.Door != null || step.End.Z != body.Z ||
-                    !StandingSpots.Available(body.Map, step.End, body, now))
-                    continue;
-                RoadGraph.Link back = graph.Probe(body, step.End, (Direction)(((int)heading + 4) & 7), null);
-                if (back != null && back.End == body.Location && back.Door == null)
+                RoadGraph.Link step = SideStep(body, heading, now);
+                if (step != null)
                     return step;
             }
             return null;
         }
 
+        internal static RoadGraph.Link SideStep(ResidentMobile body, Direction heading, DateTime now)
+        {
+            RoadGraph graph = RoadGraph.For(body.Map);
+            RoadGraph.Link step = graph == null ? null : graph.Probe(body, body.Location, heading, null);
+            if (step == null || step.Door != null || step.End.Z != body.Z ||
+                !StandingSpots.Available(body.Map, step.End, body, now))
+                return null;
+            RoadGraph.Link back = graph.Probe(body, step.End, (Direction)(((int)heading + 4) & 7), null);
+            return back != null && back.End == body.Location && back.Door == null ? step : null;
+        }
         // A double door can swing into the next turn after the search was
         // completed. Keep the leased destination and rejoin the same path.
         // Only the door we just opened can cause this short detour.

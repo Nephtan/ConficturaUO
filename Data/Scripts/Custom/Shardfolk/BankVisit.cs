@@ -114,6 +114,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal PublicDoor Entrance;
             internal Point3D Street;
             internal string Purpose;
+            internal bool LandingBusy; // Only the result of this synchronous door use.
 
             internal string Encode(ResidentMobile body)
             {
@@ -282,7 +283,23 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             if (!StandingSpots.Available(map, point, body, DateTime.UtcNow))
+            {
+                if (request.Leaving)
+                {
+                    DailyLife.Notice(body, "bank-return", "blocked");
+                    // A person waiting outside may be standing on the visitor's
+                    // return square. Only the waiting resident can choose to move.
+                    foreach (Mobile other in map.GetSector(point).Mobiles)
+                    {
+                        ResidentMobile waiting = other as ResidentMobile;
+                        if (waiting != null && waiting.Location == point && waiting != body)
+                            DailyLife.RequestRoom(waiting, body);
+                    }
+                }
+                else if (!StandingSpots.Free(map, point, body, DateTime.UtcNow))
+                    trip.LandingBusy = true;
                 return;
+            }
 
             // No pet sweep, fallback coordinates or player journal effects.
             if (!request.Leaving)
@@ -302,10 +319,50 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Enter(ResidentMobile body, PublicDoor door, WorkRoute.Need purpose)
         {
+            bool busy;
+            return Enter(body, door, purpose, out busy);
+        }
+
+        internal static bool Enter(ResidentMobile body, PublicDoor door, WorkRoute.Need purpose, out bool busy)
+        {
+            busy = false;
             if (purpose != WorkRoute.Need.Store && purpose != WorkRoute.Need.Cash)
                 return false;
             Journey trip = new Journey { Entrance = door, Street = body.Location, Purpose = purpose.ToString() };
-            return Use(body, door, trip, false);
+            bool entered = Use(body, door, trip, false);
+            busy = trip.LandingBusy;
+            return entered;
+        }
+
+        internal static bool MakeRoom(ResidentMobile body, ResidentRecord profile, ResidentMobile visitor, DateTime now)
+        {
+            if (!ActorRoutine.OwnsStep(body) || visitor == null || visitor.Deleted || !Inside(visitor) ||
+                ResidentTravel.Busy(visitor) || ResidentPortal.Waiting(visitor) ||
+                !ResidentTravel.CanTravel(visitor, ResidentRegistry.ActiveProfile(visitor)) ||
+                body.CharacterPublicDoor != null || ResidentEconomy.OpenOffer(body, now) != null)
+                return false;
+
+            Journey trip = Read(visitor);
+            if (trip == null || trip.Purpose != "Return" || trip.Entrance.Map != body.Map ||
+                trip.Street != body.Location || !body.CanSee(trip.Entrance) || !body.InLOS(trip.Entrance))
+                return false;
+
+            PublicDoor exit = ExitNear(visitor, trip.Entrance.PointDest);
+            if (exit == null || !visitor.InRange(exit, 2) || !visitor.CanSee(exit) || !visitor.InLOS(exit))
+                return false;
+
+            // Prefer a step away from the threshold. A valid way back keeps
+            // this courtesy from sending a worker over a one-way drop.
+            int away = (int)body.GetDirectionTo(trip.Entrance) + 4;
+            foreach (int offset in new int[] { 0, -1, 1, -2, 2 })
+            {
+                Direction heading = (Direction)((away + offset) & 7);
+                RoadGraph.Link step = ResidentTravel.SideStep(body, heading, now);
+                if (step != null && step.End != trip.Entrance.Location &&
+                    !RoadDanger.Avoid(profile, body.Map, step.End, now))
+                    return ResidentTravel.StartLocal(body, step.End, 0, true);
+            }
+            return false;
         }
 
         // A public door never acts as a teller. Complete the errand at an
@@ -397,6 +454,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 else if (Use(body, exit, trip, true))
                 {
+                    DailyLife.Notice(body, "bank-return", "arrived");
                     profile.Intent = Returning;
                     ++profile.IntentEpoch;
                     ActorRoutine.AfterUse(body, profile);
