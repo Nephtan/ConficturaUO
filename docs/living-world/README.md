@@ -1,10 +1,10 @@
 # Confictura · The Living World
 
-**Decision for Jeremy — authorize observation only after independent review.** Keep the current shard rules and compare survival decisions without giving the comparison any control. In parallel on paper, follow the money and goods to the last real recipient. A better route already got a smith back with iron and left the shield unsold. Faster thinking alone cannot establish a livelihood.
+**Jeremy approved Option A for isolated observation only.** Keep the current shard rules and compare survival decisions without giving the comparison any control. Both H48 smiths reached the supplier. The trial used a real remembered quote for the supply trip, bought iron and produced an unsold shield. The earlier 17 estimate, zero finished-item estimate and 37 subsequent zero checks do not establish a price change.
 
 [Original brief](LAUNCH.md) · [Coverage, decisions and release gates](COVERAGE.md) · [Source review, two studies and receipts](EVIDENCE.md)
 
-This is a proposal on LivingWorld, based on Shardfolk at `d08944ac2e3d2f0b1bafed9b5de2268011b17077`. Keep that snapshot and main at `4a549cf5dc08db817eb39f424c0ec8e9baabe149` intact. Shardfolk v2.4.4 supplies functional comparisons. Confictura owns the rules. No implementation, resumed run, gameplay adoption or deployment is authorized by this plan.
+This proposal on LivingWorld is based on Shardfolk at `d08944ac2e3d2f0b1bafed9b5de2268011b17077`. Keep that snapshot and main at `4a549cf5dc08db817eb39f424c0ec8e9baabe149` intact. Shardfolk v2.4.4 supplies functional comparisons. Confictura owns the rules. Only disposable observation and read-only economic investigation are authorized.
 
 ## What the player should see
 
@@ -22,6 +22,8 @@ Keeping the current design preserves specialized behavior and minimizes migratio
 4. Only after another decision, try one reversible recommendation inside one existing executor, default off. Compare actual survival and opportunity costs. Expand only after regressions and exception checks. Keep native saves unchanged. Remove duplicated searches or obsolete observer-dependent paths only after caller inventory, equivalent outcomes, interruption, old-save and rollback proof. Never remove a specialist solely for sharing an action name.
 
 ### How decisions work
+
+Define injuries independently before watching choices. Left join decisions to every need including actors who never decide. Distinguish confirmed legal means and timing, unknown eligibility, consideration, attempt, verified effect, survival or escape, missed eligible opportunity, lawful deferral, interruption, unresolved follow-up and dropped observations. Carry no-action cases forward. Never credit a hypothetical improvement.
 
 At a due native opportunity the current controller checks orders, safety, legal access, commitments and available resources. Consider only a few feasible next steps. Rank by urgency, expected useful outcome, time, risk and individual experience. Keep a viable plan through minor score changes. The executor rechecks actor, target, ownership, range, map, funds and time on the game thread. A choice grants no rights. One owner commits once. Observe native callbacks before choosing again.
 
@@ -63,6 +65,6 @@ Use the same people, opening goods, time and customers for each comparison. Firs
 | Adventurer | Acquire usable kit, fight actual opponents, lose or return with lawful spoils, recover and fund another outing. Prove the same rules without witnesses before counting unseen hunts. |
 | Wider world | Cover all eleven specialties, 34 towns and eligible facets, migration, relationships, homes, citizenship, debt, companions and parties. Require all [final obligations](COVERAGE.md). |
 
-**First choice.** A — authorize the isolated survival observation after review (recommended). B — keep AI unchanged and commission only the finished-item economic trace first if affordability is the priority. C — retain both systems and request a narrower review. None grants gameplay adoption.
+**First choice resolved.** Jeremy approved A. See the [bounded study and economic recheck](OBSERVATION.md). Gameplay adoption remains outside this decision.
 
 **Later decisions, only with evidence.** If access fails despite repeat use, choose unchanged supply, a capped one-line replenishment trial (preferred then), or a separate seller consignment trial. If real zero-human combat proves too costly, compare reducing supported population (preferred), optimizing the demonstrated bottleneck, or holding expansion. Preserve the real encounter requirement. Record effects, alternatives, recommendation and affected gates for Jeremy. Silence leaves the question open. Stop at review.

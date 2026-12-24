@@ -1,0 +1,194 @@
+// Disposable Windows lab fixture only. Never copy to production.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Cohort
+    {
+        public static bool Enabled;
+        private static TurnBasedCombatManager manager;
+        private static Stopwatch clock = new Stopwatch();
+        private static Dictionary<Mobile, string> keys = new Dictionary<Mobile, string>();
+        private static List<string> rows = new List<string>(8192);
+        private static int lost, samples;
+        private static AITester transfer, partner, interrupted;
+        private static bool entered, exited, stopped;
+        private static Point3D point = new Point3D(1280,1280,0);
+
+        public static void Configure()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Path.GetFullPath(Core.BaseDirectory) != Environment.CurrentDirectory || Directory.Exists("Saves"))
+                throw new Exception("Isolation check");
+        }
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += Start;
+            EventSink.Shutdown += delegate { if (stopped) File.WriteAllText("closed.txt","shutdown"); };
+        }
+
+        private static void Write(string line)
+        {
+            if (rows.Count >= 8192) { ++lost; return; }
+            rows.Add(line);
+        }
+
+        public static void Mark(Mobile m, string kind)
+        {
+            string key;
+            if (m == null || !keys.TryGetValue(m, out key)) return;
+            Write(String.Join("\t",new object[] {clock.ElapsedMilliseconds,key,kind,m.Hits,
+                TurnBasedCombatBridge.IsParticipant(m),TurnBasedCombatBridge.GetTime(m).Ticks,
+                BandageContext.GetClockContext(m) != null}));
+        }
+
+        private static void Snapshot(Mobile m, string kind)
+        {
+            BaseCreature c = m as BaseCreature;
+            BandageContext context = BandageContext.GetClockContext(m);
+            Write(String.Join("\t",new object[] {clock.ElapsedMilliseconds,keys[m],kind,m.Hits,
+                TurnBasedCombatBridge.IsParticipant(m),TurnBasedCombatBridge.GetTime(m).Ticks,
+                context != null,m.Alive,m.Poisoned,m.HitsMax,m.Hunger,m.Skills.Healing.Base,
+                m.Backpack == null ? 0 : m.Backpack.GetAmount(typeof(Bandage)),
+                m.Map.GetSector(m).Active,c == null ? "resident" : c.AIObject.GetType().Name,
+                c == null ? "-" : c.ControlOrder.ToString(),m.Mana,m.Stam,m.X,m.Y,
+                context != null && context.Timer != null && context.Timer.Running,
+                c != null && c.Controlled,c != null && c.ControlMaster == partner}));
+        }
+
+        private static void Need(Mobile m, string key)
+        {
+            m.Hits = m.HitsMax / 3;
+            keys.Add(m,key);
+            Snapshot(m,"need");
+        }
+
+        private static AITester Actor(string key, int x, bool active)
+        {
+            Point3D p = new Point3D(x,point.Y,point.Z);
+            if (active) Map.Sosaria.GetSector(p).Activate();
+            AITester a = new AITester();
+            a.CantWalk = true;
+            a.FightMode = FightMode.None;
+            a.SetSkill(SkillName.Healing,key == "low" ? 0 : 120);
+            a.SetSkill(SkillName.Anatomy,120);
+            a.MoveToWorld(p,Map.Sosaria);
+            if (key == "stay")
+            {
+                a.ControlMaster = partner;
+                a.Controlled = true;
+                a.ControlOrder = OrderType.Stay;
+            }
+            if (key == "poison") a.Poison = Poison.Lesser;
+            Need(a,key);
+            return a;
+        }
+
+        private static void Start()
+        {
+            IPEndPoint[] ep = Listener.EndPoints;
+            if (ep.Length != 1 || !ep[0].Address.Equals(IPAddress.Loopback) || ep[0].Port != 39274 ||
+                NetState.Instances.Count != 0 || Server.Accounting.Accounts.Count != 0 || ResidentRegistry.Count != 0)
+                throw new Exception("Unexpected endpoints or world");
+            Server.Misc.AutoSave.SavesEnabled = false;
+            Enabled = Environment.GetEnvironmentVariable("LW_ARM") == "recording";
+            manager = TurnBasedCombatManager.Instance;
+            string error;
+            if (!manager.TryEnable(out error)) throw new Exception(error);
+            clock.Start();
+            partner = new AITester();
+            partner.CantWalk = true;
+            partner.FightMode = FightMode.None;
+            partner.MoveToWorld(new Point3D(1281,1280,0),Map.Sosaria);
+            transfer = Actor("transfer",1280,true);
+            Actor("forced",1312,true);
+            Actor("low",1344,true);
+            Actor("stay",1376,true);
+            Actor("idle",1408,false);
+            interrupted = Actor("interrupt",1440,true);
+            Actor("poison",1472,true);
+            Ratman stock = new Ratman();
+            stock.HitsMaxSeed = 90;
+            stock.CantWalk = true;
+            stock.FightMode = FightMode.None;
+            Map.Sosaria.GetSector(new Point3D(1504,1280,0)).Activate();
+            stock.MoveToWorld(new Point3D(1504,1280,0),Map.Sosaria);
+            Need(stock,"stock");
+
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(2682,3269,0),Map.Sosaria);
+            if (ResidentRegistry.Paused) ResidentRegistry.Pause(false);
+            int slot = 0;
+            foreach (string key in new string[]{"cloth","empty","hungry"})
+            {
+                if (!ResidentRegistry.Create(staff,"Adventurer",key).StartsWith("Created."))
+                    throw new Exception("Admission "+key);
+                ResidentMobile m = ResidentRegistry.DirectoryBodies().Find(b => ResidentRegistry.ActiveProfile(b).Request == key);
+                m.Skills.Healing.Base = m.Skills.Anatomy.Base = 100;
+                m.Hunger = key == "hungry" ? 2 : 20;
+                if (key != "empty") m.Backpack.DropItem(new Bandage(3));
+                Point3D place = new Point3D(2682 + slot * 3,3269,0);
+                ++slot;
+                m.MoveToWorld(place,Map.Sosaria);
+                Ratman threat = new Ratman();
+                threat.FightMode = FightMode.None;
+                threat.CantWalk = true;
+                threat.MoveToWorld(new Point3D(place.X,place.Y+2,place.Z),Map.Sosaria);
+                if (threat.CanBeHarmful(m,false)) threat.DoHarmful(m,false);
+                Need(m,key);
+                Write(clock.ElapsedMilliseconds+"\t"+key+"\tthreat\t"+(ResidentDefense.Attacker(m)==threat));
+            }
+            staff.Delete();
+            foreach (Mobile m in keys.Keys) Snapshot(m,"open");
+            Timer.DelayCall(TimeSpan.FromMilliseconds(100),Sample);
+        }
+
+        private static void Sample()
+        {
+            ++samples;
+            if (NetState.Instances.Count != 0 || World.Saving || manager.Enabled == exited) throw new Exception("Boundary");
+            foreach (Mobile m in keys.Keys) Snapshot(m,"sample");
+            if (!entered && clock.ElapsedMilliseconds >= 1800)
+            {
+                entered = true;
+                Snapshot(transfer,"prejoin");
+                manager.ArmTestMobile(transfer);
+                manager.DecideCombatantChange(new TurnCombatantChangeRequest(transfer,null,partner));
+                Snapshot(transfer,"join");
+                Snapshot(interrupted,"prestop");
+                BandageContext bc = BandageContext.GetClockContext(interrupted);
+                if (bc != null) bc.StopHeal();
+                Snapshot(interrupted,"stop");
+            }
+            if (!exited && clock.ElapsedMilliseconds >= 3300)
+            {
+                exited = true;
+                Snapshot(transfer,"preleave");
+                manager.Disable("end of test arm");
+                Snapshot(transfer,"leave");
+            }
+            if (clock.ElapsedMilliseconds < 13000)
+            {
+                Timer.DelayCall(TimeSpan.FromMilliseconds(100),Sample);
+                return;
+            }
+            foreach (Mobile m in keys.Keys) Snapshot(m,"end");
+            rows.Add("summary\t"+keys.Count+"\t"+samples+"\t"+lost+"\t"+NetState.Instances.Count);
+            File.WriteAllLines("result.tsv",rows.ToArray());
+            stopped = true;
+            Core.Kill(false);
+        }
+    }
+}

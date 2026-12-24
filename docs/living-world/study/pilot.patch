@@ -1,0 +1,47 @@
+--- a/Cohort.cs.txt
++++ b/Cohort.cs.txt
+@@ -122 +121,0 @@
+-            stock.HitsMaxSeed = 90;
+@@ -133 +131,0 @@
+-            int slot = 0;
+@@ -142,8 +139,0 @@
+-                Point3D place = new Point3D(2682 + slot * 3,3269,0);
+-                ++slot;
+-                m.MoveToWorld(place,Map.Sosaria);
+-                Ratman threat = new Ratman();
+-                threat.FightMode = FightMode.None;
+-                threat.CantWalk = true;
+-                threat.MoveToWorld(new Point3D(place.X,place.Y+2,place.Z),Map.Sosaria);
+-                if (threat.CanBeHarmful(m,false)) threat.DoHarmful(m,false);
+@@ -151 +140,0 @@
+-                Write(clock.ElapsedMilliseconds+"\t"+key+"\tthreat\t"+(ResidentDefense.Attacker(m)==threat));
+@@ -161 +150 @@
+-            if (NetState.Instances.Count != 0 || World.Saving || manager.Enabled == exited) throw new Exception("Boundary");
++            if (NetState.Instances.Count != 0 || World.Saving || !manager.Enabled) throw new Exception("Boundary");
+@@ -180,0 +170,2 @@
++                string error;
++                if (!manager.TryEnable(out error)) throw new Exception(error);
+--- a/run.py
++++ b/run.py
+@@ -52 +52 @@
+-            assert not Path(n).anchor and '..' not in Path(n).parts
++            safe(stage/n)
+@@ -85 +85 @@
+-            ('Mobiles/Base/Behavior.cs','private bool Decide()','m_Mobile','decision'),
++            ('Custom/Shardfolk/ActorRoutine.cs','internal static void Trace(Mobile actor, BaseAI shell, string decision)','actor','decision'),
+@@ -95,10 +94,0 @@
+-        p = stage/SCRIPT/'Custom/Shardfolk/ActorRoutine.cs'
+-        raw = p.read_bytes()
+-        marker = b'entry.Busy = true;'
+-        i = raw.index(marker,raw.index(b'private static bool Decide(Entry entry, bool turn)'))+len(marker)
+-        raw = raw[:i]+b'\n            if (LW.Cohort.Enabled) LW.Cohort.Mark(actor, "decision");'+raw[i:]
+-        marker = b'Observer sink = Observed;'
+-        assert raw.count(marker)==1
+-        raw = raw.replace(marker,b'if (LW.Cohort.Enabled && shell == null) LW.Cohort.Mark(actor, decision);\n            '+marker)
+-        meta['changes'][str(p.relative_to(stage))]=dict(original=sha(p),isolated=hashlib.sha256(raw).hexdigest())
+-        p.write_bytes(raw)
+@@ -109 +98,0 @@
+-            (b'context.m_Registered = true;',True,'healer','registered'),
+@@ -140,2 +128,0 @@
+-    meta['log']=[l for l in (stage/'Data/Logs/Console.log').read_text(errors='replace').splitlines()
+-                 if re.search(r'Listening:|event=bandage_|event=group_|STALL:|processors|Scripts:|Exiting|ERROR|[Ee]xception|[Dd]isabled by local',l)]
