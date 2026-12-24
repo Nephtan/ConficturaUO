@@ -1080,25 +1080,68 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 ResidentMobile peer = mobile as ResidentMobile;
                 Trip other;
-                if (peer != null && peer != body && peer.Location == next && Trips.TryGetValue(peer, out other) &&
-                    other.Local && !other.GaveWay && other.Requester == null)
-                {
+                if (peer == null || peer == body || peer.Location != next)
+                    continue;
+                if (!Trips.TryGetValue(peer, out other))
+                    DailyLife.RequestPassage(peer, body);
+                else if (other.Local && !other.GaveWay && other.Requester == null)
                     other.Requester = body;
-                    return;
+                return;
+            }
+        }
+
+        private static bool InTheWay(ResidentMobile body, ResidentMobile peer)
+        {
+            Trip other;
+            return peer != null && !peer.Deleted && peer.Map == body.Map && body.InRange(peer, 1) &&
+                Trips.TryGetValue(peer, out other) && other.Local && other.Pauses > 0 &&
+                other.Expected == peer.Location && CanTravel(peer, ResidentRegistry.ActiveProfile(peer)) &&
+                other.Route != null && other.Route.Path != null && other.Route.Path.Count > 0 &&
+                other.Route.Path.Peek().End == body.Location;
+        }
+
+        // A stopped resident can help on its own ordinary work turn. In a
+        // narrow opening the first place to step aside may be just beyond it.
+        internal static bool MakeRoom(ResidentMobile body, ResidentRecord profile, ResidentMobile walker, DateTime now)
+        {
+            if (!ActorRoutine.OwnsStep(body) || !CanTravel(body, profile) || Busy(body) ||
+                !InTheWay(body, walker) || body.CharacterPublicDoor != null ||
+                ResidentEconomy.OpenOffer(body, now) != null)
+                return false;
+
+            int away = (int)body.GetDirectionTo(walker) + 4;
+            Point3D from = body.Location;
+            for (int depth = 0; depth <= 1; ++depth)
+            {
+                for (int side = -2; side <= 2; side += 4)
+                {
+                    RoadGraph.Link stop = SideStep(body, from, (Direction)((away + side) & 7), now);
+                    if (stop != null && StandingSpots.Traffic(body.Map, stop.End) == 0 &&
+                        !RoadDanger.Avoid(profile, body.Map, stop.End, now) && StartLocal(body, stop.End, 0, true))
+                    {
+                        Trips[body].GaveWay = true;
+                        // The walker is already waiting. Use the ordinary continuation
+                        // queue for the first step before the walker gives up this path.
+                        ActorRoutine.Arrived(body);
+                        return true;
+                    }
+                }
+                if (depth == 0)
+                {
+                    RoadGraph.Link next = SideStep(body, from, (Direction)(away & 7), now);
+                    if (next == null || RoadDanger.Avoid(profile, body.Map, next.End, now))
+                        break;
+                    from = next.End;
                 }
             }
+            return false;
         }
 
         private static RoadGraph.Link PassingStep(ResidentMobile body, Trip trip, DateTime now)
         {
             ResidentMobile peer = trip.Requester;
             trip.Requester = null;
-            Trip other;
-            if (peer.Deleted || peer.Map != body.Map || !body.InRange(peer, 1) || trip.Attempts >= 5 ||
-                !Trips.TryGetValue(peer, out other) || !other.Local || other.Pauses == 0 ||
-                other.Expected != peer.Location || !CanTravel(peer, ResidentRegistry.ActiveProfile(peer)) ||
-                other.Route == null || other.Route.Path == null || other.Route.Path.Count == 0 ||
-                other.Route.Path.Peek().End != body.Location)
+            if (trip.Attempts >= 5 || !InTheWay(body, peer))
                 return null;
 
             // If our own next step already leaves the way clear, just take it.

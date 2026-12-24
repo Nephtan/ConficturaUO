@@ -143,7 +143,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal SettlementRecord MissedBankAfter;
             internal List<Serial> MissedBanks;
             internal Serial WaitedAtBank;
-            internal ResidentMobile LeavingBank;
+            internal ResidentMobile LeavingBank, Passing;
             internal BankVisit.StreetBounds BankStreets;
         }
 
@@ -666,6 +666,17 @@ namespace Server.Custom.Confictura.Shardfolk
             Action<ResidentMobile, string, string> seen = Observed;
             if (seen != null)
                 seen(body, what, detail);
+        }
+
+        internal static void RequestPassage(ResidentMobile waiting, ResidentMobile walker)
+        {
+            Outing trip;
+            if (Days.TryGetValue(waiting, out trip) && trip.Passing == null && trip.Target == null &&
+                !ResidentTravel.Busy(waiting) && ResidentTravel.CanTravel(waiting, ResidentRegistry.ActiveProfile(waiting)))
+            {
+                trip.Passing = walker;
+                ActorRoutine.Wake(waiting);
+            }
         }
 
         internal static void RequestRoom(ResidentMobile waiting, ResidentMobile visitor)
@@ -1388,19 +1399,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
             }
 
-            if (trip.LeavingBank != null)
+            if (trip.LeavingBank != null || trip.Passing != null)
             {
                 ResidentMobile visitor = trip.LeavingBank;
-                trip.LeavingBank = null;
+                ResidentMobile walker = trip.Passing;
+                trip.LeavingBank = trip.Passing = null;
                 if (trip.Appointment == null && trip.Counter == null && trip.Inquiry == null &&
-                    trip.Workshop == null &&
-                    !TextileWork.Busy(body) && BankVisit.MakeRoom(body, profile, visitor, now))
+                    trip.Workshop == null && !TextileWork.Busy(body) &&
+                    (visitor != null ? BankVisit.MakeRoom(body, profile, visitor, now) :
+                        trip.Target == null && !trip.UsedStation && ResidentTravel.MakeRoom(body, profile, walker, now)))
                 {
                     trip.Epoch = profile.IntentEpoch;
                     trip.Walking = false;
-                    trip.Scan = null;
-                    trip.Slices = 0;
-                    Notice(body, "bank-landing", "stepping-aside");
+                    // A step aside need not restart a search centered on town.
+                    // Recheck the purpose and center on the next work turn.
+                    if (trip.Work == WorkRoute.Need.None)
+                    {
+                        trip.Scan = null;
+                        trip.Slices = 0;
+                    }
+                    Notice(body, visitor == null ? "passing" : "bank-landing", "stepping-aside");
                     return true;
                 }
             }
@@ -1675,6 +1693,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     bool terrain = use == SiteUse.Tree || use == SiteUse.Mountain ||
                         use == SiteUse.Forge || use == SiteUse.Anvil;
+                    if (working && trip.Scan != null && !trip.Scan.Covers(body.Map, home, use))
+                    {
+                        trip.Scan = null;
+                        trip.Slices = 0;
+                    }
                     if (trip.Scan == null)
                     {
                         // A duplicate equipment search would delay the next

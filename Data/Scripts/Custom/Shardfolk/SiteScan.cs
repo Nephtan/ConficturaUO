@@ -47,10 +47,14 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool Finished { get { return m_Ring > m_Limit && m_Choices.Count == 0; } }
 
+        internal bool Covers(Map map, Point3D center, SiteUse use)
+        {
+            return m_Map == map && m_Origin == center && m_Range == DailyLife.WorkRadius && m_Purpose == use;
+        }
+
         internal bool EmptyStation(Map map, Point3D center, SiteUse use)
         {
-            return Finished && !m_SawSite && m_Map == map && m_Origin == center &&
-                m_Range == DailyLife.WorkRadius && m_Purpose == use &&
+            return Finished && !m_SawSite && Covers(map, center, use) &&
                 (use == SiteUse.Forge || use == SiteUse.Anvil || use == SiteUse.Mill ||
                     use == SiteUse.Wheel || use == SiteUse.Loom);
         }
