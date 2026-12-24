@@ -442,7 +442,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Unsold(ResidentMobile body, ResidentRecord person, Type product)
         {
-            return person.Lots.Exists(l => WorkLots.Crafted(l) && l.Type == product.FullName && WorkLots.Held(body, l));
+            return person.Lots.Exists(l => WorkLots.Crafted(l) && l.Type == product.FullName &&
+                (WorkLots.Held(body, l) || WorkLots.Stored(body, person, l) != null));
         }
 
         private static Item MaterialLot(ResidentMobile body, ResidentRecord person, WorkLot lot)
@@ -464,7 +465,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return paid.Gold == lot.Cost || (lot.Cost == 0 && paid.Quantity > lot.Units) ? stock : null;
         }
 
-        // After an unsuccessful delivery, try a different product with materials
+        // After an unsuccessful delivery or banking the output, try another product with materials
         // already in the pack. Keep the old goods and check the bid again at work.
         internal static bool UseStock(ResidentMobile body, ResidentRecord person)
         {
@@ -797,7 +798,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return WorkRoute.Need.None;
             if (order.Tool == null)
                 return WorkRoute.Need.WorkshopSupply;
-            if (order.Short == 0)
+            // Try a paying alternative before repeating an unsold product.
+            // A cheaper recipe can fit even when this one needs more supplies.
+            bool alternative = choice == 0 && body.ToolBatch == null && Unsold(body, person, order.Recipe.ItemType) &&
+                UseStock(body, person);
+            if (alternative || order.Short == 0)
                 return order.Tools == Smith ? WorkRoute.Need.Smithy : WorkRoute.Need.Handwork;
 
             if (order.Material == typeof(IronIngot) && FieldWork.Metalworker(person) && choice == 0 &&
