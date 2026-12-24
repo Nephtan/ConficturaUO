@@ -158,6 +158,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Serial WaitedAtBank;
             internal ResidentMobile LeavingBank, Passing;
             internal BankVisit.StreetBounds BankStreets;
+            internal WorkshopRoad BankRoad;
+            internal bool TryBankLink;
         }
 
         private static readonly Dictionary<string, Role> Roles = new Dictionary<string, Role>();
@@ -768,6 +770,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 route.PublicDoorsOnly && route.AtStart)
             {
                 trip.BankStreets = new BankVisit.StreetBounds(body, route, now);
+                trip.TryBankLink = true;
                 return;
             }
             if (!(stop.Entity is Mobile) ||
@@ -1004,6 +1007,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
         {
+            trip.BankRoad = null;
+            trip.TryBankLink = false;
             bool anotherVisit = trip.ChoosingVisit && trip.Scan != null && trip.Target == null &&
                 trip.Epoch == profile.IntentEpoch;
             // An interrupted walk or a vanished offer only rules out that counter.
@@ -1285,6 +1290,107 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        private static bool UseBankDoor(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        {
+            Waypoint site = trip.Target;
+            PublicDoor fixture = (PublicDoor)site.Entity;
+            WorkRoute.Need work = trip.Work;
+            if (!body.CanSee(fixture) || !body.InLOS(fixture))
+                return Alternate(body, profile, trip, now);
+            body.Direction = body.GetDirectionTo(site.Focus);
+            if (RoadDanger.Avoid(profile, site.Facet, site.Focus, now))
+                return Alternate(body, profile, trip, now);
+            bool busy;
+            if (!BankVisit.Enter(body, fixture, work, out busy))
+            {
+                // A visitor on the shared landing can finish before our next
+                // normal turn. Use the same door again under all the usual checks.
+                if (busy && trip.WaitedAtBank != fixture.Serial)
+                {
+                    trip.WaitedAtBank = fixture.Serial;
+                    profile.Intent = "Waiting to enter the bank";
+                    Notice(body, "bank-landing", "waiting");
+                    if (BankVisit.WaitBeside(body, profile, fixture, now))
+                    {
+                        trip.Epoch = profile.IntentEpoch;
+                        trip.Walking = trip.BankRoad != null;
+                        Notice(body, "bank-landing", "stepping-aside");
+                        return true;
+                    }
+                    return false;
+                }
+                if (busy)
+                {
+                    // A crowd is not a failed route. Let the outing choose
+                    // other work without sending it to a distant entrance.
+                    Notice(body, "bank-landing", "busy");
+                    trip.WaitedAtBank = Serial.Zero;
+                    trip.Target = null;
+                    StandingSpots.Release(body);
+                }
+                return Alternate(body, profile, trip, now);
+            }
+            Days.Remove(body);
+            ++profile.IntentEpoch;
+            profile.Intent = "Entering the bank";
+            ActorRoutine.AfterUse(body, profile);
+            Notice(body, "entrance", "Bank");
+            return true;
+        }
+
+        private static bool BankRoad(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)
+        {
+            WorkshopRoad road = trip.BankRoad;
+            ActorRoutine.Wake(body, true);
+            if (trip.Walking)
+            {
+                Waypoint site = trip.Target;
+                if (profile.IntentEpoch != trip.Epoch || !road.Open(body, profile, now) ||
+                    !WorkRoute.Matches(body, profile, site, trip.Work, trip.Choice))
+                    return Alternate(body, profile, trip, now);
+
+                // The same short local retry as an ordinary walk, including
+                // stepping aside when another visitor needs the landing.
+                if (!StandingSpots.Near(body.Map, body.Location, site.Focus, site.Reach) || body.Location == site.Focus)
+                {
+                    if (trip.WaitedAtBank == site.Entity.Serial && ResidentTravel.BankWalk(body, site.Focus, site.Reach, false))
+                    {
+                        trip.Epoch = profile.IntentEpoch;
+                        return true;
+                    }
+                    return Alternate(body, profile, trip, now);
+                }
+                return UseBankDoor(body, profile, trip, now);
+            }
+
+            bool outward = road.Return != null;
+            if (trip.Epoch == profile.IntentEpoch && body.Location == road.Start && body.Map == road.Facet)
+            {
+                if (!road.Finished(body, profile, now) ||
+                    (road.Ready && outward && !road.Return.Finished(body, profile, now)))
+                    return true;
+                if (road.Ready && (!outward || road.Return.Ready) && BankVisit.Depart(body, profile, road, now))
+                {
+                    Notice(body, "bank-road", outward ? "outbound" : "homeward");
+                    if (outward)
+                    {
+                        trip.Walking = true;
+                        trip.Epoch = profile.IntentEpoch;
+                    }
+                    else
+                        Days.Remove(body);
+                    return true;
+                }
+            }
+            if (outward)
+                return Alternate(body, profile, trip, now);
+            profile.Memories.RemoveAll(x => x.Key == BankVisit.ReturnKey);
+            profile.Intent = "Rest";
+            Days.Remove(body);
+            Notice(body, "bank-road", "return-unavailable");
+            return false;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -1369,6 +1475,31 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Days.Remove(body);
                 return BankVisit.Continue(body, profile, now);
+            }
+            if (visit != null && visit.TryBankLink)
+            {
+                visit.TryBankLink = false;
+                // Finishing the failed walk advanced its epoch once. A later
+                // interruption cancels the planned detour.
+                if (profile.IntentEpoch == visit.Epoch + 1)
+                {
+                    visit.BankRoad = visit.BankStreets.Link(body, profile, visit.Target, now);
+                    if (visit.BankRoad != null)
+                    {
+                        visit.Walking = false;
+                        visit.Epoch = profile.IntentEpoch;
+                    }
+                }
+            }
+            if (visit != null && visit.BankRoad != null)
+                return BankRoad(body, profile, visit, now);
+
+            WorkshopRoad back = BankVisit.Replan(body, profile, now);
+            if (back != null)
+            {
+                visit = new Outing { BankRoad = back, Epoch = profile.IntentEpoch, Period = period };
+                Days[body] = visit;
+                return BankRoad(body, profile, visit, now);
             }
             if (BankVisit.Resume(body, profile))
             {
@@ -2022,47 +2153,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (body.Location != site.Focus)
                 body.Direction = body.GetDirectionTo(site.Focus);
-            if (fixture is Server.Items.PublicDoor)
-            {
-                if (RoadDanger.Avoid(profile, site.Facet, site.Focus, now))
-                    return Alternate(body, profile, trip, now);
-                bool busy;
-                if (!BankVisit.Enter(body, (Server.Items.PublicDoor)fixture, work, out busy))
-                {
-                    // A visitor on the shared landing can finish before our next
-                    // normal turn. Use the same door again under all the usual checks.
-                    if (busy && trip.WaitedAtBank != fixture.Serial)
-                    {
-                        trip.WaitedAtBank = fixture.Serial;
-                        profile.Intent = "Waiting to enter the bank";
-                        Notice(body, "bank-landing", "waiting");
-                        if (BankVisit.WaitBeside(body, profile, (Server.Items.PublicDoor)fixture, now))
-                        {
-                            trip.Epoch = profile.IntentEpoch;
-                            trip.Walking = false;
-                            Notice(body, "bank-landing", "stepping-aside");
-                            return true;
-                        }
-                        return false;
-                    }
-                    if (busy)
-                    {
-                        // A crowd is not a failed route. Let the outing choose
-                        // other work without sending it to a distant entrance.
-                        Notice(body, "bank-landing", "busy");
-                        trip.WaitedAtBank = Serial.Zero;
-                        trip.Target = null;
-                        StandingSpots.Release(body);
-                    }
-                    return Alternate(body, profile, trip, now);
-                }
-                Days.Remove(body);
-                ++profile.IntentEpoch;
-                profile.Intent = "Entering the bank";
-                ActorRoutine.AfterUse(body, profile);
-                Notice(body, "entrance", "Bank");
-                return true;
-            }
+            if (fixture is PublicDoor)
+                return UseBankDoor(body, profile, trip, now);
             if (work == WorkRoute.Need.Deed)
             {
                 if (trip.Inquiry == null)

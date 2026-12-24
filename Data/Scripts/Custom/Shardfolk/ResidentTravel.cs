@@ -428,7 +428,7 @@ namespace Server.Custom.Confictura.Shardfolk
             trip.Workshop = road;
             trip.Pinned = road.Gate;
             trip.Hauling = true;
-            person.Intent = WorkshopRoad.Intent;
+            person.Intent = road.TravelIntent;
             return true;
         }
 
@@ -571,6 +571,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        // A delayed portal can land just before a save, before the next walk turn.
+        internal static void Landed(ResidentMobile body, ResidentPortal.Crossing crossing)
+        {
+            Trip trip;
+            if (Trips.TryGetValue(body, out trip) && trip.Crossing && trip.Workshop != null &&
+                trip.Workshop.Bank && body.Map == crossing.To && body.Location == crossing.Exit)
+                BankVisit.Landed(body, trip.Workshop);
+        }
+
         internal static bool AllowedPassage(ResidentMobile body, ResidentPortal.Crossing gate)
         {
             Trip trip;
@@ -642,7 +651,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 record.Intent = result == "arrived" ? "Arrived" : "Rest";
                 if (trip.Workshop != null)
                 {
-                    record.Intent = WorkshopRoad.Intent;
+                    record.Intent = trip.Workshop.TravelIntent;
                     ActorRoutine.Wake(body, true);
                 }
                 if (trip.Commute && result != "arrived")

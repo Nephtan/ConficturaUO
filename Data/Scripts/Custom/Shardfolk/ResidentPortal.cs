@@ -234,6 +234,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ((Teleporter)trip.Portal).DoTeleport(body);
             else
                 ((moongates)trip.Portal).DoTeleport(body);
+            ResidentTravel.Landed(body, trip);
         }
     }
 }

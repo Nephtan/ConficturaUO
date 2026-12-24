@@ -63,6 +63,62 @@ namespace Server.Custom.Confictura.Shardfolk
                 return now < m_Until && body.Map == m_Map && m_Floor.ContainsKey(body.Location);
             }
 
+            // A failed street search establishes one connected floor. A pad
+            // just above it is not a usable approach. The reverse landing
+            // must lead back to known ground, even for a very short crossing.
+            internal WorkshopRoad Link(ResidentMobile body, ResidentRecord p, Waypoint site, DateTime now)
+            {
+                if (!Current(body, now) || !ReachableDoor(body, p, site, now))
+                    return null;
+
+                ResidentPortal.Crossing outward = null, reverse = null;
+                int best = Int32.MaxValue;
+                foreach (ResidentPortal.Crossing gate in PassageIndex.SameMap(m_Map))
+                {
+                    Point3D at = gate.Entrance, stand;
+                    if (at.X < m_Left - 2 || at.X > m_Right + 2 || at.Y < m_Top - 2 || at.Y > m_Bottom + 2 ||
+                        m_Floor.ContainsKey(gate.Exit) || !WorkshopRoad.Passage(body, p, gate, now) ||
+                        !StandingSpots.ApproachPoint(body, gate, now, out stand) || !m_Floor.ContainsKey(stand))
+                        continue;
+
+                    int cost = RoadGraph.Distance(body.Location, stand) + RoadGraph.Distance(gate.Exit, site.Focus);
+                    foreach (ResidentPortal.Crossing back in PassageIndex.SameMap(m_Map))
+                    {
+                        if (gate == back || !m_Floor.ContainsKey(back.Exit))
+                            continue;
+                        int distance = cost + RoadGraph.Distance(site.Focus, back.Entrance) +
+                            RoadGraph.Distance(back.Exit, body.Location);
+                        Point3D near;
+                        if (distance >= best || !WorkshopRoad.Passage(body, p, back, now) ||
+                            !StandingSpots.ApproachPoint(body, back, now, out near) || m_Floor.ContainsKey(near))
+                            continue;
+                        best = distance;
+                        outward = gate;
+                        reverse = back;
+                    }
+                }
+                if (outward == null)
+                    return null;
+
+                best = Int32.MaxValue;
+                Point3D counter = Point3D.Zero;
+                foreach (Point3D point in site.Approaches())
+                {
+                    int distance = RoadGraph.Distance(outward.Exit, point);
+                    if (distance >= best || !RoadGraph.PublicFloor(m_Map, point) ||
+                        !RoadGraph.CanVisit(body, m_Map, point) || !StandingSpots.Available(m_Map, point, body, now))
+                        continue;
+                    counter = point;
+                    best = distance;
+                }
+                if (best == Int32.MaxValue)
+                    return null;
+                WorkshopRoad route = new WorkshopRoad(body, body.Location, counter, outward);
+                route.Station = site;
+                route.Return = new WorkshopRoad(body, counter, body.Location, reverse);
+                return route;
+            }
+
             internal bool Excludes(ResidentMobile body, Waypoint site, DateTime now)
             {
                 // Keep every entrance that could still satisfy StandingSpots.Near.
@@ -103,6 +159,79 @@ namespace Server.Custom.Confictura.Shardfolk
                 nearest = distance;
             }
             return best;
+        }
+
+        internal const string ReturnKey = "road/public-bank";
+        internal const string RoadIntent = "On the bank road";
+
+        internal static bool ReachableDoor(ResidentMobile body, ResidentRecord p, Waypoint site, DateTime now)
+        {
+            PublicDoor door = site == null ? null : site.Entity as PublicDoor;
+            return body.CharacterPublicDoor == null && !Inside(body) && Entrance(door) &&
+                DailyLife.Eligible(body, site) && !RoadDanger.Avoid(p, door.Map, door.Location, now) &&
+                ExitNear(body, door.PointDest) != null;
+        }
+
+        // The Bank keeps its own street ticket. This separate private note
+        // identifies the journey back from that street, never a service or
+        // permission. It becomes active only on a confirmed outward landing.
+        private static string Directions(Point3D start, ResidentPortal.Crossing back)
+        {
+            return String.Join("|", start.X, start.Y, start.Z, back.Entrance, back.Exit);
+        }
+
+        internal static bool Depart(ResidentMobile body, ResidentRecord p, WorkshopRoad road, DateTime now)
+        {
+            if (road.Return == null)
+                return ResidentTravel.WorkshopWalk(body, road);
+
+            ResidentPortal.Crossing back = road.Return.Gate;
+            ExperienceRecord note = new ExperienceRecord { Key = ReturnKey, Subject = back.Portal.Serial,
+                Fact = Directions(road.Start, back), SeenUtc = now.Ticks, ExpiresUtc = DateTime.MaxValue.Ticks };
+            if (!StandingSpots.Available(body.Map, road.End, body, now) || !Acquaintance.Store(p, note))
+                return false;
+            if (ResidentTravel.WorkshopWalk(body, road))
+                return true;
+            p.Memories.Remove(note);
+            return false;
+        }
+
+        internal static void Landed(ResidentMobile body, WorkshopRoad road)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+            if (p == null)
+                return;
+            ExperienceRecord note = p.Memories.Find(x => x.Key == ReturnKey);
+            if (note == null)
+                return;
+            if (road.Return != null)
+                note.Value = road.Facet.MapIndex + 1;
+            else
+                p.Memories.Remove(note);
+        }
+
+        internal static WorkshopRoad Replan(ResidentMobile body, ResidentRecord p, DateTime now)
+        {
+            ExperienceRecord note = p.Memories.Find(entry => entry.Key == ReturnKey);
+            if (note == null)
+                return null;
+
+            ResidentPortal.Crossing back = ResidentPortal.Describe(World.FindItem(note.Subject));
+            string[] text = (note.Fact ?? "").Split('|');
+            int x, y, z;
+            if (note.Value == body.Map.MapIndex + 1 && body.CharacterPublicDoor == null &&
+                WorkshopRoad.Passage(body, p, back, now) && text.Length == 5 &&
+                Int32.TryParse(text[0], out x) && Int32.TryParse(text[1], out y) && Int32.TryParse(text[2], out z))
+            {
+                Point3D start = new Point3D(x, y, z);
+                if (note.Fact == Directions(start, back) && RoadGraph.PublicFloor(body.Map, start))
+                    return new WorkshopRoad(body, body.Location, start, back);
+            }
+
+            p.Memories.Remove(note);
+            if (note.Value != 0)
+                DailyLife.Notice(body, "bank-road", "return-unavailable");
+            return null;
         }
 
         internal static bool Resume(ResidentMobile body, ResidentRecord person)

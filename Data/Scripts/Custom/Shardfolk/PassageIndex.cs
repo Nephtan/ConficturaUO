@@ -67,6 +67,14 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        internal static IEnumerable<ResidentPortal.Crossing> SameMap(Map map)
+        {
+            if (m_Ready && WorldActors.Playable(map))
+                foreach (ResidentPortal.Crossing gate in Exits[map.MapIndex])
+                    if (gate.To == map && !(gate.Portal is Moongate))
+                        yield return gate;
+        }
+
         internal static void SurveyPoints(Map map, List<Point3D> points)
         {
             foreach (ResidentPortal.Crossing link in Known.Values)

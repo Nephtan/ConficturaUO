@@ -21,12 +21,21 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool Ready;
         private RoadGraph.Search Before, After;
 
+        internal readonly bool Bank;
+        internal string TravelIntent { get { return Bank ? BankVisit.RoadIntent : Intent; } }
+
         internal WorkshopRoad(ResidentMobile body, Point3D start, Point3D end)
+            : this(body, start, end, null)
+        {
+        }
+
+        internal WorkshopRoad(ResidentMobile body, Point3D start, Point3D end, ResidentPortal.Crossing crossing)
         {
             Facet = body.Map;
             Start = start;
             End = end;
-            Gate = PassageIndex.WorkshopGate(body, start, end);
+            Bank = crossing != null;
+            Gate = crossing ?? PassageIndex.WorkshopGate(body, start, end);
         }
 
         internal static bool Passage(ResidentMobile body, ResidentRecord p, ResidentPortal.Crossing gate, DateTime now)
@@ -41,7 +50,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool Open(ResidentMobile body, ResidentRecord p, DateTime now)
         {
-            return Facet == body.Map && (Return == null || Return.Open(body, p, now)) &&
+            if (Bank && (Gate == null || (Station != null && !BankVisit.ReachableDoor(body, p, Station, now))))
+                return false;
+            return Facet == body.Map && (Return == null || (!Ready && Bank) || Return.Open(body, p, now)) &&
                 RoadGraph.PublicFloor(Facet, End) && RoadGraph.CanVisit(body, Facet, End) &&
                 !RoadDanger.Avoid(p, Facet, End, now) && (Gate == null || (Passage(body, p, Gate, now) &&
                 ResidentPortal.Approach(Gate, body, Approach)));
@@ -79,6 +90,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (Gate != null && After == null && !Safe(p, Facet, Before, now))
                 Gate = null;
+            // Banking here follows an exhausted walk. A failed crossing
+            // cannot be replaced by the very walk that led to this search.
+            if (Bank && Gate == null)
+                return true;
             // A failed gate must not send a worker searching the entire map
             // on foot when even a straight walk one way exceeds the round trip.
             if (Gate == null && Load > 0 && !WorkshopVisit.Worthwhile(Load, RoadGraph.Distance(Start, End)))
@@ -89,7 +104,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!After.Finished)
                 return false;
             Ready = Safe(p, Facet, After, now) && Open(body, p, now);
-            if (!Ready && Gate != null)
+            if (!Ready && Gate != null && !Bank)
             {
                 Gate = null;
                 After = null;

@@ -37,6 +37,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Neighborhood.PublicFact(key))
                 return Audience.Public;
             if (Neighborhood.PrivateNote(key) || key == HuntingTrip.Key || key == CityHomes.ShopChange || key == HomeShop.ReturnKey ||
+                key == BankVisit.ReturnKey ||
                 key.StartsWith(HomeShop.Demand, StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.RetreatPrefix, StringComparison.Ordinal) ||
                 key.StartsWith(RoadDanger.Prefix, StringComparison.Ordinal))
@@ -118,7 +119,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             // An active journey and the hour after an alms request govern future actions.
             // Preserve both when new neighbors and reports fill the private history.
-            if (key == CityHomes.ShopChange || key == HomeShop.ReturnKey)
+            if (key == CityHomes.ShopChange || key == HomeShop.ReturnKey || key == BankVisit.ReturnKey)
                 return 4;
             if (key == HuntingTrip.Key || key == Neighborhood.Alms)
                 return 3;
