@@ -708,6 +708,13 @@ namespace Server.Custom.Confictura.Shardfolk
                         m_Bend = null;
                     foreach (Link edge in m_Graph.Edges(m_Actor, current.Tile, now))
                     {
+                        // Occupancy can only add to this cost. Avoid looking up doors,
+                        // regions and nearby actors for a path we already know cannot win.
+                        int cost = current.Cost + edge.Cost;
+                        int known;
+                        bool visited = m_Costs.TryGetValue(edge.End, out known);
+                        if (visited && known <= cost)
+                            continue;
                         if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
                             !Access(m_Resident, m_Graph.Facet, edge.End))
                             continue;
@@ -715,7 +722,6 @@ namespace Server.Custom.Confictura.Shardfolk
                             edge.End.X >= m_Footprint.X - 3 && edge.End.X <= m_Footprint.X + 4 &&
                             edge.End.Y >= m_Footprint.Y - 3 && edge.End.Y <= m_Footprint.Y + 4)
                             continue;
-                        int cost = current.Cost + edge.Cost;
                         bool occupied = Occupied(m_Graph.Facet, edge.End, m_Actor);
                         // After waiting for a blocked step, try one route out of the
                         // immediate crowd. Do not assume distant walkers will stay put.
@@ -728,10 +734,11 @@ namespace Server.Custom.Confictura.Shardfolk
                             (occupied || StandingSpots.Reserved(m_Graph.Facet, edge.End, m_Resident, now)))
                             continue;
                         if (occupied && !(LeavingLanding && edge.End == Goal))
+                        {
                             cost += 90;
-                        int known;
-                        if (m_Costs.TryGetValue(edge.End, out known) && known <= cost)
-                            continue;
+                            if (visited && known <= cost)
+                                continue;
+                        }
 
                         m_Costs[edge.End] = cost;
                         // For home travel and long approaches favor a usable walk
