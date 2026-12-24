@@ -231,7 +231,12 @@ namespace Server.Custom.Confictura.Shardfolk
             Map map = body.Map;
             Point3D here = body.Location;
             return Near(map, here, anchor, 1) && Region.Find(here, map) == Region.Find(anchor, map) &&
-                Available(map, here, body, now) && Traffic(map, here, Crossings(map, here, 1)) == 0;
+                Available(map, here, body, now) && Traffic(map, here) == 0;
+        }
+
+        internal static int Traffic(Map map, Point3D spot)
+        {
+            return Traffic(map, spot, Crossings(map, spot, 1));
         }
 
         private static int Traffic(Map map, Point3D spot, List<Point3D> doors)

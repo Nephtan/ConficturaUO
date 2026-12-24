@@ -27,7 +27,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 return ActorRoutine.Perceives(body, host, site.Reach) && host.CanSee(body) && host.InLOS(body);
 
             Item chest = site.Entity as BankChest;
-            return chest != null && body.CanSee(chest) && body.InLOS(chest);
+            if (chest == null || !body.CanSee(chest))
+                return false;
+
+            // The shared Bank vault uses the player's four-tile item rule.
+            // Eligible checked access and AtBank checks the visitor's own box.
+            if (chest.GetType() == typeof(BankChest) && BankVisit.Inside(body) &&
+                BankVisit.Interior(chest.Map, chest.Location))
+                return body.Alive && !chest.InSecureTrade && body.AllowItemUse(chest) &&
+                    chest.CheckItemUse(body, chest) && body.Region.OnDoubleClick(body, chest);
+
+            return body.InLOS(chest);
         }
 
         internal static bool Customer(ResidentMobile body, Waypoint site, bool buying)

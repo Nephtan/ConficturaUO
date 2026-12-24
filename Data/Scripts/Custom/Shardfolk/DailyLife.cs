@@ -1932,10 +1932,24 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.WaitedAtBank = fixture.Serial;
                         profile.Intent = "Waiting to enter the bank";
                         Notice(body, "bank-landing", "waiting");
+                        if (BankVisit.WaitBeside(body, profile, (Server.Items.PublicDoor)fixture, now))
+                        {
+                            trip.Epoch = profile.IntentEpoch;
+                            trip.Walking = false;
+                            Notice(body, "bank-landing", "stepping-aside");
+                            return true;
+                        }
                         return false;
                     }
                     if (busy)
+                    {
+                        // A crowd is not a failed route. Let the outing choose
+                        // other work without sending it to a distant entrance.
                         Notice(body, "bank-landing", "busy");
+                        trip.WaitedAtBank = Serial.Zero;
+                        trip.Target = null;
+                        StandingSpots.Release(body);
+                    }
                     return Alternate(body, profile, trip, now);
                 }
                 Days.Remove(body);

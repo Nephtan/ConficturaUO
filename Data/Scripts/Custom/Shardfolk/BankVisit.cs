@@ -376,16 +376,43 @@ namespace Server.Custom.Confictura.Shardfolk
             if (exit == null || !visitor.InRange(exit, 2) || !visitor.CanSee(exit) || !visitor.InLOS(exit))
                 return false;
 
-            // Prefer a step away from the threshold. A valid way back keeps
-            // this courtesy from sending a worker over a one-way drop.
-            int away = (int)body.GetDirectionTo(trip.Entrance) + 4;
+            return StepAside(body, profile, trip.Entrance, now, false);
+        }
+
+        internal static bool WaitBeside(ResidentMobile body, ResidentRecord profile, PublicDoor door, DateTime now)
+        {
+            return Allowed(body, door) && Entrance(door) && body.CharacterPublicDoor == null &&
+                ResidentEconomy.OpenOffer(body, now) == null && StandingSpots.Traffic(body.Map, body.Location) > 0 &&
+                StepAside(body, profile, door, now, true);
+        }
+
+        private static bool StepAside(ResidentMobile body, ResidentRecord profile, PublicDoor door,
+            DateTime now, bool waiting)
+        {
+            // Keep a way back. Someone waiting to retry also needs a clear
+            // standing place within ordinary reach of this same door.
+            int away = (int)body.GetDirectionTo(door) + 4;
             foreach (int offset in new int[] { 0, -1, 1, -2, 2 })
             {
                 Direction heading = (Direction)((away + offset) & 7);
                 RoadGraph.Link step = ResidentTravel.SideStep(body, heading, now);
-                if (step != null && step.End != trip.Entrance.Location &&
-                    !RoadDanger.Avoid(profile, body.Map, step.End, now))
-                    return ResidentTravel.StartLocal(body, step.End, 0, true);
+                if (step == null || step.End == door.Location || RoadDanger.Avoid(profile, body.Map, step.End, now))
+                    continue;
+                if (waiting)
+                {
+                    // In a one-tile lane, one sideways step can still be in
+                    // the doorway. Check the next step along the same lane.
+                    if (StandingSpots.Traffic(body.Map, step.End) != 0)
+                    {
+                        step = ResidentTravel.SideStep(body, step.End, heading, now);
+                        if (step == null || StandingSpots.Traffic(body.Map, step.End) != 0 ||
+                            RoadDanger.Avoid(profile, body.Map, step.End, now))
+                            continue;
+                    }
+                    if (!StandingSpots.Near(body.Map, step.End, door.Location, 2))
+                        continue;
+                }
+                return ResidentTravel.StartLocal(body, step.End, 0, true);
             }
             return false;
         }

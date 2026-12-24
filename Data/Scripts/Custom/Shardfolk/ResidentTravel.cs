@@ -905,6 +905,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     // Only a nearby obstruction calls for a different side
                     // of the same station. Do not claim a distant work tile.
                     trip.Route = RoadGraph.Search.Passage(body, trip.Spot, trip.Alternative);
+                    trip.Route.PreferClearStop = true;
                     trip.Route.PublicDoorsOnly = true;
                 }
                 else
@@ -1002,6 +1003,7 @@ namespace Server.Custom.Confictura.Shardfolk
             else
                 trip.Route = new RoadGraph.Search(body, trip.Spot);
             trip.Opened = null;
+            trip.Route.PreferClearStop = reach > 0;
             if (trip.BankRoad)
                 trip.Route.PublicDoorsOnly = true;
             trip.Route.ClearApproach = trip.ClearApproach;
@@ -1117,13 +1119,18 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static RoadGraph.Link SideStep(ResidentMobile body, Direction heading, DateTime now)
         {
+            return SideStep(body, body.Location, heading, now);
+        }
+
+        internal static RoadGraph.Link SideStep(ResidentMobile body, Point3D from, Direction heading, DateTime now)
+        {
             RoadGraph graph = RoadGraph.For(body.Map);
-            RoadGraph.Link step = graph == null ? null : graph.Probe(body, body.Location, heading, null);
-            if (step == null || step.Door != null || step.End.Z != body.Z ||
+            RoadGraph.Link step = graph == null ? null : graph.Probe(body, from, heading, null);
+            if (step == null || step.Door != null || step.End.Z != from.Z ||
                 !StandingSpots.Available(body.Map, step.End, body, now))
                 return null;
             RoadGraph.Link back = graph.Probe(body, step.End, (Direction)(((int)heading + 4) & 7), null);
-            return back != null && back.End == body.Location && back.Door == null ? step : null;
+            return back != null && back.End == from && back.Door == null ? step : null;
         }
         // A double door can swing into the next turn after the search was
         // completed. Keep the leased destination and rejoin the same path.

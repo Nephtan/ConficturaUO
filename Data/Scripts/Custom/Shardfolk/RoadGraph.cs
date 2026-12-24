@@ -516,6 +516,9 @@ namespace Server.Custom.Confictura.Shardfolk
             private int m_AfterBend;
             private Point3D m_Footprint;
             private Visit m_Backup;
+            private int m_StopPenalty;
+            private int m_ChooseBy;
+            internal bool PreferClearStop;
             internal Dictionary<Point3D, bool> Preferred;
             internal bool ClearApproach;
             internal bool LeavingLanding;
@@ -709,10 +712,21 @@ namespace Server.Custom.Confictura.Shardfolk
 
                     // Give the leased spot first choice. A reachable alternative
                     // shares this search and is claimed only on the actor's turn.
-                    if (m_Alternative != null && m_Backup == null && current.Step != null &&
-                        m_Alternative(current.Tile, now))
-                        m_Backup = current;
-                    if (m_Backup != null && Expanded >= 56)
+                    if (m_Alternative != null && (m_Backup == null || m_StopPenalty > 0) &&
+                        current.Step != null && m_Alternative(current.Tile, now))
+                    {
+                        int traffic = PreferClearStop ? StandingSpots.Traffic(m_Graph.Facet, current.Tile) : 0;
+                        // Keep the only usable stop. For a late arrival on a
+                        // threshold, check up to eight more tiles in this search.
+                        if (m_Backup == null)
+                            m_ChooseBy = Math.Max(56, Expanded + 8);
+                        if (m_Backup == null || traffic < m_StopPenalty)
+                        {
+                            m_Backup = current;
+                            m_StopPenalty = traffic;
+                        }
+                    }
+                    if (m_Backup != null && Expanded >= 56 && (m_StopPenalty == 0 || Expanded >= m_ChooseBy))
                     {
                         Complete(m_Backup);
                         return;
