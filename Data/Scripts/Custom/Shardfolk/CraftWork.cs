@@ -139,6 +139,60 @@ namespace Server.Custom.Confictura.Shardfolk
                 Mobile.BodyWeight + body.TotalWeight + 12 <= WeightOverloading.GetMaxWeight(body);
         }
 
+        // The space beside a counter or doorway must stay clear throughout the craft.
+        private static bool Clear(ResidentMobile body, ResidentRecord person, Point3D spot, DateTime now)
+        {
+            if (!StandingSpots.Available(body.Map, spot, body, now) ||
+                StandingSpots.Traffic(body.Map, spot) != 0 || RoadDanger.Avoid(person, body.Map, spot, now))
+                return false;
+
+            IPooledEnumerable nearby = body.Map.GetMobilesInRange(spot, 1);
+            try
+            {
+                foreach (Mobile other in nearby)
+                    if (other != body && (other is Server.Mobiles.BaseVendor || other is Server.Mobiles.PlayerVendor) &&
+                        Math.Abs(other.Z - spot.Z) < 16 && body.CanSee(other))
+                        return false;
+            }
+            finally
+            {
+                nearby.Free();
+            }
+            return true;
+        }
+
+        private static bool CanWorkNearby(ResidentMobile body, ResidentRecord person)
+        {
+            return person.Job == "Crafter" && person.Trade != "Blacksmith" &&
+                body.Map.MapIndex == person.MapIndex && body.CharacterPublicDoor == null;
+        }
+
+        internal static Waypoint Nearby(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (!CanWorkNearby(body, person))
+                return null;
+            Point3D here = body.Location;
+            if (Clear(body, person, here, now))
+                return new Waypoint(SiteUse.Handwork, body.Map, here, 0, 0, false);
+
+            // Consider only a reversible step within the same region.
+            for (int i = 0; i < 8; ++i)
+            {
+                RoadGraph.Link step = ResidentTravel.SideStep(body, (Direction)i, now);
+                if (step != null && Region.Find(step.End, body.Map) == Region.Find(here, body.Map) &&
+                    Clear(body, person, step.End, now))
+                    return new Waypoint(SiteUse.Handwork, body.Map, step.End, 0, 0, false);
+            }
+            return null;
+        }
+
+        internal static bool Portable(ResidentMobile body, ResidentRecord person, Waypoint site)
+        {
+            return CanWorkNearby(body, person) && site.Purpose == SiteUse.Handwork &&
+                site.Facet == body.Map && site.Reach == 0 &&
+                body.InRange(site.Focus, 1) && Clear(body, person, site.Focus, DateTime.UtcNow);
+        }
+
         private static bool AtBench(ResidentMobile body, ResidentRecord person, Waypoint site, bool counter)
         {
             if (!DailyLife.Eligible(body, site) || !body.InRange(site.Focus, site.Reach) ||
@@ -149,6 +203,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Trade == "Blacksmith")
                 return (site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil) &&
                     Waypoint.Workshop(body.Map, body.Location);
+            if (site.Purpose == SiteUse.Handwork)
+                return body.Location == site.Focus && Portable(body, person, site);
             return site.Purpose == SiteUse.Residence && site.Focus == HomeLife.Primary(body, person) &&
                 body.Map.MapIndex == person.MapIndex;
         }

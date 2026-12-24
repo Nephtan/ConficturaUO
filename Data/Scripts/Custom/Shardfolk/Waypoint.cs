@@ -11,7 +11,7 @@ namespace Server.Custom.Confictura.Shardfolk
     internal enum SiteUse
     {
         Bank, Shop, PlayerShop, Healer, Hangout, Citizen, Forge, Anvil, Dock,
-        Portal, Special, Door, Mountain, Tree, Residence, Plot, Mill, Fibre, Wheel, Loom
+        Portal, Special, Door, Mountain, Tree, Residence, Plot, Mill, Fibre, Wheel, Loom, Handwork
     }
 
     // Keep a target separate from the square a visitor needs to stand on.
@@ -159,6 +159,11 @@ namespace Server.Custom.Confictura.Shardfolk
             return null;
         }
 
+        internal bool CanStandOnFocus
+        {
+            get { return Purpose == SiteUse.Residence || Purpose == SiteUse.Plot || Purpose == SiteUse.Handwork; }
+        }
+
         internal bool Exists()
         {
             if (!WorldActors.Playable(Facet) || Focus.X < 0 || Focus.Y < 0 ||
@@ -187,7 +192,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return ResidentPortal.Describe(item) != null;
                 return true;
             }
-            if (Purpose == SiteUse.Residence || Purpose == SiteUse.Plot)
+            if (CanStandOnFocus)
                 return RoadGraph.Standing(Facet, Focus);
             if (!Static)
                 return (Facet.Tiles.GetLandTile(Focus.X, Focus.Y).ID & TileData.MaxLandValue) == Art &&
@@ -204,7 +209,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 for (int y = Math.Max(0, Focus.Y - Reach); y <= Focus.Y + Reach && y < Facet.Height; ++y)
                 {
-                    if (x == Focus.X && y == Focus.Y && Purpose != SiteUse.Residence && Purpose != SiteUse.Plot)
+                    if (x == Focus.X && y == Focus.Y && !CanStandOnFocus)
                         continue;
                     foreach (Point3D p in StandingSpots.Levels(Facet, x, y, Focus.Z))
                         if (RoadGraph.Standing(Facet, p) && StandingSpots.Near(Facet, p, Focus, Reach))

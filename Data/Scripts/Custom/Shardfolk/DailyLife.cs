@@ -169,7 +169,7 @@ namespace Server.Custom.Confictura.Shardfolk
             SiteUse use;
             if (!Enum.TryParse(text, out use) || text != use.ToString() || !Enum.IsDefined(typeof(SiteUse), use) ||
                 use == SiteUse.Special || use == SiteUse.Portal || use == SiteUse.Door ||
-                use == SiteUse.Plot || use == SiteUse.Residence)
+                use == SiteUse.Plot || use == SiteUse.Residence || use == SiteUse.Handwork)
                 throw new InvalidDataException("Invalid daily stop.");
             return use;
         }
@@ -1662,6 +1662,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 Notice(body, "continue-sale", work.ToString());
             }
             trip.SoldHere = false;
+            if (work == WorkRoute.Need.Handwork && use == SiteUse.Residence)
+            {
+                if (trip.Target == null)
+                {
+                    Waypoint nearby = CraftWork.Nearby(body, profile, now);
+                    bool atHome = StandingSpots.Near(body.Map, body.Location, HomeLife.Primary(body, profile), 2);
+                    if (atHome && nearby == null)
+                        return Alternate(body, profile, trip, now);
+                    if (nearby != null && (!atHome || nearby.Focus != body.Location))
+                        trip.Target = nearby;
+                }
+                if (trip.Target != null && trip.Target.Purpose == SiteUse.Handwork)
+                    use = SiteUse.Handwork;
+            }
             if (trip.Target == null)
             {
                 trip.FollowedShopkeeper = false;
@@ -1924,7 +1938,7 @@ namespace Server.Custom.Confictura.Shardfolk
             bool gathering = work == WorkRoute.Need.Mine || work == WorkRoute.Need.Timber;
             if (!StandingSpots.Near(body.Map, body.Location, destination, reach) ||
                 (gathering && !site.HarvestSight(body.Location)) ||
-                (use != SiteUse.Residence && use != SiteUse.Plot && body.Location == site.Focus))
+                (!site.CanStandOnFocus && body.Location == site.Focus))
             {
                 bool distant = (use == SiteUse.Plot || (work == WorkRoute.Need.Handwork && profile.House != 0)) &&
                     !body.InRange(destination, WorkRadius);
@@ -1937,8 +1951,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         ResidentTravel.BankWalk(body, destination, reach, false) :
                     gathering ? ResidentTravel.WalkToResource(body, site) :
                     hauling ? ResidentTravel.Haul(body, destination, reach) :
-                    ResidentTravel.StartLocal(body, destination, reach,
-                        exact || use == SiteUse.Residence || use == SiteUse.Plot, publicStop)))
+                    ResidentTravel.StartLocal(body, destination, reach, exact || site.CanStandOnFocus, publicStop)))
                     return Alternate(body, profile, trip, now);
                 trip.Epoch = profile.IntentEpoch;
                 trip.Walking = true;
@@ -2056,7 +2069,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.Intent = "Rest";
             else if (work == WorkRoute.Need.Handwork)
             {
-                profile.Intent = "Working at home";
+                profile.Intent = use == SiteUse.Handwork ? "Working nearby" : "Working at home";
                 Errands.Arrive(body, profile, site, now, false);
             }
             else if (use == SiteUse.Residence)

@@ -354,8 +354,11 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (!leisure && TextileWork.Task(work))
                 return TextileWork.Visit(body, person, site, work);
-            if (!leisure && site.Purpose == SiteUse.Residence && person.Trade == "Tailoring")
+            bool handwork = site.Purpose == SiteUse.Residence || site.Purpose == SiteUse.Handwork;
+            if (!leisure && handwork && person.Trade == "Tailoring")
             {
+                if (site.Purpose == SiteUse.Handwork && (body.Location != site.Focus || !CraftWork.Portable(body, person, site)))
+                    return null;
                 string cut = TextileWork.Cut(body, person);
                 if (cut != null)
                     return cut;
@@ -366,7 +369,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return MerchantWork.Visit(body, person, site);
             if (!leisure && work == WorkRoute.Need.Forge && FieldWork.Metalworker(person))
                 return FieldWork.Smelt(body, person, site);
-            if (!leisure && person.Job == "Crafter" && (site.Purpose == SiteUse.Residence ||
+            if (!leisure && person.Job == "Crafter" && (handwork ||
                 site.Purpose == SiteUse.Forge || site.Purpose == SiteUse.Anvil))
                 return CraftWork.Start(body, person, site);
             if (!leisure && site.Purpose == SiteUse.Mill)

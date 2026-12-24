@@ -256,6 +256,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             if (TextileWork.Task(need))
                 return TextileWork.Matches(body, person, site, need);
+            if (need == Need.Handwork && site.Purpose == SiteUse.Handwork)
+                return CraftWork.Portable(body, person, site);
             if (site.Purpose != Purpose(need))
                 return false;
 
