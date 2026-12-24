@@ -171,6 +171,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 PublicOffer notice = listing.Notice;
                 if (notice == null || notice.Trader == body.Serial || now < notice.Opened || now >= notice.Expires)
                     continue;
+                if (notice == body.MissedOffer && now < body.RetryOfferAfter &&
+                    (body.Map != notice.Facet || !body.InRange(notice.Place, 2)))
+                    continue;
                 if (needsTool != WorkshopOrders.WorkTool(notice.Product) ||
                     inputs != (SupplyName(notice.Product) != null) ||
                     notice.Buying == (needsTool || inputs || person.Job == "Adventurer") ||

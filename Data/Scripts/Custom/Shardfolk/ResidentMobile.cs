@@ -11,6 +11,8 @@ namespace Server.Custom.Confictura.Shardfolk
         // Transient planning state only. A cold start reconsiders actual inventory and commitments.
         internal int OutingNumber, OutingsSinceRest;
         internal bool OnBreak, ClearedFoe;
+        internal ResidentEconomy.PublicOffer MissedOffer;
+        internal DateTime RetryOfferAfter;
 
         // EtherealMount saves Rider, not Owner. A past assignment keeps the full lookup
         // available for this body even if one of several mounts changes hands.

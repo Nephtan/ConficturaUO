@@ -675,6 +675,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 // Recheck the hunt on the next eligible turn. Failed travel keeps its backoff.
                 if (result == "arrived" && (trip.Local || (trip.Pinned != null && HuntingTrip.Underway(record))))
                     ActorRoutine.Arrived(body);
+                else if (!trip.Local && trip.Appointment != null && result == "no-route")
+                {
+                    // Back off this listing without delaying a different errand or changing a native clock.
+                    body.MissedOffer = trip.Appointment;
+                    body.RetryOfferAfter = DateTime.UtcNow.AddSeconds(45);
+                }
                 else if (!trip.Local && (trip.Appointment == null || result != "arrived"))
                     record.ResumeUtc = DateTime.UtcNow.AddSeconds(trip.Pinned == null ? 45 : 2).Ticks;
                 if (result != "arrived")
