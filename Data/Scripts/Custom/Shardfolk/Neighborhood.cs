@@ -181,26 +181,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 ActorRoutine.Perceives(viewer, first, 10) && ActorRoutine.Perceives(viewer, second, 10);
         }
 
-        private static bool Audience(ResidentMobile first, ResidentMobile second)
+        // Neighbors can know each other even on a quiet shard. Speak checks
+        // each human listener independently before delivering either line.
+        private static bool CanConverse(ResidentMobile first, ResidentMobile second)
         {
-            if (!Available(first) || !Available(second) || first.Region != second.Region ||
-                !ActorRoutine.Perceives(first, second, 6) || !ActorRoutine.Perceives(second, first, 6))
-                return false;
-            IPooledEnumerable viewers = first.GetClientsInRange(10);
-            try
-            {
-                foreach (NetState client in viewers)
-                {
-                    Mobile viewer = client.Mobile;
-                    if (Witness(viewer, first, second))
-                        return true;
-                }
-            }
-            finally
-            {
-                viewers.Free();
-            }
-            return false;
+            return Available(first) && Available(second) && first.Region == second.Region &&
+                ActorRoutine.Perceives(first, second, 6) && ActorRoutine.Perceives(second, first, 6);
         }
 
         private static void Speak(ResidentMobile from, ResidentMobile to, string text)
@@ -237,11 +223,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal static bool Answer(ResidentMobile body, DateTime utc)
+        internal static bool ReplyDue(ResidentMobile body, DateTime utc)
         {
             foreach (Exchange chat in Recent)
                 if (chat.Second == body && !chat.Answered && utc >= chat.Open && utc <= chat.Until)
-                    return ActorRoutine.Offer(body, ActorRoutine.Activity.Social, Respond);
+                    return true;
             return false;
         }
 
@@ -479,7 +465,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return Repeated(body, interest) ? null : interest;
         }
 
-        private static bool Respond(ResidentMobile body, ResidentRecord profile, DateTime local)
+        internal static bool Respond(ResidentMobile body, ResidentRecord profile, DateTime local)
         {
             DateTime utc = local.ToUniversalTime();
             foreach (Exchange chat in Recent)
@@ -487,7 +473,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (chat.Second != body || chat.Answered || utc < chat.Open)
                     continue;
                 chat.Answered = true;
-                if (utc > chat.Until || !Audience(chat.First, body) || body.Map != chat.Map ||
+                if (utc > chat.Until || !CanConverse(chat.First, body) || body.Map != chat.Map ||
                     profile.IntentEpoch != chat.SecondIntent)
                     return false;
                 ResidentRecord other = ResidentRegistry.ActiveProfile(chat.First);
@@ -509,14 +495,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 person.ResumeUtc >= utc.Ticks + TimeSpan.TicksPerSecond * AnswerSeconds;
         }
 
-        internal static void Arrive(ResidentMobile body, ResidentRecord profile, Waypoint site, DateTime now, bool nearby)
+        internal static void Arrive(ResidentMobile body, ResidentRecord profile, Waypoint site, DateTime now, bool pauseToTalk = false)
         {
             string fact = Place(site.Purpose);
             if (fact == null)
                 return;
             Remember(profile, Visit + site.Purpose, site.Purpose.ToString(),
                 site.Entity == null ? 0 : (int)site.Entity.Serial, now, 12, site.Facet.MapIndex);
-            if (!nearby || Recent.Count >= 128 || !HasTime(profile, now) || !Available(body) || !Initiates(profile))
+            if (Recent.Count >= 128 || (!pauseToTalk && !HasTime(profile, now)) || !Available(body) || !Initiates(profile))
                 return;
             foreach (Exchange recent in Recent)
                 if (now < recent.Quiet && (recent.First == body || recent.Second == body ||
@@ -531,7 +517,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (Mobile actor in neighbors)
                 {
                     ResidentMobile other = actor as ResidentMobile;
-                    if (other == null || other == body || !Audience(body, other))
+                    if (other == null || other == body || !CanConverse(body, other))
                         continue;
                     ResidentRecord peer = ResidentRegistry.ActiveProfile(other);
                     int period;
@@ -575,6 +561,8 @@ namespace Server.Custom.Confictura.Shardfolk
             chat.Opening = Greeting(body, profile, familiar, (int)friend.Serial);
             if (chat.Opening == null)
                 return;
+            if (pauseToTalk && profile.ResumeUtc < chat.Until.Ticks)
+                profile.ResumeUtc = chat.Until.Ticks;
             Recent.Add(chat);
             Remember(profile, Met + listener.Id, FieldWork.Occupation(listener), friend.Serial, now, 240, chat.Map.MapIndex);
             Speak(body, friend, String.Format(chat.Opening, friend.Name));

@@ -486,7 +486,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (site != null && TownTrade.Present(body, site))
                 {
                     body.Direction = body.GetDirectionTo(site.Focus);
-                    Neighborhood.Arrive(body, profile, site, now, DailyLife.Nearby(body));
+                    Neighborhood.Arrive(body, profile, site, now);
                     Errands.Arrive(body, profile, site, now, false, work);
                     ActorRoutine.AfterUse(body, profile);
                     return true;

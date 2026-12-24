@@ -435,7 +435,11 @@ namespace Server.Custom.Confictura.Shardfolk
             bool accessible = privateSteps || RoadGraph.PublicFloor(body.Map, body.Location);
             // Capacity is shared. Missing a slot starts no personal delay or reservation.
             // ActorRoutine checks the worker and the task again on the next ordinary turn.
-            bool ready = now.Ticks >= profile.ResumeUtc && accessible && (privateSteps || Locality.Here(body).Decisions > 0);
+            // An invited reply may be due before the visitor's next errand.
+            // Give it the usual retry when this pulse has no room.
+            bool reply = !privateSteps && Neighborhood.ReplyDue(body, now);
+            bool ready = (reply || now.Ticks >= profile.ResumeUtc) && accessible &&
+                (privateSteps || Locality.Here(body).Decisions > 0);
             if (borrowed && !ready)
                 return;
             if (Planned >= MaxPlans || (!borrowed && Facets[body.Map.MapIndex] >= LocalPlans))
@@ -458,7 +462,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 return;
             }
-            if (!privateSteps && (Recital.Plan(body, profile, now) || Neighborhood.Answer(body, now) || Outfitter.Plan(body, profile, now)))
+            if (!privateSteps && (Recital.Plan(body, profile, now) ||
+                (reply && ActorRoutine.Offer(body, ActorRoutine.Activity.Social, Neighborhood.Respond)) ||
+                Outfitter.Plan(body, profile, now)))
             {
                 ++Planned;
                 Locality.Charge(body);
@@ -2037,7 +2043,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
             bool visiting = !working || off || shift == Shift.Night || work == WorkRoute.Need.Meal ||
                 work == WorkRoute.Need.Inn;
-            if (visiting)
+            // A failed work search can lead to a short visit. Leave time for
+            // an actual conversation without treating every stop as a break.
+            bool passing = trip.Choice >= 2 && !working && !body.OnBreak && profile.Job != "Socialite" &&
+                (use == SiteUse.Shop || use == SiteUse.Citizen || use == SiteUse.Hangout);
+            if (visiting && !passing)
             {
                 int delay = shift == Shift.Night ? 90 : off ? 40 : 25;
                 Wait(profile, now, delay + area.Delay + Trait(profile, trip.Visits + 20, 23));
@@ -2056,7 +2066,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.Intent = (off ? "Visiting " : "Inspecting ") + use;
                 if (near && host != null && (use == SiteUse.Citizen || use == SiteUse.Hangout))
                     body.Animate(32, 5, 1, true, false, 0);
-                Neighborhood.Arrive(body, profile, site, now, near);
+                Neighborhood.Arrive(body, profile, site, now, passing);
                 bool food = work == WorkRoute.Need.Meal || work == WorkRoute.Need.Inn;
                 if (food)
                     trip.TryFoodAfter = now.AddMinutes(3);

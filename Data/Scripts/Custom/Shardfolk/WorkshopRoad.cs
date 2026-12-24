@@ -386,7 +386,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     (item == null || (body.CanSee(item) && body.InLOS(item))))
                 {
                     body.Direction = body.GetDirectionTo(Site.Focus);
-                    Neighborhood.Arrive(body, p, Site, now, DailyLife.Nearby(body));
+                    Neighborhood.Arrive(body, p, Site, now);
                     Errands.Arrive(body, p, Site, now, false, Work);
                     DailyLife.Notice(body, "workshop-use", Work.ToString());
                     p.Intent = WorkshopRoad.Intent;
