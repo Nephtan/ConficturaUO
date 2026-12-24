@@ -196,7 +196,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 WorkRoute.SaleItem(body, person) == null && (shop.House == null || !shop.House.IsBanned(body));
         }
 
-        private const string Passed = "I looked at the stall and kept my coins.";
+        internal const string Passed = "I looked at the stall and kept my coins.";
 
         // The district survey provides addresses. Prices and contents are
         // only available to a customer who has reached the stall.
@@ -466,7 +466,7 @@ namespace Server.Custom.Confictura.Shardfolk
             profile.Intent = Entering;
         }
 
-        private bool Move(ResidentMobile body, int index, DateTime now)
+        private bool Move(ResidentMobile body, ResidentRecord profile, int index, DateTime now)
         {
             if (index < 0 || index >= m_Path.Count || body.Location != m_Path[m_Index])
                 return false;
@@ -481,12 +481,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!body.InRange(door, 1) || !body.CanSee(door) || !door.IsAccessibleTo(body))
                     return false;
                 body.Use(door);
+                ActorRoutine.AfterUse(body, profile);
                 return door.Open;
             }
             body.Direction = heading;
             if (!body.Move(heading) || body.Map != m_House.Map || body.Location != next)
                 return false;
             m_Index = index;
+            ActorRoutine.AfterStep(body, profile);
             return true;
         }
 
@@ -507,20 +509,22 @@ namespace Server.Custom.Confictura.Shardfolk
                         body.Direction = body.GetDirectionTo(m_Site.Focus);
                         Errands.Arrive(body, profile, m_Site, now, false, WorkRoute.Need.BrowseStalls);
                     }
-                    else if (Move(body, m_Index + 1, now))
+                    else if (Move(body, profile, m_Index + 1, now))
                         return true;
                 }
                 m_Return = true;
                 profile.Intent = Leaving;
+                ActorRoutine.AfterUse(body, profile);
                 return true;
             }
             if (RoadGraph.PublicFloor(body.Map, body.Location))
             {
                 Active = false;
                 profile.Intent = "Back on the street";
+                ActorRoutine.AfterStep(body, profile);
                 return true;
             }
-            if (Move(body, m_Index - 1, now))
+            if (Move(body, profile, m_Index - 1, now))
                 return true;
 
             // Never force a door or move another character. Try a different

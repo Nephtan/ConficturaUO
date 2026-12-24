@@ -27,6 +27,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private const string Heard = "neighbor/";
         private const string Met = "met/";
         private const string Work = "public-errand";
+        private const string EarlierStall = Work + "/stall/";
 
         internal static void ForgetResidents(List<ResidentRecord> people, Dictionary<int, ResidentRecord> removed)
         {
@@ -42,7 +43,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool PublicFact(string key)
         {
-            return key == Work || key.StartsWith(Visit, StringComparison.Ordinal);
+            return key == Work || key.StartsWith(Visit, StringComparison.Ordinal) ||
+                key.StartsWith(EarlierStall, StringComparison.Ordinal);
         }
 
         internal static bool PrivateNote(string key)
@@ -331,15 +333,35 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Outcome(ResidentRecord profile, Waypoint site, DateTime now, string report)
         {
-            Remember(profile, Work, report, site.Entity == null ? 0 : (int)site.Entity.Serial,
-                now, 12, site.Facet.MapIndex);
+            int subject = site.Entity == null ? 0 : (int)site.Entity.Serial;
+            if (profile.Job == "Merchant" || profile.Job == "Socialite")
+            {
+                // Keep the last report for conversation. An earlier refusal
+                // keeps its own expiry in the same bounded public history.
+                ExperienceRecord prior = Acquaintance.Find(profile, Work, now);
+                if (prior != null && prior.Subject != subject && prior.Fact == MerchantWork.Passed)
+                    prior.Key = EarlierStall + prior.Subject;
+
+                if (site.Purpose == SiteUse.PlayerShop)
+                {
+                    ExperienceRecord previous = Acquaintance.Find(profile, EarlierStall + subject, now);
+                    if (previous != null)
+                        profile.Memories.Remove(previous);
+                }
+            }
+            Remember(profile, Work, report, subject, now, 12, site.Facet.MapIndex);
         }
 
         internal static bool LastOutcome(ResidentRecord profile, Waypoint site, string report, DateTime now)
         {
+            if (site == null || site.Entity == null || site.Facet == null)
+                return false;
             ExperienceRecord note = Acquaintance.Find(profile, Work, now);
-            return note != null && site != null && site.Entity != null && site.Facet != null &&
-                note.Subject == site.Entity.Serial && note.Value == site.Facet.MapIndex && note.Fact == report;
+            if (site.Purpose == SiteUse.PlayerShop && (note == null || note.Subject != site.Entity.Serial))
+                note = Acquaintance.Find(profile, EarlierStall + site.Entity.Serial.Value, now);
+            Mobile seller = site.Entity as Mobile;
+            return note != null && note.Subject == site.Entity.Serial && note.Value == site.Facet.MapIndex &&
+                note.Fact == report && (seller == null || seller.CreationTime.ToUniversalTime().Ticks <= note.SeenUtc);
         }
 
         internal static string LastVisit(Mobile actor, ResidentRecord profile, DateTime utc)

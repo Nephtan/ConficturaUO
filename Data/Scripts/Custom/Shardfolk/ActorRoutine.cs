@@ -154,11 +154,21 @@ namespace Server.Custom.Confictura.Shardfolk
         // Both clocks must be ready before the next ordinary work decision.
         internal static void AfterUse(ResidentMobile body, ResidentRecord profile)
         {
+            ContinueAfter(body, profile, 500);
+        }
+
+        internal static void AfterStep(ResidentMobile body, ResidentRecord profile)
+        {
+            ContinueAfter(body, profile, 400);
+        }
+
+        private static void ContinueAfter(ResidentMobile body, ResidentRecord profile, int milliseconds)
+        {
             Entry entry;
             if (!OwnsStep(body) || !Entries.TryGetValue(body, out entry) || TurnBasedCombatBridge.IsParticipant(body))
                 return;
 
-            DateTime ready = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(500);
+            DateTime ready = TurnBasedCombatBridge.GetTime(body).AddMilliseconds(milliseconds);
             if (body.NextActionTime > ready)
                 ready = body.NextActionTime;
             entry.Due = ready;

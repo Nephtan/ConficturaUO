@@ -1286,6 +1286,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 Days[body] = new Outing { Counter = exit, Period = body.OutingNumber, Epoch = profile.IntentEpoch };
                 profile.Intent = CounterVisit.Leaving;
+                ActorRoutine.AfterStep(body, profile);
                 return true;
             }
             int period;
@@ -1850,6 +1851,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (body.Location == destination)
                 {
                     trip.Counter.Start(profile);
+                    ActorRoutine.AfterStep(body, profile);
                     return true;
                 }
                 reach = 0;
