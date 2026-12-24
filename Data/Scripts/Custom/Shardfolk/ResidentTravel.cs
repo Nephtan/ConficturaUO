@@ -696,11 +696,16 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static int RoadTurns;
 
+        private static bool MoreGeometry
+        {
+            get { return Pending.Count > 0 || (Unfinished.Count > 0 && Surveys.Count == 0); }
+        }
+
         // RunUO has flushed player messages. Only advance unfinished geometry.
         // An actor still needs an ordinary turn to claim, open a door or move.
         private static void ContinueRoads()
         {
-            if (RoadTurns == 0 || Pending.Count == 0 || World.Loading || World.Saving ||
+            if (RoadTurns == 0 || !MoreGeometry || World.Loading || World.Saving ||
                 Core.Closing || ResidentRegistry.Paused)
                 return;
 
@@ -710,8 +715,17 @@ namespace Server.Custom.Confictura.Shardfolk
             DateTime now = DateTime.UtcNow;
             try
             {
-                while (turns-- > 0 && Pending.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() < until)
+                while (turns-- > 0 && MoreGeometry && System.Diagnostics.Stopwatch.GetTimestamp() < until)
                 {
+                    // Use only the remainder after the walking queue empties.
+                    // One-off surveys still wait for their normal turn.
+                    if (Pending.Count == 0)
+                    {
+                        --RoadTurns;
+                        m_Budget = 28;
+                        SurveyTurn(true, now);
+                        continue;
+                    }
                     Trip trip = Pending.Peek();
                     ResidentMobile body = trip.Traveler;
                     Trip current;
@@ -761,7 +775,7 @@ namespace Server.Custom.Confictura.Shardfolk
             // Unfinished searches rejoin the tail. Give everyone ahead of them
             // a turn before using spare time for another pass in the same slice.
             long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
-            while (Pending.Count > 0 || (Unfinished.Count > 0 && Surveys.Count == 0))
+            while (MoreGeometry)
             {
                 if (m_Budget == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= until)
                     break;
