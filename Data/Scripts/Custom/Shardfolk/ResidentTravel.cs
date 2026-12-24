@@ -1320,6 +1320,13 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             if (RoadGraph.Occupied(body.Map, step.End, body) || StandingSpots.Reserved(body.Map, step.End, body, now))
             {
+                if (trip.Workshop != null && trip.Exit == null && step.Door == null && route.Path.Count == 1 &&
+                    step.End == trip.Workshop.End && trip.Workshop.StopBeside(body, record, now))
+                {
+                    Note(body, "returned-beside", trip.Steps);
+                    Finish(body, trip, "arrived");
+                    return true;
+                }
                 Note(body, "crowded", ++trip.Pauses);
                 if (trip.Local && trip.Pauses < 3)
                     AskForSpace(body, step.End);

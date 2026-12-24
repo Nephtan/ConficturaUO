@@ -104,6 +104,20 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
+        internal Point3D? ReturnStop;
+
+        // A public return ends the outing. It does not grant access to any service.
+        internal bool StopBeside(ResidentMobile body, ResidentRecord p, DateTime now)
+        {
+            if (Station != null || Return != null || !Open(body, p, now) ||
+                RoadDanger.Avoid(p, Facet, body.Location, now) || DungeonRoad.Area(Facet, body.Location) != null ||
+                !StandingSpots.ClearStop(body, End, now))
+                return false;
+
+            ReturnStop = body.Location;
+            return true;
+        }
+
         internal bool Alternate(ResidentMobile body, Point3D at, List<Point3D> tried, DateTime now)
         {
             return Station != null && Station.Facet == body.Map &&
@@ -334,7 +348,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool Returned(ResidentMobile body)
         {
-            return body.Map == Facet && body.Location == Origin;
+            return body.Map == Facet && (body.Location == Origin ||
+                (WalkingBack && Home != null && Home.End == Origin && Home.ReturnStop == body.Location));
         }
 
         internal bool Continue(ResidentMobile body, ResidentRecord p, DateTime now)

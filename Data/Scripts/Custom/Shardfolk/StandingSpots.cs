@@ -226,6 +226,14 @@ namespace Server.Custom.Confictura.Shardfolk
             return doors;
         }
 
+        internal static bool ClearStop(ResidentMobile body, Point3D anchor, DateTime now)
+        {
+            Map map = body.Map;
+            Point3D here = body.Location;
+            return Near(map, here, anchor, 1) && Region.Find(here, map) == Region.Find(anchor, map) &&
+                Available(map, here, body, now) && Traffic(map, here, Crossings(map, here, 1)) == 0;
+        }
+
         private static int Traffic(Map map, Point3D spot, List<Point3D> doors)
         {
             if (PassageIndex.Landing(map, spot))
