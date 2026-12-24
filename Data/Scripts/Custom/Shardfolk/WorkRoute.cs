@@ -39,6 +39,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 // A reseller keeps the paid parcel for another visit.
                 if (choice == 1 && (person.Job == "Merchant" || person.Job == "Socialite"))
                     return Need.None;
+                if (choice == 1 && person.Job == "Crafter" && WorkshopOrders.UseStock(body, person))
+                    return WorkshopOrders.Next(body, person, choice);
                 return choice == 1 && person.Job != "Miner" ? Need.Store : Need.Deliver;
             }
 

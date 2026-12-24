@@ -130,7 +130,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (count < AttemptLimit || person.WorkStarts[0] <= cutoff);
         }
 
-        private static bool Space(ResidentMobile body, ResidentRecord person)
+        internal static bool Space(ResidentMobile body, ResidentRecord person)
         {
             Container pack = body.Backpack;
             return pack != null && pack.Parent == body && !pack.Deleted && person.Lots.Count < WorkLots.Limit &&
@@ -219,9 +219,19 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (person.Job != "Crafter" || Busy(body) || FieldWork.Busy(body) ||
                 !ResidentEconomy.Ready(body, person) || !body.CanBeginAction(typeof(CraftSystem)) ||
-                !TimeLeft(person, DateTime.UtcNow) || WorkRoute.SaleItem(body, person) != null)
+                !TimeLeft(person, DateTime.UtcNow))
                 return null;
             WorkshopOrders.Order order = WorkshopOrders.Select(body, person);
+            if (order != null && order.Inventory != null)
+            {
+                if (counter || order.Tool == null || !WorkshopOrders.ReadyStock(body, person, order))
+                {
+                    body.ToolBatch = null;
+                    return null;
+                }
+            }
+            else if (WorkRoute.SaleItem(body, person) != null)
+                return null;
             if (order == null || order.Tool == null || order.Short != 0)
                 return Refused(person, "I still need supplies before I can work.");
             if ((counter && order.Recipe.ItemType != typeof(Bow)) || !AtBench(body, person, site, counter))
@@ -282,6 +292,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);
+            if (attempt.Order.Inventory != null && (order == null || order.Inventory != attempt.Order.Inventory ||
+                order.Stock != attempt.Order.Stock || !attempt.Person.Lots.Contains(order.Inventory) ||
+                order.Inventory.Cost != order.Outlay || !WorkLots.Held(body, order.Inventory)))
+                return false;
             if (order != null && order.Recipe == recipe && order.Material == material && order.Short == 0)
             {
                 WorkshopOrders.MatchPaidInput(body, attempt.Person, order);
