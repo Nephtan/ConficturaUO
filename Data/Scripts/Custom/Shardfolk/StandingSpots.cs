@@ -196,7 +196,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Inspect the neighborhood once when choosing a stop. Keep all legal
         // options, including a sole approach and a required activation tile.
-        private static List<Point3D> Crossings(Map map, Point3D anchor, int reach)
+        private static List<Point3D> Crossings(Map map, Point3D anchor, int reach, bool includeReturns = true)
         {
             List<Point3D> doors = null;
             IPooledEnumerable items = map.GetItemsInRange(anchor, reach + 2);
@@ -215,7 +215,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     doors.Add(item.Location);
                     if (leaf != null && leaf.Open)
                         doors.Add(new Point3D(leaf.X - leaf.Offset.X, leaf.Y - leaf.Offset.Y, leaf.Z - leaf.Offset.Z));
-                    if (entry != null)
+                    if (entry != null && includeReturns)
                         BankVisit.StreetReturns(entry, doors);
                 }
             }
@@ -234,6 +234,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 Available(map, here, body, now) && Traffic(map, here) == 0;
         }
 
+        internal const int CrossingCost = 120;
+
+        internal static bool OnCrossing(Map map, Point3D spot)
+        {
+            // A visitor's return point can be a working Bank approach.
+            // BankVisit coordinates its use. Traffic still discourages a stop there.
+            return Traffic(map, spot, Crossings(map, spot, 1, false)) == CrossingCost;
+        }
+
         internal static int Traffic(Map map, Point3D spot)
         {
             return Traffic(map, spot, Crossings(map, spot, 1));
@@ -242,7 +251,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static int Traffic(Map map, Point3D spot, List<Point3D> doors)
         {
             if (PassageIndex.Landing(map, spot))
-                return 120;
+                return CrossingCost;
             int penalty = 0;
             if (doors != null)
                 foreach (Point3D door in doors)
@@ -251,7 +260,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         continue;
                     int distance = RoadGraph.Distance(door, spot);
                     if (distance == 0)
-                        return 120;
+                        return CrossingCost;
                     if (distance == 1)
                         penalty = 24;
                 }

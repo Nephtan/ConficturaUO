@@ -1124,9 +1124,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool MakeRoom(ResidentMobile body, ResidentRecord profile, ResidentMobile walker, DateTime now)
         {
             if (!ActorRoutine.OwnsStep(body) || !CanTravel(body, profile) || Busy(body) ||
-                !InTheWay(body, walker) || body.CharacterPublicDoor != null ||
+                (walker != null && !InTheWay(body, walker)) || body.CharacterPublicDoor != null ||
+                ResidentPortal.Waiting(body) || (walker == null && !StandingSpots.OnCrossing(body.Map, body.Location)) ||
                 ResidentEconomy.OpenOffer(body, now) != null)
                 return false;
+
+            if (walker == null)
+                return ClearCrossing(body, profile, now);
 
             int away = (int)body.GetDirectionTo(walker) + 4;
             Point3D from = body.Location;
@@ -1151,6 +1155,36 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (next == null || RoadDanger.Avoid(profile, body.Map, next.End, now))
                         break;
                     from = next.End;
+                }
+            }
+            if (!StandingSpots.OnCrossing(body.Map, body.Location) || !ClearCrossing(body, profile, now))
+                return false;
+            Trips[body].GaveWay = true;
+            ActorRoutine.Arrived(body);
+            return true;
+        }
+
+        // The turn immediately beyond an open door can still be in the swing
+        // of its leaf. Look one step farther, including a diagonal way out.
+        private static bool ClearCrossing(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            for (int i = 0; i < 8; ++i)
+            {
+                int heading = ((int)body.Direction + i) & 7;
+                RoadGraph.Link first = SideStep(body, (Direction)heading, now);
+                if (first == null || RoadDanger.Avoid(profile, body.Map, first.End, now))
+                    continue;
+                int traffic = StandingSpots.Traffic(body.Map, first.End);
+                if (traffic == StandingSpots.CrossingCost)
+                    continue;
+                if (traffic == 0 && StartLocal(body, first.End, 0, true))
+                    return true;
+                for (int turn = -1; turn <= 1; ++turn)
+                {
+                    RoadGraph.Link step = SideStep(body, first.End, (Direction)((heading + turn) & 7), now);
+                    if (step != null && StandingSpots.Traffic(body.Map, step.End) == 0 &&
+                        !RoadDanger.Avoid(profile, body.Map, step.End, now) && StartLocal(body, step.End, 0, true))
+                        return true;
                 }
             }
             return false;

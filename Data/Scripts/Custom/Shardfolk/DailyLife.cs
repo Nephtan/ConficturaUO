@@ -94,6 +94,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 get { return Work == WorkRoute.Need.None && VisitOrder != null && Choice < 4; }
             }
             internal long Epoch;
+            internal long CheckedCrossing = -1;
             internal Waypoint Target, Last, Fallback, OtherFloor, Prospect;
             internal List<Serial> VisitedStalls;
             internal Serial PreviousShop;
@@ -1447,11 +1448,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Alternate(body, profile, trip, now);
             }
 
-            if (trip.LeavingBank != null || trip.Passing != null)
+            // Check once on settling. A later request can still prompt a fresh look.
+            bool settling = trip.CheckedCrossing != trip.Epoch && trip.Target == null && !trip.UsedStation &&
+                !trip.Walking && trip.Offices == null;
+            if (trip.LeavingBank != null || trip.Passing != null || settling)
             {
                 ResidentMobile visitor = trip.LeavingBank;
                 ResidentMobile walker = trip.Passing;
                 trip.LeavingBank = trip.Passing = null;
+                if (settling)
+                    trip.CheckedCrossing = trip.Epoch;
                 if (trip.Appointment == null && trip.Counter == null && trip.Inquiry == null &&
                     trip.Workshop == null && !TextileWork.Busy(body) &&
                     (visitor != null ? BankVisit.MakeRoom(body, profile, visitor, now) :
@@ -1466,7 +1472,8 @@ namespace Server.Custom.Confictura.Shardfolk
                         trip.Scan = null;
                         trip.Slices = 0;
                     }
-                    Notice(body, visitor == null ? "passing" : "bank-landing", "stepping-aside");
+                    Notice(body, visitor != null ? "bank-landing" : walker != null ? "passing" : "clearing-crossing",
+                        "stepping-aside");
                     return true;
                 }
             }
