@@ -502,19 +502,32 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             int previous = body.Backpack.GetAmount(material);
+            // The mill may add to a stack. Only extend a record for the same
+            // boards, still in the pack, with every earlier unit accounted for.
+            bool plain = material == typeof(Board) && logs.GetType() == typeof(Log) &&
+                WorkshopOrders.PlainMaterial(logs) && !IssuedPiece.Recorded(person, logs);
+            Board prior = plain && previous > 0 ? body.Backpack.FindItemByType(material) as Board : null;
+            WorkLot held = prior == null ? null : person.Lots.Find(l => l.Serial == prior.Serial &&
+                l.Source == "Gather" && l.Cost == 0 && l.Units == previous && prior.Amount == previous &&
+                WorkLots.Held(body, l));
             logs.OnDoubleClick(body);
             Target target = body.Target;
             if (target != null)
                 target.Invoke(body, saw);
+            bool cut = logs.Deleted && body.Backpack.GetAmount(material) - previous == count;
+            Board boards = cut && plain ? body.Backpack.FindItemByType(material) as Board : null;
+            bool verified = boards != null && boards.Amount == previous + count &&
+                TextileWork.Plain(body, boards, typeof(Board)) && WorkshopOrders.PlainMaterial(boards) &&
+                !IssuedPiece.Recorded(person, boards);
+            if (verified && boards == prior && held != null)
+                held.Units = boards.Amount;
             WorkLots.Reconcile(body, person);
+            if (verified && previous == 0)
+                WorkLots.Record(body, person, boards, "Gather", 0);
             if (logs.Deleted || logs.Amount < count)
                 DailyLife.UsedStation(body, person);
-            if (logs.Deleted && body.Backpack.GetAmount(material) - previous == count)
-            {
-                if (previous == 0 && material == typeof(Board) && person.Trade == "Bowcraft")
-                    CraftWork.Boards(body, body.Backpack.FindItemByType(material) as Board, count, 0);
+            if (cut)
                 return "I sawed some logs into boards.";
-            }
             if (logs.Deleted || logs.Amount < count)
                 return "I lost some timber at the mill.";
             return "I couldn't cut that timber here.";

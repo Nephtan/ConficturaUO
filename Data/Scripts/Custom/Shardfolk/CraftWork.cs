@@ -63,16 +63,26 @@ namespace Server.Custom.Confictura.Shardfolk
             else
             {
                 WorkLot lot = attempt.Person.Lots.Find(l => l.Serial == boards.Serial &&
-                    (l.Source == "Listing" || l.Source == "Lesson"));
-                if (lot == null || lot.Units != boards.Amount || lot.Cost <= 0 || !WorkLots.Held(body, lot))
-                    return;
-                SettlementRecord payment = attempt.Person.Transactions.FindLast(r => r.Item == boards.Serial);
-                string purchase = lot.Source == "Lesson" ? "Training" : "Listing";
-                if (payment == null || payment.Kind != purchase || payment.State != "Settled" ||
-                    payment.Gold != lot.Cost || payment.CreatedUtc > lot.MadeUtc || payment.Quantity < lot.Units)
+                    (l.Source == "Listing" || l.Source == "Lesson" || l.Source == "Gather"));
+                if (lot == null || lot.Units != boards.Amount || !WorkLots.Held(body, lot))
                     return;
                 price = lot.Cost;
-                original = payment.Quantity;
+                if (lot.Source == "Gather")
+                {
+                    // Milled boards have no purchase price. Account for the axe below.
+                    if (price != 0)
+                        return;
+                    original = lot.Units;
+                }
+                else
+                {
+                    SettlementRecord payment = attempt.Person.Transactions.FindLast(r => r.Item == boards.Serial);
+                    string purchase = lot.Source == "Lesson" ? "Training" : "Listing";
+                    if (payment == null || payment.Kind != purchase || payment.State != "Settled" || price <= 0 ||
+                        payment.Gold != price || payment.CreatedUtc > lot.MadeUtc || payment.Quantity < lot.Units)
+                        return;
+                    original = payment.Quantity;
+                }
             }
             int replacement = WorkGear.Replacement(attempt.Person, order.Tool);
             if (replacement <= 0 || price > 60000 || original < boards.Amount)

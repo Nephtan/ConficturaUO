@@ -211,7 +211,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         return ore;
                     continue;
                 }
-                if (item is BaseLog && FieldWork.Woodworker(person))
+                if ((item is BaseLog || item is Board) && FieldWork.Woodworker(person))
                     continue;
                 return item;
             }

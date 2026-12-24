@@ -48,6 +48,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!World.Loading && item != MovingStock && (item is Bow || item is Board))
             {
                 ResidentRecord person = ResidentRegistry.ActiveProfile(this);
+                if (person != null && item is Board)
+                    person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Source == "Gather");
                 if (person != null && (person.Trade == "Bowcraft" || person.Job == "Adventurer"))
                     person.Lots.RemoveAll(lot => lot.Serial == item.Serial && lot.Type == item.GetType().FullName &&
                         (lot.Source == "Listing" || (WorkLots.Crafted(lot) && lot.Cost > 0)));
