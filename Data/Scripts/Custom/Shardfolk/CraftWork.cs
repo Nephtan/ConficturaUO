@@ -282,6 +282,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);
+            if (order != null && order.Recipe == recipe && order.Material == material && order.Short == 0)
+            {
+                WorkshopOrders.MatchPaidInput(body, attempt.Person, order);
+                attempt.Order = order;
+            }
             BowCost(body, attempt);
             // Keep references through normal consumption. A different stack in the
             // pack must not turn this item into a training result.

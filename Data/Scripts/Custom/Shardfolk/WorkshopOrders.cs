@@ -436,6 +436,36 @@ namespace Server.Custom.Confictura.Shardfolk
                 stock.GetType(), stock.Amount, (int)paid.Gold, true, paid), stock);
         }
 
+        // A failed attempt can use some of a purchase and end its recipe plan.
+        // Recover the unassigned cost only for a single verified stack. Accept
+        // still has to observe the exact consumption before transferring it.
+        internal static void MatchPaidInput(ResidentMobile body, ResidentRecord person, Order order)
+        {
+            if (order.Stock != null || order.Outlay != 0 || order.Recipe.ItemType == typeof(Bow))
+                return;
+
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (lot.Source != "Listing" || lot.Cost <= 0 || !WorkLots.Held(body, lot))
+                    continue;
+                Item stock = World.FindItem(lot.Serial);
+                if (Material(stock.GetType()) != order.Material || stock.Amount != lot.Units ||
+                    !PlainMaterial(stock) || IssuedPiece.Recorded(person, stock) ||
+                    InPack(body.Backpack, order.Material) != stock.Amount)
+                    continue;
+
+                SettlementRecord paid = person.Transactions.FindLast(r => r.Item == stock.Serial);
+                if (paid == null || paid.State != "Settled" || paid.Kind != "Listing" ||
+                    paid.CreatedUtc > lot.MadeUtc || paid.Gold != lot.Cost || paid.Quantity < lot.Units)
+                    continue;
+
+                order.Stock = stock;
+                order.StockUnits = lot.Units;
+                order.Outlay = lot.Cost;
+                return;
+            }
+        }
+
         internal static bool PlainMaterial(Item item)
         {
             Type type = item.GetType();
