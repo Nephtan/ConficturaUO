@@ -134,7 +134,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior;
-            internal bool UsedStation;
+            internal bool UsedStation, SoldHere;
             internal bool FollowedShopkeeper;
             internal WorkRoute.Need Work, ToolSearch;
             internal bool Walking;
@@ -1645,6 +1645,17 @@ namespace Server.Custom.Confictura.Shardfolk
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
                 use = SiteUse.Plot;
             bool near = Nearby(body);
+            // A buyer who just paid may take another parcel. Check the next
+            // sale afresh before spending turns searching the town again.
+            if (trip.SoldHere && work == WorkRoute.Need.Deliver && use == SiteUse.Shop &&
+                trip.Target == null && trip.Scan == null && AtWork(body, profile, trip.Last, home, SiteUse.Shop, now) &&
+                !BusyCounter(body, trip.Last) && TownTrade.Customer(body, trip.Last, false) &&
+                WorkRoute.Matches(body, profile, trip.Last, work, trip.Choice))
+            {
+                trip.Target = trip.Last;
+                Notice(body, "continue-sale", work.ToString());
+            }
+            trip.SoldHere = false;
             if (trip.Target == null)
             {
                 trip.FollowedShopkeeper = false;
@@ -2054,6 +2065,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 string ticket = !visiting || supplies ? ResidentEconomy.Next(profile) : null;
                 Errands.Arrive(body, profile, site, now, off, work);
                 bool settled = ticket != null && ticket != ResidentEconomy.Next(profile);
+                if (settled && work == WorkRoute.Need.Deliver && host != null && use == SiteUse.Shop)
+                {
+                    SettlementRecord sale = profile.Transactions[profile.Transactions.Count - 1];
+                    trip.SoldHere = (sale.Kind == "Sale" || sale.Kind == "Recovery") &&
+                        sale.State == "Settled" && sale.Counterparty == host.Serial;
+                }
                 refusedSupply = supplies && !settled;
                 if (!visiting && (settled || refusedSupply))
                 {
