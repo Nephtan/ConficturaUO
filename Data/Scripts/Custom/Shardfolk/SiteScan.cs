@@ -18,6 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly bool m_Equipment;
         private readonly bool m_Supplies;
         private readonly int m_Limit;
+        private Region m_WorkshopTown;
         private readonly Queue<Waypoint> m_Choices = new Queue<Waypoint>();
         private readonly List<TrailMark> m_Marks;
         private int m_NextMark;
@@ -39,8 +40,25 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Marks = ResidentRegistry.NearbyMarks(map, origin, TrailMark.Name(purpose), range, 4);
             m_Tiles = purpose == SiteUse.Mountain || purpose == SiteUse.Tree || purpose == SiteUse.Plot ||
                 purpose == SiteUse.Residence || purpose == SiteUse.Forge || purpose == SiteUse.Anvil;
-            m_Equipment = purpose == SiteUse.Mill || purpose == SiteUse.Wheel || purpose == SiteUse.Loom;
+            m_Equipment = SectorEquipment(purpose);
             m_Limit = m_Tiles ? range : (range + (1 << Map.SectorShift) - 1) >> Map.SectorShift;
+        }
+
+        private static bool SectorEquipment(SiteUse purpose)
+        {
+            return purpose == SiteUse.Mill || purpose == SiteUse.Wheel || purpose == SiteUse.Loom;
+        }
+
+        // Continue a completed local search for equipment indexed by sector.
+        // The last inner sector can straddle both sides of the old boundary.
+        internal static SiteScan OuterEquipment(Region town, Point3D origin, SiteUse purpose)
+        {
+            if (!SectorEquipment(purpose))
+                return null;
+            SiteScan scan = new SiteScan(town.Map, origin, purpose, 2 * DailyLife.WorkRadius);
+            scan.m_WorkshopTown = town;
+            scan.m_Ring = DailyLife.WorkRadius >> Map.SectorShift;
+            return scan;
         }
 
         internal bool SearchesTiles { get { return m_Tiles; } }
@@ -175,6 +193,9 @@ namespace Server.Custom.Confictura.Shardfolk
         private void Consider(Waypoint site)
         {
             if (site == null || site.Purpose != m_Purpose || RoadGraph.Distance(site.Focus, m_Origin) > m_Range)
+                return;
+            if (m_WorkshopTown != null && (RoadGraph.Distance(site.Focus, m_Origin) <= DailyLife.WorkRadius ||
+                Region.Find(site.Focus, m_Map) != m_WorkshopTown))
                 return;
             // Inaccessible or stale equipment makes the survey inconclusive.
             m_SawSite = true;

@@ -252,9 +252,13 @@ namespace Server.Custom.Confictura.Shardfolk
             visit.Searched = searched;
             visit.Units = units;
             Dictionary<Point3D, int> costs = new Dictionary<Point3D, int>();
+            Region local = Region.Find(searched, body.Map);
             foreach (SettlementPlan.Town town in ResidentRegistry.Shelters(body))
             {
                 Point3D center = town.Center;
+                if (local.Name == town.Name && local.Registered && !local.Dynamic && !local.IsDefault &&
+                    Region.Find(center, body.Map) == local)
+                    visit.Scan = SiteScan.OuterEquipment(local, searched, WorkRoute.Purpose(work));
                 if (center == searched || costs.ContainsKey(center))
                     continue;
                 int cost = PassageIndex.Estimate(body, body.Map, center);
@@ -267,7 +271,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (hint.Key != searched && Worthwhile(units, Math.Max(0, hint.Value - DailyLife.WorkRadius)))
                     visit.Centers.Add(hint.Key);
             visit.Centers.Sort(delegate(Point3D a, Point3D b) { return costs[a].CompareTo(costs[b]); });
-            return visit.Centers.Count == 0 ? null : visit;
+            return visit.Scan == null && visit.Centers.Count == 0 ? null : visit;
         }
 
         private bool Suitable(ResidentMobile body, ResidentRecord p, DateTime now)
