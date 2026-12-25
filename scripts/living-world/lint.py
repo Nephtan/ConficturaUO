@@ -69,6 +69,15 @@ with lab.exclusive():
                     import market_window
                     sys.argv.remove("--continuity")
                     market_window.install(lab, {})
+                if "--journey" in sys.argv:
+                    import journey
+                    lab.require("Town" in sys.argv and "--cycle" in sys.argv, "Missing Town probes")
+                    sys.argv.remove("--journey")
+                    sys.argv.remove("Town")
+                    meta = {"probes": {}}
+                    lab.install(meta, "Town")
+                    journey.install(lab, meta)
+                    files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial
                     sys.argv.remove("--pair-work")

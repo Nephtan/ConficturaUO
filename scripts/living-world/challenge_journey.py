@@ -1,0 +1,105 @@
+"""Challenge journey evidence with deletions and contradictions offline, never replay a boot."""
+from collections import Counter
+import sys
+from check_journey import analyze, classify, observed, read
+from lots import deliveries
+
+
+def challenge_reuse(data):
+    """Require fresh physical creation after a proved retirement. Leave the original record unchanged."""
+    initial = deliveries(data)
+    assert not initial["gaps"]
+    checks = 0
+    for (who, serial), start, old, index, ms, new in initial["reuse"]:
+        assert index > start
+        trace = next(x for x in initial["outputs"] if x["boot"] == start and
+                     x["creation"]["id"] == who and x["creation"]["item"] == serial)
+        sale = trace["sale"]["boot"]
+        for damage in ("buyer", "paid", "funds", "receipt", "cut", "sequence", "opening", "created"):
+            boots = [dict(b, town=list(b["town"])) for b in data["boots"]]
+            if damage == "cut":
+                del boots[sale]["pair"]
+            elif damage == "sequence":
+                b = boots[sale]
+                b["pair"] = dict(b["pair"], sequence=b["pair"]["sequence"]+1)
+            elif damage == "opening":
+                t = boots[index]["town"]
+                pos = next(i for i, s in enumerate(t) if f"\tstate\t{who}\topening\t" in s)
+                c = trace["creation"]
+                t.insert(pos+1, f"1\tasset\t{who}\tpack\t{serial}\t{old}\t{c['units']}\t{c['art']}\t0\t0")
+            else:
+                t = boots[index if damage == "created" else sale]["town"]
+                for pos, line in enumerate(t):
+                    v = line.split("\t")
+                    if damage == "created" and v[1:4] == ["made", str(who), str(serial)]:
+                        v[1] = "dropped"
+                    elif damage == "receipt" and v[1] == "bill" and v[7] == str(serial):
+                        v[5] = "Pending"
+                    elif v[1] == "cash" and v[3] == "after" and v[6] == str(serial):
+                        if damage == "buyer":
+                            v[5] = "0"
+                        elif damage == "paid":
+                            v[14] = "True"
+                        elif damage == "funds":
+                            v[11] = str(int(v[11])+1)
+                    t[pos] = "\t".join(v)
+            assert deliveries(dict(data, boots=boots))["gaps"], damage
+            checks += 1
+    return checks
+
+
+def reject(check):
+    try:
+        result = check()
+    except (AssertionError, ValueError):
+        return
+    assert isinstance(result, dict) and result.get("unanswered"), "damaged evidence went unreported"
+
+
+def challenge(data):
+    valid = analyze(data)
+    assert valid["ended"] and not valid["gaps"]
+    actor = valid["admissions"]["lw-3"]
+    counts = Counter()
+    counts["serial reuse"] = challenge_reuse(data)
+    for record, boot in zip(valid["observed"], data["boots"]):
+        for attempt in record["opportunities"]:
+            events = attempt["events"]
+            for i, (label, value) in enumerate(events):
+                reject(lambda: classify(events[:i]+events[i+1:]))
+                counts["deleted gate"] += 1
+                reject(lambda: classify(events[:i+1]+events[i:]))
+                counts["duplicate gate"] += 1
+            if attempt["outcome"] == "outbound":
+                for i, (label, value) in enumerate(events):
+                    altered = events[:i] + [(label, str(value != "True"))] + events[i+1:]
+                    if label == "routed":
+                        assert classify(altered) == "routeFailed"
+                    else:
+                        reject(lambda: classify(altered))
+                    counts["flip launch"] += 1
+        for label in ("act", "turntime", "window", "consider", "gate", "flush", "journey"):
+            for index, text in enumerate(boot["town"]):
+                v = text.split("\t")
+                if v[1] != label or (label != "flush" and int(v[2]) != actor):
+                    continue
+                if (label == "window" and v[3] != "begin" or label == "gate" and v[3] != "unladen" or
+                        label == "journey" and v[3] != "outbound" or label == "consider" and
+                        boot["town"][index+1].split("\t")[1:4] != ["gate", str(actor), "unladen"]):
+                    continue
+                events = list(boot["town"])
+                if label == "flush":
+                    v[2] = "1"
+                    events[index] = "\t".join(v)
+                else:
+                    del events[index]
+                reject(lambda: observed(dict(boot, town=events), actor))
+                counts[label] += 1
+                break
+    assert counts["flush"] == len(data["boots"])
+    return counts
+
+
+if __name__ == "__main__":
+    for name in sys.argv[1:]:
+        print(name, challenge(read(name)))

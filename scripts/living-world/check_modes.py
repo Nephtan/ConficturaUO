@@ -61,6 +61,13 @@ def check():
     for cuts, length, ready in ((1, 960, False), (2, 480, True), (4, 240, True), (2, 481, False), (4, 239, False)):
         assert (accepts(*windows, "--seconds", str(length), "--periods", str(cuts)) is True) == ready
         checks += 1
+    journey = windows + ("--seconds", "480", "--periods", "2", "--journey")
+    assert accepts(*journey) is True and accepts("--journey") is not True
+    checks += 2
+    for flags in (("--periods", "4", "--seconds", "240"), ("--people", "10"), ("--roster", "mixed"),
+                  ("--arch", "x64"), ("--world", "empty"), ("--pair-work", "forward"), ("--cpu", "six")):
+        assert accepts(*journey, *flags) is not True
+        checks += 1
     from market_window import manual_cut
     for counts, writing, strategies, valid in (((0, 0, 0, 1), True, 1, True), ((0, 1, 1, 2), True, 2, False),
                                               ((0, 0, 0, 1), True, 2, False), ((0, 1, 1, 1), True, 1, False),

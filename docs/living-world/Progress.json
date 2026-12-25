@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T11:16:58Z",
-  "resume": "Next ordinary configured Town. Use four save-first starts, both tracked settings inputs, passive expedition eligibility and launch, and ledger/stock/custody checks. No blind P14 rerun. Keep the unsupported long span excluded.",
+  "updated": "2026-12-25T11:41:34Z",
+  "resume": "Run the preregistered district contrasts in sequence with unchanged stops. Start at row 7 Lodoria, then row 8 Dusk. Retain attempts with no launch or sale. Keep P14 stopped. Continue independent party, offline, custody, configuration and player-path work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -179,7 +179,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep H47 provisional and H36 held. Repeat livelihoods through earned replacement and use, supply and seller access, no price adoption.",
+      "next": "E23 verified miner renewal, two peer sales and a cleaver resale. Require other earners, repeat demand, consumption and independent renewal. Distinguish shelf refill from paid buyback.",
       "reports": [
         "E1",
         "E2",
@@ -202,7 +202,8 @@
         "E19",
         "HOM1",
         "E20",
-        "E22"
+        "E22",
+        "E23"
       ]
     },
     {
@@ -215,14 +216,15 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Keep actual hunts and consent open. Verify paid actions, recovery and interruptions independently of clock transfer.",
+      "next": "E23 first configured equipment and uneventful return. Trace search exclusion and missing opportunities on ordinary crossings in Lodoria and Dusk. No forced encounters.",
       "reports": [
         "A1",
         "E20",
         "E22",
         "G1",
         "G2",
-        "G3"
+        "G3",
+        "E23"
       ]
     },
     {
@@ -541,7 +543,8 @@
         "E22",
         "G6",
         "G7",
-        "P14"
+        "P14",
+        "E23"
       ]
     },
     "earnedPrivateHomes": {
@@ -609,7 +612,8 @@
         "E20",
         "E21",
         "E22",
-        "QA2"
+        "QA2",
+        "E23"
       ]
     },
     "professionLivelihoods": {
@@ -638,7 +642,8 @@
         "E20",
         "E21",
         "E22",
-        "L5"
+        "L5",
+        "E23"
       ]
     },
     "residentExchange": {
@@ -658,7 +663,8 @@
         "E19",
         "E20",
         "E21",
-        "E22"
+        "E22",
+        "E23"
       ]
     },
     "residentHomeVendors": {
@@ -683,14 +689,16 @@
         "G4",
         "G5",
         "G7",
-        "L2"
+        "L2",
+        "E23"
       ]
     },
     "realHuntParity": {
       "phase": "07",
       "status": "Active",
       "results": [
-        "E22"
+        "E22",
+        "E23"
       ]
     },
     "offlineClones": {
@@ -870,7 +878,8 @@
         "P13",
         "C2",
         "L5",
-        "QA4"
+        "QA4",
+        "E23"
       ]
     },
     "cleanShutdown": {
@@ -1942,6 +1951,13 @@
         "reg13.json.gz",
         "reg14.json.gz",
         "reg15.json.gz"
+      ]
+    },
+    "E23": {
+      "utc": "2026-12-25T11:41:34Z",
+      "summary": "Follow four ordinary starts through paid iron renewal and an empty expedition",
+      "receipts": [
+        "lw124.json.gz"
       ]
     }
   }

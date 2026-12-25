@@ -1,0 +1,38 @@
+// No selection or access queries. Record only tested operands and the supplied actor clock.
+        private static int Traveler;
+
+        internal static void Window(ResidentMobile body, string step, DateTime now, ResidentRecord profile)
+        {
+            if (body.Serial.Value == Traveler && !finished)
+                Add("window", Traveler, step, now.Ticks, profile.ResumeUtc, body.OutingNumber,
+                    body.OnBreak, body.Alive, body.Hits, body.HitsMax, body.Hunger, profile.Transactions.Count,
+                    body.Map.MapIndex, body.X, body.Y, body.Z);
+        }
+
+        internal static bool Gate(ResidentMobile body, string step, bool result)
+        {
+            if (body != null && body.Serial.Value == Traveler && !finished)
+                Add("gate", Traveler, step, result);
+            return result;
+        }
+
+        internal static void Consider(ResidentMobile body, string shift, string need, int choice,
+            bool scan, bool target)
+        {
+            if (body.Serial.Value == Traveler && !finished)
+                Add("consider", Traveler, shift, need, choice, scan, target);
+        }
+
+        private static void Journey(ResidentMobile body, string action, int value)
+        {
+            if (body != null && body.Serial.Value == Traveler && !finished)
+                Add("journey", Traveler, action, value, body.Map.MapIndex, body.X, body.Y, body.Z,
+                    body.Alive, body.Hits, body.HitsMax);
+        }
+
+        private static void Battle(ResidentMobile body, BaseCreature foe, string action)
+        {
+            if (body != null && body.Serial.Value == Traveler && !finished)
+                Add("battle", Traveler, action, foe == null ? 0 : foe.Serial.Value, foe == null ? "-" : foe.GetType().Name,
+                    foe == null || foe.Deleted, body.Alive, body.Hits, body.HitsMax);
+        }
