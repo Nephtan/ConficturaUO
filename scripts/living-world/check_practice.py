@@ -14,7 +14,10 @@ body = ("kind cut slot now id type player alive map x y z strLock dexLock intLoc
 uses = ("kind phase start stop dummy x px reach skill before after busy swing prior backing "
         "last stamp dexStamp intStamp").split()
 calls = "kind phase now id skill low high before after last result outcome".split()
+roster = ("kind cut now input player playerMap pet petMap stored active master order custodian slots member "
+          "automatic pending linked follows cost capacity bills rate debt due cash bank str stamp").split()
 minute = 600000000
+week = 7*24*60*minute
 
 
 def evaluate(r, master=-1):
@@ -89,6 +92,58 @@ def station(lines, states, user):
     assert states["trained"]["last"] == actions[2]["stamp"] == actions[3]["stamp"]
 
 
+def stable(data, ids):
+    histories = [[row(roster, line.split("\t")) for line in b["practice"] if line.startswith("stable\t")]
+                 for b in data["boots"]]
+    if not any(histories):
+        return False
+    assert all(histories)
+    start, child = histories
+    phases = "entry started startup other claim beforeStore stored early due repeat unfunded end saved".split()
+    assert [x["cut"] for x in start if x["cut"] != "pulse"] == phases
+    assert [x["cut"] for x in child if x["cut"] != "pulse"] == ["entry", "started", "end"]
+    opened = {x["cut"]: x for x in start}
+    restored = {x["cut"]: x for x in child}
+    for i, records in enumerate(histories):
+        assert all(a["now"] <= b["now"] for a, b in zip(records, records[1:]))
+        for x in records:
+            cut = x["cut"]
+            assert (x["player"], x["pet"]) == (ids[-1], ids[1])
+            assert (x["cash"], x["bank"], x["capacity"]) == (0, "False", 1)
+            assert x["playerMap"] == (127 if i else 1)
+            awake = i == 0 and cut in ("entry", "started", "claim", "beforeStore")
+            assert x["petMap"] == (1 if awake else 127)
+            assert x["master"] == (ids[-1] if awake else -1)
+            assert x["active"] == x["follows"] == str(awake)
+            assert x["cost"] == x["linked"] == int(awake)
+            assert x["stored"] == x["member"] == x["pending"] == str(not awake)
+            assert x["automatic"] == x["slots"] == x["bills"] == int(not awake)
+            if awake:
+                assert x["custodian"] == x["due"] == x["rate"] == x["debt"] == -1
+                assert x["order"] == ("Stay" if cut in ("entry", "started") else "Follow")
+            else:
+                assert x["rate"] == 30 and x["order"] == "None"
+                # This reference is rebuilt by Reconcile, not written in the native pet payload.
+                assert x["custodian"] in ((-1, ids[-1]) if i and cut in ("entry", "started") else (ids[-1],))
+                after_due = i or cut in ("due", "repeat", "unfunded", "pulse", "end", "saved")
+                assert x["debt"] == 30*int(bool(after_due))
+                if after_due:
+                    assert x["due"] == opened["stored"]["due"] + week
+                elif cut != "early":
+                    assert 0 <= x["now"] + week - x["due"] < minute
+            if cut not in ("entry",) or i:
+                assert x["str"] == 81 and x["stamp"] > 0
+    assert opened["other"]["input"] == opened["unfunded"]["input"] == 0
+    assert opened["early"]["input"]+1 == opened["early"]["due"] == opened["stored"]["due"]
+    assert opened["due"]["input"] == opened["repeat"]["input"] == opened["stored"]["due"]
+    assert all(opened["other"][k] == opened["startup"][k] for k in roster if k not in ("now", "cut"))
+    assert len({r["stamp"] for r in start[1:]}) == len({r["stamp"] for r in child}) == 1
+    assert restored["end"]["custodian"] == ids[-1]
+    print("Controlled, stored, returned, stored with debt, reloaded. Custodian on cold cuts",
+          [(s["cut"], s["custodian"]) for s in child])
+    return True
+
+
 def validate(data):
     assert data["args"]["probe"] == "Practice" and data["args"]["world"] == "empty" and data["success"]
     assert len(data["boots"]) == 2 and data["boots"][0]["pair"]["sequence"] == 1
@@ -133,6 +188,10 @@ def validate(data):
                 if n < 0:
                     station(events, cuts, start["id"])
             sequence = [s for s in attempts if s["slot"] == n]
+            if index and any(t[0] == "stable" for t in events) and n != 0:
+                assert not sequence and start["map"] == 127
+                assert all(s["str"] == start["str"] and s["last"] == start["last"] for s in states)
+                continue
             assert [s["phase"] for s in sequence] == (["cold"] if index else ["first", "immediate", "elapsed", "after"])
             for t in sequence:
                 label = t["phase"]
@@ -163,7 +222,7 @@ def validate(data):
                       "delay min", t["delay"]/minute, t["str"], t["afterStr"], "allowed", allowed)
     assert len(set(ids.values())) == len(ids) == 3
     print("Dog controlled by original at the comparison", active)
-    return all(linked for phase, linked in active if phase in ("elapsed", "after"))
+    return stable(data, ids) and all(linked for phase, linked in active if phase in ("elapsed", "after"))
 
 
 def challenge(data):
@@ -176,6 +235,11 @@ def challenge(data):
               ("use\tdistant", uses, "dummy", "-1"), ("use\tagain", uses, "busy", "True"),
               ("check\teligible", calls, "last", "0"), ("check\tagain", calls, "id", "-1"),
               ("body\tready\t-1", body, "swinging", "True"), ("body\tentry\t0", body, "paused", "False")]
+    if any(s.startswith("stable\t") for s in data["boots"][0]["practice"]):
+        errors.extend([("stable\tstartup", roster, "master", "1"), ("stable\tclaim", roster, "petMap", "127"),
+                       ("stable\tother", roster, "input", "1"), ("stable\tstored", roster, "bills", "2"),
+                       ("stable\tearly", roster, "debt", "30"), ("stable\trepeat", roster, "debt", "60"),
+                       ("stable\tunfunded", roster, "input", "1"), ("stable\tsaved", roster, "due", "1")])
     for pattern, fields, key, value in errors:
         clone = copy.deepcopy(data)
         lines = clone["boots"][0]["practice"]

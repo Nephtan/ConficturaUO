@@ -675,7 +675,7 @@ def launch(meta, args, env, index, write):
     if args.probe == "Practice":
         data = safe(folder / "practice.tsv").read_text("utf-8-sig").splitlines()
         require(5 <= len(data) <= 200 and all(re.fullmatch(
-            r"(?:attempt|body|use|check)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Practice evidence")
+            r"(?:attempt|body|use|check|stable)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Practice evidence")
         event["practice"] = data
     if args.probe == "Census":
         data = safe(folder / "census.tsv").read_text("utf-8-sig").splitlines()

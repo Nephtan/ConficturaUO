@@ -8,6 +8,7 @@ using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
 using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.Stabling;
 
 namespace LW
 {
@@ -138,9 +139,44 @@ namespace LW
 
         private static void Attempts(string phase)
         {
-            Rows.Add(GainWitness.Attempt(player, -1, phase, 0));
+            if (player.Map != Map.Internal)
+                Rows.Add(GainWitness.Attempt(player, -1, phase, 0));
             Rows.Add(GainWitness.Attempt(resident, 0, phase, 0));
-            Rows.Add(GainWitness.Attempt(pet, 1, phase, 0));
+            if (pet.Map != Map.Internal && !pet.IsStabled && pet.Controlled && pet.ControlMaster == player)
+                Rows.Add(GainWitness.Attempt(pet, 1, phase, 0));
+        }
+
+        private static void Stable(string cut, long input)
+        {
+            StableAccount account = StableService.FindAccount(player, pet);
+            Add("stable", cut, DateTime.UtcNow.Ticks, input, player.Serial.Value, player.Map.MapIndex,
+                pet.Serial.Value, pet.Map.MapIndex, pet.IsStabled, pet.Controlled,
+                pet.ControlMaster == null ? -1 : pet.ControlMaster.Serial.Value, pet.ControlOrder,
+                pet.StableCustodian == null ? -1 : pet.StableCustodian.Serial.Value,
+                player.Stabled.Count, player.Stabled.Contains(pet), player.AutoStabled.Count,
+                player.AutoStabled.Contains(pet), player.AllFollowers.Count, player.AllFollowers.Contains(pet),
+                player.Followers, pet.ControlSlots, player.StableAccounts.Count, account == null ? -1 : account.WeeklyRate,
+                account == null ? -1 : account.Outstanding, account == null ? -1 : account.NextBillUtc.Ticks,
+                player.TotalGold, player.FindBankNoCreate() != null, pet.RawStr, pet.LastStrGain.Ticks);
+        }
+
+        private static void Store()
+        {
+            Stable("beforeStore", 0);
+            player.AutoStablePets();
+            Stable("stored", 0);
+            StableAccount account = StableService.FindAccount(player, pet);
+            if (account == null)
+                return;
+            // Prepared billing inputs only. No changes to the process clock or pet timers.
+            DateTime next = account.NextBillUtc;
+            account.Accrue(next.AddTicks(-1));
+            Stable("early", next.Ticks - 1);
+            account.Accrue(next);
+            Stable("due", next.Ticks);
+            account.Accrue(next);
+            Stable("repeat", next.Ticks);
+            Stable("unfunded", StableService.TryReturn(player, pet, true) ? 1 : 0);
         }
 
         private static void Try(string phase, TrainingDummy target)
@@ -163,6 +199,10 @@ namespace LW
 
         private static void Training()
         {
+            Stable("startup", 0);
+            Stable("other", StableService.TryReturn(resident, pet, false) ? 1 : 0);
+            player.ClaimAutoStabledPets();
+            Stable("claim", 0);
             Attempts("elapsed");
             State("before");
             Skill s = player.Skills[SkillName.FistFighting];
@@ -183,6 +223,7 @@ namespace LW
             {
                 State("ready");
                 Try("again", near);
+                Store();
             });
         }
 
@@ -197,6 +238,7 @@ namespace LW
                 Require(ResidentRegistry.Count == 1 && ResidentRegistry.Paused &&
                     player.Account == null && resident.Account == null);
                 State("entry");
+                Stable("entry", 0);
                 if (!cold)
                 {
                     SkillCheckLocationHandler prior = Mobile.SkillCheckLocationHandler;
@@ -220,6 +262,7 @@ namespace LW
                 else
                     Attempts("cold");
             }
+            Stable(cut, 0);
             State(cut);
             File.AppendAllLines("_lw/practice.tsv", Rows.ToArray());
             Rows.Clear();
