@@ -58,6 +58,10 @@ def check(lab, args, event):
                     r[16] == str(args.layout == "paused") for r in pulses), "Scale service interruption")
     matched = [r for r in pulses if int(r[12]) == args.people and r[14] == "False"]
     lab.require(len(matched) >= 5 and matched == pulses[-len(matched):], "Target not sustained")
+    if args.ladder:
+        timeline = [r for r in matched if r[1] != "end"]
+        lab.require(len(timeline) >= 13 and int(timeline[-1][2])-int(timeline[0][2]) >= 60000,
+                    "Short ladder exposure")
     if event["index"]:
         lab.require(all(int(r[12]) == args.people for r in pulses), "Changed continuing cohort")
     event["frequency"] = int(event["scale"][0].split("\t")[1])

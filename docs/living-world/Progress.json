@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T03:01:05Z",
-  "resume": "Evaluate distributed and town ladder with slots, actual queue alarms and sustained samples. Preserve optional approval gates. Look at service and meaningful economic completion as load increases.",
+  "updated": "2026-12-25T03:09:33Z",
+  "resume": "Continue distributed then Britain 1, 10, 25, 50, 100, 200 and 400 if safe. Keep longer population work and economic comparisons on common native save pairs.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -242,7 +242,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Keep post-write decay distinct from cold snapshot. Proceed to measured population trials with current assembly and supporting slots.",
+      "next": "Ramp one level at a time. Monitor both layouts, stop on ceilings and preserve every partial run.",
       "reports": [
         "L1",
         "E2",
@@ -253,7 +253,8 @@
         "P1",
         "P3",
         "R2",
-        "P4"
+        "P4",
+        "P5"
       ]
     }
   ],
@@ -343,7 +344,8 @@
       "status": "Active",
       "results": [
         "E2",
-        "P3"
+        "P3",
+        "P5"
       ]
     },
     "socialiteActivities": {
@@ -504,7 +506,8 @@
         "E6",
         "P1",
         "P2",
-        "P3"
+        "P3",
+        "P5"
       ]
     },
     "restoreRollback": {
@@ -516,7 +519,8 @@
         "P2",
         "P3",
         "R2",
-        "P4"
+        "P4",
+        "P5"
       ]
     },
     "cleanShutdown": {
@@ -1050,6 +1054,14 @@
       "receipts": [
         "lw38.json.gz",
         "lw39.json.gz"
+      ]
+    },
+    "P5": {
+      "utc": "2026-12-25T03:09:33Z",
+      "summary": "Measure both zero-resident cold controls across a full minute",
+      "receipts": [
+        "lw40.json.gz",
+        "lw41.json.gz"
       ]
     }
   }

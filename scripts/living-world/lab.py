@@ -257,7 +257,7 @@ def prepare(meta, args):
     if args.probe == "Scale":
         import capacity
         capacity.configure(sys.modules[__name__], args, meta)
-        env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout)
+        env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout, LW_LADDER=str(int(args.ladder)))
     if args.checkout:
         import work_cost
         install(meta, "WorkCost")
@@ -303,6 +303,15 @@ fields = ("kind ms cpu word accounts clients mobiles items bodies residents heal
           "handles queue processorTicks gc2 gameTicks loops incoming peak carry breakCount gc0 gc1 managed threads").split()
 
 
+def sustained_growth(records, field, name, long_window):
+    # Preserve five successive samples and check the old 15-second cadence as well.
+    for stride in ((1, 3) if long_window else (1,)):
+        if len(records) < 1 + stride * 4:
+            continue
+        window = records[-1-stride*4::stride]
+        require(not all(a[field] < b[field] for a, b in zip(window, window[1:])), "Growth of " + name)
+
+
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
@@ -326,16 +335,14 @@ def samples(folder, meta, event):
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
                 require(record["ms"] - rows[-2]["ms"] <= 20000, "Sample gap")
-        if len(rows) >= 5:
             for key in ("queue", "handles"):
-                require(not all(a[key] < b[key] for a, b in zip(rows[-5:], rows[-4:])), "Growth of " + key)
+                sustained_growth(rows, key, key, meta["args"].get("ladder"))
     queues = folder / "queues.tsv"
     if queues.exists():
         counters = [list(map(int, x.split("\t"))) for x in queues.read_text().splitlines()]
         event["queues"] = counters
-        if len(counters) >= 5:
-            for i, key in enumerate(("waiting", "routes", "reserved"), 1):
-                require(not all(a[i] < b[i] for a, b in zip(counters[-5:], counters[-4:])), "Growth of " + key)
+        for i, key in enumerate(("waiting", "routes", "reserved"), 1):
+            sustained_growth(counters, i, key, meta["args"].get("ladder"))
     return rows
 
 
@@ -568,6 +575,7 @@ def main():
     parser.add_argument("--links", action="store_true")
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--slots", action="store_true")
+    parser.add_argument("--ladder", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -582,6 +590,7 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
     require(not args.twice or args.links, "Two-write comparison bounds")
     require(not args.links or (args.origins and args.slots and args.source == "HEAD" and args.people <= 10),
             "Custody study only")

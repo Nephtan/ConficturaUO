@@ -87,6 +87,15 @@ def check(data):
             assert sum(p[k] for k in census[6:14]) == r["mobiles"]
         assert len(pulses) + int(b["save"]) == len(b["rows"])
         assert all(p["residents"] == args["people"] and p["batch"] == "False" for p in pulses[-5:])
+        if args.get("ladder"):
+            tail = [r for r in pulses if r["mark"] != "end" and r["residents"] == args["people"]
+                    and r["batch"] == "False"]
+            assert len(tail) >= 13 and tail[-1]["ms"] - tail[0]["ms"] >= 60000
+            for stream, keys in ((b["rows"], ("queue", "handles")), (tail, ("waiting", "routes", "reserved"))):
+                for key in keys:
+                    for stride in (1, 3):
+                        for i in range(4*stride, len(stream)):
+                            assert any(stream[i-j*stride][key] <= stream[i-(j+1)*stride][key] for j in range(4)), key
         by = defaultdict(dict)
         for r in records:
             if r[0] == "actor":

@@ -26,6 +26,7 @@ namespace LW
         private static long last;
         private static int target, number, added, unavailable, stopped, settled, dropped;
         private static bool first, done;
+        private static int settleMinimum;
 
         public static void Initialize()
         {
@@ -128,8 +129,9 @@ namespace LW
                 first = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
                 target = Int32.Parse(Environment.GetEnvironmentVariable("LW_PEOPLE"));
                 layout = Environment.GetEnvironmentVariable("LW_LAYOUT");
+                settleMinimum = Environment.GetEnvironmentVariable("LW_LADDER") == "1" ? 13 : 5;
                 if (first)
-                    Session.EarlyFinish = delegate { return settled >= 5; };
+                    Session.EarlyFinish = delegate { return settled >= settleMinimum; };
 #if !NATIVE_CONTROL
                 if (layout == "paused" && !ResidentRegistry.Paused &&
                     (ResidentRegistry.Count != 0 || target != 0 || ResidentRegistry.Pause(true) != "Paused."))
@@ -226,7 +228,7 @@ namespace LW
                 settled = 0;
             if (invalid != 0 || stopped != 0 || paused != (layout == "paused") || bodies > target ||
                 attempts != 0 || provider || dropped > 0 || (!first && bodies != target) ||
-                (kind != "open" && !batch && bodies != target) || (kind == "end" && settled < 5))
+                (kind != "open" && !batch && bodies != target) || (kind == "end" && settled < settleMinimum))
                 throw new InvalidOperationException("Scale census failed");
             if (kind == "end")
             {
