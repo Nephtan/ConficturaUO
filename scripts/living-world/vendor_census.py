@@ -66,14 +66,17 @@ class Shop:
             keep(retail == a[i] and purchase >= -1 and max(0, purchase) == b[i], "line count")
 
 
-def parse(lines, index):
+def parse(lines, index, phase=None):
+    if phase is None:
+        keep(index in (0, 1), "inventory index")
+        phase = "end" if index == 0 else "started"
     names, classes, counts, shops = {0: None}, {}, {}, {}
     current = None
     for no, line in enumerate(lines, 1):
         v = fields(line)
         tag, who = v[0:2]
         if tag == "start":
-            keep(no == 1 and who == index and v[2] == ("end" if index == 0 else "started"), "cut")
+            keep(no == 1 and who == index and v[2] == phase, "cut")
             opened = v[3:]
         elif tag == "type":
             keep(who == len(names), "type index")
@@ -120,11 +123,11 @@ def parse(lines, index):
     return dict(classes=classes, counts=counts, shops=shops, opened=opened, ms=ms)
 
 
-def collect(boot, file):
+def collect(boot, file, phase=None):
     keep(0 < file.stat().st_size < 128*1024*1024, "file size")
     lines = file.read_text("utf-8-sig").splitlines()
     keep(0 < len(lines) <= 1000000, "lines")
-    parse(lines, boot["index"])
+    parse(lines, boot["index"], phase)
     boot["vendors"] = lines
     boot["catalogHash"] = hashlib.sha256(("\n".join(lines)+"\n").encode()).hexdigest()
 

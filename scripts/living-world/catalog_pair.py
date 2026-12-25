@@ -1,0 +1,178 @@
+"""Fork from one actual v4 parent. The old arm writes v3 and uses the old deserialize path."""
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+import re
+
+from matched import Parent
+import vendor_census
+from catalog_checks import pilot, difference, measurements
+from vendor_review import independent
+
+
+def install(lab, meta, env):
+    env["LW_CATALOG_FORMAT"] = "parent"
+    lab.install(meta, "VendorCensus")
+    witness = lab.safe(lab.stage / lab.SCRIPT / "LWVendorCensus.cs")
+    lab.atomic(witness, b"#define CATALOG_PAIR\n"+witness.read_bytes())
+    meta["probes"]["VendorCensus"] = lab.sha(witness)
+    path = lab.safe(lab.stage / lab.SCRIPT / "Mobiles/Base/BaseVendor.cs")
+    body = path.read_bytes().replace(b"\r\n", b"\n")
+
+    def replace(site, changed):
+        nonlocal body
+        lab.require(body.count(site) == 1, "Catalog comparison site")
+        body = body.replace(site, changed)
+
+    select = b"bool restore = reader != null && ShopCatalog.Applies(this);"
+    replace(select, b'LW.CatalogPair.Note(this, reader == null ? "build" : "read", version);\n            '+
+            select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy);")
+    select = b"bool catalog = ShopCatalog.Applies(this);"
+    replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy;")
+    wrote = b"ShopCatalog.Write(writer, SBInfos);"
+    replace(wrote, wrote+b'\n            LW.CatalogPair.Note(this, "write", catalog ? 4 : 3);')
+    for signature, kind in ((b"internal void RefreshShop(Mobile from)", b"refresh"),
+                            (b"public virtual void Restock()", b"restock"),
+                            (b"public virtual bool OnBuyItems(Mobile buyer, List<BuyItemResponse> list)", b"buy"),
+                            (b"public virtual bool OnSellItems(Mobile seller, List<SellItemResponse> list)", b"sell")):
+        site = signature+b"\n        {"
+        replace(site, site+b'\n            LW.CatalogPair.Note(this, "'+kind+b'", 0);')
+    lab.atomic(path, body)
+    meta["probes"]["catalogSite"] = lab.sha(path)
+
+
+def collect(lab, event, folder):
+    vendor_census.collect(event, lab.safe(folder / "vendors.tsv"), "end" if event["save"] else "started")
+    lines = lab.safe(folder / "catalog-events.tsv").read_text("utf-8-sig").splitlines()
+    lab.require(0 < len(lines) <= 2000 and all(re.fullmatch(
+        r"(?:read|write|build|see|refresh|restock|buy|sell)\t[0-9]+\t[0-4]", row) for row in lines),
+        "Malformed catalog events")
+    event["catalogEvents"] = lines
+
+
+def sample(boot, mode):
+    raw = boot["vendors"]
+    assert sha256(("\n".join(raw)+"\n").encode()).hexdigest() == boot["catalogHash"]
+    assert boot["rows"] and all(not any(r[key] for key in ("clients", "carry", "bodies", "residents"))
+                                for r in boot["rows"])
+    write = boot["save"]
+    result = vendor_census.parse(raw, boot["index"], "end" if write else "started")
+    group = pilot(result)
+    assert len(group["shops"]) == len(result["shops"])
+    stages = {uid: [] for uid in group["shops"]}
+    for line in boot["catalogEvents"]:
+        kind, uid, version = line.split("\t")
+        stages[int(uid)].append((kind, int(version)))
+    versions = Counter()
+    for uid, trace in stages.items():
+        version = trace[0][1]
+        versions[version] += 1
+        if mode == "parent":
+            assert write and version in (0, 1, 2, 3)
+        else:
+            assert version == (4 if write or mode == "v4" else 3)
+        expected = [("read", version), ("see", 0)]
+        if write:
+            expected.append(("write", 3 if mode == "v3" else 4))
+        assert trace == expected, (uid, trace)
+    return group, versions
+
+
+def order(data):
+    name = data["args"]["catalog_order"]
+    assert name in ("forward", "reverse")
+    return ("v3", "v4") if name == "forward" else ("v4", "v3")
+
+
+def compare(lab, args, meta, env):
+    first = meta["boots"][0]
+    prior, imports = sample(first, "parent")
+    origin = Parent(lab, first["pair"])
+    current = origin.pair
+    manifest = meta["catalogPair"] = dict(driver=lab.sha(Path(__file__)), parent=current, arms=[],
+                                         files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
+    print("Pilot parent", measurements(prior), "legacy versions", dict(imports), flush=True)
+    for i, name in enumerate(order(meta)):
+        if i:
+            origin.restore(lab, current)
+        current = origin.pair
+        arm = dict(name=name, start=current, indices=[])
+        manifest["arms"].append(arm)
+        env["LW_CATALOG_FORMAT"] = name
+        for write in (True, False):
+            lab.require(lab.verify_pair() == current, "Catalog generation changed")
+            idx = len(meta["boots"])
+            arm["indices"].append(idx)
+            lab.launch(meta, args, env, idx, write)
+            event = meta["boots"][-1]
+            group, versions = sample(event, name)
+            if write:
+                lab.require(not difference(prior, group), "Catalog prewrite mismatch")
+                before = group
+                current = event["pair"]
+                lab.require(current["sequence"] == origin.pair["sequence"] + 1, "Catalog generation jump")
+            else:
+                errors = difference(before, group)
+                print(name, "cold differences", dict(errors), flush=True)
+                lab.require(name != "v4" or not errors, "Catalog persistence failed")
+            lab.require(lab.verify_pair() == current, "Catalog closing generation drift")
+        arm["end"] = current
+
+
+def views(data):
+    assert data["success"] and data["args"]["probe"] == "CatalogPair" and len(data["boots"]) == 5
+    first, *others = data["boots"]
+    fork = data["catalogPair"]
+    assert fork["parent"] == first["pair"] and fork["parent"]["sequence"] == 1
+    assert len(fork["arms"]) == 2 and fork["files"] == 43 and fork["bytesHeld"] > 0
+    for i, name in enumerate(order(data)):
+        arm = fork["arms"][i]
+        events = [first] + others[i*2:i*2+2]
+        assert arm["name"] == name and arm["start"] == first["pair"] and arm["end"] == events[1]["pair"]
+        assert arm["end"]["sequence"] == 2 and [b["save"] for b in events] == [True, True, False]
+        assert arm["indices"] == [1+2*i, 2+2*i] and [b["index"] for b in events] == [0] + arm["indices"]
+        branch = {k: v for k, v in data.items() if k != "catalogPair"}
+        branch["boots"] = events
+        yield name, branch
+
+
+def check(data):
+    a = data["args"]
+    assert not data["edits"] and a["slots"] and a["world"] == "frozen" and a["seconds"] == 8
+    assert a["arch"] == "x86" and a["cpu"] == "dual" and a["cold"] and not a["people"]
+    base = data["boots"][0]
+    parent, origins = sample(base, "parent")
+    print(a["label"], "imports", dict(origins), measurements(parent))
+    for name, branch in views(data):
+        _, before, cold = branch["boots"]
+        left, _ = sample(before, name)
+        right, _ = sample(cold, name)
+        assert not difference(parent, left)
+        changes = vendor_census.changes(left, right)
+        raw = independent(dict(boots=[before, cold]), changes)
+        mismatch = difference(left, right)
+        print(name, "ordered mismatches", dict(mismatch), "raw", dict(raw), "retail and bid shifts",
+              changes["differentActiveRetail"], changes["differentPurchasing"])
+        if name == "v4":
+            assert not mismatch
+    return parent, origins
+
+
+if __name__ == "__main__":
+    import sys
+    from check_scale import read
+    assert __debug__
+    starts = []
+    for arg in sys.argv[1:]:
+        data = read(arg)
+        parent, versions = check(data)
+        if starts:
+            previous, prior = starts[0]
+            assert versions == prior
+            skew = difference(previous, parent)
+            # Earlier records have no clock. No claim of matched elapsed time across independent imports.
+            print("first-import differences", dict(skew))
+            assert not difference(previous, parent, True)
+            if set(versions) == {3}:
+                assert not skew
+        starts.append((parent, versions))

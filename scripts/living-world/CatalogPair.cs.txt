@@ -1,0 +1,51 @@
+// Matched format control in the disposable copy only.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static class CatalogPair
+    {
+        private static readonly string Mode = Environment.GetEnvironmentVariable("LW_CATALOG_FORMAT");
+        private static readonly List<string> Rows = new List<string>();
+
+        public static void Initialize()
+        {
+            if (Mode != "parent" && Mode != "v3" && Mode != "v4")
+                throw new InvalidOperationException("Catalog mode");
+            Session.Observed += Finish;
+        }
+
+        internal static bool Legacy { get { return Mode == "v3"; } }
+
+        internal static void Note(BaseVendor shop, string kind, int version)
+        {
+            if (!ShopCatalog.Applies(shop))
+                return;
+            lock (Rows)
+            {
+                if (Rows.Count >= 2000)
+                    throw new InvalidOperationException("Too many commercial events");
+                Rows.Add(kind + "\t" + shop.Serial.Value + "\t" + version);
+            }
+        }
+
+        internal static void Label(GenericBuyInfo line)
+        {
+            int code = line.ItemID < 0x4000 ? 1020000 + line.ItemID : 1078872 + line.ItemID;
+            if (line.Name != code.ToString())
+                throw new InvalidOperationException("Unsupported shop label");
+        }
+
+        private static void Finish(string phase)
+        {
+            if (phase != (Environment.GetEnvironmentVariable("LW_SAVE") == "1" ? "saved" : "end"))
+                return;
+            lock (Rows)
+                File.WriteAllLines("_lw/catalog-events.tsv", Rows.ToArray());
+        }
+    }
+}

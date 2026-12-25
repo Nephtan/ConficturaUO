@@ -117,6 +117,18 @@ def check():
         assert accepts(*sterile, *flags) is not True
         checks += 1
     vendors = tuple("--world frozen --cold --probe VendorCensus --seconds 8 --cpu dual".split())
+    pair = tuple("--world frozen --cold --probe CatalogPair --seconds 8 --cpu dual --slots".split())
+    assert accepts(*pair) is not True
+    assert accepts(*vendors, "--slots", "--catalog-order", "forward") is not True
+    checks += 2
+    for order in ("forward", "reverse"):
+        assert accepts(*pair, "--catalog-order", order) is True
+        checks += 1
+        for flags in (("--people", "1"), ("--seconds", "16"), ("--periods", "2"), ("--world", "empty"),
+                      ("--chain",), ("--source", "4a549cf5"), ("--arm", "disabled"), ("--overlay", "dummy"),
+                      ("--color-audit", "tracked"), ("--queue-audit",), ("--cpu", "six"), ("--other-reader",)):
+            assert accepts(*pair, "--catalog-order", order, *flags) is not True
+            checks += 1
     assert accepts(*vendors) is not True and accepts(*vendors, "--slots") is True
     checks += 2
     for flags in (("--world", "empty"), ("--seconds", "7"), ("--people", "1"), ("--periods", "2"),

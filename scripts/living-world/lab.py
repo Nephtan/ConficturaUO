@@ -305,6 +305,9 @@ def prepare(meta, args):
         install(meta, args.probe)
     elif args.probe:
         install(meta, args.probe)
+    if args.probe == "CatalogPair":
+        import catalog_pair
+        catalog_pair.install(sys.modules[__name__], meta, env)
     if args.probe == "Terrain":
         import terrain
         terrain.inject(sys.modules[__name__], meta)
@@ -472,7 +475,8 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale", "VendorCensus") or any(
+    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale",
+                                          "VendorCensus", "CatalogPair") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -830,6 +834,9 @@ def launch(meta, args, env, index, write):
     if args.probe == "VendorCensus":
         import vendor_census
         vendor_census.collect(event, safe(folder / "vendors.tsv"))
+    if args.probe == "CatalogPair":
+        import catalog_pair
+        catalog_pair.collect(sys.modules[__name__], event, folder)
     if args.probe == "Districts":
         data = safe(folder / "districts.tsv").read_text("utf-8-sig").splitlines()
         require(0 < len(data) <= 205 and all(re.fullmatch(
@@ -952,6 +959,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
+    parser.add_argument("--catalog-order", choices=["forward", "reverse"])
     parser.add_argument("--visit-practice", action="store_true")
     parser.add_argument("--visit-party", action="store_true")
     parser.add_argument("--visit-company", action="store_true")
@@ -960,7 +968,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases"])
+                                             "VendorCensus", "CatalogCases", "CatalogPair"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1049,7 +1057,8 @@ def main():
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and args.cold and
-                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "VendorCensus") or args.cycle)),
+                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale",
+                                               "VendorCensus", "CatalogPair") or args.cycle)),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
@@ -1129,7 +1138,8 @@ def main():
         require(args.world == "frozen" and args.cold and args.seconds == 240 and not args.overlay and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and args.periods == 1, "Empty district survey bounds")
-    if args.probe == "VendorCensus":
+    require(bool(args.catalog_order) == (args.probe == "CatalogPair"), "Catalog arm order only for paired census")
+    if args.probe in ("VendorCensus", "CatalogPair"):
         require(args.world == "frozen" and args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and not args.compare and not args.color_audit and
@@ -1181,6 +1191,9 @@ def main():
             if args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
+            elif args.probe == "CatalogPair":
+                import catalog_pair
+                catalog_pair.compare(sys.modules[__name__], args, meta, env)
             elif args.pair_work:
                 import work_pair
                 work_pair.compare(sys.modules[__name__], args, meta, env)

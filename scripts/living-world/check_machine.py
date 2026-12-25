@@ -5,6 +5,9 @@ from check_scale import read
 
 
 def check(data):
+    if "catalogPair" in data and data["success"]:
+        from catalog_pair import views
+        return all([check(view) for _, view in views(data)])
     if "comparison" in data:
         from check_match import views
         return all([check(view) for _, view in views(data)]) and data["success"]

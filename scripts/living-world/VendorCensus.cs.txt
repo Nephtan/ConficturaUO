@@ -91,6 +91,9 @@ namespace LW
 
         private static void Report(TextWriter log, BaseVendor merchant)
         {
+#if CATALOG_PAIR
+            CatalogPair.Note(merchant, "see", 0);
+#endif
             int id = merchant.Serial.Value;
             ArrayList sale = (ArrayList)Retail.GetValue(merchant);
             ArrayList buy = (ArrayList)Purchasing.GetValue(merchant);
@@ -123,6 +126,9 @@ namespace LW
                         if (flat >= sale.Count || !Object.ReferenceEquals(sale[flat], line) || !keys.MoveNext() ||
                             !Object.ReferenceEquals(keys.Current.Value, line))
                             throw new InvalidOperationException("Unexpected retail list");
+#if CATALOG_PAIR
+                        CatalogPair.Label(line);
+#endif
                         Write(log, "retail", id, n, flat, Index(log, line.GetType()), Index(log, line.Type),
                             line.ItemID, line.Hue, (int)Price.GetValue(line), line.PriceScalar,
                             line.ControlSlots, line.Args == null ? 0 : line.Args.Length,
@@ -144,12 +150,19 @@ namespace LW
         private static void Observe(string phase)
         {
             int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
-            if (phase != (index == 0 ? "end" : "started"))
+#if CATALOG_PAIR
+            bool writing = index == 0 || index == 1 || index == 3;
+            const int last = 4;
+#else
+            bool writing = index == 0;
+            const int last = 1;
+#endif
+            if (phase != (writing ? "end" : "started"))
                 return;
-            if (index < 0 || index > 1 || World.Loading || World.Saving || NetState.Instances.Count != 0 ||
+            if (index < 0 || index > last || World.Loading || World.Saving || NetState.Instances.Count != 0 ||
                 !ResidentRegistry.Healthy || ResidentRegistry.Count != 0 || ResidentRegistry.ActiveCount != 0 ||
                 DialogueProvider.Available || Environment.GetEnvironmentVariable("LW_LOCKED") != "1" ||
-                Environment.GetEnvironmentVariable("LW_SAVE") != (index == 0 ? "1" : "0") || Lines != 0)
+                Environment.GetEnvironmentVariable("LW_SAVE") != (writing ? "1" : "0") || Lines != 0)
                 throw new InvalidOperationException("Expected one uninhabited isolated census");
             Stopwatch elapsed = Stopwatch.StartNew();
             int mobiles = World.Mobiles.Count, items = World.Items.Count;
@@ -168,14 +181,20 @@ namespace LW
                 foreach (Mobile actor in World.Mobiles.Values)
                 {
                     BaseVendor shop = actor as BaseVendor;
+#if CATALOG_PAIR
+                    if (shop == null || !ShopCatalog.Applies(shop))
+                        continue;
+#endif
                     if (shop != null)
                         Report(log, shop);
                     if (actor is IVendor || actor is IIndividualListings)
                         Count(actor.GetType());
                 }
+#if !CATALOG_PAIR
                 foreach (Item item in World.Items.Values)
                     if (item is BaseShoppe || item is IVendor || item is IIndividualListings)
                         Count(item.GetType());
+#endif
                 foreach (KeyValuePair<Type, int> count in Counts)
                     Write(log, "count", Index(log, count.Key), count.Value);
                 if (mobiles != World.Mobiles.Count || items != World.Items.Count)
