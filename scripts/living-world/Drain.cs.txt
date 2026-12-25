@@ -1,0 +1,84 @@
+// Sample only on the existing five-second pulse. Never retain or inspect timer targets.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+
+namespace LW
+{
+    public static class Drain
+    {
+        private sealed class ByIdentity : IEqualityComparer<Timer>
+        {
+            public bool Equals(Timer x, Timer y)
+            {
+                return Object.ReferenceEquals(x, y);
+            }
+
+            public int GetHashCode(Timer value)
+            {
+                return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value);
+            }
+        }
+
+        private static Queue<Timer> ready;
+        private static Timer[] pending;
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static int sequence;
+
+        public static void Initialize()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT"))
+                throw new InvalidOperationException("Isolated pulse only");
+            ready = (Queue<Timer>)typeof(Timer).GetField("m_Queue",
+                BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            Session.Observed += Pulse;
+            Core.Slice += Returned;
+        }
+
+        private static void Pulse(string stage)
+        {
+            if (stage != "pulse")
+                return;
+            if (!System.Threading.Monitor.IsEntered(ready) || pending != null)
+                throw new InvalidOperationException("Timer.Slice ownership changed");
+            pending = ready.ToArray();
+            ++sequence;
+            Clock.Restart();
+        }
+
+        private static void Returned()
+        {
+            if (pending == null)
+                return;
+            Clock.Stop();
+            Timer[] next;
+            lock (ready)
+                next = ready.ToArray();
+            Dictionary<Timer, bool> found = new Dictionary<Timer, bool>(new ByIdentity());
+            foreach (Timer current in next)
+                found[current] = true;
+            int again = 0;
+            Dictionary<string, int> types = new Dictionary<string, int>();
+            foreach (Timer timer in pending)
+            {
+                string type = timer.GetType().Name;
+                int count;
+                types.TryGetValue(type, out count);
+                types[type] = count + 1;
+                if (found.ContainsKey(timer))
+                    ++again;
+            }
+            using (StreamWriter writer = new StreamWriter("_lw/drain.tsv", true))
+            {
+                writer.WriteLine(String.Join("\t", new object[] { sequence, "pulse", pending.Length,
+                    next.Length, again, Clock.ElapsedTicks, Stopwatch.Frequency }));
+                foreach (KeyValuePair<string, int> pair in types)
+                    writer.WriteLine(sequence + "\ttype\t" + pair.Key + "\t" + pair.Value);
+            }
+            pending = null;
+        }
+    }
+}

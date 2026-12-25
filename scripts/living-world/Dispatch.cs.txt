@@ -1,5 +1,5 @@
 // Sterile actor admission only. Team, starting location and regression arm are inputs.
-// No forced target, damage, skill, spell, forced-AI getter, player or combat-clock advance.
+// No forced target, damage, skill, spell, forced-AI getter, login or combat-clock advance.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,10 +18,15 @@ namespace LW
         private static readonly List<string> Rows = new List<string>();
         private static readonly List<BaseAI> Brains = new List<BaseAI>();
         private static readonly List<BaseAI> Old = new List<BaseAI>();
+        private static readonly List<TurnParticipant> Sessions = new List<TurnParticipant>();
+        private static PlayerMobile holder;
+        private static Cat pet;
+        private static bool claimed, wokeMage, wokeMelee;
+        private static bool sectors;
         private static readonly Stopwatch Clock = new Stopwatch();
         private static TurnBasedCombatManager engine;
         private static BaseCreature forced, switched;
-        private static int lost, polls;
+        private static int lost, polls, written;
         private static bool changed, reset;
 
         public static void Initialize()
@@ -30,6 +35,16 @@ namespace LW
                 Environment.GetEnvironmentVariable("LW_STERILE") != "1" || Directory.Exists("Saves"))
                 throw new InvalidOperationException("Only sterile controller checks");
             EventSink.ServerStarted += Start;
+            Session.Observed += Flush;
+        }
+
+        private static void Flush(string stage)
+        {
+            if (written == Rows.Count)
+                return;
+            using (StreamWriter writer = new StreamWriter("_lw/dispatch.tsv", true))
+                while (written < Rows.Count)
+                    writer.WriteLine(Rows[written++]);
         }
 
         private static void Write(BaseCreature body, BaseAI observed, string stage, DateTime now)
@@ -48,6 +63,11 @@ namespace LW
                     ++stale;
             Mobile victim = body.Combatant;
             bool participant = TurnBasedCombatBridge.IsParticipant(body);
+            TurnParticipant member = engine.GetParticipant(body);
+            if (member != null && !Sessions.Contains(member))
+                Sessions.Add(member);
+            TurnCombatGroup group = member == null ? null : member.Group;
+            bool owned = pet != null && body == pet;
             Rows.Add(String.Join("\t", new object[] { Clock.ElapsedMilliseconds, stage, Actors.IndexOf(body),
                 body.GetType().Name, (int)body.AI, shell == null ? "-" : shell.GetType().Name, Brains.IndexOf(shell),
                 shell != null && shell.m_Timer.Running, stale, observed == shell, ActorRoutine.OwnsRoutine(body),
@@ -56,7 +76,15 @@ namespace LW
                 body.ControlOrder, body.Team, victim == null ? -1 : Actors.IndexOf(victim as BaseCreature) < 0 ?
                 -2 : Actors.IndexOf(victim as BaseCreature), body.Spell == null ? "-" : body.Spell.GetType().Name,
                 body.Map != null && body.Map != Map.Internal && body.Map.GetSector(body).Active, body.X, body.Y, body.Z,
-                body.Aggressed.Count, body.Aggressors.Count, body.Summoned }));
+                body.Aggressed.Count, body.Aggressors.Count, body.Summoned,
+                Sessions.IndexOf(member), group == null ? -1 : group.ID, group == null ? -1 : group.Round,
+                group != null && group.Current == member, member == null ? 0 : member.LogicalTime.Ticks,
+                body.Map == Map.Internal, body.IsStabled, owned && holder.Stabled.Contains(pet),
+                owned && holder.AutoStabled.Contains(pet), owned && holder.AllFollowers.Contains(pet),
+                owned && pet.StableCustodian == holder, owned ? holder.Followers : -1,
+                owned ? pet.ControlSlots : -1, owned ? holder.StableAccounts.Count : -1,
+                owned && holder.StableAccounts.Count == 1 && holder.StableAccounts[0].Pet == pet,
+                owned && pet.ControlTarget == holder, owned && pet.Map == holder.Map }));
         }
 
         private static void Capture(BaseCreature body, string stage)
@@ -107,6 +135,7 @@ namespace LW
         private static void Start()
         {
             engine = TurnBasedCombatManager.Instance;
+            sectors = Environment.GetEnvironmentVariable("LW_SECTORS") == "1";
             string error;
             if (!engine.TryEnable(out error))
                 throw new InvalidOperationException(error);
@@ -141,9 +170,9 @@ namespace LW
             switched.FightMode = FightMode.None;
             Add(switched, Origin(5), 0, 0, 0, true);
             Point3D stable = Origin(6);
-            PlayerMobile holder = new PlayerMobile();
+            holder = new PlayerMobile();
             holder.MoveToWorld(stable, Map.Sosaria);
-            Cat pet = new Cat();
+            pet = new Cat();
             Add(pet, stable, 1, 0, 0, true);
             if (!pet.SetControlMaster(holder))
                 throw new InvalidOperationException("Pet setup");
@@ -155,6 +184,14 @@ namespace LW
 
         private static void Change(BaseCreature body, AIType kind)
         {
+            if (sectors)
+            {
+                Sector sector = body.Map.GetSector(body);
+                if (kind == AIType.AI_Use_Default)
+                    sector.Activate();
+                else
+                    sector.Deactivate();
+            }
             Capture(body, "before");
             Old.Add(body.AIObject);
             body.AI = kind;
@@ -168,17 +205,47 @@ namespace LW
             ++polls;
             foreach (BaseCreature body in Actors)
                 Capture(body, "poll");
+            if (!claimed && Clock.ElapsedMilliseconds >= 2000)
+            {
+                claimed = true;
+                Capture(pet, "claim");
+                holder.ClaimAutoStabledPets();
+                Capture(pet, "returned");
+                if (pet.Controlled && pet.ControlMaster == holder && !pet.IsStabled)
+                {
+                    pet.ControlOrder = OrderType.Stay;
+                    pet.Map.GetSector(pet).Activate();
+                    Capture(pet, "reordered");
+                }
+            }
             if (!changed && Clock.ElapsedMilliseconds >= 4000)
             {
                 changed = true;
                 Change(forced, AIType.AI_Animal);
                 Change(switched, AIType.AI_Mage);
             }
+            if (!wokeMage && Clock.ElapsedMilliseconds >= 6000)
+            {
+                wokeMage = true;
+                if (sectors)
+                {
+                    forced.Map.GetSector(forced).Activate();
+                    Capture(forced, "wake");
+                }
+                switched.Map.GetSector(switched).Activate();
+                Capture(switched, "wake");
+            }
             if (!reset && Clock.ElapsedMilliseconds >= 9000)
             {
                 reset = true;
                 Change(forced, AIType.AI_Use_Default);
                 Change(switched, AIType.AI_Use_Default);
+            }
+            if (!wokeMelee && Clock.ElapsedMilliseconds >= 11000)
+            {
+                wokeMelee = true;
+                switched.Map.GetSector(switched).Activate();
+                Capture(switched, "wake");
             }
             if (Clock.ElapsedMilliseconds < 24000)
             {
@@ -189,7 +256,7 @@ namespace LW
             foreach (BaseCreature body in Actors)
                 Capture(body, "end");
             Rows.Add("summary\t" + Actors.Count + "\t" + polls + "\t" + lost + "\t" + Brains.Count);
-            File.WriteAllLines("_lw/dispatch.tsv", Rows.ToArray());
+            Flush("end");
             engine.Disable("end of controller observation");
         }
     }

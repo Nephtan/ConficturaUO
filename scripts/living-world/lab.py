@@ -236,6 +236,8 @@ def prepare(meta, args):
     machine.build(sys.modules[__name__], args, meta, env)
     print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
+    if args.drain:
+        install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots))
     if args.slots:
         install(meta, "Slots")
@@ -289,6 +291,7 @@ def prepare(meta, args):
         meta["boundaryDriver"] = sha(here / "boundaries.py")
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
+    env["LW_SECTORS"] = str(int(args.sectors))
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
@@ -369,6 +372,23 @@ def town_observations(event, folder):
         event["ticks"] = [int(x) for x in slices.read_text().splitlines()]
 
 
+def interim(event, folder):
+    file = folder / "dispatch.tsv"
+    if file.exists():
+        records = safe(file).read_text().splitlines()
+        body = [r for r in records if re.fullmatch(r"\d+\t[a-zA-Z-]+(?:\t[-a-zA-Z0-9_]+){47}", r)]
+        if records and re.fullmatch(r"summary\t18\t\d+\t\d+\t\d+", records[-1]):
+            body.append(records[-1])
+        event["dispatch"] = body
+        event["badDispatch"] = len(records)-len(body)
+    file = folder / "drain.tsv"
+    if file.exists():
+        records = safe(file).read_text().splitlines()
+        event["drain"] = [r for r in records if re.fullmatch(
+            r"\d+\t(?:pulse(?:\t\d+){5}|type\t[a-zA-Z0-9_]+(?:\x60\d+)?\t\d+)", r)]
+        event["badDrain"] = len(records)-len(event["drain"])
+
+
 def diagnostics():
     for path in (stage / "console.txt", stage / "Data/Logs/Console.log"):
         if path.exists():
@@ -447,6 +467,8 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if args.probe == "Dispatch" or args.drain:
+                interim(event, folder)
             if args.probe == "Town":
                 town_observations(event, folder)
             if args.probe == "Scale":
@@ -542,12 +564,13 @@ def launch(meta, args, env, index, write):
     if args.probe == "Recovery":
         require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
                 "Missing independent injury census")
+    if args.drain:
+        require(not event.get("badDrain") and event.get("drain"), "Incomplete queue observation")
     if args.probe == "Dispatch":
-        observations = (folder / "dispatch.tsv").read_text().splitlines()
-        require(observations and re.fullmatch(r"summary\t18\t\d+\t0\t\d+", observations[-1]) and
-                all(re.fullmatch(r"\d+\t[a-zA-Z-]+(?:\t[-a-zA-Z0-9_]+){30}", r) for r in observations[:-1]),
+        observations = event.get("dispatch", [])
+        require(not event.get("badDispatch") and observations and
+                re.fullmatch(r"summary\t18\t\d+\t0\t\d+", observations[-1]),
                 "Controller trace missing or dropped")
-        event["dispatch"] = observations
     if args.probe == "Books":
         observed = (folder / "books.tsv").read_text().splitlines()
         require(observed and all(re.fullmatch(r"(open|later|snapshot)(\t-?\d+){3}(\t(True|False)){3}(\t-?\d+){5}",
@@ -612,6 +635,8 @@ def main():
     import turns
     parser.add_argument("--compare", choices=list(turns.orders))
     parser.add_argument("--turns", action="store_true")
+    parser.add_argument("--drain", action="store_true")
+    parser.add_argument("--sectors", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -639,6 +664,9 @@ def main():
                                  args.people > 0 and not args.custody and not args.other_reader and
                                  args.source == "HEAD" and args.periods <= 4), "Sibling trial bounds")
     require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
+    require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
+    require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
+                               not args.pair_work), "Single-stage queue sampling only")
     require(not args.twice or args.links, "Two-write comparison bounds")
     require(not args.links or (args.origins and args.slots and args.source == "HEAD" and args.people <= 10),
             "Custody study only")
