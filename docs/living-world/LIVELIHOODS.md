@@ -428,3 +428,37 @@ The first period had no cash activity after grants. Local shop 65108 at (2991,10
 **Two causes can coexist.** In both endpoint surveys of admission and the first work boot, 65108 showed nine TinkersTools at 7g each. Neither second-period endpoint included the line. Both final reader endpoints included nine at 7g. Its observed restock ticks stayed 639337870076844413. Tinker.InitSBInfo, StoreSalesList.cs 27367–27379, GenericSell.cs 334–349, Items/Trades/Tools/TinkerTools.cs and WorkshopOrders.cs 14–26 separate a probabilistic retail line, exact-type buyback and usable tools. No kit within observed local offers. A buyer might walk farther but lawful access was not tested. Preserve scarcity and distinguish roster stability from wider travel. Revisit after [HE1](ECONOMY.md). No automatic profession, travel or schedule change.
 
 ResidentMusic.cs 39–99 requires the actual song, book and usable instrument. The three Prepare results were false, false, true. The scroll disappeared, the same book and lute survived the cut. Direct post-load song content, performance, listener and fee were not established. The 32g scroll price is separate from any paid service. Keep paid Knight's Minne off. The observed spoken callbacks (six and four) do not measure a durable relationship.
+
+## E32 · Which ingots actually paid for the finished trades?
+
+Replayed [Umbra](evidence/lw124.json.gz) and [Dusk](evidence/lw126.json.gz), no rerun. [Forward](../../scripts/living-world/check_smith_inputs.py) follows the inputs carried into each recipe. [Backward](../../scripts/living-world/challenge_smith_inputs.py) starts from settled bills, shelf pairs and the last ore inputs before each output, follows combined fragments back to original swings and recalculates costs from acquired tools. All seven sold daggers used **21 self-smelted ingots** and returned 37g. The 15g price for three retail ingots was paid on training, never on a sold dagger. Do not infer that an ordinary retail purchase for a dagger would break even.
+
+| World, sale in work period | Product and serial | Consumed lots (units) | Received | Direct cost allocated |
+|---|---|---|---:|---:|
+| Umbra 1 | WarCleaver 1073767936 | Peer 1073759820 (3) | 6 | 1.471 |
+| Umbra 2, made in 1 | Dagger 1073778240 | Own 1073778225 (1), 1073778239 (2) | 5 | 1.151 |
+| Umbra 2 | Dagger 1073756232 | Own 1073756210 (1), 1073756225 (1), 1073756227 (1) | 6 | 6.211 |
+| Umbra 2 | Dagger 1073756644 | Own 1073756227 (1), 1073756635 (1), 1073756643 (1) | 5 | 1.371 |
+| Umbra 2 | Dagger 1073758387 | Own 1073757879 (2), 1073758386 (1) | 5 | 0.931 |
+| Dusk 2 | Dagger 1073756402 | Own 1073756152 (1), 1073756207 (1), 1073756382 (1) | 5 | 0.895 |
+| Dusk 2 | Dagger 1073756625 | Own 1073756382 (1), 1073756624 (2) | 5 | 0.655 |
+| Dusk 2 | Dagger 1073758024 | Own 1073757394 (2), 1073758023 (1) | 6 | 0.775 |
+
+Charge one tongs use per attempt and the actual share of peer cost or mining wear attached to the ingots consumed. These are direct allocations in gold. They exclude labor and opportunity cost and are separate from the liquid account. In Umbra, ingot 1073756210 followed repeated smelting losses and combinations of fragments from twelve original ores. Its 5.28g pick wear raised the second sold dagger's cost to 7453/1200. Uniform average costs conceal that loss. Serial 1073756564 was an AssassinSpike before the cut and iron ore later. Use actor, product and event order.
+
+| Reconciliation through the last saved period | Umbra smith | Dusk smith |
+|---|---:|---:|
+| Training ingots bought / consumed for samples | 12 / 12 | 12 / 12 |
+| Peer bought / used | 15 / 15 | 0 / 0 |
+| Self-smelted / used | 17 / 16 | 9 / 9 |
+| Mining charges / misses | 33 / 80 | 30 / 75 |
+| Ore in half-ingot units, gathered = left + lost + smelted | 132 = 5 + 93 + 34 | 120 = 45 + 57 + 18 |
+| Wear, released into smelts + still in ore | 11 + 3.52 | 1.44 + 5.76 |
+| Tongs charges / initial uses | 12 / 48 | 7 / 44 |
+| Ordinary receipts / allocated ordinary costs including failed crafts | 27 / 16.947 | 16 / 2.326 |
+| Recovery / training expenditure | 15 / 60 | 10 / 60 |
+| Net cash above grant after **full** tool, material and peer purchases | −57 | −59 |
+
+All eight training attempts used three purchased ingots each. One Umbra and two Dusk samples failed. In Umbra, the ten peer ingots from 1073759429 went to failed RingmailGloves. Another two from 1073759820 and one own ingot went to a failed dagger. Three more own ingots were lost on the next failed dagger. One own ingot remained, with 0.22g of allocation. There were no unsold smith products at the final read. Unsold miner stock, the Dusk failure and no-income starters remain in E23–26. A total of 22 NPC iron sales paid for 81 + 96 units. Only the first two Umbra sales restored stock, 10 + 2 units. 165 paid units added none to those shelves. No evidence of repeat downstream use of the twelve. Replacing buyback with shelf gap alone would put the documented paid renewal at risk.
+
+**Skeptical check.** Even charging outstanding raw and ingot wear immediately leaves 6.31g and 7.91g above these ordinary direct costs, before labor and training. Full cash still declined. Neither uniform losses on all daggers nor a funded continuing smith livelihood follows. Ore.cs 190–249 and 292–346 under Items/Trades/Resources/Blacksmithing explain the conversion and loss accounting. [Dormans, p. 4](https://pure.hva.nl/ws/files/141880/556168_dormans_simulating_mechanics.pdf#page=4) distinguishes trade and resource conversion. Here a shelf change has to be observed. [Doran and Parberry, p. 8](https://ianparberry.com/techreports/LARC-2010-03.pdf#page=8) build a cost floor into their sellers. Our 6g example and failed goods make importing that assumption inappropriate. Preserve legitimate skill costs. Measure service continuity first, then review selective product and shortage changes under [HE1–6](ECONOMY.md).
