@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T12:31:59Z",
-  "resume": "Exercise ordinary party invitations, orders, movement and reconnect in a sterile ClassicUO visit. Then trace work recovery and settlement, dialogue delivery, persistence and combat. P14 stays held.",
+  "updated": "2026-12-25T12:58:32Z",
+  "resume": "Correct the misleading training refusal and test a fixed roster through real party commands, retaining every start. Then trace missing work recovery, settlement and hunt encounters. P14 stays held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -263,10 +263,12 @@
         "realParties"
       ],
       "historical": "Active",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "reports": []
+      "next": "V9 captured both real invitation paths and 3 refusals. Cover natural acceptance, commands, movement, disengagement, leadership, credit, consent and both combat clocks.",
+      "reports": [
+        "V9"
+      ]
     },
     {
       "id": "10",
@@ -278,9 +280,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Real authorized Free provider proof separately blocked until permitted. Mocks cannot close it.",
-      "next": "D1 checks authored components and response ownership. Exercise FolkTalk consent and local delivery through real clients. Verify redaction, worker and limits in isolation before any separate synthetic Free candidate check with existing controls.",
+      "next": "V9 observed authored replies, mute, forget, status, denied share and cold reconnect. Check two-client privacy and permission, redaction, retention, provider failure and controlled Free verification.",
       "reports": [
-        "D1"
+        "D1",
+        "V9"
       ]
     },
     {
@@ -494,7 +497,8 @@
         "I5",
         "E21",
         "P11",
-        "R5"
+        "R5",
+        "V9"
       ]
     },
     "inhabitedRegions": {
@@ -525,7 +529,8 @@
         "V6",
         "G9",
         "P13",
-        "P14"
+        "P14",
+        "V9"
       ]
     },
     "socialiteActivities": {
@@ -747,8 +752,10 @@
     },
     "realParties": {
       "phase": "09",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "V9"
+      ]
     },
     "cloudflareFreeLive": {
       "phase": "10",
@@ -759,7 +766,8 @@
       "phase": "10",
       "status": "Active",
       "results": [
-        "D1"
+        "D1",
+        "V9"
       ]
     },
     "normalClassicUO": {
@@ -772,7 +780,8 @@
         "V5",
         "V6",
         "V7",
-        "V8"
+        "V8",
+        "V9"
       ]
     },
     "regressionSuites": {
@@ -821,8 +830,10 @@
     },
     "connectedStories": {
       "phase": "11",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "V9"
+      ]
     },
     "scaleAndSoak": {
       "phase": "12",
@@ -909,7 +920,8 @@
         "E23",
         "E24",
         "E25",
-        "R5"
+        "R5",
+        "V9"
       ]
     },
     "cleanShutdown": {
@@ -2017,6 +2029,14 @@
       "summary": "Check authored preferences and discard expired or mismatched replies offline",
       "receipts": [
         "lw128.json"
+      ]
+    },
+    "V9": {
+      "utc": "2026-12-25T12:58:32Z",
+      "summary": "Trace an ordinary invitation refusal in ClassicUO across two interrupted logouts",
+      "receipts": [
+        "lw129.json.gz",
+        "lw130.json.gz"
       ]
     }
   }

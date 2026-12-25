@@ -22,6 +22,10 @@ def locks(record):
 
 
 def inspect(b, player):
+    return inspect_sequence(b, player, ["connect", "login", "disconnect", "logout"] if player else [])
+
+
+def inspect_sequence(b, player, expected):
     assert b["audited"] > 0 and b["forceCompile"] and not b.get("forced")
     assert b["rows"][0]["kind"] == "started" and b["rows"][-1]["clients"] == 0
     assert all(x["accounts"] == 1 and x["clients"] <= int(player) and x["healthy"] == "True" and
@@ -41,8 +45,7 @@ def inspect(b, player):
     assert all(a["utc"] <= z["utc"] for a, z in zip(records, records[1:]))
     assert [r["phase"] for r in records if r["phase"] in ("started", "pulse", "end", "saved")] == [
         x["kind"] for x in b["rows"]]
-    assert [r["phase"] for r in records if r["phase"] in ("connect", "login", "disconnect", "logout")] == (
-        ["connect", "login", "disconnect", "logout"] if player else [])
+    assert [r["phase"] for r in records if r["phase"] in ("connect", "login", "disconnect", "logout")] == expected
     populated = [r for r in records if r["slots"]]
     assert populated and all(r["alive"] == "True" and 0 < r["id"] < r["bag"] and r["statCap"] == 250 and
                              r["skillCap"] == 10000 and r["clients"] <= int(player) for r in populated)

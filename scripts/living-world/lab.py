@@ -870,6 +870,7 @@ def main():
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
     parser.add_argument("--visit-practice", action="store_true")
+    parser.add_argument("--visit-party", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
@@ -918,6 +919,8 @@ def main():
     require(not args.visit_report or args.probe == "Visit", "Sterile player report only")
     require(not args.visit_practice or (args.probe == "Visit" and not args.visit_report),
             "Sterile Blacksmith training only")
+    require(not args.visit_party or (args.probe == "Visit" and not args.visit_report and not args.visit_practice),
+            "One sterile party observer only")
     require((args.probe == "Passing") == bool(args.passage), "A single passage control is required")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")
@@ -999,7 +1002,8 @@ def main():
                 args.arch == "x86" and args.source == "HEAD" and not args.slots and not args.overlay and
                 not args.profile, "Sterile practice limits")
     if args.probe == "Visit":
-        require(args.world == "empty" and args.cold and args.seconds == 300 and args.cpu == "six" and
+        require(args.world == "empty" and args.cold and args.seconds == (480 if args.visit_party else 300) and
+                args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
                 args.periods == 1 and not args.slots, "Sterile player visit only")
     if args.probe == "Census":

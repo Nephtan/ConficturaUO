@@ -21,6 +21,29 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_party"):
+        lab.install(meta, "VisitParty")
+        visit = lab.safe(lab.stage / lab.SCRIPT / "LWVisit.cs")
+        body = visit.read_bytes()
+        hook = b"            RegenRateHandler mana = Mobile.ManaRegenRateHandler;"
+        lab.require(body.count(hook) == 1, "Visit party entry")
+        lab.atomic(visit, body.replace(hook, b"            VisitParty.Start(Account[0]);\n" + hook))
+        meta["probes"]["Visit"] = lab.sha(visit)
+        party = lab.safe(lab.stage / lab.SCRIPT / "Custom/Shardfolk/CompanionParty.cs")
+        body = party.read_bytes()
+        hook = b"string reason = Refusal(leader, body, owner, group, false);"
+        lab.require(body.count(hook) == 1, "Native invitation site")
+        lab.atomic(party, body.replace(hook, hook +
+                   b"\n            LW.VisitParty.Attempt(leader, body, owner, reason == null);"))
+        meta["probes"]["offerSite"] = lab.sha(party)
+        origin = lab.safe(lab.stage / lab.SCRIPT / "Mobiles/Civilized/ShardGreeter.cs")
+        body = origin.read_bytes()
+        for line, witness in ((b"mobile.SendGump(new GypsyTarotGump(m_Mobile, 0));", b"LW.VisitParty.Seated(mobile);"),
+                              (b"m.MoveToWorld(loc, map);", b"LW.VisitParty.Arrival(m, page);")):
+            lab.require(body.count(line) == 1, "Greeter entry site")
+            body = body.replace(line, line + b"\n            " + witness)
+        lab.atomic(origin, body)
+        meta["probes"]["originSite"] = lab.sha(origin)
     if meta["args"].get("visit_practice"):
         lab.install(meta, "VisitPractice")
         lab.install(meta, "GainWitness")
@@ -217,6 +240,8 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved", 2600),
+                                 ("origin", "start|forest|guide|walk|seat|card|town|logout", 1550),
                                  ("lesson", "cut|enter|leave|roll|route", 350),
                                  ("steps", "rate|skill|save|item|template|report", 3000)):
         file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
@@ -228,6 +253,10 @@ def collect(lab, event):
 
 
 def seal(lab, event, index):
+    if "origin" in event or "party" in event:
+        if index == 0:
+            lab.require(any(x.startswith("admitted\t") for x in event.get("party", [])),
+                        "Did not finish the native origin or admission")
     saves = [x.split("\t") for x in event["steps"] if x.startswith("save\t")]
     prior = index < 2
     rows = event["rows"]

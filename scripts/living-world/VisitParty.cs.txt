@@ -1,0 +1,213 @@
+// One sterile Player and one ordinary staff-admitted Adventurer. Never answer an invitation for either.
+using System;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Network;
+using Server.Engines.PartySystem;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed partial class CompanionParty
+    {
+        // Current() can withdraw a seat. Read its stored identities and raw party links instead.
+        internal static string VisitState(Mobile visitor, ResidentMobile actor)
+        {
+            CompanionParty seat;
+            bool known = Seats.TryGetValue(actor, out seat);
+            Party party = Party.Get(visitor);
+            bool together = party != null && party.Leader == visitor && party.Contains(visitor);
+            return String.Join("\t", Seats.Count, known ? seat.m_Joined ? "joined" : "offered" : "none",
+                known && seat.m_Owner == visitor && seat.m_Leader == visitor && seat.m_Group == party,
+                party == null ? 0 : party.Count, together, together && party.Candidates.Contains(actor),
+                together && party.Contains(actor), actor.Party == null ? "free" : actor.Party == visitor ? "pending" :
+                    actor.Party == party ? "member" : "other", known ? seat.m_Stance.ToString() : "-",
+                known && seat.m_PostMap != null, known && seat.m_PostMap == actor.Map && seat.m_Post == actor.Location);
+        }
+    }
+}
+
+namespace LW
+{
+    internal static class VisitParty
+    {
+        private const string FileName = "_lw/party.tsv";
+        private const string Request = "lw-team";
+        private static int Boot;
+        private static Mobile User;
+        private static ResidentMobile Actor;
+        private static string Last;
+        private static Timer Pulse;
+        private static bool Arrived, LoggedOut;
+        private static Point3D LastStep;
+        private static readonly Point3D Britain = new Point3D(2999, 1030, 0);
+
+        private static void Require(bool value)
+        {
+            if (!value)
+                throw new InvalidOperationException("Companion fixture state");
+        }
+
+        internal static void Start(Mobile existing)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Require(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                NetState.Instances.Count == 0 && !File.Exists(FileName) && !DialogueProvider.Available &&
+                ResidentRegistry.Healthy && (Boot == 0) == (existing == null) &&
+                ResidentRegistry.Count == (Boot == 0 ? 0 : 1));
+            if (Boot != 0)
+            {
+                User = existing;
+                Actor = ResidentRegistry.DirectoryBodies()[0];
+                Sample("loaded");
+            }
+            Func<bool> exited = Session.EarlyFinish;
+            Require(exited != null);
+            Session.EarlyFinish = delegate { return LoggedOut && exited(); };
+            CompanionParty.Ordered += Ordered;
+            EventSink.Login += Login;
+            EventSink.Logout += delegate(LogoutEventArgs e)
+            {
+                if (e.Mobile == User)
+                {
+                    LoggedOut = true;
+                    Note("logout", User, 0);
+                }
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                if (e.Mobile == User && Actor != null)
+                    Sample("disconnect");
+            };
+            Session.Observed += delegate(string phase)
+            {
+                if (phase == "end" || phase == "saved")
+                {
+                    Pulse.Stop();
+                    if (Actor != null)
+                        Sample(phase);
+                }
+            };
+            Pulse = Timer.DelayCall(TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200), Observe);
+        }
+
+        private static void Note(string phase, Mobile person, int value)
+        {
+            File.AppendAllText("_lw/origin.tsv", String.Join("\t", phase, DateTime.UtcNow.Ticks,
+                person.Serial.Value, person.Map == null ? -1 : person.Map.MapIndex, person.X, person.Y,
+                person.Z, value) + Environment.NewLine);
+        }
+
+        internal static void Seated(Mobile player)
+        {
+            Require(Boot == 0 && User == player && !Arrived && Actor == null);
+            Note("seat", player, player.RaceID);
+        }
+
+        internal static void Arrival(Mobile player, int page)
+        {
+            Require(Boot == 0 && User == player && !Arrived && Actor == null);
+            Note("card", player, page);
+            Require(page == 1 && player.Map == Map.Sosaria && player.Location == Britain);
+            Arrived = true;
+        }
+
+        private static void Observe()
+        {
+            if (User == null)
+                return;
+            if (Actor != null)
+                Sample("change");
+            else if (Arrived)
+            {
+                Require(User.Location == Britain && User.Map == Map.Sosaria && User.NetState != null);
+                Admit(false);
+                Actor = ResidentRegistry.DirectoryBodies()[0];
+                Sample("admitted");
+            }
+            else if (LastStep != User.Location)
+            {
+                Note("walk", User, 0);
+                LastStep = User.Location;
+            }
+        }
+
+        private static void Admit(bool forest)
+        {
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(User.X + 2, User.Y - 2, User.Z), User.Map);
+                string response = ResidentRegistry.Create(staff, "Adventurer", Request);
+                bool created = response.StartsWith("Created.");
+                Note(forest ? "forest" : "town", staff, created ? 1 :
+                    response.StartsWith("Check pause state") ? 0 : -1);
+                Require(forest ? response.StartsWith("Check pause state") &&
+                    !RoadGraph.PublicFloor(staff.Map, staff.Location) && ResidentRegistry.Count == 0 : created);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+        }
+
+        private static void Login(LoginEventArgs e)
+        {
+            Require(e.Mobile.Player && e.Mobile.AccessLevel == AccessLevel.Player && NetState.Instances.Count == 1 &&
+                Boot < 2 && !World.Saving && !World.Loading);
+            if (Boot == 0)
+            {
+                Require(User == null && Actor == null && e.Mobile.Map == Map.Sosaria && e.Mobile.Alive);
+                User = e.Mobile;
+                Note("start", User, User.RaceID);
+                Require(ResidentRegistry.Pause(false) == "Resumed." && !ResidentRegistry.Paused);
+                Admit(true);
+                // Supply only the missing native greeter in this empty terrain fixture.
+                Point3D point = new Point3D(3568, 3404, User.Map.GetAverageZ(3568, 3404));
+                if (!User.Map.CanFit(point, 16, true, true))
+                    point = new Point3D(3566, 3404, User.Map.GetAverageZ(3566, 3404));
+                Require(User.Map.CanFit(point, 16, true, true));
+                ShardGreeter teller = new ShardGreeter();
+                teller.MoveToWorld(point, User.Map);
+                Note("guide", teller, 0);
+                return;
+            }
+            Require(User == e.Mobile);
+            Sample("login");
+        }
+
+        internal static void Attempt(Mobile leader, Mobile body, Mobile owner, bool allowed)
+        {
+            Require(User != null && owner == User && leader == User && body == Actor);
+            string route = Visit.From(typeof(AddPartyTarget), "OnTarget") ? "target" :
+                Visit.From(typeof(Server.ContextMenus.AddToPartyEntry), "OnClick") ? "menu" : "unknown";
+            Sample("attempt", route, allowed ? "yes" : "no");
+        }
+
+        private static void Ordered(Mobile owner, Mobile body, string signal)
+        {
+            Require(owner == User && body == Actor);
+            string[] parts = signal.Split('/');
+            Require(parts.Length == 2);
+            Sample("order", parts[0], parts[1]);
+        }
+
+        private static void Sample(string phase, string route = "-", string accepted = "-")
+        {
+            Require(User != null && Actor != null && !Actor.Deleted && !Actor.Player &&
+                User.AccessLevel == AccessLevel.Player && User.Player &&
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == 1);
+            ResidentRecord person = ResidentRegistry.ActiveProfile(Actor);
+            Require(person != null && person.Request == Request && person.Job == "Adventurer");
+            string view = String.Join("\t", route, accepted, NetState.Instances.Count, User.Serial.Value,
+                Actor.Serial.Value, (int)person.Controller, person.Intent == "Party", Actor.Alive, User.Alive,
+                User.Map == null ? -1 : User.Map.MapIndex, User.X, User.Y, User.Z, Actor.Map == null ? -1 : Actor.Map.MapIndex, Actor.X, Actor.Y, Actor.Z,
+                CompanionParty.VisitState(User, Actor));
+            if (phase != "change" || Last != view)
+                File.AppendAllText(FileName, phase + "\t" + DateTime.UtcNow.Ticks + "\t" + view + Environment.NewLine);
+            Last = view;
+        }
+    }
+}
