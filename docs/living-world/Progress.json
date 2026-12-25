@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T12:01:35Z",
-  "resume": "Record route exhaustion and lost prospect detail on Dusk district 8. Then compare staff and settlement approaches across the 34-town registry without admitting residents. Keep P14 held, continue independent offline, party, custody and player work.",
+  "updated": "2026-12-25T12:22:47Z",
+  "resume": "Study staff and settlement sites at all 34 centers with no admissions. Run offline response controls and real party visits. Review zero bids after tool loss and autonomous placement without blind repeats. Keep P14 held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -179,7 +179,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep E24 all-start failure. Test the planned Dusk contrast, distinguish worker access from lack of stock.",
+      "next": "Compare assembly of a saleable tool and renewal when retained material has no bids. Keep ordinary marker, no reroll, alternative assessment first. Verify genuine consumption and repeat supply.",
       "reports": [
         "E1",
         "E2",
@@ -204,7 +204,8 @@
         "E20",
         "E22",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     {
@@ -217,7 +218,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "No eligible expedition in E24. Separate readiness, first screening failures, fights and repeat on Dusk.",
+      "next": "E25 confirms empty searches with no creature in the lookup, after paid equipment. Need verified ordinary opponent, combat outcome, return and repeated spending.",
       "reports": [
         "A1",
         "E20",
@@ -226,7 +227,8 @@
         "G2",
         "G3",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     {
@@ -547,7 +549,8 @@
         "G7",
         "P14",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "earnedPrivateHomes": {
@@ -617,7 +620,8 @@
         "E22",
         "QA2",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "professionLivelihoods": {
@@ -648,7 +652,8 @@
         "E22",
         "L5",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "residentExchange": {
@@ -670,14 +675,16 @@
         "E21",
         "E22",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "residentHomeVendors": {
       "phase": "06",
       "status": "Active",
       "results": [
-        "E7"
+        "E7",
+        "E25"
       ]
     },
     "combatAndConsent": {
@@ -697,7 +704,8 @@
         "G7",
         "L2",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "realHuntParity": {
@@ -706,7 +714,8 @@
       "results": [
         "E22",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "offlineClones": {
@@ -888,7 +897,8 @@
         "L5",
         "QA4",
         "E23",
-        "E24"
+        "E24",
+        "E25"
       ]
     },
     "cleanShutdown": {
@@ -1974,6 +1984,13 @@
       "summary": "Lodoria staff cohort failed before a sale or expedition",
       "receipts": [
         "lw125.json.gz"
+      ]
+    },
+    "E25": {
+      "utc": "2026-12-25T12:22:47Z",
+      "summary": "Dusk supplied ten dressings after demand ended, returned from an empty hunt and stalled on three shadow ingots",
+      "receipts": [
+        "lw126.json.gz"
       ]
     }
   }

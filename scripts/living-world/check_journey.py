@@ -253,7 +253,7 @@ def outcomes(data, start):
     return accounts, gaps
 
 
-def screenings(boot, actor, confirmed):
+def screenings(boot, actor, confirmed, version):
     """Passengers in the wider survey are not the denominator here. Each lookup may repeat a mobile."""
     reasons = set("other ai health occupied turns range danger prior hidden.noScout visible.attack source world best "
                   "visible.perceives visible.opponent hidden.dormancy hidden.sightSetting hidden.stealth "
@@ -263,27 +263,57 @@ def screenings(boot, actor, confirmed):
     result = []
     gaps = []
     last = None
+    assert version in (1, 2)
     for event in rows(boot):
+        gate = event[1:4] == ["gate", str(actor), "empty"]
+        if not gate and last and last["stage"] == "round":
+            gaps.append((boot["index"], last["ms"], "missing encounter check"))
         if event[1] == "sight":
-            ms, _, who, facet, x, y, z, scouting, total, selected, labels = event
+            ms, _, who, facet, x, y, z, scouting, total, selected, labels, *kind = event
+            assert not kind if version == 1 else kind in (["scout"], ["round"])
             assert int(who) == actor and selected in ("False", "True") and scouting == "True"
             n = Counter(labels.split() if labels != "-" else [])
             assert sum(n.values()) == int(total) and set(n) <= reasons
             assert (selected == "True") == (n["best"] > 0)
             last = dict(ms=int(ms), floor=list(map(int, (facet, x, y, z))), seen=int(total),
-                        selected=(selected == "True"), reasons=n, stage="scout")
+                        selected=(selected == "True"), reasons=n, stage=kind[0] if kind else "unattributed")
             result.append(last)
-        elif event[1:4] == ["gate", str(actor), "empty"]:
-            if not last or last["selected"] != (event[4] == "False"):
+        elif gate:
+            assert len(event) == 5 and event[4] in ("True", "False")
+            if not last or last["stage"] == "scout" or last["selected"] != (event[4] == "False"):
                 gaps.append((boot["index"], int(event[0]), "unlinked selection"))
             else:
                 last["stage"] = "round"
             last = None
         else:
             last = None
+    if last and last["stage"] == "round":
+        gaps.append((boot["index"], last["ms"], "cut during encounter check"))
     if confirmed:
         assert not gaps
     return result, gaps
+
+
+def reach(boot, confirmed):
+    searches, gaps, pending = Counter(), [], None
+    for event in rows(boot):
+        if event[1] == "reason" and event[3] == "search":
+            assert len(event) == 7 and event[5:] in (["True", "False"], ["False", "False"], ["False", "True"])
+            if not pending or event[2:5] != pending[2:5]:
+                gaps.append((boot["index"], int(event[0]), "orphan search result"))
+            else:
+                outcome = "path" if event[5] == "True" else "exhausted" if event[6] == "True" else "other"
+                searches[event[2]+"/"+outcome] += 1
+            pending = None
+        else:
+            if pending:
+                gaps.append((boot["index"], int(pending[0]), "missing search result"))
+            pending = event if event[1] == "route" and event[3] == "search" else None
+    if pending:
+        gaps.append((boot["index"], int(pending[0]), "cut during search"))
+    if confirmed:
+        assert not gaps
+    return searches, gaps
 
 
 def analyze(data):
@@ -321,8 +351,12 @@ def analyze(data):
     for boot in data["boots"]:
         obs = observed(boot, actor)
         if home:
-            obs["sight"], missing = screenings(boot, actor, obs["complete"])
+            version = data["journey"].get("screeningVersion", 1)
+            obs["sight"], missing = screenings(boot, actor, obs["complete"], version)
             obs["unanswered"].extend(missing)
+            if version == 2:
+                obs["searches"], missing = reach(boot, obs["complete"])
+                obs["unanswered"].extend(missing)
         summary["observed"].append(obs)
         summary["gaps"].extend((boot["index"], e) for e in obs["unanswered"])
         if not obs["complete"]:

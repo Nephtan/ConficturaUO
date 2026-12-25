@@ -1,7 +1,7 @@
 """Challenge journey evidence with deletions and contradictions offline, never replay a boot."""
 from collections import Counter
 import sys
-from check_journey import analyze, classify, observed, read
+from check_journey import analyze, classify, observed, read, reach, screenings
 from lots import deliveries
 
 
@@ -56,12 +56,49 @@ def reject(check):
     assert isinstance(result, dict) and result.get("unanswered"), "damaged evidence went unreported"
 
 
+def challenge_sight():
+    """Keep repeated views, missed gates and ambiguous searches distinguishable."""
+    view = "5\tsight\t547\t0\t5\t6\t0\tTrue\t2\tFalse\trange hidden.hunterLOS\tround"
+    empty = "6\tgate\t547\tempty\tTrue"
+    selected = view.replace("False", "True").replace("range", "best")
+    scout = view.replace("round", "scout")
+    found = empty.replace("True", "False")
+
+    def check(*events):
+        return screenings(dict(town=events, index=1), 547, True, 2)
+
+    report, missed = check(scout, view, empty, selected, found)
+    assert not missed and [r["stage"] for r in report] == ["scout", "round", "round"]
+    assert sum(r["seen"] for r in report) == 6
+    assert sum(r["reasons"]["hidden.hunterLOS"] for r in report) == 3
+    cases = [(view,), (empty,), (scout, empty), (view, found), (selected, empty),
+             (view, view, empty), (view.replace("range", "best"), empty), (view.replace("2", "1"), empty),
+             (view.replace("range", "otherPhase"), empty), (view.replace("round", "unknown"), empty),
+             (view.replace("547", "546"), empty), (view, empty.replace("True", "1"))]
+    for events in cases:
+        reject(lambda: check(*events))
+    assert screenings(dict(town=[view], index=1), 547, False, 2)[1]
+    trip = "7\troute\t542\tsearch\t50"
+    exhausted = "7\treason\t542\tsearch\t50\tFalse\tTrue"
+    path = exhausted.replace("False\tTrue", "True\tFalse")
+    other = exhausted.replace("True", "False")
+    checks = [(exhausted,), (trip,), (trip, trip, exhausted), (trip, exhausted.replace("50", "99")),
+              (trip, exhausted.replace("542", "547")), (trip, exhausted.replace("False", "True"))]
+    for events in checks:
+        reject(lambda: reach(dict(town=events, index=1), True))
+    counts, gaps = reach(dict(town=[trip, exhausted, trip, path, trip, other], index=1), True)
+    assert not gaps and counts == {"542/path": 1, "542/exhausted": 1, "542/other": 1}
+    assert reach(dict(town=[trip], index=1), False)[1]
+    return len(cases) + len(checks)
+
+
 def challenge(data):
     valid = analyze(data)
     assert valid["ended"] and not valid["gaps"]
     actor = valid["admissions"]["lw-3"]
     counts = Counter()
     counts["serial reuse"] = challenge_reuse(data)
+    counts["screening and route controls"] = challenge_sight()
     for record, boot in zip(valid["observed"], data["boots"]):
         for attempt in record["opportunities"]:
             events = attempt["events"]

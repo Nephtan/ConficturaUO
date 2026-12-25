@@ -19,10 +19,17 @@
                 return allowed;
             }
 
-            internal void Report(ResidentMobile hunter, bool scouting, bool selected)
+            internal void Report(ResidentMobile hunter, bool scouting, bool selected, bool survey)
             {
                 if (hunter.Serial.Value == Traveler && !finished)
                     Add("sight", Traveler, hunter.Map.MapIndex, hunter.X, hunter.Y, hunter.Z, scouting,
-                        Seen, selected, outcomes.Count == 0 ? "-" : String.Join(" ", outcomes.ToArray()));
+                        Seen, selected, outcomes.Count == 0 ? "-" : String.Join(" ", outcomes.ToArray()),
+                        survey ? "scout" : "round");
             }
+        }
+
+        internal static void Searched(ResidentMobile body, int expanded, bool found, bool exhausted)
+        {
+            if (body != null && !finished && expected <= 25)
+                Add("reason", body.Serial.Value, "search", expanded, found, exhausted);
         }

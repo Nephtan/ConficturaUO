@@ -16,6 +16,7 @@ def install(lab, meta, district, edit, one, section):
                          probe=lab.sha(Path(__file__)))
     methods = lab.here / "Sight.cs.txt"
     trace["sight"] = lab.sha(methods)
+    trace["screeningVersion"] = 2
     scripts = lab.stage / lab.SCRIPT
 
     def admission(text):
@@ -24,6 +25,7 @@ def install(lab, meta, district, edit, one, section):
         # Same staff entry, no selection of a particular character, kit, site or opponent.
         location = "                        staff.MoveToWorld(new Point3D(%d, %d, %d), Map.Maps[%d]);\n"
         text = section(text, start, end, lambda part: location % (*pos[1:], pos[0]))
+        text = one(text, 'if (tag == "tool-search" ||', 'if (tag == "no-prospect" || tag == "tool-search" ||')
         anchor = "        private static int Traveler;"
         return one(text, anchor, methods.read_text("utf-8-sig").rstrip() + "\n\n" + anchor)
 
@@ -69,9 +71,12 @@ def install(lab, meta, district, edit, one, section):
             part = one(part, call + "(hunter, foe, road)", call + "(hunter, foe, road, view)")
         part = one(part, "                    best = foe;",
                    '                    best = foe;\n                    view.Skip("best", true);')
-        return part + "            view.Report(hunter, scouting, best != null);\n"
+        return part + "            view.Report(hunter, scouting, best != null, survey);\n"
 
     def inquiry(text):
+        text = one(text, "Nearest(body, road, true)", "Nearest(body, road, true, true)")
+        text = one(text, "DungeonRoad road, bool scouting = false)",
+                   "DungeonRoad road, bool scouting = false, bool survey = false)")
         text = section(text, "internal static bool Eligible(", "private static bool Dormant(",
                        lambda part: visibility(part, False))
         text = section(text, "private static bool Dormant(", "private static readonly int[] ScoutAngles",
@@ -82,3 +87,10 @@ def install(lab, meta, district, edit, one, section):
     edit(scripts / "LWTown.cs", admission)
     meta["probes"]["Town"] = trace["LWTown"][1]
     edit(scripts / "Custom/Shardfolk/HuntChoice.cs", inquiry)
+
+    def route(text):
+        anchor = '                Note(body, "search", route.Expanded);'
+        return one(text, anchor, anchor + '\n                LW.Town.Searched(body, route.Expanded, '
+                   'route.Path != null, route.Exhausted);')
+
+    edit(scripts / "Custom/Shardfolk/ResidentTravel.cs", route)
