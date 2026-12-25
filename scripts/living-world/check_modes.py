@@ -52,6 +52,13 @@ def check():
     assert accepts(*progress, "--skill-locks") is True
     assert accepts("--probe", "Reserve", "--skill-locks") == "Sterile lock controls only"
     checks += 2
+    timing = ("--probe", "Regeneration")
+    assert accepts(*timing) is True
+    for flags in (("--world", "frozen"), ("--cold",), ("--seconds", "10"), ("--people", "2"),
+                  ("--periods", "2"), ("--cpu", "dual"), ("--arch", "x64"), ("--skill-locks",)):
+        assert accepts(*timing, *flags) is not True
+        checks += 1
+    checks += 1
     for flags in (("--world", "frozen"), ("--seconds", "9"), ("--people", "1"), ("--periods", "1"),
                   ("--overlay", "invalid"), ("--cpu", "dual"), ("--arch", "x64"), ("--arm", "disabled")):
         assert accepts(*progress, *flags) is not True

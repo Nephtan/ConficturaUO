@@ -1,0 +1,199 @@
+// Isolated actor-clock transfer and due-tick controls. Not player combat evidence.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Regeneration
+    {
+        private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+        private static TurnBasedCombatManager Engine;
+        private static List<TurnCombatGroup> Groups;
+        private static int Slot;
+        private static string Phase;
+        private static readonly List<string> Rows = new List<string>();
+        private static Mobile Owner;
+
+        public static void Initialize()
+        {
+            Check(Environment.GetEnvironmentVariable("LW_STERILE") == "1");
+            Session.Observed += Observe;
+        }
+
+        private static void Check(bool condition)
+        {
+            if (!condition)
+                throw new InvalidOperationException("Regeneration control");
+        }
+
+        private static object Call(string name, params object[] args)
+        {
+            MethodInfo method = typeof(TurnBasedCombatManager).GetMethod(name, Private);
+            Check(method != null);
+            return method.Invoke(Engine, args);
+        }
+
+        private static void Add(params object[] data)
+        {
+            Rows.Add(String.Join("\t", data));
+        }
+
+        private static TimeSpan Rate(Mobile body, RegenRateHandler original, bool mana)
+        {
+            if (body != Owner)
+                return original(body);
+            Skill focus = body.Skills[SkillName.Focus];
+            Skill med = body.Skills[SkillName.Meditation];
+            int a = med.BaseFixedPoint;
+            int b = focus.BaseFixedPoint;
+            TimeSpan delay = original(body);
+            Add("rate", Slot, Phase, mana, body.Stam, body.StamMax, body.Mana, body.ManaMax, delay.Ticks,
+                a, b, med.BaseFixedPoint, focus.BaseFixedPoint);
+            return delay;
+        }
+
+        private static void State(string phase, long elapsed)
+        {
+            Mobile p = Owner;
+            TurnParticipant part = Engine.GetParticipant(p);
+            TurnEffectState e = part == null ? null : part.Effects;
+            Add("state", Slot, phase, p.GetType().Name, p.Player, part != null, p.Stam, p.StamMax, p.Mana, p.ManaMax,
+                p.Skills[SkillName.Meditation].BaseFixedPoint, p.Skills[SkillName.Focus].BaseFixedPoint, elapsed,
+                e == null ? -1 : e.StamRegenRemaining.Ticks, e == null ? -1 : e.ManaRegenRemaining.Ticks,
+                p.CanRegenStam, p.CanRegenMana, p.RawStatTotal, p.Skills.GetBaseTotal());
+        }
+
+        private static void Advance(TurnParticipant part, string phase, long ticks)
+        {
+            Phase = phase;
+            TimeSpan elapsed = TimeSpan.FromTicks(ticks);
+            part.LogicalTime += elapsed;
+            Call("ProcessActorEffects", part, elapsed, "StartOfTurn");
+            Check(Engine.Enabled && part.Group.Current == part && Engine.GetParticipant(Owner) == part);
+            State(phase, ticks);
+        }
+
+        private static void Transfer(PlayerMobile p, int index, int mode)
+        {
+            p.StrLock = p.DexLock = p.IntLock = StatLockType.Locked;
+            p.RawStr = 70;
+            p.RawDex = 55;
+            p.RawInt = 50;
+            p.Hunger = p.Thirst = 20;
+            p.Hits = p.HitsMax;
+            p.Stam = p.StamMax;
+            p.Mana = p.ManaMax;
+            if (mode != 2)
+            {
+                p.Stam -= mode == 3 ? 1 : 15;
+                p.Mana -= mode == 3 ? 1 : 15;
+            }
+            foreach (SkillName name in new SkillName[] { SkillName.Meditation, SkillName.Focus })
+            {
+                p.Skills[name].SetLockNoRelay(mode == 4 ? SkillLock.Locked : SkillLock.Up);
+                p.Skills[name].BaseFixedPoint = 0;
+            }
+            Owner = p;
+            Slot = index;
+            Check(p.Alive && p.Account == null && p.NetState == null && Engine.GetParticipant(p) == null);
+            State("start", 0);
+            TurnCombatGroup group = new TurnCombatGroup();
+            group.ID = 10000 + index;
+            group.CatalogVersion = Engine.Configuration.CatalogVersion;
+            group.Round = 1;
+            Groups.Add(group);
+            Phase = "admit";
+            TurnParticipant part = (TurnParticipant)Call("AddParticipant", group, p, 1);
+            Check(Engine.Enabled && part != null && Engine.GetParticipant(p) == part);
+            State(Phase, 0);
+            group.Current = part;
+            if (mode != 0)
+            {
+                part.HasTakenFirstTurn = true;
+                if (mode == 1)
+                {
+                    long due = Math.Min(part.Effects.StamRegenRemaining.Ticks, part.Effects.ManaRegenRemaining.Ticks);
+                    Check(due > 1);
+                    Advance(part, "short", due - 1);
+                    Advance(part, "due", 1);
+                }
+                for (int i = 0; i < 3; ++i)
+                    Advance(part, "turn" + i, TimeSpan.FromSeconds(Engine.Configuration.ActorSeconds).Ticks);
+            }
+            Phase = "release";
+            Call("RemoveParticipant", part, "isolated transfer", false);
+            State(Phase, 0);
+            Check(Engine.Enabled && Engine.GetParticipant(p) == null && !Groups.Contains(group));
+            Owner = null;
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut != "started")
+                return;
+            Check(Accounts.Count == 0 && NetState.Instances.Count == 0 && ResidentRegistry.Healthy &&
+                ResidentRegistry.Count == 0 && !DialogueProvider.Available);
+            Engine = TurnBasedCombatManager.Instance;
+            string reason;
+            Check(Engine.TryEnable(out reason));
+            Groups = (List<TurnCombatGroup>)typeof(TurnBasedCombatManager).GetField("m_Groups", Private).GetValue(Engine);
+            Check(Groups.Count == 0);
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            try
+            {
+                ResidentRegistry.Pause(false);
+                for (int i = 0; i < 5; ++i)
+                    Check(ResidentRegistry.Create(staff, "Adventurer", "transfer-" + i).StartsWith("Created."));
+            }
+            finally
+            {
+                staff.Delete();
+                ResidentRegistry.Pause(true);
+            }
+            RegenRateHandler mana = Mobile.ManaRegenRateHandler;
+            RegenRateHandler stamina = Mobile.StamRegenRateHandler;
+            try
+            {
+                Mobile.StamRegenRateHandler = delegate(Mobile m) { return Rate(m, stamina, false); };
+                Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Rate(m, mana, true); };
+                for (int i = 0; i < 5; ++i)
+                {
+                    PlayerMobile p = new PlayerMobile();
+                    p.Player = true;
+                    p.Body = 400;
+                    p.Name = "Control";
+                    p.AddItem(new Backpack());
+                    p.MoveToWorld(new Point3D(2682 + i, 3263, 0), Map.Sosaria);
+                    CharacterCreation.ApplyStartingCaps(p);
+                    Transfer(p, i, i);
+                }
+                foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                {
+                    int i = Int32.Parse(ResidentRegistry.ActiveProfile(body).Request.Substring(9));
+                    Transfer(body, i+5, i);
+                }
+                Check(Groups.Count == 0);
+                Add("done", ResidentRegistry.Count, Engine.Configuration.ActorSeconds);
+            }
+            finally
+            {
+                Mobile.ManaRegenRateHandler = mana;
+                Mobile.StamRegenRateHandler = stamina;
+                File.WriteAllLines("_lw/regeneration.tsv", Rows.ToArray());
+                Engine.Disable("isolated transfer complete");
+            }
+        }
+    }
+}

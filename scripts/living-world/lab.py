@@ -585,6 +585,12 @@ def launch(meta, args, env, index, write):
             r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate)(?:\t[-a-zA-Z0-9;,]+)+", s)
             for s in data), "Progression evidence")
         event["progression"] = data
+    if args.probe == "Regeneration":
+        data = safe(folder / "regeneration.tsv").read_text("utf-8-sig").splitlines()
+        require(55 < len(data) < 500 and all(re.fullmatch(
+            r"(?:rate|state|done)(?:\t[-a-zA-Z0-9]+)+", s) for s in data) and
+            data[-1] == "done\t5\t5", "Regeneration evidence")
+        event["regeneration"] = data
     if args.probe == "Reserve":
         data = safe(folder / "reserve.tsv").read_text("utf-8-sig").splitlines()
         require(7104 < len(data) < 8000 and all(re.fullmatch(
@@ -683,7 +689,8 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression"])
+                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
+                                             "Regeneration"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -761,6 +768,9 @@ def main():
     if args.probe == "Reserve":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD", "Sterile housing limits")
+    if args.probe == "Regeneration":
+        require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
     if args.probe == "Progression":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and
                 not args.overlay and not args.people and args.source == "HEAD" and args.cpu == "six" and

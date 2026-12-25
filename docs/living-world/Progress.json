@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:17:11Z",
-  "resume": "Investigate TBC rate calculations on clock handoff with no elapsed ticks before any change. Synthetic client controls still due.",
+  "updated": "2026-12-25T07:23:15Z",
+  "resume": "G3 failed. Correct bonus skill checks on clock transfer only, verify paid ticks, wall behavior and dispatch. Continue synthetic client work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -94,12 +94,13 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Retain I5 sector/clock and auto-stable observations. Hold at queue growth. Validate specialized actions, control changes, authored behavior and real combat under both clocks.",
+      "next": "Remove transfer-only bonus checks while preserving native ticks and compare both clocks, actual dispatch and cutovers.",
       "reports": [
         "A1",
         "I3",
         "I4",
-        "I5"
+        "I5",
+        "G3"
       ]
     },
     {
@@ -190,13 +191,14 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "G2 explains passive changes with native rate calls. Compare zero-time transfer, sub-tick and due effects. Preserve stat locks and native timing. Human progression, party and normal hunt still open.",
+      "next": "Keep actual hunts and consent open. Verify paid actions, recovery and interruptions independently of clock transfer.",
       "reports": [
         "A1",
         "E20",
         "E22",
         "G1",
-        "G2"
+        "G2",
+        "G3"
       ]
     },
     {
@@ -370,7 +372,8 @@
         "A1",
         "I3",
         "I4",
-        "I5"
+        "I5",
+        "G3"
       ]
     },
     "spawnsAndFacets": {
@@ -568,7 +571,8 @@
         "E19",
         "E20",
         "G1",
-        "G2"
+        "G2",
+        "G3"
       ]
     },
     "realHuntParity": {
@@ -792,7 +796,8 @@
         "E16",
         "E17",
         "G1",
-        "G2"
+        "G2",
+        "G3"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1466,6 +1471,13 @@
       "receipts": [
         "lw74.json.gz",
         "lw75.json.gz"
+      ]
+    },
+    "G3": {
+      "utc": "2026-12-25T07:23:15Z",
+      "summary": "Reproduce passive learning during actor-clock transfer without recovery",
+      "receipts": [
+        "lw76.json.gz"
       ]
     }
   }
