@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T04:23:58Z",
-  "resume": "E15 four-person paid cohorts, two common cuts, then two cuts per sibling. Check active lease and receipt before resuming. Tool replacement remains open.",
+  "updated": "2026-12-25T04:54:32Z",
+  "resume": "E16 complete as a diagnostic. Check active stage and receipts. Next independent reverse work comparison, native enhanced dressing custody and then measured missing-kit access, scale and AI obligations. No policy adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -146,7 +146,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run E15 matched paid continuations under original stops. Validate each physical path separately including incomplete receipts and no trigger.",
+      "next": "Check reverse-order independent cohort for actual recovery trigger and peer demand. Preserve negative evidence. Follow textile care and missing workshop kits.",
       "reports": [
         "E1",
         "E2",
@@ -162,7 +162,8 @@
         "E12",
         "E13",
         "E14",
-        "E15"
+        "E15",
+        "E16"
       ]
     },
     {
@@ -380,7 +381,8 @@
         "E10",
         "E11",
         "E12",
-        "E14"
+        "E14",
+        "E16"
       ]
     },
     "earnedPrivateHomes": {
@@ -407,7 +409,8 @@
         "E4",
         "E6",
         "E9",
-        "E10"
+        "E10",
+        "E16"
       ]
     },
     "economicAgency": {
@@ -428,7 +431,8 @@
         "E11",
         "E13",
         "E14",
-        "E15"
+        "E15",
+        "E16"
       ]
     },
     "professionLivelihoods": {
@@ -449,7 +453,8 @@
         "E12",
         "E13",
         "E14",
-        "E15"
+        "E15",
+        "E16"
       ]
     },
     "residentExchange": {
@@ -463,7 +468,8 @@
         "E9",
         "E10",
         "E11",
-        "E14"
+        "E14",
+        "E16"
       ]
     },
     "residentHomeVendors": {
@@ -575,7 +581,8 @@
         "P6",
         "P7",
         "E9",
-        "E10"
+        "E10",
+        "E16"
       ]
     },
     "cleanShutdown": {
@@ -614,7 +621,8 @@
         "P7",
         "E9",
         "E10",
-        "E14"
+        "E14",
+        "E16"
       ]
     },
     "P2": {
@@ -625,7 +633,8 @@
         "E7",
         "E10",
         "E13",
-        "E15"
+        "E15",
+        "E16"
       ]
     },
     "P3": {
@@ -637,12 +646,15 @@
       "results": [
         "E4",
         "E14",
-        "E15"
+        "E15",
+        "E16"
       ]
     },
     "P5": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E16"
+      ]
     },
     "P6": {
       "status": "Active",
@@ -654,7 +666,8 @@
       "status": "Active",
       "results": [
         "E7",
-        "E8"
+        "E8",
+        "E16"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1199,6 +1212,13 @@
       "summary": "Prespecify a reversible missing-tool alternative after a completed search",
       "receipts": [
         "lw53.json.gz"
+      ]
+    },
+    "E16": {
+      "utc": "2026-12-25T04:54:32Z",
+      "summary": "Earned renewal and repeat shop sales with zero fallback exposure",
+      "receipts": [
+        "lw54.json.gz"
       ]
     }
   }

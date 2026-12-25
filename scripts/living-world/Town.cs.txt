@@ -210,6 +210,22 @@ namespace LW
                     stack.GetType().Name, stack.Amount, part.Deleted);
         }
 
+        internal static void Combined(ResidentMobile body, Item survivor, Item donor)
+        {
+            if (Cycle && Synthetic(body))
+                Add("combine", body.Serial.Value, survivor.Serial.Value, donor.Serial.Value,
+                    survivor.GetType().Name, donor.GetType().Name, survivor.ItemID, donor.ItemID,
+                    survivor.Amount, donor.Deleted, survivor.Parent == body.Backpack);
+        }
+
+        internal static void Compared(ResidentMobile body, Type material, int units, int price, int shops,
+            WorkshopOrders.Order plan, WorkshopOrders.Order preferred)
+        {
+            if (Cycle && Synthetic(body))
+                Add("batch", body.Serial.Value, material.Name, units, price, shops,
+                    plan == null ? "-" : plan.Recipe.ItemType.Name, preferred != null);
+        }
+
         internal static void Field(ResidentMobile body, Item tool, Point3D site, string phase)
         {
             if (Synthetic(body))

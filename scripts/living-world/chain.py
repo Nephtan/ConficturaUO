@@ -75,6 +75,8 @@ def install(lab, meta, cycle=False):
            ("            Server.Misc.WearAndTear.OnUsed(tool);",
             'LW.Town.Durability(from, tool, "before");', 'LW.Town.Durability(from, tool, "after");'))
     change("FieldWork",
+           ("                person.Lots.Find(l => l.Serial == ore.Serial).Units = 2;", "",
+            "LW.Town.Combined(body, ore, piece);"),
            ("            logs.OnDoubleClick(body);",
             'LW.Town.Consume(body, logs, "mill", "before", previous);', ""),
            ("            bool cut = logs.Deleted && body.Backpack.GetAmount(material) - previous == count;", "",
@@ -93,7 +95,12 @@ def install(lab, meta, cycle=False):
         lab.atomic(dest, text.encode())
         traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
 
+    compare = "plan != null && plan.ExpectedGain * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;"
     substitute("WorkshopOrders", [
+        ("            return " + compare,
+         "            Order chosen = " + compare + "\n"
+         "            LW.Town.Compared(body, product, units, price, buyers.Count, plan, chosen);\n"
+         "            return chosen;"),
         ("if (Line(shop, order) != null)",
          'if (LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "search") != null)'),
         ("GenericBuyInfo row = Line(shop, order);",
@@ -127,7 +134,20 @@ def install(lab, meta, cycle=False):
         ("                        batch = SupplyOrder(worker, customer, ask.Notice, ask.Stop);",
          '                        batch = SupplyOrder(worker, customer, ask.Notice, ask.Stop);\n'
          '                        LW.Town.Listing(ask, batch == null ? "refused" : "qualified", now, worker);')])
+    # Preserve the order and short circuit of the native guard. Never look up a second quote for a trace.
+    guards = '''            if (person.Job != "Crafter" || !DailyLife.SeekingMaterials(body) || offer.Buying ||
+                offer.Units < 1 || offer.Units > TradeBook.DirectLimit || offer.Price <= 0 || person.Lots.Count >= WorkLots.Limit ||
+                WorkRoute.SaleItem(body, person) != null || body.Backpack.GetAmount(typeof(Gold)) < offer.Price ||
+                MerchantWork.Limit(body, person) < offer.Price)
+                return null;'''
+    reasons = ("role", "purpose", "direction", "empty", "limit", "price", "capacity", "delivery", "purse", "budget")
+    tests = [x.strip() for x in guards.split("if (", 1)[1].split(")\n                return", 1)[0].split("||")]
+    lab.require(len(tests) == len(reasons), "Wrong supply guard count")
+    observed = "\n".join('            if (' + test + ')\n            {\n'
+                         '                LW.Town.Contact(body, offer, "deny-' + why + '", DateTime.UtcNow);\n'
+                         '                return null;\n            }' for test, why in zip(tests, reasons))
     substitute("MarketTravel", [
+        (guards, observed + '\n            LW.Town.Contact(body, offer, "compare", DateTime.UtcNow);'),
         ("                WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);",
          '                WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);\n'
          '                LW.Town.Contact(body, offer, plan == null ? "noorder" : "order", DateTime.UtcNow);'),
@@ -167,4 +187,15 @@ def install(lab, meta, cycle=False):
          '            IronCounter foundry = shop as IronCounter;'),
         ("return 0;\n            return Quote(shop, seller, product, count);",
          'return LW.Town.Bid(shop, seller, product, count, 0, "foundry");\n'
-         '            return LW.Town.Bid(shop, seller, product, count, Quote(shop, seller, product, count), "quote");')])
+         '            string reason;\n'
+         '            int quote = Quote(shop, seller, product, count, out reason);\n'
+         '            return LW.Town.Bid(shop, seller, product, count, quote, reason);'),
+        ("            return Quote(shop, seller, product, product.Amount);",
+         "            string unused;\n            return Quote(shop, seller, product, product.Amount, out unused);"),
+        ("private static int Quote(BaseVendor shop, Mobile seller, Item product, int count)\n        {",
+         "private static int Quote(BaseVendor shop, Mobile seller, Item product, int count, out string reason)\n"
+         '        {\n            reason = "noSellableLine";'),
+        ("if ((foundry != null || !line.IsResellable(product)) && ShopOrder.AddCost(line.GetSellPriceFor(product, skill), count, ref price)",
+         "bool eligible = foundry != null || !line.IsResellable(product);\n"
+         '                    reason = eligible ? "pricedLine" : "resellable";\n'
+         "                    if (eligible && ShopOrder.AddCost(line.GetSellPriceFor(product, skill), count, ref price)")])

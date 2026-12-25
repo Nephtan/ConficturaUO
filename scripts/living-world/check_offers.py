@@ -8,6 +8,7 @@ from check_chain import cash, direct, moves
 listing = "ms tag owner opened expires clock item product units gold buying stage buyer".split()
 contact = "ms tag buyer owner opened clock stage funds product units gold".split()
 market = "ms tag actor stage owner buying units gold product item".split()
+batch = "ms tag buyer product units gold buyers recipe preferred".split()
 material = {"IronIngot", "Log"}
 
 
@@ -15,9 +16,10 @@ def book(boot):
     records = [r.split("\t") for r in boot.get("town", ())]
     sales = []
     checks = {}
+    pending = {}
     end_ms = None
     end_clock = None
-    for data in records:
+    for ordinal, data in enumerate(records):
         tag = data[1]
         if tag == "flush":
             assert data[2] == "0"
@@ -46,6 +48,18 @@ def book(boot):
                 r = checks[key]
                 assert all(event[k] == r[k] for k in ("owner", "opened", "product", "units", "gold"))
                 r["events"].append(event)
+                if event["stage"] == "compare":
+                    assert event["buyer"] not in pending
+                    pending[event["buyer"]] = event
+        elif tag == "batch":
+            result = row(batch, data)
+            if result["product"] in material:
+                start = pending.pop(result["buyer"])
+                assert result["ms"] >= start["ms"]
+                assert all(result[k] == start[k] for k in ("buyer", "product", "units", "gold"))
+                assert result["preferred"] in ("True", "False")
+                assert result["recipe"] != "-" or result["preferred"] == "False"
+                start["batch"] = result
         elif tag == "market":
             event = row(market, data)
             if event["buying"] != "False" or event["product"] not in material:
@@ -57,6 +71,10 @@ def book(boot):
             found = next((r for r in reversed(sales) if r["item"] == event["item"] and
                           r["owner"] == event["owner"]), None)
             assert found and all(event[k] == found[k] for k in ("units", "gold", "product"))
+            if event["stage"] == "posted":
+                assert "announcement" not in found and event["ms"] >= found["posted"]
+                found["announcement"] = ordinal
+                found["announcedMs"] = event["ms"]
             found["market"].append(event)
         elif tag == "direct":
             event = row(direct, data)
@@ -67,6 +85,7 @@ def book(boot):
                 r["deals"].append(event)
     if sales:
         assert end_ms is not None
+    assert not pending or boot.get("forced")
     return sales, end_ms, end_clock
 
 
@@ -114,16 +133,21 @@ def outcome(r, end_ms, end_clock, interrupted=False):
         assert stages["published"] == 1 and stages["withdrawn"] <= 1
     buyers = sorted({x["buyer"] for x in eligible if x["stage"] == "qualified"} |
                     {x["actor"] for x in settled})
+    probes = [dict(x, elapsedMs=round((x["clock"]-r["opened"])/10000, 3),
+                   inWindow=600000000 <= x["clock"]-r["opened"] < 3000000000)
+              for x in r["events"] if x["stage"] == "compare" or x["stage"].startswith("deny-")]
     contacts = [(x["ms"], x["buyer"], x["stage"], x.get("funds"),
                  round((x["clock"]-r["opened"])/10000, 3)) for x in r["events"]
                 if x["buyer"] and x["stage"] in ("answer", "together", "benefit", "access", "noaccess",
                                                   "qualified", "refused", "order", "noorder")]
     return dict(boot=r["boot"], owner=r["owner"], item=r["item"], product=r["product"], units=r["units"],
+                announcement=r.get("announcement"), announcedMs=r.get("announcedMs"), openedUtc=r["opened"],
                 gold=r["gold"], postedMs=r["posted"], closedMs=close, observedMs=observed, end=reason,
                 lifecycleObserved=native, eligibleCeilingMs=round(possible, 3),
                 confirmedContinuousMs=0 if not possible else None, qualifiedOrPaid=buyers,
                 qualifyingChecks=[(x["ms"], x["buyer"]) for x in eligible if x["stage"] == "qualified"],
                 contacts=contacts if native else None,
+                orderChecks=probes or None, currentAfterProtection=sum(x["stage"] == "current" for x in eligible),
                 counts=dict(stages), residentWindowChecks=dict(Counter(x["stage"] for x in eligible)),
                 knownExpiry=bool(stages["expired"]) if native else None,
                 eligibleTimeCensored=not possible and not settled and reason in ("restartOrCutoff", "interrupted"),
