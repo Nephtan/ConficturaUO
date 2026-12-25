@@ -12,7 +12,7 @@ batch = "ms tag buyer product units gold buyers recipe preferred".split()
 material = {"IronIngot", "Log"}
 
 
-def book(boot):
+def book(boot, products=material):
     records = [r.split("\t") for r in boot.get("town", ())]
     sales = []
     checks = {}
@@ -28,7 +28,7 @@ def book(boot):
             end_clock = int(data[3])
         elif tag == "listing":
             item = row(listing, data)
-            if item["product"] not in material or item["buying"] != "False":
+            if item["product"] not in products or item["buying"] != "False":
                 continue
             key = item["owner"], item["opened"]
             if item["stage"] == "published":
@@ -43,7 +43,7 @@ def book(boot):
             r["events"].append(item)
         elif tag == "contact":
             event = row(contact, data)
-            if event["product"] in material:
+            if event["product"] in products:
                 key = event["owner"], event["opened"]
                 r = checks[key]
                 assert all(event[k] == r[k] for k in ("owner", "opened", "product", "units", "gold"))
@@ -53,7 +53,7 @@ def book(boot):
                     pending[event["buyer"]] = event
         elif tag == "batch":
             result = row(batch, data)
-            if result["product"] in material:
+            if result["product"] in products:
                 start = pending.pop(result["buyer"])
                 assert result["ms"] >= start["ms"]
                 assert all(result[k] == start[k] for k in ("buyer", "product", "units", "gold"))
@@ -62,7 +62,7 @@ def book(boot):
                 start["batch"] = result
         elif tag == "market":
             event = row(market, data)
-            if event["buying"] != "False" or event["product"] not in material:
+            if event["buying"] != "False" or event["product"] not in products:
                 continue
             if event["stage"] == "posted" and not checks:
                 r = dict(boot=boot["index"], **{k: event[k] for k in ("owner", "item", "product", "units", "gold")},
@@ -78,7 +78,7 @@ def book(boot):
             found["market"].append(event)
         elif tag == "direct":
             event = row(direct, data)
-            if event["product"] in material:
+            if event["product"] in products:
                 r = next(x for x in reversed(sales) if x["item"] == event["item"] and
                          x["owner"] == event["seller"])
                 assert all(event[k] == r[k] for k in ("product", "gold", "units"))

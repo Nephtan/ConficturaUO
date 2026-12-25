@@ -1,5 +1,29 @@
 """Separate the wizard, adventurer and universal hunt conditions under the actual decision logger."""
 from check_journey import classify
+from check_careers import cold
+from check_cycle import immutable, condition
+from copy import deepcopy
+
+
+def persistence():
+    saved = dict(assets={91: 3}, lots={92: 1}, people={1: dict.fromkeys(immutable, 0)},
+                 skills={1: dict.fromkeys(condition[4:], 0)})
+    saved["skills"][1].update(outings=4, resting="True")
+    loaded = deepcopy(saved)
+    loaded["skills"][1].update(outings=0, resting="False")
+    delta, seen, invalid = cold(saved, loaded)
+    assert delta == dict(assets=0, lots=0, outings=1, resting=1)
+    assert seen == {1: ((4, "True"), (0, "False"))} and not invalid
+    assert cold(saved, saved)[2]
+    rejected = 1
+    for key in saved:
+        for field in (loaded[key][1] if key in ("people", "skills") else loaded[key]):
+            wrong = deepcopy(loaded)
+            part = wrong[key][1] if key in ("people", "skills") else wrong[key]
+            part[field] = "True" if field == "resting" else -1
+            assert cold(saved, wrong)[2]
+            rejected += 1
+    print("documented reset retained, corrupt openings rejected", rejected)
 
 
 def equipment():
@@ -42,3 +66,4 @@ def equipment():
 if __name__ == "__main__":
     assert __debug__
     equipment()
+    persistence()

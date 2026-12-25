@@ -42,6 +42,24 @@ def actor(events, who, cohort):
                 alms=dict(debits=debits, deposits=deposits, remembered=reports_))
 
 
+def cold(previous, opening):
+    # ResidentMobile v0 reconstructs both planning fields at their defaults on every cold load.
+    # Keep the exact change per person and reject nondefault openings, even if unchanged.
+    delta = difference(previous, opening)
+    transient = {}
+    for who, after in opening["skills"].items():
+        before = previous["skills"][who]
+        old = (before["outings"], before["resting"])
+        new = (after["outings"], after["resting"])
+        if old != new:
+            transient[who] = (old, new)
+        if new != (0, "False"):
+            delta["unreset"] = delta.get("unreset", 0)+1
+    assert opening["skills"].keys() == previous["skills"].keys() == opening["people"].keys()
+    invalid = any(v for k, v in delta.items() if k not in ("outings", "resting"))
+    return delta, transient, invalid
+
+
 def study(data):
     a = data["args"]
     assert a["careers"] and a["journey"] and a["continuity"] and a["field_trace"] and a["roster"] in roles
@@ -95,8 +113,8 @@ def study(data):
         assert [census[j]["mark"] for j in (0, -1)] == ["opening", "end"]
         assert all(p["people"].keys() == start.keys() for p in census)
         if previous:
-            period["cold"] = difference(previous, census[0])
-            if any(period["cold"].values()):
+            period["cold"], period["transient"], invalid = cold(previous, census[0])
+            if invalid:
                 r["gaps"].append([index, "cold", period["cold"]])
         previous = census[-1]
         for who in start:

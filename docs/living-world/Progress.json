@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T14:50:52Z",
-  "resume": "Run the E31a ordinary four-person timber rotation at Britain once and reconcile real movement, supply, paid outcomes and first failures. P14 stays unconditional.",
+  "updated": "2026-12-25T15:15:14Z",
+  "resume": "Run the prespecified mixed Britain four once, no scale increase or change to P14. Finish the retained iron audit. Address first failed ordinary link under current rules.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Rotate remaining specialties with actual starts. Keep Lodoria no-route separate from missing products, E26 repeated scope and E29 due-contact order. Verify real replenishment, wear, renewal and cold reuse without changing prices.",
+      "next": "Complete the second small Britain roster. Audit iron consumption for each paid item, distinguish livelihood and replacement from shelf replenishment.",
       "reports": [
         "E1",
         "E2",
@@ -212,7 +212,8 @@
         "E25",
         "E26",
         "E27",
-        "E30"
+        "E30",
+        "E31"
       ]
     },
     {
@@ -588,7 +589,8 @@
         "E25",
         "E27",
         "E30",
-        "E31a"
+        "E31a",
+        "E31"
       ]
     },
     "earnedPrivateHomes": {
@@ -674,7 +676,8 @@
         "E29a",
         "E29stop",
         "E29",
-        "E30"
+        "E30",
+        "E31"
       ]
     },
     "professionLivelihoods": {
@@ -715,7 +718,8 @@
         "R6",
         "E28",
         "E30",
-        "E31a"
+        "E31a",
+        "E31"
       ]
     },
     "residentExchange": {
@@ -741,7 +745,8 @@
         "E25",
         "E27",
         "E29a",
-        "E29stop"
+        "E29stop",
+        "E31"
       ]
     },
     "residentHomeVendors": {
@@ -931,7 +936,8 @@
         "E29stop",
         "E29",
         "P14owner",
-        "E31a"
+        "E31a",
+        "E31"
       ]
     },
     "restoreRollback": {
@@ -1031,7 +1037,8 @@
     "originalEleven": {
       "status": "Active",
       "results": [
-        "E11"
+        "E11",
+        "E31"
       ]
     },
     "P1": {
@@ -1211,6 +1218,16 @@
       "ownerPolicy": "Keep current stop until progress is verified (recommended).",
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open"
+    },
+    "milestones": {
+      "source": "Jeremy, 25 December 2026, approved milestone order during E31",
+      "sequence": [
+        "Ordinary repeat livelihood through setback and recovery",
+        "Mixed community with consumption and exchange",
+        "Lawful repeat expedition with player participation",
+        "Safe expansion and all release gates"
+      ],
+      "scope": "See DEVELOPMENT.md. No acceptance, economic rules or pressure stop changed."
     }
   },
   "failedRevisions": {
@@ -2209,6 +2226,13 @@
       "utc": "2026-12-25T14:50:52Z",
       "summary": "Rotate two four-person Britain starts and observe actual native steps",
       "receipts": []
+    },
+    "E31": {
+      "utc": "2026-12-25T15:15:14Z",
+      "summary": "Separate timber livelihood, door crossings and verified route movement",
+      "receipts": [
+        "lw138.json.gz"
+      ]
     }
   }
 }
