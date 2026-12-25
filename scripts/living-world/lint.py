@@ -103,6 +103,14 @@ with lab.exclusive():
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]
+            if "Terrain" in sys.argv:
+                import terrain
+                lab.require(set(sys.argv[1:]) == {"Session", "Terrain", "Slots"}, "Unexpected terrain overlays")
+                target = lab.stage / terrain.original
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(lab.root / terrain.original, target)
+                terrain.inject(lab, {})
+                files = [target if f == lab.root / terrain.original else f for f in files]
             for probe in sys.argv[1:]:
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
                 dest = lab.stage / (probe + ".cs")

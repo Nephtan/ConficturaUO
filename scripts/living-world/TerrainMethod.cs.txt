@@ -1,0 +1,44 @@
+        internal static IEnumerable<Waypoint> Terrain(Map map, int x, int y, SiteUse? purpose = null)
+        {
+            if (!WorldActors.Playable(map) || x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                yield break;
+            HarvestDefinition ore = Mining.System.OreAndStone;
+            HarvestDefinition wood = Lumberjacking.System.Definition;
+            bool mines = !purpose.HasValue || purpose == SiteUse.Mountain;
+            bool trees = !purpose.HasValue || purpose == SiteUse.Tree;
+            bool stations = !purpose.HasValue || purpose == SiteUse.Forge || purpose == SiteUse.Anvil;
+            if (mines)
+            {
+                int id = map.Tiles.GetLandTile(x, y).ID & TileData.MaxLandValue;
+                if (ore.Validate(id))
+                    yield return new Waypoint(SiteUse.Mountain, map, new Point3D(x, y, map.GetAverageZ(x, y)), ore.MaxRange, id, false);
+            }
+            foreach (StaticTile tile in map.Tiles.GetStaticTiles(x, y, false))
+            {
+                int key = (tile.ID & 0x3FFF) | 0x4000;
+                Point3D p = new Point3D(x, y, tile.Z);
+                if (trees && wood.Validate(key))
+                    yield return new Waypoint(SiteUse.Tree, map, p, wood.MaxRange, tile.ID, true);
+                if (mines && ore.Validate(key))
+                    yield return new Waypoint(SiteUse.Mountain, map, p, ore.MaxRange, tile.ID, true);
+                if (stations && (Forge(tile.ID) || Anvil(tile.ID)))
+                {
+                    SiteUse equipment = Forge(tile.ID) ? SiteUse.Forge : SiteUse.Anvil;
+                    if (!purpose.HasValue || purpose == equipment)
+                        yield return new Waypoint(equipment, map, p, 2, tile.ID, true);
+                }
+            }
+            // The station callers check actual equipment separately via Waypoint.For.
+            if (!trees && !mines)
+                yield break;
+            foreach (Item item in map.GetSector(x, y).Items)
+            {
+                if (!(item is Server.Items.Static) || item.Movable || item.X != x || item.Y != y || item.Deleted)
+                    continue;
+                int key = (item.ItemID & 0x3FFF) | 0x4000;
+                if (trees && wood.Validate(key))
+                    yield return new Waypoint(SiteUse.Tree, item, wood.MaxRange);
+                if (mines && ore.Validate(key))
+                    yield return new Waypoint(SiteUse.Mountain, item, ore.MaxRange);
+            }
+        }

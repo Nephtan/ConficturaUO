@@ -85,14 +85,15 @@ def check():
         assert accepts(*journey, *flags) is not True
         checks += 1
     from market_window import manual_cut
-    area = tuple("--world frozen --cold --probe Districts --seconds 240 --cpu dual".split())
-    assert accepts(*area) is not True and accepts(*area, "--slots") is True
-    checks += 2
-    for flags in (("--world", "empty"), ("--seconds", "241"), ("--periods", "2"), ("--people", "1"),
-                  ("--arch", "x64"), ("--cpu", "host"), ("--source", "4a549cf5"), ("--overlay", "invalid"),
-                  ("--chain",), ("--custody",), ("--profile",), ("--journey",), ("--layout", "town")):
-        assert accepts(*area, "--slots", *flags) is not True
-        checks += 1
+    for name in ("Districts", "Terrain"):
+        area = tuple(("--world frozen --cold --probe " + name + " --seconds 240 --cpu dual").split())
+        assert accepts(*area) is not True and accepts(*area, "--slots") is True
+        checks += 2
+        for flags in (("--world", "empty"), ("--seconds", "241"), ("--periods", "2"), ("--people", "1"),
+                      ("--arch", "x64"), ("--cpu", "host"), ("--source", "4a549cf5"), ("--overlay", "invalid"),
+                      ("--chain",), ("--custody",), ("--profile",), ("--journey",), ("--layout", "town")):
+            assert accepts(*area, "--slots", *flags) is not True
+            checks += 1
     for counts, writing, strategies, valid in (((0, 0, 0, 1), True, 1, True), ((0, 1, 1, 2), True, 2, False),
                                               ((0, 0, 0, 1), True, 2, False), ((0, 1, 1, 1), True, 1, False),
                                               ((0, 0, 0), False, 0, True), ((0, 1, 1), False, 1, False)):

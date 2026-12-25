@@ -1,0 +1,170 @@
+// Disposable paired enumerations inside one uninterrupted game-thread callback. No actor acts on this data.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Server;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Stopwatch = System.Diagnostics.Stopwatch;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static partial class ResidentRegistry
+    {
+        internal static SettlementPlan StudyPlan { get { return m_Plan; } }
+    }
+}
+
+namespace LW
+{
+    public static class Terrain
+    {
+        private const string FileName = "_lw/terrain.tsv";
+        private static readonly SiteUse?[] Uses = { SiteUse.Mountain, SiteUse.Tree, SiteUse.Forge, SiteUse.Anvil, null };
+        private static readonly Point2D[] Offsets = new Point2D[9409];
+        private static readonly Slice Original = new Slice(), Trial = new Slice();
+        private static readonly StringBuilder Record = new StringBuilder();
+        private static int Boot, Town, Start;
+        private static bool Ended;
+        private static Timer Pulse;
+
+        private sealed class Slice
+        {
+            internal readonly List<Waypoint> Results = new List<Waypoint>(2048);
+            internal readonly int[] Boundaries = new int[256];
+            internal long Ticks, Bytes;
+
+            internal void Run(Map map, Point3D center, int n, SiteUse? use, bool changed)
+            {
+                Results.Clear();
+                long size = GC.GetAllocatedBytesForCurrentThread();
+                long begin = Stopwatch.GetTimestamp();
+                for (int j = 0; j < n; ++j)
+                {
+                    Point2D p = Offsets[Start + j];
+                    int x = center.X + p.X, y = center.Y + p.Y;
+                    if (changed)
+                    {
+                        foreach (Waypoint w in Waypoint.ForTask(map, x, y, use))
+                            Results.Add(w);
+                    }
+                    else
+                    {
+                        foreach (Waypoint w in Waypoint.Terrain(map, x, y))
+                            if (!use.HasValue || w.Purpose == use)
+                                Results.Add(w);
+                    }
+                    Boundaries[j] = Results.Count;
+                }
+                Ticks = Stopwatch.GetTimestamp() - begin;
+                Bytes = GC.GetAllocatedBytesForCurrentThread() - size;
+            }
+        }
+
+        private static void Guard()
+        {
+            if (NetState.Instances.Count != 0 || DialogueProvider.Available || World.Saving || World.Loading ||
+                !ResidentRegistry.Healthy || ResidentRegistry.ActiveCount != 0 || ResidentRegistry.Count != 0 ||
+                ResidentRegistry.StudyPlan.Towns.Count != 34 || ResidentRegistry.StudyPlan.Target != 0 ||
+                DailyLife.WorkRadius != 48 || Boot < 0 || Boot > 1)
+                throw new InvalidOperationException("Unexpected terrain survey conditions");
+        }
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += delegate
+            {
+                Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+                Guard();
+                if (File.Exists(FileName))
+                    throw new InvalidOperationException("Previous survey");
+                int index = 0;
+                Offsets[index++] = new Point2D(0, 0);
+                for (int r = 1; r <= DailyLife.WorkRadius; ++r)
+                    for (int edge = 0; edge < 4; ++edge)
+                        for (int t = -r; t < r; ++t)
+                            Offsets[index++] = new Point2D(edge == 0 ? t : edge == 1 ? r : edge == 2 ? -t : -r,
+                                edge == 0 ? -r : edge == 1 ? t : edge == 2 ? r : -t);
+                Dictionary<Point2D, bool> seen = new Dictionary<Point2D, bool>();
+                foreach (Point2D offset in Offsets)
+                    seen[offset] = true;
+                if (index != Offsets.Length || seen.Count != index)
+                    throw new InvalidOperationException("Incomplete coverage");
+                Session.EarlyFinish = delegate { return Ended; };
+                Session.Observed += Cut;
+                Pulse = Timer.DelayCall(TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(25), Step);
+            };
+        }
+
+        private static void Cut(string kind)
+        {
+            if (kind != "end")
+                return;
+            Guard();
+            Pulse.Stop();
+            File.AppendAllText(FileName, "end\t" + Town + "\t" + Start + "\t" + Boot + "\t" +
+                Stopwatch.Frequency + Environment.NewLine);
+        }
+
+        private static void Compare(Map map, Point3D center, int count, int k)
+        {
+            SiteUse? use = Uses[k];
+            bool trialFirst = (Boot + Town + Start / 256 + k) % 2 == 0;
+            Slice first = trialFirst ? Trial : Original;
+            Slice second = trialFirst ? Original : Trial;
+            first.Run(map, center, count, use, trialFirst);
+            second.Run(map, center, count, use, !trialFirst);
+
+            int ground = 0, tile = 0, item = 0;
+            for (int i = 0; i < count; ++i)
+                if (Original.Boundaries[i] != Trial.Boundaries[i])
+                    throw new InvalidOperationException("Different terrain counts");
+            for (int i = 0; i < Original.Results.Count; ++i)
+            {
+                Waypoint a = Original.Results[i], b = Trial.Results[i];
+                if (a.Purpose != b.Purpose || a.Facet != b.Facet || a.Focus != b.Focus || a.Reach != b.Reach ||
+                    a.Static != b.Static || a.Art != b.Art || !Object.ReferenceEquals(a.Entity, b.Entity) ||
+                    a.Generation != b.Generation || !Object.ReferenceEquals(a.Mark, b.Mark))
+                    throw new InvalidOperationException("Different terrain output");
+                if (a.Entity != null)
+                    ++item;
+                else if (a.Static)
+                    ++tile;
+                else
+                    ++ground;
+            }
+            Record.AppendLine(String.Join("\t", new object[] { "block", Town + 1, Start, count, k,
+                trialFirst ? 1 : 0, Original.Ticks, Trial.Ticks, Original.Bytes, Trial.Bytes, ground, tile, item }));
+        }
+
+        private static void Step()
+        {
+            if (Ended)
+                return;
+            Guard();
+            Record.Length = 0;
+            bool extra = Town == 34;
+            SettlementPlan.Town town = ResidentRegistry.StudyPlan.Towns[extra ? 6 : Town];
+            Map map = Map.Maps[town.Facet];
+            Point3D center = extra ? new Point3D(1931, 2191, 5) : town.Center;
+            if (Start == 0)
+                Record.AppendLine(String.Join("\t", new object[] { "town", Town + 1, town.Facet,
+                    center.X, center.Y, center.Z }));
+            int count = Math.Min(256, Offsets.Length - Start);
+            for (int slot = 0; slot < Uses.Length; ++slot)
+                Compare(map, center, count, (Town + Start / 256 + slot) % Uses.Length);
+            File.AppendAllText(FileName, Record.ToString());
+            Start += count;
+            if (Start == Offsets.Length)
+            {
+                Start = 0;
+                if (++Town == 35)
+                {
+                    Ended = true;
+                    Pulse.Stop();
+                }
+            }
+        }
+    }
+}

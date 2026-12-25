@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T13:49:20Z",
-  "resume": "Compare native terrain at Lodoria and the 34 settlements. Measure a purpose filter under the same tile budget, ordered outputs and protections before considering production changes. Keep P14 held, other phase work active.",
+  "updated": "2026-12-25T13:50:36Z",
+  "resume": "Execute R6a with the next fresh label lw134. Inspect any failure before follow-up. P14 still held. Do not overlap tests.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -521,7 +521,8 @@
         "P10",
         "P14",
         "R5",
-        "E27"
+        "E27",
+        "R6a"
       ]
     },
     "humanCountContinuity": {
@@ -687,7 +688,8 @@
         "E25",
         "E26",
         "E27a",
-        "E27"
+        "E27",
+        "R6a"
       ]
     },
     "residentExchange": {
@@ -2100,6 +2102,11 @@
       "receipts": [
         "lw133.json.gz"
       ]
+    },
+    "R6a": {
+      "utc": "2026-12-25T13:50:36Z",
+      "summary": "Freeze the local terrain comparison and its stop conditions",
+      "receipts": []
     }
   }
 }
