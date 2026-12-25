@@ -19,7 +19,7 @@ def lines(rows, i, actor, phase):
 
 
 def trace(data):
-    sources, smelts = None, {}
+    sources, smelts, peers = None, {}, {}
     attempts, transfers, gaps, receipts = [], [], [], []
     asks = list(examine(data))
     for b in data["boots"]:
@@ -57,9 +57,10 @@ def trace(data):
             elif tag == "made":
                 x = row(made, v)
                 if x["id"] == miner and x["source"] == "Smelt" and x["product"] == "IronIngot":
-                    origin = sources["ingots"].get(x["item"])
+                    origin = sources["ingots"].get((period, i))
                     if origin:
-                        assert origin["boot"] == period and origin["units"] == x["units"]
+                        assert origin["item"] == x["item"] and origin["units"] == x["units"]
+                        assert x["item"] not in smelts
                         smelts[x["item"]] = origin.copy()
                 elif x["id"] == smith and x["source"] in ("Craft", "Sample"):
                     if active is None or active["product"] != x["product"]:
@@ -75,6 +76,7 @@ def trace(data):
                     continue
                 assert v[10] == "True" and a["units"] + c["units"] == int(v[9])
                 a.update(units=int(v[9]), assembledMs=ms, boot=period, ore=a["ore"]+c["ore"],
+                         charged=a["charged"]+c["charged"],
                          lostHalfIngots=a["lostHalfIngots"] + c["lostHalfIngots"],
                          tools=a["tools"]+c["tools"], wear=None if a["wear"] is None or c["wear"] is None
                          else a["wear"]+c["wear"])
@@ -99,6 +101,9 @@ def trace(data):
             elif tag == "direct" and v[8] == "paid" and v[5] == "IronIngot":
                 x = row(direct, v)
                 transfers.append(x | dict(boot=period, production=smelts.pop(x["item"], None)))
+                if x["buyer"] == smith:
+                    assert x["item"] not in peers
+                    peers[x["item"]] = x["units"]
             elif tag == "recipe" and int(v[2]) == smith:
                 x = row(recipe, v)
                 inventory = lines(rows, i, smith, x["phase"])
@@ -114,10 +119,17 @@ def trace(data):
                     before = active["before"]
                     spent = {ident: n-inventory.get(ident, 0) for ident, n in before.items()
                              if inventory.get(ident, 0) < n}
-                    peers = {z["item"] for z in transfers if z["buyer"] == smith}
                     active.update(endMs=ms, endUses=x["uses"], state=x["phase"], after=inventory, consumed=spent,
                                   fromPeer=sum(n for k, n in spent.items() if k in peers))
+                    for k in spent.keys() & peers.keys():
+                        assert peers[k] == before[k]
+                        if k in inventory:
+                            peers[k] = inventory[k]
+                        else:
+                            del peers[k]
                     active = None
+    if sources is not None:
+        sources["ingots"] = list(sources["ingots"].values())
     return dict(complete=data["success"], asks=asks, transfers=transfers, attempts=attempts, receipts=receipts,
                 remainingTracedIron=smelts, extraction=sources, gaps=gaps)
 

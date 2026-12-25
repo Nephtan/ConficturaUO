@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T20:25:25Z",
-  "resume": "M1 only. Check lease, MINING.md, ECONOMY.md, DEVELOPMENT.md, and lw155. Do not rerun a stopped stage. Reconcile any conditional payment to real shortage, source, bills, shelf and cold state. All guards and P14 apply.",
+  "updated": "2026-12-25T20:46:28Z",
+  "resume": "M1 only. Read MINING.md, ECONOMY.md and DEVELOPMENT.md. Inspect lease and lw156 before work. Final reversed order check then ordinary save-first lives. Preserve P14, every stop and failed or unexposed life. Never restart a stopped run.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-6b, compare actual replenishment with both arms using the same experimental route. Only one changed policy.",
+      "next": "M1 only. Reverse the order once in lw156. Evaluate the complete first ordinary renewal under the save-first criteria.",
       "reports": [
         "E1",
         "E2",
@@ -227,7 +227,8 @@
         "M1-4",
         "M1-5",
         "M1-6",
-        "M1-6a"
+        "M1-6a",
+        "M1-6b"
       ]
     },
     {
@@ -728,7 +729,8 @@
         "M1-4",
         "M1-5",
         "M1-6",
-        "M1-6a"
+        "M1-6a",
+        "M1-6b"
       ]
     },
     "professionLivelihoods": {
@@ -781,7 +783,8 @@
         "M1-4",
         "M1-5",
         "M1-6",
-        "M1-6a"
+        "M1-6a",
+        "M1-6b"
       ]
     },
     "residentExchange": {
@@ -1075,7 +1078,8 @@
         "M1-4",
         "M1-5",
         "M1-6",
-        "M1-6a"
+        "M1-6a",
+        "M1-6b"
       ]
     },
     "cleanShutdown": {
@@ -1525,7 +1529,8 @@
         "M1-4",
         "M1-5",
         "M1-6",
-        "M1-6a"
+        "M1-6a",
+        "M1-6b"
       ],
       "exposure": {
         "admission": 6,
@@ -1536,9 +1541,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw155",
+      "next": "lw156",
       "confirmed": 0,
-      "firstBreak": "No customer for made ingots, retail deficit without a current sellable line",
+      "firstBreak": "One bounded peer sale below allocated wear, prior earnings insufficient, tool still usable. No renewal exposure.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1554,7 +1559,8 @@
       },
       "refill": {
         "component": "lw154 prepared only",
-        "planned": "lw155",
+        "first": "lw155 7/10 refilled, independent parcel sold and used, not sustainable",
+        "planned": "lw156",
         "adoption": false
       }
     }
@@ -3063,6 +3069,37 @@
         1
       ],
       "intended": "lw155"
+    },
+    "M1-6b": {
+      "utc": "2026-12-25T20:46:28Z",
+      "summary": "Reconcile the first seven-unit refill and later independent peer parcel",
+      "receipts": [
+        "lw155.json.gz"
+      ],
+      "life": "lw-0/521",
+      "source": "d361c243",
+      "entrySkill": 29,
+      "matchingMs": 242367,
+      "adopted": false,
+      "netGold": [
+        -3,
+        -12
+      ],
+      "refill": {
+        "shop": 65610,
+        "units": 7,
+        "paid": 7,
+        "usedLater": null
+      },
+      "otherParcel": {
+        "buyer": 530,
+        "paid": 2,
+        "units": 10,
+        "used": 8,
+        "downstreamPaidOutsideMatch": 21
+      },
+      "earnedReplacement": false,
+      "proof": "one conditional sale, new peer sale and downstream use"
     }
   }
 }

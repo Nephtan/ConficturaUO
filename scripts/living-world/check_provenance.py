@@ -39,7 +39,8 @@ def combine():
 
     observed = replay(log)
     assert not observed["gaps"] and len(observed["combinations"]) == 2 and not observed["remainingOre"]
-    source = observed["ingots"][88]
+    source, = observed["ingots"].values()
+    assert source["item"] == 88
     assert source["ore"] == [81, 82, 83] and source["lostHalfIngots"] == 10
     assert source["wear"] == Fraction(66, 50)
     for item in ("82", "83"):
@@ -161,6 +162,58 @@ def mineral_controls(data):
     print("lw124 mixed sale excluded, five altered mining histories rejected")
 
 
+def serial_reuse(paid):
+    # One spent ingot before the split, two freshly produced under the same serial after restart.
+    number = 1073762339
+    audit = allocate(paid)
+    assert not audit["gaps"]
+    items = [x for x in audit["extraction"]["ingots"] if x["item"] == number]
+    assert [(x["boot"], x["units"]) for x in items] == [(1, 1), (2, 2)]
+    assert not set(items[0]["charged"]) & set(items[1]["charged"])
+    assert [(a["boot"], i["consumed"]) for a in audit["attempts"] for i in a["inputs"]
+            if i["item"] == number] == [(1, 1), (2, 2)]
+    assert all(number not in x["balance"] for x in audit["checkpoints"])
+    for mode in ("stillHeld", "sameBoot", "unpacked"):
+        altered = deepcopy(paid)
+        log = altered["boots"][1 if mode == "stillHeld" else 2]["town"]
+        if mode == "stillHeld":
+            log.remove("162707\tinput\t530\ttry\t1073762339\tIronIngot\t1")
+        else:
+            pos, = [j for j, line in enumerate(log) if "\tmade\t530\t1073762339\tIronIngot\t" in line]
+            fields = log[pos].split("\t")
+            if mode == "sameBoot":
+                fields[3] = "1073759427"
+            else:
+                fields[9] = "False"
+            log[pos] = "\t".join(fields)
+        try:
+            errors = allocate(altered)["gaps"]
+        except AssertionError:
+            continue
+        assert errors, mode
+    print("lw155 consumed serial reused, missing consumption, repeated issuance and unpacked output rejected")
+
+
+def two_customers(trial):
+    from check_cycle import mining
+    report = mining(trial)
+    assert not report["gaps"] and report["charged"] == 27 and report["chargesInSales"] == 20
+    counter, peer = report["sales"]
+    assert (counter["buyer"], counter["units"], counter["gold"], counter["fill"], counter["room"]) == (65610, 7, 7, 7, 10)
+    assert (peer["buyer"], peer["units"], peer["gold"], peer["fill"]) == (530, 10, 2, None)
+    assert report["statements"][-1]["netEarned"] == -3
+    chain = trace(through_save(trial))
+    paid, = chain["transfers"]
+    assert paid["item"] == peer["item"] == 1073761097
+    assert set(paid["production"]["charged"]) == set(peer["extraction"])
+    craft, = [x for x in chain["attempts"] if x.get("fromPeer")]
+    assert craft["consumed"] == {paid["item"]: 8} and craft["output"] == 1073766154
+    assert craft["sale"]["paid"] == 21 and craft["sale"]["ms"] > 242367
+    opening = next(x for x in trial["boots"][-1]["town"] if "\tasset\t530\t" in x and "\t1073761097\t" in x)
+    assert opening.split("\t")[5:7] == ["IronIngot", "2"]
+    print("lw155 seven refilled, ten transferred, eight used, two retained, later sale outside matched clock")
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw124":
@@ -182,6 +235,10 @@ def retained(data):
         if label in ("lw47", "lw54", "lw55"):
             exposure(label, name, trial)
         paid = through_save(trial)
+        if label == "lw155" and name == "control":
+            serial_reuse(paid)
+        if label == "lw155" and name == "refill":
+            two_customers(trial)
         result = trace(paid)
         if label == "lw47":
             assert not result["gaps"]

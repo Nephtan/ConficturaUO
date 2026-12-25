@@ -45,7 +45,7 @@ def allocate(data, lineage=None):
         assert worker == smith
         if physical(stamps[0]) != {k: v["units"] for k, v in inventory.items()}:
             gaps.append((index, "opening iron mismatch"))
-        for v in rows:
+        for ordinal, v in enumerate(rows):
             tag = v[1]
             if tag == "direct" and v[8] == "paid" and int(v[2]) == worker:
                 r = row(direct, v)
@@ -65,9 +65,9 @@ def allocate(data, lineage=None):
             elif tag == "made":
                 r = row(made, v)
                 if r["source"] == "Smelt" and r["product"] == "IronIngot":
-                    origin = sources["ingots"].get(r["item"])
+                    origin = sources["ingots"].get((index, ordinal))
                     if origin:
-                        assert origin["boot"] == index and origin["units"] == r["units"]
+                        assert origin["item"] == r["item"] and origin["units"] == r["units"]
                     wear = origin.get("wear") if origin else None
                     if wear is None:
                         gaps.append((index, r["item"], "unresolved extraction share"))
@@ -125,6 +125,8 @@ def allocate(data, lineage=None):
         if stamps[-1]["mark"] != "end" or physical(stamps[-1]) != {k: v["units"] for k, v in inventory.items()}:
             gaps.append((index, "closing iron mismatch"))
         checks.append(dict(boot=index, balance=physical(stamps[-1])))
+    if sources is not None:
+        sources["ingots"] = list(sources["ingots"].values())
     return dict(acquired=origins, attempts=entries, openIron=inventory, extraction=sources, checkpoints=checks, gaps=gaps)
 
 

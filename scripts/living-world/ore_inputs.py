@@ -7,7 +7,7 @@ from stock import ore
 tiny = 0x19B7
 
 
-def extraction(data, actor, grade="Iron", by_event=False):
+def extraction(data, actor, grade="Iron"):
     """Follow a single worker through the saved prefix, never across siblings."""
     mineral, refined = grade + "Ore", grade + "Ingot"
     lots, instruments, ingots = {}, {}, {}
@@ -37,6 +37,7 @@ def extraction(data, actor, grade="Iron", by_event=False):
         elif data["args"].get("cycle"):
             gaps.append((idx, "missing asset census"))
         harvest = []
+        issued = set()
         smelt = None
         for ordinal, v in enumerate(rows):
             tag, ms = v[1], int(v[0])
@@ -65,8 +66,7 @@ def extraction(data, actor, grade="Iron", by_event=False):
                             assert key not in lots and raw["units"] > 0 and raw["packed"] == "True"
                             lots[key] = dict(n=raw["units"], art=raw["art"], ore=[key], tools=[tool],
                                              wear=instruments.get(tool), loss=0)
-                            if by_event:
-                                lots[key]["charged"] = [(idx, ordinal, tool, key)]
+                            lots[key]["charged"] = [(idx, ordinal, tool, key)]
                     elif harvest or x["miss"] != "True":
                         gaps.append((idx, ms, "unmatched yield", len(harvest)))
                 harvest.clear()
@@ -79,10 +79,8 @@ def extraction(data, actor, grade="Iron", by_event=False):
                     lots.pop(keep, None)
                     continue
                 # Across restarts an old, consumed donor serial may be issued again.
-                identity = "charged" if by_event else "ore"
-                assert not set(a[identity]).intersection(b[identity])
-                if by_event:
-                    a["charged"].extend(b["charged"])
+                assert not set(a["charged"]).intersection(b["charged"])
+                a["charged"].extend(b["charged"])
                 a.update(n=2, ore=a["ore"]+b["ore"], tools=a["tools"]+b["tools"], loss=a["loss"]+b["loss"],
                          wear=None if a["wear"] is None or b["wear"] is None else a["wear"] + b["wear"])
                 pairs.append((idx, ms, keep, donor))
@@ -108,13 +106,14 @@ def extraction(data, actor, grade="Iron", by_event=False):
                     if out:
                         if raw and len(out) == 1 and n == 0 and lost == 0:
                             birth, product = out[0]
-                            key = (idx, birth) if by_event else product["item"]
-                            assert key not in ingots and product["packed"] == "True"
-                            ingots[key] = dict(units=product["units"], assembledMs=ms, boot=idx,
+                            # Serial.NewItem checks live items. A later boot can reuse a consumed serial.
+                            key = (idx, birth)
+                            assert key not in ingots and product["item"] not in issued and product["packed"] == "True"
+                            issued.add(product["item"])
+                            ingots[key] = dict(units=product["units"], assembledMs=ms, boot=idx, birth=birth,
+                                               charged=raw["charged"], item=product["item"], product=refined,
                                                ore=raw["ore"], tools=raw["tools"], wear=raw["wear"],
                                                lostHalfIngots=raw["loss"])
-                            if by_event:
-                                ingots[key].update(charged=raw["charged"], item=product["item"], product=refined)
                         else:
                             gaps.append((idx, ms, "uncertain smelt", item))
                             lots.pop(item, None)

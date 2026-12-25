@@ -283,7 +283,7 @@ def mining(data):
               and r[7] == "Gather" and r[4].endswith("Ore")}
     born = {}
     for grade in sorted(grades):
-        life = extraction(dict(data, boots=path), actor, grade=grade, by_event=True)
+        life = extraction(dict(data, boots=path), actor, grade=grade)
         gaps.extend(life["gaps"])
         assert not born.keys() & life["ingots"].keys()
         born.update(life["ingots"])

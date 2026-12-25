@@ -110,8 +110,8 @@ def process(data):
                     assert key not in ingots and v[9] == "True"
                     part = dict(units=units, remaining=units, acquired=index)
                     if source == "Smelt":
-                        origin = self_mined["ingots"][key]
-                        assert origin["boot"] == index and origin["units"] == units and gold == 0
+                        origin = self_mined["ingots"][index, pos]
+                        assert origin["item"] == key and origin["units"] == units and gold == 0
                         part.update(source="own", cost=origin["wear"], ore=origin["ore"])
                     elif source == "Listing":
                         route = from_peer[index, key]
