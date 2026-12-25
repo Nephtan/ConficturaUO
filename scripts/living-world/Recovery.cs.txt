@@ -1,0 +1,57 @@
+private static void Sample()
+        {
+            ++samples;
+            if (NetState.Instances.Count != 0 || World.Saving || !manager.Enabled)
+                throw new Exception("Boundary");
+            foreach (Mobile m in keys.Keys) Snapshot(m,"sample");
+            if (!entered && clock.ElapsedMilliseconds >= 1800)
+            {
+                entered = true;
+                Snapshot(transfer,"prejoin");
+                manager.ArmTestMobile(transfer);
+                manager.DecideCombatantChange(new TurnCombatantChangeRequest(transfer,null,partner));
+                Snapshot(transfer,"join");
+                joined = TurnBasedCombatBridge.GetTime(transfer).Ticks;
+                Snapshot(pending,"prejoin");
+                manager.ArmTestMobile(pending);
+                manager.DecideCombatantChange(new TurnCombatantChangeRequest(pending,null,spare));
+                Snapshot(pending,"join");
+                if (!manager.ForceDissolve(pending,"pending exit")) throw new Exception("Pending exit");
+                Snapshot(pending,"leave");
+                Snapshot(interrupted,"prestop");
+                BandageContext bc = BandageContext.GetClockContext(interrupted);
+                if (bc != null) bc.StopHeal();
+                Snapshot(interrupted,"stop");
+            }
+            if (entered && !exited && TurnBasedCombatBridge.GetTime(transfer).Ticks - joined >= TimeSpan.TicksPerSecond * 10L)
+            {
+                exited = true;
+                Snapshot(transfer,"preleave");
+                if (!manager.ForceDissolve(transfer,"equal exposure")) throw new Exception("Exit");
+                Snapshot(transfer,"leave");
+            }
+            if (!restored && clock.ElapsedMilliseconds >= 5200)
+            {
+                restored = true;
+                Snapshot(restock,"beforeRestock");
+                restock.Backpack.DropItem(new Bandage(3));
+                Snapshot(restock,"afterRestock");
+                Snapshot(fed,"beforeMeal");
+                BreadLoaf bread = new BreadLoaf();
+                fed.Backpack.DropItem(bread);
+                fed.Use(bread);
+                Snapshot(fed,"afterMeal");
+                Write(clock.ElapsedMilliseconds+"\tfed\tconsumed\t"+bread.Deleted);
+            }
+            if (clock.ElapsedMilliseconds < 19000)
+            {
+                Timer.DelayCall(TimeSpan.FromMilliseconds(100),Sample);
+                return;
+            }
+            foreach (Mobile m in keys.Keys) Snapshot(m,"end");
+            rows.Add("summary\t"+keys.Count+"\t"+samples+"\t"+lost+"\t"+NetState.Instances.Count);
+            File.WriteAllLines("_lw/recovery.tsv",rows.ToArray());
+            manager.Disable("end of study");
+        }
+    }
+}

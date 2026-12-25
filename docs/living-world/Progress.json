@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T00:53:34Z",
-  "resume": "A1 prerequisites and transfer. E1 iron and textile chains. See latest journal.",
+  "updated": "2026-12-25T00:59:46Z",
+  "resume": "E1 quote eligibility and chain tracing. Profile actual costly failures. Keep next tests single file.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -89,8 +89,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "reports": []
+      "next": "Profile failed checks before any suppression. Extend to mixed witnesses, lethal threats, interruption, orders, control and exception families.",
+      "reports": [
+        "A1"
+      ]
     },
     {
       "id": "04",
@@ -147,10 +149,12 @@
         "realHuntParity"
       ],
       "historical": "Active",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "reports": []
+      "next": "Link native treatment, inventory provenance, replacement and survival. Include no-decision and interrupted actors.",
+      "reports": [
+        "A1"
+      ]
     },
     {
       "id": "08",
@@ -264,8 +268,10 @@
     },
     "baseAndOmniAI": {
       "phase": "03",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "A1"
+      ]
     },
     "spawnsAndFacets": {
       "phase": "04",
@@ -339,8 +345,10 @@
     },
     "combatAndConsent": {
       "phase": "07",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "A1"
+      ]
     },
     "realHuntParity": {
       "phase": "07",
@@ -419,8 +427,10 @@
       "results": []
     },
     "P1": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "A1"
+      ]
     },
     "P2": {
       "status": "Open",
@@ -752,6 +762,15 @@
         "lw01.json",
         "lw02.json",
         "lw03.json"
+      ]
+    },
+    "A1": {
+      "utc": "2026-12-25T00:59:46Z",
+      "summary": "Recovery after missing supplies and two clock transfers",
+      "receipts": [
+        "lw04.json.gz",
+        "lw05.json.gz",
+        "lw06.json.gz"
       ]
     }
   }

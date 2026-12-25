@@ -232,7 +232,11 @@ def prepare(meta, args):
     meta["exe"] = sha(exe)
     print("Built Release x86", source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
-    if args.probe:
+    if args.probe == "Recovery":
+        import recovery
+        recovery.install(root / "docs/living-world/study", stage, args.arm, meta, sha)
+        env["LW_ARM"] = args.arm
+    elif args.probe:
         install(meta, args.probe)
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
              "-RepositoryRoot", str(stage)], "register.log", env)
@@ -333,6 +337,8 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if args.probe == "Recovery" and (folder / "recovery.tsv").exists():
+                event["observations"] = (folder / "recovery.tsv").read_text().splitlines()
     available(port)
     if (folder / "environment.tsv").exists():
         observed = (folder / "environment.tsv").read_text().split("\t")
@@ -342,6 +348,9 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta)
     event["rows"] = rows
+    if args.probe == "Recovery":
+        require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
+                "Missing independent injury census")
     require((folder / "done").exists() and (folder / "done").read_text() == "shutdown"
             and event["audited"] and rows[0]["kind"] == "started"
             and rows[-1]["kind"] == ("saved" if write else "end"), "Incomplete boot or listener evidence")
@@ -360,8 +369,13 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=[])
+    parser.add_argument("--probe", choices=["Recovery"])
+    parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    if args.probe == "Recovery":
+        require(args.world == "empty" and not args.cold and args.seconds == 22, "Sterile recovery limits")
+    else:
+        require(args.arm == "native", "Unused observer mode")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
     preflight()
