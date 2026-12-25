@@ -1,0 +1,118 @@
+// Client-initiated practice only. Two otherwise identical native stations on an empty map.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    internal static class VisitPractice
+    {
+        private static readonly List<string> Lines = new List<string>();
+        private static readonly Point3D Spawn = new Point3D(3579, 3423, 0);
+        private static TrainingDummy near, far, pending;
+        private static int count;
+
+        private static TrainingDummy Place(int[] offsets)
+        {
+            foreach (int n in offsets)
+            {
+                Point3D p = new Point3D(Spawn.X+n, Spawn.Y-n, Spawn.Z);
+                if (!Map.Sosaria.CanFit(p, 16, true, true))
+                    continue;
+                TrainingDummyEastAddon fixture = new TrainingDummyEastAddon();
+                fixture.MoveToWorld(p, Map.Sosaria);
+                return (TrainingDummy)fixture.Components[0];
+            }
+            throw new InvalidOperationException("No suitable practice site");
+        }
+
+        internal static void Start()
+        {
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1" || !Core.Service)
+                throw new InvalidOperationException("Sterile client");
+            if (Environment.GetEnvironmentVariable("LW_INDEX") == "0")
+            {
+                near = Place(new int[] { -1, 1 });
+                far = Place(near.X < Spawn.X ? new int[] { 3, 2, -3 } : new int[] { -3, -2, 3 });
+            }
+            SkillCheckLocationHandler original = Mobile.SkillCheckLocationHandler;
+            if (original == null)
+                throw new InvalidOperationException("No native skill handler");
+            Mobile.SkillCheckLocationHandler = delegate(Mobile actor, SkillName name, double low, double high)
+            {
+                if (pending == null)
+                    return original(actor, name, low, high);
+                int initial = actor.Skills[name].BaseFixedPoint;
+                long time = DateTime.UtcNow.Ticks;
+                long stamp = actor.LastStrGain.Ticks;
+                bool result = original(actor, name, low, high);
+                Add("roll", count, time, actor.Serial.Value, pending.Serial.Value, name, (int)low, (int)high,
+                    initial, actor.Skills[name].BaseFixedPoint, result, stamp, actor.LastStrGain.Ticks,
+                    Visit.From(typeof(TrainingDummy), "Use"));
+                return result;
+            };
+        }
+
+        private static void Add(params object[] fields)
+        {
+            Lines.Add(String.Join("\t", fields));
+        }
+
+        internal static void Enter(TrainingDummy target, Mobile from, BaseWeapon weapon)
+        {
+            if (pending != null || (target != near && target != far) || !(from is PlayerMobile))
+                throw new InvalidOperationException("Unexpected dummy entry");
+            pending = target;
+            ++count;
+            Action("enter", target, from, weapon);
+        }
+
+        internal static void Leave(TrainingDummy target, Mobile from, BaseWeapon weapon)
+        {
+            if (target != pending)
+                throw new InvalidOperationException("Incomplete dummy entry");
+            Action("leave", target, from, weapon);
+            pending = null;
+        }
+
+        private static void Action(string kind, TrainingDummy target, Mobile from, BaseWeapon weapon)
+        {
+            Skill fists = from.Skills[SkillName.FistFighting];
+            Add(kind, count, DateTime.UtcNow.Ticks, from.Serial.Value, target.Serial.Value,
+                target.GetWorldLocation().X, target.GetWorldLocation().Y, from.X, from.Y, from.Map.MapID,
+                from.AccessLevel, from.NetState != null && from.NetState.Mobile == from, from.Alive, from.Mounted,
+                weapon == null ? "none" : weapon.GetType().Name, weapon == null ? -1 : weapon.MaxRange,
+                target.Swinging, (int)target.MaxSkill, fists.Lock, fists.BaseFixedPoint, from.Skills.GetBaseTotal(),
+                from.StrLock, from.DexLock, from.IntLock, from.RawStr, from.RawDex, from.RawInt,
+                from.LastStrGain.Ticks, GainWitness.Setting(), Visit.From(typeof(PacketHandlers), "UseReq"),
+                Visit.From(typeof(Mobile), "Use"), DateTime.Now.Ticks);
+        }
+
+        internal static void Snapshot(Mobile from, string phase, int number)
+        {
+            if (near == null)
+                foreach (Item item in World.Items.Values)
+                {
+                    TrainingDummy d = item as TrainingDummy;
+                    if (d == null || d.Deleted || d.Map != Map.Sosaria)
+                        continue;
+                    if (Math.Abs(d.X-Spawn.X) == 1)
+                        near = d;
+                    else
+                        far = d;
+                }
+            if (near == null || far == null || near.Deleted || far.Deleted || pending != null)
+                throw new InvalidOperationException("Practice stations");
+            Skill fists = from.Skills[SkillName.FistFighting];
+            Add("cut", number, DateTime.UtcNow.Ticks, from.Serial.Value, phase, fists.BaseFixedPoint,
+                fists.Lock, fists.CapFixedPoint, near.Serial.Value, near.X, near.Y, near.Z,
+                far.Serial.Value, far.X, far.Y, far.Z, near.Swinging, far.Swinging, count, GainWitness.Setting());
+            File.AppendAllLines("_lw/lesson.tsv", Lines.ToArray());
+            Lines.Clear();
+        }
+    }
+}

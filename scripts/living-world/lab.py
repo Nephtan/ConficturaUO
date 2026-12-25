@@ -813,6 +813,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
+    parser.add_argument("--visit-practice", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
@@ -846,6 +847,8 @@ def main():
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
     require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
     require(not args.visit_report or args.probe == "Visit", "Sterile player report only")
+    require(not args.visit_practice or (args.probe == "Visit" and not args.visit_report),
+            "Sterile Blacksmith training only")
     require((args.probe == "Passing") == bool(args.passage), "A single passage control is required")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")

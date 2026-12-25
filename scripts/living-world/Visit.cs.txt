@@ -29,7 +29,7 @@ namespace LW
                 Statistics.LastStatsUpdate.Ticks, owner != null && owner.NetState != null);
         }
 
-        private static bool From(Type type, string name)
+        internal static bool From(Type type, string name)
         {
             System.Diagnostics.StackTrace trace = new System.Diagnostics.StackTrace();
             for (int i = 0; i < trace.FrameCount; ++i)
@@ -63,6 +63,9 @@ namespace LW
 
         private static void Watch()
         {
+#if CLIENT_PRACTICE
+            VisitPractice.Start();
+#endif
             RegenRateHandler mana = Mobile.ManaRegenRateHandler;
             RegenRateHandler stamina = Mobile.StamRegenRateHandler;
             SkillUseCallback meditate = SkillInfo.Table[(int)SkillName.Meditation].Callback;
@@ -150,6 +153,9 @@ namespace LW
                 Require(m is PlayerMobile && m.Player && m.AccessLevel == AccessLevel.Player &&
                     m.Account == Account && Account[0] == m && !m.Deleted);
                 BankWitness.Observe(m, kind, true);
+#if CLIENT_PRACTICE
+                VisitPractice.Snapshot(m, kind, Snapshots);
+#endif
                 Trace("template", Snapshots, m.Skills[SkillName.Blacksmith].BaseFixedPoint,
                     m.Skills[SkillName.Mining].BaseFixedPoint, m.Skills[SkillName.Blacksmith].CapFixedPoint,
                     m.Skills[SkillName.Mining].CapFixedPoint, m.Skills[SkillName.Magery].BaseFixedPoint,

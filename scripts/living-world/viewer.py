@@ -21,6 +21,21 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_practice"):
+        lab.install(meta, "VisitPractice")
+        lab.install(meta, "GainWitness")
+        visit = lab.safe(lab.stage / lab.SCRIPT / "LWVisit.cs")
+        lab.atomic(visit, b"#define CLIENT_PRACTICE\n" + visit.read_bytes())
+        meta["probes"]["Visit"] = lab.sha(visit)
+        target = lab.safe(lab.stage / lab.SCRIPT / "Items/Construction/Addons/TrainingDummies.cs")
+        body = target.read_bytes().replace(b"\r\n", b"\n")
+        start = b"BaseWeapon weapon = from.Weapon as BaseWeapon;"
+        end = b"else\n                Use(from, weapon);\n        }"
+        lab.require(body.count(start) == body.count(end) == 1, "Practice interaction site")
+        body = body.replace(start, start + b"\n            LW.VisitPractice.Enter(this, from, weapon);")
+        body = body.replace(end, end[:-1] + b"    LW.VisitPractice.Leave(this, from, weapon);\n        }")
+        lab.atomic(target, body)
+        meta["probes"]["practiceSite"] = lab.sha(target)
     if meta["args"]["visit_report"]:
         target = lab.safe(lab.stage / lab.SCRIPT / "System/Misc/Statistics.cs")
         body = target.read_bytes()
@@ -192,6 +207,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("lesson", "cut|enter|leave|roll", 350),
                                  ("steps", "rate|skill|save|item|template|report", 3000)):
         file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
         if file.exists():

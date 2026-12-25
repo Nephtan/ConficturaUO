@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T09:35:43Z",
-  "resume": "L3 verified. V7 in progress through VisitPractice and check_lesson, include --visit-practice mode. P11 staged ClaimAudit and check_claim_audit need CLI wiring. No population increase past P7. G9 real ownership and independently funded payment still open.",
+  "updated": "2026-12-25T09:42:25Z",
+  "resume": "V7 retained failed core attribution. Complete V8 with both actual registration and frame plus native use clock. Prepare P11 configured 0/1 ownership before any request to revisit the startup stop. No overlapping runs.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -277,7 +277,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Configured Mage and public reporting passed within the observed scope. Recheck the Blacksmith with ordinary practice and all distinct entry paths. Unblinded test automation is not independent observation.",
+      "next": "V7 controls and property corroborated, full check fails. Observe the selected XMLSpawner item use handler and preserve both real visits.",
       "reports": [
         "E3",
         "E5",
@@ -290,7 +290,8 @@
         "V3",
         "V5",
         "L2",
-        "V6"
+        "V6",
+        "V7"
       ]
     },
     {
@@ -690,7 +691,8 @@
         "V2",
         "V3",
         "V5",
-        "V6"
+        "V6",
+        "V7"
       ]
     },
     "regressionSuites": {
@@ -725,7 +727,8 @@
         "L2",
         "V6",
         "G8",
-        "G9"
+        "G9",
+        "V7"
       ]
     },
     "connectedStories": {
@@ -799,7 +802,8 @@
         "V6",
         "G8",
         "G9",
-        "L3"
+        "L3",
+        "V7"
       ]
     },
     "cleanShutdown": {
@@ -1749,6 +1753,13 @@
       "summary": "Recover the scheduled save, distinguish a later unsaved change and verify rotation",
       "receipts": [
         "lw108.json.gz"
+      ]
+    },
+    "V7": {
+      "utc": "2026-12-25T09:42:25Z",
+      "summary": "Retain the Blacksmith packet attribution failure despite visible practice and preserved property",
+      "receipts": [
+        "lw109.json.gz"
       ]
     }
   }

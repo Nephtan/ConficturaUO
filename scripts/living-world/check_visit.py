@@ -260,7 +260,12 @@ def check(data):
     assert locks(login) == ("Up",)*5
     assert locks(leave) == ("Up", "Down", "Locked", "Locked", "Up")
     assert locks(unique(second, "disconnect")) == ("Up", "Locked", "Up", "Up", "Up")
-    assert all(r["base"] == 1000+r["med"]+r["focus"]-500*mage == login["base"] for r in first+second if r["slots"])
+    practice = args.get("visit_practice", False)
+    assert practice == ("practiceSite" in data["probes"])
+    if practice:
+        assert not mage and login["base"] == 1000
+    else:
+        assert all(r["base"] == 1000+r["med"]+r["focus"]-500*mage == login["base"] for r in first+second if r["slots"])
     print("Login, one body and bag, move and locks verified. Initial Meditation and Focus (tenths)",
           login["med"], login["focus"], "Mobile.Items counts", [
               (r["phase"], r["worn"]) for r in [login, leave, cold, back, second[-1]]])
@@ -268,6 +273,9 @@ def check(data):
         return False
     assert len(boots) == 3
     final = inspect(boots[2], False)
+    if practice:
+        import check_lesson
+        check_lesson.check(boots, (first, second, final))
     assert boots[1]["previous"] == boots[2]["previous"] == boots[0]["pair"]
     items = [details(b, v, mage) for b, v in zip(boots, (first, second, final))]
     for i, history in enumerate((first, second)):
@@ -308,6 +316,15 @@ def challenge(data):
     if "configuration" in data:
         tests.extend([(0, "steps", "save", 6, "False"), (0, "steps", "save", 3, "True"),
                       (1, "steps", "save", 1, "1")])
+    if data["args"].get("visit_practice"):
+        tests.extend([(0, "lesson", "enter", None, ""), (0, "lesson", "roll", None, ""),
+                      (0, "lesson", "roll", 8, "99"), (0, "lesson", "roll", 9, "0"),
+                      (0, "lesson", "roll", 11, "0"), (0, "lesson", "roll", 13, "False"),
+                      (0, "lesson", "enter", 29, "False"), (0, "lesson", "enter", 15, "8"),
+                      (0, "lesson", "leave", 28, "100"), (0, "lesson", "leave", 16, "True"),
+                      (1, "lesson", "cut", 6, "Up"), (2, "lesson", "cut", 6, "Locked"),
+                      (1, "lesson", "cut", 8, "-1"), (2, "lesson", "cut", 5, "0"),
+                      (2, "visit", "started", 18, "1000")])
     if data["args"].get("visit_report"):
         first = next(i for i, b in enumerate(data["boots"]) if any(
             s.startswith("report\tcommand\t") for s in b["steps"]))

@@ -113,6 +113,11 @@ def check():
     client = ("--probe", "Visit", "--cold", "--seconds", "300")
     assert accepts(*client) is True
     assert accepts(*client, "--visit-report") is True
+    assert accepts(*client, "--visit-practice") is True
+    assert accepts(*client, "--visit-practice", "--visit-report") is not True
+    assert accepts(*census, "--visit-practice") is not True
+    assert accepts(*client, "--visit-practice", "--world", "frozen") is not True
+    checks += 4
     assert accepts(*census, "--visit-report") is not True
     assert accepts(*client, "--visit-report", "--world", "frozen") is not True
     checks += 3
