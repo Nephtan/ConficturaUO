@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 from urllib.parse import unquote
 from xml.etree import ElementTree
@@ -28,6 +29,14 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if "--chain" in sys.argv:
+                import chain
+                sys.argv.remove("--chain")
+                root = lab.SCRIPT + "Custom/Shardfolk"
+                shutil.copytree(lab.root / root, lab.stage / root)
+                chain.install(lab, {})
+                files = [lab.stage / f.relative_to(lab.root) if f.is_relative_to(lab.root / root)
+                         else f for f in files]
             for probe in sys.argv[1:]:
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
                 dest = lab.stage / (probe + ".cs")

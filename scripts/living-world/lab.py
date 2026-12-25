@@ -255,6 +255,9 @@ def prepare(meta, args):
         install(meta, args.probe)
     if args.probe == "Town":
         env["LW_PEOPLE"] = str(args.people)
+        if args.chain:
+            import chain
+            chain.install(sys.modules[__name__], meta)
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
@@ -309,7 +312,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -472,8 +475,11 @@ def main():
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
+    parser.add_argument("--chain", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.chain or (args.probe == "Town" and 0 < args.people <= 25),
+            "Use flow hooks only for a small synthetic town")
     if args.profile:
         require(args.probe == "Town" and args.people <= 10, "Only bounded diagnostic profiles")
     require(not args.prepare_gardens or (args.profile and args.people == 0), "Unpopulated profile only")

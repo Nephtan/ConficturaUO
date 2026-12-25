@@ -59,7 +59,7 @@ namespace LW
                     for (int i = 0; i < expected; ++i)
                     {
                         Point3D p = i < 5 ? new Point3D(2682,3269,0) : new Point3D(6793,3695,20);
-                        staff.MoveToWorld(p, Map.Sosaria);
+                        staff.MoveToWorld(p, i < 5 ? Map.Sosaria : Map.Lodor);
                         bool admitted = ResidentRegistry.Create(staff, Jobs[i % Jobs.Length], "lw-" + i).StartsWith("Created.");
                         Add("admission", i, Jobs[i % Jobs.Length], admitted);
                     }
@@ -78,6 +78,8 @@ namespace LW
                 throw new Exception("Unexpected registry state");
             Clock.Start();
             LastState("opening");
+            if (expected <= 25)
+                Shops();
             if (ResidentRegistry.Count != expected)
             {
                 Flush();
@@ -88,6 +90,116 @@ namespace LW
             ActorRoutine.Observed += Decision;
             DailyLife.Observed += Notice;
             ResidentEconomy.ObservedOffer += Market;
+            ResidentTravel.Progress += Route;
+        }
+
+        private static bool Synthetic(ResidentMobile body)
+        {
+            if (!Clock.IsRunning || finished || body == null || body.Deleted || expected > 25)
+                return false;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            return person != null && person.Request != null && person.Request.StartsWith("lw-");
+        }
+
+        internal static void Money(ResidentMobile body, Deal kind, int host, int item, int quantity,
+            int gold, int tax, string phase)
+        {
+            if (!Synthetic(body))
+                return;
+            Item goods = item > 0 ? World.FindItem(item) : null;
+            BaseVendor shop = host > 0 ? World.FindMobile(host) as BaseVendor : null;
+            Container bank = body.FindBankNoCreate();
+            Add("cash", body.Serial.Value, phase, kind, host, item, goods == null ? "-" : goods.GetType().Name,
+                quantity, gold, tax, Amount(body.Backpack, typeof(Gold)), Amount(bank, typeof(Gold)),
+                goods == null ? 0 : goods.Amount, goods != null && goods.RootParent == body,
+                WorkGear.Uses(goods), shop == null ? "-" : shop.GetType().Name);
+            if (shop == null || !TownTrade.Regular(shop))
+                return;
+            int index = -1;
+            foreach (IBuyItemInfo entry in shop.GetBuyInfo())
+            {
+                ++index;
+                GenericBuyInfo line = entry as GenericBuyInfo;
+                if (line != null && line.Type != null &&
+                    (Array.IndexOf(Lines, line.Type) >= 0 || (goods != null && line.Type == goods.GetType())))
+                    Add("shelf", body.Serial.Value, phase, shop.Serial.Value, item, index, line.Type.Name,
+                        line.ItemID, line.Hue, line.Amount, line.MaxAmount, line.Price, shop.LastRestock.Ticks);
+            }
+        }
+
+        internal static void Made(ResidentMobile body, Item item, string source, int cost)
+        {
+            if (Synthetic(body))
+                Add("made", body.Serial.Value, item.Serial.Value, item.GetType().Name, item.Amount,
+                    item.ItemID, source, cost, item.Parent == body.Backpack, body.Map.MapIndex, body.X, body.Y, body.Z);
+        }
+
+        internal static void Consume(ResidentMobile body, Item input, string purpose, string phase, int other)
+        {
+            if (Synthetic(body))
+                Add("use", body.Serial.Value, purpose, phase, input == null ? 0 : input.Serial.Value,
+                    input == null ? "-" : input.GetType().Name, input == null || input.Deleted ? 0 : input.Amount,
+                    input == null ? 0 : input.ItemID, other, body.Hits, body.HitsMax, body.Poisoned);
+        }
+
+        internal static void Project(ResidentMobile body, string phase, WorkshopOrders.Order order)
+        {
+            if (!Synthetic(body))
+                return;
+            Add("recipe", body.Serial.Value, phase, order.Recipe.ItemType.Name, order.Tool.Serial.Value,
+                WorkGear.Uses(order.Tool), order.Stock == null ? 0 : order.Stock.Serial.Value, order.StockUnits,
+                order.Stock == null || order.Stock.Deleted ? 0 : order.Stock.Amount, order.Outlay);
+            foreach (Item item in body.Backpack.Items)
+                if (item is BaseIngot || item is Cloth || item is Board || item is BoltOfCloth || item is Bandage)
+                    Add("input", body.Serial.Value, phase, item.Serial.Value, item.GetType().Name, item.Amount);
+        }
+
+        internal static void Direct(Mobile buyer, Mobile seller, Item parcel, int units, int price, string phase)
+        {
+            if (Synthetic(buyer as ResidentMobile) && Synthetic(seller as ResidentMobile))
+                Add("direct", buyer.Serial.Value, seller.Serial.Value, parcel.Serial.Value,
+                    parcel.GetType().Name, units, price, phase, parcel.RootParent == buyer, parcel.RootParent == seller,
+                    Amount(buyer.Backpack, typeof(Gold)), Amount(seller.Backpack, typeof(Gold)));
+        }
+
+        private static readonly Type[] Lines = new Type[] {
+            typeof(Pickaxe), typeof(Shovel), typeof(Tongs), typeof(Scissors), typeof(Bandage),
+            typeof(Cloth), typeof(BoltOfCloth), typeof(IronIngot), typeof(SewingKit), typeof(Hatchet)
+        };
+
+        private static void Shops()
+        {
+            List<ResidentMobile> people = ResidentRegistry.DirectoryBodies();
+            foreach (Mobile actor in World.Mobiles.Values)
+            {
+                BaseVendor shop = actor as BaseVendor;
+                if (shop == null || shop.Deleted || !shop.Alive || !TownTrade.Regular(shop) ||
+                    shop.Map == null || shop.Map == Map.Internal)
+                    continue;
+                int nearest = Int32.MaxValue;
+                foreach (ResidentMobile body in people)
+                {
+                    ResidentRecord r = ResidentRegistry.ActiveProfile(body);
+                    if (r.MapIndex == shop.Map.MapIndex)
+                        nearest = Math.Min(nearest, RoadGraph.Distance(new Point3D(r.X, r.Y, r.Z), shop.Location));
+                }
+                if (nearest > 96)
+                    continue;
+                Add("shop", shop.Serial.Value, shop.GetType().Name, shop.Map.MapIndex, shop.X, shop.Y, shop.Z,
+                    nearest, shop.IsActiveBuyer, shop.IsActiveSeller, shop.LastRestock.Ticks);
+                if (!shop.IsActiveSeller)
+                    continue;
+                IBuyItemInfo[] book = shop.GetBuyInfo();
+                foreach (GenericBuyInfo line in TownTrade.Listed(book, shop.ShelfLimit))
+                    if (line.Type != null && Array.IndexOf(Lines, line.Type) >= 0)
+                        Add("retail", shop.Serial.Value, line.Type.Name, line.Amount, line.Price);
+            }
+        }
+
+        private static void Route(ResidentMobile b, string tag, int value)
+        {
+            if (b != null && expected <= 25)
+                Add("route", b.Serial.Value, tag, value);
         }
 
         private static void Slice()
@@ -115,7 +227,11 @@ namespace LW
         private static void Notice(ResidentMobile b, string tag, string detail)
         {
             if (b != null && expected <= 25)
+            {
                 Add("notice", b.Serial.Value, tag);
+                if (tag == "tool-search" || tag == "bound" || tag == "alternate" || tag == "finish")
+                    Add("reason", b.Serial.Value, tag, detail);
+            }
         }
 
         private static void Market(ResidentMobile b, string tag, ResidentEconomy.StreetOffer offer)
@@ -164,6 +280,10 @@ namespace LW
                     {
                         State.Add(fingerprint, true);
                         Add("bill", fingerprint);
+                        Item goods = World.FindItem(row.Item);
+                        if (goods != null && (goods.RootParent == body || goods.Parent == bank))
+                            Add("held", id, row.Item, goods.GetType().Name, goods.Amount,
+                                goods is IUsesRemaining ? ((IUsesRemaining)goods).UsesRemaining : -1);
                     }
                 }
                 foreach (WorkLot lot in person.Lots)
@@ -195,6 +315,9 @@ namespace LW
                 ActorRoutine.Observed -= Decision;
                 DailyLife.Observed -= Notice;
                 ResidentEconomy.ObservedOffer -= Market;
+                ResidentTravel.Progress -= Route;
+                if (expected <= 25)
+                    Shops();
             }
             Flush();
         }

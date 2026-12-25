@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:46:47Z",
-  "resume": "C ordinary trial with actual payment and consumption instrumentation. Start near Umbra and Ravendark, keep the same grants and sales rules. D and E follow separately.",
+  "updated": "2026-12-25T01:55:07Z",
+  "resume": "Trace ordinary mixed work, including tool wear, depletion, merges and suppliers, then decide which access or demand experiment is justified. Verify population capacity with separate observer controls.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -141,11 +141,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Trace actual seller payment, shelf, buyer inputs, consumed goods, wear, outcomes and losses. Compare ordinary paths before any change.",
+      "next": "Track merges, bank depletion, wear, missed swings and serials through actual crafting, use and repurchase. Keep receipts and full shelf separate. Mixed cohort next.",
       "reports": [
         "E1",
         "E2",
-        "E3"
+        "E3",
+        "E4"
       ]
     },
     {
@@ -323,8 +324,10 @@
     },
     "sixJobsAndFiveCrafts": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E4"
+      ]
     },
     "earnedPrivateHomes": {
       "phase": "06",
@@ -346,7 +349,8 @@
       "status": "Active",
       "results": [
         "E1",
-        "E3"
+        "E3",
+        "E4"
       ]
     },
     "economicAgency": {
@@ -355,7 +359,8 @@
       "results": [
         "E1",
         "E2",
-        "E3"
+        "E3",
+        "E4"
       ]
     },
     "professionLivelihoods": {
@@ -363,7 +368,8 @@
       "status": "Active",
       "results": [
         "E1",
-        "E2"
+        "E2",
+        "E4"
       ]
     },
     "residentExchange": {
@@ -438,7 +444,8 @@
         "P0",
         "Pdiag",
         "Pplots",
-        "E3"
+        "E3",
+        "E4"
       ]
     },
     "restoreRollback": {
@@ -475,20 +482,25 @@
     "P1": {
       "status": "Active",
       "results": [
-        "A1"
+        "A1",
+        "E4"
       ]
     },
     "P2": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E4"
+      ]
     },
     "P3": {
       "status": "Open",
       "results": []
     },
     "P4": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E4"
+      ]
     },
     "P5": {
       "status": "Open",
@@ -879,6 +891,13 @@
       "receipts": [
         "lw18.json.gz",
         "lw19.json.gz"
+      ]
+    },
+    "E4": {
+      "utc": "2026-12-25T01:55:07Z",
+      "summary": "One miner completes two paid outings with no retail replenishment",
+      "receipts": [
+        "lw20.json.gz"
       ]
     }
   }
