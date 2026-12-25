@@ -1,0 +1,236 @@
+// Two real resident admissions on an empty disposable map. Stage requests, then
+// observe ordinary ActorRoutine movement. No path, destination or clock overrides.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Leases
+    {
+        private static readonly ResidentMobile[] Actors = new ResidentMobile[2];
+        private static readonly List<string> Lines = new List<string>();
+        private static Point3D target, spare;
+        private static int stage, steps;
+        private static bool cold;
+        private static DateTime start;
+        private static string last;
+
+        public static void Initialize()
+        {
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1" || !Core.Service ||
+                Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT"))
+                throw new InvalidOperationException("Sterile spot test");
+            cold = Environment.GetEnvironmentVariable("LW_INDEX") == "1";
+            Session.Observed += Observe;
+        }
+
+        private static object Field(Type type, string name)
+        {
+            return type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        }
+
+        private static int Size(Type type, string name)
+        {
+            object value = Field(type, name);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static long Deadline(ResidentMobile actor)
+        {
+            object lease = ((IDictionary)Field(typeof(StandingSpots), "Claims"))[actor];
+            if (lease == null)
+                return 0;
+            return ((DateTime)lease.GetType().GetField("Until", BindingFlags.Instance |
+                BindingFlags.NonPublic).GetValue(lease)).Ticks;
+        }
+
+        private static void Add(params object[] parts)
+        {
+            Lines.Add(String.Join("\t", parts));
+        }
+
+        private static void Flush()
+        {
+            if (Lines.Count > 0)
+            {
+                File.AppendAllLines("_lw/leases.tsv", Lines.ToArray());
+                Lines.Clear();
+            }
+        }
+
+        private static void Progress(ResidentMobile body, string kind, int amount)
+        {
+            Add("edge", DateTime.UtcNow.Ticks, stage, Array.IndexOf(Actors, body), kind, amount,
+                body.X, body.Y, body.Z, ResidentTravel.Busy(body), Deadline(body),
+                ActorRoutine.OwnsStep(body), StandingSpots.Count);
+            if (body == Actors[0] && (kind == "visible" || kind == "unobserved"))
+                ++steps;
+        }
+
+        private static void Frame(string reason)
+        {
+            DateTime now = DateTime.UtcNow;
+            ResidentMobile a = Actors[0], b = Actors[1];
+            string state = String.Join("\t", new object[] { stage, StandingSpots.Count, ResidentRegistry.Paused,
+                target.X, target.Y, target.Z, a.Serial.Value, a.X, a.Y, a.Z, a.Frozen, ResidentTravel.Busy(a),
+                ResidentRegistry.ActiveProfile(a).IntentEpoch, Deadline(a), StandingSpots.Reserved(a.Map, target, a, now),
+                b.Serial.Value, b.X, b.Y, b.Z, b.Frozen, ResidentTravel.Busy(b),
+                ResidentRegistry.ActiveProfile(b).IntentEpoch, Deadline(b), StandingSpots.Reserved(b.Map, target, b, now),
+                StandingSpots.Reserved(a.Map, target, null, now), RoadGraph.Occupied(a.Map, target, null),
+                StandingSpots.Free(a.Map, target, null, now) });
+            if (last != state || reason != "tick")
+                Add("frame", now.Ticks, reason, state);
+            last = state;
+        }
+
+        private static bool Take(ResidentMobile actor, Point3D point, DateTime now)
+        {
+            Point3D selected;
+            return StandingSpots.Claim(actor, point, 0, true, null, now, null, out selected) && selected == point;
+        }
+
+        private static void Admit()
+        {
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            try
+            {
+                ResidentRegistry.Pause(false);
+                staff.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                if (!ResidentRegistry.Create(staff, "Merchant", "lease-a").StartsWith("Created.") ||
+                    !ResidentRegistry.Create(staff, "Miner", "lease-b").StartsWith("Created."))
+                    throw new InvalidOperationException("Admission");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+        }
+
+        private static void Begin()
+        {
+            start = DateTime.UtcNow;
+            if (!cold)
+                Admit();
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                Actors[ResidentRegistry.ActiveProfile(body).Request == "lease-a" ? 0 : 1] = body;
+            ResidentMobile a = Actors[0], b = Actors[1];
+            if (ResidentRegistry.Count != 2 || a == null || b == null || a.Map != b.Map || a.Map != Map.Sosaria)
+                throw new InvalidOperationException("Cohort");
+            if (cold)
+            {
+                target = b.Location;
+                Frame("restored");
+                ResidentRegistry.Pause(true);
+                return;
+            }
+
+            // Deterministic public candidates four tiles away. Do not test the path before departure.
+            Map map = a.Map;
+            for (int dx = -4; dx <= 4 && spare == Point3D.Zero; ++dx)
+                for (int dy = -4; dy <= 4 && spare == Point3D.Zero; ++dy)
+                {
+                    Point3D p = new Point3D(a.X + dx, a.Y + dy, a.Z);
+                    if (RoadGraph.Distance(a.Location, p) != 4 || RoadGraph.Distance(b.Location, p) < 3 ||
+                        !RoadGraph.PublicFloor(map, p) || !StandingSpots.Available(map, p, a, DateTime.UtcNow) ||
+                        !StandingSpots.Available(map, p, b, DateTime.UtcNow))
+                        continue;
+                    if (target == Point3D.Zero)
+                        target = p;
+                    else
+                        spare = p;
+                }
+            if (spare == Point3D.Zero)
+                throw new InvalidOperationException("No public targets");
+            Frame("start");
+            DateTime now = DateTime.UtcNow;
+            Add("control", now.Ticks, "owner", Take(a, target, now), Deadline(a));
+            Frame("owned");
+            DateTime end = now.AddSeconds(15);
+            Add("control", now.Ticks, "rival", Take(b, target, now), StandingSpots.Renew(b, target, now),
+                StandingSpots.Renew(a, spare, now), StandingSpots.Reserved(Map.Internal, target, b, now));
+            Add("control", now.Ticks, "bounds",
+                StandingSpots.Reserved(map, new Point3D(target.X, target.Y, target.Z + 15), b, now),
+                StandingSpots.Reserved(map, new Point3D(target.X, target.Y, target.Z - 16), b, now),
+                StandingSpots.Reserved(map, target, b, end.AddTicks(-1)),
+                StandingSpots.Reserved(map, target, b, end));
+            Add("control", now.Ticks, "separate", Take(b, spare, now), Deadline(b));
+            Frame("pair");
+            ResidentTravel.Cancel(b);
+            Frame("cancel");
+            ResidentRegistry.Pause(true);
+            Frame("pause");
+            ResidentRegistry.Pause(false);
+            ResidentTravel.Progress += Progress;
+            b.Frozen = true;
+            stage = 1;
+            Add("control", DateTime.UtcNow.Ticks, "first", ResidentTravel.StartLocal(a, target, 0, true));
+            Core.Slice += Watch;
+        }
+
+        private static void Watch()
+        {
+            ResidentMobile a = Actors[0], b = Actors[1];
+            Frame("tick");
+            if (stage == 1 && steps != 0 && ResidentTravel.Busy(a))
+            {
+                stage = 2;
+                a.Frozen = true;
+                Frame("interrupt");
+            }
+            else if (stage == 2 && !ResidentTravel.Busy(a))
+            {
+                Frame("released");
+                stage = 3;
+                b.Frozen = false;
+                Add("control", DateTime.UtcNow.Ticks, "next", ResidentTravel.StartLocal(b, target, 0, true));
+            }
+            else if (stage == 3 && !ResidentTravel.Busy(b))
+            {
+                stage = 4;
+                b.Frozen = true;
+                Frame("rest");
+            }
+            else if (stage == 4 && StandingSpots.Count == 0)
+            {
+                stage = 5;
+                Frame("clean");
+                DateTime now = DateTime.UtcNow;
+                Add("control", now.Ticks, "occupied", StandingSpots.Free(a.Map, target, a, now),
+                    StandingSpots.Free(a.Map, target, b, now));
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+                Begin();
+            if (cut == "end" && !cold)
+            {
+                Core.Slice -= Watch;
+                ResidentTravel.Progress -= Progress;
+                if (stage == 5)
+                {
+                    Actors[0].Frozen = Actors[1].Frozen = false;
+                    DateTime now = DateTime.UtcNow;
+                    Add("control", now.Ticks, "save", Take(Actors[0], spare, now), Deadline(Actors[0]));
+                }
+            }
+            Frame(cut);
+            DateTime sample = DateTime.UtcNow;
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int spots = StandingSpots.Count;
+            string counts = String.Join("\t", new object[] { (long)(sample - start).TotalMilliseconds, waiting, pending, spots });
+            File.AppendAllText("_lw/queues.tsv", counts + Environment.NewLine);
+            Add("mark", sample.Ticks, cut, counts, ResidentRegistry.Count, stage);
+            Flush();
+        }
+    }
+}

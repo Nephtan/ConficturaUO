@@ -48,6 +48,15 @@ def check():
         assert accepts(*request, *extra) is not True
         checks += 1
     progress = ("--probe", "Progression", "--cold", "--periods", "2")
+    leases = ("--probe", "Leases", "--seconds", "32")
+    assert accepts(*leases) is not True
+    assert accepts(*leases, "--cold") is True
+    checks += 2
+    for flags in (("--world", "frozen"), ("--seconds", "31"), ("--people", "1"), ("--periods", "2"),
+                  ("--source", "4a549cf5"), ("--overlay", "invalid"), ("--arch", "x64"), ("--cpu", "dual"),
+                  ("--slots",), ("--skill-locks",)):
+        assert accepts(*leases, "--cold", *flags) is not True
+        checks += 1
     census = ("--probe", "Census", "--cold")
     assert accepts(*census) is True
     assert accepts(*census, "--overlay", "Data/Scripts/System/Misc/Statistics.cs") is True

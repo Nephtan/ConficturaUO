@@ -463,7 +463,7 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
-    if args.probe == "Visit" and index == 2:
+    if (args.probe == "Visit" and index == 2) or (args.probe == "Leases" and index == 1):
         seconds = 8
     if args.request_gate and write and index:
         seconds = 300 if len(meta["workPair"]["arms"][-1]["indices"]) == 1 else 180
@@ -542,6 +542,11 @@ def launch(meta, args, env, index, write):
                 client.finish()
             if args.probe == "Visit":
                 viewer.collect(sys.modules[__name__], event)
+            if args.probe == "Leases" and (folder / "leases.tsv").exists():
+                data = safe(folder / "leases.tsv").read_text("utf-8-sig").splitlines()
+                require(0 < len(data) < 3000 and all(re.fullmatch(
+                    r"(?:edge|frame|control|mark)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Lease rows")
+                event["leases"] = data
             if args.probe == "Dispatch" or args.drain:
                 interim(event, folder)
             if args.probe == "Town":
@@ -650,6 +655,9 @@ def launch(meta, args, env, index, write):
         require(1 <= len(data) <= 10000 and all(re.fullmatch(
             r"(?:bank|child|add|remove)(?:\t[-a-zA-Z0-9_.]+)+", s) for s in data), "Property evidence")
         event["property"] = data
+    if args.probe == "Leases":
+        require(event.get("leases") and event["leases"][-1].split("\t")[2] ==
+                ("saved" if write else "end"), "Incomplete lease observation")
     if args.probe == "Regeneration":
         data = safe(folder / "regeneration.tsv").read_text("utf-8-sig").splitlines()
         require(55 < len(data) < 500 and all(re.fullmatch(
@@ -756,7 +764,7 @@ def main():
     parser.add_argument("--visit-report", action="store_true")
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit", "Census"])
+                                             "Regeneration", "Visit", "Census", "Leases"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -835,6 +843,10 @@ def main():
     if args.probe == "Reserve":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD", "Sterile housing limits")
+    if args.probe == "Leases":
+        require(args.world == "empty" and args.cold and args.seconds == 32 and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,
+                "Sterile standing spot limits")
     if args.probe == "Regeneration":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
