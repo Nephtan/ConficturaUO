@@ -52,8 +52,10 @@ def check():
     assert accepts(*passing) is not True
     assert accepts(*passing, "--passage", "reload") is not True
     assert accepts(*passing, "--passage", "reload", "--cold") is True
+    assert accepts(*passing, "--passage", "baker") is not True
+    assert accepts(*passing, "--passage", "baker", "--cold") is True
     assert accepts("--probe", "Reserve", "--passage", "ordinary") is not True
-    checks += 4
+    checks += 6
     for mode in ("ordinary", "changed", "cancel", "lost", "ring", "tired"):
         assert accepts(*passing, "--passage", mode) is True
         assert accepts(*passing, "--passage", mode, "--cold") is not True

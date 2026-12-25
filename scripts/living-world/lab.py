@@ -772,7 +772,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
-    parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload"))
+    parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing"])
@@ -860,7 +860,7 @@ def main():
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,
                 "Sterile standing spot limits")
     if args.probe == "Passing":
-        require(args.world == "empty" and args.cold == (args.passage == "reload") and args.seconds == 18 and
+        require(args.world == "empty" and args.cold == (args.passage in ("reload", "baker")) and args.seconds == 18 and
                 args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
                 not args.slots, "Sterile passing limits")
     if args.probe == "Regeneration":

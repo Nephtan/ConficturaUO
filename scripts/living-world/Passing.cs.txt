@@ -19,7 +19,7 @@ namespace LW
         private static readonly Point3D Goal = new Point3D(2686, 3268, 0);
         private static readonly List<Mobile> Crowd = new List<Mobile>();
         private static ResidentMobile actor;
-        private static PlayerMobile visitor;
+        private static Mobile visitor;
         private static string mode;
         private static DateTime start;
         private static int waited;
@@ -32,7 +32,7 @@ namespace LW
             cold = Environment.GetEnvironmentVariable("LW_INDEX") == "1";
             if (Environment.GetEnvironmentVariable("LW_STERILE") != "1" || !Core.Service ||
                 Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
-                String.IsNullOrEmpty(mode) || (cold && mode != "reload"))
+                String.IsNullOrEmpty(mode) || (cold && mode != "reload" && mode != "baker"))
                 throw new InvalidOperationException("Sterile passage test");
             Session.Observed += Observe;
         }
@@ -101,7 +101,15 @@ namespace LW
             // Introduce a physical obstacle once the original path is known.
             if (phase == "search" && visitor == null)
             {
-                visitor = Stationary(Shared);
+                if (mode == "baker")
+                {
+                    visitor = new Baker();
+                    visitor.CantWalk = true;
+                    visitor.MoveToWorld(Shared, Map.Sosaria);
+                    Record("control", "baker", visitor.StamMax, visitor.CantWalk ? 1 : 0);
+                }
+                else
+                    visitor = Stationary(Shared);
                 Record("control", "obstacle", 0, 0);
             }
         }
@@ -126,7 +134,7 @@ namespace LW
             if (body == actor)
             {
                 Record("act", phase, shell == null ? 0 : 1, 0);
-                if (Crowd.Count == 8 && actor.Location == Shared)
+                if (mode == "ring" && Crowd.Count > 0 && actor.Location == Shared)
                     ++waited;
             }
         }
@@ -156,13 +164,15 @@ namespace LW
             if (cold)
             {
                 foreach (Mobile mobile in World.Mobiles.Values)
-                    if (mobile is PlayerMobile && mobile != actor)
+                    if (mobile != actor && (mode == "baker" ? mobile is Baker : mobile is PlayerMobile))
                     {
                         if (visitor != null)
                             throw new InvalidOperationException("Ambiguous visitor");
-                        visitor = (PlayerMobile)mobile;
+                        visitor = mobile;
                     }
                 entered = changed = true;
+                if (visitor is Baker)
+                    Record("control", "baker", visitor.StamMax, visitor.CantWalk ? 1 : 0);
                 Record("control", "restore", 0, 0);
             }
             else
@@ -182,6 +192,23 @@ namespace LW
                 throw new InvalidOperationException("No controlled trip");
         }
 
+        private static int Exits(bool block)
+        {
+            // Use the same level, door and return checks as ClearBeyond. A missing
+            // approach remains terrain, never a test mobile placed on an invalid tile.
+            int mask = 0;
+            for (int d = 0; d < 8; ++d)
+            {
+                RoadGraph.Link step = ResidentTravel.SideStep(actor, (Direction)d, DateTime.UtcNow);
+                if (step == null)
+                    continue;
+                mask |= 1 << d;
+                if (block)
+                    Crowd.Add(Stationary(step.End));
+            }
+            return mask;
+        }
+
         private static void Control()
         {
             if (finished)
@@ -190,7 +217,7 @@ namespace LW
             {
                 changed = true;
                 Record("control", "entry", 0, 0);
-                if (mode == "reload")
+                if (mode == "reload" || mode == "baker")
                 {
                     Flush();
                     Session.End();
@@ -200,10 +227,10 @@ namespace LW
                     Crowd.Add(Stationary(Beyond));
                 else if (mode == "ring")
                 {
-                    for (int x = -1; x <= 1; x++)
-                        for (int y = -1; y <= 1; y++)
-                            if (x != 0 || y != 0)
-                                Crowd.Add(Stationary(new Point3D(Shared.X + x, Shared.Y + y, Shared.Z)));
+                    int possible = Exits(false);
+                    int blocked = Exits(true);
+                    Record("control", "exits", possible, blocked);
+                    Record("control", "closed", Exits(false), 8);
                 }
                 else if (mode == "cancel")
                     ResidentTravel.Cancel(actor);
@@ -212,12 +239,12 @@ namespace LW
                 Record("control", mode, 0, 0);
                 Flush();
             }
-            if (Crowd.Count == 8 && waited >= 3)
+            if (mode == "ring" && Crowd.Count > 0 && waited >= 3)
             {
                 foreach (Mobile subject in Crowd)
                     subject.Delete();
                 Crowd.Clear();
-                Record("control", "reopened", waited, 0);
+                Record("control", "reopened", waited, Exits(false));
             }
             if (visitor != null && actor.Location != Shared && !ResidentTravel.Busy(actor) &&
                 (entered || mode == "tired"))

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:47:50Z",
-  "resume": "P9 saved the first harness. Pending local edits add the original stationary Baker and count physically possible exits. Then prioritize the newly confirmed Info/settings.xml staging discrepancy. No prior pass inherited. No stage retained.",
+  "updated": "2026-12-25T08:54:22Z",
+  "resume": "P10 complete as isolated defaults evidence only. Next verify the actual settings from the committed Info/settings.xml, runtime order, service safeguards and native save attribution. Keep all previous gates open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -142,14 +142,15 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "P9 records real movement costs. Verify shared-tile cold rescue with a stationary service NPC, seal all actual exits and check reopening. Ordinary human, blocked Bank and population gates open.",
+      "next": "Verify ordinary mixed-traffic clearance with the pinned settings, moving clients and prolonged blockage. Keep lost goals visible.",
       "reports": [
         "E2",
         "E10",
         "V4",
         "V5",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     {
@@ -295,7 +296,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P8 demonstrates owner expiry, interruption and transient exclusion with two bodies. Keep the raw stop and population hold. Verify H45 passage under changed access and recovery, then compare unsettled work and occupation separately.",
+      "next": "Fix settings provenance before further comparisons. Preserve P7 and I5 stops.",
       "reports": [
         "L1",
         "E2",
@@ -314,7 +315,8 @@
         "E10",
         "E19",
         "E21",
-        "P8"
+        "P8",
+        "P10"
       ]
     }
   ],
@@ -405,7 +407,8 @@
         "G4",
         "G5",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "spawnsAndFacets": {
@@ -435,7 +438,8 @@
       "results": [
         "E3",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "humanCountContinuity": {
@@ -693,7 +697,8 @@
         "V4",
         "V5",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "connectedStories": {
@@ -726,7 +731,8 @@
         "E19",
         "E21",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "restoreRollback": {
@@ -760,7 +766,8 @@
         "V4",
         "V5",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "cleanShutdown": {
@@ -856,7 +863,8 @@
         "E16",
         "E21",
         "P8",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "P6": {
@@ -893,7 +901,8 @@
         "E20",
         "E22",
         "G1",
-        "P9"
+        "P9",
+        "P10"
       ]
     },
     "blindedObservation": {
@@ -1652,6 +1661,15 @@
         "lw96.json.gz",
         "lw97.json.gz",
         "lw98.json.gz"
+      ]
+    },
+    "P10": {
+      "utc": "2026-12-25T08:54:22Z",
+      "summary": "Prove finite obstruction and actual Baker overlap separately",
+      "receipts": [
+        "lw99.json.gz",
+        "lw100.json.gz",
+        "lw101.json.gz"
       ]
     }
   }

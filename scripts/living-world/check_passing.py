@@ -17,12 +17,17 @@ cut = lambda rows, tag: unique(rows, "phase", tag)
 millis = lambda a, b: round((b["at"] - a["at"])/10000, 4)
 
 
-def parse(boot):
+def parse(boot, baker=False):
     assert boot["forceCompile"] and boot["audited"] > 0 and not boot.get("forced")
     assert boot["environment"][3:] == ["1", "0", "0", "True"]
     assert all(t["bodies"] == t["residents"] == 1 and t["healthy"] == "True" and
                not t["clients"] and not t["accounts"] and not t["carry"] for t in boot["rows"])
     rows = [row(fields, line.split("\t")) for line in boot["passing"]]
+    if baker:
+        npc = cut(rows, "baker")
+        assert npc["after"] == 1 and npc["amount"] > 0
+    else:
+        assert not any(r["phase"] == "baker" for r in rows)
     reads = [r for r in rows if r["kind"] == "read"]
     assert [r["phase"] for r in reads] == [s["kind"] for s in boot["rows"]]
     assert [[r["amount"], r["after"], r["claims"]] for r in reads] == [v[1:] for v in boot["queues"]]
@@ -35,7 +40,7 @@ def parse(boot):
         assert r["connected"] == "False" and 0 <= r["claims"] <= 1
         if r["visitor"] > 0:
             assert r["visitor"] != r["id"] and r["vmap"] == 1 and point(r, "v") == lane
-            assert r["valive"] == "True" and r["vstam"] == 120
+            assert r["valive"] == "True" and r["vstam"] == (npc["amount"] if baker else 120)
             assert not standing or r["visitor"] == prior["visitor"]
             standing = True
         else:
@@ -55,9 +60,10 @@ def parse(boot):
 def validate(data):
     mode = data["args"]["passage"]
     print(data["args"]["label"], mode, "completed", data["success"], data.get("stop", ""))
-    assert data["args"]["probe"] == "Passing" and data["success"] and len(data["boots"]) == 1+(mode == "reload")
+    restore = mode in ("reload", "baker")
+    assert data["args"]["probe"] == "Passing" and data["success"] and len(data["boots"]) == 1+restore
     boot = data["boots"][0]
-    rows = parse(boot)
+    rows = parse(boot, mode == "baker")
     origin = cut(rows, "origin")
     assert point(origin) == start and origin["stam"] == origin["cap"] - 20*(mode == "tired")
     block = cut(rows, "obstacle")
@@ -90,16 +96,17 @@ def validate(data):
     assert entry["pending"] == entry["shared"] == "True" and entry["claims"] == 1
     assert paid["beyond"] == paid["reserved"] == "False"
     print("yield ms", millis(waits[0], paid), "native stamina", paid["amount"], paid["after"])
-    if mode == "reload":
+    if restore:
         saved = cut(rows, "saved")
         assert boot["save"] and boot["pair"]["sequence"] == 1 and boot["rows"][-1]["saves"] == 1
         assert saved["traveling"] == saved["shared"] == "True" and saved["claims"] == 1
         assert point(saved) == lane and saved["stam"] == entry["stam"]
         boot = data["boots"][1]
         assert not boot["save"] and not boot["rows"][-1]["saves"]
-        rows = parse(boot)
+        rows = parse(boot, mode == "baker")
         reloaded = cut(rows, "restore")
-        assert all(saved[k] == reloaded[k] for k in ("id", "visitor", "x", "y", "z", "stam", "shared", "pending"))
+        assert all(saved[k] == reloaded[k] for k in ("id", "visitor", "x", "y", "z", "stam", "shared",
+                                                    "pending", "vmap", "vstam"))
         assert reloaded["traveling"] == "False" and not reloaded["claims"]
         assert not any(r["kind"] == "native" for r in rows)
         print("cold restore to full observation s", millis(saved, reloaded)/1000)
@@ -120,11 +127,17 @@ def validate(data):
         if mode == "ring":
             closed = cut(rows, "ring")
             reopened = cut(rows, "reopened")
-            assert closed["crowd"] == 8 and closed["beyond"] == "True" and reopened["crowd"] == 0
+            exits, check = cut(rows, "exits"), cut(rows, "closed")
+            assert 0 < exits["amount"] == exits["after"] == reopened["after"] <= 255
+            assert closed["crowd"] == exits["amount"].bit_count() and check["after"] == 8 and not check["amount"]
+            assert closed["beyond"] == "True" and reopened["crowd"] == 0
+            print("accessible heading mask", format(exits["amount"], "08b"), "stationary extras", closed["crowd"])
             assert reopened["amount"] >= 3 and reopened["at"] <= clear["at"]
             turns = [r for r in rows[rows.index(closed):rows.index(reopened)] if r["kind"] == "act"]
             assert len(turns) == reopened["amount"] and all(
-                t["phase"] == "wait" and t["shared"] == "True" for t in turns)
+                t["phase"] == "wait" and t["request"] == "Travel" and t["claims"] == 1 and
+                t["shared"] == t["beyond"] == t["traveling"] == "True" and t["crowd"] == closed["crowd"]
+                for t in turns)
             print("forced waits", len(turns), "reopen to clear ms", millis(reopened, clear))
         assert point(done) == goal
     elif mode in ("lost", "cancel"):
@@ -132,7 +145,7 @@ def validate(data):
         assert cut(rows, mode)["traveling"] == str(mode == "lost")
         assert cut(rows, "interrupted")["at"] <= clear["at"]
     else:
-        assert mode == "reload"
+        assert restore
     assert not rows[-1]["claims"] and rows[-1]["paused"] == "True"
 
 
@@ -147,11 +160,13 @@ def challenge(data):
                       (0, "entry", "shared", "False"), (0, "unobserved", "x", 2689),
                       (0, "entry", "pending", "False"), (0, "entry", "claims", 0),
                       (0, "crowded", "stam", 90)])
-    if tag == "reload":
+    if tag in ("reload", "baker"):
         cases.extend([(1, "restore", "visitor", 987654), (1, "restore", "traveling", "True"),
                       (1, "restore", "stam", 110), (1, "restore", "pending", "False")])
     if tag == "ring":
-        cases.append((0, "reopened", "amount", 2))
+        cases.extend([(0, "reopened", "amount", 2), (0, "closed", "amount", 2),
+                      (0, "reopened", "after", 0), (0, "exits", "after", 0),
+                      (0, "ring", "crowd", 0), (0, "ring", "beyond", "False")])
     if tag in ("lost", "cancel"):
         cases.append((0, tag, "claims", 1))
     for index, phase, key, value in cases:
