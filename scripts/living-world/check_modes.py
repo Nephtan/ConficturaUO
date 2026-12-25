@@ -277,6 +277,14 @@ def check():
     assert accepts(*client, "--visit-report") is True
     assert accepts(*client, "--visit-practice") is True
     team = (*client[:-1], "480", "--visit-party")
+    visit = (*client[:-1], "480", "--visit-market")
+    assert accepts(*visit) is True and accepts("--visit-market") is not True
+    checks += 2
+    for flags in (("--world", "frozen"), ("--people", "1"), ("--profile",), ("--visit-practice",),
+                  ("--visit-report",), ("--visit-party",), ("--visit-company",), ("--cpu", "dual"),
+                  ("--seconds", "300"), ("--seconds", "960"), ("--slots",), ("--overlay", "x")):
+        assert accepts(*visit, *flags) is not True
+        checks += 1
     assert accepts(*team) is True
     assert accepts(*client, "--visit-party") is not True
     assert accepts(*client[:-1], "480") is not True

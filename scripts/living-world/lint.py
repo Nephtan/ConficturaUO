@@ -153,6 +153,23 @@ with lab.exclusive():
                     lab.install(meta, "Session")
                     queue_audit.script(lab, meta, intervals=True)
                     files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
+            if "VisitMarket" in sys.argv:
+                import visit_market
+                lab.require(set(sys.argv[1:]) == {"Session", "VisitMarket", "Visit", "BankWitness"},
+                            "Sterile market overlay only")
+                sys.argv.remove("VisitMarket")
+                sys.argv.remove("Visit")
+                meta = {"probes": {}}
+                for filename in visit_market.paths:
+                    source = Path(lab.SCRIPT) / filename
+                    target = lab.stage / source
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / source, target)
+                    lab.require(files.count(lab.root / source) == 1, "Market source path")
+                    files[files.index(lab.root / source)] = target
+                lab.install(meta, "Visit")
+                visit_market.install(lab, meta)
+                files.extend(lab.stage / lab.SCRIPT / name for name in ("LWVisit.cs", "LWVisitMarket.cs"))
             if "Terrain" in sys.argv:
                 import terrain
                 lab.require(set(sys.argv[1:]) == {"Session", "Terrain", "Slots"}, "Unexpected terrain overlays")

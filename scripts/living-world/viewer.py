@@ -21,6 +21,9 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_market"):
+        import visit_market
+        visit_market.install(lab, meta)
     if meta["args"].get("visit_party"):
         env["LW_COMPANY"] = "1" if meta["args"].get("visit_company") else "0"
         lab.install(meta, "VisitParty")
@@ -252,6 +255,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("market", "guide|state|ask|retail|bid|purchase|public|request|offer", 1800),
                                  ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved|"
                                   "offered|answered|declining|entry|decision", 2600),
                                  ("origin", "start|forest|guide|walk|seat|card|town|logout", 1550),
@@ -294,6 +298,9 @@ def series(lab, args, meta, env):
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
         lab.launch(meta, args, env, i, i < 2)
+        if i == 0 and args.visit_market:
+            import visit_market
+            visit_market.age(lab, meta)
         if i == 2:
             lab.require(lab.verify_pair() == parent, "Unexpected child writes")
         if i:

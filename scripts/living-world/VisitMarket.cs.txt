@@ -1,0 +1,242 @@
+// Sterile ClassicUO encounter. No authority over the customer's menu, pack, prices, timing or movement.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class VisitMarket
+    {
+        private const string Log = "_lw/market.tsv";
+        private static Mobile Shopper;
+        private static readonly BaseVendor[] Counters = new BaseVendor[2];
+        private static int Index;
+
+        private static void Verify(bool value)
+        {
+            if (!value)
+                throw new InvalidOperationException("Visit market isolation or identity");
+        }
+
+        private static void Write(params object[] cells)
+        {
+            File.AppendAllText(Log, String.Join("\t", cells) + Environment.NewLine);
+        }
+
+        internal static void Start(Mobile existing)
+        {
+            Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Verify(Core.Service && Index >= 0 && Index <= 2 && (Index == 0) == (existing == null) &&
+                !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == 0 &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1");
+            Shopper = existing;
+            if (Index != 0)
+            {
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m.GetType() != typeof(Blacksmith) && m.GetType() != typeof(IronWorker))
+                        continue;
+                    int place = m is Blacksmith ? 0 : 1;
+                    Verify(Counters[place] == null);
+                    Counters[place] = (BaseVendor)m;
+                }
+                Both("loaded");
+            }
+
+            EventSink.Login += Login;
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Verify(Shopper == e.Mobile);
+                if (Counters[0] != null)
+                    Both("disconnect");
+            };
+            bool departed = false;
+            EventSink.Logout += delegate(LogoutEventArgs e)
+            {
+                Verify(Shopper == e.Mobile);
+                departed = true;
+            };
+            Func<bool> ready = Session.EarlyFinish;
+            Verify(ready != null);
+            Session.EarlyFinish = delegate { return departed && ready(); };
+            Session.Observed += delegate(string phase)
+            {
+                if ((phase == "end" || phase == "saved") && Counters[0] != null)
+                    Both(phase);
+            };
+        }
+
+        private static void Login(LoginEventArgs e)
+        {
+            Verify(e.Mobile.Player && e.Mobile.AccessLevel == AccessLevel.Player && NetState.Instances.Count == 1 &&
+                Index < 2 && !World.Saving && !World.Loading && e.Mobile.Alive);
+            if (Index != 0)
+            {
+                Verify(Shopper == e.Mobile);
+                Both("login");
+                return;
+            }
+            Verify(Shopper == null && e.Mobile.Map == Map.Sosaria);
+            Shopper = e.Mobile;
+            Point3D point = new Point3D(3568, 3404, Shopper.Map.GetAverageZ(3568, 3404));
+            if (!Shopper.Map.CanFit(point, 16, true, true))
+                point = new Point3D(3566, 3404, Shopper.Map.GetAverageZ(3566, 3404));
+            Verify(Shopper.Map.CanFit(point, 16, true, true));
+            ShardGreeter guide = new ShardGreeter();
+            guide.MoveToWorld(point, Shopper.Map);
+            Write("guide", guide.Serial.Value, guide.X, guide.Y, guide.Z);
+        }
+
+        internal static void Arrived(Mobile m, int page)
+        {
+            Verify(Index == 0 && page == 1 && Shopper == m && m.Map == Map.Sosaria &&
+                m.Location == new Point3D(2999, 1030, 0) && Counters[0] == null);
+            // A fixed pair of ordinary public fixtures, created once, before knowing either inventory.
+            for (int i = 0; i < Counters.Length; ++i)
+            {
+                int shift = i == 0 ? 2 : -2;
+                Point3D p = new Point3D(m.X + shift - 1, m.Y - shift - 1, m.Z);
+                Verify(m.Map.CanFit(p, 16, true, true));
+                BaseVendor shop = i == 0 ? (BaseVendor)new Blacksmith() : new IronWorker();
+                Counters[i] = shop;
+                shop.Home = p;
+                shop.RangeHome = 1;
+                shop.MoveToWorld(p, m.Map);
+            }
+            Both("arrival");
+        }
+
+        private static void Both(string stage)
+        {
+            foreach (BaseVendor shop in Counters)
+            {
+                Verify(shop != null && !shop.Deleted && shop.Alive && shop.Map == Map.Sosaria &&
+                    !shop.Player && shop.Account == null);
+                State(shop, Shopper, stage);
+            }
+        }
+
+        private static bool Valid(BaseVendor shop, Mobile player)
+        {
+            return player != null && player == Shopper && shop != null &&
+                (Counters[0] == shop || Counters[1] == shop);
+        }
+
+        internal static void State(BaseVendor shop, Mobile player, string stage)
+        {
+            if (!Valid(shop, player))
+                return;
+            Verify(player.AccessLevel == AccessLevel.Player && player.Player && player.Alive &&
+                player.Backpack != null && !player.Deleted);
+            Container bag = player.Backpack;
+            BankBox bank = player.FindBankNoCreate();
+            DateTime now = DateTime.Now;
+            int stock = 0, limit = 0, raw = 0, buyer = 0, lines = 0, slot = 0;
+            foreach (IBuyItemInfo entry in shop.GetBuyInfo())
+            {
+                GenericBuyInfo row = entry as GenericBuyInfo;
+                if (row != null && row.Type == typeof(IronIngot))
+                {
+                    ++lines;
+                    raw = row.BasePrice;
+                    stock += row.Amount;
+                    limit += row.MaxAmount;
+                }
+            }
+            foreach (IShopSellInfo table in shop.GetSellInfo())
+            {
+                GenericSellInfo offers = table as GenericSellInfo;
+                Verify(offers != null);
+                if (offers.IsInList(typeof(IronIngot)))
+                    ++buyer;
+                ++slot;
+            }
+            int stacks = 0, units = 0, first = 0;
+            foreach (Item item in bag.Items)
+                if (item.GetType() == typeof(IronIngot) && !item.Deleted)
+                {
+                    if (stacks++ == 0)
+                        first = item.Serial.Value;
+                    units += item.Amount;
+                }
+            Write("state", stage, now.Ticks, shop.Serial.Value, shop.GetType().Name, shop.Map.MapIndex,
+                shop.X, shop.Y, shop.Z, shop.LastRestock.Kind, shop.LastRestock.Ticks,
+                shop.RestockDelay.Ticks, shop.RestockDelayFull.Ticks, lines, raw, stock, limit, buyer, slot,
+                player.Serial.Value, player.Map.MapIndex, player.X, player.Y, player.Z,
+                player.Region == null ? "-" : player.Region.GetType().Name,
+                player.NetState != null, bag.Serial.Value, bag.GetAmount(typeof(Gold)),
+                bank == null ? -1 : bank.GetAmount(typeof(Gold)), stacks, first, units, DateTime.UtcNow.Ticks);
+        }
+
+        internal static bool Public(Mobile player, BaseVendor shop, bool flag)
+        {
+            if (Valid(shop, player))
+                Write("public", shop.Serial.Value, flag);
+            return flag;
+        }
+
+        internal static void Retail(BaseVendor shop, Mobile player, List<BuyItemState> list)
+        {
+            if (!Valid(shop, player))
+                return;
+            int count = 0;
+            foreach (BuyItemState row in list)
+            {
+                Item shown = World.FindItem(row.MySerial);
+                if (!(shown is IronIngot))
+                    continue;
+                ++count;
+                Write("ask", shop.Serial.Value, row.MySerial.Value, row.Price, row.Amount, row.ItemID, row.Hue);
+            }
+            Write("retail", shop.Serial.Value, list.Count, count);
+        }
+
+        internal static void Offered(BaseVendor shop, Mobile player, Hashtable list)
+        {
+            if (!Valid(shop, player))
+                return;
+            int count = 0;
+            foreach (DictionaryEntry pair in list)
+            {
+                IronIngot item = pair.Key as IronIngot;
+                if (item == null)
+                    continue;
+                ++count;
+                Write("bid", shop.Serial.Value, item.Serial.Value, ((SellItemState)pair.Value).Price,
+                    item.Amount, item.RootParent == player);
+            }
+            Write("purchase", shop.Serial.Value, list.Count, count);
+        }
+
+        internal static void Buy(BaseVendor shop, Mobile player, List<BuyItemResponse> lines)
+        {
+            if (!Valid(shop, player))
+                return;
+            State(shop, player, "buyReply");
+            if (lines != null)
+                foreach (BuyItemResponse row in lines)
+                    if (row != null)
+                        Write("request", shop.Serial.Value, row.Serial.Value, row.Amount,
+                            Visit.From(typeof(PacketHandlers), "VendorBuyReply"));
+        }
+
+        internal static void Sell(BaseVendor shop, Mobile player, List<SellItemResponse> lines)
+        {
+            if (!Valid(shop, player))
+                return;
+            State(shop, player, "sellReply");
+            if (lines != null)
+                foreach (SellItemResponse row in lines)
+                    if (row != null && row.Item != null)
+                        Write("offer", shop.Serial.Value, row.Item.Serial.Value, row.Amount,
+                            Visit.From(typeof(PacketHandlers), "VendorSellReply"));
+        }
+    }
+}
