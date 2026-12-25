@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T18:15:21Z",
-  "resume": "M1 mining only. Read MINING.md, DEVELOPMENT.md and ECONOMY.md first. Inspect guard, processes and receipt before any work. lw147 active on 0c8ff48b, second ClassicUO visit after 18:54 UTC, Sell first at both, verify both cuts and close. No overlap. Next reconstruct tool access for 521 in lw124 and lw146, check Weaponsmith persistence and the minimum migration controls before two independent ordinary Umbra starts. No queued runner patches. Unconditional P14.",
+  "updated": "2026-12-25T18:38:08Z",
+  "resume": "M1 only. Read MINING.md, ECONOMY.md and DEVELOPMENT.md. Check guard, processes and receipts first. lw147 active on 0c8ff48b, revisit after 18:54 UTC, Sell first at both, verify both cuts and close. Never overlap. After guard release verify the mining changes, compatibility and deficit controls before M1-A and B. No queued runner patches. Keep P14 unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. Verify actual starter and replacement tool access in Umbra. Follow both ordinary miners through paid renewal, later production and cold custody.",
+      "next": "M1 only. Check Weaponsmith v4 compatibility and import, then both predeclared ordinary four-resident lives. Use the first failed link, retained attempts and independent verification.",
       "reports": [
         "E1",
         "E2",
@@ -221,7 +221,8 @@
         "HE2b",
         "HE2c",
         "HE2d",
-        "M1-0"
+        "M1-0",
+        "M1-1"
       ]
     },
     {
@@ -662,7 +663,8 @@
         "HE2a",
         "HE2b",
         "HE2c",
-        "HE2d"
+        "HE2d",
+        "M1-1"
       ]
     },
     "economicAgency": {
@@ -710,7 +712,8 @@
         "E32",
         "HE2d",
         "HE2dR",
-        "M1-0"
+        "M1-0",
+        "M1-1"
       ]
     },
     "professionLivelihoods": {
@@ -755,7 +758,8 @@
         "E31",
         "E31b",
         "E32",
-        "HE2d"
+        "HE2d",
+        "M1-1"
       ]
     },
     "residentExchange": {
@@ -1450,7 +1454,20 @@
         "unrelated work"
       ],
       "applyQueue": false,
-      "release": "Open"
+      "release": "Open",
+      "record": [
+        "M1-0",
+        "M1-1"
+      ],
+      "exposure": {
+        "admission": 6,
+        "secondsPerBoot": 480,
+        "bootsPerBlock": 2,
+        "initialBlocks": 1,
+        "conditionalFurtherBlocks": 1,
+        "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
+        "finalReadOnlySeconds": 8
+      }
     }
   },
   "failedRevisions": {
@@ -2770,6 +2787,33 @@
       "drafts": "output/lw/deferred-27c24e03/drafts.zip",
       "sha256": "985b32a227bd9755c4ecad3deebb29827240c086762b694968d77115f53018a5",
       "autoApply": false
+    },
+    "M1-1": {
+      "utc": "2026-12-25T18:38:08Z",
+      "summary": "Separate the first tool, the replacement and the new production it paid for",
+      "receipts": [],
+      "status": "Retained baseline, no credit",
+      "reference": [
+        "lw124",
+        "lw146",
+        "lw140",
+        "lw142"
+      ],
+      "mixed": {
+        "world": "lw124",
+        "request": "lw-0",
+        "miner": 521,
+        "boot": 2,
+        "lot": 1073758770,
+        "oldOre": 1073756982,
+        "newOre": 1073758388,
+        "gold": 9,
+        "unmixedUpperBound": 26
+      },
+      "proposedScope": [
+        "Weaponsmith"
+      ],
+      "candidateEvidence": "Open"
     }
   }
 }
