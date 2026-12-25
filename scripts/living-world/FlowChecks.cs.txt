@@ -1,0 +1,147 @@
+// No save, fake counter, forced transaction or modified resource rule. Morning and
+// Drive come from the accelerated empty-process component suite, never the shard.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class FlowControl { public static void Rules() { BasketCases.Flow(false, false); } }
+    public static class FlowLimited { public static void Rules() { BasketCases.Flow(true, true); } }
+    public static class FlowRecovery { public static void Rules() { BasketCases.Flow(true, false); } }
+
+    public static partial class BasketCases
+    {
+        private static string FlowStock(ResidentMobile body, ResidentRecord person)
+        {
+            List<string> parts = new List<string>();
+            foreach (WorkLot lot in person.Lots)
+            {
+                Item item = World.FindItem(lot.Serial);
+                Check(WorkLots.Held(body, lot) && item != null && item.Parent == body.Backpack &&
+                    item.Amount == lot.Units, "flow custody");
+                Check(item is ShadowIronOre || item is ShadowIronIngot, "unexpected output");
+                parts.Add(lot.Serial + "/" + item.ItemID + "/" + item.Amount);
+            }
+            return String.Join(",", parts.ToArray());
+        }
+
+        public static void Flow(bool enabled, bool limited)
+        {
+            Check(WorkTrial.Enabled == enabled &&
+                (Environment.GetEnvironmentVariable("LW_LIMIT") == "1") == limited, "arm settings");
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            ResidentRecord person = ResidentRegistry.ActiveProfile(miner);
+            miner.Skills.Mining.Base = 78.3; // Same prepared opening as WorkTrialCases, outside natural comparisons.
+            Static fixture = new Static(4017);
+            fixture.MoveToWorld(new Point3D(miner.X + 1, miner.Y, miner.Z), miner.Map);
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "initial allowance");
+                Own(miner, p, new ShadowIronIngot(9), "Smelt");
+                Own(miner, p, new ShadowIronIngot(4), "Smelt");
+                for (int i = 0; i < 3; ++i)
+                {
+                    ShadowIronOre ore = new ShadowIronOre(1);
+                    ore.ItemID = 0x19B9;
+                    Own(miner, p, ore, "Gather");
+                }
+                Check(FieldWork.Tool(miner, true) == null && FieldWork.Ore(miner, p) != null &&
+                    !FieldWork.Loaded(miner, p) && WorkRoute.Stash(miner, p) == null, "starting means");
+            });
+            string initial = FlowStock(miner, person);
+            long cash = TownTrade.Balance(miner);
+            int settlements = person.Transactions.Count;
+            Console.WriteLine("open {0} Mining={1} cash={2} records={3} stock={4}",
+                miner.Location, miner.Skills.Mining.BaseFixedPoint, cash, settlements, initial);
+            List<string> path = new List<string>();
+            List<string> effects = new List<string>();
+            List<string> snapshots = new List<string>();
+            int scans = 0, next = 0, stops = 0, changes = 0, first = -1, confirmed = -1;
+            bool recover = enabled && !limited;
+            string last = initial;
+            DailyLife.Observed += delegate(ResidentMobile body, string what, string detail)
+            {
+                if (body != miner)
+                    return;
+                if (what == "delivery-complete" || what == "delivery-limit" || what == "delivery-other")
+                {
+                    if (scans++ == 0)
+                    {
+                        Check(what == (limited ? "delivery-limit" : "delivery-complete"), "first search " + what);
+                        Check(detail == (limited ? "0" : person.Lots[0].Serial.ToString()), "first parcel");
+                        first = path.Count;
+                    }
+                }
+                else if (what == "alternate")
+                {
+                    if (scans == 1 && detail == "1")
+                        confirmed = path.Count;
+                }
+                else if (what == "flow-plan")
+                {
+                    if (detail.StartsWith("1/"))
+                    {
+                        if (next++ == 0)
+                            Check(detail == (recover ? "1/Forge" : "1/Deliver") &&
+                                first >= 0 && confirmed > first, "second choice " + detail);
+                    }
+                }
+                else if (what.StartsWith("recover-"))
+                {
+                    Check(recover && first >= 0 && confirmed > first, "unsupported recovery " + what);
+                    ++changes;
+                }
+                else if (what == "flow-use")
+                {
+                    Check(recover && next > 0 && changes > 0, "unearned use");
+                    effects.Add(detail);
+                }
+                else if (what == "stop" || what == "continue-forge")
+                    ++stops;
+                else
+                    return;
+                string label = what + "/" + detail;
+                if (path.Count == 0 || path[path.Count - 1] != label)
+                    path.Add(label);
+            };
+            try
+            {
+                Drive(miner, delegate
+                {
+                    string now = FlowStock(miner, person);
+                    if (now != last)
+                    {
+                        snapshots.Add(now);
+                        last = now;
+                    }
+                    return next > 0 && (scans >= 2 || effects.Count >= 8 || path.Count >= 48);
+                });
+            }
+            finally
+            {
+                Console.WriteLine("path " + String.Join(" ", path.ToArray()));
+                Console.WriteLine("uses " + String.Join(" ", effects.ToArray()));
+                foreach (string state in snapshots)
+                    Console.WriteLine("stock " + state);
+                Console.WriteLine("close scans={0} choice1={1} changes={2} stops={3} pickAsk={4} metalAsk={5}",
+                    scans, next, changes, stops, MerchantWork.Ask(typeof(Pickaxe)),
+                    MerchantWork.Ask(typeof(ShadowIronIngot)));
+            }
+            Check(scans >= 2 && next > 0 && TownTrade.Balance(miner) == cash &&
+                person.Transactions.Count == settlements && FieldWork.Tool(miner, true) == null,
+                "incomplete recheck or invented transaction");
+            Check(recover ? changes > 0 && effects.Count > 0 && snapshots.Count > 0 :
+                changes == 0 && effects.Count == 0 && snapshots.Count == 0 && initial == FlowStock(miner, person),
+                "unexpected work outcome");
+            Console.WriteLine("Flow verified {0} native uses, zero settlement changes", effects.Count);
+        }
+    }
+}

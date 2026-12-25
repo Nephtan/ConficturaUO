@@ -30,12 +30,13 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
-            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"]):
+            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"], ["--work-flow"]):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28",
-                                               sys.argv[1] in ("--work-options", "--work-trial"),
-                                               sys.argv[1] == "--work-trial")
+                                               sys.argv[1] in ("--work-options", "--work-trial", "--work-flow"),
+                                               sys.argv[1] in ("--work-trial", "--work-flow"),
+                                               sys.argv[1] == "--work-flow")
                 del sys.argv[1:]
             if "--turns" in sys.argv:
                 import turns

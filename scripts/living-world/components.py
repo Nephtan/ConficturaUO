@@ -15,7 +15,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False, options=False, trial=False):
+def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
@@ -78,6 +78,13 @@ def materialize(lab, label, files, h28=False, options=False, trial=False):
         inputs["WorkTrialCases"] = (lab.here / "WorkTrialCases.cs.txt").read_bytes()
         expected["WorkTrialCases"] = r"Recovery trial [0-9]+ checks, zero settlement changes"
         meta["cases"].append("WorkTrialCases")
+        if schedule:
+            import flow
+            flow.install(lab, files, meta)
+            inputs["FlowChecks"] = (lab.here / "FlowChecks.cs.txt").read_bytes()
+            for case in flow.modes:
+                expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
+                meta["cases"].append(case)
     for name, raw in inputs.items():
         f = lab.safe(lab.stage / (name + ".cs"))
         if name == "BasketCases":
@@ -106,7 +113,9 @@ def execute(lab, info, compiler, env):
             lab.headroom()
             lab.require(not any((lab.stage / k).exists() for k in ("Saves", "_lab", "ConficturaServer.exe")),
                         "Not sterile")
-            p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=env,
+            enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
+            settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
+            p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=settings,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=110,
                                creationflags=subprocess.CREATE_NO_WINDOW)
             lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
