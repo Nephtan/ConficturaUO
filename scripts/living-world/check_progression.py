@@ -87,23 +87,62 @@ def frames(rows):
     return cuts
 
 
+def reconcile_rates(rows, groups):
+    def bases(cut, n):
+        return [groups[cut][n]["vector"][j][0] for j in (46, 50)]
+
+    expected = {n: bases("started", n) for n in (-1, 0)}
+    deltas = Counter()
+    for r in rows:
+        if r[0] == "rate":
+            n = int(r[1])
+            assert list(map(int, r[10:12])) == expected[n]
+            after = list(map(int, r[12:14]))
+            for skill, x, y in zip((46, 50), expected[n], after):
+                assert y >= x
+                deltas[n, skill] += y-x
+            expected[n] = after
+        elif r[0] == "record" and r[1] != "entry" and int(r[2]) in expected:
+            n = int(r[2])
+            assert bases(r[1], n) == expected[n], (r[1], n, expected[n], bases(r[1], n))
+    return deltas
+
+
 def check(data):
     assert data["success"] and data["args"]["world"] == "empty" and len(data["boots"]) == 3
     count = 0
     prior = None
     changes = []
+    rates = Counter()
+    explained = Counter()
+    locked = data["args"].get("skill_locks")
     for i, b in enumerate(data["boots"]):
         assert b["index"] == i and b["forceCompile"] and b["save"] == (i < 2) and b["audited"]
         assert all(not s["clients"] and not s["accounts"] and s["residents"] == s["bodies"] == 12 and
                    s["healthy"] == "True" for s in b["rows"])
         assert (i == 2 and "pair" not in b) or (i < 2 and b["pair"]["sequence"] == i + 1)
         rows = [r.split("\t") for r in b["progression"]]
+        for r in rows:
+            if r[0] != "rate":
+                continue
+            assert len(r) == 14 and r[1] in ("-1", "0") and r[2] in ("True", "False") and int(r[7]) > 0
+            key = (int(r[1]), "mana" if r[2] == "True" else "stamina")
+            rates[key] += 1
+            if locked:
+                assert r[8:10] == ["Locked", "Locked"] and r[10:12] == r[12:14]
+            elif r[10:12] != r[12:14]:
+                rates[key + ("changed",)] += 1
         groups = frames(rows)
+        if any(r[0] == "rate" for r in rows):
+            explained.update(reconcile_rates(rows, groups))
         count += len(groups)
         cuts = [r["kind"] for r in b["rows"]]
         assert list(groups) == (["entry"] if i < 2 else []) + cuts
         entry = groups.get("entry")
         start = groups["started"]
+        if locked:
+            for n in (-1, 0):
+                assert all(start[n]["vector"][j][2] == 2 for j in (46, 50))
         if i == 0:
             skills(rows)
             for n, x in entry.items():
@@ -148,6 +187,11 @@ def check(data):
         prior = groups[cuts[-1]]
     print("Cuts including entry", count, "PlayerMobile and 12 registered residents",
           "gain, donor, lock, cooldown, scroll, lesson and cold restoration agree")
+    if locked:
+        assert all(rates[n, kind] for n in (-1, 0) for kind in ("mana", "stamina"))
+    if rates:
+        print("Native rate calls", rates)
+        print("Explained fixed-point changes", explained)
     if changes:
         for change in changes:
             print("Within-boot delta", change)

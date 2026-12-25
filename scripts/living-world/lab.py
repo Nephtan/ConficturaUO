@@ -302,6 +302,7 @@ def prepare(meta, args):
         meta["boundaryDriver"] = sha(here / "boundaries.py")
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
+    env["LW_SKILL_LOCKS"] = str(int(args.skill_locks))
     env["LW_SECTORS"] = str(int(args.sectors))
     if args.probe == "Reserve":
         import check_reserve
@@ -581,7 +582,7 @@ def launch(meta, args, env, index, write):
     if args.probe == "Progression":
         data = safe(folder / "progression.tsv").read_text("utf-8-sig").splitlines()
         require(50 <= len(data) <= 4400 and all(re.fullmatch(
-            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected)(?:\t[-a-zA-Z0-9;,]+)+", s)
+            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate)(?:\t[-a-zA-Z0-9;,]+)+", s)
             for s in data), "Progression evidence")
         event["progression"] = data
     if args.probe == "Reserve":
@@ -689,6 +690,7 @@ def main():
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
     parser.add_argument("--tool-access", action="store_true")
     parser.add_argument("--request-gate", action="store_true")
+    parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
     parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--periods", type=int, default=1)
@@ -708,6 +710,7 @@ def main():
                                  args.source == "HEAD" and args.periods <= 4), "Sibling trial bounds")
     require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
+    require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")
     require(not args.twice or args.links, "Two-write comparison bounds")

@@ -258,6 +258,36 @@ namespace LW
             }
         }
 
+        private static void TraceRates(PlayerMobile player, ResidentMobile resident)
+        {
+            RegenRateHandler mana = Mobile.ManaRegenRateHandler;
+            RegenRateHandler stamina = Mobile.StamRegenRateHandler;
+            Check(mana != null && stamina != null, "rate handlers");
+            Mobile.ManaRegenRateHandler = delegate(Mobile m)
+            {
+                return Rate(m, player, resident, mana, true);
+            };
+            Mobile.StamRegenRateHandler = delegate(Mobile m)
+            {
+                return Rate(m, player, resident, stamina, false);
+            };
+        }
+
+        private static TimeSpan Rate(Mobile m, PlayerMobile player, ResidentMobile resident,
+            RegenRateHandler original, bool mana)
+        {
+            if (m != player && m != resident)
+                return original(m);
+            Skill meditation = m.Skills[SkillName.Meditation];
+            Skill focus = m.Skills[SkillName.Focus];
+            int a = meditation.BaseFixedPoint;
+            int b = focus.BaseFixedPoint;
+            TimeSpan delay = original(m);
+            Add("rate", m == player ? -1 : 0, mana, m.Stam, m.StamMax, m.Mana, m.ManaMax, delay.Ticks,
+                meditation.Lock, focus.Lock, a, b, meditation.BaseFixedPoint, focus.BaseFixedPoint);
+            return delay;
+        }
+
         private static void Observe(string cut)
         {
             Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
@@ -296,6 +326,14 @@ namespace LW
                     Record("entry", i, actors[i]);
                 if (first)
                 {
+                    if (Environment.GetEnvironmentVariable("LW_SKILL_LOCKS") == "1")
+                    {
+                        foreach (PlayerMobile p in new PlayerMobile[] { player, actors[0] })
+                        {
+                            p.Skills[SkillName.Meditation].SetLockNoRelay(SkillLock.Locked);
+                            p.Skills[SkillName.Focus].SetLockNoRelay(SkillLock.Locked);
+                        }
+                    }
                     Gains(player, -1);
                     Gains(actors[0], 0);
                     Matrix(player, -1);
@@ -305,6 +343,8 @@ namespace LW
                 else
                     Legacy(actors);
             }
+            if (cut == "started")
+                TraceRates(player, actors[0]);
             Record(cut, -1, player);
             for (int i = 0; i < actors.Length; ++i)
                 Record(cut, i, actors[i]);

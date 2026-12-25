@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:11:53Z",
-  "resume": "Preserve G1 failure. Test isolated recovery with two skill locks and trace passive effects, then client controls.",
+  "updated": "2026-12-25T07:17:11Z",
+  "resume": "Investigate TBC rate calculations on clock handoff with no elapsed ticks before any change. Synthetic client controls still due.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -190,12 +190,13 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "G1 found real within-boot skill changes despite exact restoration. Check locked controls, regeneration under both clocks, human stat gump, training, party and lawful earned upgrades.",
+      "next": "G2 explains passive changes with native rate calls. Compare zero-time transfer, sub-tick and due effects. Preserve stat locks and native timing. Human progression, party and normal hunt still open.",
       "reports": [
         "A1",
         "E20",
         "E22",
-        "G1"
+        "G1",
+        "G2"
       ]
     },
     {
@@ -358,7 +359,8 @@
         "R3",
         "R4",
         "HOM2",
-        "G1"
+        "G1",
+        "G2"
       ]
     },
     "baseAndOmniAI": {
@@ -565,7 +567,8 @@
         "I5",
         "E19",
         "E20",
-        "G1"
+        "G1",
+        "G2"
       ]
     },
     "realHuntParity": {
@@ -681,7 +684,8 @@
         "E19",
         "E20",
         "HOM2",
-        "G1"
+        "G1",
+        "G2"
       ]
     },
     "cleanShutdown": {
@@ -787,7 +791,8 @@
         "E8",
         "E16",
         "E17",
-        "G1"
+        "G1",
+        "G2"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1453,6 +1458,14 @@
       "summary": "Check ordinary origins, native stat exchange and cold skill vectors",
       "receipts": [
         "lw73.json.gz"
+      ]
+    },
+    "G2": {
+      "utc": "2026-12-25T07:17:11Z",
+      "summary": "Separate passive regeneration checks from save changes",
+      "receipts": [
+        "lw74.json.gz",
+        "lw75.json.gz"
       ]
     }
   }
