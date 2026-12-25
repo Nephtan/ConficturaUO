@@ -5103,6 +5103,7 @@
     <Compile Include="Mobiles\Base\PlayerVendor.cs" />
     <Compile Include="Mobiles\Base\PresetMapBuy.cs" />
     <Compile Include="Mobiles\Base\RentedVendor.cs" />
+    <Compile Include="Mobiles\Base\ShopCatalog.cs" />
     <Compile Include="Mobiles\Base\ShopShortages.cs" />
     <Compile Include="Mobiles\Base\ShopOrder.cs" />
     <Compile Include="Mobiles\Base\StoreSalesList.cs" />

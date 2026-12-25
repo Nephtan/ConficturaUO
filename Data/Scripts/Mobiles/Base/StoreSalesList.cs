@@ -11,6 +11,10 @@ using Server.Spells.Elementalism;
 
 namespace Server.Mobiles
 {
+    // Limit legacy shop initialization to its own draws. Ordinary sales lists
+    // still use Server.Utility through this file-local alias.
+    using Utility = Server.Mobiles.StockRoll;
+
     public abstract class SBInfo
     {
         public SBInfo() { }
@@ -46082,6 +46086,8 @@ namespace Server.Mobiles
 
 namespace Server.Misc
 {
+    using Utility = Server.Mobiles.StockRoll;
+
     class SetStock
     {
         private static int S_SellChance = 50;

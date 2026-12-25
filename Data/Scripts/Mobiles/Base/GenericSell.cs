@@ -17,6 +17,34 @@ namespace Server.Mobiles
             m_Types = null;
         }
 
+        internal void WriteCatalog(GenericWriter writer)
+        {
+            if (m_Table.Count > 4096)
+                throw new System.IO.InvalidDataException("Too many shop purchase terms.");
+            writer.WriteEncodedInt(m_Table.Count);
+            foreach (KeyValuePair<Type, int> entry in m_Table)
+            {
+                if (!typeof(Item).IsAssignableFrom(entry.Key) || entry.Value < 0)
+                    throw new System.IO.InvalidDataException("Invalid shop purchase terms.");
+                writer.Write(entry.Key.FullName);
+                writer.Write(entry.Value);
+            }
+        }
+
+        internal void ReadCatalog(GenericReader reader, int count)
+        {
+            m_Table.Clear();
+            m_Types = null;
+            for (int i = 0; i < count; ++i)
+            {
+                Type product = ShopCatalog.ReadProduct(reader);
+                int price = reader.ReadInt();
+                if (price < 0 || m_Table.ContainsKey(product))
+                    throw new System.IO.InvalidDataException("Invalid or repeated shop purchase terms.");
+                m_Table.Add(product, price);
+            }
+        }
+
         public int GetSellPriceFor(Item item, int barter)
         {
             int price = 0;

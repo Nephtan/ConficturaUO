@@ -341,12 +341,21 @@ namespace Server.Mobiles
 
         protected void LoadSBInfo()
         {
+            BuildSBInfo(null, 0);
+        }
+
+        private void BuildSBInfo(GenericReader reader, int version)
+        {
             m_LastRestock = DateTime.Now;
             ReleaseDisplays();
             m_AbsentStock = null;
             SBInfos.Clear();
 
-            InitSBInfo();
+            bool restore = reader != null && ShopCatalog.Applies(this);
+            if (restore)
+                m_AbsentStock = ShopCatalog.Load(this, SBInfos, reader, version, ref m_LastRestock);
+            else
+                InitSBInfo();
 
             Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             m_ArmorBuyInfo.Clear();
@@ -360,6 +369,9 @@ namespace Server.Mobiles
                 Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
                 Server.Custom.Confictura.Shardfolk.BuilderWork.IndexOffice(this, sbInfo.BuyInfo);
             }
+
+            if (reader != null && !restore)
+                m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
         }
 
         public virtual bool GetGender()
@@ -3141,8 +3153,11 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)3); // version
+            bool catalog = ShopCatalog.Applies(this);
+            writer.Write(catalog ? 4 : 3); // version
             ShopShortages.Write(writer, SBInfos, m_AbsentStock, m_LastRestock);
+            if (catalog)
+                ShopCatalog.Write(writer, SBInfos);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -3150,8 +3165,7 @@ namespace Server.Mobiles
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
-            LoadSBInfo();
-            m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
+            BuildSBInfo(reader, version);
 
             if (IsParagon)
                 IsParagon = false;

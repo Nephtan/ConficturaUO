@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T15:53:45Z",
-  "resume": "HE1 inventory recorded in VENDORS.md. Proceed to HE2. Preserve failed baseline, map gaps, lawful due events, matched parent and distinguish first import. No policy adopted.",
+  "updated": "2026-12-25T16:05:28Z",
+  "resume": "HE2a local source checkpoint required by unchanged lab settings preflight. Run new ID VendorCensus on committed draft. Recheck ownership of lab stage, type matches, full ledger joins and matched prewrite persistence. No candidate credit.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Design the smallest bounded HE2 persistence comparison on ordinary iron merchants. Keep necessary specialty, price and register tests open. Independent repeats, human and resident cold outcome still due.",
+      "next": "Verify committed v4 forced runtime startup, legacy cases, passive cold comparisons and rollback before considering availability interventions.",
       "reports": [
         "E1",
         "E2",
@@ -216,7 +216,8 @@
         "E31",
         "HE0",
         "HE1a",
-        "HE1b"
+        "HE1b",
+        "HE2a"
       ]
     },
     {
@@ -447,7 +448,8 @@
         "L1",
         "I1",
         "I2",
-        "R2"
+        "R2",
+        "HE2a"
       ]
     },
     "upstreamParity": {
@@ -523,7 +525,8 @@
         "V11",
         "E29",
         "HE1a",
-        "HE1b"
+        "HE1b",
+        "HE2a"
       ]
     },
     "inhabitedRegions": {
@@ -645,7 +648,8 @@
         "E29a",
         "E29",
         "HE1a",
-        "HE1b"
+        "HE1b",
+        "HE2a"
       ]
     },
     "economicAgency": {
@@ -1011,7 +1015,8 @@
         "R5",
         "V9",
         "V11",
-        "R6stop"
+        "R6stop",
+        "HE2a"
       ]
     },
     "cleanShutdown": {
@@ -1293,10 +1298,11 @@
             "HE1"
           ],
           "acceptance": "Save continuity and real lawful human and resident sale and purchase. Preserve scarcity. Compare actual due and not-due cases",
-          "implementation": "Pending",
+          "implementation": "In progress",
           "evidence": "Open",
           "results": [
-            "HE0b"
+            "HE0b",
+            "HE2a"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -2445,6 +2451,39 @@
         "HE0b",
         "HE1a",
         "HE2"
+      ]
+    },
+    "HE2a": {
+      "utc": "2026-12-25T16:05:28Z",
+      "summary": "Stage the additive v4 iron catalog and retain the preflight stop",
+      "receipts": [
+        "ide01.json",
+        "lw141.json"
+      ],
+      "scope": [
+        "Blacksmith",
+        "IronWorker",
+        "Miner"
+      ],
+      "versions": {
+        "read": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "write": 4,
+        "otherWrite": 3
+      },
+      "oldReader": "e226d403484a111bad3a5bdaf698ddbf7271c488d2ec60018f7641223c56cf2f",
+      "newReader": "7a2d0656449fd4c0e1d69e45c26dadf5d6c5f8dff0488207ceacf3b70a03eaf5",
+      "policy": "Provisional",
+      "failure": "lw141 preflight only, no boots",
+      "links": [
+        "HE1a",
+        "HE1b",
+        "HE0b"
       ]
     }
   }

@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 
 namespace Server.Mobiles
 {
-    // A restock or map change rebuilds the catalogue. A save/load only changes its layout.
+    // Stock and active membership have different lifetimes. Keep quantities even for hidden keys.
     internal static class ShopShortages
     {
         private static int Distance(GenericBuyInfo row, Item goods)
@@ -179,15 +179,42 @@ namespace Server.Mobiles
 
             if (saved.Count == 0)
                 return null;
+            return Apply(saved, lists, false, false);
+        }
+
+        internal static Dictionary<string, Shelf> Restore(Dictionary<string, Shelf> saved, List<SBInfo> lists,
+            bool legacy)
+        {
+            return Apply(saved ?? new Dictionary<string, Shelf>(StringComparer.Ordinal), lists, true, legacy);
+        }
+
+        private static Dictionary<string, Shelf> Apply(Dictionary<string, Shelf> saved, List<SBInfo> lists,
+            bool requireKey, bool legacy)
+        {
+            List<GenericBuyInfo> unbacked = null;
             foreach (KeyValuePair<string, GenericBuyInfo> product in Products(lists))
             {
                 Shelf shelf;
                 if (!saved.TryGetValue(product.Key, out shelf))
+                {
+                    if (requireKey)
+                    {
+                        if (!legacy)
+                            throw new InvalidDataException("Missing active shop quantity.");
+                        // v3 cannot distinguish active keys from carryovers. Do not stock
+                        // an unmatched new draw, even if the earlier ledger was empty.
+                        if (unbacked == null)
+                            unbacked = new List<GenericBuyInfo>();
+                        unbacked.Add(product.Value);
+                    }
                     continue;
+                }
 
                 GenericBuyInfo offer = product.Value;
                 if (shelf.Limit < 0)
                 {
+                    if (requireKey && !legacy)
+                        throw new InvalidDataException("Incomplete active shop quantity.");
                     // v2 knows only the shortage. Use the native roll or the smallest
                     // limit that can hold the debt. Never create stock to cover it.
                     offer.MaxAmount = Math.Max(offer.MaxAmount, shelf.Missing);
@@ -199,10 +226,13 @@ namespace Server.Mobiles
                     offer.Amount = shelf.Amount;
                 }
                 saved.Remove(product.Key);
-                if (saved.Count == 0)
+                if (!requireKey && saved.Count == 0)
                     return null;
             }
-            return saved;
+            if (unbacked != null)
+                foreach (SBInfo list in lists)
+                    list.BuyInfo.RemoveAll(unbacked.Contains);
+            return saved.Count == 0 ? null : saved;
         }
 
         private static void Add(Dictionary<string, Shelf> saved, string key, Shelf shelf)

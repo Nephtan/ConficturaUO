@@ -233,6 +233,8 @@ namespace Server.Mobiles
 
         private int m_PriceScalar;
 
+        internal int BasePrice { get { return m_Price; } }
+
         public int PriceScalar
         {
             get { return m_PriceScalar; }

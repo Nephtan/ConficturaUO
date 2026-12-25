@@ -1,6 +1,7 @@
 """Challenge lab configuration independently using a DOM, reader blocks and the recorded field values."""
 from pathlib import Path
 import re
+import subprocess
 import sys
 from xml.dom import minidom
 from check_scale import read
@@ -76,13 +77,16 @@ def challenge():
     spans = list(re.finditer(rb"<setting\b[^>]*>.*?</setting>", xml, re.S))
     first, second = spans[:2]
     wrong = xml[:first.start()] + second[0] + xml[first.end():second.start()] + first[0] + xml[second.end():]
-    for x, c in ((b"", code), (wrong, code), (xml, code.replace(b"setting == 91", b"setting == 93"))):
+    draw = b"if (chance >= " + (b"StockRoll" if b"StockRoll.RandomMinMax" in code else b"Utility")
+    assert code.count(draw) == 7
+    for x, c in ((b"", code), (wrong, code), (xml, code.replace(b"setting == 91", b"setting == 93")),
+                 (xml, code.replace(draw, b"if (chance > Utility", 1))):
         try:
             settings.model(x, c)
         except RuntimeError:
             continue
         raise AssertionError("Accepted drifted settings")
-    print("Rejected", len(invalid), "witness defects and 3 input defects. Recorded a controlled field mutation.")
+    print("Rejected", len(invalid), "witness defects and 4 input defects. Recorded a controlled field mutation.")
 
 
 def marker(data):
@@ -108,7 +112,9 @@ def check(data):
     del expected["S_Port"]
     config = data["configuration"]
     assert data["success"] and data["boots"] and config["changed"] == differences
-    assert config["pins"] == settings.pins and config["fields"] == 91
+    assert re.fullmatch("[a-f0-9]{40}", data["source"]) and settings.reader not in data["edits"]
+    raw = subprocess.check_output(["git", "show", data["source"]+":"+settings.reader])
+    assert config["pins"] == settings.source_pins(raw) and config["fields"] == 91
     assert config["masked"] == ["S_Port", "S_AutoAccounts", "S_EnableConsole"]
     assert data["changes"]["System/Misc/Settings.cs"]["isolated"] != data["probes"]["settingsSite"]
     for b in data["boots"]:

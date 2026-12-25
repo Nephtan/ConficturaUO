@@ -1,0 +1,104 @@
+{
+  "args": {
+    "label": "lw141",
+    "world": "empty",
+    "arch": "x86",
+    "cpu": "six",
+    "other_reader": false,
+    "keep_register": true,
+    "reuse_register": null,
+    "custody": false,
+    "origins": false,
+    "links": false,
+    "twice": false,
+    "slots": false,
+    "ladder": false,
+    "claim_audit": false,
+    "queue_audit": false,
+    "color_audit": null,
+    "compare": null,
+    "turns": false,
+    "drain": false,
+    "sectors": false,
+    "cold": false,
+    "seconds": 8,
+    "source": "HEAD",
+    "overlay": [
+      "Data/Scripts/Mobiles/Base/BaseVendor.cs",
+      "Data/Scripts/Mobiles/Base/GenericBuy.cs",
+      "Data/Scripts/Mobiles/Base/GenericSell.cs",
+      "Data/Scripts/Mobiles/Base/ShopCatalog.cs",
+      "Data/Scripts/Mobiles/Base/ShopShortages.cs",
+      "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+      "Data/Scripts/System/Misc/Settings.cs",
+      "Data/Scripts/Scripts.csproj"
+    ],
+    "visit_report": false,
+    "visit_practice": false,
+    "visit_party": false,
+    "visit_company": false,
+    "passage": null,
+    "probe": null,
+    "layout": null,
+    "people": 0,
+    "roster": null,
+    "pair_work": null,
+    "tool_access": false,
+    "request_gate": false,
+    "skill_locks": false,
+    "common": 0,
+    "continuity": false,
+    "journey": false,
+    "district": null,
+    "field_trace": false,
+    "service_origin": false,
+    "careers": false,
+    "periods": 1,
+    "profile": false,
+    "prepare_gardens": false,
+    "chain": false,
+    "cycle": false,
+    "checkout": false,
+    "arm": "native"
+  },
+  "helperPins": {
+    "stage": [
+      "4a8206a867cb2d1ed2790e72139d6f70d6546576446743654e7b23c30f1b6004",
+      [
+        "environment",
+        "isolate",
+        "available",
+        "truth"
+      ]
+    ],
+    "server": [
+      "c108580aee09a6896ddf08a07aa05e1923fba71772e7bc9c153ff5fcd931f212",
+      [
+        "sockets",
+        "audit"
+      ]
+    ],
+    "host_comparison": [
+      "722d26f196fcc99ff6eff6ff779111078f3c57649c5a97c41253d17dfb509986",
+      [
+        "topology",
+        "affinity",
+        "set_local"
+      ]
+    ],
+    "rig_watch": [
+      "0e5e31f9a0700063c06a6bb2f6e1174e05913e4788d7b763dd6be2600252e5ad",
+      [
+        "memory"
+      ]
+    ]
+  },
+  "runner": "e3783b2816f863dd298bc2332ebe463719bb15746394f1deaaaffeaf838a053a",
+  "start": "2026-12-25T16:03:41.663539+00:00",
+  "boots": [],
+  "success": false,
+  "otherMiB": 2308.4,
+  "failure": "RuntimeError",
+  "stop": "Unreviewed settings changes",
+  "end": "2026-12-25T16:03:43.004145+00:00"
+}

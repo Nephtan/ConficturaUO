@@ -9,6 +9,7 @@ marker = "Info/colors.set"
 reader = "Data/Scripts/System/Misc/Settings.cs"
 pins = {document: "96823f207f9d19efddef2943f6f75496e877d6e9999c00e477528aa166e95b81",
         reader: "e226d403484a111bad3a5bdaf698ddbf7271c488d2ec60018f7641223c56cf2f"}
+shop_reader = "7a2d0656449fd4c0e1d69e45c26dadf5d6c5f8dff0488207ceacf3b70a03eaf5"
 
 
 def demand(ok, detail):
@@ -18,8 +19,18 @@ def demand(ok, detail):
 
 def pinned(path, raw):
     data = raw.replace(b"\r\n", b"\n")
-    demand(sha256(data).hexdigest() == pins[path], "input drift")
+    known = data
+    if path == reader and sha256(data).hexdigest() == shop_reader:
+        call = b"if (chance >= StockRoll.RandomMinMax(1, 100))"
+        demand(data.count(call) == 7, "catalog draw sites")
+        known = data.replace(call, call.replace(b"StockRoll", b"Utility"))
+    demand(sha256(known).hexdigest() == pins[path], "input drift")
     return data.decode("utf-8-sig")
+
+
+def source_pins(raw):
+    pinned(reader, raw)
+    return {document: pins[document], reader: sha256(raw.replace(b"\r\n", b"\n")).hexdigest()}
 
 
 def value(kind, text):
@@ -63,6 +74,9 @@ def install(lab, meta):
     mapping = schema(lab.stage)
     demand(identity(mapping) == identity(schema(lab.root)), "checkout drift")
     meta["configuration"] = identity(mapping)
+    meta["configuration"]["pins"] = source_pins((lab.stage / reader).read_bytes())
+    if meta["args"]["source"] == "HEAD":
+        demand(meta["configuration"]["pins"] == source_pins((lab.root / reader).read_bytes()), "reader drift")
     meta["settingsDriver"] = lab.sha(Path(__file__))
     expected = {lab.stage / document}
     if meta["args"]["color_audit"] != "omitted":
