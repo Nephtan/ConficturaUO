@@ -30,6 +30,7 @@ def check():
     assert lab.cuts_only(trace) == [["start"], ["network flush", "0.01", "0.01"],
                                     ["network pause", "0,02", "0,03"], ["written"], ["complete"], ["failed"]]
     assert lab.cuts_only("Injected "+prefix+"start (omit)\n"+prefix+"phase: network flush took 0.01s") == []
+    assert lab.cuts_only("[December 25 08:01:44.0 AM]: "+prefix+"disk write complete (omit)") == [["written"]]
     print("save marker controls passed")
     for name, seconds, options in (("Dispatch", "28", ()), ("Recovery", "22", ()),
                                    ("Reserve", "8", ()), ("NativeMarket", "45", ("--world", "frozen", "--cold"))):

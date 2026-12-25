@@ -79,7 +79,9 @@ def cuts_only(text):
              "network resume")
     phases = []
     for line in text.splitlines():
-        match = re.match(r"^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\] World\.Save (.+)", line)
+        # The service FileLogger normally prepends a second local date (Main.cs, DateFormat).
+        match = re.match(r"^(?:\[[^\]\r\n]{1,50}\]: )?\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\] "
+                         r"World\.Save (.+)", line)
         if not match:
             continue
         value = match[1]
