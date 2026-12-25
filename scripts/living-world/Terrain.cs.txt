@@ -62,6 +62,19 @@ namespace LW
             }
         }
 
+        // Called by the standalone x86 lint host only. Null facets isolate the cost of the iterator itself.
+        public static void Shape()
+        {
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                Original.Run(null, Point3D.Zero, 256, SiteUse.Mountain, false);
+                Trial.Run(null, Point3D.Zero, 256, SiteUse.Mountain, true);
+                if (Original.Results.Count != 0 || Trial.Results.Count != 0)
+                    throw new InvalidOperationException("Invalid map yielded a result");
+            }
+            Console.WriteLine("Iterator bytes in 256 null cells {0} {1}", Original.Bytes, Trial.Bytes);
+        }
+
         private static void Guard()
         {
             if (NetState.Instances.Count != 0 || DialogueProvider.Available || World.Saving || World.Loading ||

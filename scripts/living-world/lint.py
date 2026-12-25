@@ -126,3 +126,10 @@ with lab.exclusive():
         print("Compiled", key, len(files), "inputs", flush=True)
     if suite is not None:
         components.execute(lab, suite, legacy, settings)
+    if "Terrain" in sys.argv:
+        host = lab.safe(lab.stage / "Shape.cs")
+        host.write_text("class Shape { static void Main() { LW.Terrain.Shape(); } }")
+        lab.command([str(legacy), "/nologo", "/target:exe", "/platform:x86", "/reference:Core.exe",
+                     "/reference:Scripts.dll", "/out:Shape.exe", host.name], "shape-build.log", settings)
+        lab.command([str(lab.stage / "Shape.exe")], "shape.log", settings)
+        print((lab.stage / "shape.log").read_text().strip())

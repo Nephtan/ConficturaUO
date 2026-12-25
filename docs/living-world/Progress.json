@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T13:56:45Z",
-  "resume": "R6a failed, new diagnostic controls in place. Refine the terrain iterator state before a fresh comparison at the same scope. Verify native in-person sell timing and prior quotation evidence in parallel with other authorized work. Keep P14 stopped.",
+  "updated": "2026-12-25T13:58:30Z",
+  "resume": "Run R6b once as lw135. If it stops, reconcile exact phase, watch and recovery before any follow-up. Keep vendor chronology investigation separate, P14 held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -524,7 +524,8 @@
         "R5",
         "E27",
         "R6a",
-        "R6stop"
+        "R6stop",
+        "R6b"
       ]
     },
     "humanCountContinuity": {
@@ -692,7 +693,8 @@
         "E26",
         "E27a",
         "E27",
-        "R6a"
+        "R6a",
+        "R6b"
       ]
     },
     "residentExchange": {
@@ -2121,6 +2123,11 @@
       "failure": "No service pulse",
       "terrainFailedRevisions": 1,
       "adopted": false
+    },
+    "R6b": {
+      "utc": "2026-12-25T13:58:30Z",
+      "summary": "Retest the same tile question with a smaller iterator",
+      "receipts": []
     }
   }
 }
