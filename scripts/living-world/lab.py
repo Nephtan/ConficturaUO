@@ -312,6 +312,25 @@ def prepare(meta, args):
     if args.probe == "Visit":
         import viewer
         viewer.prepare(sys.modules[__name__], meta, env)
+    if args.probe in ("Progression", "Visit"):
+        require(args.world == "empty", "No property records outside a synthetic fixture")
+        install(meta, "BankWitness")
+        mobile = safe(stage / SCRIPT / "Mobiles/Base/PlayerMobile.cs")
+        body = mobile.read_bytes()
+        for kind, added in ((b"Added", b"true"), (b"Removed", b"false")):
+            call = b"base.OnItem" + kind + b"(item);"
+            require(body.count(call) == 1, "Bank observer placement")
+            body = body.replace(call, call + b"\n            LW.BankWitness.Change(this, item, " + added + b");")
+        atomic(mobile, body)
+        meta["probes"]["bankSite"] = sha(mobile)
+    if args.probe == "Progression":
+        path = safe(stage / SCRIPT / "Custom/Shardfolk/ResidentMobile.cs")
+        body = path.read_bytes()
+        for line, starting in ((b"m_Incarnation = incarnation;", b"true"), (b"Player = false;", b"false")):
+            require(body.count(line) == 1, "Birth observer placement")
+            body = body.replace(line, line + b"\n            LW.Progression.Identity(this, " + starting + b");")
+        atomic(path, body)
+        meta["probes"]["birthSite"] = sha(path)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
@@ -610,9 +629,14 @@ def launch(meta, args, env, index, write):
     if args.probe == "Progression":
         data = safe(folder / "progression.tsv").read_text("utf-8-sig").splitlines()
         require(50 <= len(data) <= 4400 and all(re.fullmatch(
-            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate)(?:\t[-a-zA-Z0-9;,]+)+", s)
+            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate|birth|edge)(?:\t[-a-zA-Z0-9;,]+)+", s)
             for s in data), "Progression evidence")
         event["progression"] = data
+    if args.probe in ("Progression", "Visit"):
+        data = safe(folder / "property.tsv").read_text("utf-8-sig").splitlines()
+        require(1 <= len(data) <= 10000 and all(re.fullmatch(
+            r"(?:bank|child|add|remove)(?:\t[-a-zA-Z0-9_.]+)+", s) for s in data), "Property evidence")
+        event["property"] = data
     if args.probe == "Regeneration":
         data = safe(folder / "regeneration.tsv").read_text("utf-8-sig").splitlines()
         require(55 < len(data) < 500 and all(re.fullmatch(
@@ -804,8 +828,9 @@ def main():
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
                 args.periods == 1 and not args.slots, "Sterile player visit only")
     if args.probe == "Progression":
+        trial = [SCRIPT + "Custom/Shardfolk/ResidentMobile.cs", SCRIPT + "System/Misc/CharacterCreation.cs"]
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and
-                not args.overlay and not args.people and args.source == "HEAD" and args.cpu == "six" and
+                sorted(args.overlay) in ([], trial) and not args.people and args.source == "HEAD" and args.cpu == "six" and
                 args.arch == "x86", "Sterile progression limits")
     require((args.probe == "Legacy") == (args.world == "legacy"), "Only synthetic Builder use allowed")
     if args.probe == "Legacy":

@@ -50,6 +50,13 @@ def check():
     progress = ("--probe", "Progression", "--cold", "--periods", "2")
     assert accepts(*progress) is True
     assert accepts(*progress, "--skill-locks") is True
+    identity = ("--overlay", "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs",
+                "--overlay", "Data/Scripts/System/Misc/CharacterCreation.cs")
+    assert accepts(*progress, *identity) is True
+    assert accepts(*progress, *identity[:2]) is not True
+    assert accepts(*progress, *identity, "--overlay", "invalid") is not True
+    assert accepts(*progress, *identity, "--world", "frozen") is not True
+    checks += 4
     assert accepts("--probe", "Reserve", "--skill-locks") == "Sterile lock controls only"
     checks += 2
     timing = ("--probe", "Regeneration")

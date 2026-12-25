@@ -133,6 +133,7 @@ namespace LW
             {
                 Require(m is PlayerMobile && m.Player && m.AccessLevel == AccessLevel.Player &&
                     m.Account == Account && Account[0] == m && !m.Deleted);
+                BankWitness.Observe(m, kind, true);
                 foreach (Item item in m.Items)
                     Trace("item", Snapshots, item.Serial.Value, item.GetType().Name, (int)item.Layer, item.Amount,
                         item.Hue, item.Parent == m);

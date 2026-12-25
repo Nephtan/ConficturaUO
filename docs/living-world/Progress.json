@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:50:46Z",
-  "resume": "V2 complete, two clean ClassicUO closes and no stage active. Instrument construction and bank provenance on sterile worlds first. Protect ordinary timer checks and template skills.",
+  "updated": "2026-12-25T07:57:53Z",
+  "resume": "G6 confirms the identity assignment before stats or template. Test actor-scoped RatePreview on that assignment in CharacterCreation and ResidentMobile with G6 control, V3, real wall practice and two-clock regression.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -79,12 +79,13 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "HOM2 recognized all four synthetic old Builders across two new generations. Test retained review, updated rights, duplicates, loss, retirement, interruption and restoration.",
+      "next": "G6 covers initial progression and cross-save synthetic bank ownership. Fix and recheck both starts. Carry HOM2 and legacy recovery, review, loss, duplicate, retirement and interruption forward.",
       "reports": [
         "L1",
         "P2",
         "R3",
-        "HOM2"
+        "HOM2",
+        "G6"
       ]
     },
     {
@@ -335,7 +336,8 @@
         "HOM1",
         "E20",
         "HOM2",
-        "G4"
+        "G4",
+        "G6"
       ]
     },
     "projectTruth": {
@@ -370,7 +372,8 @@
         "R4",
         "HOM2",
         "G1",
-        "G2"
+        "G2",
+        "G6"
       ]
     },
     "baseAndOmniAI": {
@@ -448,7 +451,8 @@
         "E19",
         "E20",
         "E21",
-        "E22"
+        "E22",
+        "G6"
       ]
     },
     "earnedPrivateHomes": {
@@ -654,7 +658,8 @@
         "G4",
         "G5",
         "V1",
-        "V2"
+        "V2",
+        "G6"
       ]
     },
     "connectedStories": {
@@ -712,7 +717,8 @@
         "G1",
         "G2",
         "V1",
-        "V2"
+        "V2",
+        "G6"
       ]
     },
     "cleanShutdown": {
@@ -826,7 +832,8 @@
         "G4",
         "G5",
         "V1",
-        "V2"
+        "V2",
+        "G6"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1536,6 +1543,14 @@
       "summary": "Native logout generations and return verified, unexplained bank turnover and premature gains",
       "receipts": [
         "lw81.json.gz"
+      ]
+    },
+    "G6": {
+      "utc": "2026-12-25T07:57:53Z",
+      "summary": "Isolate pre-template passive awards on all twelve resident starts",
+      "receipts": [
+        "lw82.json.gz",
+        "lw83.json.gz"
       ]
     }
   }

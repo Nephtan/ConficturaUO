@@ -1,0 +1,72 @@
+// Synthetic players only. No call to the allocating Mobile.BankBox property.
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static class BankWitness
+    {
+        private static int Cut;
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText("_lw/property.tsv", String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void Change(PlayerMobile owner, Item item, bool added)
+        {
+            BankBox box = item as BankBox;
+            if (box == null)
+                return;
+            string origin = "-";
+            bool cleanup = false;
+            System.Diagnostics.StackTrace trace = new System.Diagnostics.StackTrace();
+            for (int i = 0; i < trace.FrameCount; ++i)
+            {
+                MethodBase method = trace.GetFrame(i).GetMethod();
+                Type type = method == null ? null : method.DeclaringType;
+                if (type == null || type == typeof(BankWitness) || type.Assembly != typeof(PlayerMobile).Assembly)
+                    continue;
+                if (type == typeof(Server.Misc.Cleanup) && method.Name == "Run")
+                    cleanup = true;
+                if (origin == "-" && method.Name != "OnItemAdded" && method.Name != "OnItemRemoved")
+                    origin = System.Text.RegularExpressions.Regex.Replace(type.Name + "." + method.Name, "[^a-zA-Z0-9.]", "_");
+            }
+            Write(added ? "add" : "remove", Cut, DateTime.UtcNow.Ticks, owner.Serial.Value, box.Serial.Value,
+                box.Items.Count, box.Owner == owner, box.Parent == owner, cleanup, origin);
+        }
+
+        private static void Contents(Container bag, int depth)
+        {
+            if (depth > 10)
+                throw new InvalidOperationException("Unexpected nesting");
+            foreach (Item item in bag.Items)
+            {
+                if (item.Parent != bag || item.Deleted)
+                    throw new InvalidOperationException("Damaged container");
+                Write("child", Cut, bag.Serial.Value, item.Serial.Value, item.GetType().Name, item.Amount, item.Hue);
+                if (item is Container)
+                    Contents((Container)item, depth + 1);
+            }
+        }
+
+        internal static void Observe(Mobile m, string phase, bool includePack)
+        {
+            ++Cut;
+            BankBox box = m.FindBankNoCreate();
+            if (box != null && (box.Owner != m || box.Parent != m || box.Deleted))
+                throw new InvalidOperationException("Unlinked box");
+            Write("bank", Cut, DateTime.UtcNow.Ticks, m.Serial.Value, phase, box == null ? -1 : box.Serial.Value,
+                box == null ? -1 : box.Items.Count, includePack ? m.Backpack.Serial.Value : -1,
+                includePack ? m.Backpack.Items.Count : -1);
+            if (box != null)
+                Contents(box, 0);
+            if (includePack)
+                Contents(m.Backpack, 0);
+        }
+    }
+}

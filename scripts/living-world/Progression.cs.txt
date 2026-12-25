@@ -36,6 +36,58 @@ namespace LW
             Rows.Add(String.Join("\t", fields));
         }
 
+        private static ResidentMobile Assigning;
+
+        internal static void Identity(ResidentMobile m, bool entering)
+        {
+            Check(entering ? Assigning == null : Assigning == m, "identity nesting");
+            Assigning = entering ? m : null;
+            Add("edge", m.Serial.Value, entering, m.Skills.GetBaseTotal());
+        }
+
+        private static TimeSpan Birth(Mobile m, RegenRateHandler original, bool mana)
+        {
+            if (!(m is PlayerMobile))
+                return original(m);
+            int prior = m.Skills.GetBaseTotal();
+            TimeSpan delay = original(m);
+            bool constructor = false, check = false, raw = false;
+            System.Diagnostics.StackTrace trace = new System.Diagnostics.StackTrace();
+            foreach (System.Diagnostics.StackFrame frame in trace.GetFrames())
+            {
+                MethodBase method = frame.GetMethod();
+                if (method == null)
+                    continue;
+                if (method.IsConstructor && method.DeclaringType == typeof(ResidentMobile))
+                    constructor = true;
+                if (method.DeclaringType != typeof(Mobile))
+                    continue;
+                check |= method.Name == "CheckStatTimers";
+                raw |= method.Name == "set_RawDex" || method.Name == "set_RawInt";
+            }
+            Add("birth", m.Serial.Value, m.Player, m is ResidentMobile, mana, m.Stam, m.StamMax, m.Mana, m.ManaMax,
+                prior, m.Skills.GetBaseTotal(), m.Skills[SkillName.Meditation].BaseFixedPoint,
+                m.Skills[SkillName.Focus].BaseFixedPoint, constructor, check, raw, delay.Ticks, m == Assigning);
+            return delay;
+        }
+
+        private static PlayerMobile WatchAdmission()
+        {
+            RegenRateHandler mana = Mobile.ManaRegenRateHandler;
+            RegenRateHandler stamina = Mobile.StamRegenRateHandler;
+            try
+            {
+                Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Birth(m, mana, true); };
+                Mobile.StamRegenRateHandler = delegate(Mobile m) { return Birth(m, stamina, false); };
+                return Admit();
+            }
+            finally
+            {
+                Mobile.ManaRegenRateHandler = mana;
+                Mobile.StamRegenRateHandler = stamina;
+            }
+        }
+
         private static PlayerMobile Admit()
         {
             Check(ResidentRegistry.Count == 0, "start");
@@ -45,6 +97,8 @@ namespace LW
             player.Body = 400;
             player.Name = "Progression";
             player.AddItem(new Backpack());
+            // Positive custody control. Ordinary empty banks can be reclaimed during startup.
+            player.BankBox.DropItem(new Bandage(3));
             player.MoveToWorld(new Point3D(2681, 3268, 0), Map.Sosaria);
             CharacterCreation.ApplyStartingCaps(player);
             staff.AccessLevel = AccessLevel.Administrator;
@@ -223,6 +277,7 @@ namespace LW
 
         private static void Record(string cut, int slot, PlayerMobile p)
         {
+            BankWitness.Observe(p, cut, false);
             ResidentMobile resident = p as ResidentMobile;
             ResidentRecord r = resident == null ? null : ResidentRegistry.ActiveProfile(resident);
             Check(p != null && !p.Deleted && p.Alive && p.Account == null && p.Backpack != null &&
@@ -297,7 +352,7 @@ namespace LW
             bool first = cut == "started" && index == 0;
             PlayerMobile player = null;
             if (first)
-                player = Admit();
+                player = WatchAdmission();
             else
             {
                 foreach (Mobile m in World.Mobiles.Values)
