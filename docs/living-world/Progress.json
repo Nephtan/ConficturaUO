@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:04:39Z",
-  "resume": "E2/S1 single resident then larger tests, iron and textile chains.",
+  "updated": "2026-12-25T01:16:55Z",
+  "resume": "Reconcile inv01, isolate startup stalls with zero residents, track ordinary tools and downstream trades.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -116,10 +116,12 @@
         "socialiteActivities"
       ],
       "historical": "Active",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "reports": []
+      "next": "Measure local shop stock, selected actions, denied checks, supply access and watcher effects including inactive sectors.",
+      "reports": [
+        "E2"
+      ]
     },
     {
       "id": "06",
@@ -138,9 +140,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Follow first unassisted producers from admission through real stock, labor, payment, use and replacement. Profile false failures and retain refusals.",
+      "next": "Trace smelt → sold → repaired stock → bought → consumed → sale or use. Compare new worker to established cohorts. Still need textiles and medical demand.",
       "reports": [
-        "E1"
+        "E1",
+        "E2"
       ]
     },
     {
@@ -221,9 +224,10 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Repeat timing under both save strategies and host profiles. Reconcile object-level growth and post-snapshot decay.",
+      "next": "Diagnose repeated four-second gaps around 5.5s against zero residents before larger population. Keep cold saves separate.",
       "reports": [
-        "L1"
+        "L1",
+        "E2"
       ]
     }
   ],
@@ -292,8 +296,10 @@
     },
     "humanCountContinuity": {
       "phase": "05",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E2"
+      ]
     },
     "socialiteActivities": {
       "phase": "05",
@@ -331,14 +337,16 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "E1"
+        "E1",
+        "E2"
       ]
     },
     "professionLivelihoods": {
       "phase": "06",
       "status": "Active",
       "results": [
-        "E1"
+        "E1",
+        "E2"
       ]
     },
     "residentExchange": {
@@ -405,8 +413,10 @@
     },
     "scaleAndSoak": {
       "phase": "12",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E2"
+      ]
     },
     "restoreRollback": {
       "phase": "12",
@@ -417,7 +427,8 @@
       "phase": "12",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "E2"
       ]
     }
   },
@@ -787,6 +798,14 @@
       "receipts": [
         "lw07.json.gz",
         "lw08.json.gz"
+      ]
+    },
+    "E2": {
+      "utc": "2026-12-25T01:16:55Z",
+      "summary": "First unassisted miner across two working periods",
+      "receipts": [
+        "lw09.json.gz",
+        "lw10.json.gz"
       ]
     }
   }

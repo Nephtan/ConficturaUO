@@ -1,0 +1,218 @@
+// Worktree-only measurement fixture. Retains native schedules, funds, equipment and costs.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Town
+    {
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static readonly string[] Jobs = new string[] {
+            "Miner", "blacksmith", "tailor", "Adventurer", "Merchant", "Woodcutter",
+            "carpenter", "tinker", "bowyer", "Mage", "Socialite"
+        };
+        private static readonly Dictionary<int, int> Decisions = new Dictionary<int, int>();
+        private static readonly List<string> Rows = new List<string>();
+        private static readonly List<long> Slices = new List<long>();
+        private static readonly Dictionary<string, bool> State = new Dictionary<string, bool>();
+        private static int expected, drops;
+        private static long last;
+        private static bool finished;
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += Start;
+            Session.Observed += Census;
+        }
+
+        private static void Add(params object[] cells)
+        {
+            if (Rows.Count >= 200000)
+            {
+                ++drops;
+                return;
+            }
+            Rows.Add(Clock.ElapsedMilliseconds + "\t" + String.Join("\t", cells));
+        }
+
+        private static void Start()
+        {
+            expected = Int32.Parse(Environment.GetEnvironmentVariable("LW_PEOPLE"));
+            bool admission = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (admission)
+            {
+                if (ResidentRegistry.Count != 0 || !ResidentRegistry.Healthy)
+                    throw new Exception("Admission requires an empty registry");
+                PlayerMobile staff = new PlayerMobile();
+                staff.AccessLevel = AccessLevel.Administrator;
+                try
+                {
+                    ResidentRegistry.Pause(false);
+                    for (int i = 0; i < expected; ++i)
+                    {
+                        Point3D p = i < 5 ? new Point3D(2682,3269,0) : new Point3D(6793,3695,20);
+                        staff.MoveToWorld(p, Map.Sosaria);
+                        bool admitted = ResidentRegistry.Create(staff, Jobs[i % Jobs.Length], "lw-" + i).StartsWith("Created.");
+                        Add("admission", i, Jobs[i % Jobs.Length], admitted);
+                    }
+                }
+                finally
+                {
+                    staff.Delete();
+                }
+                ResidentRegistry.Pause(true);
+            }
+            else if (ResidentRegistry.Paused)
+            {
+                ResidentRegistry.Pause(false);
+            }
+            if (!ResidentRegistry.Healthy || ResidentRegistry.Paused != admission)
+                throw new Exception("Unexpected registry state");
+            Clock.Start();
+            LastState("opening");
+            if (ResidentRegistry.Count != expected)
+            {
+                Flush();
+                throw new Exception("Incomplete admission");
+            }
+            last = Stopwatch.GetTimestamp();
+            Core.Slice += Slice;
+            ActorRoutine.Observed += Decision;
+            DailyLife.Observed += Notice;
+            ResidentEconomy.ObservedOffer += Market;
+        }
+
+        private static void Slice()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (Slices.Count < 500000)
+                Slices.Add(now - last);
+            else
+                ++drops;
+            last = now;
+        }
+
+        private static void Decision(Mobile actor, BaseAI shell, string choice, DateTime time)
+        {
+            ResidentMobile b = actor as ResidentMobile;
+            if (b == null)
+                return;
+            int count;
+            Decisions.TryGetValue(b.Serial.Value, out count);
+            Decisions[b.Serial.Value] = ++count;
+            if (expected <= 25)
+                Add("act", b.Serial.Value, choice, b.Map.MapIndex, b.X, b.Y, b.Z);
+        }
+
+        private static void Notice(ResidentMobile b, string tag, string detail)
+        {
+            if (b != null && expected <= 25)
+                Add("notice", b.Serial.Value, tag);
+        }
+
+        private static void Market(ResidentMobile b, string tag, ResidentEconomy.StreetOffer offer)
+        {
+            if (b != null && offer != null)
+                Add("market", b.Serial.Value, tag, offer.Body.Serial.Value, offer.Buying, offer.Units, offer.Price,
+                    offer.Parcel == null ? "-" : offer.Parcel.GetType().Name,
+                    offer.Parcel == null ? 0 : offer.Parcel.Serial.Value);
+        }
+
+        private static int Size(Type type, string name)
+        {
+            FieldInfo field = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
+            object value = field.GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static int Amount(Container bag, Type type)
+        {
+            return bag == null ? 0 : bag.GetAmount(type);
+        }
+
+        private static void LastState(string kind)
+        {
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (person == null || !person.Request.StartsWith("lw-"))
+                    throw new Exception("Non-synthetic or lost actor");
+                int id = body.Serial.Value, decisions;
+                Decisions.TryGetValue(id, out decisions);
+                Container bag = body.Backpack, bank = body.FindBankNoCreate();
+                Add("state", id, kind, person.Request, person.Job, person.Trade ?? "-", decisions,
+                    body.Map.MapIndex, body.X, body.Y, body.Z, body.Alive, body.Hits, body.HitsMax,
+                    body.Hunger, Amount(bag, typeof(Gold)), Amount(bank, typeof(Gold)),
+                    Amount(bag, typeof(IronOre)), Amount(bag, typeof(IronIngot)), Amount(bag, typeof(Cloth)),
+                    Amount(bag, typeof(Bandage)), FieldWork.Busy(body), CraftWork.Busy(body),
+                    ResidentTravel.Busy(body), person.Experience, person.Deaths, person.LostGold,
+                    person.ReturnFees, person.ForfeitedGold, person.Transactions.Count, person.Lots.Count);
+                for (int i = 0; i < person.Transactions.Count; ++i)
+                {
+                    SettlementRecord row = person.Transactions[i];
+                    string fingerprint = String.Join("\t", id, i, row.Kind, row.State, row.Counterparty, row.Item,
+                        row.Quantity, row.Gold, row.Tax, row.CreatedUtc);
+                    if (!State.ContainsKey(fingerprint))
+                    {
+                        State.Add(fingerprint, true);
+                        Add("bill", fingerprint);
+                    }
+                }
+                foreach (WorkLot lot in person.Lots)
+                {
+                    Item item = World.FindItem(lot.Serial);
+                    Add("lot", id, lot.Serial, lot.Type, lot.Source, lot.Units, lot.Cost,
+                        item == null ? 0 : item.Amount, item != null && item.Parent == bag,
+                        item != null && item.Parent == bank);
+                }
+            }
+        }
+
+        private static void Census(string kind)
+        {
+            if (!Clock.IsRunning || finished || kind == "started")
+                return;
+            LastState(kind);
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int reserved = StandingSpots.Count;
+            Add("queues", waiting, pending, reserved, ResidentRegistry.Count, ResidentRegistry.Paused,
+                ResidentRegistry.ConnectedHumans(), ResidentRegistry.Healthy, ResidentEconomy.Busy);
+            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds + "\t" + waiting + "\t" +
+                pending + "\t" + reserved + Environment.NewLine);
+            if (kind == "end")
+            {
+                finished = true;
+                Core.Slice -= Slice;
+                ActorRoutine.Observed -= Decision;
+                DailyLife.Observed -= Notice;
+                ResidentEconomy.ObservedOffer -= Market;
+            }
+            Flush();
+        }
+
+        private static void Flush()
+        {
+            using (StreamWriter w = new StreamWriter("_lw/people.tsv", true))
+            {
+                foreach (string line in Rows)
+                    w.WriteLine(line);
+                w.WriteLine(Clock.ElapsedMilliseconds + "\tflush\t" + drops + "\t" + Stopwatch.Frequency +
+                    "\t" + Slices.Count + "\t" + finished);
+            }
+            Rows.Clear();
+            using (StreamWriter w = new StreamWriter("_lw/slices.tsv", true))
+                foreach (long ticks in Slices)
+                    w.WriteLine(ticks);
+            Slices.Clear();
+        }
+    }
+}

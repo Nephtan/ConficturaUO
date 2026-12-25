@@ -238,6 +238,8 @@ def prepare(meta, args):
         env["LW_ARM"] = args.arm
     elif args.probe:
         install(meta, args.probe)
+    if args.probe == "Town":
+        env["LW_PEOPLE"] = str(args.people)
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
              "-RepositoryRoot", str(stage)], "register.log", env)
     meta["register"] = sha(stage / "docs/turn-based-combat/compatibility-register.csv")
@@ -276,7 +278,25 @@ def samples(folder, meta):
         if len(rows) >= 5:
             for key in ("queue", "handles"):
                 require(not all(a[key] < b[key] for a, b in zip(rows[-5:], rows[-4:])), "Growth of " + key)
+    queues = folder / "queues.tsv"
+    if queues.exists():
+        counters = [list(map(int, x.split("\t"))) for x in queues.read_text().splitlines()]
+        if len(counters) >= 5:
+            for i, key in enumerate(("waiting", "routes", "reserved"), 1):
+                require(not all(a[i] < b[i] for a, b in zip(counters[-5:], counters[-4:])), "Growth of " + key)
     return rows
+
+
+def town_observations(event, folder):
+    people = folder / "people.tsv"
+    if people.exists():
+        data = people.read_text().splitlines()
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush)"
+                                 r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
+        event["town"] = data
+    slices = folder / "slices.tsv"
+    if slices.exists():
+        event["ticks"] = [int(x) for x in slices.read_text().splitlines()]
 
 
 def diagnostics():
@@ -284,7 +304,7 @@ def diagnostics():
         if path.exists():
             body = path.read_text(errors="replace")
             for line in body.splitlines():
-                if re.search(r"\berror CS[0-9]{4}\b|LW(Session|Recovery)\.cs\(", line, re.I):
+                if re.search(r"\berror CS[0-9]{4}\b|\bCS[0-9]{4}: Line \d+:|LW(Session|Recovery|Town)\.cs\(", line, re.I):
                     print(line[:350])
             print("Exception classes", sorted(set(re.findall(r"\b[A-Za-z.]{1,90}Exception\b", body)))[:12],
                   "markers", {k: body.count(k) for k in ("Scripts:", "Listening:", "Exiting", "ERROR", "Failed")})
@@ -295,7 +315,8 @@ def diagnostics():
 def launch(meta, args, env, index, write):
     folder = safe(stage / "_lw")
     folder.mkdir()
-    env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index))
+    seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0)
     meta["boots"].append(event)
     available(port)
@@ -315,7 +336,7 @@ def launch(meta, args, env, index, write):
             ready = None
             while proc.poll() is None:
                 now = time.monotonic()
-                require(now - start < args.seconds + 150, "Service time limit")
+                require(now - start < seconds + 150, "Service time limit")
                 if now >= check:
                     space()
                     rows = samples(folder, meta)
@@ -324,7 +345,7 @@ def launch(meta, args, env, index, write):
                             ready = now
                             event["startupSeconds"] = round(now-start, 3)
                         require(now - ready < rows[-1]["ms"]/1000 + 20, "No service pulse")
-                        if rows[-1]["ms"] < 1000*(args.seconds-1):
+                        if rows[-1]["ms"] < 1000*(seconds-1):
                             audit(proc.pid, port, True)
                             event["audited"] += 1
                     else:
@@ -337,6 +358,8 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if args.probe == "Town":
+                town_observations(event, folder)
             if args.probe == "Recovery" and (folder / "recovery.tsv").exists():
                 event["observations"] = (folder / "recovery.tsv").read_text().splitlines()
     available(port)
@@ -348,6 +371,12 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta)
     event["rows"] = rows
+    if args.probe == "Town":
+        require(event.get("town") and event["town"][-1].endswith("\tTrue") and
+                rows[-1]["residents"] == rows[-1]["bodies"] == args.people, "Unfinished census")
+        flushes = [r.split("\t") for r in event["town"] if r.split("\t")[1] == "flush"]
+        require(sum(int(r[4]) for r in flushes) == len(event["ticks"]) and
+                all(r[2] == "0" for r in flushes), "Dropped measurements")
     if args.probe == "Recovery":
         require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
                 "Missing independent injury census")
@@ -374,7 +403,9 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery", "Books"])
+    parser.add_argument("--probe", choices=["Recovery", "Books", "Town"])
+    parser.add_argument("--people", type=int, default=0)
+    parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
     if args.probe == "Recovery":
@@ -383,6 +414,11 @@ def main():
         require(args.arm == "native", "Unused observer mode")
     if args.probe == "Books":
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
+    if args.probe == "Town":
+        require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
+                1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")
+    else:
+        require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
     preflight()
@@ -398,9 +434,12 @@ def main():
             require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
             launch(meta, args, env, 0, args.cold)
             if args.cold:
-                require(verify_pair() == meta["boots"][0]["pair"], "Child source drift")
-                launch(meta, args, env, 1, False)
-                require(verify_pair() == meta["boots"][0]["pair"], "Unexpected child writes")
+                for index in range(1, args.periods + 1):
+                    parent = meta["boots"][-1]["pair"]
+                    require(verify_pair() == parent, "Child source drift")
+                    launch(meta, args, env, index, index < args.periods)
+                    if index == args.periods:
+                        require(verify_pair() == parent, "Unexpected child writes")
             meta["endMiB"] = round(usage([stage])/MiB, 1)
             meta["success"] = True
         except Exception as reason:

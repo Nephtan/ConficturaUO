@@ -1,0 +1,43 @@
+"""Compile local scripts and explicitly named disposable probes, without running them."""
+import os
+from pathlib import Path
+import re
+import sys
+from urllib.parse import unquote
+from xml.etree import ElementTree
+import lab
+
+lab.preflight()
+with lab.exclusive():
+    settings = lab.environment(lab.stage)
+    base = lab.root / "Data/System/Source"
+    project = ElementTree.parse(base / "Server.csproj")
+    legacy = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework/v4.0.30319/csc.exe"
+    for key in ("core", "scripts"):
+        if key == "core":
+            compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
+            refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
+            files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
+            args = ["/target:exe", "/platform:x86", "/out:Core.exe", "/define:TRACE"]
+        else:
+            compiler = legacy
+            refs = [str(lab.stage / "Core.exe")]
+            cfg = (lab.root / "Data/System/CFG/Assemblies.cfg").read_text("utf-8-sig")
+            for name in cfg.splitlines():
+                name = name.strip()
+                if name.endswith(".dll"):
+                    refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
+            files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            for probe in sys.argv[1:]:
+                lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
+                dest = lab.stage / (probe + ".cs")
+                dest.write_bytes((lab.here / (probe + ".cs.txt")).read_bytes())
+                files.append(dest)
+            args = ["/target:library", "/out:Scripts.dll", "/define:Framework_2_0"]
+        lines = ["/nologo", "/unsafe", "/optimize+", "/warn:2"] + args
+        lines.extend('/reference:"' + ref + '"' for ref in refs)
+        lines.extend('"' + str(file) + '"' for file in files)
+        response = lab.stage / (key + ".rsp")
+        response.write_text("\n".join(lines) + "\n", "utf-8-sig")
+        lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
+        print("Compiled", key, len(files), "inputs", flush=True)

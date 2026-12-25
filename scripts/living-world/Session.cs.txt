@@ -13,6 +13,7 @@ namespace LW
 {
     public static class Session
     {
+        internal static event Action<string> Observed;
         private static readonly Stopwatch Clock = new Stopwatch();
         private static readonly FieldInfo QueueLength = typeof(Timer).GetField("m_QueueCountAtSlice",
             BindingFlags.Static | BindingFlags.NonPublic);
@@ -63,6 +64,8 @@ namespace LW
 
         private static void Report(string kind)
         {
+            if (Observed != null)
+                Observed(kind);
             using (Process p = Process.GetCurrentProcess())
             {
                 File.AppendAllText("_lw/counts.tsv", String.Join("\t", new object[] {
