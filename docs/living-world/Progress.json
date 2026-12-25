@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T06:39:11Z",
-  "resume": "HOM2 complete as a paused-load component only. Compare H36 timber group. Test H47 under its own scope, then continue native progression and client work.",
+  "updated": "2026-12-25T06:44:18Z",
+  "resume": "Hold the stopped timber comparison. Separate H47 matched four-actor study, then progression and client coverage. No adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -270,7 +270,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Separate long idle intervals from measured waits and active execution. Retain all earlier growth stops. Do not raise load until understood.",
+      "next": "E21 reconstructs all four owners at the reservation stop. Keep alarms and hold escalation. Check expiry, contested passage and recovery after interruption independently.",
       "reports": [
         "L1",
         "E2",
@@ -287,7 +287,8 @@
         "P7",
         "E9",
         "E10",
-        "E19"
+        "E19",
+        "E21"
       ]
     }
   ],
@@ -383,7 +384,8 @@
       "results": [
         "I3",
         "I4",
-        "I5"
+        "I5",
+        "E21"
       ]
     },
     "inhabitedRegions": {
@@ -423,7 +425,8 @@
         "E14",
         "E16",
         "E19",
-        "E20"
+        "E20",
+        "E21"
       ]
     },
     "earnedPrivateHomes": {
@@ -488,7 +491,8 @@
         "E17",
         "E18",
         "E19",
-        "E20"
+        "E20",
+        "E21"
       ]
     },
     "professionLivelihoods": {
@@ -514,7 +518,8 @@
         "E17",
         "E18",
         "E19",
-        "E20"
+        "E20",
+        "E21"
       ]
     },
     "residentExchange": {
@@ -532,7 +537,8 @@
         "E16",
         "E17",
         "E19",
-        "E20"
+        "E20",
+        "E21"
       ]
     },
     "residentHomeVendors": {
@@ -639,7 +645,8 @@
         "E10",
         "E12",
         "I5",
-        "E19"
+        "E19",
+        "E21"
       ]
     },
     "restoreRollback": {
@@ -727,7 +734,8 @@
         "E16",
         "E17",
         "E18",
-        "E20"
+        "E20",
+        "E21"
       ]
     },
     "P3": {
@@ -748,7 +756,8 @@
     "P5": {
       "status": "Active",
       "results": [
-        "E16"
+        "E16",
+        "E21"
       ]
     },
     "P6": {
@@ -1406,6 +1415,13 @@
       "summary": "Retain legacy Builders, held property and paid deed across two generations",
       "receipts": [
         "lw70.json.gz"
+      ]
+    },
+    "E21": {
+      "utc": "2026-12-25T06:44:18Z",
+      "summary": "Retain interrupted timber shoppers and reconstruct reservation pressure",
+      "receipts": [
+        "lw71.json.gz"
       ]
     }
   }
