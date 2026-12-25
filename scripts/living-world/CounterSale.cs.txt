@@ -1,0 +1,378 @@
+// Fixed mechanical comparison only. Neither the caller nor a resident can use these observations.
+using System;
+using System.IO;
+using System.Collections;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+using Server.Regions;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class CounterSale
+    {
+        private const string Identity = "counter-subjects.tsv";
+        private const string Output = "_lw/counter.tsv";
+        private static readonly Trial[] Cases = { new Trial(63821, "Counter One"), new Trial(64983, "Counter Two") };
+        private static Trial Current;
+        private static int Boot;
+
+        internal static void Identify(bool create)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (create != (Boot == 0) || create == File.Exists(Identity) || File.Exists(Output) || Boot < 0 || Boot > 2)
+                throw new InvalidOperationException("Invalid comparison stage");
+            if (create)
+            {
+                foreach (Trial t in Cases)
+                    t.Customer = CharacterCreation.CounterCustomer(t.Name);
+                File.WriteAllLines(Identity, new string[] { Cases[0].Customer.Serial.Value.ToString(),
+                    Cases[1].Customer.Serial.Value.ToString() });
+            }
+            else
+            {
+                string[] ids = File.ReadAllLines(Identity);
+                if (ids.Length != Cases.Length)
+                    throw new InvalidOperationException("Unexpected subject count");
+                for (int i = 0; i < Cases.Length; ++i)
+                    Cases[i].Customer = World.FindMobile(Int32.Parse(ids[i])) as PlayerMobile;
+            }
+            foreach (Trial t in Cases)
+                t.IdentityCheck();
+        }
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += delegate
+            {
+                Guard();
+                foreach (Trial t in Cases)
+                    t.Start();
+                Session.Observed += Cut;
+            };
+        }
+
+        private static void Guard()
+        {
+            if (NetState.Instances.Count != 0 || DialogueProvider.Available || World.Saving || World.Loading ||
+                !ResidentRegistry.Healthy || ResidentRegistry.Count != 0 || ResidentRegistry.ActiveCount != 0)
+                throw new InvalidOperationException("Counter isolation lost");
+        }
+
+        private static void Cut(string kind)
+        {
+            if (kind != "end")
+                return;
+            Guard();
+            foreach (Trial t in Cases)
+            {
+                t.State("end");
+                t.Log("cut", "end", Boot);
+            }
+        }
+
+        // These three callbacks observe a native request made by the designated customer only.
+        internal static void Retail(BaseVendor shop, Mobile buyer, List<BuyItemState> list)
+        {
+            if (Current != null && shop == Current.Shop && buyer == Current.Customer)
+                Current.Display = list;
+        }
+
+        internal static void Listed(BaseVendor shop, Mobile seller, Hashtable table)
+        {
+            if (Current != null && shop == Current.Shop && seller == Current.Customer)
+            {
+                SellItemState actual = table[Current.Parcel] as SellItemState;
+                Current.Bid = actual == null ? 0 : actual.Price;
+                Current.Log("listed", Current.Visit, actual != null, Current.Bid, Current.Parcel.Serial.Value);
+            }
+        }
+
+        internal static void Refresh(BaseVendor shop, Mobile seller, string when)
+        {
+            if (Current != null && shop == Current.Shop && seller == Current.Customer)
+            {
+                DateTime now = DateTime.Now;
+                Current.Log("refresh", Current.Visit, when, now.Ticks, shop.LastRestock.Ticks,
+                    seller.Region.IsPartOf(typeof(PublicRegion)), (now - shop.LastRestock).Ticks);
+            }
+        }
+
+        private sealed class Trial
+        {
+            internal readonly int Id;
+            internal readonly string Name;
+            internal PlayerMobile Customer;
+            internal Blacksmith Shop;
+            internal List<BuyItemState> Display;
+            internal IronIngot Parcel;
+            internal int Bid;
+            internal string Visit;
+            private DateTime Original;
+            private Point3D Stand;
+            private Map Facet;
+
+            internal Trial(int id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+
+            internal void IdentityCheck()
+            {
+                if (Customer == null || Customer.GetType() != typeof(PlayerMobile) || Customer.Deleted ||
+                    !Customer.Player || Customer.Name != Name || Customer.NetState != null ||
+                    Customer.AccessLevel != AccessLevel.Player || Customer.Backpack == null)
+                    throw new InvalidOperationException("Wrong prepared customer");
+            }
+
+            internal void Log(string tag, params object[] fields)
+            {
+                File.AppendAllText(Output, Id + "\t" + tag + "\t" + String.Join("\t", fields) + Environment.NewLine);
+            }
+
+            private int Funds { get { return Customer.Backpack.GetAmount(typeof(Gold)); } }
+
+            private IronIngot Owned()
+            {
+                IronIngot result = null;
+                foreach (Item item in Customer.Backpack.Items)
+                {
+                    if (item.GetType() != typeof(IronIngot) || item.Deleted)
+                        continue;
+                    if (result != null)
+                        throw new InvalidOperationException("Ambiguous iron custody");
+                    result = (IronIngot)item;
+                }
+                return result;
+            }
+
+            internal void State(string label)
+            {
+                IdentityCheck();
+                if (Shop == null || Shop.Deleted)
+                {
+                    Log("stop", label, "shopLost");
+                    return;
+                }
+                // Observe public catalog type membership only. Never run a refresh here.
+                int iron = 0, shadow = 0, other = 0, amount = 0, maximum = 0, lines = 0;
+                foreach (IShopSellInfo list in Shop.GetSellInfo())
+                {
+                    GenericSellInfo generic = list as GenericSellInfo;
+                    if (generic == null)
+                        ++other;
+                    else
+                    {
+                        if (generic.IsInList(typeof(IronIngot)))
+                            ++iron;
+                        if (generic.IsInList(typeof(ShadowIronIngot)))
+                            ++shadow;
+                    }
+                }
+                foreach (IBuyItemInfo row in Shop.GetBuyInfo())
+                {
+                    GenericBuyInfo item = row as GenericBuyInfo;
+                    if (item == null || item.Type != typeof(IronIngot))
+                        continue;
+                    ++lines;
+                    amount += item.Amount;
+                    maximum += item.MaxAmount;
+                }
+                IronIngot owned = Owned();
+                DateTime now = DateTime.Now;
+                Log("state", label, Customer.Serial.Value, Customer.Alive, Funds,
+                    owned == null ? 0 : owned.Serial.Value, owned == null ? 0 : owned.Amount,
+                    Shop.Map.MapIndex, Shop.X, Shop.Y, Shop.Z, now.Kind, now.Ticks, DateTime.UtcNow.Ticks,
+                    Shop.LastRestock.Kind, Shop.LastRestock.Ticks, Shop.RestockDelay.Ticks, Shop.RestockDelayFull.Ticks,
+                    lines, amount, maximum, iron, shadow, other);
+            }
+
+            internal void Start()
+            {
+                Shop = World.FindMobile(Id) as Blacksmith;
+                if (Shop == null || Shop.GetType() != typeof(Blacksmith) || Shop.Map != Map.Sosaria ||
+                    Shop.Account != null || Shop.Player || Shop.Deleted)
+                    throw new InvalidOperationException("Fixed counter missing");
+                State("open");
+                if (Boot != 1)
+                    return;
+                Original = Shop.LastRestock;
+                TimeSpan delay = Original + Shop.RestockDelayFull - DateTime.Now;
+                if (delay < TimeSpan.FromSeconds(16) || delay > TimeSpan.FromSeconds(465))
+                {
+                    Log("stop", "start", "clockOutside");
+                    return;
+                }
+                Timer.DelayCall(delay - TimeSpan.FromSeconds(12), Prepare);
+                Timer.DelayCall(delay + TimeSpan.FromSeconds(3), Due);
+            }
+
+            private bool Access(string stage)
+            {
+                IdentityCheck();
+                bool publicPlace = Customer.Region.IsPartOf(typeof(PublicRegion));
+                bool legal = TownTrade.Regular(Shop) && Shop.IsActiveBuyer && Shop.IsActiveSeller &&
+                    Shop.AtCounter(Customer) && Shop.CheckVendorAccess(Customer) && BaseVendor.BeggingPose(Customer) == 0;
+                bool present = Customer.Map == Facet && Customer.Location == Stand && Customer.InRange(Shop.Location, 2)
+                    && Math.Abs(Customer.Z - Shop.Z) <= 16 && RoadGraph.PublicFloor(Facet, Stand);
+                bool sees = Customer.CanSee(Shop) && Shop.CanSee(Customer) && Customer.InLOS(Shop) && Shop.InLOS(Customer);
+                Log("access", stage, Customer.Map.MapIndex, Customer.X, Customer.Y, Customer.Z,
+                    Customer.Region.GetType().Name, publicPlace, legal, present, sees, Customer.Alive, Shop.Alive);
+                return publicPlace && legal && present && sees;
+            }
+
+            private bool Place()
+            {
+                if (Customer.Map != Map.Internal || !Customer.Alive || Customer.Backpack == null ||
+                    Shop.Deleted || Shop.LastRestock != Original || DateTime.Now - Original >= Shop.RestockDelayFull)
+                    return false;
+                Waypoint stop = Waypoint.For(Shop);
+                if (stop == null || stop.Purpose != SiteUse.Shop)
+                    return false;
+                Facet = Shop.Map;
+                foreach (Point3D p in stop.Approaches())
+                {
+                    if (p == Shop.Location || !Region.Find(p, Facet).IsPartOf(typeof(PublicRegion)) ||
+                        !RoadGraph.PublicFloor(Facet, p) || !Facet.CanFit(p.X, p.Y, p.Z, 16, true, true, true) ||
+                        !Facet.LineOfSight(new Point3D(p.X, p.Y, p.Z + 14), Facet.GetPoint(Shop, false)))
+                        continue;
+                    Stand = p;
+                    // Initial synthetic placement only, with no subsequent movement or relocated merchant.
+                    Customer.MoveToWorld(Stand, Facet);
+                    return true;
+                }
+                return false;
+            }
+
+            private void Prepare()
+            {
+                Guard();
+                if (Current != null || Owned() != null || Funds < 100 || Funds > 150)
+                    throw new InvalidOperationException("Unexpected customer start");
+                if (!Place() || !Access("purchase"))
+                {
+                    Log("stop", "purchase", "noApproach");
+                    return;
+                }
+                State("purchase");
+                Visit = "purchase";
+                Current = this;
+                try
+                {
+                    Shop.VendorBuy(Customer);
+                }
+                finally
+                {
+                    Current = null;
+                }
+                GenericBuyInfo row = TownTrade.Find(Shop, typeof(IronIngot));
+                if (row == null || row.Amount < 3 || row.Price <= 0 || (long)3 * row.Price > Funds ||
+                    Display == null || Shop.LastRestock != Original)
+                {
+                    Log("stop", "purchase", "unavailable");
+                    return;
+                }
+                IEntity display = row.GetDisplayEntity();
+                BuyItemState shown = display == null ? null : Display.Find(s => s.MySerial == display.Serial);
+                if (shown == null || shown.Price != row.Price || shown.Amount != row.Amount)
+                {
+                    Log("stop", "purchase", "notDisplayed");
+                    return;
+                }
+                Log("retail", shown.MySerial.Value, shown.Price, shown.Amount, Display.Count);
+                int before = Funds, stock = row.Amount;
+                bool success = Shop.OnBuyItems(Customer, new List<BuyItemResponse> {
+                    new BuyItemResponse(shown.MySerial, 3) });
+                Parcel = Owned();
+                Log("buy", success, before, Funds, stock, row.Amount, Parcel == null ? 0 : Parcel.Serial.Value,
+                    Parcel == null ? 0 : Parcel.Amount);
+                State("bought");
+                if (!success)
+                {
+                    if (Parcel != null || before != Funds || stock != row.Amount)
+                        throw new InvalidOperationException("Incomplete purchase");
+                    Log("stop", "purchase", "refused");
+                    return;
+                }
+                if (Parcel == null || Parcel.Amount != 3 || before-Funds != 3*shown.Price || stock-row.Amount != 3)
+                    throw new InvalidOperationException("Unmatched purchase");
+                Request(false);
+            }
+
+            private void Due()
+            {
+                Guard();
+                if (Parcel == null)
+                    Log("stop", "due", "noParcel");
+                else
+                    Request(true);
+            }
+
+            private void Offer(string period)
+            {
+                Log("offer", Visit, period, Parcel.Serial.Value, Parcel.Amount, Parcel.Parent == Customer.Backpack,
+                    Parcel.IsStandardLoot(), Parcel.IsAccessibleTo(Customer), Parcel.Visible, Parcel.Movable,
+                    Parcel.Nontransferable, TownTrade.Offer(Shop, Customer, Parcel, Parcel.Amount));
+            }
+
+            private void Request(bool due)
+            {
+                Visit = due ? "due" : "control";
+                if (Shop.Deleted || !Access(Visit) || Parcel != Owned() || Parcel.Amount != 3)
+                {
+                    Log("stop", Visit, "accessOrCustody");
+                    return;
+                }
+                State(Visit);
+                if (Shop.LastRestock != Original || (DateTime.Now - Original > Shop.RestockDelayFull) != due)
+                {
+                    Log("stop", Visit, "changedClock");
+                    return;
+                }
+                int purse = Funds;
+                Offer("before");
+                Bid = -1;
+                Current = this;
+                try
+                {
+                    Shop.VendorSell(Customer);
+                }
+                finally
+                {
+                    Current = null;
+                }
+                State(Visit + "Listed");
+                Offer("after");
+                if (Funds != purse || Parcel != Owned() || Parcel.Amount != 3)
+                    throw new InvalidOperationException("Request changed custody");
+                if ((Shop.LastRestock > Original) != due || Bid < 0)
+                {
+                    Log("stop", Visit, "unresolved");
+                    return;
+                }
+                if (!due || Bid == 0)
+                {
+                    Log("stop", Visit, Bid == 0 ? "notListed" : "controlHeld");
+                    return;
+                }
+                if (!Access("checkout"))
+                {
+                    Log("stop", Visit, "lostAccess");
+                    return;
+                }
+                bool sold = Shop.OnSellItems(Customer, new List<SellItemResponse> {
+                    new SellItemResponse(Parcel, 3) });
+                Log("sell", sold, Bid, purse, Funds, Parcel.Serial.Value, Parcel.Deleted, Owned() == Parcel);
+                State("checkout");
+                if (sold ? !Parcel.Deleted || Funds-purse != 3*Bid :
+                    Funds != purse || Parcel != Owned() || Parcel.Amount != 3)
+                    throw new InvalidOperationException("Unmatched native sale");
+            }
+        }
+    }
+}

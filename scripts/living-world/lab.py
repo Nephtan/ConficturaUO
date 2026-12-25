@@ -308,6 +308,9 @@ def prepare(meta, args):
     if args.probe == "Terrain":
         import terrain
         terrain.inject(sys.modules[__name__], meta)
+    if args.probe == "CounterSale":
+        import counter_sale
+        counter_sale.install(sys.modules[__name__], meta)
     if args.probe == "Cadence":
         import cadence
         cadence.install(sys.modules[__name__], meta)
@@ -465,7 +468,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain") or any(
+    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -555,7 +558,7 @@ def launch(meta, args, env, index, write):
     automatic = args.probe == "Cadence" and index == 1
     if args.probe == "Cadence" and not automatic:
         seconds = 8
-    if (args.probe == "Visit" and index == 2) or (args.probe == "Leases" and index == 1):
+    if (args.probe in ("Visit", "CounterSale") and index == 2) or (args.probe == "Leases" and index == 1):
         seconds = 8
     if args.request_gate and write and index:
         seconds = 300 if len(meta["workPair"]["arms"][-1]["indices"]) == 1 else 180
@@ -637,12 +640,15 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
-            if event.get("forced") or args.probe == "Terrain":
+            if event.get("forced") or args.probe in ("Terrain", "CounterSale"):
                 event["watchMs"] = watch
                 event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
             if args.probe == "Terrain":
                 import terrain
                 terrain.collect(sys.modules[__name__], event, folder)
+            if args.probe == "CounterSale":
+                import counter_sale
+                counter_sale.collect(sys.modules[__name__], event, folder)
             if client:
                 client.finish()
             if args.probe == "Visit":
@@ -819,6 +825,11 @@ def launch(meta, args, env, index, write):
         data = event["terrain"]
         require(len(data) == 6511 and not event["terrainRejected"] and
                 data[-1].startswith("end\t35\t0\t"), "Incomplete terrain survey")
+    if args.probe == "CounterSale":
+        from market_window import manual_cut
+        require(event["counter"] and not event["badCounter"] and manual_cut(event) and
+                all(str(key)+"\tcut\tend\t"+str(index) in event["counter"] for key in (63821, 64983)),
+                "Unconfirmed counter cut")
     if args.probe == "Dressings":
         data = (folder / "dressings.tsv").read_text().splitlines()
         require(len(data) == 6 and all(re.fullmatch(r"[0-5]\t(?:Enhanced)?Bandage(?:\t\d+){9}(?:\t(?:True|False)){2}",
@@ -928,7 +939,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
-                                             "Cadence", "Contracts", "ContractSave", "Districts", "Terrain"])
+                                             "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1014,7 +1025,7 @@ def main():
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and args.cold and
-                               (args.probe in ("Scale", "Districts", "Terrain") or args.cycle)),
+                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale") or args.cycle)),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
@@ -1105,6 +1116,10 @@ def main():
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity or args.request_gate),
                 "Town bounds")
+    elif args.probe == "CounterSale":
+        require(args.world == "frozen" and args.cold and args.seconds == 480 and args.periods == 2 and
+                args.source == "HEAD" and not args.overlay and args.arch == "x86" and args.cpu == "dual" and
+                args.slots and not args.people and not args.profile, "Fixed native counter comparison only")
     elif args.probe == "Cadence":
         require(args.world == "empty" and args.cold and args.seconds == 675 and args.periods == 2 and
                 args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and

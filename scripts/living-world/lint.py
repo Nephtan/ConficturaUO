@@ -103,6 +103,20 @@ with lab.exclusive():
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]
+            if "CounterSale" in sys.argv:
+                import counter_sale
+                lab.require(set(sys.argv[1:]) == {"Session", "CounterSale", "Slots"}, "Unexpected sale overlays")
+                sys.argv.remove("Slots")
+                (lab.stage / lab.SCRIPT).mkdir(parents=True, exist_ok=True)
+                lab.install({"probes": {}}, "Slots")
+                for name in counter_sale.paths[:2]:
+                    origin = Path(lab.SCRIPT) / name
+                    target = lab.stage / origin
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / origin, target)
+                    files = [target if f == lab.root / origin else f for f in files]
+                counter_sale.install(lab, {"probes": {}})
+                files.append(lab.stage / lab.SCRIPT / "LWSlots.cs")
             if "Terrain" in sys.argv:
                 import terrain
                 lab.require(set(sys.argv[1:]) == {"Session", "Terrain", "Slots"}, "Unexpected terrain overlays")
