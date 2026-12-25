@@ -40,6 +40,14 @@ def check():
         assert accepts(*legacy, *flags) is not True
         checks += 1
     checks += 1
+    contracts = ("--probe", "Contracts", "--seconds", "12")
+    assert accepts(*contracts) is True
+    checks += 1
+    for flags in (("--world", "frozen"), ("--cold",), ("--people", "1"), ("--slots",), ("--profile",),
+                  ("--seconds", "11"), ("--overlay", "invalid"), ("--arch", "x64"), ("--cpu", "dual"),
+                  ("--other-reader",), ("--source", "4a549cf5")):
+        assert accepts(*contracts, *flags) is not True
+        checks += 1
     request = tuple(("--world frozen --cold --probe Town --people 4 --periods 2 --seconds 300 --chain --cycle "
                      "--checkout --slots --cpu dual --pair-work forward --request-gate").split())
     assert accepts(*request) is True

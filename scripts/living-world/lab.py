@@ -262,6 +262,9 @@ def prepare(meta, args):
         import recovery
         recovery.install(root / "docs/living-world/study", stage, args.arm, meta, sha)
         env["LW_ARM"] = args.arm
+    elif args.probe == "Contracts":
+        import contracts
+        contracts.install(sys.modules[__name__], meta)
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "Cadence":
@@ -590,6 +593,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "Cadence":
                 import cadence
                 cadence.collect(sys.modules[__name__], event, folder)
+            if args.probe == "Contracts":
+                import contracts
+                contracts.collect(sys.modules[__name__], event, folder)
             if args.probe == "Leases" and (folder / "leases.tsv").exists():
                 data = safe(folder / "leases.tsv").read_text("utf-8-sig").splitlines()
                 require(0 < len(data) < 3000 and all(re.fullmatch(
@@ -846,7 +852,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
-                                             "Cadence"])
+                                             "Cadence", "Contracts"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -939,6 +945,10 @@ def main():
     if args.probe == "Reserve":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD", "Sterile housing limits")
+    if args.probe == "Contracts":
+        require(args.world == "empty" and not args.cold and args.seconds == 12 and not args.overlay and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
+                not args.profile and not args.other_reader, "Sterile contract limits")
     if args.probe == "Leases":
         require(args.world == "empty" and args.cold and args.seconds == 32 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,

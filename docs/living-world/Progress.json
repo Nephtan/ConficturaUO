@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T10:41:07Z",
-  "resume": "Begin sterile recruitment and active repeat controls, then regression suites, companion and economy investigations. No higher population while the ten-person reservation hold is unresolved.",
+  "updated": "2026-12-25T10:43:45Z",
+  "resume": "C2 sterile deployed companion cleanup across a write and new process, then inherited regression suites. P14 remains held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -234,7 +234,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "G9 stable account survived with debt and returned ownership before billing. Verify ordinary login and funded/repeated collection, transient pointer window, paid and specialized followers. No automatic recovery credit for offline controls.",
+      "next": "C1 covers six item handlers with active repeats and native release. Follow all eleven through actual cold cleanup, retain prior offline and account ownership obligations.",
       "reports": [
         "P2",
         "P3",
@@ -242,7 +242,8 @@
         "I4",
         "I5",
         "G8",
-        "G9"
+        "G9",
+        "C1"
       ]
     },
     {
@@ -390,7 +391,8 @@
         "P11",
         "L4",
         "P12",
-        "P13"
+        "P13",
+        "C1"
       ]
     },
     "projectTruth": {
@@ -444,7 +446,8 @@
         "P9",
         "P10",
         "G8",
-        "G9"
+        "G9",
+        "C1"
       ]
     },
     "spawnsAndFacets": {
@@ -687,8 +690,10 @@
     },
     "allHenchmen": {
       "phase": "08",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "C1"
+      ]
     },
     "realParties": {
       "phase": "09",
@@ -753,7 +758,8 @@
         "G9",
         "V7",
         "V8",
-        "L4"
+        "L4",
+        "C1"
       ]
     },
     "connectedStories": {
@@ -855,7 +861,8 @@
         "V3",
         "V5",
         "V6",
-        "L3"
+        "L3",
+        "C1"
       ]
     }
   },
@@ -1849,6 +1856,13 @@
       "summary": "Hold at ten after the reservation alarm and identify all nine holders",
       "receipts": [
         "lw121.json.gz"
+      ]
+    },
+    "C1": {
+      "utc": "2026-12-25T10:43:45Z",
+      "summary": "Recruit and release all eleven item companion forms including an active repeat",
+      "receipts": [
+        "lw122.json.gz"
       ]
     }
   }
