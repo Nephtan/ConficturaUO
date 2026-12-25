@@ -29,6 +29,7 @@ research = Path(r"D:\ConficturaUOTestTools\Research\Shardfolk")
 frozen = research / "Recovery/Worlds/dec13"
 fixture_pin = "776c6ca5baccce38fb50d85c4c3543b164efb67a339be3223695d7b31e47d87e"
 ref = "d08944ac2e3d2f0b1bafed9b5de2268011b17077"
+control = "4a549cf5dc08db817eb39f424c0ec8e9baabe149"
 MSBUILD = Path(r"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe")
 pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
 SCRIPT = "Data/Scripts/"
@@ -148,6 +149,13 @@ def restore():
 
 
 def verify_pair():
+    if native_control:
+        require(not (stage / "ShardfolkState").exists(), "Unexpected sidecar in native control")
+        files = {p.relative_to(stage).as_posix(): sha(safe(p))
+                 for p in (stage / "Saves").rglob("*") if p.is_file()}
+        expected = json.loads((frozen / "manifest.json").read_text("utf-8-sig"))["entries"]
+        require(len(files) == 20 and files.keys() == expected.keys(), "Native file set")
+        return dict(files=len(files), manifest=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest())
     folder = stage / "ShardfolkState"
     key, expected = (folder / "HEAD").read_text("utf-8-sig").split()
     require(re.fullmatch("[0-9]{16}-[0-9a-f]{32}", key) and not (folder / "pending").exists(),
@@ -180,9 +188,12 @@ def command(args, log, env):
 
 
 def prepare(meta, args):
+    global native_control
     head = git("rev-parse", "HEAD")
     source = git("rev-parse", args.source + "^{commit}")
-    require(git("merge-base", ref, source) == ref and git("merge-base", source, head) == source,
+    native_control = source == control
+    require(not native_control or (args.probe == "NativeMarket" and not args.overlay), "Main control only")
+    require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
     git("archive", "--format=zip", "-0", "-o", str(package), source, "Data", register, inventory, "*.dll", "Spawns")
@@ -232,6 +243,10 @@ def prepare(meta, args):
     meta["exe"] = sha(exe)
     print("Built Release x86", source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
+    if native_control:
+        session = safe(stage / SCRIPT / "LWSession.cs")
+        atomic(session, b"#define NATIVE_CONTROL\n" + session.read_bytes())
+        meta["probes"]["Session"] = sha(session)
     if args.probe == "Recovery":
         import recovery
         recovery.install(root / "docs/living-world/study", stage, args.arm, meta, sha)
@@ -269,7 +284,8 @@ def samples(folder, meta):
         for line in file.read_text("utf-8-sig").splitlines():
             row = line.split("\t")
             require(len(row) == len(fields) and row[0] in ("started", "pulse", "end", "saved") and
-                    row[10] == "True" and all(x.isdecimal() for i, x in enumerate(row) if i not in (0, 10)),
+                    row[10] == ("absent" if native_control else "True") and
+                    all(x.isdecimal() for i, x in enumerate(row) if i not in (0, 10)),
                     "Invalid numeric observation")
             record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
             require(record["virtual"] + 256*MiB < meta["addressLimit"] and record["clients"] ==
@@ -378,11 +394,23 @@ def launch(meta, args, env, index, write):
     if (folder / "environment.tsv").exists():
         observed = (folder / "environment.tsv").read_text().split("\t")
         require(len(observed) == 7 and all(x.isdecimal() for x in observed[:6])
-                and observed[6] in ("True", "False"), "Environment record")
+                and observed[6] == ("absent" if native_control else "True"), "Environment record")
         event["environment"] = observed
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta)
     event["rows"] = rows
+    if args.probe == "NativeMarket":
+        data = (folder / "public.tsv").read_text().splitlines()
+        require(all(re.fullmatch(r"(open|close)\t(shop|stock|end)(\t[A-Za-z0-9_-]+)+", line) for line in data),
+                "Only typed shop and stock evidence")
+        for moment in ("open", "close"):
+            block = [line.split("\t") for line in data if line.startswith(moment + "\t")]
+            require(len(block) > 1 and block[-1][1] == "end" and int(block[-1][2]) == len(block)-1,
+                    "Incomplete public census")
+        event["market"] = data
+        gaps = list(map(int, (folder / "gaps.tsv").read_text().splitlines()))
+        require(len(gaps) > 2 and min(gaps) >= 0, "No server gaps")
+        event["frequency"], event["ticks"] = gaps[0], gaps[1:]
     if args.profile:
         timers = []
         unknown = 0
@@ -439,7 +467,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens"])
+    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
@@ -457,6 +485,8 @@ def main():
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
     if args.probe == "Gardens":
         require(args.world == "empty" and args.cold and args.seconds == 8, "Sterile crop bounds")
+    if args.probe == "NativeMarket":
+        require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     if args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
                 1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")

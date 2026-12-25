@@ -1,0 +1,92 @@
+// Public catalogue observations for main and LivingWorld. No refresh or materialization.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static class NativeMarket
+    {
+        private static readonly Type[] Products = new Type[] {
+            typeof(IronIngot), typeof(IronOre), typeof(Cloth), typeof(BoltOfCloth), typeof(Bandage),
+            typeof(Scissors), typeof(Pickaxe), typeof(Shovel), typeof(SewingKit), typeof(Tongs),
+            typeof(Hatchet), typeof(Log), typeof(Board), typeof(Dagger), typeof(WoodenKiteShield)
+        };
+        private static readonly List<long> Gaps = new List<long>();
+        private static long last;
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += Start;
+            Session.Observed += Capture;
+        }
+
+        private static void Start()
+        {
+            Snapshot("open");
+            last = Stopwatch.GetTimestamp();
+            Core.Slice += Slice;
+        }
+
+        private static void Slice()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (Gaps.Count >= 500000)
+                throw new InvalidOperationException("Gap limit");
+            Gaps.Add(now - last);
+            last = now;
+        }
+
+        private static void Capture(string kind)
+        {
+            if (kind == "end")
+            {
+                Core.Slice -= Slice;
+                using (StreamWriter writer = new StreamWriter("_lw/gaps.tsv"))
+                {
+                    writer.WriteLine(Stopwatch.Frequency);
+                    foreach (long gap in Gaps)
+                        writer.WriteLine(gap);
+                }
+                Snapshot("close");
+            }
+        }
+
+        private static void Snapshot(string label)
+        {
+            Stopwatch elapsed = Stopwatch.StartNew();
+            List<string> lines = new List<string>();
+            foreach (Mobile mobile in World.Mobiles.Values)
+            {
+                BaseVendor shop = mobile as BaseVendor;
+                if (shop == null || shop.Deleted || !shop.Alive || shop.Map == null ||
+                    shop.Map == Map.Internal || shop is PlayerBarkeeper || shop is BaseGuildmaster ||
+                    shop is Server.Factions.BaseFactionVendor || shop is CustomHairstylist ||
+                    !shop.IsActiveVendor || shop.Account != null || shop.Player)
+                    continue;
+                lines.Add(String.Join("\t", new object[] { label, "shop", shop.Serial.Value, shop.GetType().Name,
+                    shop.Map.MapIndex, shop.X, shop.Y, shop.Z, shop.LastRestock.Ticks,
+                    shop.IsActiveSeller, shop.IsActiveBuyer }));
+                if (!shop.IsActiveSeller)
+                    continue;
+                int position = 0;
+                foreach (IBuyItemInfo entry in shop.GetBuyInfo())
+                {
+                    if (entry.Amount > 0)
+                        ++position;
+                    GenericBuyInfo row = entry as GenericBuyInfo;
+                    if (row != null && row.Type != null && Array.IndexOf(Products, row.Type) >= 0)
+                        lines.Add(String.Join("\t", new object[] { label, "stock", shop.Serial.Value,
+                            row.Type.Name, row.ItemID, row.Hue, row.Amount, row.MaxAmount, row.Price,
+                            row.Amount > 0 ? position : 0 }));
+                }
+            }
+            lines.Add(String.Join("\t", label, "end", lines.Count, elapsed.Elapsed.Ticks));
+            File.AppendAllLines("_lw/public.tsv", lines.ToArray());
+        }
+    }
+}

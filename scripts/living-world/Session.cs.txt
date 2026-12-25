@@ -8,7 +8,9 @@ using Server;
 using Server.Accounting;
 using Server.Diagnostics;
 using Server.Network;
+#if !NATIVE_CONTROL
 using Server.Custom.Confictura.Shardfolk;
+#endif
 
 namespace LW
 {
@@ -21,6 +23,18 @@ namespace LW
         private static int saves;
         private static bool ended;
         private static int limit;
+
+#if NATIVE_CONTROL
+        private static string Health { get { return "absent"; } }
+        private static int Bodies { get { return 0; } }
+        private static int Active { get { return 0; } }
+        private static bool Available { get { return true; } }
+#else
+        private static string Health { get { return ResidentRegistry.Healthy.ToString(); } }
+        private static int Bodies { get { return ResidentRegistry.Count; } }
+        private static int Active { get { return ResidentRegistry.ActiveCount; } }
+        private static bool Available { get { return ResidentRegistry.Healthy && !ResidentStore.Writing; } }
+#endif
 
         public static void Configure()
         {
@@ -49,13 +63,13 @@ namespace LW
             {
                 File.WriteAllText("_lw/environment.tsv", String.Join("\t", new object[] {
                     Core.ProcessorCount, Environment.ProcessorCount, p.ProcessorAffinity.ToInt64(),
-                    ends.Length, Accounts.Count, NetState.Instances.Count, ResidentRegistry.Healthy }));
+                    ends.Length, Accounts.Count, NetState.Instances.Count, Health }));
                 if (p.ProcessorAffinity.ToInt64() != Int64.Parse(Environment.GetEnvironmentVariable("LW_MASK")))
                     throw new InvalidOperationException("Incorrect processor affinity");
             }
             if (ends.Length != 1 || !ends[0].Address.Equals(IPAddress.Loopback) ||
                 ends[0].Port.ToString() != Environment.GetEnvironmentVariable("LW_PORT") ||
-                Accounts.Count != 0 || NetState.Instances.Count != 0 || !ResidentRegistry.Healthy)
+                Accounts.Count != 0 || NetState.Instances.Count != 0 || !Available)
                 throw new InvalidOperationException("Listener, CPU, identity or registry");
             if (Environment.GetEnvironmentVariable("LW_GARDENS") == "1")
             {
@@ -80,8 +94,8 @@ namespace LW
             {
                 File.AppendAllText("_lw/counts.tsv", String.Join("\t", new object[] {
                     kind, Clock.ElapsedMilliseconds, Core.ProcessorCount, IntPtr.Size, Accounts.Count,
-                    NetState.Instances.Count, World.Mobiles.Count, World.Items.Count, ResidentRegistry.Count,
-                    ResidentRegistry.ActiveCount, ResidentRegistry.Healthy, saves, p.WorkingSet64,
+                    NetState.Instances.Count, World.Mobiles.Count, World.Items.Count, Bodies,
+                    Active, Health, saves, p.WorkingSet64,
                     p.PrivateMemorySize64, p.VirtualMemorySize64, p.HandleCount, QueueLength.GetValue(null),
                     p.TotalProcessorTime.Ticks, GC.CollectionCount(2) }) + Environment.NewLine);
             }
@@ -102,7 +116,7 @@ namespace LW
                 World.Save(false, false);
                 long pause = elapsed.ElapsedTicks;
                 World.WaitForWriteCompletion();
-                if (saves != before + 1 || ResidentStore.Writing || !ResidentRegistry.Healthy)
+                if (saves != before + 1 || !Available)
                     throw new InvalidOperationException("Native save refused or incomplete");
                 File.WriteAllText("_lw/save.tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
                 Report("saved");

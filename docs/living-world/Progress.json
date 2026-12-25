@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:39:01Z",
-  "resume": "Compare the public economy and startup on main and the updated empty candidate. Instrument actual costs, custody and sales. Keep the account exclusion, frozen restore and zero-overlap guards.",
+  "updated": "2026-12-25T01:46:47Z",
+  "resume": "C ordinary trial with actual payment and consumption instrumentation. Start near Umbra and Ravendark, keep the same grants and sales rules. D and E follow separately.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -141,10 +141,11 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Trace smelt → sold → repaired stock → bought → consumed → sale or use. Compare new worker to established cohorts. Still need textiles and medical demand.",
+      "next": "Trace actual seller payment, shelf, buyer inputs, consumed goods, wear, outcomes and losses. Compare ordinary paths before any change.",
       "reports": [
         "E1",
-        "E2"
+        "E2",
+        "E3"
       ]
     },
     {
@@ -209,10 +210,12 @@
         "connectedStories"
       ],
       "historical": "Active",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "reports": []
+      "next": "C with residents, then D noncombat and E treatment. Preserve separate controls and normal human observations.",
+      "reports": [
+        "E3"
+      ]
     },
     {
       "id": "12",
@@ -301,8 +304,10 @@
     },
     "inhabitedRegions": {
       "phase": "05",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E3"
+      ]
     },
     "humanCountContinuity": {
       "phase": "05",
@@ -340,7 +345,8 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "E1"
+        "E1",
+        "E3"
       ]
     },
     "economicAgency": {
@@ -348,7 +354,8 @@
       "status": "Active",
       "results": [
         "E1",
-        "E2"
+        "E2",
+        "E3"
       ]
     },
     "professionLivelihoods": {
@@ -430,13 +437,16 @@
         "E2",
         "P0",
         "Pdiag",
-        "Pplots"
+        "Pplots",
+        "E3"
       ]
     },
     "restoreRollback": {
       "phase": "12",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E3"
+      ]
     },
     "cleanShutdown": {
       "phase": "12",
@@ -862,6 +872,14 @@
       "utc": "2026-12-25T01:39:01Z",
       "summary": "Inherited turn-based combat register drift isolated before script change",
       "receipts": []
+    },
+    "E3": {
+      "utc": "2026-12-25T01:46:47Z",
+      "summary": "Public catalogue and cold replay controls across 34 town centers",
+      "receipts": [
+        "lw18.json.gz",
+        "lw19.json.gz"
+      ]
     }
   }
 }
