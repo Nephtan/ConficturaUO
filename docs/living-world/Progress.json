@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:23:15Z",
-  "resume": "G3 failed. Correct bonus skill checks on clock transfer only, verify paid ticks, wall behavior and dispatch. Continue synthetic client work.",
+  "updated": "2026-12-25T07:28:15Z",
+  "resume": "Run a candidate dispatch control under the existing guards, then verify the isolated ClassicUO client path. No escalation on a prior resource stop.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -94,13 +94,14 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Remove transfer-only bonus checks while preserving native ticks and compare both clocks, actual dispatch and cutovers.",
+      "next": "G4 paired and new-timer controls passed. Exercise actual dispatch and cold continuation. Keep candidate combat, simultaneous actions, interruptions and exceptions open.",
       "reports": [
         "A1",
         "I3",
         "I4",
         "I5",
-        "G3"
+        "G3",
+        "G4"
       ]
     },
     {
@@ -327,7 +328,8 @@
         "E19",
         "HOM1",
         "E20",
-        "HOM2"
+        "HOM2",
+        "G4"
       ]
     },
     "projectTruth": {
@@ -373,7 +375,8 @@
         "I3",
         "I4",
         "I5",
-        "G3"
+        "G3",
+        "G4"
       ]
     },
     "spawnsAndFacets": {
@@ -572,7 +575,8 @@
         "E20",
         "G1",
         "G2",
-        "G3"
+        "G3",
+        "G4"
       ]
     },
     "realHuntParity": {
@@ -633,7 +637,8 @@
         "I4",
         "I5",
         "R4",
-        "HOM1"
+        "HOM1",
+        "G4"
       ]
     },
     "connectedStories": {
@@ -797,7 +802,8 @@
         "E17",
         "G1",
         "G2",
-        "G3"
+        "G3",
+        "G4"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1478,6 +1484,14 @@
       "summary": "Reproduce passive learning during actor-clock transfer without recovery",
       "receipts": [
         "lw76.json.gz"
+      ]
+    },
+    "G4": {
+      "utc": "2026-12-25T07:28:15Z",
+      "summary": "Keep rate previews free of practice and check once per actual recovery",
+      "receipts": [
+        "lw77.json.gz",
+        "lw78.json.gz"
       ]
     }
   }

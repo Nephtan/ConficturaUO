@@ -588,7 +588,7 @@ def launch(meta, args, env, index, write):
     if args.probe == "Regeneration":
         data = safe(folder / "regeneration.tsv").read_text("utf-8-sig").splitlines()
         require(55 < len(data) < 500 and all(re.fullmatch(
-            r"(?:rate|state|done)(?:\t[-a-zA-Z0-9]+)+", s) for s in data) and
+            r"(?:rate|state|resume|when|done)(?:\t[-a-zA-Z0-9]+)+", s) for s in data) and
             data[-1] == "done\t5\t5", "Regeneration evidence")
         event["regeneration"] = data
     if args.probe == "Reserve":

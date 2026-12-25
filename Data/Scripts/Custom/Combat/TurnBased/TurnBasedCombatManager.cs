@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Targeting;
 
@@ -1931,11 +1932,14 @@ namespace Server.Custom.Confictura
         private TurnEffectState CaptureEffects(Mobile mobile)
         {
             TurnEffectState effects = new TurnEffectState();
-            mobile.SuspendTurnBasedRegeneration(
-                out effects.HitsRegenRemaining,
-                out effects.StamRegenRemaining,
-                out effects.ManaRegenRemaining
-            );
+            using (new RegenRates.RatePreview(mobile))
+            {
+                mobile.SuspendTurnBasedRegeneration(
+                    out effects.HitsRegenRemaining,
+                    out effects.StamRegenRemaining,
+                    out effects.ManaRegenRemaining
+                );
+            }
             effects.ParalyzeRemaining = mobile.GetTurnBasedParalyzeRemaining();
             effects.FreezeRemaining = mobile.GetTurnBasedFreezeRemaining();
 
@@ -2074,20 +2078,16 @@ namespace Server.Custom.Confictura
                         Mobile.GetHitsRegenRate(mobile),
                         TurnMutationKind.Hits
                     );
-                    ProcessRegeneration(
-                        participant,
-                        elapsed,
-                        ref effects.StamRegenRemaining,
-                        Mobile.GetStamRegenRate(mobile),
-                        TurnMutationKind.Stamina
-                    );
-                    ProcessRegeneration(
-                        participant,
-                        elapsed,
-                        ref effects.ManaRegenRemaining,
-                        Mobile.GetManaRegenRate(mobile),
-                        TurnMutationKind.Mana
-                    );
+                    TimeSpan rate;
+                    using (new RegenRates.RatePreview(mobile))
+                        rate = Mobile.GetStamRegenRate(mobile);
+
+                    ProcessRegeneration(participant, elapsed, ref effects.StamRegenRemaining, rate, TurnMutationKind.Stamina);
+
+                    using (new RegenRates.RatePreview(mobile))
+                        rate = Mobile.GetManaRegenRate(mobile);
+
+                    ProcessRegeneration(participant, elapsed, ref effects.ManaRegenRemaining, rate, TurnMutationKind.Mana);
                 }
 
                 if (
@@ -2270,12 +2270,19 @@ namespace Server.Custom.Confictura
                     oldValue = mobile.Stam;
                     ++mobile.Stam;
                     newValue = mobile.Stam;
+
+                    // As in the wall timers, practice belongs to the post-increment rate callback.
+                    if (newValue > oldValue)
+                        Mobile.GetStamRegenRate(mobile);
                 }
                 else if (kind == TurnMutationKind.Mana && mobile.CanRegenMana && mobile.Mana < mobile.ManaMax)
                 {
                     oldValue = mobile.Mana;
                     ++mobile.Mana;
                     newValue = mobile.Mana;
+
+                    if (newValue > oldValue)
+                        Mobile.GetManaRegenRate(mobile);
                 }
                 else
                 {
@@ -2641,11 +2648,14 @@ namespace Server.Custom.Confictura
                 if (effects.BandageContext != null)
                     effects.BandageContext.ResumeFromTurnBased();
 
-                mobile.ResumeTurnBasedRegeneration(
-                    effects.HitsRegenRemaining,
-                    effects.StamRegenRemaining,
-                    effects.ManaRegenRemaining
-                );
+                using (new RegenRates.RatePreview(mobile))
+                {
+                    mobile.ResumeTurnBasedRegeneration(
+                        effects.HitsRegenRemaining,
+                        effects.StamRegenRemaining,
+                        effects.ManaRegenRemaining
+                    );
+                }
             }
             finally
             {

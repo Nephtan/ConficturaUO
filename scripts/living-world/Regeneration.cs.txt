@@ -23,6 +23,9 @@ namespace LW
         private static string Phase;
         private static readonly List<string> Rows = new List<string>();
         private static Mobile Owner;
+        private static readonly Dictionary<Mobile, int> Released = new Dictionary<Mobile, int>();
+        private static readonly DateTime[] Exits = new DateTime[10];
+        private static RegenRateHandler Mana, Stamina;
 
         public static void Initialize()
         {
@@ -50,16 +53,38 @@ namespace LW
 
         private static TimeSpan Rate(Mobile body, RegenRateHandler original, bool mana)
         {
-            if (body != Owner)
+            int index = Slot;
+            bool wall = body != Owner;
+            if (wall && !Released.TryGetValue(body, out index))
                 return original(body);
             Skill focus = body.Skills[SkillName.Focus];
             Skill med = body.Skills[SkillName.Meditation];
             int a = med.BaseFixedPoint;
             int b = focus.BaseFixedPoint;
             TimeSpan delay = original(body);
-            Add("rate", Slot, Phase, mana, body.Stam, body.StamMax, body.Mana, body.ManaMax, delay.Ticks,
+            Add("rate", index, wall ? "wall" : Phase, mana, body.Stam, body.StamMax, body.Mana, body.ManaMax, delay.Ticks,
                 a, b, med.BaseFixedPoint, focus.BaseFixedPoint);
+            if (wall)
+                Add("when", index, mana, (DateTime.UtcNow - Exits[index]).Ticks);
             return delay;
+        }
+
+        private static Timer TimerOf(Mobile mobile, string name, bool clear)
+        {
+            FieldInfo field = typeof(Mobile).GetField(name, Private);
+            Timer timer = (Timer)field.GetValue(mobile);
+            if (clear)
+            {
+                Check(timer == null || !timer.Running);
+                field.SetValue(mobile, null);
+            }
+            return timer;
+        }
+
+        private static long Delay(Mobile mobile, string name)
+        {
+            Timer timer = TimerOf(mobile, name, false);
+            return timer != null && timer.Running ? timer.Delay.Ticks : -1;
         }
 
         private static void State(string phase, long elapsed)
@@ -93,6 +118,12 @@ namespace LW
             p.Hits = p.HitsMax;
             p.Stam = p.StamMax;
             p.Mana = p.ManaMax;
+            if (mode == 2)
+            {
+                // Model a body whose first deficit occurs while actor time owns both pools.
+                TimerOf(p, "m_StamTimer", true);
+                TimerOf(p, "m_ManaTimer", true);
+            }
             if (mode != 2)
             {
                 p.Stam -= mode == 3 ? 1 : 15;
@@ -130,15 +161,46 @@ namespace LW
                 for (int i = 0; i < 3; ++i)
                     Advance(part, "turn" + i, TimeSpan.FromSeconds(Engine.Configuration.ActorSeconds).Ticks);
             }
+            if (mode == 2)
+            {
+                Phase = "spend";
+                using (IDisposable request = (IDisposable)Call("BeginActorEffectMutation", part, p))
+                {
+                    Check(request != null);
+                    p.Stam -= 8;
+                    p.Mana -= 8;
+                }
+                Check(TimerOf(p, "m_StamTimer", false) == null && TimerOf(p, "m_ManaTimer", false) == null);
+                State(Phase, 0);
+            }
             Phase = "release";
+            Exits[index] = DateTime.UtcNow;
             Call("RemoveParticipant", part, "isolated transfer", false);
             State(Phase, 0);
+            Add("resume", Slot, Delay(p, "m_StamTimer"), Delay(p, "m_ManaTimer"));
             Check(Engine.Enabled && Engine.GetParticipant(p) == null && !Groups.Contains(group));
             Owner = null;
+            Released.Add(p, index);
         }
 
         private static void Observe(string cut)
         {
+            if (cut == "end")
+            {
+                Mobile.ManaRegenRateHandler = Mana;
+                Mobile.StamRegenRateHandler = Stamina;
+                Check(Released.Count == 10);
+                foreach (KeyValuePair<Mobile, int> pair in Released)
+                {
+                    Owner = pair.Key;
+                    Slot = pair.Value;
+                    State("wall", (DateTime.UtcNow - Exits[Slot]).Ticks);
+                }
+                Owner = null;
+                Add("done", ResidentRegistry.Count, Engine.Configuration.ActorSeconds);
+                File.WriteAllLines("_lw/regeneration.tsv", Rows.ToArray());
+                return;
+            }
             if (cut != "started")
                 return;
             Check(Accounts.Count == 0 && NetState.Instances.Count == 0 && ResidentRegistry.Healthy &&
@@ -162,12 +224,12 @@ namespace LW
                 staff.Delete();
                 ResidentRegistry.Pause(true);
             }
-            RegenRateHandler mana = Mobile.ManaRegenRateHandler;
-            RegenRateHandler stamina = Mobile.StamRegenRateHandler;
+            Mana = Mobile.ManaRegenRateHandler;
+            Stamina = Mobile.StamRegenRateHandler;
             try
             {
-                Mobile.StamRegenRateHandler = delegate(Mobile m) { return Rate(m, stamina, false); };
-                Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Rate(m, mana, true); };
+                Mobile.StamRegenRateHandler = delegate(Mobile m) { return Rate(m, Stamina, false); };
+                Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Rate(m, Mana, true); };
                 for (int i = 0; i < 5; ++i)
                 {
                     PlayerMobile p = new PlayerMobile();
@@ -185,13 +247,15 @@ namespace LW
                     Transfer(body, i+5, i);
                 }
                 Check(Groups.Count == 0);
-                Add("done", ResidentRegistry.Count, Engine.Configuration.ActorSeconds);
+            }
+            catch
+            {
+                Mobile.ManaRegenRateHandler = Mana;
+                Mobile.StamRegenRateHandler = Stamina;
+                throw;
             }
             finally
             {
-                Mobile.ManaRegenRateHandler = mana;
-                Mobile.StamRegenRateHandler = stamina;
-                File.WriteAllLines("_lw/regeneration.tsv", Rows.ToArray());
                 Engine.Disable("isolated transfer complete");
             }
         }
