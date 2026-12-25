@@ -333,7 +333,8 @@ def prepare(meta, args):
             market_window.install(sys.modules[__name__], meta)
         if args.journey:
             import journey
-            journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin)
+            journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin,
+                            args.careers)
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -512,7 +513,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -963,6 +964,7 @@ def main():
     parser.add_argument("--district", type=int, help="One-based town row in the archived settlement table")
     parser.add_argument("--field-trace", action="store_true")
     parser.add_argument("--service-origin", action="store_true")
+    parser.add_argument("--careers", action="store_true")
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
@@ -1008,8 +1010,10 @@ def main():
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
+    require(not args.careers or (args.field_trace and args.district == 14 and not args.service_origin and
+                                 args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
-                                   args.cpu == "dual" and args.arch == "x86" and not args.roster and
+                                   args.cpu == "dual" and args.arch == "x86" and (not args.roster or args.careers) and
                                    not args.pair_work and not args.overlay and args.source == "HEAD" and
                                    (args.periods, args.seconds) in ((2, 480), (4, 240))),
             "Cumulative Town periods only until all automatic generations are reconciled")

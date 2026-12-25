@@ -2,7 +2,8 @@
 from pathlib import Path
 
 
-def install(lab, meta, district_number=None, field_trace=False, service=False):
+def install(lab, meta, district_number=None, field_trace=False, service=False, careers=False):
+    lab.require(not careers or (district_number == 14 and field_trace and not service), "Britain career traces only")
     lab.require(not field_trace or district_number is not None, "Missing field district")
     lab.require(not service or (field_trace and district_number == 7), "Missing Lodoria operator")
     trace = meta["journey"] = {"driver": lab.sha(Path(__file__))}
@@ -117,3 +118,8 @@ def install(lab, meta, district_number=None, field_trace=False, service=False):
         if field_trace:
             import field_trace as probes
             probes.install(lab, meta, edit, one, section)
+            if careers:
+                import career_trace
+                career_trace.install(lab, meta, edit, one, section)
+                import walk_trace
+                walk_trace.install(lab, meta, edit, one)

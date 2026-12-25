@@ -33,15 +33,15 @@ def test(c):
     return None
 
 
-def classify(events):
+def classify(events, mage=False):
     """Evaluate short-circuit evidence in order, never reconstruct a skipped predicate."""
     tokens = iter(events)
-    result = reason(tokens)
+    result = reason(tokens, mage)
     assert next(tokens, None) is None, ("unused gate", events)
     return result
 
 
-def reason(tokens):
+def reason(tokens, mage=False):
     def saw(name):
         k, result = next(tokens, ("missing", "-"))
         assert k == name and result in ("True", "False"), (name, k, result)
@@ -58,11 +58,16 @@ def reason(tokens):
             if saw(k):
                 return k
     why = None
-    for k in ("poisoned", "injured", "noPack", "hungry", "blessed", "passive", "noBandage"):
+    for k in ("poisoned", "injured", "noPack", "hungry", "blessed", "passive"):
         if saw(k):
             why = k
             break
-    if not why:
+    if not why and mage:
+        if not saw("mageReady"):
+            why = "mageNotPrepared"
+    elif not why and saw("noBandage"):
+        why = "noBandage"
+    elif not why:
         for k in ("weapon", "worn", "intact", "armed", "notTool", "notHatchet", "stocked"):
             if not saw(k):
                 why = k
@@ -77,7 +82,7 @@ def reason(tokens):
     return "outbound" if saw("routed") else "routeFailed"
 
 
-def observed(boot, actor):
+def observed(boot, actor, mage=False):
     events = rows(boot)
     complete = bool(boot.get("pair")) or not boot["save"] and not boot.get("forced")
     flush = [v for v in events if v[1] == "flush"]
@@ -104,7 +109,7 @@ def observed(boot, actor):
         reason = test(c)
         if reason is None:
             try:
-                reason = classify(item["events"])
+                reason = classify(item["events"], mage)
             except AssertionError as e:
                 r["unanswered"].append(str(e))
                 reason = "unresolved"
@@ -117,6 +122,7 @@ def observed(boot, actor):
     for v in events:
         kind = v[1]
         if kind == "state" and int(v[2]) == actor:
+            assert v[5] == ("Mage" if mage else "Adventurer")
             stamped.append(int(v[7]))
             if complete:
                 assert stamped[-1] == len(acts)

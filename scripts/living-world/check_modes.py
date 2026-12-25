@@ -72,6 +72,19 @@ def check():
         assert (accepts(*windows, "--seconds", str(length), "--periods", str(cuts)) is True) == ready
         checks += 1
     journey = windows + ("--seconds", "480", "--periods", "2", "--journey")
+    britain = (*journey, "--district", "14", "--field-trace")
+    assert accepts(*britain, "--careers") is not True
+    checks += 1
+    for roster in ("timber", "mixed"):
+        cohort = (*britain, "--roster", roster)
+        assert accepts(*cohort) is not True and accepts(*cohort, "--careers") is True
+        checks += 2
+        for flags in (("--people", "10"), ("--probe", "Scale"), ("--district", "7"), ("--service-origin",),
+                      ("--seconds", "960"), ("--periods", "1"), ("--chain", "--profile"), ("--cpu", "host"),
+                      ("--arch", "x64"), ("--pair-work", "forward"), ("--turns",), ("--request-gate",),
+                      ("--world", "empty"), ("--tool-access",), ("--other-reader",), ("--overlay", "unused")):
+            assert accepts(*cohort, "--careers", *flags) is not True
+            checks += 1
     assert accepts(*journey) is True and accepts("--journey") is not True
     checks += 2
     assert accepts(*journey, "--field-trace") is not True

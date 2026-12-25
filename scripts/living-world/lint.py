@@ -97,7 +97,15 @@ with lab.exclusive():
                         sys.argv.remove("--field-trace")
                     if service:
                         sys.argv.remove("--service-origin")
-                    journey.install(lab, meta, district, trace, service)
+                    careers = "--careers" in sys.argv
+                    if careers:
+                        sys.argv.remove("--careers")
+                        begging = Path(lab.SCRIPT) / "System/Skills/Begging.cs"
+                        (lab.stage / begging).parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(lab.root / begging, lab.stage / begging)
+                        lab.require(files.count(lab.root / begging) == 1, "Begging source path")
+                        files[files.index(lab.root / begging)] = lab.stage / begging
+                    journey.install(lab, meta, district, trace, service, careers)
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial
