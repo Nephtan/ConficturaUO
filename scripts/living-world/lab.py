@@ -351,6 +351,11 @@ def launch(meta, args, env, index, write):
     if args.probe == "Recovery":
         require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
                 "Missing independent injury census")
+    if args.probe == "Books":
+        observed = (folder / "books.tsv").read_text().splitlines()
+        require(observed and all(re.fullmatch(r"(open|later|snapshot)(\t-?\d+){3}(\t(True|False)){3}(\t-?\d+){5}",
+                                              row) for row in observed), "Catalogue evidence format")
+        event["books"] = observed
     require((folder / "done").exists() and (folder / "done").read_text() == "shutdown"
             and event["audited"] and rows[0]["kind"] == "started"
             and rows[-1]["kind"] == ("saved" if write else "end"), "Incomplete boot or listener evidence")
@@ -369,13 +374,15 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery"])
+    parser.add_argument("--probe", choices=["Recovery", "Books"])
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
     if args.probe == "Recovery":
         require(args.world == "empty" and not args.cold and args.seconds == 22, "Sterile recovery limits")
     else:
         require(args.arm == "native", "Unused observer mode")
+    if args.probe == "Books":
+        require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
     preflight()

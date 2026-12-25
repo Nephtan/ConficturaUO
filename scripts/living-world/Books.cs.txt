@@ -1,0 +1,57 @@
+// Observe the real catalogue. Do not call RefreshShop, create products or move a seller.
+using System;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Items;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Books
+    {
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += delegate
+            {
+                Record("open");
+                Timer.DelayCall(TimeSpan.FromSeconds(4), delegate { Record("later"); });
+            };
+            World.SnapshotStarting += delegate { Record("snapshot"); };
+        }
+
+        private static int Bid(IShopSellInfo[] lines, Type product)
+        {
+            foreach (IShopSellInfo line in lines)
+            {
+                GenericSellInfo normal = line as GenericSellInfo;
+                if (normal == null)
+                    return -1;
+                int quote = normal.PlainWorkshopQuote(product, 0);
+                if (quote > 0)
+                    return quote;
+            }
+            return 0;
+        }
+
+        private static void Record(string mark)
+        {
+            using (StreamWriter file = new StreamWriter("_lw/books.tsv", true))
+            {
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m.GetType() != typeof(Blacksmith) || m.Deleted || m.Map == null || m.Map == Map.Internal)
+                        continue;
+                    Blacksmith shop = (Blacksmith)m;
+                    IShopSellInfo[] lines = shop.GetSellInfo();
+                    file.WriteLine(String.Join("\t", new object[] {
+                        mark, m.Serial.Value, m.Map.MapIndex, shop.LastRestock.Ticks,
+                        TownTrade.Regular(shop), shop.IsActiveBuyer, shop.Alive, lines.Length,
+                        Bid(lines, typeof(WoodenKiteShield)), Bid(lines, typeof(Dagger)),
+                        Bid(lines, typeof(Buckler)), Bid(lines, typeof(LargeKnife))
+                    }));
+                }
+            }
+        }
+    }
+}

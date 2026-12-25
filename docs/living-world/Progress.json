@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T00:59:46Z",
-  "resume": "E1 quote eligibility and chain tracing. Profile actual costly failures. Keep next tests single file.",
+  "updated": "2026-12-25T01:04:39Z",
+  "resume": "E2/S1 single resident then larger tests, iron and textile chains.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -138,8 +138,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "reports": []
+      "next": "Follow first unassisted producers from admission through real stock, labor, payment, use and replacement. Profile false failures and retain refusals.",
+      "reports": [
+        "E1"
+      ]
     },
     {
       "id": "07",
@@ -320,18 +322,24 @@
     },
     "economyAndHousing": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E1"
+      ]
     },
     "economicAgency": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E1"
+      ]
     },
     "professionLivelihoods": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E1"
+      ]
     },
     "residentExchange": {
       "phase": "06",
@@ -771,6 +779,14 @@
         "lw04.json.gz",
         "lw05.json.gz",
         "lw06.json.gz"
+      ]
+    },
+    "E1": {
+      "utc": "2026-12-25T01:04:39Z",
+      "summary": "Cold vendor membership and actual prices",
+      "receipts": [
+        "lw07.json.gz",
+        "lw08.json.gz"
       ]
     }
   }
