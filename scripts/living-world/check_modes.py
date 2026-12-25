@@ -94,6 +94,16 @@ def check():
     assert accepts("--probe", "Reserve", "--skill-locks") == "Sterile lock controls only"
     checks += 2
     timing = ("--probe", "Regeneration")
+    claims = tuple(("--world frozen --cold --probe Scale --seconds 75 --slots --ladder "
+                    "--cpu dual --layout distributed --claim-audit").split())
+    for count in ("0", "1", "10"):
+        assert accepts(*claims, "--people", count) is True
+        checks += 1
+    for flags in (("--people", "25"), ("--cpu", "six"), ("--arch", "x64"), ("--periods", "2"),
+                  ("--source", "4a549cf5"), ("--layout", "control"), ("--layout", "paused"),
+                  ("--seconds", "74"), ("--compare", "replay"), ("--custody",), ("--overlay", "invalid")):
+        assert accepts(*claims, *flags) is not True
+        checks += 1
     cadence = ("--probe", "Cadence", "--seconds", "675", "--periods", "2")
     assert accepts(*cadence) is not True and accepts(*cadence, "--cold") is True
     checks += 2

@@ -286,6 +286,9 @@ def prepare(meta, args):
     if args.probe == "Scale":
         import capacity
         capacity.configure(sys.modules[__name__], args, meta)
+        if args.claim_audit:
+            import claim_audit
+            claim_audit.install(sys.modules[__name__], meta)
         env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout, LW_LADDER=str(int(args.ladder)))
         if args.turns:
             import turns
@@ -591,6 +594,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "Scale":
                 import capacity
                 capacity.collect(sys.modules[__name__], event, folder)
+                if args.claim_audit:
+                    import claim_audit
+                    claim_audit.collect(sys.modules[__name__], event, folder)
                 if args.turns:
                     import turns
                     turns.collect(sys.modules[__name__], event, folder)
@@ -803,6 +809,7 @@ def main():
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--ladder", action="store_true")
+    parser.add_argument("--claim-audit", action="store_true")
     import turns
     parser.add_argument("--compare", choices=list(turns.orders))
     parser.add_argument("--turns", action="store_true")
@@ -844,6 +851,11 @@ def main():
                                  args.people > 0 and not args.custody and not args.other_reader and
                                  args.source == "HEAD" and args.periods <= 4), "Sibling trial bounds")
     require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
+    require(not args.claim_audit or (args.ladder and args.seconds == 75 and args.people in (0, 1, 10) and
+                                    args.slots and args.source == "HEAD" and args.layout in ("town", "distributed")
+                                    and args.arch == "x86" and args.cpu == "dual" and not args.compare
+                                    and not args.custody and not args.overlay and args.periods == 1),
+            "Small-scale lease diagnostic only")
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
     require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
     require(not args.visit_report or args.probe == "Visit", "Sterile player report only")

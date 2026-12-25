@@ -1,0 +1,58 @@
+// Disposable only. Join changes to a second inventory from StandingSpots at the scale poll.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class ClaimAudit
+    {
+        private static readonly List<string> Lines = new List<string>();
+
+        public static void Initialize()
+        {
+            ResidentTravel.Progress += delegate(ResidentMobile actor, string outcome, int steps)
+            {
+                if (outcome == "arrived")
+                    Edge(actor, outcome, StandingSpots.Count);
+            };
+        }
+
+        internal static void Edge(ResidentMobile actor, string kind, int count)
+        {
+            Add(kind, DateTime.UtcNow.Ticks, actor.Serial.Value, count);
+        }
+
+        internal static void Set(ResidentMobile actor, string kind, int count, DateTime until, Map map,
+            Point3D spot, long epoch)
+        {
+            Add(kind, DateTime.UtcNow.Ticks, actor.Serial.Value, count, until.Ticks, map.MapIndex,
+                spot.X, spot.Y, spot.Z, epoch);
+        }
+
+        internal static void Read(int number, ResidentMobile actor, DateTime until, Map map, Point3D spot, long epoch)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(actor);
+            Add("held", DateTime.UtcNow.Ticks, actor.Serial.Value, number, until.Ticks, map.MapIndex,
+                spot.X, spot.Y, spot.Z, epoch, actor.Map == null ? -1 : actor.Map.MapIndex, actor.X, actor.Y,
+                actor.Z, person == null ? -1 : person.IntentEpoch, actor.Alive, actor.Deleted,
+                ResidentTravel.Busy(actor), FieldWork.Busy(actor), CraftWork.Busy(actor));
+        }
+
+        private static void Add(params object[] fields)
+        {
+            if (Lines.Count >= 4000)
+                throw new InvalidOperationException("Scale lease trace limit");
+            Lines.Add(String.Join("\t", fields));
+        }
+
+        internal static void Flush(int number, int count)
+        {
+            Add("poll", DateTime.UtcNow.Ticks, number, count);
+            File.AppendAllLines("_lw/claims.tsv", Lines.ToArray());
+            Lines.Clear();
+        }
+    }
+}

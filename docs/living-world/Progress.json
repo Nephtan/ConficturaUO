@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T09:50:55Z",
-  "resume": "P11 configured 0/1 lease ownership and queue pressure before any expansion. P7 ten-person hold and I5 sector hold remain. No overlap. Carry G9 normal payment, livelihood renewal and offline behavior forward.",
+  "updated": "2026-12-25T10:00:45Z",
+  "resume": "L4 marker and P12 redirect evidence next, no ramp. Preserve first failure in P11. Keep prior UI, control, economic and staffing gates open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,7 +46,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "L3 verifies one configured automatic save. Cover complete previous-pair recovery, concurrent/fault cases and warm repeated writes.",
+      "next": "Verify tracked Info/colors.set, preserve the omission as diagnostic only. Recheck clean stage, controlled negative and backup. Keep L3 repeated warm and fault cases open.",
       "reports": [
         "L1",
         "V1",
@@ -55,7 +55,8 @@
         "V5",
         "P9",
         "L2",
-        "L3"
+        "L3",
+        "P11"
       ]
     },
     {
@@ -307,7 +308,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Keep the ten-person P7 hold. Measure configured 0/1, owner-level claims and repeated save memory before ramping.",
+      "next": "P11 retained a missed redirect. Account for all writes including Redirect, verify marker and both 0/1 layouts before considering diagnostic 10.",
       "reports": [
         "L1",
         "E2",
@@ -329,7 +330,8 @@
         "P8",
         "P10",
         "L2",
-        "L3"
+        "L3",
+        "P11"
       ]
     }
   ],
@@ -345,7 +347,8 @@
         "P9",
         "L2",
         "V6",
-        "L3"
+        "L3",
+        "P11"
       ]
     },
     "cleanBuild": {
@@ -376,7 +379,8 @@
         "L2",
         "G8",
         "L3",
-        "V8"
+        "V8",
+        "P11"
       ]
     },
     "projectTruth": {
@@ -451,7 +455,8 @@
         "I3",
         "I4",
         "I5",
-        "E21"
+        "E21",
+        "P11"
       ]
     },
     "inhabitedRegions": {
@@ -767,7 +772,8 @@
         "E21",
         "P8",
         "P9",
-        "P10"
+        "P10",
+        "P11"
       ]
     },
     "restoreRollback": {
@@ -809,7 +815,8 @@
         "G9",
         "L3",
         "V7",
-        "V8"
+        "V8",
+        "P11"
       ]
     },
     "cleanShutdown": {
@@ -1774,6 +1781,14 @@
       "summary": "Trace the real ClassicUO practice handler, both locks and the 500 ms gate across two saves",
       "receipts": [
         "lw110.json.gz"
+      ]
+    },
+    "P11": {
+      "utc": "2026-12-25T10:00:45Z",
+      "summary": "Trace individual reservations, retain a missed redirect and isolate a startup input discrepancy",
+      "receipts": [
+        "lw111.json.gz",
+        "lw112.json.gz"
       ]
     }
   }
