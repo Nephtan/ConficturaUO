@@ -261,7 +261,11 @@ def prepare(meta, args):
         if args.continuity:
             import market_window
             market_window.install(sys.modules[__name__], meta)
-        if args.pair_work:
+        if args.tool_access:
+            import tool_access
+            tool_access.install(sys.modules[__name__], meta)
+            env["LW_ACCESS"] = "0"
+        elif args.pair_work:
             import work_trial
             work_trial.install(sys.modules[__name__], meta)
             env["LW_RECOVER"] = "0"
@@ -431,7 +435,8 @@ def launch(meta, args, env, index, write):
     if args.turns:
         event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
     if args.pair_work:
-        event["recover"] = env["LW_RECOVER"] == "1"
+        flag = "access" if args.tool_access else "recover"
+        event[flag] = env["LW_" + flag.upper()] == "1"
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -661,6 +666,7 @@ def main():
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
+    parser.add_argument("--tool-access", action="store_true")
     parser.add_argument("--common", type=int, default=0)
     parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--periods", type=int, default=1)
@@ -694,6 +700,8 @@ def main():
                                    not args.pair_work and not args.overlay and args.source == "HEAD" and
                                    (args.periods, args.seconds) in ((1, 960), (2, 480), (4, 240))),
             "Use the same 960 work seconds, one to four save intervals")
+    require(not args.tool_access or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
+                                     not args.common and not args.continuity), "Tool radius comparison bounds")
     require(not args.common or args.pair_work, "A common prefix requires a matched work trial")
     require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    not args.compare and not args.overlay and args.source == "HEAD" and

@@ -18,7 +18,9 @@ def identity(frame):
 
 
 def compare(lab, args, meta, env):
-    env["LW_RECOVER"] = "0"
+    flag = "access" if args.tool_access else "recover"
+    setting = "LW_" + flag.upper()
+    env[setting] = "0"
     current = meta["boots"][0]["pair"]
     prior = frames(meta["boots"][0])[1]
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
@@ -42,13 +44,13 @@ def compare(lab, args, meta, env):
     origin = Parent(lab, current, expected=args.common + 1)
     match = meta["workPair"] = dict(driver=lab.sha(Path(__file__)), parent=origin.pair, arms=[],
                                     files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
-    order = ["control", "recover"]
+    order = ["control", flag]
     if args.pair_work == "reverse":
         order.reverse()
     for i, name in enumerate(order):
         if i:
             origin.restore(lab, current)
-        env["LW_RECOVER"] = str(int(name == "recover"))
+        env[setting] = str(int(name == flag))
         current, last = origin.pair, prior
         arm = dict(name=name, start=current, indices=[])
         match["arms"].append(arm)

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T06:23:06Z",
-  "resume": "Verify matched ordinary H24/H36 access. Prepare separate inherited synthetic Builder readback excluding accounts. Continue coverage and client paths.",
+  "updated": "2026-12-25T06:36:15Z",
+  "resume": "Check legacy Builder load/write/load custody using the old synthetic fixture with accounts and credentials excluded. Follow with H36 rotation and H47 under the existing holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -153,7 +153,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "HOM1 protected boundaries verified on sterile startup. Exercise legacy ownership and contract payments separately, plus H24/H36 access through paid use. Keep human menu and rights checks.",
+      "next": "Keep E20 null exposure. Verify held Builder identity and new contract paths, alternate trade group H36, and H47 baseline request trigger without reviving the prior session.",
       "reports": [
         "E1",
         "E2",
@@ -174,7 +174,8 @@
         "E17",
         "E18",
         "E19",
-        "HOM1"
+        "HOM1",
+        "E20"
       ]
     },
     {
@@ -187,9 +188,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Link native treatment, inventory provenance, replacement and survival. Include no-decision and interrupted actors.",
+      "next": "E20 found a request after a cure purchase with no proven completed search. Check H47 separately. Continue demand through treatment, failure, replenishment and survival.",
       "reports": [
-        "A1"
+        "A1",
+        "E20"
       ]
     },
     {
@@ -315,7 +317,8 @@
         "R2",
         "R3",
         "E19",
-        "HOM1"
+        "HOM1",
+        "E20"
       ]
     },
     "projectTruth": {
@@ -416,7 +419,8 @@
         "E12",
         "E14",
         "E16",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "earnedPrivateHomes": {
@@ -451,7 +455,8 @@
         "E16",
         "E17",
         "E19",
-        "HOM1"
+        "HOM1",
+        "E20"
       ]
     },
     "economicAgency": {
@@ -476,7 +481,8 @@
         "E16",
         "E17",
         "E18",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "professionLivelihoods": {
@@ -501,7 +507,8 @@
         "E16",
         "E17",
         "E18",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "residentExchange": {
@@ -518,7 +525,8 @@
         "E14",
         "E16",
         "E17",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "residentHomeVendors": {
@@ -535,7 +543,8 @@
         "A1",
         "I4",
         "I5",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "realHuntParity": {
@@ -645,7 +654,8 @@
         "E16",
         "R3",
         "R4",
-        "E19"
+        "E19",
+        "E20"
       ]
     },
     "cleanShutdown": {
@@ -708,7 +718,8 @@
         "E15",
         "E16",
         "E17",
-        "E18"
+        "E18",
+        "E20"
       ]
     },
     "P3": {
@@ -722,7 +733,8 @@
         "E14",
         "E15",
         "E16",
-        "E17"
+        "E17",
+        "E20"
       ]
     },
     "P5": {
@@ -750,7 +762,8 @@
       "status": "Active",
       "results": [
         "E8",
-        "E9"
+        "E9",
+        "E20"
       ]
     },
     "blindedObservation": {
@@ -1370,6 +1383,13 @@
       "summary": "Protect full cottage footprints across the registered town union",
       "receipts": [
         "lw68.json.gz"
+      ]
+    },
+    "E20": {
+      "utc": "2026-12-25T06:36:15Z",
+      "summary": "Distinguish native shelf selection from actually taking a farther shopping route",
+      "receipts": [
+        "lw69.json.gz"
       ]
     }
   }

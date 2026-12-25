@@ -27,15 +27,16 @@ def rows(event):
 def verify(data):
     args = data["args"]
     common = args["common"]
+    flag = "access" if args.get("tool_access") else "recover"
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < args["periods"]
     prefix = data["boots"][:common+1]
-    assert all(b["index"] == i and b["save"] and not b["recover"] for i, b in enumerate(prefix))
+    assert all(b["index"] == i and b["save"] and not b[flag] for i, b in enumerate(prefix))
     if "workPair" not in data:
         assert not data["success"] and len(prefix) == len(data["boots"])
         return
     fork = data["workPair"]
-    order = ["control", "recover"]
+    order = ["control", flag]
     if args["pair_work"] == "reverse":
         order.reverse()
     assert fork["parent"] == prefix[-1]["pair"] and fork["parent"]["sequence"] == common + 1
@@ -51,7 +52,7 @@ def verify(data):
                 assert not data["success"]
                 break
             b = data["boots"][pos]
-            assert b["index"] == pos and b["recover"] == (arm["name"] == "recover")
+            assert b["index"] == pos and b[flag] == (arm["name"] == flag)
             assert b["save"] == (j + common < args["periods"])
             if "pair" in b:
                 assert b["save"] and b["pair"]["sequence"] == last["sequence"] + 1
@@ -201,8 +202,14 @@ def audit_path(trial):
     goods = stock.cuts(trial)
     lots_seen = lots.deliveries(trial)
     wear = harvest.audit(trial)
-    lineage = iron.trace(paid)
-    costs = smith_inputs.allocate(paid, lineage)
+    # Rotations do not assign the first two slots to a miner and smith.
+    # Leave that specific chain unmeasured. Preserve all common custody and payment checks.
+    metal = not trial["args"].get("roster")
+    if not metal:
+        assert trial["args"]["roster"] in ("timber", "mixed")
+    lineage = iron.trace(paid) if metal else dict(gaps=[], asks=None, transfers=None, attempts=None,
+                                                 receipts=None, extraction=None)
+    costs = smith_inputs.allocate(paid, lineage) if metal else dict(gaps=[], measured=False)
     gaps = {k: v["gaps"] for k, v in (("all", full), ("paid", a), ("stock", goods), ("lots", lots_seen),
                                       ("wear", wear), ("iron", lineage), ("smith", costs)) if v["gaps"]}
     if trial["success"]:
@@ -214,7 +221,8 @@ def audit_path(trial):
     return dict(complete=trial["success"], saved=len(trace), gaps=gaps,
                 throughLastSave=a["periods"][-1]["cash"] if a["periods"] else None,
                 cashByCut=[p["cash"] for p in a["periods"]],
-                districts=shop_scope.census(trial), tools=renewal(paid, a, lineage),
+                districts=shop_scope.census(trial), tools=renewal(paid, a, lineage) if metal else None,
+                measuredIronChain=metal, paidTools=a["tools"],
                 firstOffers=[first_offers(b) for b in trial["boots"]],
                 asks=lineage["asks"], transfers=lineage["transfers"],
                 projects=lineage["attempts"], receipts=lineage["receipts"], stock=goods["periods"],
@@ -238,10 +246,12 @@ def report(data):
         for period in range(common + 1, min(len(p["boots"]) for p in arms.values())):
             events = {k: v["boots"][period] for k, v in arms.items()}
             limit = min(max((int(v[0]) for v in rows(b)), default=0) for b in events.values())
-            x, y = [opening_shelf(events[name]) for name in ("control", "recover")]
+            option = "access" if data["args"].get("tool_access") else "recover"
+            x, y = [opening_shelf(events[name]) for name in ("control", option)]
             shared.append(dict(period=period, bothSaved=all("pair" in b for b in events.values()),
-                               controlOnly=list((x-y).elements()), recoverOnly=list((y-x).elements()),
+                               controlOnly=list((x-y).elements()),
                                results={k: metrics(b, limit) for k, b in events.items()}))
+            shared[-1][option+"Only"] = list((y-x).elements())
     return summary
 
 

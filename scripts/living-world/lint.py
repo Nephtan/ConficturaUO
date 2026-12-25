@@ -66,6 +66,10 @@ with lab.exclusive():
                     sys.argv.remove("--pair-work")
                     work_trial.install(lab, {"probes": {}})
                     files.append(lab.stage / lab.SCRIPT / "LWWorkTrial.cs")
+                if "--tool-access" in sys.argv:
+                    import tool_access
+                    sys.argv.remove("--tool-access")
+                    tool_access.install(lab, {})
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")
                 files = [lab.stage / f.relative_to(lab.root) if
