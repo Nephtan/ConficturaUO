@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T14:44:51Z",
-  "resume": "Next four-person configured Britain rotation, then address the highest value of measured field, access or renewal failures. Preserve all P14 and pressure guards.",
+  "updated": "2026-12-25T14:45:24Z",
+  "resume": "Instrument actual traversal in the ordinary Britain rotation under the existing guards. P14 owner requires the unconditional stop.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -339,7 +339,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P14 remains stopped. Movement alone was ambiguous on two of five comparable trips. Await owner decision. A separate diagnostic would need actual same-leg traversal or arrival, separating releases, service, detours, loops and replans.",
+      "next": "Owner requires unconditional P14 stop. Measure smaller ordinary claims against actual verified steps, arrivals and releases. Present evidence first. No bypass or continuation.",
       "reports": [
         "L1",
         "E2",
@@ -367,7 +367,8 @@
         "P12",
         "P13",
         "P14",
-        "L5"
+        "L5",
+        "P14owner"
       ]
     }
   ],
@@ -926,7 +927,8 @@
         "P14",
         "L5",
         "E29stop",
-        "E29"
+        "E29",
+        "P14owner"
       ]
     },
     "restoreRollback": {
@@ -1200,7 +1202,13 @@
     "H49": "Withheld. Do not change deposit priority.",
     "H33": "Seafarer comparison only. No default.",
     "fixture": "Only frozen dec13, existing account data excluded. Fresh synthetic logins.",
-    "provider": "Use existing setup subject to free limits and synthetic-only check at freeze."
+    "provider": "Use existing setup subject to free limits and synthetic-only check at freeze.",
+    "P14": {
+      "utc": "2026-12-25T14:44:00Z",
+      "ownerPolicy": "Keep current stop until progress is verified (recommended).",
+      "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
+      "proof": "Open"
+    }
   },
   "failedRevisions": {
     "H48": "Historical comparison withheld or rejected. See owner index and relevant report before any related change.",
@@ -2187,6 +2195,11 @@
     "E30": {
       "utc": "2026-12-25T14:44:51Z",
       "summary": "Separate a missing smith kit from a trip that never arrived",
+      "receipts": []
+    },
+    "P14owner": {
+      "utc": "2026-12-25T14:45:24Z",
+      "summary": "Retain the unconditional reservation-growth stop",
       "receipts": []
     }
   }
