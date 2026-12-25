@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:20:31Z",
+  "updated": "2026-12-25T01:22:32Z",
   "resume": "P0 timer attribution and phase 01 join, then E3 real stock and sales.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -61,9 +61,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Reconcile seven unlisted scripts and rebuild v2.4.4 inventory across native source.",
+      "next": "Keep runtime registration, all 52 outcome contracts, candidate path tests and exceptions open. Refresh when source changes.",
       "reports": [
-        "L1"
+        "L1",
+        "I1"
       ]
     },
     {
@@ -258,13 +259,16 @@
       "phase": "01",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "I1"
       ]
     },
     "upstreamParity": {
       "phase": "01",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "I1"
+      ]
     },
     "registryReconciliation": {
       "phase": "02",
@@ -815,6 +819,14 @@
       "summary": "The zero-resident control also stalls",
       "receipts": [
         "lw11.json.gz"
+      ]
+    },
+    "I1": {
+      "utc": "2026-12-25T01:22:32Z",
+      "summary": "Semantic inventory and exact upstream source join",
+      "receipts": [
+        "inv01.json",
+        "inv02.json"
       ]
     }
   }

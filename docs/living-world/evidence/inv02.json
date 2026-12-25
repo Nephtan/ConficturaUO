@@ -1,0 +1,143 @@
+{
+  "source": "bbbc8f80dc86a032d7414e88a1ddced328511ef1",
+  "started": "2026-12-25T01:20:21.577118+00:00",
+  "runner": "4696b64db9cb3cf3efacd87b36e50d5f93f66b361af6421cdc1304203e304e86",
+  "reference": {
+    "root": "b8bf3447024b0e706d9ec5d25541231ed6d71b5f1f5146c599796e39de1195c0",
+    "contracts": "13443fcdcfa89e7d4177b1c760a2d54f382afdef0b39afb1079c8dfae00a1206",
+    "sites": "655683145c9b03fdc3042e4814787c4d95ed3e087e22f9f180b528663038c50c",
+    "inputs": 52,
+    "phases": {
+      "11": 9,
+      "01": 1,
+      "07": 5,
+      "09": 7,
+      "10": 3,
+      "02": 8,
+      "04": 7,
+      "03": 2,
+      "05": 2,
+      "06": 8
+    },
+    "labels": "44ae6840c798478f1de83aa0b76fb8defc90b9274b27562d522a5abf37ce9ffb"
+  },
+  "exe": "23d4223a34dfbda6b262327f7ea406b532dbcef4914c6fcf93323c27a689ad60",
+  "truth": {
+    "runtime": 6761,
+    "project": 6754,
+    "duplicates": 0,
+    "missing": [],
+    "unlisted": [
+      "custom/quests/castledioexplorernote.cs",
+      "custom/quests/wishmastergrottofixtures.cs",
+      "custom/travel/alternatedecorationdoors.cs",
+      "custom/travel/maddukesmanorsidedoors.cs",
+      "custom/travel/ordainruinssidedoors.cs",
+      "custom/travel/serpentislandcastlesidedoors.cs",
+      "custom/travel/stormgianttowersidegate.cs"
+    ]
+  },
+  "driver": "2a510fdbb429a3f161dc18ef4a0eb41ec81a91c4872f3408f28535abd77db208",
+  "compiler": "cf32cb7e8e5691b962e1b6f92b03d87409dd9e7afbed71c5bf77b8203cc56ee1",
+  "files": {
+    "core": 120,
+    "script": 6761,
+    "upstream": 45
+  },
+  "manifest": "0ff50b0e0187f102135dbd3c164a18027b0c6a4bf8e54468af28494ebf19c60e",
+  "sites": {
+    "entries": 359505,
+    "sha256": "d46c31a41d4edc3cd7ea10515f1454fa97cfbab1b2492577d3afa4238f90043b"
+  },
+  "calls": {
+    "entries": 318737,
+    "sha256": "fd288c86043420f8d2a66e87ca2e9cf3da459dedfd5ca76956f3231dbb9e2ed5"
+  },
+  "kinds": {
+    "core": {
+      "type": 519,
+      "new": 1321,
+      "hook": 522,
+      "method": 1542,
+      "ctor": 476,
+      "property": 1332,
+      "attribute": 383,
+      "typeof": 16,
+      "identity": 1034,
+      "enum": 643,
+      "override": 302,
+      "delegate": 72,
+      "call": 437,
+      "eventField": 48,
+      "field": 134,
+      "subscription": 2,
+      "assignment": 1,
+      "unit": 1
+    },
+    "upstream": {
+      "type": 104,
+      "enum": 174,
+      "field": 931,
+      "typeof": 120,
+      "property": 155,
+      "identity": 417,
+      "new": 450,
+      "ctor": 11,
+      "hook": 220,
+      "method": 682,
+      "call": 616,
+      "case": 108,
+      "attribute": 59,
+      "override": 11,
+      "subscription": 6
+    },
+    "script": {
+      "type": 14282,
+      "identity": 15983,
+      "property": 33566,
+      "attribute": 18375,
+      "ctor": 24732,
+      "override": 31279,
+      "call": 53869,
+      "field": 4392,
+      "method": 10506,
+      "case": 2170,
+      "typeof": 27275,
+      "new": 103255,
+      "hook": 3494,
+      "enum": 3013,
+      "subscription": 183,
+      "assignment": 210,
+      "delegate": 49,
+      "eventField": 23
+    }
+  },
+  "callers": {
+    "other": 307263,
+    "Shardfolk": 11474
+  },
+  "representedFiles": {
+    "core": 120,
+    "script": 6761,
+    "upstream": 45
+  },
+  "referenceJoin": {
+    "original": 4064,
+    "rebuilt": 4064,
+    "classified": {
+      "registration": 28,
+      "option": 137,
+      "panel-enum": 9,
+      "panel-field": 173,
+      "panel-method": 53,
+      "panel-hook": 9,
+      "panel-call": 39,
+      "panel-override": 6,
+      "panel-case": 53
+    },
+    "missing": 0,
+    "added": 0
+  },
+  "peakObservedMiB": 2629.4,
+  "ended": "2026-12-25T01:21:46.268466+00:00"
+}
