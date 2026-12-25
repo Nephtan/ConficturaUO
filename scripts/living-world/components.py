@@ -15,7 +15,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False, options=False):
+def materialize(lab, label, files, h28=False, options=False, trial=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
@@ -64,6 +64,20 @@ def materialize(lab, label, files, h28=False, options=False):
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
         expected["WorkOptions"] = r"Work options [0-9]+ cases, zero settlement changes"
         meta["cases"] = ["WorkOptions"]
+    if trial:
+        import work_trial
+        folder = lab.stage / work_trial.root
+        folder.mkdir(parents=True)
+        for name in work_trial.targets:
+            original = (lab.root / work_trial.root / name)
+            shutil.copyfile(original, folder / name)
+            files[files.index(original)] = folder / name
+        meta["probes"] = {}
+        work_trial.install(lab, meta)
+        files.append(lab.stage / lab.SCRIPT / "LWWorkTrial.cs")
+        inputs["WorkTrialCases"] = (lab.here / "WorkTrialCases.cs.txt").read_bytes()
+        expected["WorkTrialCases"] = r"Recovery trial [0-9]+ checks, zero settlement changes"
+        meta["cases"].append("WorkTrialCases")
     for name, raw in inputs.items():
         f = lab.safe(lab.stage / (name + ".cs"))
         if name == "BasketCases":

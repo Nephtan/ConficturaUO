@@ -256,6 +256,10 @@ def prepare(meta, args):
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta, args.cycle)
+        if args.pair_work:
+            import work_trial
+            work_trial.install(sys.modules[__name__], meta)
+            env["LW_RECOVER"] = "0"
     if args.probe == "Scale":
         import capacity
         capacity.configure(sys.modules[__name__], args, meta)
@@ -385,7 +389,7 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
-    if args.cycle and index > args.periods:
+    if args.cycle and not write:
         seconds = 8
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
@@ -398,6 +402,8 @@ def launch(meta, args, env, index, write):
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
     if args.turns:
         event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
+    if args.pair_work:
+        event["recover"] = env["LW_RECOVER"] == "1"
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -603,6 +609,8 @@ def main():
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
+    parser.add_argument("--pair-work", choices=["forward", "reverse"])
+    parser.add_argument("--common", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
@@ -626,6 +634,10 @@ def main():
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
+    require(not args.common or args.pair_work, "A common prefix requires a matched work trial")
+    require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
+                                   not args.compare and not args.overlay and args.source == "HEAD" and
+                                   0 <= args.common < args.periods), "Work comparison bounds")
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
@@ -682,6 +694,9 @@ def main():
             if args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
+            elif args.pair_work:
+                import work_pair
+                work_pair.compare(sys.modules[__name__], args, meta, env)
             elif args.cold:
                 final_read = args.periods + int(args.cycle)
                 for index in range(1, final_read + 1):

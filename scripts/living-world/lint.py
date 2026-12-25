@@ -30,11 +30,12 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
-            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"]):
+            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"]):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28",
-                                               sys.argv[1] == "--work-options")
+                                               sys.argv[1] in ("--work-options", "--work-trial"),
+                                               sys.argv[1] == "--work-trial")
                 del sys.argv[1:]
             if "--turns" in sys.argv:
                 import turns
@@ -55,6 +56,11 @@ with lab.exclusive():
                 harvest = lab.SCRIPT + "Trades/Harvest"
                 shutil.copytree(lab.root / harvest, lab.stage / harvest)
                 chain.install(lab, {}, "--cycle" in sys.argv)
+                if "--pair-work" in sys.argv:
+                    import work_trial
+                    sys.argv.remove("--pair-work")
+                    work_trial.install(lab, {"probes": {}})
+                    files.append(lab.stage / lab.SCRIPT / "LWWorkTrial.cs")
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")
                 files = [lab.stage / f.relative_to(lab.root) if

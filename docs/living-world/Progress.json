@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T04:21:52Z",
-  "resume": "Test an isolated alternate purpose only following a completed ordinary search. Verify buyer, reserve, stocked inventory, full parcel and interruption constraints before a matched trial.",
+  "updated": "2026-12-25T04:23:58Z",
+  "resume": "E15 four-person paid cohorts, two common cuts, then two cuts per sibling. Check active lease and receipt before resuming. Tool replacement remains open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -146,7 +146,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Compare depleted-tool response from matched paid periods. Then compare eligible distant workshop supplies under H36. No full-lot override.",
+      "next": "Run E15 matched paid continuations under original stops. Validate each physical path separately including incomplete receipts and no trigger.",
       "reports": [
         "E1",
         "E2",
@@ -161,7 +161,8 @@
         "E11",
         "E12",
         "E13",
-        "E14"
+        "E14",
+        "E15"
       ]
     },
     {
@@ -426,7 +427,8 @@
         "E10",
         "E11",
         "E13",
-        "E14"
+        "E14",
+        "E15"
       ]
     },
     "professionLivelihoods": {
@@ -446,7 +448,8 @@
         "E11",
         "E12",
         "E13",
-        "E14"
+        "E14",
+        "E15"
       ]
     },
     "residentExchange": {
@@ -526,7 +529,8 @@
         "R2",
         "P4",
         "E13",
-        "E14"
+        "E14",
+        "E15"
       ]
     },
     "connectedStories": {
@@ -620,7 +624,8 @@
         "E6",
         "E7",
         "E10",
-        "E13"
+        "E13",
+        "E15"
       ]
     },
     "P3": {
@@ -631,7 +636,8 @@
       "status": "Active",
       "results": [
         "E4",
-        "E14"
+        "E14",
+        "E15"
       ]
     },
     "P5": {
@@ -1186,6 +1192,13 @@
       "summary": "Native axe damage, five bundles and no paying timber customer",
       "receipts": [
         "lw52.json.gz"
+      ]
+    },
+    "E15": {
+      "utc": "2026-12-25T04:23:58Z",
+      "summary": "Prespecify a reversible missing-tool alternative after a completed search",
+      "receipts": [
+        "lw53.json.gz"
       ]
     }
   }

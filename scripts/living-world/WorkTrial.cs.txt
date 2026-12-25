@@ -1,0 +1,64 @@
+// Disposable comparison only. Select a second purpose, never invoke any action or vendor directly.
+using System;
+using Server.Items;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class WorkTrial
+    {
+        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_RECOVER") == "1";
+
+        internal static Item Unplaced(ResidentMobile body, ResidentRecord person, int choice, bool finished)
+        {
+            return finished && choice == 0 ? Stock(body, person) : null;
+        }
+
+        private static Item Stock(ResidentMobile body, ResidentRecord person)
+        {
+            if (!(FieldWork.Miner(person) || FieldWork.Logger(person)))
+                return null;
+
+            // Any regular iron could still qualify on the ordinary pass after a specialist search.
+            foreach (WorkLot lot in person.Lots)
+            {
+                if ((lot.Source != "Smelt" && lot.Source != "Gather") || !WorkLots.Held(body, lot))
+                    continue;
+                Item goods = World.FindItem(lot.Serial);
+                if (goods is IronIngot || ((goods is BaseIngot || goods is BaseLog) &&
+                    goods.Amount >= TradeBook.DirectLimit))
+                    return null;
+            }
+            return WorkRoute.SaleItem(body, person);
+        }
+
+        internal static WorkRoute.Need Alternative(ResidentMobile body, ResidentRecord person, Item parcel,
+            int choice, WorkRoute.Need current)
+        {
+            if (current != WorkRoute.Need.Deliver || choice != 1 || parcel == null ||
+                parcel != Stock(body, person))
+                return current;
+
+            bool mining = FieldWork.Miner(person);
+            if (FieldWork.Tool(body, mining) != null || FieldWork.Loaded(body, person))
+                return current;
+
+            // Finishing owned ore is independent of the tool that gathered it.
+            if (mining && FieldWork.Ore(body, person) != null && person.Lots.Count < WorkLots.Limit)
+                return WorkRoute.Need.Forge;
+
+            // A reference qualifies further planning only. Prospecting, access, stock, real price,
+            // funding and the normal in-person checkout still have to succeed.
+            int reference = 0;
+            foreach (Type kind in Errands.FieldTools(mining))
+            {
+                int price = MerchantWork.Ask(kind);
+                if (price > 0 && (reference == 0 || price < reference))
+                    reference = price;
+            }
+            if (reference == 0 || TownTrade.Balance(body) - reference < TradeBook.Reserve(person) ||
+                !WorkRoute.KeepGathering(body, person, parcel, reference))
+                return current;
+            return mining ? WorkRoute.Need.DiggingTool : WorkRoute.Need.TimberTool;
+        }
+    }
+}

@@ -1,0 +1,105 @@
+// Prepared state only. The public list is a valuation input, never a seller or actual demand.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class WorkTrialCases
+    {
+        public static void Rules()
+        {
+            BasketCases.CheckAlternatives();
+        }
+    }
+
+    public static partial class BasketCases
+    {
+        private static int trialCount;
+
+        private static void Consider(ResidentMobile body, ResidentRecord person, Item parcel, int choice,
+            WorkRoute.Need current, WorkRoute.Need expected, string test)
+        {
+            int receipts = person.Transactions.Count;
+            long cash = TownTrade.Balance(body);
+            int stock = person.Lots.Count;
+            WorkRoute.Need need = WorkTrial.Alternative(body, person, parcel, choice, current);
+            Console.WriteLine("alternative {0} {1}", test, need);
+            Check(need == expected && TownTrade.Balance(body) == cash && person.Transactions.Count == receipts &&
+                person.Lots.Count == stock && !FieldWork.Busy(body) && !CraftWork.Busy(body), test);
+            ++trialCount;
+        }
+
+        public static void CheckAlternatives()
+        {
+            Setup();
+            PassageIndex.Initialize();
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            ResidentMobile logger = Hire(manager, "Woodcutter");
+            miner.Skills.Mining.Base = 78.3;
+            WorkRoute.Need sell = WorkRoute.Need.Deliver;
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "allowance");
+                ShadowIronIngot small = new ShadowIronIngot(9);
+                Own(miner, p, small, "Smelt");
+                Own(miner, p, new ShadowIronIngot(4), "Smelt");
+                Check(WorkTrial.Unplaced(miner, p, 0, false) == null &&
+                    WorkTrial.Unplaced(miner, p, 1, true) == null &&
+                    WorkTrial.Unplaced(miner, p, 0, true) == small, "exhaustion only");
+                Consider(miner, p, small, 1, sell, sell, "unknown-replacement");
+                ShadowIronOre ore = new ShadowIronOre(1);
+                ore.ItemID = 0x19B9;
+                Own(miner, p, ore, "Gather");
+                Consider(miner, p, null, 1, sell, sell, "unfinished");
+                Consider(miner, p, small, 0, sell, sell, "first");
+                Consider(miner, p, small, 2, sell, sell, "exhausted");
+                Consider(miner, p, small, 1, WorkRoute.Need.Inn, WorkRoute.Need.Inn, "meal");
+                Consider(miner, p, small, 1, WorkRoute.Need.None, WorkRoute.Need.None, "break");
+                Consider(miner, p, small, 1, sell, WorkRoute.Need.Forge, "finish-ore");
+                ore.Movable = false;
+                Consider(miner, p, small, 1, sell, sell, "unavailable-ore");
+                ore.Delete();
+                WorkLots.Reconcile(miner, p);
+                MerchantWork.Observe(new List<GenericBuyInfo> { new GenericBuyInfo(typeof(Pickaxe), 999, 1, 0xE86, 0) });
+                Consider(miner, p, small, 1, sell, sell, "reserve");
+                MerchantWork.Observe(new List<GenericBuyInfo> { new GenericBuyInfo(typeof(Pickaxe), 22, 1, 0xE86, 0) });
+                Consider(miner, p, small, 1, sell, WorkRoute.Need.DiggingTool, "renew");
+                Pickaxe pick = new Pickaxe();
+                miner.Backpack.DropItem(pick);
+                Consider(miner, p, small, 1, sell, sell, "already-equipped");
+                pick.Delete();
+                Own(miner, p, new IronIngot(1), "Smelt");
+                Check(WorkTrial.Unplaced(miner, p, 0, true) == null, "keep second buyer");
+                Consider(miner, p, small, 1, sell, sell, "mixed-iron");
+            });
+            Step(logger, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(logger, p), "timber funds");
+                MerchantWork.Observe(new List<GenericBuyInfo> { new GenericBuyInfo(typeof(Axe), 40, 1, 0xF49, 0) });
+                Log part = new Log(5);
+                Own(logger, p, part, "Gather");
+                Consider(logger, p, part, 1, sell, WorkRoute.Need.TimberTool, "part-load");
+                MerchantWork.Observe(new List<GenericBuyInfo> { new GenericBuyInfo(typeof(Log), 8, 1, 0x1BDD, 0) });
+                Consider(logger, p, part, 1, sell, sell, "valuable");
+                part.Delete();
+                WorkLots.Reconcile(logger, p);
+                Log full = new Log(10);
+                Own(logger, p, full, "Gather");
+                Check(WorkTrial.Unplaced(logger, p, 0, true) == null, "full lot");
+                Consider(logger, p, part, 1, sell, sell, "withdrawn");
+                Consider(logger, p, full, 1, sell, sell, "full");
+            });
+            Check(trialCount == 16, "case count");
+            Console.WriteLine("Recovery trial {0} checks, zero settlement changes", trialCount);
+        }
+    }
+}

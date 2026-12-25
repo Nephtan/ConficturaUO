@@ -20,12 +20,14 @@ def stage_files(lab):
 
 
 class Parent:
-    def __init__(self, lab, generation):
+    def __init__(self, lab, generation, expected=1):
         lab.headroom()
-        lab.require(lab.verify_pair() == generation and generation["sequence"] == 1, "Sibling parent")
+        lab.require(lab.verify_pair() == generation and generation["sequence"] == expected and
+                    1 <= expected <= 4, "Sibling parent")
         self.pair = generation
         self.hashes = stage_files(lab)
-        lab.require(len(self.hashes) == 43, "Unexpected parent file set")
+        # After the first cut retain PREV and its full generation as well as HEAD.
+        lab.require(len(self.hashes) == (43 if expected == 1 else 66), "Unexpected parent file set")
         self.blocks = {}
         for relative, digest in self.hashes.items():
             if digest not in self.blocks:

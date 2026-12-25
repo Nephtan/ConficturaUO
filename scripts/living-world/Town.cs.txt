@@ -367,7 +367,8 @@ namespace LW
             if (b != null && expected <= 25)
             {
                 Add("notice", b.Serial.Value, tag);
-                if (tag == "tool-search" || tag == "bound" || tag == "alternate" || tag == "finish")
+                if (tag == "tool-search" || tag == "bound" || tag == "alternate" || tag == "finish" ||
+                    tag.StartsWith("recover-") || tag.StartsWith("delivery-"))
                     Add("reason", b.Serial.Value, tag, detail);
             }
         }

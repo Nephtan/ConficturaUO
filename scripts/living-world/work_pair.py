@@ -1,0 +1,73 @@
+"""Fork an ordinary paid period, sequentially, from the exact same local generation."""
+from copy import deepcopy
+from pathlib import Path
+
+from check_cycle import samples, difference
+from matched import Parent
+
+
+def frames(event):
+    ss = list(samples([line.split("\t") for line in event["town"]]))
+    assert ss and ss[0]["mark"] == "opening" and ss[-1]["mark"] == "end"
+    return ss[0], ss[-1]
+
+
+def identity(frame):
+    return {i: tuple(s[k] for k in ("request", "job", "specialty", "facet", "x", "y", "z", "alive", "receipts"))
+            for i, s in frame["people"].items()}
+
+
+def compare(lab, args, meta, env):
+    env["LW_RECOVER"] = "0"
+    current = meta["boots"][0]["pair"]
+    prior = frames(meta["boots"][0])[1]
+    lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
+
+    def child(write, parent, closed):
+        lab.require(lab.verify_pair() == parent, "Work source drift")
+        index = len(meta["boots"])
+        lab.launch(meta, args, env, index, write)
+        event = meta["boots"][-1]
+        opened, end = frames(event)
+        delta = difference(closed, opened)
+        lab.require(identity(closed) == identity(opened) and not any(
+            n for k, n in delta.items() if k not in ("outings", "resting")), "Cold work cohort changed")
+        saved = event.get("pair", parent)
+        lab.require((not write or saved["sequence"] == parent["sequence"] + 1) and
+                    lab.verify_pair() == saved, "Unverified work child")
+        return saved, end
+
+    for _ in range(args.common):
+        current, prior = child(True, current, prior)
+    origin = Parent(lab, current, expected=args.common + 1)
+    match = meta["workPair"] = dict(driver=lab.sha(Path(__file__)), parent=origin.pair, arms=[],
+                                    files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
+    order = ["control", "recover"]
+    if args.pair_work == "reverse":
+        order.reverse()
+    for i, name in enumerate(order):
+        if i:
+            origin.restore(lab, current)
+        env["LW_RECOVER"] = str(int(name == "recover"))
+        current, last = origin.pair, prior
+        arm = dict(name=name, start=current, indices=[])
+        match["arms"].append(arm)
+        for period in range(args.common, args.periods + 1):
+            arm["indices"].append(len(meta["boots"]))
+            current, last = child(period < args.periods, current, last)
+        arm["end"] = current
+
+
+def paths(data):
+    # Each arm includes a common prefix for within-person comparisons only. Never pool the prefix twice.
+    match = data["workPair"]
+    for arm in match["arms"]:
+        events = data["boots"][:data["args"]["common"] + 1]
+        events += [data["boots"][i] for i in arm["indices"] if i < len(data["boots"])]
+        trial = deepcopy({k: v for k, v in data.items() if k not in ("workPair", "boots")})
+        trial["boots"] = deepcopy(events)
+        trial["success"] = data["success"] and "end" in arm
+        for i, event in enumerate(trial["boots"]):
+            event["physicalIndex"] = event["index"]
+            event["index"] = i
+        yield arm["name"], trial
