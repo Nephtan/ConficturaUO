@@ -132,11 +132,6 @@ namespace LW
             return player;
         }
 
-        private static int[] Values(PlayerMobile p)
-        {
-            return new int[] { p.RawStr, p.RawDex, p.RawInt };
-        }
-
         private static void Set(PlayerMobile p, int[] stats, StatLockType[] locks)
         {
             p.RawStr = stats[0];
@@ -183,10 +178,8 @@ namespace LW
                     locks[a] = locks[b] = StatLockType.Locked;
                     Set(p, data, locks);
                     p.LastStrGain = p.LastDexGain = p.LastIntGain = DateTime.MinValue;
-                    SkillCheck.GainStat(p, (SkillCheck.Stat)x);
-                    int first = Values(p)[x];
-                    SkillCheck.GainStat(p, (SkillCheck.Stat)x);
-                    Add("cooldown", slot, tier, x, first, Values(p)[x]);
+                    Rows.Add(GainWitness.Attempt(p, slot, "first", x));
+                    Rows.Add(GainWitness.Attempt(p, slot, "immediate", x));
                 }
             }
             p.StatCap = 250;

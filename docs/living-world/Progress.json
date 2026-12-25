@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T09:06:40Z",
-  "resume": "L2 and V6 configured checks passed in narrow scopes. No stage retained. Next G8 exercise real training use and timing on same eligible subjects, ordinary vs controlled, preserve no-action and exact delay evidence, no treatment change. Then separate configured starter verification and measure native automatic save, timer changes, custody and ordinary livelihood without lifting prior stops.",
+  "updated": "2026-12-25T09:14:48Z",
+  "resume": "G8 returned incomplete pet exposure. Next prove offline stable ownership, service return, five-minute pet clock with positive elapsed and stable cooldown persistence. No reruns for favorable outcomes. Configured Blacksmith, timer-driven save, population and sustainable livelihood open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -83,7 +83,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Distinguish raw stat delay, cached value and elapsed practice. Verify controlled training. Preserve creation and template evidence separately.",
+      "next": "G8 differentiates strict wall-clock equality and a positive interval at zero cached delay. Verify mixed practice, actual controlled animals and normal training UI. Timed Progression matrix pending separate exposure.",
       "reports": [
         "L1",
         "P2",
@@ -92,7 +92,8 @@
         "G6",
         "G7",
         "V5",
-        "L2"
+        "L2",
+        "G8"
       ]
     },
     {
@@ -228,13 +229,14 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Recheck offline stabling with native login, debt, death, commands, possession, contracts and logout. I5 is a synthetic direct return only.",
+      "next": "Test active vs stabled custody through actual claim and save. No off-map gain credit.",
       "reports": [
         "P2",
         "P3",
         "P4",
         "I4",
-        "I5"
+        "I5",
+        "G8"
       ]
     },
     {
@@ -364,7 +366,8 @@
         "G7",
         "V4",
         "V5",
-        "L2"
+        "L2",
+        "G8"
       ]
     },
     "projectTruth": {
@@ -416,7 +419,8 @@
         "G5",
         "P8",
         "P9",
-        "P10"
+        "P10",
+        "G8"
       ]
     },
     "spawnsAndFacets": {
@@ -712,7 +716,8 @@
         "P9",
         "P10",
         "L2",
-        "V6"
+        "V6",
+        "G8"
       ]
     },
     "connectedStories": {
@@ -783,7 +788,8 @@
         "P9",
         "P10",
         "L2",
-        "V6"
+        "V6",
+        "G8"
       ]
     },
     "cleanShutdown": {
@@ -908,7 +914,8 @@
         "G7",
         "V3",
         "V5",
-        "L2"
+        "L2",
+        "G8"
       ]
     },
     "ownerIndexH1-H49": {
@@ -920,7 +927,8 @@
         "E22",
         "G1",
         "P9",
-        "P10"
+        "P10",
+        "G8"
       ]
     },
     "blindedObservation": {
@@ -1706,6 +1714,13 @@
       "summary": "Separate a normal logout from the lab save in configured ClassicUO",
       "receipts": [
         "lw105.json.gz"
+      ]
+    },
+    "G8": {
+      "utc": "2026-12-25T09:14:48Z",
+      "summary": "Measure real elapsed gain eligibility and dummy practice, retain missed pet exposure",
+      "receipts": [
+        "lw106.json.gz"
       ]
     }
   }

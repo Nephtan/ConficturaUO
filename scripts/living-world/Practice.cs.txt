@@ -1,0 +1,228 @@
+// Synthetic volunteers on a sterile stage. Exercise the item through Mobile.Use,
+// keep the same subjects across a measured interval, then read the original pair.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Practice
+    {
+        private static readonly List<string> Rows = new List<string>();
+        private static PlayerMobile player;
+        private static ResidentMobile resident;
+        private static Dog pet;
+        private static TrainingDummy near, far;
+        private static string use;
+        private static bool cold;
+
+        public static void Initialize()
+        {
+            Require(Environment.GetEnvironmentVariable("LW_STERILE") == "1" && Core.Service &&
+                Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT"));
+            cold = Environment.GetEnvironmentVariable("LW_INDEX") == "1";
+            Session.Observed += Observe;
+        }
+
+        private static void Require(bool result)
+        {
+            if (!result)
+                throw new InvalidOperationException("Practice control");
+        }
+
+        private static void Add(params object[] data)
+        {
+            Rows.Add(String.Join("\t", data));
+        }
+
+        private static TrainingDummy Place(int x)
+        {
+            TrainingDummyEastAddon addon = new TrainingDummyEastAddon();
+            addon.MoveToWorld(new Point3D(x, 3268, 0), Map.Sosaria);
+            return (TrainingDummy)addon.Components[0];
+        }
+
+        private static void Prepare(Mobile actor)
+        {
+            actor.StrLock = actor.DexLock = actor.IntLock = StatLockType.Locked;
+            actor.Skills[SkillName.Focus].SetLockNoRelay(SkillLock.Locked);
+            actor.Skills[SkillName.Meditation].SetLockNoRelay(SkillLock.Locked);
+            actor.StatCap = 250;
+            actor.RawStr = 80;
+            actor.RawDex = actor.RawInt = 55;
+            actor.Hits = actor.HitsMax;
+            actor.Mana = actor.ManaMax;
+            actor.Stam = actor.StamMax;
+            actor.StrLock = StatLockType.Up;
+            actor.LastStrGain = DateTime.MinValue;
+        }
+
+        private static void Admit()
+        {
+            Require(ResidentRegistry.Count == 0);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(2683, 3269, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Require(ResidentRegistry.Create(staff, "Socialite", "training").StartsWith("Created."));
+                ResidentRegistry.Pause(true);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            resident = ResidentRegistry.DirectoryBodies()[0];
+            player = new PlayerMobile();
+            player.Player = true;
+            player.Body = 400;
+            player.Name = "Exercise";
+            player.AddItem(new Backpack());
+            player.MoveToWorld(new Point3D(2683, 3268, 0), Map.Sosaria);
+            pet = new Dog();
+            pet.MoveToWorld(new Point3D(2685, 3268, 0), Map.Sosaria);
+            Require(pet.SetControlMaster(player));
+            pet.ControlOrder = OrderType.Stay;
+            Prepare(player);
+            Prepare(resident);
+            Prepare(pet);
+            near = Place(2684);
+            far = Place(2687);
+        }
+
+        private static void Load()
+        {
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                if (m is ResidentMobile)
+                    resident = (ResidentMobile)m;
+                else if (m is PlayerMobile)
+                    player = (PlayerMobile)m;
+                else if (m is Dog)
+                    pet = (Dog)m;
+            }
+            foreach (Item item in World.Items.Values)
+                if (item is TrainingDummy)
+                {
+                    if (item.X == 2684)
+                        near = (TrainingDummy)item;
+                    if (item.X == 2687)
+                        far = (TrainingDummy)item;
+                }
+            Require(player != null && resident != null && pet != null && near != null && far != null);
+        }
+
+        private static void State(string cut, int slot, Mobile m)
+        {
+            Add("body", cut, slot, DateTime.Now.Ticks, m.Serial.Value, m.GetType().Name, m.Player,
+                m.Alive, m.Map.MapIndex, m.X, m.Y, m.Z, m.StrLock, m.DexLock, m.IntLock, m.RawStr,
+                m.RawDex, m.RawInt, m.StatCap, m.LastStrGain.Ticks, m.LastDexGain.Ticks, m.LastIntGain.Ticks,
+                m.Skills[SkillName.FistFighting].BaseFixedPoint, m.Skills[SkillName.FistFighting].Lock,
+                m.Followers, pet.ControlMaster == null ? -1 : pet.ControlMaster.Serial.Value,
+                pet.Controlled, pet.ControlOrder, near.Serial.Value, far.Serial.Value, near.Swinging,
+                near.ItemID, (int)near.MaxSkill, GainWitness.Setting(), ResidentRegistry.Paused);
+        }
+
+        private static void State(string cut)
+        {
+            State(cut, -1, player);
+            State(cut, 0, resident);
+            State(cut, 1, pet);
+        }
+
+        private static void Attempts(string phase)
+        {
+            Rows.Add(GainWitness.Attempt(player, -1, phase, 0));
+            Rows.Add(GainWitness.Attempt(resident, 0, phase, 0));
+            Rows.Add(GainWitness.Attempt(pet, 1, phase, 0));
+        }
+
+        private static void Try(string phase, TrainingDummy target)
+        {
+            use = phase;
+            BaseWeapon w = player.Weapon as BaseWeapon;
+            Require(w is Fists && w.Skill == SkillName.FistFighting);
+            Skill s = player.Skills[w.Skill];
+            int prior = s.BaseFixedPoint;
+            long last = player.LastStrGain.Ticks;
+            bool swinging = target.Swinging;
+            long setting = GainWitness.Setting();
+            DateTime start = DateTime.Now;
+            player.Use(target);
+            Add("use", phase, start.Ticks, DateTime.Now.Ticks, target.Serial.Value, target.X, player.X,
+                w.MaxRange, w.Skill, prior, s.BaseFixedPoint, swinging, target.Swinging, setting,
+                GainWitness.Setting(), last, player.LastStrGain.Ticks, player.LastDexGain.Ticks, player.LastIntGain.Ticks);
+            use = null;
+        }
+
+        private static void Training()
+        {
+            Attempts("elapsed");
+            State("before");
+            Skill s = player.Skills[SkillName.FistFighting];
+            s.SetLockNoRelay(SkillLock.Up);
+            s.BaseFixedPoint = 250;
+            Try("capped", near);
+            s.BaseFixedPoint = 100;
+            Try("distant", far);
+            Try("eligible", near);
+            Try("busy", near);
+            State("trained");
+            Timer.DelayCall(TimeSpan.FromMilliseconds(350), delegate
+            {
+                Attempts("after");
+                State("swing");
+            });
+            Timer.DelayCall(TimeSpan.FromSeconds(4), delegate
+            {
+                State("ready");
+                Try("again", near);
+            });
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+            {
+                if (cold)
+                    Load();
+                else
+                    Admit();
+                Require(ResidentRegistry.Count == 1 && ResidentRegistry.Paused &&
+                    player.Account == null && resident.Account == null);
+                State("entry");
+                if (!cold)
+                {
+                    SkillCheckLocationHandler prior = Mobile.SkillCheckLocationHandler;
+                    Require(prior != null);
+                    Mobile.SkillCheckLocationHandler = delegate(Mobile m, SkillName skill, double min, double max)
+                    {
+                        if (use == null || m != player || skill != SkillName.FistFighting)
+                            return prior(m, skill, min, max);
+                        long entered = DateTime.Now.Ticks;
+                        int before = m.Skills[skill].BaseFixedPoint;
+                        long last = m.LastStrGain.Ticks;
+                        bool result = prior(m, skill, min, max);
+                        Add("check", use, entered, m.Serial.Value, skill, (int)min, (int)max,
+                            before, m.Skills[skill].BaseFixedPoint, last, m.LastStrGain.Ticks, result);
+                        return result;
+                    };
+                    Attempts("first");
+                    Attempts("immediate");
+                    Timer.DelayCall(TimeSpan.FromMilliseconds(350), Training);
+                }
+                else
+                    Attempts("cold");
+            }
+            State(cut);
+            File.AppendAllLines("_lw/practice.tsv", Rows.ToArray());
+            Rows.Clear();
+        }
+    }
+}

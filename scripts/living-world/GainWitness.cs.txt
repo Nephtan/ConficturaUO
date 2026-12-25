@@ -1,0 +1,72 @@
+// Disposable, synchronous recorder. Never initialize SkillCheck for inspection.
+// Mark receives the already evaluated DateTime.Now and native delay at the comparison.
+using System;
+using System.Reflection;
+using Server;
+using Server.Misc;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static class GainWitness
+    {
+        private static Mobile subject;
+        private static SkillCheck.Stat requested;
+        private static DateTime compared;
+        private static TimeSpan applied;
+        private static int hits;
+
+        internal static DateTime Mark(DateTime now, TimeSpan delay, Mobile from, SkillCheck.Stat stat)
+        {
+            if (from == subject && stat == requested)
+            {
+                ++hits;
+                compared = now;
+                applied = delay;
+            }
+            return now;
+        }
+
+        internal static long Setting()
+        {
+            FieldInfo field = typeof(MyServerSettings).GetField("S_StatGainDelay",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            return TimeSpan.FromMinutes((double)field.GetValue(null)).Ticks;
+        }
+
+        private static DateTime Last(Mobile m, int stat)
+        {
+            return stat == 0 ? m.LastStrGain : stat == 1 ? m.LastDexGain : m.LastIntGain;
+        }
+
+        internal static string Attempt(Mobile m, int slot, string phase, int stat)
+        {
+            if (subject != null)
+                throw new InvalidOperationException("Nested control");
+            int str = m.RawStr, dex = m.RawDex, intel = m.RawInt;
+            DateTime last = Last(m, stat);
+            BaseCreature bc = m as BaseCreature;
+            bool pet = bc != null && bc.Controlled;
+            hits = 0;
+            subject = m;
+            requested = (SkillCheck.Stat)stat;
+            try
+            {
+                SkillCheck.GainStat(m, requested);
+            }
+            finally
+            {
+                subject = null;
+            }
+            DateTime result = Last(m, stat);
+            // Reflection is deliberately after the first use, never a way to prime the cache.
+            FieldInfo field = typeof(SkillCheck).GetField(pet ? "m_PetStatGainDelay" : "m_StatGainDelay",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            return String.Join("\t", new object[] { "attempt", slot, phase, stat, m.Serial.Value,
+                m.StatCap, str, dex, intel, m.StrLock, m.DexLock, m.IntLock, pet,
+                bc == null || bc.ControlMaster == null ? -1 : bc.ControlMaster.Serial.Value,
+                last.Ticks, hits, compared.Ticks, applied.Ticks, ((TimeSpan)field.GetValue(null)).Ticks,
+                Setting(), result.Ticks, m.RawStr, m.RawDex, m.RawInt });
+        }
+    }
+}

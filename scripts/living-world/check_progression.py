@@ -43,12 +43,18 @@ def matrix(rows):
     print("Stat matrix", n, totals)
 
 
-def skills(data):
+def skills(data, entry, measured):
     matrix([x for x in data if x[0] == "matrix"])
     assert [r[1] for r in data if r[0] == "rejected"] == ["Savage", "Fugitive", "Alien"]
     assert [int(r[1]) for r in data if r[0] == "admit"] == list(range(12))
-    assert {tuple(map(int, x[1:])) for x in data if x[0] == "cooldown"} == set(
-        product([-1, 0], [250, 300], range(3), [81], [81]))
+    legacy = [tuple(map(int, x[1:])) for x in data if x[0] == "cooldown"]
+    if measured:
+        import check_practice
+        assert not legacy
+        check_practice.immediate(data, entry)
+    else:
+        assert len(legacy) == 12 and not any(x[0] == "attempt" for x in data)
+        assert set(legacy) == set(product([-1, 0], [250, 300], range(3), [81], [81]))
     for actor in [-1, 0]:
         trials = [list(map(int, r[2:])) for r in data if r[0] == "gain" and int(r[1]) == actor]
         assert [v[:3] for v in trials] == [[i, s, d] for i, (s, d) in enumerate(
@@ -144,7 +150,7 @@ def check(data):
             for n in (-1, 0):
                 assert all(start[n]["vector"][j][2] == 2 for j in (46, 50))
         if i == 0:
-            skills(rows)
+            skills(rows, entry, "gainSite" in data["probes"])
             for n, x in entry.items():
                 assert (x["origin"], x["bonus"], x["ether"], x["cap"], x["stats"]) == (10000, 0, 0, 10000, 250)
                 assert [s[1] for s in x["vector"]] == [1000]*len(entry[-1]["vector"])
@@ -187,7 +193,8 @@ def check(data):
         prior = groups[cuts[-1]]
     print("Cuts including entry", count, "PlayerMobile and 12 registered residents",
           "gain, donor, lock, scroll, lesson and cold restoration agree")
-    print("Back-to-back calls only, elapsed time and cached delay unverified")
+    if "gainSite" not in data["probes"]:
+        print("Back-to-back calls only, elapsed time and cached delay unverified")
     if locked:
         assert all(rates[n, kind] for n in (-1, 0) for kind in ("mana", "stamina"))
     if rates:

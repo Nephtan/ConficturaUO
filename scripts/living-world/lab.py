@@ -339,6 +339,18 @@ def prepare(meta, args):
             body = body.replace(line, line + b"\n            LW.Census.Report(" + before + b");")
         atomic(target, body)
         meta["probes"]["collector"] = sha(target)
+    if args.probe in ("Progression", "Practice"):
+        install(meta, "GainWitness")
+        path = safe(stage / SCRIPT / "System/Skills/SkillCheck.cs")
+        body = path.read_bytes()
+        for kind in ("Str", "Dex", "Int"):
+            for delay in ("m_StatGainDelay", "m_PetStatGainDelay"):
+                lhs = "(from.Last" + kind + "Gain + " + delay + ") >= "
+                site = (lhs + "DateTime.Now)").encode()
+                require(body.count(site) == 1, "Stat timing observation site")
+                body = body.replace(site, (lhs + "LW.GainWitness.Mark(DateTime.Now, " + delay + ", from, stat))").encode())
+        atomic(path, body)
+        meta["probes"]["gainSite"] = sha(path)
     if args.probe == "Progression":
         path = safe(stage / SCRIPT / "Custom/Shardfolk/ResidentMobile.cs")
         body = path.read_bytes()
@@ -657,9 +669,14 @@ def launch(meta, args, env, index, write):
     if args.probe == "Progression":
         data = safe(folder / "progression.tsv").read_text("utf-8-sig").splitlines()
         require(50 <= len(data) <= 4400 and all(re.fullmatch(
-            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate|birth|edge)(?:\t[-a-zA-Z0-9;,]+)+", s)
+            r"(?:matrix|attempt|gain|lesson|scroll|record|skills|admit|rejected|rate|birth|edge)(?:\t[-a-zA-Z0-9;,]+)+", s)
             for s in data), "Progression evidence")
         event["progression"] = data
+    if args.probe == "Practice":
+        data = safe(folder / "practice.tsv").read_text("utf-8-sig").splitlines()
+        require(5 <= len(data) <= 200 and all(re.fullmatch(
+            r"(?:attempt|body|use|check)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Practice evidence")
+        event["practice"] = data
     if args.probe == "Census":
         data = safe(folder / "census.tsv").read_text("utf-8-sig").splitlines()
         require(1 <= len(data) <= 150 and all(re.fullmatch(
@@ -783,7 +800,7 @@ def main():
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit", "Census", "Leases", "Passing"])
+                                             "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -874,6 +891,10 @@ def main():
     if args.probe == "Regeneration":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
+    if args.probe == "Practice":
+        require(args.world == "empty" and args.cold and args.seconds == 10 and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD" and not args.slots and not args.overlay and
+                not args.profile, "Sterile practice limits")
     if args.probe == "Visit":
         require(args.world == "empty" and args.cold and args.seconds == 300 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
