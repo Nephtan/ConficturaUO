@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T16:48:08Z",
-  "resume": "HE2e0. Check the existing lab first. lw147 sterile classic client pilot. Preserve the active guard during the two-hour natural offline interval. Do not open a second lab. No login data in handbacks.",
+  "updated": "2026-12-25T17:01:31Z",
+  "resume": "HE2e0 remains in progress on the staged copy of 0c8ff48b. Inspect guard and receipt first. Second ordinary ClassicUO visit expected after 18:54 UTC. Keep both first Sell contacts separate from retail. No concurrent tests or sessions.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -707,7 +707,8 @@
         "E31",
         "E31b",
         "E32",
-        "HE2d"
+        "HE2d",
+        "HE2dR"
       ]
     },
     "professionLivelihoods": {
@@ -1035,7 +1036,8 @@
         "HE2a",
         "HE2b",
         "HE2c",
-        "HE2d"
+        "HE2d",
+        "HE2dR"
       ]
     },
     "cleanShutdown": {
@@ -1326,7 +1328,8 @@
             "HE2b",
             "HE2c",
             "HE2d",
-            "HE2e0"
+            "HE2e0",
+            "HE2dR"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -2601,6 +2604,46 @@
         "HE2d",
         "V11"
       ]
+    },
+    "HE2dR": {
+      "utc": "2026-12-25T17:01:31Z",
+      "summary": "Correct arrival counts, catalog lifecycle and save attribution",
+      "receipts": [],
+      "reviewOf": [
+        "HE2c",
+        "HE2d"
+      ],
+      "blacksmith": {
+        "actor": 530,
+        "arrivals": [
+          11,
+          9
+        ],
+        "browse": 20,
+        "buy": 20,
+        "paid": 3,
+        "denied": 17,
+        "residentSellExposures": 0
+      },
+      "priorBuyers": 18,
+      "legacyLost": [
+        7,
+        7
+      ],
+      "legacyNew": [
+        10,
+        11
+      ],
+      "activeLost": [
+        0,
+        0
+      ],
+      "activeNew": [
+        0,
+        0
+      ],
+      "postReturnMs": 7474.0017,
+      "writerRecorded": false
     }
   }
 }
