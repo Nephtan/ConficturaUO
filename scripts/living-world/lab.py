@@ -305,6 +305,8 @@ def prepare(meta, args):
     env["LW_STERILE"] = str(int(args.world == "empty"))
     env["LW_SKILL_LOCKS"] = str(int(args.skill_locks))
     env["LW_SECTORS"] = str(int(args.sectors))
+    if args.passage:
+        env["LW_PASSAGE"] = args.passage
     if args.probe == "Reserve":
         import check_reserve
         meta["geometry"] = {rel: sha(safe(stage / "Data" / rel)) for rel in check_reserve.paths}
@@ -547,6 +549,11 @@ def launch(meta, args, env, index, write):
                 require(0 < len(data) < 3000 and all(re.fullmatch(
                     r"(?:edge|frame|control|mark)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Lease rows")
                 event["leases"] = data
+            if args.probe == "Passing" and (folder / "passing.tsv").exists():
+                data = safe(folder / "passing.tsv").read_text("utf-8-sig").splitlines()
+                require(0 < len(data) < 1500 and all(re.fullmatch(
+                    r"(?:route|native|act|read|control)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Passing rows")
+                event["passing"] = data
             if args.probe == "Dispatch" or args.drain:
                 interim(event, folder)
             if args.probe == "Town":
@@ -655,6 +662,9 @@ def launch(meta, args, env, index, write):
         require(1 <= len(data) <= 10000 and all(re.fullmatch(
             r"(?:bank|child|add|remove)(?:\t[-a-zA-Z0-9_.]+)+", s) for s in data), "Property evidence")
         event["property"] = data
+    if args.probe == "Passing":
+        require(event.get("passing") and event["passing"][-1].split("\t")[2] ==
+                ("saved" if write else "end"), "Incomplete passage observation")
     if args.probe == "Leases":
         require(event.get("leases") and event["leases"][-1].split("\t")[2] ==
                 ("saved" if write else "end"), "Incomplete lease observation")
@@ -762,9 +772,10 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
+    parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit", "Census", "Leases"])
+                                             "Regeneration", "Visit", "Census", "Leases", "Passing"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -793,6 +804,7 @@ def main():
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
     require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
     require(not args.visit_report or args.probe == "Visit", "Sterile player report only")
+    require((args.probe == "Passing") == bool(args.passage), "A single passage control is required")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")
     require(not args.twice or args.links, "Two-write comparison bounds")
@@ -847,6 +859,10 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 32 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,
                 "Sterile standing spot limits")
+    if args.probe == "Passing":
+        require(args.world == "empty" and args.cold == (args.passage == "reload") and args.seconds == 18 and
+                args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
+                not args.slots, "Sterile passing limits")
     if args.probe == "Regeneration":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")

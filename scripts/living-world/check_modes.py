@@ -48,6 +48,21 @@ def check():
         assert accepts(*request, *extra) is not True
         checks += 1
     progress = ("--probe", "Progression", "--cold", "--periods", "2")
+    passing = ("--probe", "Passing", "--seconds", "18")
+    assert accepts(*passing) is not True
+    assert accepts(*passing, "--passage", "reload") is not True
+    assert accepts(*passing, "--passage", "reload", "--cold") is True
+    assert accepts("--probe", "Reserve", "--passage", "ordinary") is not True
+    checks += 4
+    for mode in ("ordinary", "changed", "cancel", "lost", "ring", "tired"):
+        assert accepts(*passing, "--passage", mode) is True
+        assert accepts(*passing, "--passage", mode, "--cold") is not True
+        checks += 2
+    for flags in (("--world", "frozen"), ("--seconds", "19"), ("--people", "1"), ("--periods", "2"),
+                  ("--source", "4a549cf5"), ("--overlay", "invalid"), ("--arch", "x64"), ("--cpu", "dual"),
+                  ("--slots",), ("--skill-locks",)):
+        assert accepts(*passing, "--passage", "ordinary", *flags) is not True
+        checks += 1
     leases = ("--probe", "Leases", "--seconds", "32")
     assert accepts(*leases) is not True
     assert accepts(*leases, "--cold") is True

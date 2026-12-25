@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:32:47Z",
-  "resume": "P8, both local processes closed. Check H45 through ordinary actor decisions, altered exit, lost destination, cancellation and cold load on shared ground. Separate real ClassicUO and mixed proof. Keep E21 and I5 stops.",
+  "updated": "2026-12-25T08:47:50Z",
+  "resume": "P9 saved the first harness. Pending local edits add the original stationary Baker and count physically possible exits. Then prioritize the newly confirmed Info/settings.xml staging discrepancy. No prior pass inherited. No stage retained.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,13 +46,14 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "V5 accounts for the observed reporting side effect and two further saves. Keep migration, failure and mixed-client regressions open.",
+      "next": "New finding. The disposable archive omitted Info/settings.xml. Preserve all earlier evidence under compiled defaults and identify affected gates. Pin and verify all 91 values and isolation overrides before candidate credit.",
       "reports": [
         "L1",
         "V1",
         "V2",
         "V3",
-        "V5"
+        "V5",
+        "P9"
       ]
     },
     {
@@ -141,13 +142,14 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "P8 covers contested destinations on one public lane. Verify H45 charge, changed exit, interruption and shared load, retain service and pressure gates.",
+      "next": "P9 records real movement costs. Verify shared-tile cold rescue with a stationary service NPC, seal all actual exits and check reopening. Ordinary human, blocked Bank and population gates open.",
       "reports": [
         "E2",
         "E10",
         "V4",
         "V5",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     {
@@ -324,7 +326,8 @@
         "L1",
         "P1",
         "P3",
-        "V1"
+        "V1",
+        "P9"
       ]
     },
     "cleanBuild": {
@@ -401,7 +404,8 @@
         "G3",
         "G4",
         "G5",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "spawnsAndFacets": {
@@ -430,7 +434,8 @@
       "status": "Active",
       "results": [
         "E3",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "humanCountContinuity": {
@@ -687,7 +692,8 @@
         "V3",
         "V4",
         "V5",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "connectedStories": {
@@ -719,7 +725,8 @@
         "I5",
         "E19",
         "E21",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "restoreRollback": {
@@ -752,7 +759,8 @@
         "V3",
         "V4",
         "V5",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "cleanShutdown": {
@@ -847,7 +855,8 @@
       "results": [
         "E16",
         "E21",
-        "P8"
+        "P8",
+        "P9"
       ]
     },
     "P6": {
@@ -883,7 +892,8 @@
         "E9",
         "E20",
         "E22",
-        "G1"
+        "G1",
+        "P9"
       ]
     },
     "blindedObservation": {
@@ -1629,6 +1639,19 @@
       "summary": "Separate an occupied destination from a delayed or abandoned trip",
       "receipts": [
         "lw91.json.gz"
+      ]
+    },
+    "P9": {
+      "utc": "2026-12-25T08:47:50Z",
+      "summary": "Verify native passing, lost destinations and two failed obstruction controls",
+      "receipts": [
+        "lw92.json.gz",
+        "lw93.json.gz",
+        "lw94.json.gz",
+        "lw95.json.gz",
+        "lw96.json.gz",
+        "lw97.json.gz",
+        "lw98.json.gz"
       ]
     }
   }

@@ -160,7 +160,8 @@ namespace LW
             File.WriteAllText("_lw/" + name + ".tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
         }
 
-        private static void End()
+        // A controlled cut on Core.Slice can follow a completed movement before the next turn.
+        internal static void End()
         {
             Report("end");
             if (Core.Profiling)

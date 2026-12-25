@@ -1,0 +1,251 @@
+// Empty local server only. Keep a stationary, accountless test body and the
+// resident's native travel decisions separate. No accelerated decision clocks.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Passing
+    {
+        private static readonly Point3D From = new Point3D(2682, 3268, 0);
+        private static readonly Point3D Shared = new Point3D(2683, 3268, 0);
+        private static readonly Point3D Beyond = new Point3D(2684, 3268, 0);
+        private static readonly Point3D Goal = new Point3D(2686, 3268, 0);
+        private static readonly List<Mobile> Crowd = new List<Mobile>();
+        private static ResidentMobile actor;
+        private static PlayerMobile visitor;
+        private static string mode;
+        private static DateTime start;
+        private static int waited;
+        private static bool cold, entered, changed, finished;
+        private static readonly List<string> Lines = new List<string>();
+
+        public static void Initialize()
+        {
+            mode = Environment.GetEnvironmentVariable("LW_PASSAGE");
+            cold = Environment.GetEnvironmentVariable("LW_INDEX") == "1";
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1" || !Core.Service ||
+                Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                String.IsNullOrEmpty(mode) || (cold && mode != "reload"))
+                throw new InvalidOperationException("Sterile passage test");
+            Session.Observed += Observe;
+        }
+
+        private static object Table(Type type, string name)
+        {
+            return type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        }
+
+        private static int Size(Type type, string name)
+        {
+            object o = Table(type, name);
+            return (int)o.GetType().GetProperty("Count").GetValue(o, null);
+        }
+
+        private static void Record(string kind, string phase, int amount, int after)
+        {
+            DateTime utc = DateTime.UtcNow;
+            object entry = ((IDictionary)Table(typeof(ActorRoutine), "Entries"))[actor];
+            bool busy = entry != null && (bool)entry.GetType().GetField("Busy").GetValue(entry);
+            object request = entry == null ? null : entry.GetType().GetField("Next").GetValue(entry);
+            string activity = request == null ? "none" : request.GetType().GetField("Kind").GetValue(request).ToString();
+            Lines.Add(String.Join("\t", new object[] { kind, utc.Ticks, phase, amount, after, actor.Serial.Value,
+                actor.X, actor.Y, actor.Z, actor.Stam, actor.StamMax, actor.Mana, actor.Hits, actor.Frozen,
+                actor.CheckSharedStep, actor.Map.MapIndex, actor.Alive, actor.Hidden, actor.AccessLevel,
+                ResidentTravel.Busy(actor), StandingSpots.Count, ActorRoutine.OwnsRoutine(actor),
+                ActorRoutine.OwnsClock(actor), busy, activity, TurnBasedCombatBridge.IsParticipant(actor),
+                visitor == null ? -1 : visitor.Serial.Value, visitor == null ? -1 : visitor.X,
+                visitor == null ? -1 : visitor.Y, visitor == null ? -1 : visitor.Z, visitor == null ? -1 : visitor.Stam,
+                visitor == null ? -1 : visitor.Map.MapIndex, visitor != null && visitor.Alive,
+                visitor != null && visitor.NetState != null, Crowd.Count,
+                RoadGraph.Occupied(actor.Map, actor.Location, actor), RoadGraph.Occupied(actor.Map, Beyond, actor),
+                StandingSpots.Reserved(actor.Map, Beyond, actor, utc), ResidentRegistry.Paused,
+                ResidentRegistry.ActiveProfile(actor).IntentEpoch, (actor.Map.Rules & MapRules.FreeMovement) != 0 }));
+        }
+
+        private static void Flush()
+        {
+            if (Lines.Count != 0)
+            {
+                File.AppendAllLines("_lw/passing.tsv", Lines.ToArray());
+                Lines.Clear();
+            }
+        }
+
+        private static PlayerMobile Stationary(Point3D p)
+        {
+            if (!StandingSpots.Available(Map.Sosaria, p, null, DateTime.UtcNow))
+                throw new InvalidOperationException("Not an open tile");
+            PlayerMobile body = new PlayerMobile();
+            body.Body = 400;
+            body.Player = true;
+            body.Name = "Visitor";
+            body.RawStr = body.RawDex = body.RawInt = 60;
+            body.Hits = body.HitsMax;
+            body.Stam = body.StamMax;
+            body.MoveToWorld(p, Map.Sosaria);
+            return body;
+        }
+
+        private static void Progress(ResidentMobile body, string phase, int number)
+        {
+            if (body != actor)
+                throw new InvalidOperationException("Unexpected traveler");
+            Record("route", phase, number, 0);
+            // Introduce a physical obstacle once the original path is known.
+            if (phase == "search" && visitor == null)
+            {
+                visitor = Stationary(Shared);
+                Record("control", "obstacle", 0, 0);
+            }
+        }
+
+        private static void Native(ResidentMobile body, string tag, string detail)
+        {
+            if (actor != body || !tag.StartsWith("pass-"))
+                return;
+            if (tag == "pass-step" || tag == "pass-refused")
+            {
+                string[] parts = detail.Split('|');
+                Record("native", tag, Int32.Parse(parts[1]), Int32.Parse(parts[2]));
+                if (tag == "pass-step")
+                    entered = true;
+            }
+            else if (tag == "pass-clear" || tag == "pass-aside")
+                Record("native", tag, Int32.Parse(detail), 0);
+        }
+
+        private static void Decision(Mobile body, BaseAI shell, string phase, DateTime now)
+        {
+            if (body == actor)
+            {
+                Record("act", phase, shell == null ? 0 : 1, 0);
+                if (Crowd.Count == 8 && actor.Location == Shared)
+                    ++waited;
+            }
+        }
+
+        private static void Begin()
+        {
+            start = DateTime.UtcNow;
+            if (!cold)
+            {
+                PlayerMobile admin = new PlayerMobile();
+                try
+                {
+                    admin.AccessLevel = AccessLevel.Administrator;
+                    admin.MoveToWorld(new Point3D(2683, 3269, 0), Map.Sosaria);
+                    ResidentRegistry.Pause(false);
+                    if (!ResidentRegistry.Create(admin, "Socialite", "lane").StartsWith("Created."))
+                        throw new InvalidOperationException("Lane admission");
+                }
+                finally
+                {
+                    admin.Delete();
+                }
+            }
+            if (ResidentRegistry.Count != 1)
+                throw new InvalidOperationException("Unexpected lane census");
+            actor = ResidentRegistry.DirectoryBodies()[0];
+            if (cold)
+            {
+                foreach (Mobile mobile in World.Mobiles.Values)
+                    if (mobile is PlayerMobile && mobile != actor)
+                    {
+                        if (visitor != null)
+                            throw new InvalidOperationException("Ambiguous visitor");
+                        visitor = (PlayerMobile)mobile;
+                    }
+                entered = changed = true;
+                Record("control", "restore", 0, 0);
+            }
+            else
+            {
+                if (actor.Location != From || actor.Map != Map.Sosaria || !RoadGraph.PublicFloor(actor.Map, From) ||
+                    !RoadGraph.PublicFloor(actor.Map, Shared) || !RoadGraph.PublicFloor(actor.Map, Beyond))
+                    throw new InvalidOperationException("Origin mismatch");
+                if (mode == "tired")
+                    actor.Stam -= 20;
+                Record("control", "origin", 0, 0);
+            }
+            ResidentTravel.Progress += Progress;
+            ActorRoutine.Observed += Decision;
+            DailyLife.Observed += Native;
+            Core.Slice += Control;
+            if (!cold && !ResidentTravel.StartLocal(actor, Goal, 0, true))
+                throw new InvalidOperationException("No controlled trip");
+        }
+
+        private static void Control()
+        {
+            if (finished)
+                return;
+            if (entered && !changed)
+            {
+                changed = true;
+                Record("control", "entry", 0, 0);
+                if (mode == "reload")
+                {
+                    Flush();
+                    Session.End();
+                    return;
+                }
+                if (mode == "changed")
+                    Crowd.Add(Stationary(Beyond));
+                else if (mode == "ring")
+                {
+                    for (int x = -1; x <= 1; x++)
+                        for (int y = -1; y <= 1; y++)
+                            if (x != 0 || y != 0)
+                                Crowd.Add(Stationary(new Point3D(Shared.X + x, Shared.Y + y, Shared.Z)));
+                }
+                else if (mode == "cancel")
+                    ResidentTravel.Cancel(actor);
+                else if (mode == "lost")
+                    StandingSpots.Release(actor);
+                Record("control", mode, 0, 0);
+                Flush();
+            }
+            if (Crowd.Count == 8 && waited >= 3)
+            {
+                foreach (Mobile subject in Crowd)
+                    subject.Delete();
+                Crowd.Clear();
+                Record("control", "reopened", waited, 0);
+            }
+            if (visitor != null && actor.Location != Shared && !ResidentTravel.Busy(actor) &&
+                (entered || mode == "tired"))
+            {
+                Record("control", "settled", 0, 0);
+                finished = true;
+                ResidentRegistry.Pause(true);
+                Flush();
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+                Begin();
+            if (cut == "end")
+            {
+                Core.Slice -= Control;
+                ResidentTravel.Progress -= Progress;
+                ActorRoutine.Observed -= Decision;
+                DailyLife.Observed -= Native;
+            }
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            File.AppendAllText("_lw/queues.tsv", (long)(DateTime.UtcNow - start).TotalMilliseconds + "\t" +
+                waiting + "\t" + pending + "\t" + StandingSpots.Count + Environment.NewLine);
+            Record("read", cut, waiting, pending);
+            Flush();
+        }
+    }
+}
