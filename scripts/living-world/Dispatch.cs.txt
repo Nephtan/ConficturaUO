@@ -1,0 +1,196 @@
+// Sterile actor admission only. Team, starting location and regression arm are inputs.
+// No forced target, damage, skill, spell, forced-AI getter, player or combat-clock advance.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Dispatch
+    {
+        private static readonly List<BaseCreature> Actors = new List<BaseCreature>();
+        private static readonly List<string> Rows = new List<string>();
+        private static readonly List<BaseAI> Brains = new List<BaseAI>();
+        private static readonly List<BaseAI> Old = new List<BaseAI>();
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static TurnBasedCombatManager engine;
+        private static BaseCreature forced, switched;
+        private static int lost, polls;
+        private static bool changed, reset;
+
+        public static void Initialize()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" || Directory.Exists("Saves"))
+                throw new InvalidOperationException("Only sterile controller checks");
+            EventSink.ServerStarted += Start;
+        }
+
+        private static void Write(BaseCreature body, BaseAI observed, string stage, DateTime now)
+        {
+            if (Rows.Count >= 40000)
+            {
+                ++lost;
+                return;
+            }
+            BaseAI shell = body.AIObject;
+            if (shell != null && !Brains.Contains(shell))
+                Brains.Add(shell);
+            int stale = 0;
+            foreach (BaseAI old in Old)
+                if (old.m_Timer.Running)
+                    ++stale;
+            Mobile victim = body.Combatant;
+            bool participant = TurnBasedCombatBridge.IsParticipant(body);
+            Rows.Add(String.Join("\t", new object[] { Clock.ElapsedMilliseconds, stage, Actors.IndexOf(body),
+                body.GetType().Name, (int)body.AI, shell == null ? "-" : shell.GetType().Name, Brains.IndexOf(shell),
+                shell != null && shell.m_Timer.Running, stale, observed == shell, ActorRoutine.OwnsRoutine(body),
+                participant, ActorRoutine.OwnsClock(body), now.Ticks, body.Deleted, body.Alive, body.Hits,
+                body.HitsMax, body.Mana, body.Controlled, body.ControlMaster == null ? 0 : body.ControlMaster.Serial.Value,
+                body.ControlOrder, body.Team, victim == null ? -1 : Actors.IndexOf(victim as BaseCreature) < 0 ?
+                -2 : Actors.IndexOf(victim as BaseCreature), body.Spell == null ? "-" : body.Spell.GetType().Name,
+                body.Map != null && body.Map != Map.Internal && body.Map.GetSector(body).Active, body.X, body.Y, body.Z,
+                body.Aggressed.Count, body.Aggressors.Count, body.Summoned }));
+        }
+
+        private static void Capture(BaseCreature body, string stage)
+        {
+            Write(body, body.AIObject, stage, TurnBasedCombatBridge.GetTime(body));
+        }
+
+        private static void Decision(Mobile actor, BaseAI shell, string action, DateTime local)
+        {
+            BaseCreature body = actor as BaseCreature;
+            if (body != null && Actors.Contains(body))
+                Write(body, shell, "act-" + action, local);
+        }
+
+        // A common unoccupied rectangle for each prepared group. No selection on fight outcomes.
+        private static Point3D Origin(int block)
+        {
+            Map map = Map.Sosaria;
+            int origin = 1280 + block * 96;
+            for (int x = origin; x <= origin + 48; x += 8)
+            {
+                for (int y = 1264; y < 1392; ++y)
+                {
+                    int z = map.GetAverageZ(x, y);
+                    bool valid = true;
+                    for (int i = 0; i < 5 && valid; ++i)
+                        for (int j = 0; j < 3 && valid; ++j)
+                            valid = map.GetAverageZ(x+i, y+j) == z && map.CanSpawnMobile(x+i, y+j, z);
+                    if (valid)
+                        return new Point3D(x, y, z);
+                }
+            }
+            throw new InvalidOperationException("Missing prepared floor");
+        }
+
+        private static void Add(BaseCreature actor, Point3D origin, int x, int y, int team, bool active)
+        {
+            Point3D p = new Point3D(origin.X + x, origin.Y + y, origin.Z);
+            if (active)
+                Map.Sosaria.GetSector(p).Activate();
+            if (team > 0)
+                actor.Team = team;
+            actor.MoveToWorld(p, Map.Sosaria);
+            Actors.Add(actor);
+            Capture(actor, "admit");
+        }
+
+        private static void Start()
+        {
+            engine = TurnBasedCombatManager.Instance;
+            string error;
+            if (!engine.TryEnable(out error))
+                throw new InvalidOperationException(error);
+            Clock.Start();
+            ActorRoutine.Observed += Decision;
+            for (int group = 0; group < 2; ++group)
+            {
+                Point3D p = Origin(group);
+                int first = Actors.Count;
+                Add(new Ratman(), p, 0, 0, 1, true);
+                Add(new RatmanArcher(), p, 0, 1, 1, true);
+                Add(new RatmanMage(), p, 0, 2, 1, true);
+                Add(new Lizardman(), p, 4, 0, 2, true);
+                Add(new LizardmanArcher(), p, 4, 1, 2, true);
+                Add(new OrcishMage(), p, 4, 2, 2, true);
+                if (group == 1)
+                {
+                    for (int i = first; i < Actors.Count; ++i)
+                    {
+                        if (!engine.ArmTestMobile(Actors[i]))
+                            throw new InvalidOperationException("Regression arm");
+                        Capture(Actors[i], "armed");
+                    }
+                }
+            }
+            Add(new HeadlessOne(), Origin(2), 0, 0, 0, false);
+            Add(new Healer(), Origin(3), 0, 0, 0, true);
+            forced = new AITester();
+            forced.FightMode = FightMode.None;
+            Add(forced, Origin(4), 0, 0, 0, true);
+            switched = new Ratman();
+            switched.FightMode = FightMode.None;
+            Add(switched, Origin(5), 0, 0, 0, true);
+            Point3D stable = Origin(6);
+            PlayerMobile holder = new PlayerMobile();
+            holder.MoveToWorld(stable, Map.Sosaria);
+            Cat pet = new Cat();
+            Add(pet, stable, 1, 0, 0, true);
+            if (!pet.SetControlMaster(holder))
+                throw new InvalidOperationException("Pet setup");
+            pet.ControlOrder = OrderType.Stay;
+            Capture(pet, "ordered");
+            Add(new HeadlessOne(), Origin(7), 0, 0, 0, true);
+            Sample();
+        }
+
+        private static void Change(BaseCreature body, AIType kind)
+        {
+            Capture(body, "before");
+            Old.Add(body.AIObject);
+            body.AI = kind;
+            Capture(body, "after");
+        }
+
+        private static void Sample()
+        {
+            if (!engine.Enabled || World.Saving || NetState.Instances.Count != 0)
+                throw new InvalidOperationException("Controller boundary");
+            ++polls;
+            foreach (BaseCreature body in Actors)
+                Capture(body, "poll");
+            if (!changed && Clock.ElapsedMilliseconds >= 4000)
+            {
+                changed = true;
+                Change(forced, AIType.AI_Animal);
+                Change(switched, AIType.AI_Mage);
+            }
+            if (!reset && Clock.ElapsedMilliseconds >= 9000)
+            {
+                reset = true;
+                Change(forced, AIType.AI_Use_Default);
+                Change(switched, AIType.AI_Use_Default);
+            }
+            if (Clock.ElapsedMilliseconds < 24000)
+            {
+                Timer.DelayCall(TimeSpan.FromMilliseconds(100), Sample);
+                return;
+            }
+            ActorRoutine.Observed -= Decision;
+            foreach (BaseCreature body in Actors)
+                Capture(body, "end");
+            Rows.Add("summary\t" + Actors.Count + "\t" + polls + "\t" + lost + "\t" + Brains.Count);
+            File.WriteAllLines("_lw/dispatch.tsv", Rows.ToArray());
+            engine.Disable("end of controller observation");
+        }
+    }
+}

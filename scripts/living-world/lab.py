@@ -542,6 +542,12 @@ def launch(meta, args, env, index, write):
     if args.probe == "Recovery":
         require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
                 "Missing independent injury census")
+    if args.probe == "Dispatch":
+        observations = (folder / "dispatch.tsv").read_text().splitlines()
+        require(observations and re.fullmatch(r"summary\t18\t\d+\t0\t\d+", observations[-1]) and
+                all(re.fullmatch(r"\d+\t[a-zA-Z-]+(?:\t[-a-zA-Z0-9_]+){30}", r) for r in observations[:-1]),
+                "Controller trace missing or dropped")
+        event["dispatch"] = observations
     if args.probe == "Books":
         observed = (folder / "books.tsv").read_text().splitlines()
         require(observed and all(re.fullmatch(r"(open|later|snapshot)(\t-?\d+){3}(\t(True|False)){3}(\t-?\d+){5}",
@@ -611,7 +617,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings"])
+                                             "Bags", "Dressings", "Dispatch"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -662,6 +668,9 @@ def main():
     require(not args.prepare_gardens or (args.profile and args.people == 0), "Unpopulated profile only")
     if args.probe == "Recovery":
         require(args.world == "empty" and not args.cold and args.seconds == 22, "Sterile recovery limits")
+    if args.probe == "Dispatch":
+        require(args.world == "empty" and not args.cold and args.seconds == 28 and not args.overlay and
+                args.source == "HEAD", "Sterile controller limits")
     else:
         require(args.arm == "native", "Unused observer mode")
     if args.probe == "Books":

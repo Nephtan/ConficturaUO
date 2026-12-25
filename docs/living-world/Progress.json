@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T05:41:17Z",
-  "resume": "R3 candidate backing preserved. Investigate added nests before capacity, run controller and ordinary long market studies, continue controlled access and whole-world gates.",
+  "updated": "2026-12-25T05:44:47Z",
+  "resume": "I4 offline pet assertion failed. Verify custody and return without changing gameplay. Then provenance, ordinary market and broader gate work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -93,10 +93,11 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Exercise supplied roles, real and logical clocks, sector, command and forced shell controls. Preserve the XMLSpawner switch and callback exceptions.",
+      "next": "Trace independent custody of a controlled pet, trigger eligible controller activity after switches, check both clock transfers and authentic roles. I4 failed on Pet Stay.",
       "reports": [
         "A1",
-        "I3"
+        "I3",
+        "I4"
       ]
     },
     {
@@ -197,11 +198,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Test synthetic returns, death, commands, stable transitions, possession, contracts and logout. Retain loaded quiet-control evidence separately.",
+      "next": "Prove the offline auto-stable transition and return, death, owner commands, stable, possession, contracts and logout. Keep loaded quiet controls.",
       "reports": [
         "P2",
         "P3",
-        "P4"
+        "P4",
+        "I4"
       ]
     },
     {
@@ -343,7 +345,8 @@
       "status": "Active",
       "results": [
         "A1",
-        "I3"
+        "I3",
+        "I4"
       ]
     },
     "spawnsAndFacets": {
@@ -360,7 +363,8 @@
       "phase": "05",
       "status": "Active",
       "results": [
-        "I3"
+        "I3",
+        "I4"
       ]
     },
     "inhabitedRegions": {
@@ -505,7 +509,8 @@
       "phase": "07",
       "status": "Active",
       "results": [
-        "A1"
+        "A1",
+        "I4"
       ]
     },
     "realHuntParity": {
@@ -559,7 +564,8 @@
         "E13",
         "E14",
         "E15",
-        "R3"
+        "R3",
+        "I4"
       ]
     },
     "connectedStories": {
@@ -623,14 +629,16 @@
     "AIOverhaul5": {
       "status": "Active",
       "results": [
-        "I3"
+        "I3",
+        "I4"
       ]
     },
     "AIOverhaul6": {
       "status": "Active",
       "results": [
         "I2",
-        "I3"
+        "I3",
+        "I4"
       ]
     },
     "originalEleven": {
@@ -1287,6 +1295,13 @@
         "lw58.json.gz",
         "lw59.json.gz",
         "lw60.json.gz"
+      ]
+    },
+    "I4": {
+      "utc": "2026-12-25T05:44:47Z",
+      "summary": "Keep a failed offline-pet assertion and two unserved actors in the controller cohort",
+      "receipts": [
+        "lw61.json.gz"
       ]
     }
   }

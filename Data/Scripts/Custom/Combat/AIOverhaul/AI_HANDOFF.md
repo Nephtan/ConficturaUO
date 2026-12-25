@@ -223,3 +223,5 @@ The inv03 actor inventory is offline evidence only. Of 1,450 actor or shell type
 - Record validation performed.
 - Record open risks.
 - Add next-phase prerequisites.
+
+I4 · Sterile controller observation lw61 (scripts/living-world/Dispatch.cs.txt). No whitelist or gameplay changes. AITester rebuilt OmniAI on both requests. Ratman rebuilt MeleeAI → MageAI → MeleeAI but lost sector activation before the first switch. No execution proof for its sleeping replacement. BaseCreature.cs:12440–12465 and Behavior.cs:13314–13352 delay deactivation on existing timers. Do not require immediate silence at a sector boundary. The offline Cat owner lost active control after the first sample, failing the Stay check. Check PlayerMobile.CheckPets, AutoStablePets and Custom/PetStabling/StableService.TryStable custody and native return before diagnosing a lost pet. Keep this path out of generic hostile logic. Healer used MageAI in this fixture.
