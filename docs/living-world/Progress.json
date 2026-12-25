@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T05:28:57Z",
-  "resume": "I3 static census reviewed. Continue native dressing custody, sterile controller samples, uninterrupted economic exposure, access limitations and broader acceptance.",
+  "updated": "2026-12-25T05:41:17Z",
+  "resume": "R3 candidate backing preserved. Investigate added nests before capacity, run controller and ordinary long market studies, continue controlled access and whole-world gates.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -77,10 +77,11 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Resolve the 480 region spawner transitions and 15,218 repeated unowned/container additions. Verify original index before load cleanup and paired slots.",
+      "next": "Verify original loading and delayed identities through all cuts. P4/R3 account for the 480 delayed reverse links and 15,218 post-write expirations in those runs. Attribute additional nests, missing world items and protected art.",
       "reports": [
         "L1",
-        "P2"
+        "P2",
+        "R3"
       ]
     },
     {
@@ -107,10 +108,11 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "Complete independent census, origin, facet, lifecycle, external ownership and activated sector cases. No unresolved 480-link loss at the observed cut.",
+      "next": "Retain the lw59 fixed-count failure. Prove original and added memberships, facet, lifecycle, activated sectors and external owner paths separately.",
       "reports": [
         "P2",
-        "P4"
+        "P4",
+        "R3"
       ]
     },
     {
@@ -238,11 +240,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Attribute structural changes including spawners, protected appearances and new items. Exercise reverse crossed reader and growth within stop limits.",
+      "next": "Preserve R3 backing and P4 custody controls. Trace populated additions, clone potion, player art, reverse reader and growth. Verify player interactions.",
       "reports": [
         "E3",
         "E5",
-        "P1"
+        "P1",
+        "R3"
       ]
     },
     {
@@ -290,7 +293,8 @@
       "phase": "00",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "R3"
       ]
     },
     "runtimeCompile": {
@@ -299,7 +303,8 @@
       "results": [
         "L1",
         "Pplots",
-        "R2"
+        "R2",
+        "R3"
       ]
     },
     "projectTruth": {
@@ -329,7 +334,8 @@
         "P2",
         "P4",
         "P6",
-        "I3"
+        "I3",
+        "R3"
       ]
     },
     "baseAndOmniAI": {
@@ -346,7 +352,8 @@
       "results": [
         "P2",
         "P3",
-        "P4"
+        "P4",
+        "R3"
       ]
     },
     "nativeNPCs": {
@@ -551,7 +558,8 @@
         "P4",
         "E13",
         "E14",
-        "E15"
+        "E15",
+        "R3"
       ]
     },
     "connectedStories": {
@@ -597,7 +605,8 @@
         "P7",
         "E9",
         "E10",
-        "E16"
+        "E16",
+        "R3"
       ]
     },
     "cleanShutdown": {
@@ -717,7 +726,8 @@
         "R2",
         "P4",
         "P7",
-        "E10"
+        "E10",
+        "R3"
       ]
     },
     "coverageReconciliation": {
@@ -1267,6 +1277,16 @@
         "inv03.json",
         "inv03-actors.tsv.gz",
         "inv03-families.tsv.gz"
+      ]
+    },
+    "R3": {
+      "utc": "2026-12-25T05:41:17Z",
+      "summary": "Preserve enhanced bandage backing values and keep the extra nest failure open",
+      "receipts": [
+        "lw57.json.gz",
+        "lw58.json.gz",
+        "lw59.json.gz",
+        "lw60.json.gz"
       ]
     }
   }

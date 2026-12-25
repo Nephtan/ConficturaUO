@@ -1,0 +1,149 @@
+// Disposable cold-save control. No real accounts, characters or packet transmission.
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Network;
+
+namespace LW
+{
+    public static class Dressings
+    {
+        private static readonly FieldInfo StoredHue = typeof(Item).GetField("m_Hue",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        public static void Initialize()
+        {
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1" || StoredHue == null)
+                throw new InvalidOperationException("Sterile dressing probe only");
+            Session.Observed += Capture;
+        }
+
+        private static int PacketHue(Packet packet, int expected)
+        {
+            packet.Acquire();
+            try
+            {
+                int length;
+                byte[] bytes = packet.Compile(false, out length);
+                if (length != expected || bytes[0] != 0x25)
+                    throw new InvalidOperationException("Container update layout");
+                return bytes[length - 2] * 256 + bytes[length - 1];
+            }
+            finally
+            {
+                packet.Release();
+            }
+        }
+
+        private static int EnhancementLines(Bandage item)
+        {
+            ObjectPropertyList list = new ObjectPropertyList(item);
+            list.Acquire();
+            try
+            {
+                item.GetProperties(list);
+                list.Terminate();
+                int length;
+                byte[] bytes = list.Compile(false, out length);
+                if (length < 19 || bytes[0] != 0xD6 || bytes[1] * 256 + bytes[2] != length)
+                    throw new InvalidOperationException("Property list layout");
+                int count = 0;
+                for (int at = 15; at + 4 <= length; )
+                {
+                    int number = bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3];
+                    at += 4;
+                    if (number == 0 && at == length)
+                        return count;
+                    if (number == 0 || at + 2 > length)
+                        break;
+                    if (number == 1075216)
+                        ++count;
+                    at += 2 + bytes[at] * 256 + bytes[at + 1];
+                }
+                throw new InvalidOperationException("Unterminated properties");
+            }
+            finally
+            {
+                list.Release();
+            }
+        }
+
+        private static void Create()
+        {
+            Mobile owner = new Mobile();
+            owner.MoveToWorld(new Point3D(3010, 1010, 5), Map.Sosaria);
+            Backpack pack = new Backpack();
+            owner.AddItem(pack);
+            FountainOfLife fountain = new FountainOfLife(5);
+            fountain.MoveToWorld(new Point3D(3011, 1010, 5), Map.Sosaria);
+            Bandage original = new Bandage(8);
+            fountain.DropItem(original);
+            fountain.Enhance();
+            EnhancedBandage fresh = fountain.FindItemByType(typeof(EnhancedBandage)) as EnhancedBandage;
+            if (fresh == null || fresh.Amount != 5 || original.Amount != 3 || fountain.Charges != 0)
+                throw new InvalidOperationException("Fountain conversion");
+            Bandage[] cases = new Bandage[] { original, new Bandage(7), fresh,
+                new EnhancedBandage(9), new EnhancedBandage(4), new EnhancedBandage(2) };
+            DyeTub dye = new DyeTub();
+            dye.DyedHue = 1321;
+            if (!cases[1].Dye(owner, dye) || cases[3].Dye(owner, dye))
+                throw new InvalidOperationException("Dye eligibility");
+            dye.Delete();
+            cases[4].Hue = 0;
+            cases[5].Hue = 1123;
+            using (StreamWriter file = new StreamWriter("_lw/dressings.input"))
+            {
+                for (int i = 0; i < cases.Length; ++i)
+                {
+                    Bandage stock = cases[i];
+                    pack.DropItem(stock);
+                    file.WriteLine(String.Join("\t", new object[] { i, owner.Serial.Value, pack.Serial.Value,
+                        stock.Serial.Value, fountain.Serial.Value }));
+                }
+            }
+        }
+
+        private static void Capture(string mark)
+        {
+            if (mark != "started")
+                return;
+            bool first = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (first)
+                Create();
+            string[] cases = File.ReadAllLines((first ? "_lw" : "_lw0") + "/dressings.input");
+            using (StreamWriter file = new StreamWriter("_lw/dressings.tsv"))
+            {
+                foreach (string entry in cases)
+                {
+                    int[] a = Array.ConvertAll<string, int>(entry.Split('\t'), Int32.Parse);
+                    Mobile owner = World.FindMobile(a[1]);
+                    Backpack pack = World.FindItem(a[2]) as Backpack;
+                    Bandage b = World.FindItem(a[3]) as Bandage;
+                    FountainOfLife fountain = World.FindItem(a[4]) as FountainOfLife;
+                    if (b == null || pack == null || owner == null || fountain == null || owner.Backpack != pack ||
+                        pack.Parent != owner || b.Parent != pack || pack.Items.Count != 6 || fountain.Items.Count != 0)
+                        throw new InvalidOperationException("Missing dressing or custody");
+                    // These disposable receivers consume the donor. Keep every original intact across cuts.
+                    bool plus = b is EnhancedBandage;
+                    Bandage receiver = plus ? new EnhancedBandage() : new Bandage();
+                    Bandage other = plus ? new Bandage() : new EnhancedBandage();
+                    Bandage donor = plus ? new EnhancedBandage() : new Bandage();
+                    receiver.Hue = (int)StoredHue.GetValue(b);
+                    bool cross = receiver.StackWith(owner, other, false);
+                    bool same = receiver.StackWith(owner, donor, false);
+                    file.WriteLine(String.Join("\t", new object[] { a[0], b.GetType().Name, b.Amount, b.ItemID,
+                        StoredHue.GetValue(b), b.Hue, PacketHue(new ContainerContentUpdate(b), 20),
+                        PacketHue(new ContainerContentUpdate6017(b), 21), b.GraphicHue, EnhancementLines(b),
+                        fountain.Charges, same, cross }));
+                    if (!other.Deleted)
+                        other.Delete();
+                    if (!donor.Deleted)
+                        donor.Delete();
+                    receiver.Delete();
+                }
+            }
+        }
+    }
+}

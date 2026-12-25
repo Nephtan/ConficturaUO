@@ -60,7 +60,11 @@ namespace Server.Items
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            Hue = 0;
+
+            // The fountain stores a finish on undyeable stock. Keep the value Item read,
+            // including zero on older saves, without changing the public bandage hue.
+            if (!(this is EnhancedBandage))
+                Hue = 0;
         }
 
         // This method added for [bandself command to call.
