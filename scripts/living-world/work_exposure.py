@@ -42,7 +42,7 @@ def stock_at(sample, worker):
 def audit(trial):
     assert trial["args"]["cycle"] and trial["args"]["probe"] == "Town"
     observations = {}
-    measured = bool(trial.get("choices")) and not trial["args"].get("tool_access")
+    measured = bool(trial.get("choices")) and not trial.get("choices", {}).get("policy")
     boots = []
     for b in trial["boots"]:
         index = b["index"]

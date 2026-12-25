@@ -39,6 +39,14 @@ def check():
                   ("--cpu", "dual"), ("--arch", "x64"), ("--arm", "recording")):
         assert accepts(*legacy, *flags) is not True
         checks += 1
+    checks += 1
+    request = tuple(("--world frozen --cold --probe Town --people 4 --periods 2 --seconds 300 --chain --cycle "
+                     "--checkout --slots --cpu dual --pair-work forward --request-gate").split())
+    assert accepts(*request) is True
+    for extra in (("--seconds", "299"), ("--people", "10"), ("--periods", "1"), ("--common", "1"),
+                  ("--roster", "mixed"), ("--arch", "x64"), ("--tool-access",), ("--cpu", "six")):
+        assert accepts(*request, *extra) is not True
+        checks += 1
     print("CLI boundaries", checks + 1)
 
 

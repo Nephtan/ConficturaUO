@@ -255,6 +255,10 @@ def prepare(meta, args):
         env["LW_PEOPLE"] = str(args.people)
         env["LW_CYCLE"] = str(int(args.cycle))
         env["LW_ROSTER"] = args.roster or "original"
+        if args.request_gate:
+            import request_gate
+            request_gate.install(sys.modules[__name__], meta)
+            env["LW_CARE"] = "0"
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta, args.cycle)
@@ -265,7 +269,7 @@ def prepare(meta, args):
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
             env["LW_ACCESS"] = "0"
-        elif args.pair_work:
+        elif args.pair_work and not args.request_gate:
             import work_trial
             work_trial.install(sys.modules[__name__], meta)
             env["LW_RECOVER"] = "0"
@@ -344,7 +348,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"].get("ladder") or meta["args"].get("continuity")
+    dual_cadence = any(meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots"):
             count = int(safe(folder / "locked.tsv").read_text())
@@ -380,7 +384,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -425,6 +429,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    if args.request_gate and write and index:
+        seconds = 300 if len(meta["workPair"]["arms"][-1]["indices"]) == 1 else 180
     if args.cycle and not write:
         seconds = 8
     if args.probe == "Scale" and index == 0:
@@ -439,8 +445,10 @@ def launch(meta, args, env, index, write):
     if args.turns:
         event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
     if args.pair_work:
-        flag = "access" if args.tool_access else "recover"
+        from work_pair import policy
+        flag = policy(vars(args))
         event[flag] = env["LW_" + flag.upper()] == "1"
+        event["workSeconds"] = seconds
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -674,6 +682,7 @@ def main():
     parser.add_argument("--roster", choices=["timber", "mixed"])
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
     parser.add_argument("--tool-access", action="store_true")
+    parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--common", type=int, default=0)
     parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--periods", type=int, default=1)
@@ -709,6 +718,10 @@ def main():
             "Use the same 960 work seconds, one to four save intervals")
     require(not args.tool_access or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
                                      not args.common and not args.continuity), "Tool radius comparison bounds")
+    require(not args.request_gate or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
+                                     not args.tool_access and not args.common and not args.roster and
+                                     not args.continuity and args.seconds == 300 and args.periods == 2),
+            "Request comparison bounds")
     require(not args.common or args.pair_work, "A common prefix requires a matched work trial")
     require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    not args.compare and not args.overlay and args.source == "HEAD" and
@@ -763,7 +776,8 @@ def main():
                 1 <= args.periods <= 12 and 30 <= args.seconds <= 14400, "Scale bounds")
     elif args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
-                1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity), "Town bounds")
+                1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity or args.request_gate),
+                "Town bounds")
     elif args.probe not in ("Bags", "Dressings", "Legacy"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and

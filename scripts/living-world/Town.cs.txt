@@ -28,6 +28,7 @@ namespace LW
         private static bool finished;
         private static readonly bool Cycle = Environment.GetEnvironmentVariable("LW_CYCLE") == "1";
         internal static readonly bool DistantTools = Cycle && Environment.GetEnvironmentVariable("LW_ACCESS") == "1";
+        internal static readonly bool RequestGate = Cycle && Environment.GetEnvironmentVariable("LW_CARE") == "1";
 
         public static void Initialize()
         {
@@ -105,6 +106,21 @@ namespace LW
                 return false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             return person != null && person.Request != null && person.Request.StartsWith("lw-");
+        }
+
+        internal static void Opportunity(ResidentMobile body, int choice, int visits, string work, int scan,
+            bool checking)
+        {
+            if (Synthetic(body))
+                Add("opportunity", body.Serial.Value, choice, visits, work, scan, checking);
+        }
+
+        internal static void Care(Mobile actor, string step, Item cloth)
+        {
+            ResidentMobile body = actor as ResidentMobile;
+            if (Synthetic(body))
+                Add("care", body.Serial.Value, step, body.Hits, body.HitsMax, body.Poisoned, body.Alive,
+                    cloth == null ? 0 : cloth.Serial.Value, cloth == null || cloth.Deleted ? 0 : cloth.Amount);
         }
 
         internal static void Durability(Mobile actor, Item item, string phase)
@@ -399,7 +415,7 @@ namespace LW
                 if (tag == "tool-search" || tag == "bound" || tag == "alternate" || tag == "finish" ||
                     tag.StartsWith("recover-") || tag.StartsWith("delivery-"))
                     Add("reason", b.Serial.Value, tag, detail);
-                if (tag == "access-local" || tag == "access-public" || tag == "tool-roads" ||
+                if (tag == "check-bandages" || tag == "access-local" || tag == "access-public" || tag == "tool-roads" ||
                     tag == "no-tool-road" || tag == "preview-start" || tag == "preview-work" ||
                     tag == "tool-boundary" || tag == "far-tool" || tag == "tool-return" || tag == "tool-return-blocked")
                     Add("reason", b.Serial.Value, tag, detail.Replace("(", "").Replace(")", "").Replace(", ", "/").Replace("|", ":"));

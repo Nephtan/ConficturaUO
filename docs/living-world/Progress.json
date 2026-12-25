@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T06:44:18Z",
-  "resume": "Hold the stopped timber comparison. Separate H47 matched four-actor study, then progression and client coverage. No adoption.",
+  "updated": "2026-12-25T07:07:15Z",
+  "resume": "Sterile H26/H27 and P7 progression, then synthetic client controls. H47 population handback remains held by prior capacity stops. No blind repeats.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -154,7 +154,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep E20 null exposure. Verify held Builder identity and new contract paths, alternate trade group H36, and H47 baseline request trigger without reviving the prior session.",
+      "next": "Keep H47 provisional and H36 held. Repeat livelihoods through earned replacement and use, supply and seller access, no price adoption.",
       "reports": [
         "E1",
         "E2",
@@ -176,7 +176,8 @@
         "E18",
         "E19",
         "HOM1",
-        "E20"
+        "E20",
+        "E22"
       ]
     },
     {
@@ -189,10 +190,11 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "E20 found a request after a cure purchase with no proven completed search. Check H47 separately. Continue demand through treatment, failure, replenishment and survival.",
+      "next": "Earlier medical access in E22, no use or completed hunt. Trace actual need, eligibility, treatment, battle, replenishment, P7 and consent.",
       "reports": [
         "A1",
-        "E20"
+        "E20",
+        "E22"
       ]
     },
     {
@@ -426,7 +428,8 @@
         "E16",
         "E19",
         "E20",
-        "E21"
+        "E21",
+        "E22"
       ]
     },
     "earnedPrivateHomes": {
@@ -492,7 +495,8 @@
         "E18",
         "E19",
         "E20",
-        "E21"
+        "E21",
+        "E22"
       ]
     },
     "professionLivelihoods": {
@@ -519,7 +523,8 @@
         "E18",
         "E19",
         "E20",
-        "E21"
+        "E21",
+        "E22"
       ]
     },
     "residentExchange": {
@@ -538,7 +543,8 @@
         "E17",
         "E19",
         "E20",
-        "E21"
+        "E21",
+        "E22"
       ]
     },
     "residentHomeVendors": {
@@ -561,8 +567,10 @@
     },
     "realHuntParity": {
       "phase": "07",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E22"
+      ]
     },
     "offlineClones": {
       "phase": "08",
@@ -735,7 +743,8 @@
         "E17",
         "E18",
         "E20",
-        "E21"
+        "E21",
+        "E22"
       ]
     },
     "P3": {
@@ -750,7 +759,8 @@
         "E15",
         "E16",
         "E17",
-        "E20"
+        "E20",
+        "E22"
       ]
     },
     "P5": {
@@ -780,7 +790,8 @@
       "results": [
         "E8",
         "E9",
-        "E20"
+        "E20",
+        "E22"
       ]
     },
     "blindedObservation": {
@@ -1422,6 +1433,13 @@
       "summary": "Retain interrupted timber shoppers and reconstruct reservation pressure",
       "receipts": [
         "lw71.json.gz"
+      ]
+    },
+    "E22": {
+      "utc": "2026-12-25T07:07:15Z",
+      "summary": "Bound the bandage search comparison and join both resident receipts",
+      "receipts": [
+        "lw72.json.gz"
       ]
     }
   }

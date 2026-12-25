@@ -17,8 +17,15 @@ def identity(frame):
             for i, s in frame["people"].items()}
 
 
+def policy(options):
+    if options.get("request_gate"):
+        assert not options.get("tool_access")
+        return "care"
+    return "access" if options.get("tool_access") else "recover"
+
+
 def compare(lab, args, meta, env):
-    flag = "access" if args.tool_access else "recover"
+    flag = policy(vars(args))
     setting = "LW_" + flag.upper()
     env[setting] = "0"
     current = meta["boots"][0]["pair"]

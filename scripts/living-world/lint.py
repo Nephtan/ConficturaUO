@@ -56,6 +56,14 @@ with lab.exclusive():
                 shutil.copytree(lab.root / root, lab.stage / root)
                 harvest = lab.SCRIPT + "Trades/Harvest"
                 shutil.copytree(lab.root / harvest, lab.stage / harvest)
+                if "--request-gate" in sys.argv:
+                    import request_gate
+                    sys.argv.remove("--request-gate")
+                    bandage = Path(lab.SCRIPT) / "Items/Trades/Misc/Bandage.cs"
+                    (lab.stage / bandage).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / bandage, lab.stage / bandage)
+                    request_gate.install(lab, {})
+                    files = [lab.stage / bandage if f == lab.root / bandage else f for f in files]
                 chain.install(lab, {}, "--cycle" in sys.argv)
                 if "--continuity" in sys.argv:
                     import market_window

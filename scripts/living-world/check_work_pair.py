@@ -17,7 +17,7 @@ import shop_scope
 import smith_inputs
 import stock
 import work_exposure
-from work_pair import frames, identity, paths
+from work_pair import frames, identity, paths, policy
 
 
 def rows(event):
@@ -27,7 +27,7 @@ def rows(event):
 def verify(data):
     args = data["args"]
     common = args["common"]
-    flag = "access" if args.get("tool_access") else "recover"
+    flag = policy(args)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < args["periods"]
     prefix = data["boots"][:common+1]
@@ -246,7 +246,7 @@ def report(data):
         for period in range(common + 1, min(len(p["boots"]) for p in arms.values())):
             events = {k: v["boots"][period] for k, v in arms.items()}
             limit = min(max((int(v[0]) for v in rows(b)), default=0) for b in events.values())
-            option = "access" if data["args"].get("tool_access") else "recover"
+            option = policy(data["args"])
             x, y = [opening_shelf(events[name]) for name in ("control", option)]
             shared.append(dict(period=period, bothSaved=all("pair" in b for b in events.values()),
                                controlOnly=list((x-y).elements()),
