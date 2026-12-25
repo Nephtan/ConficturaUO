@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T19:05:08Z",
-  "resume": "M1 only. Check guard, processes, latest receipt, ledger, MINING.md, ECONOMY.md and DEVELOPMENT.md. After M1-2 run lw148 sterile CatalogCases. Verify matching catalog controls lw149/150 before M1-A and B. Stop on unplaced debits, changed quantities or pressure. Do not apply any archived work.",
+  "updated": "2026-12-25T19:52:26Z",
+  "resume": "M1 only. Both fresh starts lw151 and lw152 at 8c64f2c1 ended with no tool. Read MINING.md M1-4, ECONOMY.md, DEVELOPMENT.md and check lease first. One disposable trade-audited H36 comparison from a shared ordinary work period, no adoption. Keep P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. Check Weaponsmith v4 compatibility and import, then both predeclared ordinary four-resident lives. Use the first failed link, retained attempts and independent verification.",
+      "next": "M1-4 only. Trace local and player search completion, compare the experimental tool route from a shared work cut. Preserve skill, cost, return and cold ownership.",
       "reports": [
         "E1",
         "E2",
@@ -222,7 +222,8 @@
         "HE2c",
         "HE2d",
         "M1-0",
-        "M1-1"
+        "M1-1",
+        "M1-B"
       ]
     },
     {
@@ -446,7 +447,8 @@
         "V10",
         "HE2b",
         "HE2c",
-        "HE2d"
+        "HE2d",
+        "M1-3"
       ]
     },
     "projectTruth": {
@@ -715,7 +717,10 @@
         "HE2dR",
         "M1-0",
         "M1-1",
-        "M1-2"
+        "M1-2",
+        "M1-3",
+        "M1-A",
+        "M1-B"
       ]
     },
     "professionLivelihoods": {
@@ -762,7 +767,9 @@
         "E32",
         "HE2d",
         "M1-1",
-        "M1-2"
+        "M1-2",
+        "M1-A",
+        "M1-B"
       ]
     },
     "residentExchange": {
@@ -1049,7 +1056,10 @@
         "HE2d",
         "HE2dR",
         "HE2e",
-        "M1-2"
+        "M1-2",
+        "M1-3",
+        "M1-A",
+        "M1-B"
       ]
     },
     "cleanShutdown": {
@@ -1069,7 +1079,8 @@
         "L3",
         "C1",
         "C2",
-        "HE2e"
+        "HE2e",
+        "M1-3"
       ]
     }
   },
@@ -1348,7 +1359,8 @@
             "HE2f0",
             "HE2g0",
             "HE2h0",
-            "HE2e"
+            "HE2e",
+            "M1-3"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -1425,14 +1437,38 @@
       "proposedAdditionalRole": "Weaponsmith",
       "starts": {
         "M1-A": {
-          "status": "Predeclared",
-          "receipts": [],
-          "life": null
+          "status": "Failed access, no paid tool",
+          "receipts": [
+            "lw151.json.gz"
+          ],
+          "life": {
+            "request": "lw-0",
+            "serial": 521,
+            "admission": 1,
+            "final": 3
+          },
+          "receipt": "lw151",
+          "source": "8c64f2c10fefad9517ad616974d007cd780c383b",
+          "goldAboveGrant": 0,
+          "mining": 53.0,
+          "toolSearch": 18
         },
         "M1-B": {
-          "status": "Predeclared",
-          "receipts": [],
-          "life": null
+          "status": "Failed access, no paid tool",
+          "receipts": [
+            "lw152.json.gz"
+          ],
+          "life": {
+            "serial": 521,
+            "request": "lw-0",
+            "admission": 1,
+            "final": 3
+          },
+          "receipt": "lw152",
+          "source": "8c64f2c10fefad9517ad616974d007cd780c383b",
+          "goldAboveGrant": 0,
+          "mining": 37.0,
+          "toolSearch": 20
         }
       },
       "required": [
@@ -1465,7 +1501,11 @@
       "release": "Open",
       "record": [
         "M1-0",
-        "M1-1"
+        "M1-1",
+        "M1-2",
+        "M1-3",
+        "M1-A",
+        "M1-B"
       ],
       "exposure": {
         "admission": 6,
@@ -1475,7 +1515,15 @@
         "conditionalFurtherBlocks": 1,
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
-      }
+      },
+      "next": "M1-4",
+      "confirmed": 0,
+      "firstBreak": "No Buy contact for a digging tool, both starts",
+      "pausedHypotheses": [
+        "price",
+        "renewal",
+        "post-sale demand"
+      ]
     }
   },
   "failedRevisions": {
@@ -2849,6 +2897,61 @@
         "M1-A",
         "M1-B"
       ]
+    },
+    "M1-3": {
+      "utc": "2026-12-25T19:15:42Z",
+      "summary": "Preserve both sides at the replacement counter, including absent tools",
+      "receipts": [
+        "lw148.json.gz",
+        "lw149.json.gz",
+        "lw150.json.gz"
+      ],
+      "candidate": "8c64f2c10fefad9517ad616974d007cd780c383b",
+      "data": "824454ee9e8b52ebe36abfc2fba4f264a5d53510",
+      "verdict": "Compatibility controls passed, exact Town debits and work open",
+      "v4Drift": [
+        0,
+        0
+      ],
+      "v3RetailChanged": [
+        87,
+        87
+      ],
+      "v3BuybackChanged": [
+        87,
+        87
+      ]
+    },
+    "M1-A": {
+      "utc": "2026-12-25T19:32:42Z",
+      "summary": "Ordinary miner confirmed prospects but made no tool purchase",
+      "receipts": [
+        "lw151.json.gz"
+      ],
+      "status": "Failed outcome",
+      "actor": 521,
+      "request": "lw-0",
+      "tools": 0,
+      "sales": 0,
+      "searchNotices": 18,
+      "firstMissing": "lawful tool acquisition",
+      "stop": "No paid tool at generation 3"
+    },
+    "M1-B": {
+      "utc": "2026-12-25T19:52:26Z",
+      "summary": "Retain the second failed acquisition and stop unchanged repeats",
+      "receipts": [
+        "lw152.json.gz"
+      ],
+      "candidate": "8c64f2c10fefad9517ad616974d007cd780c383b",
+      "searches": 20,
+      "acquired": 0,
+      "net": 0,
+      "unplaced": 0,
+      "drops": 0,
+      "ending": 3,
+      "firstBreak": "No reaching Buy for a digging tool",
+      "decision": "No unchanged repeat"
     }
   }
 }

@@ -1006,3 +1006,21 @@ Only [ShopCatalog.Applies](../../Data/Scripts/Mobiles/Base/ShopCatalog.cs) chang
 The disposable observer now retains the original article type across consumption for before and after shelf counts. The mining reducer links grade, charged event, source piece, smelt, merges, peer or shop checkout and matching bills. Check deposits and withdrawals by direction, separately from earned cash. Report writer time only for the matching publication in the next comparisons. It can overlap the native pause. The dedicated four-person replay stops at unplaced debits and enforces the conditional closed-generation rule with no time or pressure exceptions.
 
 Legacy compiler checks passed on Session with CatalogCases (6,764 inputs) and the actual Town overlays (6,766). CLI boundaries passed. Historical catalogs lw140, lw142–146 and the lw124/126/146 work, journey, stock and checkout audits replayed. The four fresh payments after the mixed sale in lw124 trace to 26g. Five altered histories were rejected. No new livelihood credit or change to P14.
+
+## 2026-12-25 19:15 UTC · M1-3 · Preserve both sides at the replacement counter, including absent tools
+
+[Matched catalog evidence and save clocks](MINING.md#m1-3--can-the-miner-rely-on-yesterdays-counter). Release x86 forced script compilation. lw148 passed 1,331 assertions and rejected 28 malformed cases. lw149 and lw150 witnessed 87 v1 imports, a matching parent before each write, unchanged v4 openings and changed v3 rosters in both orders. The previously used 65610 and 65633 have neither an active digging tool nor a regular iron bid in the stable opening. No inference about actual access. The long background writer periods in lw149 did not recur in lw150. No capacity claim.
+
+M1-A was assigned lw151 on the same 8c64f2c1 candidate. Save-first admission passed the guard against unassigned v1 debits. M1-B remains a mandatory independent start. No ordinary mining outcome credited yet.
+
+## 2026-12-25 19:32 UTC · M1-A · Ordinary miner confirmed prospects but made no tool purchase
+
+[lw151](evidence/lw151.json.gz), source 8c64f2c1, four fresh starts. Request lw-0, miner 521, Mining 53.0, home (2681,3268). Three verified writes and a cold read. Both work boots recorded nine prospect and nine tool-search notices, no tool Buy contact, no extraction or payment, all 1,000g of grant in the pack, bank zero. Armorer and Elementalist browses are separate from a tool checkout. No second block. Positive shovels and picks at 65603 were 49 from home at the cuts. No confirmed route to them. The two v1 debits match the separate shelf comparison, no unassigned quantity. All starts retained. Machine, configuration, journey, stock, commerce, mining and independent challenges passed as observations only.
+
+First break is access before payment. Test independent M1-B unchanged. Distinguish a resident search limit, a legitimate regional shortage and a fixture that lacks closer suppliers before proposing a correction. Continue to hold H36 experimental.
+
+## 2026-12-25 19:52 UTC · M1-B · Retain the second failed acquisition and stop unchanged repeats
+
+[lw152](evidence/lw152.json.gz) is the second independent configured restore at 8c64f2c1. Miner 521, request lw-0, Mining 37.0. Two periods recorded 20 prospect and tool-search notices each in total, no purchase or wear, no income. All 1,000g from the grant survived cold, bank zero. Both v1 deficits assigned and three matching generations, no drops, no extension. All four starts retained. Same scope of witness and challenge as lw151. See [ordinary lives, save clocks and the prospective fork](MINING.md#m1-a-and-m1-b--independent-ordinary-starts).
+
+First break repeated before tool checkout. The 48 on the 65603 shop row comes from a nearer resident's home. Both miners were 49 away, with no positive local digging tools in these cuts. No basis to change a price or restock. Reuse the existing matched H36 experiment from a fresh common prefix with trade and prior generation witnesses, as specified in M1-4. No gameplay adoption or relaxation of stops.
