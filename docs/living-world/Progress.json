@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:28:15Z",
-  "resume": "Run a candidate dispatch control under the existing guards, then verify the isolated ClassicUO client path. No escalation on a prior resource stop.",
+  "updated": "2026-12-25T07:30:37Z",
+  "resume": "Verify the clean, isolated ClassicUO setup, one synthetic ordinary player, sterile creation, login, graceful disconnect and cold continuation.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -94,14 +94,15 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "G4 paired and new-timer controls passed. Exercise actual dispatch and cold continuation. Keep candidate combat, simultaneous actions, interruptions and exceptions open.",
+      "next": "G5 exercised actual manager entry and forced exit with synthetic opponents. Verify action leases, genuine combat exit, player control and cold cases. Do not rerun the stopped I5 sector load to seek a pass.",
       "reports": [
         "A1",
         "I3",
         "I4",
         "I5",
         "G3",
-        "G4"
+        "G4",
+        "G5"
       ]
     },
     {
@@ -376,7 +377,8 @@
         "I4",
         "I5",
         "G3",
-        "G4"
+        "G4",
+        "G5"
       ]
     },
     "spawnsAndFacets": {
@@ -576,7 +578,8 @@
         "G1",
         "G2",
         "G3",
-        "G4"
+        "G4",
+        "G5"
       ]
     },
     "realHuntParity": {
@@ -638,7 +641,8 @@
         "I5",
         "R4",
         "HOM1",
-        "G4"
+        "G4",
+        "G5"
       ]
     },
     "connectedStories": {
@@ -803,7 +807,8 @@
         "G1",
         "G2",
         "G3",
-        "G4"
+        "G4",
+        "G5"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1492,6 +1497,13 @@
       "receipts": [
         "lw77.json.gz",
         "lw78.json.gz"
+      ]
+    },
+    "G5": {
+      "utc": "2026-12-25T07:30:37Z",
+      "summary": "Recheck both clocks, no-decision cases and treatment after restoration of supplies",
+      "receipts": [
+        "lw79.json.gz"
       ]
     }
   }
