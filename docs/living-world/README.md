@@ -1,5 +1,7 @@
 # Confictura · The Living World
 
+**Current priority.** [Prove a repeat mining livelihood](MINING.md) before wider economic development. Keep the four-person cohort and all safety gates.
+
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
 **Branch development is active.** Jeremy superseded the observation-only limit for local development, experiments, tests and commits on LivingWorld. See the [current plan](DEVELOPMENT.md), [ledger](Progress.json) and [journal](JOURNAL.md). The launch and observation decisions below describe their original scope. No deployment, original checkout changes or unapproved fundamental rules.

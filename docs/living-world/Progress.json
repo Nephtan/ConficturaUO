@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T17:01:31Z",
-  "resume": "HE2e0 remains in progress on the staged copy of 0c8ff48b. Inspect guard and receipt first. Second ordinary ClassicUO visit expected after 18:54 UTC. Keep both first Sell contacts separate from retail. No concurrent tests or sessions.",
+  "updated": "2026-12-25T18:15:21Z",
+  "resume": "M1 mining only. Read MINING.md, DEVELOPMENT.md and ECONOMY.md first. Inspect guard, processes and receipt before any work. lw147 active on 0c8ff48b, second ClassicUO visit after 18:54 UTC, Sell first at both, verify both cuts and close. No overlap. Next reconstruct tool access for 521 in lw124 and lw146, check Weaponsmith persistence and the minimum migration controls before two independent ordinary Umbra starts. No queued runner patches. Unconditional P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Real ClassicUO and resident service, not-due vs due, early denial of unaffordable lessons within the unchanged gate, then timber and textile terms.",
+      "next": "M1 only. Verify actual starter and replacement tool access in Umbra. Follow both ordinary miners through paid renewal, later production and cold custody.",
       "reports": [
         "E1",
         "E2",
@@ -220,7 +220,8 @@
         "HE2a",
         "HE2b",
         "HE2c",
-        "HE2d"
+        "HE2d",
+        "M1-0"
       ]
     },
     {
@@ -708,7 +709,8 @@
         "E31b",
         "E32",
         "HE2d",
-        "HE2dR"
+        "HE2dR",
+        "M1-0"
       ]
     },
     "professionLivelihoods": {
@@ -1268,14 +1270,16 @@
       "proof": "Open"
     },
     "milestones": {
-      "source": "Jeremy, 25 December 2026, approved milestone order during E31",
+      "source": "Jeremy, 25 December 2026, during lw147. Supersedes broad prerequisites and earlier generic first trade.",
       "sequence": [
-        "Ordinary repeat livelihood through setback and recovery",
+        "Two independently started ordinary miners through a failure, paid recovery, earned replacement, use, subsequent payment and cold custody",
         "Mixed community with consumption and exchange",
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Order retained under ECONOMY.md. P14 unchanged."
+      "scope": "M1 only, then later milestones. ECONOMY.md and unconditional P14 retained.",
+      "active": "M1",
+      "policy": "MINING.md"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -1329,7 +1333,10 @@
             "HE2c",
             "HE2d",
             "HE2e0",
-            "HE2dR"
+            "HE2dR",
+            "HE2f0",
+            "HE2g0",
+            "HE2h0"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -1392,7 +1399,58 @@
           "evidence": "Open",
           "results": []
         }
-      ]
+      ],
+      "priority": "MINING.md supersedes broad HE2–HE3 prerequisites. Keep the approved order for later rollout."
+    },
+    "mining": {
+      "study": "M1-0",
+      "status": "Active",
+      "cohort": "Ordinary four-person Umbra, current marker, save first",
+      "predecessors": [
+        "lw124",
+        "lw146"
+      ],
+      "proposedAdditionalRole": "Weaponsmith",
+      "starts": {
+        "M1-A": {
+          "status": "Predeclared",
+          "receipts": [],
+          "life": null
+        },
+        "M1-B": {
+          "status": "Predeclared",
+          "receipts": [],
+          "life": null
+        }
+      },
+      "required": [
+        "ordinary tool acquisition",
+        "traversal",
+        "extraction and processing",
+        "paid sale",
+        "natural setback",
+        "same-life recovery",
+        "prior net earned funds",
+        "paid replacement at depletion or loss",
+        "replacement use",
+        "later payment for new output",
+        "liquid and asset reconciliation",
+        "actual stock and use",
+        "cold custody",
+        "independent same-candidate repeat"
+      ],
+      "noExposurePivot": 2,
+      "revisionCeiling": 3,
+      "safety": "P14 unconditional, all guards unchanged, no overlapping lab",
+      "deferred": [
+        "HE2f0",
+        "HE2g0",
+        "HE2h0",
+        "HE3",
+        "unrelated work"
+      ],
+      "applyQueue": false,
+      "release": "Open"
     }
   },
   "failedRevisions": {
@@ -2644,6 +2702,74 @@
       ],
       "postReturnMs": 7474.0017,
       "writerRecorded": false
+    },
+    "HE2f0": {
+      "utc": "2026-12-25T17:24:16Z",
+      "summary": "Trace legacy shortages before expanding the pilot",
+      "receipts": [],
+      "status": "Deferred by owner",
+      "prior": [
+        "lw140",
+        "lw142"
+      ],
+      "guard": "lw147 running on 0c8ff48b",
+      "roles": 11,
+      "added": 223,
+      "scope": 278,
+      "inferredLowerBound": 50,
+      "verification": "Open",
+      "supersededBy": "M1-0",
+      "autoApply": false
+    },
+    "HE2g0": {
+      "utc": "2026-12-25T17:39:14Z",
+      "summary": "Bound the in-person Sell comparison to actual service",
+      "receipts": [],
+      "status": "Deferred by owner",
+      "depends": [
+        "HE2f0",
+        "HE2e0"
+      ],
+      "workPeriodSeconds": 480,
+      "common": 1,
+      "people": 4,
+      "requestedDistrict": 1,
+      "controlled": "Check admission and refresh before choosing a qualifying carried lot at a reached exact pilot shop",
+      "production": false,
+      "supersededBy": "M1-0",
+      "autoApply": false
+    },
+    "HE2h0": {
+      "utc": "2026-12-25T18:03:10Z",
+      "summary": "Distinguish an absent tool, a substitute and a distant supplier",
+      "receipts": [],
+      "status": "Deferred by owner",
+      "retained": [
+        124,
+        125,
+        126,
+        133,
+        138,
+        139,
+        146
+      ],
+      "starts": 28,
+      "crafters": 13,
+      "unverifiedPaid": 9,
+      "decision": "No additions before the full supplier screen",
+      "scope": "Later work only",
+      "supersededBy": "M1-0",
+      "autoApply": false
+    },
+    "M1-0": {
+      "utc": "2026-12-25T18:15:21Z",
+      "summary": "Jeremy prioritizes one repeat mining livelihood over wider development",
+      "receipts": [],
+      "status": "Active",
+      "policy": "MINING.md",
+      "drafts": "output/lw/deferred-27c24e03/drafts.zip",
+      "sha256": "985b32a227bd9755c4ecad3deebb29827240c086762b694968d77115f53018a5",
+      "autoApply": false
     }
   }
 }
