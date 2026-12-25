@@ -15,21 +15,22 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False):
+def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
     source = lab.research / "Lab"
-    names = support + practice
+    names = [] if dialogue else support + practice
     inputs = {name: (source / (name + ".cs")).read_bytes() for name in names}
-    lab.require(hashlib.sha256(b"".join(inputs.values())).hexdigest() == pin, "Changed historical controls")
+    if not dialogue:
+        lab.require(hashlib.sha256(b"".join(inputs.values())).hexdigest() == pin, "Changed historical controls")
     manifest = {p.relative_to(lab.root).as_posix(): lab.sha(p) for p in files}
     meta = dict(label=label, started=lab.utc(), head=lab.git("rev-parse", "HEAD"), driver=lab.sha(Path(__file__)),
                 compiler=lab.sha(lab.here / "lint.py"), controls=pin, data=lab.git("rev-parse", "HEAD:Data"),
                 dirty=lab.git("diff", "--name-only", "HEAD", "--", "Data").splitlines(),
                 sources=hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
                 stages={}, attempts={}, success=False)
-    for key in ("Data/Files", "Data/Shardfolk"):
+    for key in (() if dialogue else ("Data/Files", "Data/Shardfolk")):
         origin = lab.root / key
         for p in origin.rglob("*"):
             if p.is_file() and (key == "Data/Files" or p.suffix == ".cfg"):
@@ -39,7 +40,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                 shutil.copyfile(p, out)
                 lab.require(lab.sha(p) == lab.sha(out), "Component data mismatch")
                 meta["stages"][p.relative_to(lab.root).as_posix()] = lab.sha(out)
-    for key in ("Data/Bounds.bin", "Data/System/CFG/body.cfg", "Data/System/XML/names.xml"):
+    for key in (() if dialogue else ("Data/Bounds.bin", "Data/System/CFG/body.cfg", "Data/System/XML/names.xml")):
         src = lab.root / key
         out = lab.safe(lab.stage / key)
         lab.require(src.is_file() and src == src.resolve() and not out.exists(), "Native fixture path")
@@ -85,6 +86,16 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             for case in flow.modes:
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
+    if dialogue:
+        lab.require(not any((h28, options, trial, schedule)), "Separate offline cases")
+        pin_dialogue = "dc0a30d517cd498397f8365c55265c3c3b41c57b70da58955176af22708619ce"
+        original = (source / "DialogueLogic.cs").read_bytes()
+        lab.require(hashlib.sha256(original).hexdigest() == pin_dialogue, "Dialogue control drift")
+        meta["controls"] = pin_dialogue
+        inputs = dict(DialogueLogic=original, DialogueChecks=(lab.here / "DialogueChecks.cs.txt").read_bytes())
+        expected.update(Topics=r"subjects=17 uniqueLines=34 checks=187",
+                        Responses=r"Offline responses [1-9][0-9]+ checks, 27 events, 0 starts")
+        meta["cases"] = ["Topics", "Responses"]
     for name, raw in inputs.items():
         f = lab.safe(lab.stage / (name + ".cs"))
         if name == "BasketCases":

@@ -1,0 +1,43 @@
+{
+  "label": "lw128",
+  "started": "2026-12-25T12:30:55.998420+00:00",
+  "head": "90d177eec1ea413c97266f54277e23d2e270bd31",
+  "driver": "6fe8de385266d4caa4a14aab72e2d271c04e1c273de0ed8c0841cb639efc2d35",
+  "compiler": "d718b1396ac97b84ea34b60058768ea17ce9bf8c4851b9f9afcd65a2d12ce76e",
+  "controls": "dc0a30d517cd498397f8365c55265c3c3b41c57b70da58955176af22708619ce",
+  "data": "1b619bb84e358c06ee7448880b7d58187c63cccb",
+  "dirty": [],
+  "sources": "dc9c8e6dcf1db6fbcc09c1f801c545ad824231aaac32f81e855a57b301314bd7",
+  "stages": {
+    "DialogueLogic.cs": "dc0a30d517cd498397f8365c55265c3c3b41c57b70da58955176af22708619ce",
+    "DialogueChecks.cs": "66a24255507a6eadeee425a429774a54e5744464b37a980a114601b2d25dfd9a"
+  },
+  "attempts": {
+    "Topics": {
+      "exit": 0,
+      "accepted": true,
+      "output": [
+        "subjects=17 uniqueLines=34 checks=187"
+      ]
+    },
+    "Responses": {
+      "exit": 0,
+      "accepted": true,
+      "output": [
+        "Offline responses 173 checks, 27 events, 0 starts"
+      ]
+    }
+  },
+  "success": true,
+  "cases": [
+    "Topics",
+    "Responses"
+  ],
+  "artifacts": {
+    "Core.exe": "8fc51d153c6be2ea326bcd0e566c837a1454bc56d0d9942eaa8b3c08db809b52",
+    "Scripts.dll": "76a41d652041fa431dc14bb1cad305d027b40c65daef9065a4ad9d7980c17dfd",
+    "Checks.exe": "cee8ea3f28a9504186cde456e06c0f0978f43778bc689665f6bc771baff68cea",
+    "Checks.cs": "cf04912500d98e482adc8fb26b98dbc533d4903357a247874a81c9ade4e77311"
+  },
+  "end": "2026-12-25T12:31:10.610090+00:00"
+}

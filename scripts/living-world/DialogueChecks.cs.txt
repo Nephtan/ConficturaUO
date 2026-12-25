@@ -1,0 +1,124 @@
+// Component-only responses. No enabled provider, child, network, credentials, player data or server.
+using System;
+using System.Diagnostics;
+using System.Reflection;
+using System.Threading;
+using Server.Custom.Confictura.Shardfolk;
+using Request = Server.Custom.Confictura.Shardfolk.DialogueProvider.Request;
+using Topic = Server.Custom.Confictura.Shardfolk.LocalTalk.Topic;
+
+namespace ConficturaLab
+{
+    public static class Topics
+    {
+        public static void Rules()
+        {
+            global::DialogueLogic.Main();
+        }
+    }
+
+    public static class Responses
+    {
+        private const string Rain = "I enjoy the sound of rain on the roof.";
+        private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Static;
+        private static readonly FieldInfo Slot = typeof(DialogueProvider).GetField("Active", Private);
+        private static int Checks, Notes, Milliseconds;
+        private static string Code;
+
+        private static void Require(bool pass)
+        {
+            if (!pass)
+                throw new Exception("Reply assertion " + (Checks + 1));
+            ++Checks;
+        }
+
+        private static Request Attach(string value)
+        {
+            Require(!DialogueProvider.Available && Slot.GetValue(null) == null);
+            Request work = new Request { Start = Stopwatch.GetTimestamp(), Result = value, Epoch = DialogueProvider.Revision };
+            Slot.SetValue(null, work);
+            return work;
+        }
+
+        private static void End(Request work, string outcome, int seconds)
+        {
+            int before = Notes;
+            string line;
+            Require(DialogueProvider.Poll(work, Topic.Sound, "-", out line) && line == (outcome == "ok" ? Rain : null));
+            Require(Notes == before + 1 && Code == outcome);
+            if (seconds > 0)
+                Require(DialogueProvider.BackoffSeconds == seconds);
+            Require(DialogueProvider.Poll(work, Topic.Sound, "-", out line) && line == null && Notes == before + 1);
+        }
+
+        public static void Rules()
+        {
+            Require(Environment.GetEnvironmentVariable("SF_DIALOGUE_MODE") == null);
+            DialogueProvider.Open();
+            Require(!DialogueProvider.Available && !DialogueProvider.Details && DialogueProvider.BackoffSeconds == 0);
+            Require(DialogueProvider.Toggle(true).StartsWith("Start a reviewed") && !DialogueProvider.Available);
+            Require(DialogueProvider.Start(null, null, "synthetic") == null);
+            MethodInfo personal = typeof(LocalTalk).GetMethod("Personal", Private);
+            string allow = " Joy Sound Taste Rest Journey Craft Song Company Season Wish Scent Tale Why ";
+            foreach (Topic topic in Enum.GetValues(typeof(Topic)))
+                Require((bool)personal.Invoke(null, new object[] { topic }) == allow.Contains(" " + topic + " "));
+            DialogueProvider.Observed += delegate(string reason, int duration)
+            {
+                ++Notes;
+                Code = reason;
+                Milliseconds = duration;
+            };
+            string line;
+            Request other = new Request { Result = "ok|" + Rain, Start = Stopwatch.GetTimestamp() };
+            Request active = Attach("ok|" + Rain);
+            Require(DialogueProvider.Poll(other, Topic.Sound, "-", out line) && line == null && Notes == 0);
+            Require(Slot.GetValue(null) == active);
+            End(active, "ok", 0);
+            Request old = Attach("ok|" + Rain);
+            --old.Epoch;
+            Require(DialogueProvider.Poll(old, Topic.Sound, "-", out line) && line == null && Notes == 1);
+            DialogueProvider.Cancel(old);
+            DialogueProvider.Cancel(old);
+            Require(Code == "discarded" && Notes == 2 && Slot.GetValue(null) == null);
+            Request cancelled = Attach(null);
+            DialogueProvider.Cancel(cancelled);
+            DialogueProvider.Sweep();
+            Require(Slot.GetValue(null) == cancelled && cancelled.Cancelled);
+            cancelled.Result = "ok|" + Rain;
+            DialogueProvider.Sweep();
+            Require(Slot.GetValue(null) == null && Notes == 3);
+            Require(DialogueProvider.Poll(cancelled, Topic.Sound, "-", out line) && line == null && Notes == 3);
+
+            // Use the real elapsed clock once. Fresh completion after expiry never wins.
+            Request pending = Attach(null);
+            Require(!DialogueProvider.Poll(pending, Topic.Sound, "-", out line) && line == null);
+            Thread.Sleep(4050);
+            End(pending, "timeout", 60);
+            Require(Milliseconds >= 4000 && pending.Cancelled && Slot.GetValue(null) == pending);
+            pending.Result = "ok|" + Rain;
+            DialogueProvider.Sweep();
+            Require(Slot.GetValue(null) == null);
+            Request late = Attach("ok|" + Rain);
+            late.Start -= 5 * Stopwatch.Frequency;
+            End(late, "timeout", 120);
+            End(Attach("bad|" + Rain), "response", 240);
+            End(Attach("ok||" + Rain), "response", 300);
+            End(Attach("ok|" + Rain), "ok", 0);
+            End(Attach("capacity|"), "capacity", 300);
+            End(Attach("ok|" + Rain), "ok", 0);
+            int delay = 60;
+            foreach (string result in new string[] { "input", "busy", "timeout", "limit", "backoff",
+                "credentials", "capacity", "response", "content", "unavailable" })
+            {
+                End(Attach(result + "|" + Rain), result, delay);
+                delay = Math.Min(300, 2 * delay);
+            }
+            foreach (string invalid in new string[] { "", "I enjoy bread.", "I hear a sound. two!", "I hear sound 4.",
+                "I hear a sound\nhere!", "I hear sound <x>.", "I hear sound " + new string('a', 110) + "." })
+                End(Attach("ok|" + invalid), "content", 300);
+            Require(!DialogueProvider.Available && !DialogueProvider.Details && Slot.GetValue(null) == null);
+            Require(DialogueProvider.Report() == "Dialogue local. Started 0, valid 3, fallback 22, dropped 2, last content, active False.");
+            Console.WriteLine("Offline responses " + Checks + " checks, " + Notes + " events, 0 starts");
+        }
+    }
+}
