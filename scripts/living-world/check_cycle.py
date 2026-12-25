@@ -7,6 +7,7 @@ from check_chain import cash, direct, expense, made, moves, signed
 from check_town import state, row, bill
 from check_scale import read
 from check_offers import examine
+from harvest import account
 
 asset = "ms tag id place item product units art hue uses".split()
 condition = "ms tag id mark mining smith tailor timber tinker outings resting".split()
@@ -134,6 +135,8 @@ def histories(d):
             gaps.append((index, "no complete census"))
             continue
         if d["args"].get("cycle"):
+            field, _, _ = account(rows)
+            gaps.extend((index, gap) for gap in field["gaps"])
             stamps = list(samples(rows))
             assert all(len(s["people"]) == len(s["skills"]) == d["args"]["people"] for s in stamps)
             assert stamps and stamps[0]["mark"] == "opening"
@@ -204,18 +207,22 @@ def histories(d):
             elif tag == "swing":
                 x = row(swing, v)
                 diff = x["start"] - x["end"]
-                assert diff == int(x["miss"] == "False")
+                assert diff == int(x["miss"] == "False" and x["skill"] != "Lumberjacking")
+                missed = int(x["miss"] == "True")
                 if (x["id"], x["tool"]) in paid:
                     value = paid[x["id"], x["tool"]]
                     if value["uses"] - value["charged"] != x["start"]:
                         gaps.append((index, "tool continuity", x["tool"], x["start"]))
                     value["charged"] += diff
-                    value["misses"] += 1-diff
+                    value["misses"] += missed
+                    if x["skill"] == "Lumberjacking":
+                        value["durabilitySource"] = "weapon hit points"
                     value["observedBreak"] |= x["deleted"] == "True"
                 else:
                     activities[x["id"]]["unpricedSwings"] += 1
                 activities[x["id"]]["charges/"+x["skill"]] += diff
-                activities[x["id"]]["misses/"+x["skill"]] += 1-diff
+                activities[x["id"]]["misses/"+x["skill"]] += missed
+                activities[x["id"]]["outputs/"+x["skill"]] += 1-missed
             elif tag == "recipe":
                 x = row(recipe, v)
                 key = (x["id"], x["tool"])

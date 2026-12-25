@@ -138,7 +138,17 @@ def install(lab, meta, cycle=False):
         ("                Until = now + TimeSpan.FromSeconds(15) };",
          '                Until = now + TimeSpan.FromSeconds(15) };\n'
          '            LW.Town.Lease(actor, "claim", Claims.Count);')])
+    change("DailyLife",
+           ("                trip.MissedBankAfter);", "",
+            "LW.Town.Purpose(body, trip.Choice, work.ToString(), shift.ToString(), trip.Scan != null || trip.Target != null);"),
+           ('                Notice(body, "ordinary", work.ToString());', "",
+            "LW.Town.Purpose(body, trip.Choice, work.ToString(), shift.ToString(), false);"))
     substitute("TownTrade", [
+        ("if (!WorkLots.CraftPrice(person, lot, Estimate(buyer, body, product)))",
+         'if (!WorkLots.CraftPrice(person, lot, LW.Town.Bid(buyer, body, product, product.Amount,\n'
+         '                        Estimate(buyer, body, product), "bankEstimate")))'),
+        ("destination.DropItem(product);", "destination.DropItem(product);\n"
+         "                LW.Town.Custody(body, product, destination);"),
         ("return 0;\n            IronCounter foundry = shop as IronCounter;",
          'return LW.Town.Bid(shop, seller, product, count, 0, "gated");\n'
          '            IronCounter foundry = shop as IronCounter;'),

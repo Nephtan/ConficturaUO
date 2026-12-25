@@ -82,6 +82,11 @@ def moves(items, bugs):
 
 
 def harvest(rows, bugs):
+    from harvest import account
+    field, _, _ = account(rows)
+    bugs.extend(field["gaps"])
+    for boundary in field["boundaries"]:
+        print("  issued beyond last partial bank, native clamp", boundary)
     episodes = {}
     gains = Counter()
     merged = 0
@@ -113,7 +118,7 @@ def harvest(rows, bugs):
         elif who not in episodes:
             bugs.append(("no active field work", r))
         elif r[1] == "deplete":
-            if int(r[4]) - int(r[5]) != int(r[3]):
+            if int(r[4]) - int(r[5]) != min(int(r[3]), int(r[4])):
                 bugs.append(("bank delta", r))
             episodes[who][2].append(r)
         else:
@@ -124,7 +129,9 @@ def harvest(rows, bugs):
             successful = r[10] == "False"
             if len(resources) != int(successful) or (successful and (not issued or issued[0][5] != resources[0][3])):
                 bugs.append(("production", r, list(resources), list(issued)))
-            if (not successful and issued) or int(r[4]) - int(r[5]) != int(successful):
+            # Ordinary axes use the weapon durability callback at harvest start.
+            charged = int(r[4]) - int(r[5])
+            if (not successful and issued) or charged != int(successful and r[7] != "Lumberjacking"):
                 bugs.append(("wear/yield", r, list(issued)))
             gains[(who, r[7])] += int(r[9]) - int(r[8])
             swings.append(r[10])

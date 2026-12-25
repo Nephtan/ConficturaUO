@@ -56,14 +56,17 @@ namespace LW
                 staff.AccessLevel = AccessLevel.Administrator;
                 try
                 {
+                    string roster = Environment.GetEnvironmentVariable("LW_ROSTER");
+                    string[] jobs = roster == "timber" ? new string[] { "Woodcutter", "carpenter", "bowyer", "Merchant" } :
+                        roster == "mixed" ? new string[] { "Miner", "tinker", "Mage", "Socialite" } : Jobs;
                     ResidentRegistry.Pause(false);
                     for (int i = 0; i < expected; ++i)
                     {
                         Point3D p = i < 4 ? new Point3D(2682, 3269, 0) :
                             i < 8 ? new Point3D(6793, 3695, 20) : new Point3D(3010, 1010, 5);
                         staff.MoveToWorld(p, i >= 4 && i < 8 ? Map.Lodor : Map.Sosaria);
-                        bool admitted = ResidentRegistry.Create(staff, Jobs[i % Jobs.Length], "lw-" + i).StartsWith("Created.");
-                        Add("admission", i, Jobs[i % Jobs.Length], admitted);
+                        bool admitted = ResidentRegistry.Create(staff, jobs[i % jobs.Length], "lw-" + i).StartsWith("Created.");
+                        Add("admission", i, jobs[i % jobs.Length], admitted);
                     }
                 }
                 finally
@@ -101,6 +104,20 @@ namespace LW
                 return false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             return person != null && person.Request != null && person.Request.StartsWith("lw-");
+        }
+
+        internal static void Purpose(ResidentMobile body, int choice, string need, string shift, bool continuing)
+        {
+            if (Cycle && Synthetic(body))
+                Add("purpose", body.Serial.Value, choice, need, shift, continuing);
+        }
+
+        internal static void Custody(ResidentMobile body, Item product, Container destination)
+        {
+            if (Cycle && Synthetic(body))
+                Add("custody", body.Serial.Value, destination == body.Backpack ? "collect" : "store",
+                    product.Serial.Value, product.GetType().Name, product.Amount, product.Parent == destination,
+                    body.Map.MapIndex, body.X, body.Y, body.Z);
         }
 
         internal static void Lease(ResidentMobile body, string action, int live)

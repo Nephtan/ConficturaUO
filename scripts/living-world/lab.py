@@ -252,6 +252,7 @@ def prepare(meta, args):
     if args.probe == "Town":
         env["LW_PEOPLE"] = str(args.people)
         env["LW_CYCLE"] = str(int(args.cycle))
+        env["LW_ROSTER"] = args.roster or "original"
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta, args.cycle)
@@ -356,7 +357,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -601,6 +602,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale", "Bags"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
+    parser.add_argument("--roster", choices=["timber", "mixed"])
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
@@ -623,6 +625,7 @@ def main():
     require(args.reuse_register is None or re.fullmatch("[a-z][a-z0-9]{1,7}", args.reuse_register),
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
+    require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")

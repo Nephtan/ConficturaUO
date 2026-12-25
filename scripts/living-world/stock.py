@@ -31,8 +31,7 @@ def custody(assets, who):
         assert num == serial
         if kind == "Gold":
             totals[place] += int(n)
-        elif kind.endswith("Ore") and kind in ("IronOre", "DullCopperOre", "ShadowIronOre", "CopperOre",
-                                               "BronzeOre", "GoldOre", "AgapiteOre", "VeriteOre", "ValoriteOre"):
+        elif kind.endswith("Ore") and int(art) in (0x19B7, 0x19B8, 0x19B9, 0x19BA):
             totals[kind] += ore(art, n)
         elif int(uses):
             tools[num] = (kind, int(uses))
@@ -109,7 +108,13 @@ def cuts(data):
                     tool = v[3]
                     first.setdefault(tool, int(v[4]))
                     finalUses[tool] = int(v[5])
-                    spent[tool] += int(v[10] == "False")
+                    if v[7] == "Lumberjacking":
+                        if tool not in spent and not any(
+                                r[1] == "wear" and r[2:5] == [ident, "after", tool] for r in rows):
+                            gaps.append((index, ident, "axe durability missing", tool))
+                        spent[tool] += int(v[4]) - int(v[5])
+                    else:
+                        spent[tool] += int(v[10] == "False")
                     if v[6] == "True":
                         broken.append(tool)
                 elif v[1] == "recipe":
