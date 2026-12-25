@@ -318,6 +318,8 @@ def launch(meta, args, env, index, write):
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0)
+    console = stage / "Data/Logs/Console.log"
+    offset = console.stat().st_size if console.exists() else 0
     meta["boots"].append(event)
     available(port)
     print("Starting", args.world, index, "save" if write else "read", flush=True)
@@ -363,6 +365,14 @@ def launch(meta, args, env, index, write):
             if args.probe == "Recovery" and (folder / "recovery.tsv").exists():
                 event["observations"] = (folder / "recovery.tsv").read_text().splitlines()
     available(port)
+    if console.exists():
+        raw = console.read_bytes()
+        part = raw[offset:] if len(raw) > offset else raw
+        # Only phase names and numbers. Never retain connection summaries or messages.
+        event["stalls"] = re.findall(r"STALL: ([a-zA-Z.]+) took ([0-9.,]+)s \(saving=(True|False)",
+                                    part.decode("utf8", errors="replace"))
+        event["strategies"] = re.findall(r"Core: Using (standard|dual|parallel|dynamic) save strategy",
+                                        part.decode("utf8", errors="replace"))
     if (folder / "environment.tsv").exists():
         observed = (folder / "environment.tsv").read_text().split("\t")
         require(len(observed) == 7 and all(x.isdecimal() for x in observed[:6])

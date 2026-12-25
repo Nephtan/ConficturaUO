@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:16:55Z",
-  "resume": "Reconcile inv01, isolate startup stalls with zero residents, track ordinary tools and downstream trades.",
+  "updated": "2026-12-25T01:20:31Z",
+  "resume": "P0 timer attribution and phase 01 join, then E3 real stock and sales.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -224,10 +224,11 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Diagnose repeated four-second gaps around 5.5s against zero residents before larger population. Keep cold saves separate.",
+      "next": "Measure TimerProfile peaks on the same isolated unpopulated world, then locate the owning path. Investigate cumulative work and proposed repair or containment before escalating.",
       "reports": [
         "L1",
-        "E2"
+        "E2",
+        "P0"
       ]
     }
   ],
@@ -415,7 +416,8 @@
       "phase": "12",
       "status": "Active",
       "results": [
-        "E2"
+        "E2",
+        "P0"
       ]
     },
     "restoreRollback": {
@@ -806,6 +808,13 @@
       "receipts": [
         "lw09.json.gz",
         "lw10.json.gz"
+      ]
+    },
+    "P0": {
+      "utc": "2026-12-25T01:20:31Z",
+      "summary": "The zero-resident control also stalls",
+      "receipts": [
+        "lw11.json.gz"
       ]
     }
   }
