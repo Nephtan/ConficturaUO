@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:40:47Z",
-  "resume": "V2 validate native save-on-disconnect lineage, verify clean final reader and investigate initial character creation skill deltas.",
+  "updated": "2026-12-25T07:50:46Z",
+  "resume": "V2 complete, two clean ClassicUO closes and no stage active. Instrument construction and bank provenance on sterile worlds first. Protect ordinary timer checks and template skills.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,10 +46,11 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "V1 failed the final read-only comparison. Require exact native disconnect saves, preserve PREVIOUS, then a truly client-free cold reader.",
+      "next": "V2 forced both logout saves, PREVIOUS and read-only cold start verified. Reconcile the bank and contents during cleanup and replay with a new visitor.",
       "reports": [
         "L1",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     {
@@ -259,14 +260,15 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Ordinary lock controls and cold appearance observed. Verify a clean final read, investigate initial passive gains and object counts. Need distinct interactions, mixed play and independent returns.",
+      "next": "Trace construction grants across careers and ordinary entry. Protect genuine gains. Repeat lock and bank checks. Mixed population, stories and blind observations remain.",
       "reports": [
         "E3",
         "E5",
         "P1",
         "R3",
         "R4",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     {
@@ -419,7 +421,8 @@
         "E2",
         "P3",
         "P5",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     "socialiteActivities": {
@@ -627,7 +630,8 @@
       "phase": "11",
       "status": "Active",
       "results": [
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     "regressionSuites": {
@@ -649,7 +653,8 @@
         "HOM1",
         "G4",
         "G5",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     "connectedStories": {
@@ -706,7 +711,8 @@
         "HOM2",
         "G1",
         "G2",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     "cleanShutdown": {
@@ -718,7 +724,8 @@
         "P1",
         "I5",
         "HOM2",
-        "V1"
+        "V1",
+        "V2"
       ]
     }
   },
@@ -818,7 +825,8 @@
         "G3",
         "G4",
         "G5",
-        "V1"
+        "V1",
+        "V2"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1521,6 +1529,13 @@
       "summary": "First ordinary ClassicUO visit and cold return, failed final read-only check",
       "receipts": [
         "lw80.json.gz"
+      ]
+    },
+    "V2": {
+      "utc": "2026-12-25T07:50:46Z",
+      "summary": "Native logout generations and return verified, unexplained bank turnover and premature gains",
+      "receipts": [
+        "lw81.json.gz"
       ]
     }
   }

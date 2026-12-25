@@ -5,6 +5,7 @@ using Server;
 using Server.Accounting;
 using Server.Mobiles;
 using Server.Network;
+using Server.Misc;
 using Server.Custom.Confictura.Shardfolk;
 
 namespace LW
@@ -15,6 +16,57 @@ namespace LW
         private static bool LoggedIn;
         private static DateTime LastExit;
         private const string FileName = "_lw/visit.tsv";
+        private static int Snapshots;
+
+        private static bool From(Type type, string name)
+        {
+            System.Diagnostics.StackTrace trace = new System.Diagnostics.StackTrace();
+            for (int i = 0; i < trace.FrameCount; ++i)
+            {
+                System.Reflection.MethodBase method = trace.GetFrame(i).GetMethod();
+                if (method != null && method.DeclaringType == type && method.Name == name)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void Trace(params object[] fields)
+        {
+            File.AppendAllText("_lw/steps.tsv", String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static TimeSpan Rate(Mobile m, RegenRateHandler original, bool mana)
+        {
+            if (!(m is PlayerMobile) || m.Skills == null)
+                return original(m);
+            int prior = m.Skills.GetBaseTotal();
+            TimeSpan delay = original(m);
+            Trace("rate", DateTime.UtcNow.Ticks, m.Serial.Value, mana,
+                From(typeof(CharacterCreation), "EventSink_CharacterCreated"), From(typeof(Mobile), "InitStats"),
+                m.Stam, m.StamMax, m.Mana, m.ManaMax, prior, m.Skills.GetBaseTotal(),
+                m.Skills[SkillName.Meditation].BaseFixedPoint, m.Skills[SkillName.Focus].BaseFixedPoint,
+                m.Player, From(typeof(Mobile), "CheckStatTimers"), From(typeof(Mobile), "set_RawInt"),
+                From(typeof(Mobile), "set_RawDex"), From(typeof(Mobile), "set_Mana"), From(typeof(Mobile), "set_Stam"));
+            return delay;
+        }
+
+        private static void Watch()
+        {
+            RegenRateHandler mana = Mobile.ManaRegenRateHandler;
+            RegenRateHandler stamina = Mobile.StamRegenRateHandler;
+            SkillUseCallback meditate = SkillInfo.Table[(int)SkillName.Meditation].Callback;
+            Require(mana != null && stamina != null && meditate != null && MyServerSettings.SaveOnCharacterLogout());
+            Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Rate(m, mana, true); };
+            Mobile.StamRegenRateHandler = delegate(Mobile m) { return Rate(m, stamina, false); };
+            SkillInfo.Table[(int)SkillName.Meditation].Callback = delegate(Mobile m)
+            {
+                int before = m.Mana;
+                TimeSpan delay = meditate(m);
+                Trace("skill", DateTime.UtcNow.Ticks, m.Serial.Value, before, m.ManaMax, m.Mana, m.Meditating,
+                    delay.Ticks);
+                return delay;
+            };
+        }
 
         private static void Require(bool ok)
         {
@@ -44,6 +96,12 @@ namespace LW
             Require(Account != null && !Account.Banned && Account.AccessLevel == AccessLevel.Player &&
                 Accounts.Count == 1 && Account.Count == (fresh ? 0 : 1));
             Session.Locked = 1;
+            EventSink.ServerStarted += Watch;
+            EventSink.WorldSave += delegate
+            {
+                Trace("save", DateTime.UtcNow.Ticks, From(typeof(Announce), "World_Leave"),
+                    MyServerSettings.SaveOnCharacterLogout(), Account.Count, LoggedIn);
+            };
             EventSink.Connected += delegate(ConnectedEventArgs e) { Record("connect", e.Mobile); };
             EventSink.Login += delegate(LoginEventArgs e)
             {
@@ -67,6 +125,7 @@ namespace LW
 
         private static void Record(string kind, Mobile m)
         {
+            ++Snapshots;
             Require(NetState.Instances.Count <= 1 && Accounts.Count == 1 && Account.Count <= 1 &&
                 ResidentRegistry.Healthy && !DialogueProvider.Available);
             string data = String.Join("\t", kind, DateTime.UtcNow.Ticks, Account.Count, NetState.Instances.Count);
@@ -74,6 +133,9 @@ namespace LW
             {
                 Require(m is PlayerMobile && m.Player && m.AccessLevel == AccessLevel.Player &&
                     m.Account == Account && Account[0] == m && !m.Deleted);
+                foreach (Item item in m.Items)
+                    Trace("item", Snapshots, item.Serial.Value, item.GetType().Name, (int)item.Layer, item.Amount,
+                        item.Hue, item.Parent == m);
                 data += "\t" + String.Join("\t", m.Serial.Value, m.Alive, m.Map == null ? -1 : m.Map.MapID,
                     m.X, m.Y, m.Z, m.RawStr, m.RawDex, m.RawInt, m.StrLock, m.DexLock, m.IntLock,
                     m.StatCap, m.Skills.Cap, m.Skills.GetBaseTotal(), m.Stam, m.Mana, m.Hits,

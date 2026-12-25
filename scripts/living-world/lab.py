@@ -151,7 +151,8 @@ def restore():
     return dict(fixture=fixture_pin, included=count, originalAccounts=0)
 
 
-def verify_pair():
+def verify_pair(previous=False):
+    require(not previous or not native_control, "No sidecar in native control")
     if native_control:
         require(not (stage / "ShardfolkState").exists(), "Unexpected sidecar in native control")
         files = {p.relative_to(stage).as_posix(): sha(safe(p))
@@ -160,7 +161,7 @@ def verify_pair():
         require(len(files) == 20 and files.keys() == expected.keys(), "Native file set")
         return dict(files=len(files), manifest=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest())
     folder = stage / "ShardfolkState"
-    key, expected = (folder / "HEAD").read_text("utf-8-sig").split()
+    key, expected = (folder / ("PREVIOUS" if previous else "HEAD")).read_text("utf-8-sig").split()
     require(re.fullmatch("[0-9]{16}-[0-9a-f]{32}", key) and not (folder / "pending").exists(),
             "Generation key")
     bundle = safe(folder / key)
@@ -172,7 +173,7 @@ def verify_pair():
         digest, relative = row.split("  ")
         require((relative.startswith("Saves/") or relative == "profiles.xml")
                 and sha(safe(bundle / relative)) == digest.lower(), "Generation digest")
-        if relative.startswith("Saves/"):
+        if relative.startswith("Saves/") and not previous:
             require(sha(safe(stage / relative)) == digest.lower(), "Native copy differs")
         files.add(relative)
     require(len(files) == len(rows) == 21 and "profiles.xml" in files and "Saves/Accounts/accounts.xml" in files,
@@ -369,7 +370,8 @@ def samples(folder, meta, event):
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
-                    record["clients"] <= visiting and record["accounts"] == event.get("locked", 0) + visiting,
+                    record["clients"] <= visiting * int(event["index"] < 2) and
+                    record["accounts"] == event.get("locked", 0) + visiting,
                     "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
@@ -434,6 +436,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    if args.probe == "Visit" and index == 2:
+        seconds = 8
     if args.request_gate and write and index:
         seconds = 300 if len(meta["workPair"]["arms"][-1]["indices"]) == 1 else 180
     if args.cycle and not write:
@@ -459,9 +463,11 @@ def launch(meta, args, env, index, write):
     client = None
     if args.probe == "Visit":
         import viewer
-        client = viewer.Client(sys.modules[__name__], event)
+        if index < 2:
+            client = viewer.Client(sys.modules[__name__], event)
     available(port)
-    print("Starting", args.world, index, "save" if write else "read", flush=True)
+    action = "logout-save" if client else "save" if write else "read"
+    print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
     with safe(stage / "console.txt").open("wb") as log:
         original = affinity()
@@ -507,6 +513,8 @@ def launch(meta, args, env, index, write):
             event.update(exit=proc.returncode, end=utc())
             if client:
                 client.finish()
+            if args.probe == "Visit":
+                viewer.collect(sys.modules[__name__], event)
             if args.probe == "Dispatch" or args.drain:
                 interim(event, folder)
             if args.probe == "Town":
@@ -540,6 +548,8 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event)
     event["rows"] = rows
+    if args.probe == "Visit":
+        viewer.seal(sys.modules[__name__], event, index)
     machine.verify(sys.modules[__name__], event, meta)
     if client:
         require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))
@@ -838,14 +848,18 @@ def main():
             env = prepare(meta, args)
             meta["stageMiB"] = round(usage([stage])/MiB, 1)
             require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
-            launch(meta, args, env, 0, args.cold)
+            if args.probe == "Visit":
+                import viewer
+                viewer.series(sys.modules[__name__], args, meta, env)
+            else:
+                launch(meta, args, env, 0, args.cold)
             if args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
             elif args.pair_work:
                 import work_pair
                 work_pair.compare(sys.modules[__name__], args, meta, env)
-            elif args.cold:
+            elif args.cold and args.probe != "Visit":
                 final_read = args.periods + int(args.cycle)
                 for index in range(1, final_read + 1):
                     parent = meta["boots"][-1]["pair"]

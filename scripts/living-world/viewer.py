@@ -177,10 +177,45 @@ class Client:
             for handle in self.resources:
                 self.lab.require(ctypes.windll.kernel32.CloseHandle(w.HANDLE(handle)), "Client release")
             self.resources.clear()
-        file = self.lab.safe(self.lab.stage / "_lw/visit.tsv")
+
+
+def collect(lab, event):
+    for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("steps", "rate|skill|save|item", 3000)):
+        file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
         if file.exists():
             lines = file.read_text("utf-8-sig").splitlines()
-            self.lab.require(len(lines) <= 200 and all(re.fullmatch(
-                r"(?:started|connect|login|disconnect|logout|pulse|end|saved)(?:\t[-a-zA-Z0-9]+)+", line)
-                for line in lines), "Visit receipt")
-            self.event["visit"] = lines
+            lab.require(len(lines) <= count and all(re.fullmatch(
+                r"(?:" + allowed + r")(?:\t[-a-zA-Z0-9_]+)+", line) for line in lines), "Visit receipt")
+            event[name] = lines
+
+
+def seal(lab, event, index):
+    saves = [x.split("\t") for x in event["steps"] if x.startswith("save\t")]
+    prior = index < 2
+    rows = event["rows"]
+    lab.require(len(saves) == rows[-1]["saves"] == len(event["strategies"]) == int(prior) and
+                not rows[0]["saves"] and all(not x["saves"] for x in rows if x["clients"]),
+                "Unexpected visit write count")
+    if prior:
+        lab.require(saves[0][2:] == ["True", "True", "1", "True"], "Unattributed save")
+        event["save"] = event["nativeLogout"] = True
+        event["pair"] = lab.verify_pair()
+        lab.require(event["pair"]["sequence"] == index + 1, "Logout sequence drift")
+    else:
+        lab.require(not any(r["clients"] for r in rows) and "client" not in event,
+                    "Visitor on the read-only boot")
+
+
+def series(lab, args, meta, env):
+    for i in (0, 1, 2):
+        if i:
+            parent = meta["boots"][-1]["pair"]
+            lab.require(lab.verify_pair() == parent, "Child source drift")
+        lab.launch(meta, args, env, i, False)
+        if i == 2:
+            lab.require(lab.verify_pair() == parent, "Unexpected child writes")
+        if i:
+            recovered = lab.verify_pair(previous=True)
+            lab.require(recovered == meta["boots"][0]["pair"], "Previous generation changed")
+            meta["boots"][i]["previous"] = recovered

@@ -52,6 +52,62 @@ def unique(rows, phase):
     return result
 
 
+def details(b, records):
+    by_cut = {}
+    saves, rates, actions = [], [], []
+    for text in b["steps"]:
+        s = text.split("\t")
+        if s[0] == "item":
+            assert len(s) == 8 and s[7] == "True" and 1 <= int(s[1]) <= len(records)
+            items = by_cut.setdefault(int(s[1]), {})
+            assert s[2] not in items
+            items[s[2]] = tuple(s[3:7])
+        elif s[0] == "save":
+            saves.append(s)
+        elif s[0] == "skill":
+            actions.append(s)
+        else:
+            assert s[0] == "rate" and len(s) == 20
+            rates.append(s)
+    for n, r in enumerate(records, 1):
+        items = by_cut.get(n, {})
+        assert len(items) == r.get("worn", 0)
+        if items:
+            assert str(r["bag"]) in items
+    if b["index"] < 2:
+        assert len(saves) == b["rows"][-1]["saves"] == len(b["strategies"]) == 1
+        assert saves[0][2:] == ["True", "True", "1", "True"]
+        assert unique(records, "login")["utc"] < int(saves[0][1]) < unique(records, "logout")["utc"]
+        assert b["nativeLogout"] and b["pair"]["files"] == 21 and b["pair"]["sequence"] == b["index"] + 1
+        n = records.index(unique(records, "login")) + 1
+        last = by_cut[len(records)]
+        print("objects added since login", [item for k, item in last.items() if k not in by_cut[n]],
+              "removed", [item for k, item in by_cut[n].items() if k not in last])
+    else:
+        assert not b["save"] and not b["strategies"] and not b["rows"][-1]["saves"] and not saves
+    print("rate origin", Counter(tuple(s[3:6] + s[14:]) for s in rates), "skill uses", actions)
+    if b["index"] == 0:
+        assert len(actions) == 1
+        login = unique(records, "login")
+        assert actions[0][2:] == [str(login["id"]), "20", "20", "20", "False", "100000000"]
+        assert login["utc"] < int(actions[0][1]) < unique(records, "disconnect")["utc"]
+        assert len(rates) == 4
+        prior = med = focus = 0
+        for i, s in enumerate(rates):
+            assert int(s[1]) < unique(records, "connect")["utc"]
+            assert s[2:10] == [str(login["id"]), str(i >= 2), "True", "False", "0", "2", "0", "2"]
+            assert s[14:] == ["True", "True"] + ["False"]*4
+            old, total, m, f = map(int, s[10:14])
+            assert old == prior and total == m + f
+            print("creation", i, "gain tenths (meditation, focus)", m-med, f-focus)
+            assert 1 <= f-focus <= 4 and (1 <= m-med <= 4 if i >= 2 else m == med)
+            prior, med, focus = total, m, f
+        assert (med, focus) == (login["med"], login["focus"])
+    else:
+        assert not actions and not rates
+    return by_cut
+
+
 def check(data):
     args, boots = data["args"], data["boots"]
     assert args["probe"] == "Visit" and args["world"] == "empty" and args["cold"]
@@ -82,6 +138,26 @@ def check(data):
     if not data["success"]:
         return False
     assert len(boots) == 3
+    final = inspect(boots[2], False)
+    assert boots[1]["previous"] == boots[2]["previous"] == boots[0]["pair"]
+    items = [details(b, v) for b, v in zip(boots, (first, second, final))]
+    for i, history in enumerate((first, second)):
+        assert items[i][len(history)] == items[i+1][1]
+    assert all(second[-1][k] == final[0][k] for k in fields[2:])
+    reference = items[0][first.index(login)+1]
+    fixed = True
+    for i, cuts in enumerate(items):
+        last = None
+        for cut, objects in cuts.items():
+            carried = {k: v for k, v in objects.items() if v[0] != "BankBox"}
+            assert carried == reference
+            bank = [k for k, v in objects.items() if v[0] == "BankBox"]
+            if bank != last:
+                print("boot", i, "cut", cut, "bank", bank)
+                fixed &= i == 0 or last is None or last == bank
+                last = bank
+    assert fixed, "Bank identity changed after load, contents and cause unverified"
+    assert all(all(final[0][k] == r[k] for k in fields[2:]) for r in final)
     return True
 
 
