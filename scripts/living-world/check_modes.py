@@ -48,6 +48,14 @@ def check():
                   ("--other-reader",), ("--source", "4a549cf5")):
         assert accepts(*contracts, *flags) is not True
         checks += 1
+    saved = ("--probe", "ContractSave", "--seconds", "18", "--periods", "2")
+    assert accepts(*saved) is not True and accepts(*saved, "--cold") is True
+    checks += 2
+    for flags in (("--world", "frozen"), ("--periods", "1"), ("--people", "1"), ("--slots",), ("--profile",),
+                  ("--seconds", "17"), ("--overlay", "invalid"), ("--arch", "x64"), ("--cpu", "dual"),
+                  ("--other-reader",), ("--source", "4a549cf5")):
+        assert accepts(*saved, "--cold", *flags) is not True
+        checks += 1
     request = tuple(("--world frozen --cold --probe Town --people 4 --periods 2 --seconds 300 --chain --cycle "
                      "--checkout --slots --cpu dual --pair-work forward --request-gate").split())
     assert accepts(*request) is True

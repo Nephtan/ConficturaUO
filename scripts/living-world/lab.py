@@ -251,7 +251,7 @@ def prepare(meta, args):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots))
+    env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
     if args.slots:
         install(meta, "Slots")
     if native_control:
@@ -265,6 +265,10 @@ def prepare(meta, args):
     elif args.probe == "Contracts":
         import contracts
         contracts.install(sys.modules[__name__], meta)
+    elif args.probe == "ContractSave":
+        import contracts
+        contracts.install(sys.modules[__name__], meta, helpers_only=True)
+        install(meta, args.probe)
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "Cadence":
@@ -424,8 +428,10 @@ def samples(folder, meta, event):
     dual_cadence = meta["args"]["probe"] == "Cadence" or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
-        if meta["args"].get("slots"):
+        if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
             count = int(safe(folder / "locked.tsv").read_text())
+            if meta["args"]["probe"] == "ContractSave":
+                require(count == 12, "Unexpected companion slot count")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
         for line in file.read_text("utf-8-sig").splitlines():
@@ -596,6 +602,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "Contracts":
                 import contracts
                 contracts.collect(sys.modules[__name__], event, folder)
+            if args.probe == "ContractSave":
+                import contracts
+                contracts.cold(sys.modules[__name__], event, folder)
             if args.probe == "Leases" and (folder / "leases.tsv").exists():
                 data = safe(folder / "leases.tsv").read_text("utf-8-sig").splitlines()
                 require(0 < len(data) < 3000 and all(re.fullmatch(
@@ -852,7 +861,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
-                                             "Cadence", "Contracts"])
+                                             "Cadence", "Contracts", "ContractSave"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -949,6 +958,11 @@ def main():
         require(args.world == "empty" and not args.cold and args.seconds == 12 and not args.overlay and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.profile and not args.other_reader, "Sterile contract limits")
+    if args.probe == "ContractSave":
+        require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 18 and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
+                not args.people and not args.overlay and not args.profile and not args.other_reader,
+                "Sterile companion continuity limits")
     if args.probe == "Leases":
         require(args.world == "empty" and args.cold and args.seconds == 32 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,
@@ -1007,7 +1021,7 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 675 and args.periods == 2 and
                 args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
                 args.people == 0, "Sterile automatic save bounds")
-    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression"):
+    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")

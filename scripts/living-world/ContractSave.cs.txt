@@ -1,0 +1,177 @@
+// Disposable empty-world version of S/Lab/ContractSave. Track each object across two generations.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+
+namespace ConficturaLab
+{
+    public static class ContractSave
+    {
+        private const string Path = "_lw/contract-save.tsv";
+        private static readonly Account[] Owners = new Account[12];
+        private static bool create;
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            create = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (Environment.GetEnvironmentVariable("LW_LOCKED") != "1" || File.Exists(Path) ||
+                (create && (Accounts.Count != 0 || File.Exists("Saves/Accounts/accounts.xml") ||
+                    File.Exists("_lw0/contract-save.tsv") || World.Mobiles.Count != 0)))
+                throw new InvalidOperationException("Empty companions lab only");
+
+            for (int i = 0; i < Owners.Length; ++i)
+            {
+                string id = "lw-contract-" + i;
+                Account slot;
+                if (create)
+                {
+                    slot = new Account(id, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                else
+                    slot = Accounts.GetAccount(id) as Account;
+
+                if (slot == null || !slot.Banned || slot.AccessLevel != AccessLevel.Player ||
+                    slot.Count != (create ? 0 : 1) || (!create && (slot[0] == null || slot[0].NetState != null)))
+                    throw new InvalidOperationException("Synthetic owner mismatch");
+                Owners[i] = slot;
+            }
+            if (Accounts.Count != Owners.Length)
+                throw new InvalidOperationException("Unexpected owner count");
+            LW.Session.Locked = Owners.Length;
+            File.WriteAllText("_lw/locked.tsv", Owners.Length.ToString());
+            LW.Session.Observed += delegate(string kind)
+            {
+                if ((!create && kind == "started") || kind == "end" || kind == "saved")
+                    Check(kind);
+            };
+            EventSink.ServerStarted += delegate
+            {
+                if (create)
+                    Timer.DelayCall(TimeSpan.FromSeconds(7), Start);
+                else
+                {
+                    Timer.DelayCall(TimeSpan.FromMilliseconds(120), delegate { Check("reload"); });
+                    Timer.DelayCall(TimeSpan.FromSeconds(13), delegate { Check("after"); });
+                }
+            };
+        }
+
+        private static void Log(params object[] fields)
+        {
+            File.AppendAllText(Path, String.Join("\t", fields) + "\n");
+        }
+
+        private static Point3D Site()
+        {
+            Map map = Map.Sosaria;
+            for (int radius = 0; radius <= 10; ++radius)
+            for (int x = 3579 - radius; x <= 3579 + radius; ++x)
+            for (int y = 3423 - radius; y <= 3423 + radius; ++y)
+            {
+                int z = map.GetAverageZ(x, y);
+                if (!map.CanFit(x, y, z, 16, true, true))
+                    continue;
+                int good = 0;
+                for (int a = x - 1; a <= x + 1; ++a)
+                for (int b = y - 1; b <= y + 1; ++b)
+                    if (map.CanFit(a, b, z, 16, true, true))
+                        ++good;
+                if (good >= 5)
+                    return new Point3D(x, y, z);
+            }
+            throw new InvalidOperationException("No clear site");
+        }
+
+        private static void Start()
+        {
+            if (World.Mobiles.Count != 0 || File.Exists(Path))
+                throw new InvalidOperationException("Unexpected population");
+            ContractTrial.Rest inn = new ContractTrial.Rest();
+            inn.Allowed = true;
+            inn.Register();
+            AnimalTrainer trainer = new AnimalTrainer();
+            trainer.MoveToWorld(new Point3D(3583, 3423, 0), Map.Sosaria);
+            for (int i = 0; i < Owners.Length; ++i)
+            {
+                PlayerMobile p = ContractTrial.Make();
+                Owners[i][0] = p;
+                p.MoveToWorld(Site(), Map.Sosaria);
+                p.Hunger = p.Thirst = 20;
+                p.FollowersMax = 5;
+                Item token = i == 11 ? (Item)new MixtureSlime() : ContractTrial.Token(i, p.Serial.Value, 2);
+                p.Backpack.DropItem(token);
+                token.OnDoubleClick(p);
+                if (i == 11 && p.Target != null)
+                    p.Target.Invoke(p, p);
+                if (p.AllFollowers.Count != 1)
+                    throw new InvalidOperationException("Missing companion");
+                BaseCreature body = (BaseCreature)p.AllFollowers[0];
+                Gold cargo = null;
+                if (i == 0 || i == 1 || i == 2 || i == 4)
+                {
+                    cargo = new Gold(17);
+                    body.Backpack.DropItem(cargo);
+                }
+                if (i >= 7 && i < 11)
+                {
+                    body.Fame = 140;
+                    body.Hunger = 7;
+                }
+                body.Frozen = true;
+                Log("new", i, p.Serial.Value, token.Serial.Value, body.Serial.Value, body.GetType().Name,
+                    cargo == null ? 0 : cargo.Serial.Value, body.X, body.Y, body.Z);
+            }
+            trainer.Delete();
+            inn.Unregister();
+            Check("before");
+        }
+
+        private static void Check(string phase)
+        {
+            foreach (string line in File.ReadAllLines(create ? Path : "_lw0/contract-save.tsv"))
+            {
+                string[] fields = line.Split('\t');
+                if (fields[0] != "new")
+                    continue;
+                int i = Int32.Parse(fields[1]);
+                PlayerMobile p = World.FindMobile(Int32.Parse(fields[2])) as PlayerMobile;
+                Item token = World.FindItem(Int32.Parse(fields[3]));
+                BaseCreature pet = World.FindMobile(Int32.Parse(fields[4])) as BaseCreature;
+                HenchmanItem h = token as HenchmanItem;
+                bool bound = p != null && Owners[i][0] == p && p.Account == Owners[i] && p.NetState == null &&
+                    p.AccessLevel == AccessLevel.Player && Owners[i].Banned;
+                Log(phase, i, bound, p == null ? -1 : p.Followers, p == null ? -1 : p.AllFollowers.Count,
+                    p == null ? -1 : p.Stabled.Count, p == null ? -1 : p.AutoStabled.Count,
+                    p == null ? -1 : p.StableAccounts.Count, pet != null,
+                    pet != null && pet.ControlMaster == p, pet == null ? "-" : pet.Map.Name,
+                    token != null, token != null && token.Visible,
+                    token != null && p != null && token.IsChildOf(p.Backpack),
+                    token == null ? -1 : ContractTrial.Charges(token), token == null ? -1 : ContractTrial.Link(token),
+                    h == null ? -1 : h.HenchBandages, pet == null ? -1 : pet.Fame, pet == null ? -1 : pet.Hunger,
+                    pet != null && pet.CompanionToken != null && pet.CompanionToken == token,
+                    pet != null && pet.Controlled, pet != null && pet.ControlMaster != null,
+                    pet == null ? "-" : pet.GetType().Name, token == null ? "-" : token.GetType().Name);
+                int serial = Int32.Parse(fields[6]);
+                if (serial == 0)
+                    continue;
+                Gold gold = World.FindItem(serial) as Gold;
+                Log("cargo", phase, i, serial, gold == null ? -1 : gold.Amount,
+                    gold != null && pet != null && pet.Backpack != null && gold.IsChildOf(pet.Backpack),
+                    gold != null && gold.Parent == null && gold.Map == Map.Sosaria,
+                    gold == null ? 0 : gold.X, gold == null ? 0 : gold.Y, gold == null ? 0 : gold.Z,
+                    pet == null ? 0 : pet.X, pet == null ? 0 : pet.Y, pet == null ? 0 : pet.Z);
+            }
+            int parcels = 0;
+            foreach (Item item in World.Items.Values)
+                if (item is Gold && item.Amount == 17 && !item.Deleted)
+                    ++parcels;
+            Log("total", phase, parcels);
+        }
+    }
+}
