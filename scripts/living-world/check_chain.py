@@ -17,7 +17,7 @@ expense = {"Purchase", "Listing", "Practice", "Meal", "Deed", "Training"}
 internal = {"Deposit", "Withdrawal"}
 goods = {"Purchase", "Practice", "Meal", "Training"}
 lines = {"Pickaxe", "Shovel", "Tongs", "Scissors", "Bandage", "Cloth", "BoltOfCloth", "IronIngot",
-         "SewingKit", "Hatchet"}
+         "SewingKit", "Hatchet", "UncutCloth", "Leather"}
 
 
 def leg(r):

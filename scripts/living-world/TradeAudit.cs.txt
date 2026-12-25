@@ -1,0 +1,48 @@
+        private static BaseVendor Importing;
+
+        internal static void Import(BaseVendor shop)
+        {
+            Importing = shop;
+        }
+
+        internal static void Position(int index, int missing, List<SBInfo> lists)
+        {
+            if (Importing == null)
+                return;
+            int n = lists == null ? 0 : lists.Count;
+            int book = n == 0 ? -1 : (index - 1) % n;
+            int slot = n == 0 ? -1 : (index - 1) / n;
+            List<GenericBuyInfo> rows = book < 0 ? null : lists[book].BuyInfo;
+            GenericBuyInfo row = rows != null && slot < rows.Count ? rows[slot] : null;
+            Add("position", Importing.Serial.Value, index, missing, n, book, slot,
+                rows == null ? -1 : rows.Count, row == null ? "-" : row.Type.Name,
+                row == null ? -1 : row.MaxAmount, row == null ? -1 : row.Amount);
+        }
+
+        internal static void Debit(GenericBuyInfo row)
+        {
+            if (Importing != null)
+                Add("debit", Importing.Serial.Value, row.Type.Name, row.Amount);
+        }
+
+        internal static void Opened(BaseVendor shop, int version)
+        {
+            if (ShopCatalog.Applies(shop))
+                Add("opened", shop.Serial.Value, shop.GetType().Name, version,
+                    shop.LastRestock.Ticks, shop.LastRestock.Kind, DateTime.Now.Ticks);
+        }
+
+        internal static void Counter(ResidentMobile actor, BaseVendor shop, string stage, int result)
+        {
+            if (shop != null && Synthetic(actor))
+                Add("counter", actor.Serial.Value, shop.Serial.Value, shop.GetType().Name, stage, result,
+                    actor.Region.GetType().Name, actor.Map.MapIndex, actor.X, actor.Y, actor.Z,
+                    shop.Map.MapIndex, shop.X, shop.Y, shop.Z, shop.LastRestock.Ticks, shop.LastRestock.Kind,
+                    DateTime.Now.Ticks);
+        }
+
+        internal static bool PublicArea(Mobile actor, BaseVendor shop, bool value)
+        {
+            Counter(actor as ResidentMobile, shop, "public", value ? 1 : 0);
+            return value;
+        }

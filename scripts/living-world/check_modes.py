@@ -73,6 +73,14 @@ def check():
         checks += 1
     journey = windows + ("--seconds", "480", "--periods", "2", "--journey")
     britain = (*journey, "--district", "14", "--field-trace")
+    assert accepts(*journey, "--trade-audit") is True
+    assert accepts(*britain, "--trade-audit") is True
+    for flags in ((), windows, (*journey, "--people", "10"), (*journey, "--periods", "4"),
+                  (*journey, "--seconds", "960"), (*britain, "--roster", "mixed", "--careers"),
+                  (*journey, "--district", "7", "--field-trace", "--service-origin")):
+        assert accepts(*flags, "--trade-audit") is not True
+        checks += 1
+    checks += 2
     assert accepts(*britain, "--careers") is not True
     checks += 1
     for roster in ("timber", "mixed"):

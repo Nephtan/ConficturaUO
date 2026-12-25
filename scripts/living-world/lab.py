@@ -338,6 +338,9 @@ def prepare(meta, args):
             import journey
             journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin,
                             args.careers)
+        if args.trade_audit:
+            import trade_audit
+            trade_audit.install(sys.modules[__name__], meta)
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -517,7 +520,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -979,6 +982,7 @@ def main():
     parser.add_argument("--common", type=int, default=0)
     parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--journey", action="store_true")
+    parser.add_argument("--trade-audit", action="store_true")
     parser.add_argument("--district", type=int, help="One-based town row in the archived settlement table")
     parser.add_argument("--field-trace", action="store_true")
     parser.add_argument("--service-origin", action="store_true")
@@ -1037,6 +1041,8 @@ def main():
             "Cumulative Town periods only until all automatic generations are reconciled")
     require(not args.journey or (args.continuity and args.periods == 2 and args.seconds == 480),
             "Journey requires two ordinary configured work periods")
+    require(not args.trade_audit or (args.journey and not args.roster and not args.service_origin),
+            "Ordinary four-person trade witness only")
     require(args.district is None or (args.journey and 1 <= args.district <= 34),
             "An alternate district requires the ordinary journey cohort and a registered town")
     require(not args.field_trace or (args.journey and args.district is not None),

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T16:21:41Z",
-  "resume": "HE2c forwards/reverse pass for 55 pilot merchants only. No pricing or demand changes. Next legacy v1 position and debt observation with a bounded ordinary four-life Town import. Compare at-counter lawful access, human and resident use and actual recovery before further expansion.",
+  "updated": "2026-12-25T16:46:35Z",
+  "resume": "HE2d completed lw146. Begin sterile v4 ClassicUO actual counter test. Preserve 2 h Village vs 15 min PublicRegion strict wall-clock intervals. No concurrent work in the lab. P14 unchanged. Reconcile new terms and actual custody. Resident due ordering, migration exceptions, non-pilots and affordability open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Legacy position and field exposure audit on next wave, then actual arrived customer access and due order. Preserve v1 unknown history, timing outlier and P14.",
+      "next": "Real ClassicUO and resident service, not-due vs due, early denial of unaffordable lessons within the unchanged gate, then timber and textile terms.",
       "reports": [
         "E1",
         "E2",
@@ -219,7 +219,8 @@
         "HE1b",
         "HE2a",
         "HE2b",
-        "HE2c"
+        "HE2c",
+        "HE2d"
       ]
     },
     {
@@ -442,7 +443,8 @@
         "QA4",
         "V10",
         "HE2b",
-        "HE2c"
+        "HE2c",
+        "HE2d"
       ]
     },
     "projectTruth": {
@@ -532,7 +534,8 @@
         "HE1b",
         "HE2a",
         "HE2b",
-        "HE2c"
+        "HE2c",
+        "HE2d"
       ]
     },
     "inhabitedRegions": {
@@ -657,7 +660,8 @@
         "HE1b",
         "HE2a",
         "HE2b",
-        "HE2c"
+        "HE2c",
+        "HE2d"
       ]
     },
     "economicAgency": {
@@ -702,7 +706,8 @@
         "E30",
         "E31",
         "E31b",
-        "E32"
+        "E32",
+        "HE2d"
       ]
     },
     "professionLivelihoods": {
@@ -746,7 +751,8 @@
         "E31a",
         "E31",
         "E31b",
-        "E32"
+        "E32",
+        "HE2d"
       ]
     },
     "residentExchange": {
@@ -774,7 +780,8 @@
         "E29a",
         "E29stop",
         "E31",
-        "E32"
+        "E32",
+        "HE2d"
       ]
     },
     "residentHomeVendors": {
@@ -818,7 +825,8 @@
         "E26",
         "E27a",
         "E27",
-        "E31b"
+        "E31b",
+        "HE2d"
       ]
     },
     "offlineClones": {
@@ -1026,7 +1034,8 @@
         "R6stop",
         "HE2a",
         "HE2b",
-        "HE2c"
+        "HE2c",
+        "HE2d"
       ]
     },
     "cleanShutdown": {
@@ -1086,7 +1095,8 @@
         "E10",
         "E14",
         "E16",
-        "E17"
+        "E17",
+        "HE2d"
       ]
     },
     "P2": {
@@ -1314,7 +1324,8 @@
             "HE0b",
             "HE2a",
             "HE2b",
-            "HE2c"
+            "HE2c",
+            "HE2d"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -2547,6 +2558,35 @@
       "links": [
         "HE1b",
         "HE2b"
+      ]
+    },
+    "HE2d": {
+      "utc": "2026-12-25T16:46:35Z",
+      "summary": "Close two positional deficits and follow four actual customers across the break",
+      "receipts": [
+        "lw146.json.gz"
+      ],
+      "source": "38b4ea39f5a2208bd1dabbbff6e04bb45f2fb0e0",
+      "merchants": 55,
+      "deficitPositions": 2,
+      "unplacedUnits": 0,
+      "legacyIdentityKnown": false,
+      "refreshes": 150,
+      "due": 0,
+      "successfulPurchases": 13,
+      "trainingRefusals": 40,
+      "sampleSales": 3,
+      "starters": 4,
+      "workIncome": 0,
+      "launch": 1,
+      "safeReturn": 1,
+      "fights": 0,
+      "drops": 0,
+      "negativeMerchantChecks": 12,
+      "links": [
+        "HE2c",
+        "E29",
+        "E32"
       ]
     }
   }

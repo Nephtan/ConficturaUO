@@ -1,4 +1,4 @@
-"""Close each saved smith material and payment in the two configured iron worlds, by attempt."""
+"""Close each saved smith material and payment in configured iron worlds, by attempt."""
 from collections import Counter
 from fractions import Fraction
 import json
@@ -15,7 +15,9 @@ import iron
 
 def process(data):
     name = data["args"]["label"]
-    assert name in ("lw124", "lw126") and data["success"] and len(data["boots"]) == 4
+    assert name in ("lw124", "lw126") or (data["args"].get("trade_audit") and data["tradeAudit"])
+    assert data["success"] and len(data["boots"]) == 4 and data["args"]["people"] == 4
+    assert data["args"]["journey"] and all(b["save"] == (i < 3) for i, b in enumerate(data["boots"]))
     people = next(samples(rows(data["boots"][0])))["people"]
     smith, = [i for i, p in people.items() if p["specialty"] == "Blacksmith"]
     miner, = [i for i, p in people.items() if p["job"] == "Miner"]
