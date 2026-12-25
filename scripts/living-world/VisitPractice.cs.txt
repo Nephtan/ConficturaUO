@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Server;
+using Server.Engines.XmlSpawner2;
 using Server.Items;
 using Server.Mobiles;
 using Server.Network;
@@ -15,6 +16,8 @@ namespace LW
         private static readonly Point3D Spawn = new Point3D(3579, 3423, 0);
         private static TrainingDummy near, far, pending;
         private static int count;
+        private static Mobile dispatched;
+        private static long gate, assigned;
 
         private static TrainingDummy Place(int[] offsets)
         {
@@ -64,7 +67,7 @@ namespace LW
 
         internal static void Enter(TrainingDummy target, Mobile from, BaseWeapon weapon)
         {
-            if (pending != null || (target != near && target != far) || !(from is PlayerMobile))
+            if (pending != null || dispatched != null || (target != near && target != far) || !(from is PlayerMobile))
                 throw new InvalidOperationException("Unexpected dummy entry");
             pending = target;
             ++count;
@@ -77,6 +80,37 @@ namespace LW
                 throw new InvalidOperationException("Incomplete dummy entry");
             Action("leave", target, from, weapon);
             pending = null;
+            dispatched = from;
+        }
+
+        // Keep the naturally evaluated time values. Do not recheck the bridge or advance its clock.
+        internal static DateTime Time(DateTime value, bool checking)
+        {
+            if (checking)
+                gate = value.Ticks;
+            else
+                assigned = value.Ticks;
+            return value;
+        }
+
+        private static bool UsesAttachments(PacketHandler handler)
+        {
+            return handler != null && handler.PacketID == 6 && handler.Ingame && handler.Length == 5 &&
+                handler.OnReceive == new OnPacketReceive(XmlAttach.UseReq);
+        }
+
+        internal static void Completed(NetState client, Mobile from)
+        {
+            if (dispatched == null)
+                return;
+            PacketHandler plain = PacketHandlers.GetHandler(6);
+            PacketHandler grid = PacketHandlers.Get6017Handler(6);
+            PacketHandler selected = client.GetHandler(6);
+            Add("route", count, DateTime.UtcNow.Ticks, from.Serial.Value, client.Mobile == from && from == dispatched,
+                UsesAttachments(plain), UsesAttachments(grid), UsesAttachments(selected), client.ContainerGridLines,
+                selected == plain, selected == grid, Visit.From(typeof(XmlAttach), "UseReq"),
+                gate, assigned, from.NextActionTime.Ticks);
+            dispatched = null;
         }
 
         private static void Action(string kind, TrainingDummy target, Mobile from, BaseWeapon weapon)
@@ -89,7 +123,8 @@ namespace LW
                 target.Swinging, (int)target.MaxSkill, fists.Lock, fists.BaseFixedPoint, from.Skills.GetBaseTotal(),
                 from.StrLock, from.DexLock, from.IntLock, from.RawStr, from.RawDex, from.RawInt,
                 from.LastStrGain.Ticks, GainWitness.Setting(), Visit.From(typeof(PacketHandlers), "UseReq"),
-                Visit.From(typeof(Mobile), "Use"), DateTime.Now.Ticks);
+                Visit.From(typeof(Mobile), "Use"), DateTime.Now.Ticks, Visit.From(typeof(XmlAttach), "UseReq"),
+                from.NextActionTime.Ticks);
         }
 
         internal static void Snapshot(Mobile from, string phase, int number)
@@ -105,7 +140,7 @@ namespace LW
                     else
                         far = d;
                 }
-            if (near == null || far == null || near.Deleted || far.Deleted || pending != null)
+            if (near == null || far == null || near.Deleted || far.Deleted || pending != null || dispatched != null)
                 throw new InvalidOperationException("Practice stations");
             Skill fists = from.Skills[SkillName.FistFighting];
             Add("cut", number, DateTime.UtcNow.Ticks, from.Serial.Value, phase, fists.BaseFixedPoint,

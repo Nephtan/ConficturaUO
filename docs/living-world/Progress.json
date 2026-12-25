@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T09:42:25Z",
-  "resume": "V7 retained failed core attribution. Complete V8 with both actual registration and frame plus native use clock. Prepare P11 configured 0/1 ownership before any request to revisit the startup stop. No overlapping runs.",
+  "updated": "2026-12-25T09:50:55Z",
+  "resume": "P11 configured 0/1 lease ownership and queue pressure before any expansion. P7 ten-person hold and I5 sector hold remain. No overlap. Carry G9 normal payment, livelihood renewal and offline behavior forward.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -84,7 +84,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "G8 differentiates strict wall-clock equality and a positive interval at zero cached delay. Verify mixed practice, actual controlled animals and normal training UI. Timed Progression matrix pending separate exposure.",
+      "next": "V8 confirms direct configured Blacksmith practice through XMLSpawner. Cover other stations and actor families, positive-interval Progression matrix when testing another substantive gap.",
       "reports": [
         "L1",
         "P2",
@@ -94,7 +94,8 @@
         "G7",
         "V5",
         "L2",
-        "G8"
+        "G8",
+        "V8"
       ]
     },
     {
@@ -277,7 +278,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "V7 controls and property corroborated, full check fails. Observe the selected XMLSpawner item use handler and preserve both real visits.",
+      "next": "Keep V7 failed. V8 confirms direct client handler and both lock returns. Cover mixed play, other protocols, ordinary parties, services, other stations and blinded observation.",
       "reports": [
         "E3",
         "E5",
@@ -291,7 +292,8 @@
         "V5",
         "L2",
         "V6",
-        "V7"
+        "V7",
+        "V8"
       ]
     },
     {
@@ -373,7 +375,8 @@
         "V5",
         "L2",
         "G8",
-        "L3"
+        "L3",
+        "V8"
       ]
     },
     "projectTruth": {
@@ -692,7 +695,8 @@
         "V3",
         "V5",
         "V6",
-        "V7"
+        "V7",
+        "V8"
       ]
     },
     "regressionSuites": {
@@ -728,7 +732,8 @@
         "V6",
         "G8",
         "G9",
-        "V7"
+        "V7",
+        "V8"
       ]
     },
     "connectedStories": {
@@ -803,7 +808,8 @@
         "G8",
         "G9",
         "L3",
-        "V7"
+        "V7",
+        "V8"
       ]
     },
     "cleanShutdown": {
@@ -931,7 +937,8 @@
         "V5",
         "L2",
         "G8",
-        "G9"
+        "G9",
+        "V8"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1760,6 +1767,13 @@
       "summary": "Retain the Blacksmith packet attribution failure despite visible practice and preserved property",
       "receipts": [
         "lw109.json.gz"
+      ]
+    },
+    "V8": {
+      "utc": "2026-12-25T09:50:55Z",
+      "summary": "Trace the real ClassicUO practice handler, both locks and the 500 ms gate across two saves",
+      "receipts": [
+        "lw110.json.gz"
       ]
     }
   }

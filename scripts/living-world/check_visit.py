@@ -274,6 +274,7 @@ def check(data):
     assert len(boots) == 3
     final = inspect(boots[2], False)
     if practice:
+        assert "useSite" in data["probes"], "Missing direct XMLSpawner and clock dispatch evidence"
         import check_lesson
         check_lesson.check(boots, (first, second, final))
     assert boots[1]["previous"] == boots[2]["previous"] == boots[0]["pair"]
@@ -320,8 +321,15 @@ def challenge(data):
         tests.extend([(0, "lesson", "enter", None, ""), (0, "lesson", "roll", None, ""),
                       (0, "lesson", "roll", 8, "99"), (0, "lesson", "roll", 9, "0"),
                       (0, "lesson", "roll", 11, "0"), (0, "lesson", "roll", 13, "False"),
-                      (0, "lesson", "enter", 29, "False"), (0, "lesson", "enter", 15, "8"),
+                      (0, "lesson", "enter", 29, "True"), (0, "lesson", "enter", 15, "8"),
+                      (0, "lesson", "enter", 32, "False"), (0, "lesson", "route", 4, "False"),
+                      (0, "lesson", "route", 5, "False"), (0, "lesson", "route", 6, "False"),
+                      (0, "lesson", "route", 7, "False"), (0, "lesson", "route", 10, "Unknown"),
+                      (0, "lesson", "route", 11, "False"), (0, "lesson", "route", 12, "999999999999999999"),
+                      (0, "lesson", "route", 14, "0"), (0, "lesson", "route", None, ""),
                       (0, "lesson", "leave", 28, "100"), (0, "lesson", "leave", 16, "True"),
+                      (0, "lesson", "leave\t2", 28, "0"), (0, "lesson", "enter\t3", 33, "0"),
+                      (0, "lesson", "route\t3", 13, "0"),
                       (1, "lesson", "cut", 6, "Up"), (2, "lesson", "cut", 6, "Locked"),
                       (1, "lesson", "cut", 8, "-1"), (2, "lesson", "cut", 5, "0"),
                       (2, "visit", "started", 18, "1000")])

@@ -36,6 +36,16 @@ def prepare(lab, meta, env):
         body = body.replace(end, end[:-1] + b"    LW.VisitPractice.Leave(this, from, weapon);\n        }")
         lab.atomic(target, body)
         meta["probes"]["practiceSite"] = lab.sha(target)
+        use = lab.safe(lab.stage / lab.SCRIPT / "Custom/XMLSpawner/XmlAttach/XmlAttach.cs")
+        body = use.read_bytes()
+        gate = b"TurnBasedCombatBridge.GetTime(from) >= from.NextActionTime"
+        after = b"from.NextActionTime = TurnBasedCombatBridge.GetTime(from) + TimeSpan.FromSeconds(0.5);"
+        lab.require(body.count(gate) == body.count(after) == 1, "Practice clock site")
+        body = body.replace(gate, b"LW.VisitPractice.Time(TurnBasedCombatBridge.GetTime(from), true) >= from.NextActionTime")
+        body = body.replace(after, b"from.NextActionTime = LW.VisitPractice.Time(TurnBasedCombatBridge.GetTime(from), false)"
+                            b" + TimeSpan.FromSeconds(0.5);\n                LW.VisitPractice.Completed(state, from);")
+        lab.atomic(use, body)
+        meta["probes"]["useSite"] = lab.sha(use)
     if meta["args"]["visit_report"]:
         target = lab.safe(lab.stage / lab.SCRIPT / "System/Misc/Statistics.cs")
         body = target.read_bytes()
@@ -207,7 +217,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
-                                 ("lesson", "cut|enter|leave|roll", 350),
+                                 ("lesson", "cut|enter|leave|roll|route", 350),
                                  ("steps", "rate|skill|save|item|template|report", 3000)):
         file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
         if file.exists():
