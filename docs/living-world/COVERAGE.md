@@ -44,6 +44,8 @@ Trace Behavior.cs ProcessTurnBasedPulse and timer OnTick through OnThink, Think 
 
 ## Owner precedence for isolated work
 
+Apply Jeremy's [25 December shared design rule and hybrid economy](ECONOMY.md) to all affected paths. The later approval supersedes earlier holds within its scope. Vendor, recipe, trade and persistence paths each need evidence on the candidate. No phase, acceptance check, pressure stop or human observation is waived.
+
 E/11/owner-choices.md current index and exact replies control. S/PLAN.md records historical sequence. This brief changes the starting question and leaves old runs paused. P1–P7 supersede conflicting original rules within scope.
 
 | Rule | Preserve and check |

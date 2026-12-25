@@ -1,5 +1,7 @@
 # Confictura · The Living World
 
+**Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
+
 **Branch development is active.** Jeremy superseded the observation-only limit for local development, experiments, tests and commits on LivingWorld. See the [current plan](DEVELOPMENT.md), [ledger](Progress.json) and [journal](JOURNAL.md). The launch and observation decisions below describe their original scope. No deployment, original checkout changes or unapproved fundamental rules.
 
 ## Original review decision
@@ -8,7 +10,7 @@
 
 [Original brief](LAUNCH.md) · [Coverage, decisions and release gates](COVERAGE.md) · [Source review, two studies and receipts](EVIDENCE.md)
 
-This proposal on LivingWorld is based on Shardfolk at `d08944ac2e3d2f0b1bafed9b5de2268011b17077`. Keep that snapshot and main at `4a549cf5dc08db817eb39f424c0ec8e9baabe149` intact. Shardfolk v2.4.4 supplies functional comparisons. Confictura owns the rules. Only disposable observation and read-only economic investigation are authorized.
+This proposal on LivingWorld is based on Shardfolk at `d08944ac2e3d2f0b1bafed9b5de2268011b17077`. Keep that snapshot and main at `4a549cf5dc08db817eb39f424c0ec8e9baabe149` intact. Shardfolk v2.4.4 supplies functional comparisons. Confictura owns the rules. The initial authorization covered disposable observation and read-only economic investigation.
 
 ## What the player should see
 
@@ -51,6 +53,8 @@ Keep Jeremy’s approved optimization order separate from P1–P7.
 7. Learn a few useful specialties through actual outcomes. Cap entries, age stale observations, preserve a stable career and test forgetting. No global price feeds, private inventories or borrowed memories.
 
 ## Test the market as seriously as the worker
+
+The following access comparison remains a control in the [current economic plan](ECONOMY.md). The approved sequence now includes vendor persistence, selective balance and timber. The original review stop below applied to the initial proposal.
 
 Use the same people, opening goods, time and customers for each comparison. First measure **existing rules**. Next improve **access only** at unchanged terms, isolating one missed public opportunity or quote discrepancy. Then, only if real use repeatedly outruns supply, compare **local replenishment** against that access control. Start with one product at one shop. Cap the shortfall by verified local consumption, current shelf gap, ordinary capacity and authorized funding. Reduce it on delivery, native refill or expiry. Recheck at settlement, accept actual goods once, and prevent a second refill or payout for the same need. Preserve solo retail fallback. No new purchase obligation without approval.
 

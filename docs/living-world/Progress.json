@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T15:15:14Z",
-  "resume": "Run the prespecified mixed Britain four once, no scale increase or change to P14. Finish the retained iron audit. Address first failed ordinary link under current rules.",
+  "updated": "2026-12-25T15:21:46Z",
+  "resume": "Read ECONOMY.md and DEVELOPMENT.md. Leave active lw139 (6914e527) unchanged as old baseline. After release reconcile E31b and finish the retained iron lineage review. Start HE1 vendor inventory from native source. Keep P14 unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Complete the second small Britain roster. Audit iron consumption for each paid item, distinguish livelihood and replacement from shelf replenishment.",
+      "next": "HE1 inventory all vendor paths and exception evidence before HE2. Keep same-world costs and actual purchase outcomes for all three pilot chains.",
       "reports": [
         "E1",
         "E2",
@@ -213,7 +213,8 @@
         "E26",
         "E27",
         "E30",
-        "E31"
+        "E31",
+        "HE0"
       ]
     },
     {
@@ -1195,12 +1196,14 @@
     "tradeOpportunities": {
       "ownerPolicy": "Open",
       "question": "Review resident-initiated demand, goods and services with human and resident counterparties under ordinary rules.",
-      "proof": "Open"
+      "proof": "Open",
+      "scope": "Apply approved hybridEconomy steps. Keep outstanding proof and any other job or service rule decisions separate."
     },
     "livelihoods": {
       "ownerPolicy": "Open",
       "question": "Review observed supply, training, demand, service price and earnings gaps before changes to job rules.",
-      "proof": "Open"
+      "proof": "Open",
+      "scope": "Apply approved hybridEconomy steps. Keep outstanding proof and any other job or service rule decisions separate."
     },
     "civicDebt": {
       "ownerPolicy": "Resolved",
@@ -1227,7 +1230,108 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "See DEVELOPMENT.md. No acceptance, economic rules or pressure stop changed."
+      "scope": "Order retained under ECONOMY.md. P14 unchanged."
+    },
+    "hybridEconomy": {
+      "ownerPolicy": "Approved for isolated incremental development",
+      "source": "Jeremy, 25 December 2026, relayed during lw139",
+      "policy": "ECONOMY.md",
+      "scope": "Across all systems compare base rule, resident judgment or execution, fixture or measurement and interaction. Record the human outcome, shared correction or retention, costs, fairness, compatibility, performance and rollback.",
+      "supersedes": "Prior economic hold only within the approved sequence. Preserve earlier controls and unresolved independent decisions.",
+      "baseline": "lw139 staged from 6914e527b0ab3d2acb20c0182b26899ddca7cbad before approval",
+      "pilots": [
+        "iron",
+        "timber",
+        "medical"
+      ],
+      "guardrails": [
+        "Native identity and custody, same legitimate rules",
+        "One policy at a time, matched starts, independent repeats, losses and cold custody",
+        "No restart reroll, new stock on reload, remote refresh, infinite buyer, closed money, free output or compulsory work",
+        "All thirteen phases, 34 checks and four milestones retained",
+        "Unconditional P14 and all existing isolation, safety, privacy, recovery and failure ceilings"
+      ],
+      "outstanding": "No decision needed to start. Unrelated fundamental changes and mechanisms beyond this scope remain with Jeremy.",
+      "proof": "Open",
+      "adoption": "Open",
+      "release": "Open",
+      "sequence": [
+        {
+          "id": "HE1",
+          "title": "Inventory every vendor",
+          "dependsOn": [],
+          "acceptance": "Runtime type, registration, instance, stock, terms, price and modifier, restock, persistence, exceptional path and distinct failure stage",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE2",
+          "title": "Stable identity and essential access",
+          "dependsOn": [
+            "HE1"
+          ],
+          "acceptance": "Save continuity and real lawful human and resident sale and purchase. Preserve scarcity. Compare actual due and not-due cases",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE3",
+          "title": "Recipe and price audit",
+          "dependsOn": [
+            "HE2"
+          ],
+          "acceptance": "Every recipe, cost, modifier, tax, rounding, spread and worst loop. Adjust selectively",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE4",
+          "title": "Consumption and replenishment",
+          "dependsOn": [
+            "HE3"
+          ],
+          "acceptance": "Bounded purchasing, tiered replenishment, real consumption, shelf changes, disposal and money reconciled",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE5",
+          "title": "Regional production and trade",
+          "dependsOn": [
+            "HE4"
+          ],
+          "acceptance": "34 towns, resources, physical travel, risk, demand and human opportunities",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE6",
+          "title": "Pilot complete chains",
+          "dependsOn": [
+            "HE5"
+          ],
+          "acceptance": "Mining, smithing, woodworking, tailoring and adventuring through setbacks, earned replacement, consumption, resale, net results and cold recovery",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        },
+        {
+          "id": "HE7",
+          "title": "Gated expansion",
+          "dependsOn": [
+            "HE6"
+          ],
+          "acceptance": "Four milestones and every existing release obligation, with P14 unchanged",
+          "implementation": "Pending",
+          "evidence": "Open",
+          "results": []
+        }
+      ]
     }
   },
   "failedRevisions": {
@@ -2233,6 +2337,11 @@
       "receipts": [
         "lw138.json.gz"
       ]
+    },
+    "HE0": {
+      "utc": "2026-12-25T15:21:46Z",
+      "summary": "Apply Jeremy's shared design rule and ordered hybrid economy",
+      "receipts": []
     }
   }
 }

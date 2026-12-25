@@ -1,5 +1,7 @@
 # What the evidence changes
 
+These are historical studies. Jeremy subsequently approved the [hybrid economy](ECONOMY.md), including selective price work and bounded purchasing and replenishment in isolation. This supersedes the earlier hold within that scope. Unapproved mechanisms remain distinct.
+
 [Decision](README.md) · [Coverage and status](COVERAGE.md)
 
 Two desk studies, no new game runs. Source paths use the pinned Shardfolk base in [LAUNCH.md](LAUNCH.md). S and E follow the [crosswalk](COVERAGE.md). Local references are outside the branch and remain untouched. Findings are selective source and receipt checks, not a full replay of the research archive.
@@ -60,7 +62,7 @@ For each need record initiator, supplier, payer, beneficiary, lot and parent ite
 
 Retain E/11/economy-implementation.md local allowance terms as historical controls. The 1,000 starter total credits prior grants once, with quarter reserve and district/world lifetime ceilings of 250,000/1,250,000. Practice materials have a 60 limit inside 500 over two hours. Verify effective settings before comparison. Protect established balances, old contracts, nonparticipating merchants and newcomer starter kits.
 
-| Separate hypothesis requiring Jeremy’s decision | Positive evidence required and reason to decline |
+| Separate hypothesis under the current scope | Positive evidence required and reason to decline |
 |---|---|
 | Partial fills | Repeated viable demand lost solely to lot mismatch. Prove atomic split, cost basis, remainder, cap, cancellation and restart. Reject double payment or inferior access. |
 | Consignment | Willing buyers and sellers miss each other in time. Compare existing home vendors first. Require title, custody, fee, expiry and reclaim proof. Decline if ordinary vendors are displaced. |
