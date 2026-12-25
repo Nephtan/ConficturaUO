@@ -29,6 +29,7 @@ namespace LW
                 settled = true;
             }
             List<string> pairs = new List<string>();
+            List<string> roster = new List<string>();
             int nests = 0, proxies = 0, members = 0, exact = 0, duplicates = 0, foreign = 0;
             int copies = 0, riders = 0, originals = 0, bonds = 0, attached = 0, contaminated = 0, over = 0;
             Dictionary<Mobile, bool> seen = new Dictionary<Mobile, bool>();
@@ -39,6 +40,31 @@ namespace LW
                     continue;
                 ++nests;
                 MonsterNestEntity proxy = nest.m_Entity as MonsterNestEntity;
+                // Compare raw membership even before the timer reattaches the reverse links.
+                XmlSpawner origin = nest.Spawner as XmlSpawner;
+                int enrolled = 0, correctType = 0;
+                if (origin != null && !origin.Deleted && origin.m_SpawnObjects != null)
+                {
+                    foreach (XmlSpawner.SpawnObject slot in origin.m_SpawnObjects)
+                    {
+                        foreach (object spawn in slot.SpawnedObjects)
+                        {
+                            if (spawn != nest)
+                                continue;
+                            ++enrolled;
+                            if (String.Equals(slot.TypeName, nest.GetType().Name, StringComparison.OrdinalIgnoreCase))
+                                ++correctType;
+                        }
+                    }
+                }
+                Guid source;
+                string key = origin != null && Guid.TryParse(origin.UniqueId, out source) ? source.ToString() : "-";
+                roster.Add(String.Join("\t", new object[] { "site", nest.Serial.Value,
+                    proxy == null ? 0 : proxy.Serial.Value, nest.GetType().Name, nest.MaxCount, nest.m_Spawn.Count,
+                    nest.Map == Map.Sosaria, nest.X, nest.Y, nest.Z,
+                    origin == null ? 0 : origin.Serial.Value, key, enrolled, correctType,
+                    origin != null && origin.Map == nest.Map, origin == null ? 0 : origin.X,
+                    origin == null ? 0 : origin.Y, nest.Spawner != null }));
                 if (proxy != null && !proxy.Deleted && proxy.OwnerNest == nest && proxy.Map == nest.Map &&
                     proxy.Location == nest.Location)
                     ++proxies;
@@ -47,6 +73,7 @@ namespace LW
                     ++members;
                     if (defender == null)
                         continue;
+                    roster.Add("member\t" + nest.Serial.Value + "\t" + defender.Serial.Value);
                     if (seen.ContainsKey(defender))
                         ++duplicates;
                     seen[defender] = true;
@@ -93,6 +120,7 @@ namespace LW
             File.AppendAllText("_lw/links.tsv", String.Join("\t", new object[] { mark, nests, proxies, members,
                 exact, duplicates, foreign, copies, riders, originals, bonds, attached, contaminated, over }) + "\n");
             File.WriteAllLines("_lw/" + mark + ".links", pairs.ToArray());
+            File.WriteAllLines("_lw/" + mark + ".roster", roster.ToArray());
         }
     }
 }
