@@ -240,6 +240,8 @@ def prepare(meta, args):
         install(meta, args.probe)
     if args.probe == "Town":
         env["LW_PEOPLE"] = str(args.people)
+    env["LW_GARDENS"] = str(int(args.prepare_gardens))
+    env["LW_STERILE"] = str(int(args.world == "empty"))
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
              "-RepositoryRoot", str(stage)], "register.log", env)
     meta["register"] = sha(stage / "docs/turn-based-combat/compatibility-register.csv")
@@ -319,7 +321,6 @@ def launch(meta, args, env, index, write):
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0)
     console = stage / "Data/Logs/Console.log"
-    offset = console.stat().st_size if console.exists() else 0
     meta["boots"].append(event)
     available(port)
     print("Starting", args.world, index, "save" if write else "read", flush=True)
@@ -328,7 +329,8 @@ def launch(meta, args, env, index, write):
         original = affinity()
         try:
             set_local(sum(1 << i for i in meta["logical"]))
-            proc = subprocess.Popen([str(stage / "ConficturaServer.exe"), "-service", "-nocache"],
+            flags = ["-service", "-nocache"] + (["-profile"] if args.profile else [])
+            proc = subprocess.Popen([str(stage / "ConficturaServer.exe"), *flags],
                                     cwd=stage, env=env, stdin=subprocess.DEVNULL, stdout=log,
                                     stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         finally:
@@ -366,8 +368,8 @@ def launch(meta, args, env, index, write):
                 event["observations"] = (folder / "recovery.tsv").read_text().splitlines()
     available(port)
     if console.exists():
-        raw = console.read_bytes()
-        part = raw[offset:] if len(raw) > offset else raw
+        # Main.FileLogger uses FileMode.Create for each service boot.
+        part = console.read_bytes()
         # Only phase names and numbers. Never retain connection summaries or messages.
         event["stalls"] = re.findall(r"STALL: ([a-zA-Z.]+) took ([0-9.,]+)s \(saving=(True|False)",
                                     part.decode("utf8", errors="replace"))
@@ -381,6 +383,30 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta)
     event["rows"] = rows
+    if args.profile:
+        timers = []
+        unknown = 0
+        for line in (folder / "timers.tsv").read_text().splitlines():
+            name, count, peak, total = line.split("\t")
+            if not re.fullmatch(r"(?:Delay(?:StateCall|CallTimer)\[)?(?:Server|LW)\.[\w.+<>\x60\[\]]+", name):
+                unknown += 1
+                name = "unclassified"
+            timers.append([name, int(count), int(peak), int(total)])
+        event["timers"] = sorted(timers, key=lambda row: -row[2])
+        event["unknownTimers"] = unknown
+    if args.prepare_gardens:
+        size, ticks = map(int, (folder / "gardens.tsv").read_text().split("\t"))
+        event["preparation"] = dict(ilBytes=size, ticks=ticks)
+    if args.probe == "Gardens":
+        data = (folder / "plots.tsv").read_text().splitlines()
+        require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
+                                       for row in data), "Plot evidence")
+        event["plantings"] = [dict(seed=int(seed), count=int(count), next=int(after),
+                                   ticks=int(ticks), digest=digest)
+                              for seed, count, after, ticks, digest in (row.split("\t") for row in data)]
+        if index:
+            require(event["plantings"][0]["digest"] == meta["boots"][0]["plantings"][-1]["digest"],
+                    "Crop mismatch after load")
     if args.probe == "Town":
         require(event.get("town") and event["town"][-1].endswith("\tTrue") and
                 rows[-1]["residents"] == rows[-1]["bodies"] == args.people, "Unfinished census")
@@ -413,17 +439,24 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery", "Books", "Town"])
+    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1)
+    parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--prepare-gardens", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    if args.profile:
+        require(args.probe == "Town" and args.people <= 10, "Only bounded diagnostic profiles")
+    require(not args.prepare_gardens or (args.profile and args.people == 0), "Unpopulated profile only")
     if args.probe == "Recovery":
         require(args.world == "empty" and not args.cold and args.seconds == 22, "Sterile recovery limits")
     else:
         require(args.arm == "native", "Unused observer mode")
     if args.probe == "Books":
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
+    if args.probe == "Gardens":
+        require(args.world == "empty" and args.cold and args.seconds == 8, "Sterile crop bounds")
     if args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
                 1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")

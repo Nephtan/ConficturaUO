@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using Server;
 using Server.Accounting;
+using Server.Diagnostics;
 using Server.Network;
 using Server.Custom.Confictura.Shardfolk;
 
@@ -56,6 +57,15 @@ namespace LW
                 ends[0].Port.ToString() != Environment.GetEnvironmentVariable("LW_PORT") ||
                 Accounts.Count != 0 || NetState.Instances.Count != 0 || !ResidentRegistry.Healthy)
                 throw new InvalidOperationException("Listener, CPU, identity or registry");
+            if (Environment.GetEnvironmentVariable("LW_GARDENS") == "1")
+            {
+                MethodInfo method = typeof(Server.Misc.Farms).GetMethod("PlantGardens");
+                Stopwatch preparation = Stopwatch.StartNew();
+                System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                preparation.Stop();
+                File.WriteAllText("_lw/gardens.tsv", method.GetMethodBody().GetILAsByteArray().Length +
+                    "\t" + preparation.Elapsed.Ticks);
+            }
             Clock.Start();
             Report("started");
             Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), delegate { Report("pulse"); });
@@ -80,6 +90,11 @@ namespace LW
         private static void End()
         {
             Report("end");
+            if (Core.Profiling)
+                using (StreamWriter writer = new StreamWriter("_lw/timers.tsv"))
+                    foreach (TimerProfile p in TimerProfile.Profiles)
+                        if (p.Count > 0 && (p.PeakTime.TotalMilliseconds >= 2 || p.TotalTime.TotalMilliseconds >= 20))
+                            writer.WriteLine(String.Join("\t", p.Name, p.Count, p.PeakTime.Ticks, p.TotalTime.Ticks));
             if (Environment.GetEnvironmentVariable("LW_SAVE") == "1")
             {
                 int before = saves;

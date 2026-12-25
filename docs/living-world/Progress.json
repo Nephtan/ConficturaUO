@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:22:32Z",
-  "resume": "P0 timer attribution and phase 01 join, then E3 real stock and sales.",
+  "updated": "2026-12-25T01:39:01Z",
+  "resume": "Compare the public economy and startup on main and the updated empty candidate. Instrument actual costs, custody and sales. Keep the account exclusion, frozen restore and zero-overlap guards.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -225,11 +225,13 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Measure TimerProfile peaks on the same isolated unpopulated world, then locate the owning path. Investigate cumulative work and proposed repair or containment before escalating.",
+      "next": "Reconcile remaining 250-minute, 200-minute, daily and color maintenance costs. Check full-host and six-processor controls, population ramp and service tails.",
       "reports": [
         "L1",
         "E2",
-        "P0"
+        "P0",
+        "Pdiag",
+        "Pplots"
       ]
     }
   ],
@@ -252,7 +254,8 @@
       "phase": "00",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "Pplots"
       ]
     },
     "projectTruth": {
@@ -260,7 +263,8 @@
       "status": "Active",
       "results": [
         "L1",
-        "I1"
+        "I1",
+        "I2"
       ]
     },
     "upstreamParity": {
@@ -274,7 +278,8 @@
       "phase": "02",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "I2"
       ]
     },
     "baseAndOmniAI": {
@@ -408,8 +413,10 @@
     },
     "regressionSuites": {
       "phase": "11",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "Pplots"
+      ]
     },
     "connectedStories": {
       "phase": "11",
@@ -421,7 +428,9 @@
       "status": "Active",
       "results": [
         "E2",
-        "P0"
+        "P0",
+        "Pdiag",
+        "Pplots"
       ]
     },
     "restoreRollback": {
@@ -444,8 +453,10 @@
       "results": []
     },
     "AIOverhaul6": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "I2"
+      ]
     },
     "originalEleven": {
       "status": "Open",
@@ -828,6 +839,29 @@
         "inv01.json",
         "inv02.json"
       ]
+    },
+    "Pdiag": {
+      "utc": "2026-12-25T01:31:30Z",
+      "summary": "First-use code preparation dominates the frozen gardening stall",
+      "receipts": [
+        "lw12.json.gz",
+        "lw13.json.gz"
+      ]
+    },
+    "Pplots": {
+      "utc": "2026-12-25T01:37:01Z",
+      "summary": "Compact garden placement passes ordered and native comparisons",
+      "receipts": [
+        "lw14.json.gz",
+        "lw15.json.gz",
+        "lw16.json.gz",
+        "lw17.json.gz"
+      ]
+    },
+    "I2": {
+      "utc": "2026-12-25T01:39:01Z",
+      "summary": "Inherited turn-based combat register drift isolated before script change",
+      "receipts": []
     }
   }
 }

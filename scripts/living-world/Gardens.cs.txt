@@ -1,0 +1,88 @@
+// Disposable sterile proof. Only the synchronous native garden call gets a fixed stream.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Items;
+using Server.Misc;
+
+namespace LW
+{
+    public static class Gardens
+    {
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += Run;
+        }
+
+        private static List<FarmableCrop> Crops()
+        {
+            List<FarmableCrop> result = new List<FarmableCrop>();
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is FarmableCrop)
+                    result.Add((FarmableCrop)item);
+            }
+            result.Sort(delegate(FarmableCrop a, FarmableCrop b) { return ((int)a.Serial).CompareTo((int)b.Serial); });
+            return result;
+        }
+
+        private static void Report(int seed, List<FarmableCrop> plants, int after, long ticks)
+        {
+            StringBuilder tuples = new StringBuilder();
+            foreach (FarmableCrop plant in plants)
+            {
+                if (plant.Deleted || plant.Parent != null || plant.Map == null || plant.Map == Map.Internal)
+                    throw new InvalidOperationException("Invalid placement");
+                tuples.AppendLine(String.Join("|", new object[] { plant.GetType().FullName,
+                    plant.ItemID, plant.Hue, plant.Amount, plant.Map.MapID, plant.X, plant.Y, plant.Z }));
+            }
+            using (SHA256 hash = SHA256.Create())
+            {
+                string digest = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(tuples.ToString()))).Replace("-", "");
+                File.AppendAllText("_lw/plots.tsv", String.Join("\t", new object[] {
+                    seed, plants.Count, after, ticks, digest }) + Environment.NewLine);
+            }
+        }
+
+        private static void Run()
+        {
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1")
+                throw new InvalidOperationException("Sterile worlds only");
+            FieldInfo field = typeof(Utility).GetField("m_Random", BindingFlags.NonPublic | BindingFlags.Static);
+            Random previous = (Random)field.GetValue(null);
+            List<FarmableCrop> initial = Crops();
+            bool first = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (first != (initial.Count == 0))
+                throw new InvalidOperationException("Unexpected starting crops");
+            Report(-1, initial, 0, 0);
+            foreach (int seed in first ? new int[] { 15, 42, 2311 } : new int[] { 77, 6006, 11799 })
+            {
+                Random stream = new Random(seed);
+                Stopwatch timer = new Stopwatch();
+                try
+                {
+                    field.SetValue(null, stream);
+                    timer.Start();
+                    Farms.PlantGardens();
+                    timer.Stop();
+                }
+                finally
+                {
+                    field.SetValue(null, previous);
+                }
+                foreach (FarmableCrop old in initial)
+                {
+                    if (!old.Deleted)
+                        throw new InvalidOperationException("Unrefreshed crop");
+                }
+                initial = Crops();
+                Report(seed, initial, stream.Next(), timer.Elapsed.Ticks);
+            }
+        }
+    }
+}
