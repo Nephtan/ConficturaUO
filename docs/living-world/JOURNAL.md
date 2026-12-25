@@ -1056,3 +1056,9 @@ Planned `lab.py lw155 --world frozen --cold --probe Town --people 4 --periods 2 
 Configured settings, logical path machinery, trade clocks and access passed after repairing the offline reuse of a consumed smith serial. No change to game or lab stage. Replayed check_provenance across lw22/47/54/55/124/126/146/151/152/153/155, check_smith_inputs on 124/126/146/151/152, check_work_pair and check_tool_access on 153/155. The historical missing donor cases remain unresolved. Native save / through wait / writer in ms in physical order 369.334 / 545.714 / 176.948, 355.184 / 538.989 / 184.507, 367.055 / 576.387 / 209.910 and 359.529 / 573.189 / 214.347. Writer can overlap. No pressure stop or account input. Stage released.
 
 Next lw156 as lw155 with --pair-work forward for the independent order check. Same gates and witness. Retain a missing common lot or nonparticipant. No selection for favorable exposure.
+
+## 2026-12-25 21:02 UTC · M1-6c · Confirm ten paid units in reverse order and retain the unsold nine
+
+[lw156](evidence/lw156.json.gz), 540dd0d5, [result](MINING.md#m1-6c--opposite-order-second-sale-to-the-blacksmith). Configured 6.166 s admission, 242.631 shared, 243.347 control and 242.189 refill. Cold reads 8.251 and 8.173 s. Miner lw-0/521. 10g and 10 actual retail units, net −2g versus −12g. No further extraction or renewal. Six settings checks and logical machine, stock, access, trade and provenance checks passed. Save / through wait / writer ms 363.807 / 548.993 / 185.704, 356.972 / 552.366 / 196.253, 396.011 / 631.730 / 236.497, 390.196 / 594.199 / 204.751. No timing attribution. Stage and port released. No game or price change.
+
+One mining compatibility witness on Data 370c8d91 is required by challenge_trade_audit. Run lw157 CatalogPair as lw149. Check matching and raw v4 against its own parent, compare initial terms to lw149 excluding the v1 missing clock. No broader inventory or price study.
