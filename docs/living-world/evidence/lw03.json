@@ -1,0 +1,359 @@
+{
+  "args": {
+    "label": "lw03",
+    "world": "frozen",
+    "cold": true,
+    "seconds": 8,
+    "source": "HEAD",
+    "overlay": [],
+    "probe": null
+  },
+  "helperPins": {
+    "stage": [
+      "4a8206a867cb2d1ed2790e72139d6f70d6546576446743654e7b23c30f1b6004",
+      [
+        "environment",
+        "isolate",
+        "available",
+        "truth"
+      ]
+    ],
+    "server": [
+      "c108580aee09a6896ddf08a07aa05e1923fba71772e7bc9c153ff5fcd931f212",
+      [
+        "sockets",
+        "audit"
+      ]
+    ],
+    "host_comparison": [
+      "722d26f196fcc99ff6eff6ff779111078f3c57649c5a97c41253d17dfb509986",
+      [
+        "topology",
+        "affinity",
+        "set_local"
+      ]
+    ]
+  },
+  "runner": "9fff454db826488231c5e805da4271f4d80d0b014f0b6c4e8237fc67b531027d",
+  "start": "2026-12-25T00:51:06.328886+00:00",
+  "boots": [
+    {
+      "index": 0,
+      "start": "2026-12-25T00:51:56.093912+00:00",
+      "forceCompile": true,
+      "save": true,
+      "audited": 4,
+      "startupSeconds": 17.551,
+      "exit": 4294967295,
+      "end": "2026-12-25T00:52:26.405680+00:00",
+      "environment": [
+        "24",
+        "24",
+        "1365",
+        "1",
+        "0",
+        "0",
+        "True"
+      ],
+      "rows": [
+        {
+          "kind": "started",
+          "ms": 0,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65589,
+          "items": 757467,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 555421696,
+          "private": 532295680,
+          "virtual": 839561216,
+          "handles": 438,
+          "queue": 0,
+          "processorTicks": 86562500,
+          "gc2": 6
+        },
+        {
+          "kind": "pulse",
+          "ms": 5129,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65586,
+          "items": 754008,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 559345664,
+          "private": 538234880,
+          "virtual": 856731648,
+          "handles": 439,
+          "queue": 930,
+          "processorTicks": 93750000,
+          "gc2": 6
+        },
+        {
+          "kind": "end",
+          "ms": 9932,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65577,
+          "items": 754420,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 596738048,
+          "private": 571502592,
+          "virtual": 876535808,
+          "handles": 439,
+          "queue": 131,
+          "processorTicks": 137656250,
+          "gc2": 6
+        },
+        {
+          "kind": "saved",
+          "ms": 13057,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65577,
+          "items": 739202,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 1,
+          "working": 742125568,
+          "private": 720080896,
+          "virtual": 1068048384,
+          "handles": 542,
+          "queue": 131,
+          "processorTicks": 159531250,
+          "gc2": 6
+        }
+      ],
+      "pauseMs": 510.1995,
+      "drainMs": 3120.1325,
+      "pair": {
+        "sequence": 1,
+        "files": 21,
+        "manifest": "1681C31B1CBE1B9CD35A09303598AF803A86138B9C1EB849764C8FDCAAE8E93F"
+      }
+    },
+    {
+      "index": 1,
+      "start": "2026-12-25T00:52:26.709055+00:00",
+      "forceCompile": true,
+      "save": false,
+      "audited": 4,
+      "startupSeconds": 17.471,
+      "exit": 4294967295,
+      "end": "2026-12-25T00:52:54.131253+00:00",
+      "environment": [
+        "24",
+        "24",
+        "1365",
+        "1",
+        "0",
+        "0",
+        "True"
+      ],
+      "rows": [
+        {
+          "kind": "started",
+          "ms": 0,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65577,
+          "items": 754420,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 543584256,
+          "private": 519856128,
+          "virtual": 846950400,
+          "handles": 431,
+          "queue": 0,
+          "processorTicks": 82812500,
+          "gc2": 6
+        },
+        {
+          "kind": "pulse",
+          "ms": 5017,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65578,
+          "items": 753779,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 554795008,
+          "private": 530403328,
+          "virtual": 847527936,
+          "handles": 432,
+          "queue": 1257,
+          "processorTicks": 90937500,
+          "gc2": 6
+        },
+        {
+          "kind": "end",
+          "ms": 9981,
+          "cpu": 24,
+          "word": 4,
+          "accounts": 0,
+          "clients": 0,
+          "mobiles": 65612,
+          "items": 755487,
+          "bodies": 0,
+          "residents": 0,
+          "healthy": "True",
+          "saves": 0,
+          "working": 583598080,
+          "private": 558157824,
+          "virtual": 867368960,
+          "handles": 432,
+          "queue": 83,
+          "processorTicks": 138281250,
+          "gc2": 6
+        }
+      ]
+    }
+  ],
+  "success": true,
+  "otherMiB": 2096.7,
+  "head": "cd7db2372d36b9aad6705ef36aff5ac7523d2faf",
+  "source": "cd7db2372d36b9aad6705ef36aff5ac7523d2faf",
+  "dataTree": "436bc698c1f3110627372ec80a9e72c3d4070cc3",
+  "edits": {},
+  "truth": {
+    "runtime": 6761,
+    "project": 6754,
+    "duplicates": 0,
+    "missing": [],
+    "unlisted": [
+      "custom/quests/castledioexplorernote.cs",
+      "custom/quests/wishmastergrottofixtures.cs",
+      "custom/travel/alternatedecorationdoors.cs",
+      "custom/travel/maddukesmanorsidedoors.cs",
+      "custom/travel/ordainruinssidedoors.cs",
+      "custom/travel/serpentislandcastlesidedoors.cs",
+      "custom/travel/stormgianttowersidegate.cs"
+    ]
+  },
+  "changes": {
+    "System/Misc/SocketOptions.cs": {
+      "original": "277cdd7f049dde3b5e8adf6081e6bf6a88d4827e8783390970a62445936c15f3",
+      "isolated": "b00b4a10db45a1bc3c7c838cce4b5998256da3780490fdc7f11509f794393655"
+    },
+    "System/Misc/ServerList.cs": {
+      "original": "6b7679fd656b3ad700e0e5a41f17af1a72516fcaa0823e7d037a10872248897f",
+      "isolated": "5b22a9a6c05a0e768fa5d01504c2589201d8780f6fd289c5286a1312356c1cc8"
+    },
+    "System/Misc/Settings.cs": {
+      "original": "f84910ec37d1226767e40d99fb60329f725bdf1523f6ade58c66fbb78da35528",
+      "isolated": "4af2352661ab1fd9dab5531012b1b609082fa408782d59a4bf316ed8c9be1fcc"
+    },
+    "System/Misc/Accounts.cs": {
+      "original": "27414d22adb2a63266467d87089eef37a0b4bd5680058f5f57ad0707d358440f",
+      "isolated": "ffd06153360eb5439c9369cd5fb36064bf13f4a157b454b1bc57bbdfd52a8cd8"
+    },
+    "System/Misc/CrashGuard.cs": {
+      "original": "58d98c23e3e1f0c2a3a146bd20e54cb5396084a07af7ffe4c80276ab6593b11e",
+      "isolated": "52870fc7633a2c04465f9c642c531bf2873afc574aa175c06b521703a058b58f"
+    },
+    "System/Misc/AutoRestart.cs": {
+      "original": "d4d786969b52b6b0e1a11e16d92797f48afa3c94e473f5ecfa9ce2523228f337",
+      "isolated": "df8b2baef6e651353f85c4dd1200fcaad4b9f5d7cd47315c1b35bb84c5398107"
+    },
+    "System/Commands/ConvertPlayers.cs": {
+      "original": "af717c873551fb3b2d0642b3b53118a97905555ad5f30a38b200dd5f288479ab",
+      "isolated": "6b7e3caf1fecc4b2124f38b9c9088c634b7493b6a01d885ac1ee35cb8c5dd169"
+    },
+    "System/Misc/Reporting.cs": {
+      "original": "4997b022771a77169f94af4e681c94a2c6fc64fb87be7ad1758debe339c3f893",
+      "isolated": "0fb9d9ba5886571a680e39ac9b83259e75c0567ed3d13d89a090a02971bd62ab"
+    },
+    "System/Misc/Logs.cs": {
+      "original": "4f4ace24f764dd14dc31c0b4cb0057eb5f15778e031c55aedb6ce036a824cfac",
+      "isolated": "81832082ae7fa14117f79113c44ae8cdd17872c7bab6bdf78566cb5b28585cf5"
+    },
+    "System/Commands/ExportWSC.cs": {
+      "original": "6791f9cedee2fe801c5cf8757c9b9daf30531307b16203429a76d66e53fa49e5",
+      "isolated": "9a2a2d2b9e641f26debc98a82ea15de3f295428dd548faff64651e71a3702ec9"
+    },
+    "Custom/OrbRemoteServer/OrbServer.cs": {
+      "original": "20dbeb81de455b3a412780bc4d55b5d26bfbf5aecc6a1a9afdfd1c11f0bcbe14",
+      "isolated": "4607da2440e0fbd18f8ba352ead886aabe8c8dc82ba10e139fe9e31a46122001"
+    },
+    "System/Chat/General/IrcConnection.cs": {
+      "original": "aeb167de6ed2159626e5e319e9c1e549255de4f63dee932f1e6b12c690849d43",
+      "isolated": "7e926cab0af59fa5b1f852315690f4ae7946f12a5a097e00a94f4a7970f56aed"
+    },
+    "System/Chat/General/MultiConnection.cs": {
+      "original": "09a3e6554ead12c974fa65dc5ba0712fc2f7d147bbce5eebf6ad7aae94125c4d",
+      "isolated": "ab2d8e99e5326806a76598764c11bb959ec859ecb80e89bf56637d28a45742b3"
+    },
+    "System/Obsolete/Obsolete.cs": {
+      "original": "891cdf235bb71982ae86c20569989ec75fc7721252afb8d7b1a148b0ea8d5d24",
+      "isolated": "4d4ad91b2740de503cf5d8710210ccf6f6479d8ce27fb4858628f46458bdbe73"
+    },
+    "System/Gumps/Guilds/GuildCharterGump.cs": {
+      "original": "d53110de645a0966eba217f398313e9eb43b459d14bebdc6ee30f66894ac2b36",
+      "isolated": "8c9bea521e60e1dd40e63b7eef31b5996b5d8432f14f2f2a2d7e439b9a6ccf6b"
+    },
+    "Items/Books/BulletinBoards/PatchBoard.cs": {
+      "original": "920d55a4cd511f2938607cb062eefb067b82a186bf6c8b76eea1f8bb0cccc985",
+      "isolated": "57a98fd37635b41b8ca8dad5bbd20ee028ad816a9e0430096a43b12a5dfe7568"
+    },
+    "System/Commands/Commands/Commands.cs": {
+      "original": "315774f49fa8676b0540e8d2c2c189331141651ab7cd0b0461606b0b9776b017",
+      "isolated": "61012d941da5f4ab2b873f1ba14cdc40b99d8e230f1adcda1845ab251a6e83c1"
+    },
+    "Custom/XMLSpawner/BaseXmlSpawner.cs": {
+      "original": "3c99be1e1f2ef689de45612364b4186b8491b359043edbde4afd7a6eb0f624d5",
+      "isolated": "0b4aae655510bfa02c84055f86fecaf68f3d82d7de3c52e5ca757785ce07901f"
+    },
+    "Custom/Voting/VoteItem.cs": {
+      "original": "1006fa6f9cca4c65c0583be174379bf428b66b1ed339161aedeb0aa5415ffcf1",
+      "isolated": "3154d07486b8fabd310586c553504aa36f4122c37da3d20167e620fa67ef0edf"
+    }
+  },
+  "logical": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  "port": 39274,
+  "probes": {
+    "Session": "3bcd7ee41f8dff7dc66982bfafaf65b7058de666aa279a522012d01f476c203f"
+  },
+  "addressLimit": 2147483648,
+  "exe": "620dae9befbd89d8e6b55cd53cff7a377bccd3cc3f030b678a33fbe09813209b",
+  "register": "996eb2d4ef6f950ceb8bb7b7f7c3f3c8c58d3c970dba84f62f362a7ecc220c42",
+  "input": {
+    "fixture": "776c6ca5baccce38fb50d85c4c3543b164efb67a339be3223695d7b31e47d87e",
+    "included": 19,
+    "originalAccounts": 0
+  },
+  "stageMiB": 515.4,
+  "endMiB": 655.9,
+  "end": "2026-12-25T00:52:54.877938+00:00"
+}

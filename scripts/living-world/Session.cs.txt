@@ -1,0 +1,96 @@
+// Disposable test overlay. No commands, network writes or player identifiers.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Session
+    {
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static readonly FieldInfo QueueLength = typeof(Timer).GetField("m_QueueCountAtSlice",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        private static int saves;
+        private static bool ended;
+        private static int limit;
+
+        public static void Configure()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Path.GetFullPath(Core.BaseDirectory) != Environment.CurrentDirectory || QueueLength == null ||
+                !Int32.TryParse(Environment.GetEnvironmentVariable("LW_SECONDS"), out limit) || limit < 2 ||
+                limit > 43200 || !Directory.Exists("_lw") || File.Exists("_lw/done"))
+                throw new InvalidOperationException("Unexpected stage");
+        }
+
+        public static void Initialize()
+        {
+            EventSink.WorldSave += delegate { ++saves; };
+            EventSink.ServerStarted += Started;
+            EventSink.Shutdown += delegate
+            {
+                if (ended)
+                    File.WriteAllText("_lw/done", "shutdown");
+            };
+        }
+
+        private static void Started()
+        {
+            IPEndPoint[] ends = Listener.EndPoints;
+            using (Process p = Process.GetCurrentProcess())
+            {
+                File.WriteAllText("_lw/environment.tsv", String.Join("\t", new object[] {
+                    Core.ProcessorCount, Environment.ProcessorCount, p.ProcessorAffinity.ToInt64(),
+                    ends.Length, Accounts.Count, NetState.Instances.Count, ResidentRegistry.Healthy }));
+                if (p.ProcessorAffinity.ToInt64() != Int64.Parse(Environment.GetEnvironmentVariable("LW_MASK")))
+                    throw new InvalidOperationException("Incorrect processor affinity");
+            }
+            if (ends.Length != 1 || !ends[0].Address.Equals(IPAddress.Loopback) ||
+                ends[0].Port.ToString() != Environment.GetEnvironmentVariable("LW_PORT") ||
+                Accounts.Count != 0 || NetState.Instances.Count != 0 || !ResidentRegistry.Healthy)
+                throw new InvalidOperationException("Listener, CPU, identity or registry");
+            Clock.Start();
+            Report("started");
+            Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), delegate { Report("pulse"); });
+            Timer.DelayCall(TimeSpan.FromSeconds(limit), End);
+        }
+
+        private static void Report(string kind)
+        {
+            using (Process p = Process.GetCurrentProcess())
+            {
+                File.AppendAllText("_lw/counts.tsv", String.Join("\t", new object[] {
+                    kind, Clock.ElapsedMilliseconds, Core.ProcessorCount, IntPtr.Size, Accounts.Count,
+                    NetState.Instances.Count, World.Mobiles.Count, World.Items.Count, ResidentRegistry.Count,
+                    ResidentRegistry.ActiveCount, ResidentRegistry.Healthy, saves, p.WorkingSet64,
+                    p.PrivateMemorySize64, p.VirtualMemorySize64, p.HandleCount, QueueLength.GetValue(null),
+                    p.TotalProcessorTime.Ticks, GC.CollectionCount(2) }) + Environment.NewLine);
+            }
+        }
+
+        private static void End()
+        {
+            Report("end");
+            if (Environment.GetEnvironmentVariable("LW_SAVE") == "1")
+            {
+                int before = saves;
+                Stopwatch elapsed = Stopwatch.StartNew();
+                World.Save(false, false);
+                long pause = elapsed.ElapsedTicks;
+                World.WaitForWriteCompletion();
+                if (saves != before + 1 || ResidentStore.Writing || !ResidentRegistry.Healthy)
+                    throw new InvalidOperationException("Native save refused or incomplete");
+                File.WriteAllText("_lw/save.tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
+                Report("saved");
+            }
+            ended = true;
+            Core.Kill(false);
+        }
+    }
+}

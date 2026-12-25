@@ -1,0 +1,400 @@
+"""Single-process local lab. Run with -B, from the dedicated LivingWorld checkout.
+Only reduced, non-identifying observations go to the receipt. No live input path."""
+import argparse
+import ast
+from contextlib import contextmanager
+import ctypes as c
+from datetime import datetime, timezone
+import hashlib
+import json
+import msvcrt
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import unquote
+from xml.etree import ElementTree as ET
+import zipfile
+
+root = Path.cwd().resolve()
+here = Path(__file__).resolve().parent
+scratch = root / "output/lw"
+research = Path(r"D:\ConficturaUOTestTools\Research\Shardfolk")
+frozen = research / "Recovery/Worlds/dec13"
+fixture_pin = "776c6ca5baccce38fb50d85c4c3543b164efb67a339be3223695d7b31e47d87e"
+ref = "d08944ac2e3d2f0b1bafed9b5de2268011b17077"
+MSBUILD = Path(r"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe")
+pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
+SCRIPT = "Data/Scripts/"
+register = "scripts/Generate-TurnBasedCombatCompatibility.ps1"
+inventory = "docs/codebase-audit/outputs/cross-tree-runtime-inventory.csv"
+port = 39274
+MiB = 2**20
+GiB = 2**30
+pins = {
+    "stage": ("4a8206a867cb2d1ed2790e72139d6f70d6546576446743654e7b23c30f1b6004",
+              ("environment", "isolate", "available", "truth")),
+    "server": ("c108580aee09a6896ddf08a07aa05e1923fba71772e7bc9c153ff5fcd931f212",
+               ("sockets", "audit")),
+    "host_comparison": ("722d26f196fcc99ff6eff6ff779111078f3c57649c5a97c41253d17dfb509986",
+                        ("topology", "affinity", "set_local"))
+}
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    with path.open("rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def safe(path):
+    require(path.is_relative_to(stage) and path.resolve() == path, "Outside assigned scratch")
+    return path
+
+
+def atomic(path, data):
+    safe(path).write_bytes(data)
+
+
+def helpers():
+    # Reuse just these pinned functions without importing or executing the earlier lab.
+    for name, (pin, names) in pins.items():
+        path = research / "Lab" / (name + ".py")
+        require(sha(path) == pin, "Historical helper changed")
+        nodes = [n for n in ast.parse(path.read_text("utf-8-sig")).body
+                 if isinstance(n, ast.FunctionDef) and n.name in names]
+        require(len(nodes) == len(names), "Missing helper")
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), globals())
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=root, timeout=120).decode("utf-8").strip()
+
+
+def space():
+    require(shutil.disk_usage(research).free > 102*GiB and shutil.disk_usage(root).free > 4*GiB,
+            "Reserve reached")
+
+
+def preflight():
+    require(root == Path(r"C:\Users\nepht\.codex\worktrees\4c7b\ConficturaUO-main")
+            and here == root / "scripts/living-world" and scratch.resolve() == scratch
+            and git("branch", "--show-current") == "LivingWorld", "Wrong worktree")
+    require(git("merge-base", ref, "HEAD") == ref, "Wrong base")
+    space()
+    helpers()
+    scratch.mkdir(exist_ok=True, parents=True)
+    require(bool(git("check-ignore", "output/lw")), "Scratch must be ignored")
+
+
+def usage(paths):
+    return sum(p.stat().st_size for path in paths for p in path.rglob("*")
+               if p.is_file() and not p.is_symlink())
+
+
+@contextmanager
+def exclusive():
+    global stage
+    with (scratch / "guard").open("a+b") as lock:
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        require(not list(scratch.glob("run-*")) and not list(root.glob("lwtmp*")),
+                "Unreconciled LivingWorld stage")
+        available(port)
+        runs = [p for p in (research / "Runs").iterdir() if p.name != "Clients"]
+        require(sum((p / "ConficturaServer.exe").exists() for p in runs) < 2, "Stage limit")
+        other = usage(runs + [scratch])
+        require(other + 1600*MiB < 4*GiB, "Scratch reserve")
+        with tempfile.TemporaryDirectory(dir=scratch, prefix="run-") as home:
+            stage = Path(home)
+            require(stage.resolve() == stage and stage.parent == scratch, "Stage root")
+            yield other
+
+
+def restore():
+    manifest = frozen / "manifest.json"
+    require(sha(manifest) == fixture_pin and not (stage / "Saves").exists(), "Frozen manifest")
+    entries = json.loads(manifest.read_text("utf-8-sig"))["entries"]
+    require(len(entries) == 20 and "Saves/Accounts/accounts.xml" in entries, "Unexpected checkpoint")
+    count = 0
+    for rel, digest in entries.items():
+        if rel == "Saves/Accounts/accounts.xml":
+            continue
+        src = frozen / "data" / rel
+        dest = safe(stage / rel)
+        require(re.fullmatch(r"Saves/(Attachments|ChatBeta8|Guilds|Items|Mobiles)/[A-Za-z0-9.]+", rel)
+                and src.resolve() == src and sha(src) == digest and not dest.exists(), "Frozen input")
+        dest.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(src, dest)
+        require(sha(dest) == digest and sha(src) == digest, "Copy verification")
+        count += 1
+    require(count == 19 and not (stage / "Saves/Accounts").exists() and sha(manifest) == fixture_pin,
+            "Account exclusion")
+    return dict(fixture=fixture_pin, included=count, originalAccounts=0)
+
+
+def verify_pair():
+    folder = stage / "ShardfolkState"
+    key, expected = (folder / "HEAD").read_text("utf-8-sig").split()
+    require(re.fullmatch("[0-9]{16}-[0-9a-f]{32}", key) and not (folder / "pending").exists(),
+            "Generation key")
+    bundle = safe(folder / key)
+    manifest = safe(bundle / "manifest.sha256")
+    require(sha(manifest) == expected.lower(), "Generation manifest")
+    rows = manifest.read_text("utf-8-sig").splitlines()
+    files = set()
+    for row in rows:
+        digest, relative = row.split("  ")
+        require((relative.startswith("Saves/") or relative == "profiles.xml")
+                and sha(safe(bundle / relative)) == digest.lower(), "Generation digest")
+        if relative.startswith("Saves/"):
+            require(sha(safe(stage / relative)) == digest.lower(), "Native copy differs")
+        files.add(relative)
+    require(len(files) == len(rows) == 21 and "profiles.xml" in files and "Saves/Accounts/accounts.xml" in files,
+            "Pair incomplete")
+    return dict(sequence=int(key[:16]), files=len(files), manifest=expected)
+
+
+def command(args, log, env):
+    output = safe(stage / log)
+    with output.open("wb") as stream:
+        run = subprocess.run(args, cwd=stage, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, timeout=240, creationflags=subprocess.CREATE_NO_WINDOW)
+    if run.returncode:
+        print(output.read_text(errors="replace")[-1500:])
+        raise RuntimeError("Build or registry failure " + log)
+
+
+def prepare(meta, args):
+    head = git("rev-parse", "HEAD")
+    source = git("rev-parse", args.source + "^{commit}")
+    require(git("merge-base", ref, source) == ref and git("merge-base", source, head) == source,
+            "Source outside authorized ancestry")
+    package = safe(stage / "input.zip")
+    git("archive", "--format=zip", "-0", "-o", str(package), source, "Data", register, inventory, "*.dll", "Spawns")
+    with zipfile.ZipFile(package) as archive:
+        for name in archive.namelist():
+            require(not Path(name).anchor and ".." not in Path(name).parts and
+                    not set(name.lower().split("/")).intersection({"saves", "logs", "backups", "accounts.xml"}),
+                    "Not a clean source archive")
+        archive.extractall(stage)
+    package.unlink()
+    delta = {}
+    changes = set(filter(None, git("diff", "--name-only", "HEAD", "--", "Data").splitlines()))
+    changes.update(git("ls-files", "--others", "--exclude-standard", "--", "Data").splitlines())
+    if args.source == "HEAD":
+        require(changes == set(args.overlay), "Declare each Data edit explicitly with --overlay")
+        for name in sorted(changes):
+            require(name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))
+                    and (root / name).resolve() == root / name, "Unreviewed candidate path")
+            dest = safe(stage / name)
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(root / name, dest)
+            delta[name] = sha(dest)
+    else:
+        require(not args.overlay, "Historical source with edits")
+    require(git("rev-parse", "HEAD") == head, "Source changed")
+    meta.update(head=head, source=source, dataTree=git("rev-parse", source + ":Data"),
+                edits=delta, truth=truth(stage))
+    logs = stage / SCRIPT / "System/Misc/Logs.cs"
+    atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
+    meta["changes"] = isolate(stage, port)
+    env = environment(stage)
+    logical = [group[0] for group in topology()[:6]]
+    meta.update(logical=logical, port=port, probes={})
+    env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
+               LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
+    core = stage / "Data/System/Source"
+    command([str(MSBUILD), str(core / "Server.csproj"), "/nologo", "/v:minimal", "/noAutoResponse", "/nr:false",
+             "/t:Rebuild", "/p:Configuration=Release", "/p:Platform=x86", "/p:UseSharedCompilation=false",
+             "/p:ImportDirectoryBuildProps=false", "/p:ImportDirectoryBuildTargets=false"], "build.log", env)
+    for name in ("ConficturaServer.exe", "ConficturaServer.exe.config"):
+        shutil.copyfile(core / "bin/Release" / name, stage / name)
+    exe = stage / "ConficturaServer.exe"
+    raw = exe.read_bytes()
+    pos = struct.unpack_from("<I", raw, 60)[0]
+    require(raw[pos:pos+6] == b"PE\0\0L\1", "Release x86 only")
+    meta["addressLimit"] = (4 if struct.unpack_from("<H", raw, pos+22)[0] & 32 else 2)*GiB
+    meta["exe"] = sha(exe)
+    print("Built Release x86", source[:10], "with", len(delta), "edits", flush=True)
+    install(meta, "Session")
+    if args.probe:
+        install(meta, args.probe)
+    command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
+             "-RepositoryRoot", str(stage)], "register.log", env)
+    meta["register"] = sha(stage / "docs/turn-based-combat/compatibility-register.csv")
+    if args.world == "frozen":
+        meta["input"] = restore()
+    return env
+
+
+def install(meta, name):
+    src = here / (name + ".cs.txt")
+    dest = safe(stage / SCRIPT / ("LW" + name + ".cs"))
+    require(not dest.exists() and src.resolve() == src, "Probe name")
+    shutil.copyfile(src, dest)
+    meta["probes"][name] = sha(dest)
+
+
+fields = ("kind ms cpu word accounts clients mobiles items bodies residents healthy saves working private virtual "
+          "handles queue processorTicks gc2").split()
+
+
+def samples(folder, meta):
+    file = folder / "counts.tsv"
+    rows = []
+    if file.exists():
+        for line in file.read_text("utf-8-sig").splitlines():
+            row = line.split("\t")
+            require(len(row) == len(fields) and row[0] in ("started", "pulse", "end", "saved") and
+                    row[10] == "True" and all(x.isdecimal() for i, x in enumerate(row) if i not in (0, 10)),
+                    "Invalid numeric observation")
+            record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
+            require(record["virtual"] + 256*MiB < meta["addressLimit"] and record["clients"] ==
+                    record["accounts"] == 0, "Headroom or connection stop")
+            if rows and record["kind"] == "pulse":
+                require(record["ms"] - rows[-1]["ms"] <= 20000, "Sample gap")
+            rows.append(record)
+        if len(rows) >= 5:
+            for key in ("queue", "handles"):
+                require(not all(a[key] < b[key] for a, b in zip(rows[-5:], rows[-4:])), "Growth of " + key)
+    return rows
+
+
+def diagnostics():
+    for path in (stage / "console.txt", stage / "Data/Logs/Console.log"):
+        if path.exists():
+            body = path.read_text(errors="replace")
+            for line in body.splitlines():
+                if re.search(r"\berror CS[0-9]{4}\b|LW(Session|Recovery)\.cs\(", line, re.I):
+                    print(line[:350])
+            print("Exception classes", sorted(set(re.findall(r"\b[A-Za-z.]{1,90}Exception\b", body)))[:12],
+                  "markers", {k: body.count(k) for k in ("Scripts:", "Listening:", "Exiting", "ERROR", "Failed")})
+            for method in re.findall(r"^\s+at ((?:LW|Server)\.[A-Za-z0-9.<>_]+)\(", body, re.M)[:8]:
+                print(method)
+
+
+def launch(meta, args, env, index, write):
+    folder = safe(stage / "_lw")
+    folder.mkdir()
+    env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index))
+    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0)
+    meta["boots"].append(event)
+    available(port)
+    print("Starting", args.world, index, "save" if write else "read", flush=True)
+    start = time.monotonic()
+    with safe(stage / "console.txt").open("wb") as log:
+        original = affinity()
+        try:
+            set_local(sum(1 << i for i in meta["logical"]))
+            proc = subprocess.Popen([str(stage / "ConficturaServer.exe"), "-service", "-nocache"],
+                                    cwd=stage, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                    stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+        finally:
+            set_local(original)
+        try:
+            check = 0
+            ready = None
+            while proc.poll() is None:
+                now = time.monotonic()
+                require(now - start < args.seconds + 150, "Service time limit")
+                if now >= check:
+                    space()
+                    rows = samples(folder, meta)
+                    if rows:
+                        if not ready:
+                            ready = now
+                            event["startupSeconds"] = round(now-start, 3)
+                        require(now - ready < rows[-1]["ms"]/1000 + 20, "No service pulse")
+                        if rows[-1]["ms"] < 1000*(args.seconds-1):
+                            audit(proc.pid, port, True)
+                            event["audited"] += 1
+                    else:
+                        audit(proc.pid, port, False)
+                    check = now + (3 if ready else 0.8)
+                time.sleep(0.1)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(15)
+                event["forced"] = True
+            event.update(exit=proc.returncode, end=utc())
+    available(port)
+    if (folder / "environment.tsv").exists():
+        observed = (folder / "environment.tsv").read_text().split("\t")
+        require(len(observed) == 7 and all(x.isdecimal() for x in observed[:6])
+                and observed[6] in ("True", "False"), "Environment record")
+        event["environment"] = observed
+        print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
+    rows = samples(folder, meta)
+    event["rows"] = rows
+    require((folder / "done").exists() and (folder / "done").read_text() == "shutdown"
+            and event["audited"] and rows[0]["kind"] == "started"
+            and rows[-1]["kind"] == ("saved" if write else "end"), "Incomplete boot or listener evidence")
+    if write:
+        pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
+        event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
+    folder.rename(safe(stage / ("_lw" + str(index))))
+    print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("label", type=str)
+    parser.add_argument("--world", choices=("empty", "frozen"), default="empty")
+    parser.add_argument("--cold", action="store_true")
+    parser.add_argument("--seconds", type=int, default=8)
+    parser.add_argument("--source", default="HEAD")
+    parser.add_argument("--overlay", action="append", default=[])
+    parser.add_argument("--probe", choices=[])
+    args = parser.parse_args()
+    require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
+            re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
+    preflight()
+    out = scratch / (args.label + ".json")
+    require(not out.exists(), "New run ID required")
+    meta = dict(args=vars(args), helperPins=pins, runner=sha(Path(__file__)), start=utc(),
+                boots=[], success=False)
+    with exclusive() as used:
+        meta["otherMiB"] = round(used/MiB, 1)
+        try:
+            env = prepare(meta, args)
+            meta["stageMiB"] = round(usage([stage])/MiB, 1)
+            require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
+            launch(meta, args, env, 0, args.cold)
+            if args.cold:
+                require(verify_pair() == meta["boots"][0]["pair"], "Child source drift")
+                launch(meta, args, env, 1, False)
+                require(verify_pair() == meta["boots"][0]["pair"], "Unexpected child writes")
+            meta["endMiB"] = round(usage([stage])/MiB, 1)
+            meta["success"] = True
+        except Exception as reason:
+            diagnostics()
+            meta["failure"] = type(reason).__name__
+            raise
+        finally:
+            meta["end"] = utc()
+            with out.open("x", encoding="utf8") as receipt:
+                json.dump(meta, receipt, indent=2)
+                receipt.write("\n")
+    require(not stage.exists(), "Stage remains")
+    available(port)
+    print("Released stage and port", args.label, flush=True)
+
+
+if __name__ == "__main__":
+    main()
