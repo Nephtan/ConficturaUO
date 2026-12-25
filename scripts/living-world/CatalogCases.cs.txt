@@ -1,0 +1,346 @@
+// Disposable serializer controls. No customer, payment, estate, fixture or external service.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Shelf = Server.Mobiles.ShopShortages.Shelf;
+
+namespace LW
+{
+    public static class CatalogCases
+    {
+        private const int Sentinel = 123771338;
+        private const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        private static readonly DateTime Prior = new DateTime(2026, 10, 10, 10, 11, 12, DateTimeKind.Local);
+        private static int Checks;
+        private static int Rejected;
+        private static readonly List<string> Log = new List<string>();
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Check(bool pass, string message)
+        {
+            if (!pass)
+                throw new InvalidOperationException(message);
+            ++Checks;
+        }
+
+        private static byte[] Encode(Action<BinaryFileWriter> action)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                BinaryFileWriter w = new BinaryFileWriter(stream, true);
+                action(w);
+                w.Write(Sentinel);
+                w.Close();
+                return stream.ToArray();
+            }
+        }
+
+        private static byte[] Record(int version, List<SBInfo> books, Dictionary<string, Shelf> carry)
+        {
+            return Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(version);
+                ShopShortages.Write(w, books, carry, Prior);
+                if (version == 4)
+                    ShopCatalog.Write(w, books);
+            });
+        }
+
+        private static Dictionary<string, Shelf> Decode(BaseVendor merchant, List<SBInfo> books, byte[] data)
+        {
+            books.Clear();
+            BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(data)));
+            try
+            {
+                DateTime clock = Prior.AddDays(3);
+                int version = reader.ReadInt();
+                Dictionary<string, Shelf> absent = ShopCatalog.Load(merchant, books, reader, version, ref clock);
+                Check(clock.Kind == DateTimeKind.Local && clock == (version < 3 ? Prior.AddDays(3) : Prior), "clock");
+                Check(reader.ReadInt() == Sentinel && reader.Position == data.Length, "alignment");
+                return absent;
+            }
+            finally
+            {
+                reader.Close();
+            }
+        }
+
+        private static void Invalid(BaseVendor vendor, List<SBInfo> books, byte[] data)
+        {
+            try
+            {
+                Decode(vendor, books, data);
+                throw new InvalidOperationException("invalid accepted");
+            }
+            catch (InvalidDataException) { ++Rejected; }
+            catch (EndOfStreamException) { ++Rejected; }
+        }
+
+        private static bool Same(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; ++i)
+                if (a[i] != b[i])
+                    return false;
+            return true;
+        }
+
+        private static GenericBuyInfo Iron(int amount, int hue)
+        {
+            GenericBuyInfo row = new GenericBuyInfo(typeof(IronIngot), 5, 16, 0x1BF2, hue);
+            row.Amount = amount;
+            row.PriceScalar = 113;
+            return row;
+        }
+
+        private static string Key(List<SBInfo> books, int index)
+        {
+            MethodInfo f = typeof(ShopShortages).GetMethod("Products", BindingFlags.NonPublic | BindingFlags.Static);
+            IEnumerable<KeyValuePair<string, GenericBuyInfo>> keys =
+                (IEnumerable<KeyValuePair<string, GenericBuyInfo>>)f.Invoke(null, new object[] { books });
+            foreach (KeyValuePair<string, GenericBuyInfo> pair in keys)
+                if (index-- == 0)
+                    return pair.Key;
+            throw new InvalidOperationException("missing key");
+        }
+
+        private static GenericBuyInfo First(List<SBInfo> books, out int position)
+        {
+            int at = 0;
+            foreach (SBInfo book in books)
+            {
+                ++at;
+                if (book.BuyInfo.Count > 0)
+                {
+                    position = at;
+                    return book.BuyInfo[0];
+                }
+            }
+            throw new InvalidOperationException("No retail goods");
+        }
+
+        private static void Legacy(BaseVendor vendor, List<SBInfo> books)
+        {
+            byte[] empty = Encode(delegate(BinaryFileWriter w) { w.Write(0); });
+            Check(Decode(vendor, books, empty) == null, "legacy empty");
+            byte[] initial = Record(4, books, null);
+            int position;
+            GenericBuyInfo first = First(books, out position);
+            int capacity = first.MaxAmount;
+            string key = Key(books, 0);
+            Check(capacity > 0, "legacy positive capacity");
+            Decode(vendor, books, empty);
+            Check(Same(initial, Record(4, books, null)), "legacy repeated draw");
+            byte[] old = Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(1);
+                w.WriteEncodedInt(position);
+                w.WriteEncodedInt(capacity);
+                w.WriteEncodedInt(100000);
+                w.WriteEncodedInt(7);
+                w.WriteEncodedInt(0);
+            });
+            Check(Decode(vendor, books, old) == null && First(books, out position).Amount == 0, "legacy position");
+            Decode(vendor, books, old);
+            Check(First(books, out position).Amount == 0, "legacy position repeat");
+
+            string hidden = new String('K', 43) + "=";
+            byte[] deficit = Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(2);
+                w.WriteEncodedInt(capacity + 10);
+                w.Write(key);
+                w.WriteEncodedInt(9);
+                w.Write(hidden);
+                w.WriteEncodedInt(0);
+            });
+            Dictionary<string, Shelf> saved = Decode(vendor, books, deficit);
+            Check(saved.Count == 1 && saved[hidden].Limit == -1 && saved[hidden].Missing == 9, "hidden deficit");
+            first = First(books, out position);
+            Check(first.Amount == 0 && first.MaxAmount == capacity + 10, "large deficit");
+            byte[] withDebt = Record(4, books, saved);
+            saved = Decode(vendor, books, deficit);
+            Check(Same(withDebt, Record(4, books, saved)), "legacy debt repeat");
+            saved = Decode(vendor, books, withDebt);
+            Check(Same(withDebt, Record(4, books, saved)), "legacy debt carried");
+
+            // A v3 writer had no active flag. A previously unseen retail key must
+            // not be supplied as a side effect of migration.
+            byte[] partial = Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(3);
+                w.Write(Prior.Ticks);
+                w.Write(key);
+                w.WriteEncodedInt(14);
+                w.WriteEncodedInt(4);
+                w.Write(hidden);
+                w.WriteEncodedInt(78);
+                w.WriteEncodedInt(57);
+                w.Write((string)null);
+            });
+            saved = Decode(vendor, books, partial);
+            int active = 0;
+            foreach (SBInfo book in books)
+                active += book.BuyInfo.Count;
+            first = First(books, out position);
+            Check(active == 1 && first.Amount == 4 && first.MaxAmount == 14 && Key(books, 0) == key, "v3 one active");
+            Check(saved.Count == 1 && saved[hidden].Amount == 57 && saved[hidden].Limit == 78, "v3 unplaced");
+            byte[] converted = Record(4, books, saved);
+            saved = Decode(vendor, books, partial);
+            Check(Same(converted, Record(4, books, saved)), "v3 repeat");
+            saved = Decode(vendor, books, converted);
+            Check(Same(converted, Record(4, books, saved)), "v3 continuity");
+            byte[] none = Record(3, new List<SBInfo>(), null);
+            Check(Decode(vendor, books, none) == null, "v3 absent");
+            foreach (SBInfo book in books)
+                Check(book.BuyInfo.Count == 0, "v3 no unbacked line");
+            Log.Add(String.Join("\t", new object[] { "legacy", vendor.GetType().Name, capacity,
+                initial.Length, withDebt.Length, converted.Length, books.Count }));
+        }
+
+        private static void Current(BaseVendor merchant, List<SBInfo> books)
+        {
+            books.Clear();
+            SBInfo iron = new RSIngotsMain();
+            books.Add(iron);
+            iron.BuyInfo.Clear();
+            iron.BuyInfo.Add(Iron(0, 0));
+            iron.BuyInfo.Add(Iron(11, 0));
+            iron.BuyInfo.Add(Iron(16, 101));
+            GenericSellInfo interest = (GenericSellInfo)iron.SellInfo;
+            interest.Add(typeof(IronIngot), 33);
+            interest.Add(typeof(ShadowIronIngot), 17);
+            string one = Key(books, 0);
+            Check(Key(books, 1) == one + ".1" && Key(books, 2) != one, "ordinals");
+            string hidden = new String('V', 43) + "=";
+            Dictionary<string, Shelf> carry = new Dictionary<string, Shelf>();
+            carry.Add(hidden, new Shelf(11, 3));
+            byte[] current = Record(4, books, carry);
+            for (int pass = 0; pass < 3; ++pass)
+            {
+                carry = Decode(merchant, books, current);
+                Check(books.Count == 1 && books[0].GetType() == typeof(RSIngotsMain), "book");
+                List<GenericBuyInfo> offers = books[0].BuyInfo;
+                Check(offers.Count == 3 && offers[0].Amount == 0 && offers[1].Amount == 11 &&
+                    offers[2].Amount == 16 && offers[2].Hue == 101 && offers[1].Price == 6 &&
+                    offers[1].BasePrice == 5 && offers[1].PriceScalar == 113, "terms");
+                Check(Key(books, 0) == one && Key(books, 1) == one + ".1", "order");
+                GenericSellInfo table = (GenericSellInfo)books[0].SellInfo;
+                Check(table.PlainWorkshopQuote(typeof(IronIngot), 0) == 16 &&
+                    table.PlainWorkshopQuote(typeof(ShadowIronIngot), 0) == 8, "purchasing");
+                Check(carry.Count == 1 && carry[hidden].Amount == 3, "carry");
+                Check(Same(current, Record(4, books, carry)), "repeat exact");
+            }
+            Log.Add(String.Join("\t", new object[] { "round", merchant.GetType().Name, current.Length, 3 }));
+            byte[] broken = new byte[current.Length - 8];
+            Array.Copy(current, broken, broken.Length);
+            Invalid(merchant, books, broken);
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w) { w.Write(5); }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(4);
+                w.Write(-1L);
+            }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(4);
+                w.Write(Prior.Ticks);
+                w.Write((string)null);
+                w.WriteEncodedInt(129);
+            }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(4);
+                w.Write(Prior.Ticks);
+                w.Write((string)null);
+                ShopCatalog.Write(w, new List<SBInfo> { iron });
+            }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(4);
+                w.Write(Prior.Ticks);
+                w.Write((string)null);
+                w.WriteEncodedInt(1);
+                w.Write(typeof(IronIngot).FullName);
+            }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(4);
+                w.Write(Prior.Ticks);
+                w.Write((string)null);
+                w.WriteEncodedInt(1);
+                w.Write(typeof(RSIngotsMain).FullName);
+                w.WriteEncodedInt(0);
+                w.WriteEncodedInt(2);
+                for (int i = 0; i < 2; ++i)
+                {
+                    w.Write(typeof(IronIngot).FullName);
+                    w.Write(3);
+                }
+            }));
+            Decode(merchant, books, current);
+        }
+
+        private static void Exercise(BaseVendor vendor)
+        {
+            FieldInfo global = typeof(Utility).GetField("m_Random", BindingFlags.Static | BindingFlags.NonPublic);
+            Random original = (Random)global.GetValue(null);
+            int start = Checks;
+            int invalid = Rejected;
+            try
+            {
+                List<SBInfo> books = (List<SBInfo>)typeof(BaseVendor).GetProperty("SBInfos", Hidden).GetValue(vendor, null);
+                Random expected = new Random(3137);
+                global.SetValue(null, new Random(3137));
+                Legacy(vendor, books);
+                Check(Utility.Random(1000000) == expected.Next(1000000), "migration touched world random");
+                Current(vendor, books);
+                Check(Rejected - invalid == 7, "missing negative");
+                Check(typeof(StockRoll).GetField("m_Import", BindingFlags.Static | BindingFlags.NonPublic)
+                    .GetValue(null) == null, "leaked roll");
+                global.SetValue(null, new Random(3137));
+                expected = new Random(3137);
+                for (int i = 0; i < 64; ++i)
+                {
+                    Check(StockRoll.Random(9) == expected.Next(9), "ordinary draw");
+                    Check(StockRoll.Random(3, 19) == 3 + expected.Next(19), "ordinary count");
+                    Check(StockRoll.RandomMinMax(15, 10) == 10 + expected.Next(6), "ordinary bounds");
+                    Check(StockRoll.RandomBool() == (expected.Next(2) == 0), "ordinary bool");
+                }
+                Log.Add(String.Join("\t", new object[] { "checks", vendor.GetType().Name, Checks - start, Rejected - invalid }));
+            }
+            finally
+            {
+                global.SetValue(null, original);
+                vendor.Delete();
+            }
+        }
+
+        private static void Observe(string phase)
+        {
+            if (phase != "end")
+                return;
+            if (World.Loading || World.Saving || NetState.Instances.Count != 0 || !ResidentRegistry.Healthy ||
+                ResidentRegistry.Count != 0 || DialogueProvider.Available ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != "0")
+                throw new InvalidOperationException("Sterile shop cases only");
+            Exercise(new Blacksmith());
+            Exercise(new IronWorker());
+            Exercise(new Miner());
+            Log.Add("done\t" + Checks + "\t" + Rejected);
+            File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
+        }
+    }
+}

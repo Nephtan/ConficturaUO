@@ -764,6 +764,12 @@ def launch(meta, args, env, index, write):
     if args.prepare_gardens:
         size, ticks = map(int, (folder / "gardens.tsv").read_text().split("\t"))
         event["preparation"] = dict(ilBytes=size, ticks=ticks)
+    if args.probe == "CatalogCases":
+        data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
+        require(len(data) == 10 and all(re.fullmatch(
+            r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner)(?:\t[0-9]+){2,5}", x) for x in data[:-1])
+                and re.fullmatch(r"done\t[0-9]+\t21", data[-1]), "Catalog case evidence")
+        event["catalog"] = data
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
@@ -954,7 +960,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus"])
+                                             "VendorCensus", "CatalogCases"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1128,6 +1134,11 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and not args.compare and not args.color_audit and
                 args.periods == 1 and not args.other_reader, "Zero resident vendor inventory only")
+    if args.probe == "CatalogCases":
+        require(args.world == "empty" and not args.cold and args.seconds == 8 and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
+                not args.people and not args.profile and not args.color_audit and args.periods == 1 and
+                not args.other_reader and not args.overlay, "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")
