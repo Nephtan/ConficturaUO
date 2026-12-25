@@ -123,7 +123,11 @@ def observe(boot, actor, limit):
 
 def compare(data):
     assert data["args"]["tool_access"] and data["choices"]["reference"] == pin
-    assert data["choices"]["policy"] == "access" and not data["args"]["common"]
+    assert data["choices"]["policy"] == "access"
+    a = data["args"]
+    if a["common"]:
+        assert a["trade_audit"] and a["common"] == 1 and a["periods"] == 2 and a["seconds"] == 240
+        assert a["keep_register"] and not a["roster"] and data["input"]["originalAccounts"] == 0
     audited = report(data)
     people = {int(v[2]): v[4:7] for v in rows(data["boots"][0]) if v[1] == "state"}
     assert len(people) == data["args"]["people"]
@@ -134,6 +138,14 @@ def compare(data):
     for name, trial in paths(data):
         branch = audited["arms"][name]
         periods = result["arms"][name] = dict(gaps=branch["gaps"], tools=branch["tools"], work=[], reads=[])
+        if a["common"] and trial["success"]:
+            from check_trade_audit import inspect, roles
+            clocks = {}
+            for i, b in enumerate(trial["boots"]):
+                stage = inspect(b, clocks, roles(data), data["flow"]["articleAfterSale"])
+                assert not any(x["unplaced"] for x in stage["charges"])
+                if i:
+                    assert b["previous"] == trial["boots"][i-(1 if b["save"] else 2)]["pair"]
         for b in trial["boots"][1:]:
             end = max((int(v[0]) for v in rows(b)), default=0)
             part = dict(full=[observe(b, actor, end) for actor in people])

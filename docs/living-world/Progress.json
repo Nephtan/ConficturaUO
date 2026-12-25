@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T19:52:26Z",
-  "resume": "M1 only. Both fresh starts lw151 and lw152 at 8c64f2c1 ended with no tool. Read MINING.md M1-4, ECONOMY.md, DEVELOPMENT.md and check lease first. One disposable trade-audited H36 comparison from a shared ordinary work period, no adoption. Keep P14.",
+  "updated": "2026-12-25T19:53:29Z",
+  "resume": "M1 only. Read MINING.md M1-4, ECONOMY.md, DEVELOPMENT.md and check lease first. Inspect or perform lw153 mining access comparison once. P14 remains unconditional. Do not repeat unexposed trials.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-4 only. Trace local and player search completion, compare the experimental tool route from a shared work cut. Preserve skill, cost, return and cold ownership.",
+      "next": "M1-4 lw153 only. Inspect local and public eligibility then actual travel and paid recovery or first failure.",
       "reports": [
         "E1",
         "E2",
@@ -223,7 +223,8 @@
         "HE2d",
         "M1-0",
         "M1-1",
-        "M1-B"
+        "M1-B",
+        "M1-4"
       ]
     },
     {
@@ -720,7 +721,8 @@
         "M1-2",
         "M1-3",
         "M1-A",
-        "M1-B"
+        "M1-B",
+        "M1-4"
       ]
     },
     "professionLivelihoods": {
@@ -769,7 +771,8 @@
         "M1-1",
         "M1-2",
         "M1-A",
-        "M1-B"
+        "M1-B",
+        "M1-4"
       ]
     },
     "residentExchange": {
@@ -1059,7 +1062,8 @@
         "M1-2",
         "M1-3",
         "M1-A",
-        "M1-B"
+        "M1-B",
+        "M1-4"
       ]
     },
     "cleanShutdown": {
@@ -1505,7 +1509,8 @@
         "M1-2",
         "M1-3",
         "M1-A",
-        "M1-B"
+        "M1-B",
+        "M1-4"
       ],
       "exposure": {
         "admission": 6,
@@ -1516,14 +1521,22 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-4",
+      "next": "lw153",
       "confirmed": 0,
       "firstBreak": "No Buy contact for a digging tool, both starts",
       "pausedHypotheses": [
         "price",
         "renewal",
         "post-sale demand"
-      ]
+      ],
+      "comparison": {
+        "receipt": "lw153",
+        "ordinary": 240,
+        "perArm": 240,
+        "minutesOfflineCredit": 0,
+        "status": "Predeclared",
+        "exposed": false
+      }
     }
   },
   "failedRevisions": {
@@ -2952,6 +2965,23 @@
       "ending": 3,
       "firstBreak": "No reaching Buy for a digging tool",
       "decision": "No unchanged repeat"
+    },
+    "M1-4": {
+      "utc": "2026-12-25T19:53:29Z",
+      "summary": "Fork one mining life with a trade witness and the same failed-search history",
+      "receipts": [],
+      "adoption": false,
+      "policy": "H36 disposable only",
+      "priorNoExposure": [
+        "lw69"
+      ],
+      "intended": "lw153",
+      "stops": [
+        "P14",
+        "all prior lab limits",
+        "unplaced import",
+        "unexplained parent change"
+      ]
     }
   }
 }

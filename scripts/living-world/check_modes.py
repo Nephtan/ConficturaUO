@@ -191,6 +191,17 @@ def check():
                   ("--roster", "mixed"), ("--arch", "x64"), ("--tool-access",), ("--cpu", "six")):
         assert accepts(*request, *extra) is not True
         checks += 1
+    access = tuple(("--world frozen --cold --probe Town --people 4 --periods 2 --seconds 240 --chain --cycle "
+                    "--checkout --slots --cpu dual --pair-work forward --tool-access").split())
+    observed = (*access, "--trade-audit", "--common", "1")
+    assert accepts(*access) is True and accepts(*observed, "--keep-register") is True
+    assert accepts(*access, "--common", "1") is not True and accepts(*observed) is not True
+    checks += 4
+    for extra in (("--seconds", "239"), ("--people", "10"), ("--periods", "3"), ("--common", "0"),
+                  ("--roster", "mixed"), ("--arch", "x64"), ("--request-gate",), ("--cpu", "six"),
+                  ("--continuity",), ("--queue-audit",), ("--follow-miner",), ("--journey",)):
+        assert accepts(*observed, "--keep-register", *extra) is not True
+        checks += 1
     progress = ("--probe", "Progression", "--cold", "--periods", "2")
     passing = ("--probe", "Passing", "--seconds", "18")
     assert accepts(*passing) is not True

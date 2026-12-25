@@ -31,6 +31,10 @@ def compare(lab, args, meta, env):
     current = meta["boots"][0]["pair"]
     prior = frames(meta["boots"][0])[1]
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
+    if args.trade_audit:
+        from check_trade_audit import imports, roles, rows
+        _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
+        lab.require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
 
     def child(write, parent, closed):
         lab.require(lab.verify_pair() == parent, "Work source drift")
@@ -44,6 +48,10 @@ def compare(lab, args, meta, env):
         saved = event.get("pair", parent)
         lab.require((not write or saved["sequence"] == parent["sequence"] + 1) and
                     lab.verify_pair() == saved, "Unverified work child")
+        if args.trade_audit:
+            previous = event["previous"] = lab.verify_pair(previous=True)
+            lab.require(previous == (parent if write else meta["boots"][-2]["previous"]),
+                        "Changed previous mining generation")
         return saved, end
 
     for _ in range(args.common):

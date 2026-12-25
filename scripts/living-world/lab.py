@@ -335,7 +335,7 @@ def prepare(meta, args):
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta, args.cycle)
-        if args.continuity:
+        if args.continuity or args.trade_audit:
             import market_window
             market_window.install(sys.modules[__name__], meta)
         if args.journey:
@@ -1058,7 +1058,11 @@ def main():
             "Cumulative Town periods only until all automatic generations are reconciled")
     require(not args.journey or (args.continuity and args.periods == 2 and args.seconds == 480),
             "Journey requires two ordinary configured work periods")
-    require(not args.trade_audit or (args.journey and not args.roster and not args.service_origin),
+    # A short shared work period witnesses the mining failure before either H36 branch.
+    mining_pair = (args.tool_access and args.trade_audit and args.pair_work and args.common == 1 and
+                   args.periods == 2 and args.seconds == 240 and args.keep_register and not args.roster and
+                   not args.field_trace and not args.drain and not args.queue_audit and __debug__)
+    require(not args.trade_audit or mining_pair or (args.journey and not args.roster and not args.service_origin),
             "Ordinary four-person trade witness only")
     require(not args.follow_miner or (args.trade_audit and args.probe == "Town" and args.district is None and
                                       args.keep_register and not args.field_trace and not args.profile and
@@ -1072,7 +1076,8 @@ def main():
     require(not args.service_origin or (args.field_trace and args.district == 7),
             "Only the first surveyed Lodoria address")
     require(not args.tool_access or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
-                                     not args.common and not args.continuity), "Tool radius comparison bounds")
+                                     (not args.common or mining_pair) and not args.continuity),
+            "Tool radius comparison bounds")
     require(not args.request_gate or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
                                      not args.tool_access and not args.common and not args.roster and
                                      not args.continuity and args.seconds == 300 and args.periods == 2),

@@ -75,14 +75,13 @@ with lab.exclusive():
                     request_gate.install(lab, {})
                     files = [lab.stage / bandage if f == lab.root / bandage else f for f in files]
                 chain.install(lab, {}, "--cycle" in sys.argv)
-                if "--continuity" in sys.argv:
+                if "--continuity" in sys.argv or "--trade-audit" in sys.argv:
                     import market_window
-                    sys.argv.remove("--continuity")
+                    if "--continuity" in sys.argv:
+                        sys.argv.remove("--continuity")
                     market_window.install(lab, {})
-                if "--journey" in sys.argv:
-                    import journey
+                if "--journey" in sys.argv or "--trade-audit" in sys.argv:
                     lab.require("Town" in sys.argv and "--cycle" in sys.argv, "Missing Town probes")
-                    sys.argv.remove("--journey")
                     sys.argv.remove("Town")
                     meta = {"probes": {}}
                     lab.install(meta, "Town")
@@ -105,7 +104,13 @@ with lab.exclusive():
                         shutil.copyfile(lab.root / begging, lab.stage / begging)
                         lab.require(files.count(lab.root / begging) == 1, "Begging source path")
                         files[files.index(lab.root / begging)] = lab.stage / begging
-                    journey.install(lab, meta, district, trace, service, careers)
+                    if "--journey" in sys.argv:
+                        import journey
+                        sys.argv.remove("--journey")
+                        journey.install(lab, meta, district, trace, service, careers)
+                    else:
+                        lab.require("--tool-access" in sys.argv and not (trace or service or careers or district),
+                                    "Trade-only witness requires the mining pair")
                     if "--trade-audit" in sys.argv:
                         import trade_audit
                         sys.argv.remove("--trade-audit")
