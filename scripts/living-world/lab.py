@@ -258,6 +258,9 @@ def prepare(meta, args):
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta, args.cycle)
+        if args.continuity:
+            import market_window
+            market_window.install(sys.modules[__name__], meta)
         if args.pair_work:
             import work_trial
             work_trial.install(sys.modules[__name__], meta)
@@ -329,6 +332,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
+    dual_cadence = meta["args"].get("ladder") or meta["args"].get("continuity")
     if file.exists():
         if meta["args"].get("slots"):
             count = int(safe(folder / "locked.tsv").read_text())
@@ -350,13 +354,13 @@ def samples(folder, meta, event):
             if len(rows) > 1 and record["kind"] == "pulse":
                 require(record["ms"] - rows[-2]["ms"] <= 20000, "Sample gap")
             for key in ("queue", "handles"):
-                sustained_growth(rows, key, key, meta["args"].get("ladder"))
+                sustained_growth(rows, key, key, dual_cadence)
     queues = folder / "queues.tsv"
     if queues.exists():
         counters = [list(map(int, x.split("\t"))) for x in queues.read_text().splitlines()]
         event["queues"] = counters
         for i, key in enumerate(("waiting", "routes", "reserved"), 1):
-            sustained_growth(counters, i, key, meta["args"].get("ladder"))
+            sustained_growth(counters, i, key, dual_cadence)
     return rows
 
 
@@ -364,7 +368,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -648,6 +652,7 @@ def main():
     parser.add_argument("--roster", choices=["timber", "mixed"])
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
     parser.add_argument("--common", type=int, default=0)
+    parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
@@ -674,6 +679,11 @@ def main():
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
+    require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
+                                   args.cpu == "dual" and args.arch == "x86" and not args.roster and
+                                   not args.pair_work and not args.overlay and args.source == "HEAD" and
+                                   (args.periods, args.seconds) in ((1, 960), (2, 480), (4, 240))),
+            "Use the same 960 work seconds, one to four save intervals")
     require(not args.common or args.pair_work, "A common prefix requires a matched work trial")
     require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    not args.compare and not args.overlay and args.source == "HEAD" and
@@ -720,7 +730,7 @@ def main():
                 1 <= args.periods <= 12 and 30 <= args.seconds <= 14400, "Scale bounds")
     elif args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
-                1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")
+                1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity), "Town bounds")
     elif args.probe not in ("Bags", "Dressings"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and

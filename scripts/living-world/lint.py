@@ -57,6 +57,10 @@ with lab.exclusive():
                 harvest = lab.SCRIPT + "Trades/Harvest"
                 shutil.copytree(lab.root / harvest, lab.stage / harvest)
                 chain.install(lab, {}, "--cycle" in sys.argv)
+                if "--continuity" in sys.argv:
+                    import market_window
+                    sys.argv.remove("--continuity")
+                    market_window.install(lab, {})
                 if "--pair-work" in sys.argv:
                     import work_trial
                     sys.argv.remove("--pair-work")

@@ -1,0 +1,128 @@
+"""Separate an actual batch veto from an offer merely seen while the pack contained ingots."""
+from collections import Counter
+import json
+import sys
+
+from check_cycle import read
+from check_town import row
+from check_offers import batch, contact, examine
+from check_work_pair import audit_path
+from work_pair import paths
+
+
+def orders(boot, enhanced):
+    active, calls, other, refresh, unknown = {}, [], [], [], []
+    prior = None
+    for line in boot.get("town", []):
+        v = line.split("\t")
+        ms, tag = int(v[0]), v[1]
+        item, prior = prior, None
+        if tag == "batchstep" and v[3] == "settlement":
+            assert enhanced and len(v) == 8
+            if item:
+                assert [str(item[k]) for k in ("buyer", "product", "units", "gold")] == [v[2], *v[4:7]]
+                assert (item["decision"]["preferred"] == "True") == (v[7] == "1")
+                item["caller"] = "settlement"
+            else:
+                assert v[7] == "0"  # early SupplyOrder denial
+            continue
+        if tag == "contact" and v[6] in ("order", "noorder"):
+            result = row(contact, v)
+            if item:
+                assert all(result[k] == item[k] for k in ("buyer", "owner", "opened", "product", "units", "gold"))
+                assert (result["stage"] == "order") == (item["decision"]["preferred"] == "True")
+                item["caller"] = "valuation"
+            else:
+                assert result["stage"] == "noorder"  # early SupplyOrder denial
+            continue
+        if tag == "refresh":
+            assert enhanced
+            _, _, actor, shop, kind, earlier, later = v
+            before, after = int(earlier), int(later)
+            assert 0 < before <= after
+            refresh.append(dict(ms=ms, actor=int(actor), shop=int(shop), kind=kind,
+                                before=before, after=after, changed=after != before))
+        if tag == "contact" and v[6] == "compare":
+            item = row(contact, v)
+            actor = item["buyer"]
+            assert actor not in active
+            elapsed = item["clock"] - item["opened"]
+            active[actor] = dict(**item, protected=elapsed < 60*10**7,
+                                 inWindow=60*10**7 <= elapsed < 300*10**7, steps=[])
+        if tag == "batchstep":
+            assert enhanced and len(v) == 8 and v[3] in ("begin", "basic", "unmixed")
+            actor, step, product, units, gold, value = int(v[2]), v[3], v[4], *map(int, v[5:])
+            if actor not in active:
+                # Other ForParcel/BestBatch callers are not a street price comparison.
+                assert step != "begin"
+                other.append((ms, actor, step, product, units, gold, value))
+                continue
+            item = active[actor]
+            assert (product, units, gold) == (item["product"], item["units"], item["gold"])
+            assert step == ("begin", "basic", "unmixed")[len(item["steps"])]
+            item["steps"].append((step, value))
+        if tag == "batch":
+            end = row(batch, v)
+            item = active.pop(end["buyer"])
+            assert all(end[k] == item[k] for k in ("product", "units", "gold"))
+            assert end["ms"] >= item["ms"]
+            item["decision"] = end
+            # Older settlement comparisons have no caller marker. A comparison never proves payment.
+            item["caller"] = None
+            prior = item
+            if enhanced:
+                values = dict(item["steps"])
+                assert len(values) >= 2 and values["begin"] == end["buyers"]
+                if values["basic"] <= 0:
+                    result = "noOrder" if values["basic"] == -1 else "noShortage"
+                    assert len(values) == 2
+                elif len(values) == 2:
+                    result = "earlyGuard"
+                elif values["unmixed"] > 0:
+                    result = "alreadyHeld"
+                elif end["recipe"] == "-":
+                    result = "noPlanAfterEmpty"
+                else:
+                    result = "chosen" if end["preferred"] == "True" else "competingShelf"
+                if result not in ("chosen", "competingShelf"):
+                    assert end["recipe"] == "-" and end["preferred"] == "False"
+            else:
+                assert not item["steps"]
+                result = ("unknownVeto" if end["recipe"] == "-" else
+                          "chosen" if end["preferred"] == "True" else "competingShelf")
+            item["result"] = result
+            calls.append(item)
+    unknown.extend(active.values())
+    if enhanced:
+        unknown.extend(x for x in calls if not x["caller"])
+    if not boot.get("forced"):
+        assert not unknown, "Unpaired street calls"
+    return dict(boot=boot["index"], calls=calls, otherSteps=other, unknown=unknown,
+                counts=Counter(x["result"] for x in calls),
+                windowCounts=Counter(x["result"] for x in calls if x["inWindow"]),
+                refreshes=refresh, changedClock=[x for x in refresh if x["changed"]])
+
+
+def inspect(data):
+    if "workPair" in data:
+        # Repeated openings after restoration do not follow the other sibling in time.
+        return dict(common=data["args"]["common"], arms={k: inspect(v) for k, v in paths(data)})
+    enhanced = bool(data.get("continuity"))
+    boots = [orders(b, enhanced) for b in data["boots"]]
+    result = dict(boots=boots, ended=data["success"], stop=data.get("stop"), lifecycle=list(examine(data)))
+    if enhanced:
+        assert data["args"]["periods"] * data["args"]["seconds"] == 960
+        if data["success"]:
+            assert len(boots) == data["args"]["periods"] + 2
+            result["audit"] = audit_path(data)
+    return result
+
+
+if __name__ == "__main__":
+    passed = True
+    for path in sys.argv[1:]:
+        receipt = read(path)
+        result = inspect(receipt)
+        print(json.dumps(result, indent=2, default=str))
+        passed &= receipt["success"] and not result.get("audit", {}).get("gaps")
+    sys.exit(0 if passed else 1)

@@ -218,6 +218,18 @@ namespace LW
                     survivor.Amount, donor.Deleted, survivor.Parent == body.Backpack);
         }
 
+        internal static void BatchStep(ResidentMobile body, string phase, Type material, int units, int price, int value)
+        {
+            if (Cycle && Synthetic(body))
+                Add("batchstep", body.Serial.Value, phase, material == null ? "-" : material.Name, units, price, value);
+        }
+
+        internal static void Refreshed(ResidentMobile body, BaseVendor shop, long before, long after)
+        {
+            if (Cycle && Synthetic(body))
+                Add("refresh", body.Serial.Value, shop.Serial.Value, shop.GetType().Name, before, after);
+        }
+
         internal static void Compared(ResidentMobile body, Type material, int units, int price, int shops,
             WorkshopOrders.Order plan, WorkshopOrders.Order preferred)
         {
