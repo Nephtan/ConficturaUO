@@ -99,6 +99,14 @@ def check():
     for count in ("0", "1", "10"):
         assert accepts(*claims, "--people", count) is True
         checks += 1
+    queue = (*claims, "--queue-audit")
+    assert accepts("--queue-audit") is not True
+    assert accepts(*queue) is True and accepts(*queue, "--people", "1", "--layout", "town") is True
+    checks += 3
+    for flags in (("--people", "10"), ("--color-audit", "tracked"), ("--drain",), ("--other-reader",),
+                  ("--profile",), ("--turns",)):
+        assert accepts(*queue, *flags) is not True
+        checks += 1
     for mode in ("omitted", "tracked"):
         colors = (*claims, "--color-audit", mode)
         assert accepts(*colors) is True

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T10:19:18Z",
-  "resume": "Stopped P12 distributed one before save. Complete the zero-resident timer diagnosis, no blind repeats, then isolated regression and settlement work. Keep P7, I5, E21 and lapsed-marker controls distinct.",
+  "updated": "2026-12-25T10:37:29Z",
+  "resume": "One 10 distributed pressure diagnostic under new ownership, marker and locked exit measurements, with the original stops. Then contract and regression coverage. No automatic acceptance or new game rules.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -309,7 +309,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Hold the ladder. Diagnose timer inlet readings vs actual residual work with direct locked exit counts at zero. Do not waive lw116 or the five-sample stops.",
+      "next": "P13 establishes direct return measurements and sample bias on both 0/1 layouts. One targeted 10 distributed ownership and timer diagnostic. No further escalation after pressure.",
       "reports": [
         "L1",
         "E2",
@@ -334,7 +334,8 @@
         "L3",
         "P11",
         "L4",
-        "P12"
+        "P12",
+        "P13"
       ]
     }
   ],
@@ -386,7 +387,8 @@
         "V8",
         "P11",
         "L4",
-        "P12"
+        "P12",
+        "P13"
       ]
     },
     "projectTruth": {
@@ -489,7 +491,8 @@
         "V5",
         "L2",
         "V6",
-        "G9"
+        "G9",
+        "P13"
       ]
     },
     "socialiteActivities": {
@@ -782,7 +785,8 @@
         "P10",
         "P11",
         "L4",
-        "P12"
+        "P12",
+        "P13"
       ]
     },
     "restoreRollback": {
@@ -827,7 +831,8 @@
         "V8",
         "P11",
         "L4",
-        "P12"
+        "P12",
+        "P13"
       ]
     },
     "cleanShutdown": {
@@ -932,7 +937,8 @@
     "P6": {
       "status": "Active",
       "results": [
-        "P7"
+        "P7",
+        "P13"
       ]
     },
     "P7": {
@@ -1817,6 +1823,16 @@
       "receipts": [
         "lw115.json.gz",
         "lw116.json.gz"
+      ]
+    },
+    "P13": {
+      "utc": "2026-12-25T10:37:29Z",
+      "summary": "Separate timer intake from completed dispatch on four fresh zero and one resident starts",
+      "receipts": [
+        "lw117.json.gz",
+        "lw118.json.gz",
+        "lw119.json.gz",
+        "lw120.json.gz"
       ]
     }
   }

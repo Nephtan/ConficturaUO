@@ -1,0 +1,45 @@
+// Disposable probe. No inspection of timer objects, identities or callback targets.
+using System;
+using System.IO;
+using System.Text;
+using Server;
+
+namespace LW
+{
+    internal static class QueueAudit
+    {
+        private static readonly StringBuilder Rows = new StringBuilder(32768);
+        private static bool pulse;
+
+        internal static void Begin(string kind, int depth)
+        {
+            Rows.Append(kind).Append('\t').Append(Timer.LWSequence).Append('\t').Append(depth)
+                .Append('\t').Append(Timer.LWPending()).Append('\t').Append(Timer.LWStart).AppendLine();
+            Flush();
+            pulse = kind == "pulse";
+        }
+
+        internal static void Returned(int depth)
+        {
+            Rows.Append("done\t").Append(Timer.LWSequence).Append('\t').Append(depth)
+                .Append('\t').Append(Timer.LWReturned).Append('\t').Append(Timer.LWRemaining)
+                .Append('\t').Append(Timer.LWStart).Append('\t').Append(Timer.LWFinish).AppendLine();
+            if (Timer.LWRemaining != 0 || Timer.LWReturned != depth || Rows.Length > 1024 * 1024)
+            {
+                Flush();
+                throw new InvalidOperationException("Unfinished timer dispatch or diagnostic overflow");
+            }
+            if (pulse)
+            {
+                pulse = false;
+                Flush();
+            }
+        }
+
+        private static void Flush()
+        {
+            File.AppendAllText("_lw/timer.tsv", Rows.ToString());
+            Rows.Length = 0;
+        }
+    }
+}

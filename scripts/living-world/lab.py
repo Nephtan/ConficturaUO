@@ -239,6 +239,9 @@ def prepare(meta, args):
     env = environment(stage)
     import machine
     logical = machine.profile(sys.modules[__name__], args, meta)
+    if args.queue_audit:
+        import queue_audit
+        queue_audit.core(sys.modules[__name__], meta)
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
@@ -292,6 +295,9 @@ def prepare(meta, args):
         if args.claim_audit:
             import claim_audit
             claim_audit.install(sys.modules[__name__], meta)
+        if args.queue_audit:
+            import queue_audit
+            queue_audit.script(sys.modules[__name__], meta)
         if args.color_audit:
             import color_audit
             color_audit.install(sys.modules[__name__], meta)
@@ -604,6 +610,9 @@ def launch(meta, args, env, index, write):
                 if args.claim_audit:
                     import claim_audit
                     claim_audit.collect(sys.modules[__name__], event, folder)
+                if args.queue_audit:
+                    import queue_audit
+                    queue_audit.collect(sys.modules[__name__], event, folder)
                 if args.color_audit:
                     import color_audit
                     color_audit.collect(sys.modules[__name__], event, folder)
@@ -820,6 +829,7 @@ def main():
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--ladder", action="store_true")
     parser.add_argument("--claim-audit", action="store_true")
+    parser.add_argument("--queue-audit", action="store_true")
     parser.add_argument("--color-audit", choices=["tracked", "omitted"])
     import turns
     parser.add_argument("--compare", choices=list(turns.orders))
@@ -867,6 +877,9 @@ def main():
                                     and args.arch == "x86" and args.cpu == "dual" and not args.compare
                                     and not args.custody and not args.overlay and args.periods == 1),
             "Small-scale lease diagnostic only")
+    require(not args.queue_audit or (args.claim_audit and args.people in (0, 1) and not args.color_audit and
+                                    not args.profile and not args.turns and not args.other_reader and not args.drain),
+            "Isolated timer diagnostic only")
     require(not args.color_audit or (args.claim_audit and args.layout == "distributed" and args.people == 0 and
                                     not args.turns and not args.other_reader and not args.drain),
             "Isolated no-resident color migration diagnostic only")
