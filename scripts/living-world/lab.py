@@ -576,6 +576,7 @@ def main():
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--ladder", action="store_true")
+    parser.add_argument("--compare", choices=("replay",))
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -590,6 +591,9 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.compare or (args.slots and args.ladder and args.layout in ("town", "distributed") and
+                                 args.people > 0 and not args.custody and not args.other_reader and
+                                 args.source == "HEAD" and args.periods <= 4), "Sibling trial bounds")
     require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
     require(not args.twice or args.links, "Two-write comparison bounds")
     require(not args.links or (args.origins and args.slots and args.source == "HEAD" and args.people <= 10),
@@ -647,7 +651,10 @@ def main():
             meta["stageMiB"] = round(usage([stage])/MiB, 1)
             require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
             launch(meta, args, env, 0, args.cold)
-            if args.cold:
+            if args.compare:
+                import matched
+                matched.compare(sys.modules[__name__], args, meta, env)
+            elif args.cold:
                 for index in range(1, args.periods + 1):
                     parent = meta["boots"][-1]["pair"]
                     require(verify_pair() == parent, "Child source drift")

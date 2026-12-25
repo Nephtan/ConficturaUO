@@ -46,6 +46,9 @@ def health(boot):
 
 
 def check(data):
+    if "comparison" in data:
+        from check_match import views
+        return all([check(view) for _, view in views(data)]) and data["success"]
     args = data["args"]
     print(args["label"], data["source"][:10], args["probe"], args.get("layout"), args["people"],
           "OK" if data["success"] else data.get("stop", data["failure"]))

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T03:09:33Z",
-  "resume": "Continue distributed then Britain 1, 10, 25, 50, 100, 200 and 400 if safe. Keep longer population work and economic comparisons on common native save pairs.",
+  "updated": "2026-12-25T03:22:05Z",
+  "resume": "Test the independent pre-round meter and its overhead. Continue both ladder layouts one at a time with stop limits, characterize timing and economic opportunity.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -242,7 +242,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Ramp one level at a time. Monitor both layouts, stop on ceilings and preserve every partial run.",
+      "next": "Continue the staged ladder from 10 after a turn meter control. Measure demand before recommending capacity.",
       "reports": [
         "L1",
         "E2",
@@ -254,7 +254,8 @@
         "P3",
         "R2",
         "P4",
-        "P5"
+        "P5",
+        "P6"
       ]
     }
   ],
@@ -308,7 +309,8 @@
         "L1",
         "I2",
         "P2",
-        "P4"
+        "P4",
+        "P6"
       ]
     },
     "baseAndOmniAI": {
@@ -398,7 +400,8 @@
         "E4",
         "E5",
         "E6",
-        "E7"
+        "E7",
+        "P6"
       ]
     },
     "professionLivelihoods": {
@@ -507,7 +510,8 @@
         "P1",
         "P2",
         "P3",
-        "P5"
+        "P5",
+        "P6"
       ]
     },
     "restoreRollback": {
@@ -520,7 +524,8 @@
         "P3",
         "R2",
         "P4",
-        "P5"
+        "P5",
+        "P6"
       ]
     },
     "cleanShutdown": {
@@ -1062,6 +1067,14 @@
       "receipts": [
         "lw40.json.gz",
         "lw41.json.gz"
+      ]
+    },
+    "P6": {
+      "utc": "2026-12-25T03:22:05Z",
+      "summary": "Verify sibling saves and expose timing variation under unchanged rules",
+      "receipts": [
+        "lw42.json.gz",
+        "lw43.json.gz"
       ]
     }
   }

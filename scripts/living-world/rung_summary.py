@@ -46,6 +46,9 @@ def frame(d, b):
 
 
 def reduce(d):
+    if "comparison" in d:
+        from check_match import views
+        return {name: reduce(view) for name, view in views(d)}
     args = d["args"]
     roster = {}
     journal = Counter()
