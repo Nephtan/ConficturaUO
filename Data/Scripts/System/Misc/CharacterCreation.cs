@@ -183,7 +183,9 @@ namespace Server.Misc
             args.Mobile = newChar;
             m_Mobile = newChar;
 
-            newChar.Player = true;
+            // Calculating the first timer delays is not a recovery or skill attempt.
+            using (new RegenRates.RatePreview(newChar))
+                newChar.Player = true;
             ApplyStartingCaps((PlayerMobile)newChar);
             newChar.AccessLevel = account.AccessLevel;
             newChar.Female = args.Female;

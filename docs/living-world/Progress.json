@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:57:53Z",
-  "resume": "G6 confirms the identity assignment before stats or template. Test actor-scoped RatePreview on that assignment in CharacterCreation and ResidentMobile with G6 control, V3, real wall practice and two-clock regression.",
+  "updated": "2026-12-25T08:02:04Z",
+  "resume": "After G7 verify the player creation path and reconcile V2 bank ownership with ordinary Visit. Continue the held load and economy investigations separately.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -79,13 +79,14 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "G6 covers initial progression and cross-save synthetic bank ownership. Fix and recheck both starts. Carry HOM2 and legacy recovery, review, loss, duplicate, retirement and interruption forward.",
+      "next": "G7 corrects pre-work gains on the twelve admission routes. Verify the ordinary creation callback in ClassicUO. Carry all legacy, ownership and retirement cases forward.",
       "reports": [
         "L1",
         "P2",
         "R3",
         "HOM2",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     {
@@ -261,7 +262,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Trace construction grants across careers and ordinary entry. Protect genuine gains. Repeat lock and bank checks. Mixed population, stories and blind observations remain.",
+      "next": "Verify G7 via ordinary Blacksmith creation and a cold visitor. Measure exact bank callbacks and all property. Continue mixed and blind gates.",
       "reports": [
         "E3",
         "E5",
@@ -269,7 +270,8 @@
         "R3",
         "R4",
         "V1",
-        "V2"
+        "V2",
+        "G7"
       ]
     },
     {
@@ -337,7 +339,8 @@
         "E20",
         "HOM2",
         "G4",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     "projectTruth": {
@@ -452,7 +455,8 @@
         "E20",
         "E21",
         "E22",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     "earnedPrivateHomes": {
@@ -590,7 +594,8 @@
         "G2",
         "G3",
         "G4",
-        "G5"
+        "G5",
+        "G7"
       ]
     },
     "realHuntParity": {
@@ -659,7 +664,8 @@
         "G5",
         "V1",
         "V2",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     "connectedStories": {
@@ -718,7 +724,8 @@
         "G2",
         "V1",
         "V2",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     "cleanShutdown": {
@@ -833,7 +840,8 @@
         "G5",
         "V1",
         "V2",
-        "G6"
+        "G6",
+        "G7"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1551,6 +1559,14 @@
       "receipts": [
         "lw82.json.gz",
         "lw83.json.gz"
+      ]
+    },
+    "G7": {
+      "utc": "2026-12-25T08:02:04Z",
+      "summary": "Exclude initial identity timer reads from passive practice",
+      "receipts": [
+        "lw84.json.gz",
+        "lw85.json.gz"
       ]
     }
   }

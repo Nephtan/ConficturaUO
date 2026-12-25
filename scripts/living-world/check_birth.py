@@ -121,7 +121,31 @@ def check(data, fixed):
         raise AssertionError("Missing direct constructor markers")
 
 
+def pair(baseline, candidate):
+    check(baseline, False)
+    check(candidate, True)
+    assert not baseline["edits"] and set(candidate["edits"]) == {
+        "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs", "Data/Scripts/System/Misc/CharacterCreation.cs"}
+    assert baseline["dataTree"] == candidate["dataTree"]
+    assert baseline["args"]["skill_locks"] and candidate["args"]["skill_locks"]
+    for key in ("Progression", "Session", "BankWitness", "bankSite"):
+        assert baseline["probes"][key] == candidate["probes"][key]
+
+    def schedule(world):
+        rows = [r.split("\t") for r in world["boots"][0]["progression"]]
+        started = frames(rows)["entry"]
+        identities = {v["body"]: k for k, v in started.items()}
+        return [(identities[int(r[1])], tuple(r[2:9]), int(r[16])) for r in rows if r[0] == "birth"]
+
+    old, new = schedule(baseline), schedule(candidate)
+    assert old == new and len(old) == 52
+    print("same timer starts, pools and intervals", Counter(r[-1] for r in new))
+
+
 if __name__ == "__main__":
-    assert len(sys.argv) >= 3 and sys.argv[1] in ("before", "after")
-    for path in sys.argv[2:]:
-        check(read(path), sys.argv[1] == "after")
+    assert len(sys.argv) >= 3 and sys.argv[1] in ("before", "after", "pair")
+    if sys.argv[1] == "pair":
+        pair(*[read(path) for path in sys.argv[2:]])
+    else:
+        for path in sys.argv[2:]:
+            check(read(path), sys.argv[1] == "after")

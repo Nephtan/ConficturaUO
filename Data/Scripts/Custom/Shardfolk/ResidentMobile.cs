@@ -36,7 +36,9 @@ namespace Server.Custom.Confictura.Shardfolk
             m_World = world;
             m_Profile = id;
             m_Incarnation = incarnation;
-            Player = false;
+            // Player initializes the regeneration timers before the starting stats exist.
+            using (new RegenRates.RatePreview(this))
+                Player = false;
         }
 
         public ResidentMobile(Serial serial)
