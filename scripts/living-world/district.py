@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def install(lab, meta, district, edit, one, section):
+def install(lab, meta, district, edit, one, section, service=False):
     # Public admission anchors only, from the same archive as the server.
     trace = meta["journey"]
     cfg = Path("Data/Shardfolk/Settlements.cfg")
@@ -14,6 +14,20 @@ def install(lab, meta, district, edit, one, section):
     pos = [int(n) for n in (facet, x, y, z)]
     trace["home"] = dict(index=district, center=pos, name=name, table=lab.sha(settings),
                          probe=lab.sha(Path(__file__)))
+    if service:
+        # First public opening at R5, before this cohort exists. The same native staff placement
+        # still checks home, quota, occupancy, visibility, region and a reversible step for each job.
+        import gzip
+        import json
+        path = lab.root / "docs/living-world/evidence/lw127.json.gz"
+        lab.require(lab.sha(path) == "ebcb5c25953de150e3de69ebc5ff4d405dc1126c0497b3b3e4266ac9b50c7fe5",
+                    "District survey changed")
+        survey = json.loads(gzip.decompress(path.read_bytes()))
+        lab.require(district == 7 and pos == [0, 1947, 2217, 5] and survey["success"] and
+                    "7\tsurvey\t5\t1\tblacksmith\t1932\t2192\t5\t1926\t2193\t5" in survey["boots"][0]["districts"],
+                    "Unverified district address")
+        pos = [0, 1932, 2192, 5]
+        trace["home"].update(staff=pos, source=lab.sha(path))
     methods = lab.here / "Sight.cs.txt"
     trace["sight"] = lab.sha(methods)
     trace["screeningVersion"] = 2

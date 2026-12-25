@@ -1,0 +1,87 @@
+// Private test cohort only. Return the evaluated native operands, never ask a second time.
+        private static int Worker;
+        private static Landing Landed;
+
+        // Follow writes to the native lowest-price reference, including catalogues built at load.
+        internal static void Catalogued(Type type, int price)
+        {
+            if (!finished && (type == typeof(Pickaxe) || type == typeof(Shovel) || type == typeof(Axe) ||
+                type == typeof(Hatchet) || typeof(BaseIngot).IsAssignableFrom(type) || typeof(BaseLog).IsAssignableFrom(type)))
+                Add("fieldtrace", 0, "reference", type.Name, price);
+        }
+
+        internal static void FieldTrace(ResidentMobile body, string stage, params object[] facts)
+        {
+            if (body != null && body.Serial.Value == Worker && !finished)
+                Add("fieldtrace", Worker, stage, String.Join("\t", facts));
+        }
+
+        internal static bool FieldTest(ResidentMobile body, string test, bool result)
+        {
+            FieldTrace(body, test, result);
+            return result;
+        }
+
+        internal static void FieldItem(ResidentMobile body, string stage, int choice, Item item)
+        {
+            if (body.Serial.Value == Worker)
+                FieldTrace(body, stage, choice, item == null ? 0 : item.Serial.Value,
+                    item == null ? "-" : item.GetType().Name, item == null ? 0 : item.Amount);
+        }
+
+        internal static bool CounterMatch(ResidentMobile body, BaseVendor shop, int choice, Item item, bool match)
+        {
+            if (body.Serial.Value == Worker)
+                FieldTrace(body, "buyer", choice, shop == null ? 0 : shop.Serial.Value, shop is IronCounter,
+                    item == null ? 0 : item.Serial.Value, item == null ? "-" : item.GetType().Name, match);
+            return match;
+        }
+
+        // Only the surveyed population at this arrival. Ordinals have no meaning on a later outing.
+        // Copy the point already supplied to Contains. No mobile identity is exported.
+        internal sealed class Landing
+        {
+            private readonly Dictionary<BaseCreature, int> positions = new Dictionary<BaseCreature, int>();
+            private readonly List<string> rings = new List<string>();
+            private readonly Point3D center;
+            private Point3D current;
+
+            internal Landing(Point3D start)
+            {
+                center = start;
+            }
+
+            internal Point3D Observe(Point3D point)
+            {
+                current = point;
+                return point;
+            }
+
+            internal void Include(BaseCreature creature)
+            {
+                int distance = Math.Max(Math.Abs(center.X - current.X), Math.Abs(center.Y - current.Y));
+                rings.Add(distance.ToString());
+                // A duplicate enumeration does not prove a second animal. Preserve ambiguity.
+                positions[creature] = positions.ContainsKey(creature) ? -1 : rings.Count;
+            }
+
+            internal int Ordinal(BaseCreature creature)
+            {
+                int result;
+                return creature != null && positions.TryGetValue(creature, out result) ? result : 0;
+            }
+
+            internal void Report(DungeonRoad.Rating rating)
+            {
+                Add("surveyjoin", Traveler, center.X, center.Y, center.Z, rating.Samples, rating.Sources,
+                    rating.Dormant, rings.Count == 0 ? "-" : String.Join(" ", rings.ToArray()));
+            }
+        }
+
+        internal static Landing Arrival(ResidentMobile body, Point3D start)
+        {
+            if (finished || body.Serial.Value != Traveler)
+                return null;
+            Landed = new Landing(start);
+            return Landed;
+        }

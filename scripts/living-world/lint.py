@@ -81,7 +81,13 @@ with lab.exclusive():
                         pos = sys.argv.index("--district")
                         district = int(sys.argv[pos+1])
                         del sys.argv[pos:pos+2]
-                    journey.install(lab, meta, district)
+                    trace = "--field-trace" in sys.argv
+                    service = "--service-origin" in sys.argv
+                    if trace:
+                        sys.argv.remove("--field-trace")
+                    if service:
+                        sys.argv.remove("--service-origin")
+                    journey.install(lab, meta, district, trace, service)
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

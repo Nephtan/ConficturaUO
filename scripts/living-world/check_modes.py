@@ -64,6 +64,18 @@ def check():
     journey = windows + ("--seconds", "480", "--periods", "2", "--journey")
     assert accepts(*journey) is True and accepts("--journey") is not True
     checks += 2
+    assert accepts(*journey, "--field-trace") is not True
+    assert accepts(*journey, "--district", "7", "--service-origin") is not True
+    checks += 2
+    for town in ("1", "7", "8", "34"):
+        trace = (*journey, "--district", town, "--field-trace")
+        assert accepts(*trace) is True
+        assert (accepts(*trace, "--service-origin") is True) == (town == "7")
+        checks += 2
+        for extra in (("--world", "empty"), ("--people", "10"), ("--overlay", "unused"), ("--seconds", "960"),
+                      ("--periods", "3"), ("--pair-work", "forward"), ("--request-gate",), ("--tool-access",)):
+            assert accepts(*trace, *extra) is not True
+            checks += 1
     for district in ("0", "-1", "1", "7", "8", "31", "34", "35"):
         assert (accepts(*journey, "--district", district) is True) == (1 <= int(district) <= 34)
         assert accepts(*windows, "--seconds", "480", "--periods", "2", "--district", district) is not True

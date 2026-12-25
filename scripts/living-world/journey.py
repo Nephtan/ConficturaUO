@@ -2,7 +2,9 @@
 from pathlib import Path
 
 
-def install(lab, meta, district_number=None):
+def install(lab, meta, district_number=None, field_trace=False, service=False):
+    lab.require(not field_trace or district_number is not None, "Missing field district")
+    lab.require(not service or (field_trace and district_number == 7), "Missing Lodoria operator")
     trace = meta["journey"] = {"driver": lab.sha(Path(__file__))}
     folder = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
 
@@ -111,4 +113,7 @@ def install(lab, meta, district_number=None):
     edit(folder / "HuntRound.cs", encounter)
     if district_number is not None:
         import district
-        district.install(lab, meta, district_number, edit, one, section)
+        district.install(lab, meta, district_number, edit, one, section, service)
+        if field_trace:
+            import field_trace as probes
+            probes.install(lab, meta, edit, one, section)

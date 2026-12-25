@@ -343,6 +343,13 @@ def analyze(data):
     assert (home or {}).get("index") == a.get("district")
     if home:
         facet, x, y, z = home["center"]
+        if a.get("service_origin"):
+            assert a.get("field_trace") and home["index"] == 7 and home["center"] == [0, 1947, 2217, 5]
+            assert home["staff"] == [0, 1932, 2192, 5]
+            assert home["source"] == "ebcb5c25953de150e3de69ebc5ff4d405dc1126c0497b3b3e4266ac9b50c7fe5"
+            facet, x, y, z = home["staff"]
+        else:
+            assert "staff" not in home
         assert len(data["journey"]["HuntChoice"]) == 2
         for body in start.values():
             assert body["facet"] == facet and body["z"] == z
