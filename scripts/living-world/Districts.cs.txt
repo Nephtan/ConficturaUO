@@ -1,0 +1,221 @@
+// Isolated reachability survey. It admits no residents and claims no shops or destinations.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Server;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static partial class ResidentRegistry
+    {
+        internal static SettlementPlan StudyPlan { get { return m_Plan; } }
+
+        internal static bool NearStaff(PlayerMobile staff, out Point3D point)
+        {
+            return FindPlace(staff, out point);
+        }
+
+        internal static bool SurveyHome(SettlementSearch search, out Point3D home, out string opening)
+        {
+            string preferred;
+            opening = null;
+            if (!search.Advance(State.People, m_Plan.Excluded, out home, out preferred))
+                return false;
+            opening = m_Plan.Opening(State.People, search.Facet, home, preferred, search.Town);
+            return true;
+        }
+    }
+}
+
+namespace LW
+{
+    public static class Districts
+    {
+        private const string FileName = "_lw/districts.tsv";
+        private static int Index, Round, Probes;
+        private static bool Ended;
+        private static Timer Pulse;
+        private static PlayerMobile Staff;
+        private static SettlementSearch Survey;
+        private static RoadGraph.Search Search;
+        private static Point3D Manual, Proposed, Goal;
+        private static readonly Dictionary<Point3D, bool> Stops = new Dictionary<Point3D, bool>();
+
+        private static void Log(params object[] cells)
+        {
+            File.AppendAllText(FileName, Index + "\t" + String.Join("\t", cells) + Environment.NewLine);
+        }
+
+        private static void Guard()
+        {
+            if (NetState.Instances.Count != 0 || DialogueProvider.Available || World.Saving || World.Loading ||
+                !ResidentRegistry.Healthy || ResidentRegistry.ActiveCount != 0 || ResidentRegistry.Count != 0 ||
+                ResidentRegistry.StudyPlan.Towns.Count != 34 || ResidentRegistry.StudyPlan.Target != 0)
+                throw new InvalidOperationException("District study requires an isolated unset roster");
+        }
+
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += delegate
+            {
+                Guard();
+                if (File.Exists(FileName))
+                    throw new InvalidOperationException("Unexpected previous survey");
+                LW.Session.EarlyFinish = delegate { return Ended; };
+                LW.Session.Observed += Cut;
+                Pulse = Timer.DelayCall(TimeSpan.FromMilliseconds(25), TimeSpan.FromMilliseconds(25), Step);
+            };
+        }
+
+        private static void Cut(string kind)
+        {
+            if (kind != "end")
+                return;
+            if (!Ended)
+            {
+                Pulse.Stop();
+                Release();
+            }
+            Guard();
+            Log("end", Ended, Round, Probes);
+        }
+
+        private static void Release()
+        {
+            if (Staff != null)
+            {
+                Staff.Delete();
+                Staff = null;
+            }
+        }
+
+        private static void Place(Map map, Point3D where)
+        {
+            if (Staff != null || !ResidentSpawn.InBounds(map, where))
+                throw new InvalidOperationException("Unexpected survey point");
+            Staff = new PlayerMobile();
+            Staff.AccessLevel = AccessLevel.Administrator;
+            Staff.MoveToWorld(where, map);
+            if (Staff.Location != where || Staff.Map != map || Staff.Account != null || Staff.NetState != null)
+                throw new InvalidOperationException("Staff preview moved");
+        }
+
+        private static int Compare(Point3D a, Point3D b, Point3D center)
+        {
+            int distance = RoadGraph.Distance(center, a) - RoadGraph.Distance(center, b);
+            if (distance != 0)
+                return distance;
+            if (a.X != b.X)
+                return a.X - b.X;
+            return a.Y != b.Y ? a.Y - b.Y : a.Z - b.Z;
+        }
+
+        private static void Counters(SettlementPlan.Town town, Map map)
+        {
+            // Same class of public approaches as Town.Survey. Keep every host of each type.
+            Stops.Clear();
+            Goal = Point3D.Zero;
+            Region district = Region.Find(town.Center, map);
+            if (district.IsDefault || district.Dynamic || !district.Registered || district.Name != town.Name)
+                return;
+            foreach (Mobile actor in district.GetMobiles())
+            {
+                BaseVendor shop = actor as BaseVendor;
+                if (shop == null || shop.Region != district || (!shop.IsActiveSeller && !shop.IsActiveBuyer) ||
+                    !CraftChoice.Open(shop))
+                    continue;
+                Waypoint host = Waypoint.For(shop);
+                if (host == null || host.Purpose != SiteUse.Shop)
+                    continue;
+                foreach (Point3D point in host.Approaches())
+                {
+                    if (point == shop.Location || !RoadGraph.PublicFloor(map, point) || !RoadGraph.Standing(map, point))
+                        continue;
+                    Stops[point] = true;
+                    if (Goal == Point3D.Zero || Compare(point, Goal, town.Center) < 0)
+                        Goal = point;
+                }
+            }
+        }
+
+        private static void Next()
+        {
+            ++Round;
+            if (Round != 4)
+                return;
+            Survey = null;
+            if (Index == 34)
+            {
+                Ended = true;
+                Pulse.Stop();
+            }
+        }
+
+        private static void Step()
+        {
+            if (Ended)
+                return;
+            Guard();
+            if (Survey == null)
+            {
+                SettlementPlan.Town town = ResidentRegistry.StudyPlan.Towns[Index++];
+                Map map = Map.Maps[town.Facet];
+                town.Survey();
+                Counters(town, map);
+                Place(map, town.Center);
+                if (!ResidentRegistry.NearStaff(Staff, out Manual))
+                    Manual = Point3D.Zero;
+                Release();
+                Log("start", town.Facet, town.Center.X, town.Center.Y, town.Center.Z, town.Services, Stops.Count,
+                    Goal.X, Goal.Y, Goal.Z, Manual.X, Manual.Y, Manual.Z);
+                Round = -1;
+                Probes = 0;
+                Survey = new SettlementSearch(town);
+                return;
+            }
+            if (Round < 0)
+            {
+                string opening;
+                ++Probes;
+                if (!ResidentRegistry.SurveyHome(Survey, out Proposed, out opening))
+                    return;
+                if (opening == null)
+                    Proposed = Point3D.Zero;
+                Log("survey", Survey.ShopCount, Probes, opening ?? "-", Proposed.X, Proposed.Y, Proposed.Z,
+                    Survey.Origin.X, Survey.Origin.Y, Survey.Origin.Z);
+                Round = 0;
+                return;
+            }
+            if (Search == null)
+            {
+                Point3D home = Round < 2 ? Manual : Proposed;
+                if (home == Point3D.Zero || Goal == Point3D.Zero)
+                {
+                    Log("skip", Round, home == Point3D.Zero, Goal == Point3D.Zero);
+                    Next();
+                    return;
+                }
+                Place(Survey.Facet, Round % 2 == 0 ? home : Goal);
+                Search = RoadGraph.Search.Preview(Staff, Round % 2 == 0 ? Goal : home);
+            }
+            Search.Advance(32, DateTime.UtcNow);
+            if (!Search.Finished)
+                return;
+            int visited = 0, counters = 0;
+            foreach (Point3D p in Search.DiscoveredTiles)
+            {
+                ++visited;
+                if (Stops.ContainsKey(p))
+                    ++counters;
+            }
+            Log("walk", Round, Search.AtStart, Search.Expanded, Search.Exhausted, Search.Path == null ? -1 :
+                Search.Path.Count, visited, counters, Search.Cost);
+            Search = null;
+            Release();
+            Next();
+        }
+    }
+}

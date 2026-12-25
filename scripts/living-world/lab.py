@@ -428,7 +428,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] == "Cadence" or any(
+    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -760,6 +760,13 @@ def launch(meta, args, env, index, write):
             r"(?:region|area|test|plot|footprint|cost)(?:\t[-a-zA-Z0-9 ']+)+", x) for x in data),
             "Sterile geography evidence")
         event["reserve"] = data
+    if args.probe == "Districts":
+        data = safe(folder / "districts.tsv").read_text("utf-8-sig").splitlines()
+        require(0 < len(data) <= 205 and all(re.fullmatch(
+            r"\d+\t(?:start|survey|walk|skip|end)(?:\t[-a-zA-Z0-9]+)+", x) for x in data),
+            "District observations")
+        event["districts"] = data
+        require(len(data) == 205 and data[-1].startswith("34\tend\tTrue\t4\t"), "Incomplete district survey")
     if args.probe == "Dressings":
         data = (folder / "dressings.tsv").read_text().splitlines()
         require(len(data) == 6 and all(re.fullmatch(r"[0-5]\t(?:Enhanced)?Bandage(?:\t\d+){9}(?:\t(?:True|False)){2}",
@@ -867,7 +874,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
-                                             "Cadence", "Contracts", "ContractSave"])
+                                             "Cadence", "Contracts", "ContractSave", "Districts"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -943,8 +950,9 @@ def main():
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
-    require(not args.slots or (args.world == "frozen" and args.cold and (args.probe == "Scale" or args.cycle)),
-            "Only synthetic locked roster in frozen scale and supply studies")
+    require(not args.slots or (args.world == "frozen" and args.cold and
+                               (args.probe in ("Scale", "Districts") or args.cycle)),
+            "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
     require(not args.other_reader or (args.world == "frozen" and args.cold and args.periods == 2 and
@@ -1018,6 +1026,10 @@ def main():
     if args.probe == "Dressings":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2
                 and args.people == 0, "Sterile dressing bounds")
+    if args.probe == "Districts":
+        require(args.world == "frozen" and args.cold and args.seconds == 240 and not args.overlay and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
+                not args.people and not args.profile and args.periods == 1, "Empty district survey bounds")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")

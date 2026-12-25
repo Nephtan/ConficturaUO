@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T12:22:47Z",
-  "resume": "Study staff and settlement sites at all 34 centers with no admissions. Run offline response controls and real party visits. Review zero bids after tool loss and autonomous placement without blind repeats. Keep P14 held.",
+  "updated": "2026-12-25T12:30:01Z",
+  "resume": "Run sterile dialogue controls and real party visits. Review zero bids after tool loss and actual settlement openings without blind repeats. Keep P14 held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -130,12 +130,13 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "R4 confirms one authored birth and exact original cohorts. Recheck additional defenders across saves, activated sectors, full facets and external owners. Historical fixed-count failure remains.",
+      "next": "R5 covered empty public previews for 34 centers. Verify actual actors, paths, sector activity, spawn replacements and returns across eligible maps.",
       "reports": [
         "P2",
         "P4",
         "R3",
-        "R4"
+        "R4",
+        "R5"
       ]
     },
     {
@@ -150,7 +151,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Ten towns observed for startup only. Verify general coverage across the 34 towns and 11 specialties, clearance, active clients and steady demand.",
+      "next": "R5 found a disconnected Lodoria staff opening. Compare lawful service access and travel from genuine admissions. Retain local survey, occupied sites, all 34 towns, eleven professions and cold continuity.",
       "reports": [
         "E2",
         "E10",
@@ -159,7 +160,8 @@
         "P8",
         "P9",
         "P10",
-        "P14"
+        "P14",
+        "R5"
       ]
     },
     {
@@ -477,7 +479,8 @@
         "P3",
         "P4",
         "R3",
-        "R4"
+        "R4",
+        "R5"
       ]
     },
     "nativeNPCs": {
@@ -488,7 +491,8 @@
         "I4",
         "I5",
         "E21",
-        "P11"
+        "P11",
+        "R5"
       ]
     },
     "inhabitedRegions": {
@@ -499,7 +503,8 @@
         "P8",
         "P9",
         "P10",
-        "P14"
+        "P14",
+        "R5"
       ]
     },
     "humanCountContinuity": {
@@ -621,7 +626,8 @@
         "QA2",
         "E23",
         "E24",
-        "E25"
+        "E25",
+        "R5"
       ]
     },
     "professionLivelihoods": {
@@ -898,7 +904,8 @@
         "QA4",
         "E23",
         "E24",
-        "E25"
+        "E25",
+        "R5"
       ]
     },
     "cleanShutdown": {
@@ -979,7 +986,8 @@
     "P3": {
       "status": "Active",
       "results": [
-        "P14"
+        "P14",
+        "R5"
       ]
     },
     "P4": {
@@ -1991,6 +1999,13 @@
       "summary": "Dusk supplied ten dressings after demand ended, returned from an empty hunt and stalled on three shadow ingots",
       "receipts": [
         "lw126.json.gz"
+      ]
+    },
+    "R5": {
+      "utc": "2026-12-25T12:30:01Z",
+      "summary": "Compare staff and district openings in both directions across 34 towns",
+      "receipts": [
+        "lw127.json.gz"
       ]
     }
   }
