@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T13:28:14Z",
-  "resume": "Execute or reconcile lw133 at the E27a opening. Never overlap the lab. Check all starts, direct exit markers and receipt joins before proceeding. Keep P14 held.",
+  "updated": "2026-12-25T13:49:20Z",
+  "resume": "Compare native terrain at Lodoria and the 34 settlements. Measure a purpose filter under the same tile budget, ordered outputs and protections before considering production changes. Keep P14 held, other phase work active.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -151,7 +151,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "R5 found a disconnected Lodoria staff opening. Compare lawful service access and travel from genuine admissions. Retain local survey, occupied sites, all 34 towns, eleven professions and cold continuity.",
+      "next": "Distinguish empty terrain from eligibility and travel. Preserve the service and detached openings, all 34 towns and eleven specialties.",
       "reports": [
         "E2",
         "E10",
@@ -161,7 +161,8 @@
         "P9",
         "P10",
         "P14",
-        "R5"
+        "R5",
+        "E27"
       ]
     },
     {
@@ -181,7 +182,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Instrument ordinary work captures at the actual no-target exit, lot and tool gates, unchanged vs changed buyer scope, prospect and native checkout. Only compare a naturally eligible history. Verify paid renewal, use, subsequent earnings and custody.",
+      "next": "E27 showed no prospect in 21 searches, a missing smith tool, and no receipts for the one stored sample. Test actual field availability, access and renewal. E18 remains unexposed. Keep caps, personal stock and cold custody.",
       "reports": [
         "E1",
         "E2",
@@ -208,7 +209,8 @@
         "E23",
         "E24",
         "E25",
-        "E26"
+        "E26",
+        "E27"
       ]
     },
     {
@@ -221,7 +223,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Join arrival survey to ordinary lookup and rejection sequence, then through real combat or first failed prerequisite, return and replenishment. No additional scan.",
+      "next": "E27 hunter bought bandages but lacked a worn weapon. Trace the actual school and opportunities through ordinary shop, equip and expedition or first failed gate. Preserve the survey and narrower encounter links.",
       "reports": [
         "A1",
         "E20",
@@ -232,7 +234,8 @@
         "E23",
         "E24",
         "E25",
-        "E26"
+        "E26",
+        "E27"
       ]
     },
     {
@@ -517,7 +520,8 @@
         "P9",
         "P10",
         "P14",
-        "R5"
+        "R5",
+        "E27"
       ]
     },
     "humanCountContinuity": {
@@ -570,7 +574,8 @@
         "P14",
         "E23",
         "E24",
-        "E25"
+        "E25",
+        "E27"
       ]
     },
     "earnedPrivateHomes": {
@@ -610,7 +615,8 @@
         "E19",
         "HOM1",
         "E20",
-        "E26"
+        "E26",
+        "E27"
       ]
     },
     "economicAgency": {
@@ -645,7 +651,8 @@
         "E25",
         "R5",
         "E26",
-        "E27a"
+        "E27a",
+        "E27"
       ]
     },
     "professionLivelihoods": {
@@ -679,7 +686,8 @@
         "E24",
         "E25",
         "E26",
-        "E27a"
+        "E27a",
+        "E27"
       ]
     },
     "residentExchange": {
@@ -702,7 +710,8 @@
         "E22",
         "E23",
         "E24",
-        "E25"
+        "E25",
+        "E27"
       ]
     },
     "residentHomeVendors": {
@@ -744,7 +753,8 @@
         "E24",
         "E25",
         "E26",
-        "E27a"
+        "E27a",
+        "E27"
       ]
     },
     "offlineClones": {
@@ -2083,6 +2093,13 @@
       "utc": "2026-12-25T13:28:14Z",
       "summary": "Fix the next ordinary opening and verification before work starts",
       "receipts": []
+    },
+    "E27": {
+      "utc": "2026-12-25T13:49:20Z",
+      "summary": "Complete a configured four-person work history at the Lodoria service opening",
+      "receipts": [
+        "lw133.json.gz"
+      ]
     }
   }
 }
