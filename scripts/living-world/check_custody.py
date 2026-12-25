@@ -10,6 +10,18 @@ other = {"world", "container", "native", "nativeInventory"}
 def check(data):
     assert data["success"] and data["args"]["custody"] and len(data["boots"]) >= 2
     print(data["args"]["label"], data["source"][:10])
+    if data["args"].get("origins"):
+        for idx, boot in enumerate(data["boots"]):
+            origin = boot["origins"]
+            for kind in ("mobiles", "items"):
+                entry = origin["index"][kind.title()]
+                assert entry["records"] == origin["before"][kind]
+                assert 0 < entry["used"] <= entry["types"] and entry["indexSlack"] >= 0
+                assert origin["after"][kind] == boot["rows"][0][kind]
+                if idx:
+                    assert entry["records"] == data["boots"][idx-1]["rows"][-1][kind]
+            print("indexed", idx, origin["index"], "startup", origin["counts"])
+            print("protected", {k: origin["changed"][k] for k in origin["protectedChanges"]})
     for parent, child in zip(data["boots"], data["boots"][1:]):
         a = child["custody"]
         print(parent["arch"], "to", child["arch"], "sequence", parent["pair"].get("sequence"))
@@ -35,6 +47,9 @@ def check(data):
             ) == a[boundary]["items"]
             print(boundary, "unresolved", a[boundary]["unresolved"], "missingRoot", c.get("missingRoot", 0))
         print("structural field deltas", dict(totals))
+        if "internal" in a:
+            print("internal changes", a["internal"], "linked region counts",
+                  [a[mark]["counts"].get("regionSpawners", 0) for mark in ("before", "after")])
         print("protected deltas", {k: a["changed"][k] for k in protected})
         for kind, values in a["commonTypes"].items():
             assert sum(n for _, n in values) <= totals[kind]

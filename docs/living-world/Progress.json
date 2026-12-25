@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:35:03Z",
-  "resume": "Reconcile native boundary changes and run reverse reader on one distributed resident. Do not treat a successful boot as persistence equivalence.",
+  "updated": "2026-12-25T02:42:06Z",
+  "resume": "Trace 480 links and 15,218 additions. Compare startup with inherited proof and with disposable login-disabled synthetic slots. No missing authentication data may be reconstructed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -76,9 +76,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Exercise active, retired, mismatched and interrupted pairs with synthetic ownership.",
+      "next": "Resolve the 480 region spawner transitions and 15,218 repeated unowned/container additions. Verify original index before load cleanup and paired slots.",
       "reports": [
-        "L1"
+        "L1",
+        "P2"
       ]
     },
     {
@@ -102,10 +103,12 @@
         "spawnsAndFacets"
       ],
       "historical": "Passed",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "reports": []
+      "next": "Attribute region controller changes by definition, not just ID. Compare same reader.",
+      "reports": [
+        "P2"
+      ]
     },
     {
       "id": "05",
@@ -175,10 +178,12 @@
         "allHenchmen"
       ],
       "historical": "Active",
-      "status": "Open",
+      "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "reports": []
+      "next": "Compare startup with synthetic disabled slots and strict absence of original accounts. Test real contracts separately.",
+      "reports": [
+        "P2"
+      ]
     },
     {
       "id": "09",
@@ -291,7 +296,8 @@
       "status": "Active",
       "results": [
         "L1",
-        "I2"
+        "I2",
+        "P2"
       ]
     },
     "baseAndOmniAI": {
@@ -303,8 +309,10 @@
     },
     "spawnsAndFacets": {
       "phase": "04",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "P2"
+      ]
     },
     "nativeNPCs": {
       "phase": "05",
@@ -421,8 +429,10 @@
     },
     "offlineClones": {
       "phase": "08",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "P2"
+      ]
     },
     "allHenchmen": {
       "phase": "08",
@@ -475,7 +485,8 @@
         "E4",
         "E5",
         "E6",
-        "P1"
+        "P1",
+        "P2"
       ]
     },
     "restoreRollback": {
@@ -483,7 +494,8 @@
       "status": "Active",
       "results": [
         "E3",
-        "P1"
+        "P1",
+        "P2"
       ]
     },
     "cleanShutdown": {
@@ -569,7 +581,8 @@
     "recoveryMigration": {
       "status": "Active",
       "results": [
-        "P1"
+        "P1",
+        "P2"
       ]
     },
     "coverageReconciliation": {
@@ -980,6 +993,14 @@
         "lw28.json.gz",
         "lw29.json.gz",
         "lw30.json.gz"
+      ]
+    },
+    "P2": {
+      "utc": "2026-12-25T02:42:06Z",
+      "summary": "Reverse reader on a one-resident generation reveals two persistence leads",
+      "receipts": [
+        "lw31.json.gz",
+        "lw32.json.gz"
       ]
     }
   }

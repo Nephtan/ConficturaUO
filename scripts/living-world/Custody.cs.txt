@@ -8,6 +8,7 @@ using Server;
 using Server.Items;
 using Server.Mobiles;
 using Server.Multis;
+using Server.Regions;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 #if !NATIVE_CONTROL
 using Server.Custom.Confictura.Shardfolk;
@@ -25,6 +26,17 @@ namespace LW
         {
             IEntity entity = value as IEntity;
             return value == null ? 0 : entity == null ? -1 : entity.Serial.Value;
+        }
+
+        private static int SpawnOf(ISpawnable instance)
+        {
+            SpawnEntry region = instance.Spawner as SpawnEntry;
+            if (region == null)
+                return SerialOf(instance.Spawner);
+            if (region.ID < 0 || region.ID > Int32.MaxValue - 2 || SpawnEntry.Table[region.ID] != region ||
+                !region.SpawnedObjects.Contains(instance))
+                return -1;
+            return -2 - region.ID;
         }
 
         private static int Code(Dictionary<Type, int> codes, object value)
@@ -70,7 +82,7 @@ namespace LW
                     writer.Write(Code(codes, actor));
                     writer.Write(category);
                     writer.Write(SerialOf(actor.Holding));
-                    writer.Write(SerialOf(actor.Spawner));
+                    writer.Write(SpawnOf(actor));
                     writer.Write(pet == null ? 0 : SerialOf(pet.ControlMaster));
                     writer.Write(pet == null ? 0 : SerialOf(pet.SummonMaster));
                     writer.Write(mount == null ? 0 : SerialOf(mount.Rider));
@@ -85,11 +97,12 @@ namespace LW
                     writer.Write(Code(codes, item));
                     writer.Write(SerialOf(item.Parent));
                     writer.Write(item.Amount);
-                    writer.Write(SerialOf(item.Spawner));
+                    writer.Write(SpawnOf(item));
                     writer.Write((int)item.Layer);
                     writer.Write(house == null ? 0 : SerialOf(house.Owner));
                     writer.Write((item.IsLockedDown ? 1 : 0) | (item.IsSecure ? 2 : 0) |
-                        (item.Movable ? 4 : 0) | (item.Deleted ? 8 : 0) | (house != null ? 16 : 0));
+                        (item.Movable ? 4 : 0) | (item.Deleted ? 8 : 0) | (house != null ? 16 : 0) |
+                        (item.Map == Map.Internal ? 32 : 0));
                     // Virtual presentation accessors can mask the stored value or run custom logic.
                     writer.Write((int)Art.GetValue(item));
                     writer.Write((int)Hue.GetValue(item));

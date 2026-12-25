@@ -20,6 +20,10 @@ def check(data):
         host = facts["hostProfile"]
         assert host["arch"] == host["platformTarget"] == build
         assert "/p:PlatformTarget=" + build in facts["flags"]
+        assert "/p:Platform=" + host["build"].split("|")[1] in facts["flags"]
+        if build == "x64" and host["build"] == "Release|x64":
+            assert {"/p:AllowUnsafeBlocks=true", "/p:DefineConstants=TRACE",
+                    "/p:Optimize=true", "/p:DebugType=pdbonly"} <= set(facts["flags"])
         assert (host["machine"], host["magic"]) == ((332, 267) if build == "x86" else (34404, 523))
         assert (facts["addressLimit"] is None) == (build == "x64")
         assert ("delta" in host) == (args["cpu"] == "dual")

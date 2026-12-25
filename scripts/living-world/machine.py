@@ -3,6 +3,7 @@ import copy
 import re
 import shutil
 import struct
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
@@ -12,7 +13,7 @@ def profile(lab, args, meta):
                else sorted(i for group in groups for i in group))
     meta["hostProfile"] = dict(driver=lab.sha(Path(__file__)), cores=groups, arch=args.arch, cpu=args.cpu,
                                logical=logical, mask=sum(1 << i for i in logical),
-                               selector="native", build="Release|x86", platformTarget=args.arch)
+                               selector="native", build="Release|" + args.arch, platformTarget=args.arch)
     # Comparison-only input to the same Acquire() method. Never report a simulated count as native.
     if args.cpu == "dual":
         key = "Data/System/Source/Persistence/SaveStrategy.cs"
@@ -38,6 +39,25 @@ def image(lab, args, meta, exe):
     meta["exe"] = lab.sha(exe)
 
 
+def release_flags(lab, core, target):
+    # Server.csproj has only Release|x86. Pass its actual values for x64 explicitly
+    # so the compiler sees the identical release settings apart from the platform.
+    flags = ["/p:Configuration=Release", "/p:Platform=" + target, "/p:PlatformTarget=" + target,
+             "/p:Prefer32Bit=false"]
+    if target == "x64":
+        project = ET.parse(core / "Server.csproj").getroot()
+        releases = [row for row in project.findall("{*}PropertyGroup") if "Release|" in row.get("Condition", "")]
+        lab.require(len(releases) == 1 and "Release|x86" in releases[0].get("Condition"), "Recheck release targets")
+        values = {node.tag.split("}")[-1]: node.text for node in releases[0]}
+        lab.require(values == dict(DebugType="pdbonly", Optimize="true", OutputPath="bin\\Release\\",
+                                   DefineConstants="TRACE", ErrorReport="prompt", WarningLevel="4",
+                                   PlatformTarget="x86", AllowUnsafeBlocks="true", Prefer32Bit="false"),
+                    "Recheck release properties")
+        flags += ["/p:" + k + "=" + v.replace("\\", "/") for k, v in values.items()
+                  if k not in ("PlatformTarget", "Prefer32Bit")]
+    return flags
+
+
 def build(lab, args, meta, env):
     stage = lab.stage
     core = stage / "Data/System/Source"
@@ -54,13 +74,13 @@ def build(lab, args, meta, env):
         dest = lab.safe(stage / ("_image" + target))
         dest.mkdir()
         cmd = [str(lab.MSBUILD), str(core / "Server.csproj"), "/nologo", "/v:minimal", "/noAutoResponse", "/nr:false",
-               "/t:Rebuild", "/p:Configuration=Release", "/p:Platform=x86", "/p:PlatformTarget=" + target,
-               "/p:Prefer32Bit=false", "/p:UseSharedCompilation=false", "/p:ImportDirectoryBuildProps=false",
-               "/p:ImportDirectoryBuildTargets=false"]
+               "/t:Rebuild", "/p:UseSharedCompilation=false", "/p:ImportDirectoryBuildProps=false",
+               "/p:ImportDirectoryBuildTargets=false"] + release_flags(lab, core, target)
         lab.command(cmd, "build-" + target + ".log", env)
         fields = copy.copy(args)
         fields.arch = target
-        info = dict(hostProfile=dict(meta["hostProfile"], arch=target, platformTarget=target), flags=cmd[2:])
+        info = dict(hostProfile=dict(meta["hostProfile"], arch=target, platformTarget=target,
+                                     build="Release|" + target), flags=cmd[2:])
         for name in ("ConficturaServer.exe", "ConficturaServer.exe.config"):
             shutil.copyfile(lab.safe(core / "bin/Release" / name), dest / name)
         image(lab, fields, info, dest / "ConficturaServer.exe")

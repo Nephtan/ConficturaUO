@@ -19,7 +19,6 @@ class Frame:
         self.where = {self.words[i]: i for i in range(2, len(self.words), 10)}
         lab.require(len(self.where) == self.mobiles+self.items and min(self.where) > 0, "Nonunique entities")
         self.dangling = Counter()
-        self.owned = Counter()
 
     def kind(self, i):
         code = self.words[i+1]
@@ -64,11 +63,15 @@ class Frame:
             else:
                 attrs = item
                 refs = (2, 4, 6)
+                if w[at+7] & 32:
+                    c["internal"] += 1
             for k in refs:
                 if w[at+k]:
                     name = attrs[k-1]
                     c[name] += 1
-                    if w[at+k] not in self.where:
+                    if name == "spawner" and w[at+k] <= -2:
+                        c["regionSpawners"] += 1
+                    elif w[at+k] not in self.where:
                         self.dangling[name] += 1
         return dict(mobiles=self.mobiles, items=self.items, counts=c, unresolved=self.dangling)
 
@@ -81,17 +84,20 @@ def compare(lab, previous, current):
     types = defaultdict(Counter)
     counts = Counter()
     protected = Counter()
+    internal = Counter()
 
     def record(frame, i, change):
         group = frame.group(i)
         key = "mobile" if i < frame.start else "item"
         changed[group][change] += 1
         counts[key + "-" + change] += 1
-        if group in ("world", "container", "native", "nativeInventory"):
+        if key == "item" and frame.words[i+7] & 32:
+            internal[change] += 1
+        if group in ("world", "container", "native", "nativeInventory") or change in ("art", "hue"):
             t = frame.kind(i)
             if re.fullmatch(r"Server[.A-Za-z0-9_+]+", t):
                 types[key + "-" + change][t] += 1
-        else:
+        if group not in ("world", "container", "native", "nativeInventory"):
             protected[group] += 1
 
     before, after = left.words, right.words
@@ -112,5 +118,5 @@ def compare(lab, previous, current):
     for serial, j in right.where.items():
         if serial not in left.where:
             record(right, j, "added")
-    return dict(before=start, after=end, changed=changed, counts=counts, protectedChanges=protected,
+    return dict(before=start, after=end, changed=changed, counts=counts, protectedChanges=protected, internal=internal,
                 commonTypes={k: v.most_common(16) for k, v in types.items()})
