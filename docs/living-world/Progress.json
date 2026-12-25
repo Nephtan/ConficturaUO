@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T19:53:29Z",
-  "resume": "M1 only. Read MINING.md M1-4, ECONOMY.md, DEVELOPMENT.md and check lease first. Inspect or perform lw153 mining access comparison once. P14 remains unconditional. Do not repeat unexposed trials.",
+  "updated": "2026-12-25T20:14:42Z",
+  "resume": "M1 only. Read MINING.md M1-5 and M1-6, ECONOMY.md and DEVELOPMENT.md. lw153 closed. Test a bounded native shortage purchase of regular iron at exact Blacksmith without an existing bid. Focus on real use, equity between humans and residents, then matched ordinary sale under experimental H36. No changes to stops or delayed work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-4 lw153 only. Inspect local and public eligibility then actual travel and paid recovery or first failure.",
+      "next": "M1-6 bounded regular iron refill for an actual absent standing bid. Same customer rights, control versus shared shortage response.",
       "reports": [
         "E1",
         "E2",
@@ -224,7 +224,8 @@
         "M1-0",
         "M1-1",
         "M1-B",
-        "M1-4"
+        "M1-4",
+        "M1-5"
       ]
     },
     {
@@ -722,7 +723,8 @@
         "M1-3",
         "M1-A",
         "M1-B",
-        "M1-4"
+        "M1-4",
+        "M1-5"
       ]
     },
     "professionLivelihoods": {
@@ -772,7 +774,8 @@
         "M1-2",
         "M1-A",
         "M1-B",
-        "M1-4"
+        "M1-4",
+        "M1-5"
       ]
     },
     "residentExchange": {
@@ -1063,7 +1066,8 @@
         "M1-3",
         "M1-A",
         "M1-B",
-        "M1-4"
+        "M1-4",
+        "M1-5"
       ]
     },
     "cleanShutdown": {
@@ -1510,7 +1514,8 @@
         "M1-3",
         "M1-A",
         "M1-B",
-        "M1-4"
+        "M1-4",
+        "M1-5"
       ],
       "exposure": {
         "admission": 6,
@@ -1521,21 +1526,21 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw153",
+      "next": "M1-6",
       "confirmed": 0,
-      "firstBreak": "No Buy contact for a digging tool, both starts",
+      "firstBreak": "No customer for made ingots, retail deficit without a current sellable line",
       "pausedHypotheses": [
         "price",
-        "renewal",
-        "post-sale demand"
+        "renewal"
       ],
       "comparison": {
         "receipt": "lw153",
         "ordinary": 240,
         "perArm": 240,
-        "minutesOfflineCredit": 0,
-        "status": "Predeclared",
-        "exposed": false
+        "status": "Reached paid shovel and productive use, no sale",
+        "exposed": true,
+        "life": "lw-0/521",
+        "adoption": false
       }
     }
   },
@@ -2982,6 +2987,35 @@
         "unplaced import",
         "unexplained parent change"
       ]
+    },
+    "M1-5": {
+      "utc": "2026-12-25T20:14:42Z",
+      "summary": "Recover through a paid shovel, then isolate a real unfilled shelf",
+      "receipts": [
+        "lw153.json.gz"
+      ],
+      "candidate": "86f10351ccc3f6a59d99d269f1a827a9aab0290e",
+      "raw": "518a0935eab288038232cff55e62a297ae6119df98b7adf5becd672421eca7e0",
+      "identity": "lw-0/521",
+      "oneLife": true,
+      "paired": true,
+      "checks": 6,
+      "steps": [
+        77,
+        77,
+        34,
+        8
+      ],
+      "spent": 12,
+      "charged": 14,
+      "iron": 20,
+      "sales": 0,
+      "paid": 0,
+      "unplaced": 0,
+      "eligibleCeilingMs": 31212.793,
+      "confirmedBuyer": false,
+      "interrupted": "peer ask at cold boundary",
+      "decision": "Bounded response at real blacksmith shortage before any generalization"
     }
   }
 }
