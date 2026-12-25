@@ -25,6 +25,7 @@ def inspect(b):
     total, observations, warnings = Counter(), [], []
     releases, ages, arrivals = [], [], set()
     last = 0
+    prior = None
     for line in b.get("claims", []):
         fields = line.split("\t")
         verb = fields[0]
@@ -63,12 +64,19 @@ def inspect(b):
         else:
             assert not held
             owners.add(serial)
-            if verb in ("claim", "renew"):
-                new = row(reference, fields[4:])
+            if verb in ("claim", "renew", "redirect"):
+                assert len(fields) == (13 if verb == "redirect" else 10)
+                new = row(reference, fields[4:10])
                 assert 0 <= term + t - new["until"] < term
                 if verb == "claim":
                     if serial in active:
                         total["reassigned"] += 1
+                    arrivals.discard(serial)
+                elif verb == "redirect":
+                    assert prior == ("renew", serial) and serial in active
+                    old = active[serial]
+                    assert all(new[k] == old[k] for k in ("until", "map", "epoch"))
+                    assert list(map(int, fields[10:])) == [old[k] for k in ("x", "y", "z")]
                     arrivals.discard(serial)
                 else:
                     assert serial in active and new["until"] >= active[serial]["until"]
@@ -88,6 +96,7 @@ def inspect(b):
                 releases.append((serial, verb, (t-old["until"]+term)/10000, serial in arrivals))
                 arrivals.discard(serial)
             assert count == len(active)
+        prior = (verb, serial)
     assert not held and total["claim"] - total["reassigned"] - len(releases) == len(active)
     return dict(totals=total, active=active, removals=releases, polls=observations, ages=ages,
                 owners=owners, population=population, roster=roster,
@@ -118,6 +127,36 @@ def measure(b, audit):
     print("target ms", first, "split ms", pulses[early]["ms"], "last ms", pulses[-1]["ms"],
           "ms per loop through split", times(1000*t/frequency for t in b["ticks"][:boundary]),
           "later", times(1000*t/frequency for t in b["ticks"][boundary:]))
+
+
+def redirect_controls():
+    # Synthetic ledger, never repair or count an observed history by inserting events.
+    lines = [
+        "poll\t0\t0\t0",
+        "claim\t2\t9\t1\t150000001\t1\t8\t8\t5\t2",
+        "renew\t4\t9\t1\t150000003\t1\t8\t8\t5\t2",
+        "redirect\t4\t9\t1\t150000003\t1\t9\t10\t5\t2\t8\t8\t5",
+        "renew\t5\t9\t1\t150000005\t1\t9\t10\t5\t2",
+        "held\t7\t9\t1\t150000005\t1\t9\t10\t5\t2\t1\t5\t6\t5\t2\tTrue\tFalse\tTrue\tFalse\tFalse",
+        "poll\t8\t1\t1",
+        "arrived\t10\t9\t1",
+        "expire\t150000006\t9\t0",
+        "poll\t150000007\t2\t0"]
+    good = inspect({"claims": lines})
+    assert not good["warnings"] and not good["active"] and good["removals"][0][-1]
+    assert good["totals"]["redirect"] == 1
+    damaged = [lines[:i]+lines[i+1:] for i in (1, 2, 3, 5, 8)]
+    for col in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+        fields = lines[3].split("\t")
+        fields[col] = str(int(fields[col])+1)
+        damaged.append(lines[:3]+["\t".join(fields)]+lines[4:])
+    for index, broken in enumerate(damaged):
+        try:
+            inspect({"claims": broken})
+        except AssertionError:
+            continue
+        raise AssertionError(("accepted broken redirect", index))
+    print("Synthetic redirect and expiry, rejected", len(damaged), "mutations")
 
 
 def check(data):
@@ -164,7 +203,8 @@ def challenge(b, target):
                 continue
             raise AssertionError(("truncated", kind))
     for verb, k, value in [("poll", 3, "101"), ("held", 2, "-2"), ("held", 4, "0"), ("claim", 3, "0"),
-                           ("renew", 2, "-3"), ("release", 2, "-4"), ("expire", 2, "-5")]:
+                           ("renew", 2, "-3"), ("release", 2, "-4"), ("expire", 2, "-5"),
+                           ("redirect", 2, "-6"), ("redirect", 10, "-30000"), ("redirect", 4, "0")]:
         i = next((j for j, s in enumerate(b["claims"]) if s.startswith(verb+"\t")), None)
         if i is None:
             continue
@@ -183,5 +223,6 @@ def challenge(b, target):
 
 
 if __name__ == "__main__":
+    redirect_controls()
     if not all([check(read(name)) for name in sys.argv[1:]]):
         sys.exit(1)

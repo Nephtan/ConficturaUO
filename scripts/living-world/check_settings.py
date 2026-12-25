@@ -130,5 +130,13 @@ def check(data):
 
 if __name__ == "__main__":
     challenge()
+    complete = True
     for name in sys.argv[1:]:
-        check(read(name))
+        data = read(name)
+        if not data["success"]:
+            print(name, "incomplete settings verification", data.get("stop", data.get("failure")))
+            complete = False
+        else:
+            check(data)
+    if not complete:
+        sys.exit(1)

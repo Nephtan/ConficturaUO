@@ -32,6 +32,13 @@ namespace LW
                 spot.X, spot.Y, spot.Z, epoch);
         }
 
+        internal static void Redirect(ResidentMobile actor, int count, DateTime until, Map map,
+            Point3D spot, long epoch, Point3D previous)
+        {
+            Add("redirect", DateTime.UtcNow.Ticks, actor.Serial.Value, count, until.Ticks, map.MapIndex,
+                spot.X, spot.Y, spot.Z, epoch, previous.X, previous.Y, previous.Z);
+        }
+
         internal static void Read(int number, ResidentMobile actor, DateTime until, Map map, Point3D spot, long epoch)
         {
             ResidentRecord person = ResidentRegistry.ActiveProfile(actor);

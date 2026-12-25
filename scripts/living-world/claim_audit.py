@@ -14,6 +14,10 @@ def install(lab, meta):
         text = text.replace(source, '                if (Claims.Remove('+name+'))\n'
                             '                    LW.ClaimAudit.Edge('+name+', "'+verb+'", Claims.Count);')
     for anchor, code in (
+            ("            Claims[actor].Position = point;",
+             '            Lease redirected = Claims[actor];\n'
+             '            LW.ClaimAudit.Redirect(actor, Claims.Count, redirected.Until, redirected.Map,\n'
+             '                redirected.Position, redirected.Epoch, previous);'),
             ("            current.Until = now + TimeSpan.FromSeconds(15);",
              '            LW.ClaimAudit.Set(actor, "renew", Claims.Count, current.Until, current.Map, '
              'current.Position, current.Epoch);'),
@@ -45,6 +49,6 @@ def collect(lab, event, folder):
     if path.is_file():
         lines = path.read_text("utf-8-sig").splitlines()
         lab.require(0 < len(lines) <= 8000 and all(re.fullmatch(
-            r"(claim|renew|release|expire|arrived|poll|held)(\t(-?\d+|True|False)){3,19}", s) for s in lines),
+            r"(claim|renew|redirect|release|expire|arrived|poll|held)(\t(-?\d+|True|False)){3,19}", s) for s in lines),
             "Scale claim capture")
         event["claims"] = lines
