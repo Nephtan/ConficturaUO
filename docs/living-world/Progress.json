@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T15:44:27Z",
-  "resume": "HE1a done. Run one configured zero-resident VendorCensus on the unchanged gameplay tree through a witnessed manual save and cold open. Reconcile inv04. Preserve P14 and four milestones.",
+  "updated": "2026-12-25T15:53:45Z",
+  "resume": "HE1 inventory recorded in VENDORS.md. Proceed to HE2. Preserve failed baseline, map gaps, lawful due events, matched parent and distinguish first import. No policy adopted.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "HE1 compare all loaded vendor classes and stock witnesses against inv04, trace overrides and map roles, prices, persistence and service exceptions. Keep unknown legacy separate.",
+      "next": "Design the smallest bounded HE2 persistence comparison on ordinary iron merchants. Keep necessary specialty, price and register tests open. Independent repeats, human and resident cold outcome still due.",
       "reports": [
         "E1",
         "E2",
@@ -215,7 +215,8 @@
         "E30",
         "E31",
         "HE0",
-        "HE1a"
+        "HE1a",
+        "HE1b"
       ]
     },
     {
@@ -504,7 +505,8 @@
         "P4",
         "R3",
         "R4",
-        "R5"
+        "R5",
+        "HE1b"
       ]
     },
     "nativeNPCs": {
@@ -520,7 +522,8 @@
         "V9",
         "V11",
         "E29",
-        "HE1a"
+        "HE1a",
+        "HE1b"
       ]
     },
     "inhabitedRegions": {
@@ -641,7 +644,8 @@
         "E28",
         "E29a",
         "E29",
-        "HE1a"
+        "HE1a",
+        "HE1b"
       ]
     },
     "economicAgency": {
@@ -1275,10 +1279,11 @@
           "title": "Inventory every vendor",
           "dependsOn": [],
           "acceptance": "Runtime type, registration, instance, stock, terms, price and modifier, restock, persistence, exceptional path and distinct failure stage",
-          "implementation": "In progress",
-          "evidence": "Open",
+          "implementation": "Inventory recorded",
+          "evidence": "Source and witnessed baseline. Candidate checks open",
           "results": [
-            "HE1a"
+            "HE1a",
+            "HE1b"
           ]
         },
         {
@@ -2415,6 +2420,31 @@
         "HE0",
         "HE0b",
         "E32"
+      ]
+    },
+    "HE1b": {
+      "utc": "2026-12-25T15:53:45Z",
+      "summary": "Reconcile 153 vendor roles and measure both sides of the same 1,168 counters",
+      "receipts": [
+        "lw140.json.gz"
+      ],
+      "source": "438e24a2316c9c8008353e0ff657007cd74128a8",
+      "registry": "VENDORS.tsv",
+      "runtimeTypes": 537,
+      "directMapTypes": 111,
+      "observedPublicTypes": 115,
+      "merchants": 1168,
+      "changedRetail": 1005,
+      "changedPurchasing": 1021,
+      "clockChanges": 0,
+      "absentKeys": 10429,
+      "newKeys": 10468,
+      "rolesReconciled": 153,
+      "remaining": "First migration, actual customer terms, special checks, performance and release on candidate",
+      "links": [
+        "HE0b",
+        "HE1a",
+        "HE2"
       ]
     }
   }

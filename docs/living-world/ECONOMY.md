@@ -17,6 +17,8 @@ Prefer the simplest evidenced shared fix when the base game causes the problem. 
 
 ## Binding sequence
 
+The [vendor register and restart baseline](VENDORS.md) cover HE1. Keep roster membership, hidden quantities, raw terms, eligible access and actual purchases separate through the persistence comparison.
+
 Use each earlier step as a dependency for the next. Inventory and audit the entire relevant population. Make economic changes incrementally, first within the three pilot chains in step 6. A component check never authorizes a wider rollout.
 
 1. **Inventory every vendor.** Reconcile runtime types, registrations, spawned instances, configured catalogs, exceptional vendors and nonparticipants. Record retail and purchasing interests separately, with stock, capacity, prices and sources, modifiers, eligibility, funding, refresh clocks, persistence and overrides. Classify missing line, zero stock, full shelf, no buyer, inaccessible route, due status and failed checkout independently. Unknown lines and custom interactions remain open. Include civic shops, player and resident vendors, procurement and service exceptions where applicable.
