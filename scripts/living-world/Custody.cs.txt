@@ -1,0 +1,104 @@
+// Copies only structural facts to transient files inside this private disposable stage.
+// The controller emits aggregate reconciliation counts. No account, content, name or speech.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+#if !NATIVE_CONTROL
+using Server.Custom.Confictura.Shardfolk;
+#endif
+
+namespace LW
+{
+    public static class Custody
+    {
+        private static readonly FieldInfo Hue = typeof(Item).GetField("m_Hue",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo Art = typeof(Item).GetField("m_ItemID",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        private static int SerialOf(object value)
+        {
+            IEntity entity = value as IEntity;
+            return value == null ? 0 : entity == null ? -1 : entity.Serial.Value;
+        }
+
+        private static int Code(Dictionary<Type, int> codes, object value)
+        {
+            Type type = value.GetType();
+            int id;
+            if (!codes.TryGetValue(type, out id))
+            {
+                id = codes.Count;
+                codes.Add(type, id);
+            }
+            return id;
+        }
+
+        public static void Initialize()
+        {
+            Session.Observed += Capture;
+        }
+
+        private static void Capture(string moment)
+        {
+            if (moment != "saved" && moment != "started")
+                return;
+            string path = "_lw/" + moment;
+            Dictionary<Type, int> codes = new Dictionary<Type, int>();
+            using (BinaryWriter writer = new BinaryWriter(new BufferedStream(
+                File.Open(path + ".bin", FileMode.CreateNew, FileAccess.Write, FileShare.None), 65536)))
+            {
+                writer.Write(World.Mobiles.Count);
+                writer.Write(World.Items.Count);
+                foreach (Mobile actor in World.Mobiles.Values)
+                {
+                    BaseCreature pet = actor as BaseCreature;
+                    BaseMount mount = actor as BaseMount;
+                    int category = actor.Player ? 1 : actor is CharacterClone ? 2 :
+                        actor is HenchmanArcher || actor is HenchmanMonster || actor is HenchmanWizard ||
+                        actor is HenchmanFighter ? 3 : 4;
+#if !NATIVE_CONTROL
+                    if (actor is ResidentMobile)
+                        category = 5;
+#endif
+                    writer.Write(actor.Serial.Value);
+                    writer.Write(Code(codes, actor));
+                    writer.Write(category);
+                    writer.Write(SerialOf(actor.Holding));
+                    writer.Write(SerialOf(actor.Spawner));
+                    writer.Write(pet == null ? 0 : SerialOf(pet.ControlMaster));
+                    writer.Write(pet == null ? 0 : SerialOf(pet.SummonMaster));
+                    writer.Write(mount == null ? 0 : SerialOf(mount.Rider));
+                    writer.Write(pet == null ? 0 : (pet.IsStabled ? 1 : 0) | (pet.Controlled ? 2 : 0) |
+                        (pet.Summoned ? 4 : 0));
+                    writer.Write(actor.Deleted ? 1 : 0);
+                }
+                foreach (Item item in World.Items.Values)
+                {
+                    BaseHouse house = item as BaseHouse;
+                    writer.Write(item.Serial.Value);
+                    writer.Write(Code(codes, item));
+                    writer.Write(SerialOf(item.Parent));
+                    writer.Write(item.Amount);
+                    writer.Write(SerialOf(item.Spawner));
+                    writer.Write((int)item.Layer);
+                    writer.Write(house == null ? 0 : SerialOf(house.Owner));
+                    writer.Write((item.IsLockedDown ? 1 : 0) | (item.IsSecure ? 2 : 0) |
+                        (item.Movable ? 4 : 0) | (item.Deleted ? 8 : 0) | (house != null ? 16 : 0));
+                    // Virtual presentation accessors can mask the stored value or run custom logic.
+                    writer.Write((int)Art.GetValue(item));
+                    writer.Write((int)Hue.GetValue(item));
+                }
+            }
+            string[] types = new string[codes.Count];
+            foreach (KeyValuePair<Type, int> code in codes)
+                types[code.Value] = code.Key.FullName;
+            File.WriteAllLines(path + ".types", types);
+        }
+    }
+}

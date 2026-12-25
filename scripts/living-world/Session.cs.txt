@@ -89,6 +89,11 @@ namespace LW
         private static void Started()
         {
             IPEndPoint[] ends = Listener.EndPoints;
+            string arch = Environment.Is64BitProcess ? "x64" : "x86";
+            if (arch != Environment.GetEnvironmentVariable("LW_ARCH"))
+                throw new InvalidOperationException("Unexpected architecture");
+            File.WriteAllText("_lw/runtime.tsv", String.Join("\t", arch, Environment.Version,
+                System.Runtime.GCSettings.IsServerGC, System.Runtime.GCSettings.LatencyMode, Stopwatch.Frequency));
             using (Process p = Process.GetCurrentProcess())
             {
                 File.WriteAllText("_lw/environment.tsv", String.Join("\t", new object[] {

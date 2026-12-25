@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:24:45Z",
-  "resume": "Validate staged architecture and zero controls before moving up distributed and crowded ladders. Check repeat use, alternative prices and personal budgets across populations.",
+  "updated": "2026-12-25T02:35:03Z",
+  "resume": "Reconcile native boundary changes and run reverse reader on one distributed resident. Do not treat a successful boot as persistence equivalence.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -216,10 +216,11 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Investigate alarming queue series and first save before further population increases.",
+      "next": "Attribute structural changes including spawners, protected appearances and new items. Exercise reverse crossed reader and growth within stop limits.",
       "reports": [
         "E3",
-        "E5"
+        "E5",
+        "P1"
       ]
     },
     {
@@ -233,14 +234,15 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Admission-only native scale ladders with timer depth, game CPU and same-start replicas. Both saves above target.",
+      "next": "Retain native, paused, enabled, mixed, two CPU profiles and warm save targets. Validate explicit x64 build and matched inputs.",
       "reports": [
         "L1",
         "E2",
         "P0",
         "Pdiag",
         "Pplots",
-        "E6"
+        "E6",
+        "P1"
       ]
     }
   ],
@@ -249,7 +251,8 @@
       "phase": "00",
       "status": "Active",
       "results": [
-        "L1"
+        "L1",
+        "P1"
       ]
     },
     "cleanBuild": {
@@ -471,14 +474,16 @@
         "E3",
         "E4",
         "E5",
-        "E6"
+        "E6",
+        "P1"
       ]
     },
     "restoreRollback": {
       "phase": "12",
       "status": "Active",
       "results": [
-        "E3"
+        "E3",
+        "P1"
       ]
     },
     "cleanShutdown": {
@@ -486,7 +491,8 @@
       "status": "Active",
       "results": [
         "L1",
-        "E2"
+        "E2",
+        "P1"
       ]
     }
   },
@@ -561,8 +567,10 @@
       "results": []
     },
     "recoveryMigration": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "P1"
+      ]
     },
     "coverageReconciliation": {
       "status": "Open",
@@ -963,6 +971,15 @@
       "receipts": [
         "lw26.json.gz",
         "lw27.json.gz"
+      ]
+    },
+    "P1": {
+      "utc": "2026-12-25T02:35:03Z",
+      "summary": "Zero controls and native cold boundary, x86 and x64",
+      "receipts": [
+        "lw28.json.gz",
+        "lw29.json.gz",
+        "lw30.json.gz"
       ]
     }
   }

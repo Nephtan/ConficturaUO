@@ -228,23 +228,13 @@ def prepare(meta, args):
     atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
     meta["changes"] = isolate(stage, port)
     env = environment(stage)
-    logical = [group[0] for group in topology()[:6]]
+    import machine
+    logical = machine.profile(sys.modules[__name__], args, meta)
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
-    core = stage / "Data/System/Source"
-    command([str(MSBUILD), str(core / "Server.csproj"), "/nologo", "/v:minimal", "/noAutoResponse", "/nr:false",
-             "/t:Rebuild", "/p:Configuration=Release", "/p:Platform=x86", "/p:UseSharedCompilation=false",
-             "/p:ImportDirectoryBuildProps=false", "/p:ImportDirectoryBuildTargets=false"], "build.log", env)
-    for name in ("ConficturaServer.exe", "ConficturaServer.exe.config"):
-        shutil.copyfile(core / "bin/Release" / name, stage / name)
-    exe = stage / "ConficturaServer.exe"
-    raw = exe.read_bytes()
-    pos = struct.unpack_from("<I", raw, 60)[0]
-    require(raw[pos:pos+6] == b"PE\0\0L\1", "Release x86 only")
-    meta["addressLimit"] = (4 if struct.unpack_from("<H", raw, pos+22)[0] & 32 else 2)*GiB
-    meta["exe"] = sha(exe)
-    print("Built Release x86", source[:10], "with", len(delta), "edits", flush=True)
+    machine.build(sys.modules[__name__], args, meta, env)
+    print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
     if native_control:
         session = safe(stage / SCRIPT / "LWSession.cs")
@@ -269,6 +259,13 @@ def prepare(meta, args):
         import work_cost
         install(meta, "WorkCost")
         work_cost.install(sys.modules[__name__], meta)
+    if args.custody:
+        install(meta, "Custody")
+        if native_control:
+            path = safe(stage / SCRIPT / "LWCustody.cs")
+            atomic(path, b"#define NATIVE_CONTROL\n" + path.read_bytes())
+            meta["probes"]["Custody"] = sha(path)
+        meta["custodyDriver"] = sha(here / "custody.py")
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
@@ -310,7 +307,7 @@ def samples(folder, meta, event):
             record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
             rows.append(record)
             event["rows"] = rows
-            require(record["virtual"] + 256*MiB < meta["addressLimit"] and record["clients"] ==
+            require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and record["clients"] ==
                     record["accounts"] == 0, "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
@@ -360,7 +357,12 @@ def launch(meta, args, env, index, write):
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
-    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()])
+    import machine
+    arch = ("x64" if args.arch == "x86" else "x86") if args.other_reader and index % 2 else args.arch
+    machine.select(sys.modules[__name__], meta, arch)
+    env["LW_ARCH"] = arch
+    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
+                 arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -432,6 +434,7 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event)
     event["rows"] = rows
+    machine.verify(sys.modules[__name__], event, meta)
     if args.probe == "Scale":
         capacity.check(sys.modules[__name__], args, event)
     if args.checkout:
@@ -494,6 +497,17 @@ def launch(meta, args, env, index, write):
     if write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
+    if args.custody and index:
+        import custody
+        headroom()
+        old = safe(stage / ("_lw" + str(index-1)))
+        audit_result = custody.compare(sys.modules[__name__], old, folder)
+        event["custody"] = audit_result
+        for mark, observation in (("before", meta["boots"][index-1]["rows"][-1]), ("after", rows[0])):
+            require(all(audit_result[mark][k] == observation[k] for k in ("mobiles", "items")),
+                    "Mismatched custody capture")
+        print("Custody boundary", index, dict(audit_result["counts"]),
+              dict(audit_result["protectedChanges"]), flush=True)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -502,6 +516,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen"), default="empty")
+    parser.add_argument("--arch", choices=["x86", "x64"], default="x86")
+    parser.add_argument("--cpu", choices=["six", "dual", "host"], default="six")
+    parser.add_argument("--other-reader", action="store_true")
+    parser.add_argument("--custody", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -516,6 +534,10 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
+                                 args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
+    require(not args.other_reader or (args.world == "frozen" and args.cold and args.periods == 2 and
+                                      args.probe in ("Scale", "Town")), "Round trip only")
     require(not args.checkout or (args.probe in ("Scale", "Town") and args.people > 0
                                    and not args.profile and not args.chain), "Checkout diagnostic bounds")
     require(not args.chain or (args.probe == "Town" and 0 < args.people <= 25),
