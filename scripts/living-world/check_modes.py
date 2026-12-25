@@ -22,6 +22,15 @@ def accepts(*args):
 
 def check():
     checks = 0
+    # Nothing from a console except known lifecycle events and numeric fields.
+    prefix = "[2026-12-25 10:20:30.123] World.Save "
+    trace = "\n".join(prefix+s for s in ("start (omit)", "phase: network flush took 0.01s (elapsed=0.01s, omit)",
+        "phase: private took 0.01s (elapsed=0.01s, omit)", "phase: network pause took 0,02s (elapsed=0,03s, omit)",
+        "disk write complete (omit)", "complete in 0.40s (omit)", "failed. omit", "other"))
+    assert lab.cuts_only(trace) == [["start"], ["network flush", "0.01", "0.01"],
+                                    ["network pause", "0,02", "0,03"], ["written"], ["complete"], ["failed"]]
+    assert lab.cuts_only("Injected "+prefix+"start (omit)\n"+prefix+"phase: network flush took 0.01s") == []
+    print("save marker controls passed")
     for name, seconds, options in (("Dispatch", "28", ()), ("Recovery", "22", ()),
                                    ("Reserve", "8", ()), ("NativeMarket", "45", ("--world", "frozen", "--cold"))):
         for arm in ("native", "recording", "disabled"):

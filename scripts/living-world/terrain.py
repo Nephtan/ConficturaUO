@@ -1,6 +1,7 @@
 """Compare purpose-specific enumeration with the original ordered output in a disposable session."""
 from pathlib import Path
 import hashlib
+import re
 
 original = "Data/Scripts/Custom/Shardfolk/Waypoint.cs"
 
@@ -25,3 +26,11 @@ def inject(lab, meta):
     lab.atomic(base, text.encode())
     meta["terrain"] = dict(before=sha(old), candidate=sha(new), compared=lab.sha(base),
                            driver=lab.sha(Path(__file__)))
+
+
+def collect(lab, event, folder):
+    path = lab.safe(folder / "terrain.tsv")
+    lines = path.read_text("utf-8-sig", errors="replace").splitlines() if path.exists() else []
+    event["terrain"] = [s for s in lines[:6511] if re.fullmatch(
+        r"(?:town|block|end)(?:\t-?[0-9]{1,19}){4,12}", s)]
+    event["terrainRejected"] = len(lines)-len(event["terrain"])

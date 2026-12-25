@@ -65,6 +65,38 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
+def awake_ms():
+    # Supplementary evidence only. Never discount elapsed time in a stop condition.
+    clock = c.c_ulonglong()
+    return clock.value // 10000 if c.windll.kernel32.QueryUnbiasedInterruptTime(c.byref(clock)) else None
+
+
+def cuts_only(text):
+    # Never copy the remainder of a message (connection summary, name or address).
+    known = ("network flush", "network pause", "wait for previous disk write", "save start broadcast",
+             "save strategy acquire", "save directory setup", "save strategy run", "world-save event hooks",
+             "disk write notification", "safety queues", "decay processing", "save complete broadcast",
+             "network resume")
+    phases = []
+    for line in text.splitlines():
+        match = re.match(r"^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\] World\.Save (.+)", line)
+        if not match:
+            continue
+        value = match[1]
+        detail = re.match(r"phase: (.+?) took (\d+[.,]\d\d)s \(elapsed=(\d+[.,]\d\d)s,", value)
+        if detail and detail[1] in known:
+            phases.append(list(detail.groups()))
+        elif value.startswith("start ("):
+            phases.append(["start"])
+        elif value.startswith("disk write complete ("):
+            phases.append(["written"])
+        elif value.startswith("complete in "):
+            phases.append(["complete"])
+        elif value.startswith("failed."):
+            phases.append(["failed"])
+    return phases
+
+
 def safe(path):
     require(path.is_relative_to(stage) and path.resolve() == path, "Outside assigned scratch")
     return path
@@ -556,6 +588,8 @@ def launch(meta, args, env, index, write):
         action = "wait for configured timer"
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
+    awake = awake_ms()
+    watch = []
     with safe(stage / "console.txt").open("wb") as log:
         original = affinity()
         try:
@@ -578,6 +612,9 @@ def launch(meta, args, env, index, write):
                     space()
                     event["host"].append(headroom())
                     rows = samples(folder, meta, event)
+                    elapsed = awake_ms()
+                    watch.append([round(1000*(now-start)), elapsed-awake if None not in (elapsed, awake) else None,
+                                  rows[-1]["ms"] if rows else None])
                     if rows:
                         if not ready:
                             ready = now
@@ -598,6 +635,12 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if event.get("forced") or args.probe == "Terrain":
+                event["watchMs"] = watch
+                event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
+            if args.probe == "Terrain":
+                import terrain
+                terrain.collect(sys.modules[__name__], event, folder)
             if client:
                 client.finish()
             if args.probe == "Visit":
@@ -771,11 +814,9 @@ def launch(meta, args, env, index, write):
         event["districts"] = data
         require(len(data) == 205 and data[-1].startswith("34\tend\tTrue\t4\t"), "Incomplete district survey")
     if args.probe == "Terrain":
-        data = safe(folder / "terrain.tsv").read_text("utf-8-sig").splitlines()
-        require(0 < len(data) <= 6511 and all(re.fullmatch(
-            r"(?:town|block|end)(?:\t-?\d+)+", x) for x in data), "Terrain observations")
-        event["terrain"] = data
-        require(len(data) == 6511 and data[-1].startswith("end\t35\t0\t"), "Incomplete terrain survey")
+        data = event["terrain"]
+        require(len(data) == 6511 and not event["terrainRejected"] and
+                data[-1].startswith("end\t35\t0\t"), "Incomplete terrain survey")
     if args.probe == "Dressings":
         data = (folder / "dressings.tsv").read_text().splitlines()
         require(len(data) == 6 and all(re.fullmatch(r"[0-5]\t(?:Enhanced)?Bandage(?:\t\d+){9}(?:\t(?:True|False)){2}",
