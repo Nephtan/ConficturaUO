@@ -106,6 +106,26 @@ namespace LW
             return person != null && person.Request != null && person.Request.StartsWith("lw-");
         }
 
+        internal static void Durability(Mobile actor, Item item, string phase)
+        {
+            ResidentMobile body = actor as ResidentMobile;
+            BaseWeapon weapon = item as BaseWeapon;
+            if (Cycle && weapon != null && Synthetic(body))
+                Add("wear", body.Serial.Value, phase, item.Serial.Value, item.GetType().Name,
+                    weapon.HitPoints, weapon.MaxHitPoints, weapon.WeaponAttributes.SelfRepair,
+                    item.Deleted, item is IUsesRemaining, WorkGear.Uses(item));
+        }
+
+        internal static GenericBuyInfo PrimaryLine(ResidentMobile body, BaseVendor shop, WorkshopOrders.Order order,
+            GenericBuyInfo line, string phase)
+        {
+            if (Cycle && Synthetic(body) && shop != null)
+                Add("primary", body.Serial.Value, phase, shop.Serial.Value, shop.GetType().Name,
+                    order.Recipe.ItemType.Name, order.Tool == null ? "tool" : "input", order.Short,
+                    line == null || line.Type == null ? "-" : line.Type.Name, line == null ? 0 : line.Amount);
+            return line;
+        }
+
         internal static void Purpose(ResidentMobile body, int choice, string need, string shift, bool continuing)
         {
             if (Cycle && Synthetic(body))
@@ -167,19 +187,20 @@ namespace LW
                 body.OutingNumber, body.OnBreak);
             foreach (Item item in body.Items)
                 if (item != bag && item != bank)
-                    Asset(id, "worn", item);
+                    Asset(body, "worn", item, kind);
             if (bag != null)
                 foreach (Item item in bag.Items)
-                    Asset(id, "pack", item);
+                    Asset(body, "pack", item, kind);
             if (bank != null)
                 foreach (Item item in bank.Items)
-                    Asset(id, "bank", item);
+                    Asset(body, "bank", item, kind);
         }
 
-        private static void Asset(int id, string location, Item item)
+        private static void Asset(ResidentMobile body, string location, Item item, string kind)
         {
-            Add("asset", id, location, item.Serial.Value, item.GetType().Name, item.Amount,
+            Add("asset", body.Serial.Value, location, item.Serial.Value, item.GetType().Name, item.Amount,
                 item.ItemID, item.Hue, WorkGear.Uses(item));
+            Durability(body, item, kind);
         }
 
         internal static void Merged(ResidentMobile body, WorkLot first, WorkLot next, Item stack, Item part)
@@ -231,7 +252,7 @@ namespace LW
                 ++index;
                 GenericBuyInfo line = entry as GenericBuyInfo;
                 if (line != null && line.Type != null &&
-                    (Array.IndexOf(Lines, line.Type) >= 0 || (goods != null && line.Type == goods.GetType())))
+                    (ObservedLine(line.Type) || (goods != null && line.Type == goods.GetType())))
                     Add("shelf", body.Serial.Value, phase, shop.Serial.Value, item, index, line.Type.Name,
                         line.ItemID, line.Hue, line.Amount, line.MaxAmount, line.Price, shop.LastRestock.Ticks);
             }
@@ -260,7 +281,8 @@ namespace LW
                 WorkGear.Uses(order.Tool), order.Stock == null ? 0 : order.Stock.Serial.Value, order.StockUnits,
                 order.Stock == null || order.Stock.Deleted ? 0 : order.Stock.Amount, order.Outlay);
             foreach (Item item in body.Backpack.Items)
-                if (item is BaseIngot || item is Cloth || item is Board || item is BoltOfCloth || item is Bandage)
+                if (item is BaseIngot || item is Cloth || item is Board || item is BaseLog ||
+                    item is UncutCloth || item is BoltOfCloth || item is Bandage)
                     Add("input", body.Serial.Value, phase, item.Serial.Value, item.GetType().Name, item.Amount);
         }
 
@@ -276,6 +298,12 @@ namespace LW
             typeof(Pickaxe), typeof(Shovel), typeof(Tongs), typeof(Scissors), typeof(Bandage),
             typeof(Cloth), typeof(BoltOfCloth), typeof(IronIngot), typeof(SewingKit), typeof(Hatchet)
         };
+
+        private static bool ObservedLine(Type type)
+        {
+            return Array.IndexOf(Lines, type) >= 0 || (Cycle && (WorkshopOrders.WorkTool(type) ||
+                type == typeof(Board) || type == typeof(Log) || type == typeof(UncutCloth)));
+        }
 
         private static void Shops()
         {
@@ -301,7 +329,7 @@ namespace LW
                     continue;
                 IBuyItemInfo[] book = shop.GetBuyInfo();
                 foreach (GenericBuyInfo line in TownTrade.Listed(book, shop.ShelfLimit))
-                    if (line.Type != null && Array.IndexOf(Lines, line.Type) >= 0)
+                    if (line.Type != null && ObservedLine(line.Type))
                         Add("retail", shop.Serial.Value, line.Type.Name, line.Amount, line.Price);
             }
         }

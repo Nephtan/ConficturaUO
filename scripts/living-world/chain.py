@@ -7,7 +7,7 @@ def install(lab, meta, cycle=False):
     traced = meta["flow"] = {"driver": lab.sha(Path(__file__))}
 
     def change(name, *ops):
-        base = lab.stage / lab.SCRIPT / "Trades/Harvest" if name.startswith("Harvest") else path
+        base = lab.stage / lab.SCRIPT / "Trades/Harvest" if name.startswith("Harvest") or name == "Lumberjacking" else path
         dest = lab.safe(base / (name + ".cs"))
         before = lab.sha(dest)
         text = dest.read_text("utf-8-sig")
@@ -17,7 +17,7 @@ def install(lab, meta, cycle=False):
             text = text.replace(anchor, ((pad + first + "\n") if first else "") +
                                 anchor + (("\n" + pad + last) if last else ""))
         lab.atomic(dest, text.encode())
-        traced[name] = [before, lab.sha(dest)]
+        traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
 
     money = 'LW.Town.Money(body, kind, host, item, quantity, gold, tax, '
     change("ResidentEconomy",
@@ -71,6 +71,14 @@ def install(lab, meta, cycle=False):
 
     if not cycle:
         return
+    change("Lumberjacking",
+           ("            Server.Misc.WearAndTear.OnUsed(tool);",
+            'LW.Town.Durability(from, tool, "before");', 'LW.Town.Durability(from, tool, "after");'))
+    change("FieldWork",
+           ("            logs.OnDoubleClick(body);",
+            'LW.Town.Consume(body, logs, "mill", "before", previous);', ""),
+           ("            bool cut = logs.Deleted && body.Backpack.GetAmount(material) - previous == count;", "",
+            'LW.Town.Consume(body, logs, "mill", "after", body.Backpack.GetAmount(material));'))
     change("MarketStop",
            ("            long price = lot.Cost + (long)Math.Ceiling((double)replacement / uses) + 1;", "",
             "LW.Town.Price(body, item, tool, retail, lot.Cost, uses, replacement, price);"))
@@ -85,6 +93,11 @@ def install(lab, meta, cycle=False):
         lab.atomic(dest, text.encode())
         traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
 
+    substitute("WorkshopOrders", [
+        ("if (Line(shop, order) != null)",
+         'if (LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "search") != null)'),
+        ("GenericBuyInfo row = Line(shop, order);",
+         'GenericBuyInfo row = LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "visit");')])
     substitute("StreetOffers", [
         ("                Offers.Add(Body, this);",
          '                Offers.Add(Body, this);\n'
