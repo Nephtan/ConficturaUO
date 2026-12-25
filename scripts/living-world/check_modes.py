@@ -56,6 +56,18 @@ def check():
                   ("--other-reader",), ("--source", "4a549cf5")):
         assert accepts(*saved, "--cold", *flags) is not True
         checks += 1
+    windows = tuple(("--world frozen --cold --probe Town --people 4 --chain --cycle --checkout "
+                     "--slots --cpu dual --continuity").split())
+    for cuts, length, ready in ((1, 960, False), (2, 480, True), (4, 240, True), (2, 481, False), (4, 239, False)):
+        assert (accepts(*windows, "--seconds", str(length), "--periods", str(cuts)) is True) == ready
+        checks += 1
+    from market_window import manual_cut
+    for counts, writing, strategies, valid in (((0, 0, 0, 1), True, 1, True), ((0, 1, 1, 2), True, 2, False),
+                                              ((0, 0, 0, 1), True, 2, False), ((0, 1, 1, 1), True, 1, False),
+                                              ((0, 0, 0), False, 0, True), ((0, 1, 1), False, 1, False)):
+        rows = [dict(kind=k, saves=v) for k, v in zip(("started", "pulse", "end", "saved"), counts)]
+        assert manual_cut(dict(rows=rows, strategies=["dual"] * strategies, save=writing)) == valid
+        checks += 1
     request = tuple(("--world frozen --cold --probe Town --people 4 --periods 2 --seconds 300 --chain --cycle "
                      "--checkout --slots --cpu dual --pair-work forward --request-gate").split())
     assert accepts(*request) is True

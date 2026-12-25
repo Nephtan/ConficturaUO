@@ -112,7 +112,12 @@ def inspect(data):
     result = dict(boots=boots, ended=data["success"], stop=data.get("stop"), lifecycle=list(examine(data)))
     if enhanced:
         assert data["args"]["periods"] * data["args"]["seconds"] == 960
+        from market_window import manual_cut
+        result["exposure"] = ("cumulative cold segments" if data["args"]["periods"] > 1 else
+                              "historical single process without configured save proof")
+        assert data["args"]["periods"] > 1 or "configuration" not in data, "Unsupported configured Town span"
         if data["success"]:
+            assert all(manual_cut(b) for b in data["boots"]), "Unreconciled Town save or rotation"
             assert len(boots) == data["args"]["periods"] + 2
             result["audit"] = audit_path(data)
     return result

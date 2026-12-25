@@ -2,6 +2,18 @@
 from pathlib import Path
 
 
+def manual_cut(boot):
+    """Town archives only its terminal write. Fail closed on an unaccounted timer or other writer."""
+    saved = int(boot["save"])
+    rows = boot["rows"]
+    return (len(rows) >= 2 + saved and rows[0]["kind"] == "started" and
+            rows[-1 - saved]["kind"] == "end" and
+            all(r["kind"] == "pulse" for r in rows[1:len(rows)-1-saved]) and
+            (not saved or rows[-1]["kind"] == "saved") and
+            all(r["saves"] == 0 for r in rows[:-1]) and rows[-1]["saves"] == saved and
+            len(boot["strategies"]) == saved)
+
+
 def install(lab, meta):
     root = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
     trace = meta["continuity"] = {"driver": lab.sha(Path(__file__))}

@@ -55,6 +55,10 @@ def check(data):
         assert all(r["word"] == (4 if expected == "x86" else 8) for r in boot["rows"])
         assert all(not image["addressLimit"] or image["addressLimit"] - r["virtual"] > 256*2**20
                    for r in boot["rows"])
+        if args["probe"] == "Town" and data["success"]:
+            from market_window import manual_cut
+            assert manual_cut(boot), "Unreconciled Town save or rotation"
+            assert not ("configuration" in data and args["seconds"] > 480), "Unsupported configured Town span"
         if boot["save"] and data["success"]:
             strategy = "dual" if args["cpu"] == "dual" or 1 < core <= 16 else "parallel" if core > 16 else "standard"
             assert boot["strategies"] and set(boot["strategies"]) == {strategy}

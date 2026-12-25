@@ -787,6 +787,9 @@ def launch(meta, args, env, index, write):
             and event["audited"] and rows[0]["kind"] == "started"
             and rows[-1]["kind"] == ("saved" if write and not automatic else "end"),
             "Incomplete boot or listener evidence")
+    if args.probe == "Town":
+        from market_window import manual_cut
+        require(manual_cut(event), "Unreconciled Town save or rotation")
     if automatic:
         require(write and not (folder / "save.tsv").exists(), "Unexpected manual cut")
         cadence.archive(sys.modules[__name__], meta, event)
@@ -916,8 +919,8 @@ def main():
     require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    args.cpu == "dual" and args.arch == "x86" and not args.roster and
                                    not args.pair_work and not args.overlay and args.source == "HEAD" and
-                                   (args.periods, args.seconds) in ((1, 960), (2, 480), (4, 240))),
-            "Use the same 960 work seconds, one to four save intervals")
+                                   (args.periods, args.seconds) in ((2, 480), (4, 240))),
+            "Cumulative Town periods only until all automatic generations are reconciled")
     require(not args.tool_access or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
                                      not args.common and not args.continuity), "Tool radius comparison bounds")
     require(not args.request_gate or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
