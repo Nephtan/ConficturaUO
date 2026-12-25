@@ -75,7 +75,11 @@ def compare(lab, args, meta, env):
     match = meta["comparison"] = dict(driver=lab.sha(Path(__file__)), parent=start.pair, arms=[],
                                       files=len(start.hashes), bytesHeld=sum(map(len, start.blocks.values())))
     initial = None
-    for i, name in enumerate(("original", "repeat")):
+    from turns import orders
+    for i, name in enumerate(orders[args.compare]):
+        if args.turns:
+            env["LW_TURNS"] = str(int(name != "off"))
+            env["LW_SHARE"] = str(int(name != "fixed"))
         if i:
             start.restore(lab, current)
         current = start.pair

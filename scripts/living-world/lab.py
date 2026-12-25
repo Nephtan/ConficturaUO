@@ -258,6 +258,11 @@ def prepare(meta, args):
         import capacity
         capacity.configure(sys.modules[__name__], args, meta)
         env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout, LW_LADDER=str(int(args.ladder)))
+        if args.turns:
+            import turns
+            install(meta, "Turns")
+            turns.install(sys.modules[__name__], meta)
+            env.update(LW_TURNS="1", LW_SHARE="1")
     if args.checkout:
         import work_cost
         install(meta, "WorkCost")
@@ -387,6 +392,8 @@ def launch(meta, args, env, index, write):
     env["LW_ARCH"] = arch
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
+    if args.turns:
+        event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -435,6 +442,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "Scale":
                 import capacity
                 capacity.collect(sys.modules[__name__], event, folder)
+                if args.turns:
+                    import turns
+                    turns.collect(sys.modules[__name__], event, folder)
             if args.checkout and (folder / "checkout.tsv").exists():
                 data = (folder / "checkout.tsv").read_text().splitlines()
                 require(all(re.fullmatch(r"(pulse|buy)(\t[a-zA-Z0-9_-]+)+", r) for r in data), "Cost record")
@@ -461,6 +471,8 @@ def launch(meta, args, env, index, write):
     machine.verify(sys.modules[__name__], event, meta)
     if args.probe == "Scale":
         capacity.check(sys.modules[__name__], args, event)
+        if args.turns:
+            turns.check(sys.modules[__name__], event)
     if args.checkout:
         totals = [r.split("\t") for r in event["checkout"] if r.startswith("pulse\t")]
         require(len(totals) == len(rows) and all(x[3] == "0" for x in totals) and
@@ -576,7 +588,9 @@ def main():
     parser.add_argument("--twice", action="store_true")
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--ladder", action="store_true")
-    parser.add_argument("--compare", choices=("replay",))
+    import turns
+    parser.add_argument("--compare", choices=list(turns.orders))
+    parser.add_argument("--turns", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -591,6 +605,10 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(args.compare in (None, "replay") or args.turns, "Scheduling comparison requires meter")
+    require(not args.turns or (args.slots and args.ladder and args.people > 0 and
+                               args.layout in ("town", "distributed") and args.source == "HEAD" and
+                               not args.other_reader and not args.custody), "Turn meter bounds")
     require(not args.compare or (args.slots and args.ladder and args.layout in ("town", "distributed") and
                                  args.people > 0 and not args.custody and not args.other_reader and
                                  args.source == "HEAD" and args.periods <= 4), "Sibling trial bounds")

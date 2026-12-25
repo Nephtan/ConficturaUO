@@ -1,0 +1,191 @@
+// Diagnostic only. Independently enumerate registered actors before TakeRound. This file never initiates work.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Turns
+    {
+        internal static readonly bool Share = Environment.GetEnvironmentVariable("LW_SHARE") != "0";
+        internal static readonly bool Observe = Environment.GetEnvironmentVariable("LW_TURNS") == "1";
+        private static readonly Stopwatch Time = new Stopwatch();
+        private static readonly List<string> Buffer = new List<string>();
+        private static readonly Dictionary<Region, int> Regions = new Dictionary<Region, int>();
+        private static readonly Dictionary<int, Condition> Status = new Dictionary<int, Condition>();
+
+        private struct Condition
+        {
+            internal int Facet, Area;
+            internal long Epoch;
+            internal string Gate;
+        }
+
+        private static long start, sampling;
+        private static int pulse, ready, seen, offers, borrowed, drops;
+
+        public static void Initialize()
+        {
+            if (Observe)
+            {
+                Session.Observed += Flush;
+                DailyLife.Observed += Notice;
+                ActorRoutine.Observed += Choice;
+            }
+        }
+
+        private const string Notices = " absent-station alternate another-visit bank-landing bank-return bank-road " +
+            "bound continue-forge continue-sale counter-step danger declined-supply dressings entrance field-boundary " +
+            "field-edge finish market no-prospect only-choice ordinary other-floor pass-clear pass-step prospect skip " +
+            "stop supplies task tool-search workshop-declined workshop-out workshop-return workshop-use ";
+        private const string Choices = " attend cancel defend facet-home gather no-landing party-follow return-deferred " +
+            "return-home staff-return visit wait watch Travel Work Social Rest party-wait flee yield ";
+
+        private static string Category(string values, string key)
+        {
+            return !String.IsNullOrEmpty(key) && key.IndexOf(' ') < 0 &&
+                values.IndexOf(" " + key + " ", StringComparison.Ordinal) >= 0 ? key : "other";
+        }
+
+        private static void Notice(ResidentMobile actor, string what, string unused)
+        {
+            if (actor != null)
+                Row("notice", pulse, Time.ElapsedMilliseconds, actor.Serial.Value, Category(Notices, what),
+                    actor.OutingNumber, actor.OnBreak);
+        }
+
+        private static void Choice(Mobile actor, BaseAI shell, string what, DateTime time)
+        {
+            if (actor is ResidentMobile)
+                Row("choice", pulse, Time.ElapsedMilliseconds, actor.Serial.Value, Category(Choices, what));
+        }
+
+        private static void Row(params object[] values)
+        {
+            if (Buffer.Count >= 50000)
+                ++drops;
+            else
+                Buffer.Add(String.Join("\t", values));
+        }
+
+        private static void Flush(string kind)
+        {
+            if (kind == "started")
+                Time.Start();
+            if (kind == "saved")
+                return;
+            Row("flush", pulse, Time.ElapsedMilliseconds, kind, DateTime.UtcNow.Ticks, Buffer.Count, drops,
+                Stopwatch.Frequency, Share);
+            File.AppendAllLines("_lw/turns.tsv", Buffer);
+            Buffer.Clear();
+            if (drops != 0)
+                throw new InvalidOperationException("Lost turn observations");
+        }
+
+        internal static void Begin()
+        {
+            start = Stopwatch.GetTimestamp();
+            ++pulse;
+            ready = seen = offers = borrowed = 0;
+        }
+
+        internal static void Sample(ResidentMobile actor, ResidentRecord person, string gate)
+        {
+            ++seen;
+            if (gate == "ready" || gate == "reply")
+                ++ready;
+            int id = actor.Serial.Value;
+            Region region = actor.Region;
+            int area = 0;
+            if (region != null && !Regions.TryGetValue(region, out area))
+            {
+                area = Regions.Count + 1;
+                Regions[region] = area;
+            }
+            int facet = actor.Map == null ? -1 : actor.Map.MapIndex;
+            long epoch = person == null ? -1 : person.IntentEpoch;
+            Condition old;
+            if (Status.TryGetValue(id, out old) && old.Gate == gate && old.Area == area &&
+                old.Facet == facet && old.Epoch == epoch)
+                return;
+            Status[id] = new Condition { Gate = gate, Area = area, Facet = facet, Epoch = epoch };
+            Row("gate", pulse, Time.ElapsedMilliseconds, id, gate, facet, area, epoch);
+        }
+
+        internal static void Sampled()
+        {
+            sampling = Stopwatch.GetTimestamp();
+        }
+
+        internal static void End(int plans, int limit, int claims, int signals)
+        {
+            Row("pulse", pulse, Time.ElapsedMilliseconds, seen, ready, offers, borrowed, plans, limit, claims,
+                signals, sampling - start, Stopwatch.GetTimestamp() - sampling);
+        }
+
+        internal static void Visit(ResidentMobile actor)
+        {
+            if (Observe && actor != null)
+                Row("visit", pulse, Time.ElapsedMilliseconds, actor.Serial.Value);
+        }
+
+        internal static void Attempt(ResidentMobile actor, bool eligible, bool shared, string reason)
+        {
+            if (Observe)
+                Row("plan", pulse, Time.ElapsedMilliseconds, actor.Serial.Value, actor.Map.MapIndex, eligible,
+                    shared, reason);
+        }
+
+        internal static void Admit(ResidentMobile actor, bool shared, ActorRoutine.Activity kind)
+        {
+            if (!Observe)
+                return;
+            ++offers;
+            if (shared)
+                ++borrowed;
+            Row("offer", pulse, Time.ElapsedMilliseconds, actor.Serial.Value, actor.Map.MapIndex, shared, kind);
+        }
+
+        internal static void Execute(ResidentMobile actor, ResidentRecord person, int result)
+        {
+            if (Observe)
+                Row("run", pulse, Time.ElapsedMilliseconds, actor.Serial.Value, result,
+                    actor.Map == null ? -1 : actor.Map.MapIndex, actor.X, actor.Y, actor.Z, person.Experience,
+                    person.Transactions.Count, person.Deaths, ResidentTravel.Busy(actor), FieldWork.Busy(actor),
+                    CraftWork.Busy(actor));
+        }
+    }
+}
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class DailyLife
+    {
+        internal static int Used { get { return Planned; } }
+
+        internal static string Opportunity(ResidentMobile body, ResidentRecord profile, DateTime utc)
+        {
+            if (!ResidentTravel.CanTravel(body, profile))
+                return "travelBlocked";
+            if (!Started(profile, utc))
+                return "stagger";
+            Outing shopping;
+            // Do not ask a private house to refresh access, decay or security during a sample.
+            if ((profile.House != 0 && body.Map.MapIndex == profile.MapIndex &&
+                Math.Abs(body.X - profile.PlotX) <= 2 && Math.Abs(body.Y - profile.PlotY) <= 6) ||
+                CounterVisit.Interrupted(body, profile) ||
+                (Days.TryGetValue(body, out shopping) && shopping.Counter != null && shopping.Counter.Active))
+                return "privateUnknown";
+            bool reply = Neighborhood.ReplyDue(body, utc);
+            if (!reply && utc.Ticks < profile.ResumeUtc)
+                return "rest";
+            if (!RoadGraph.PublicFloor(body.Map, body.Location) || Locality.Here(body).Decisions <= 0)
+                return "place";
+            return reply ? "reply" : "ready";
+        }
+    }
+}

@@ -35,6 +35,17 @@ with lab.exclusive():
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28")
                 del sys.argv[1:]
+            if "--turns" in sys.argv:
+                import turns
+                sys.argv.remove("--turns")
+                lab.require("Turns" in sys.argv, "Missing meter")
+                folder = lab.stage / turns.base
+                folder.mkdir(parents=True)
+                for filename in turns.files:
+                    shutil.copyfile(lab.root / turns.base / filename, folder / filename)
+                turns.install(lab, {})
+                files = [folder / f.name if f.parent == lab.root / turns.base and f.name in turns.files
+                         else f for f in files]
             if "--chain" in sys.argv:
                 import chain
                 sys.argv.remove("--chain")
