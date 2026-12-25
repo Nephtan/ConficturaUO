@@ -70,6 +70,10 @@ def check():
     timing = ("--probe", "Regeneration")
     client = ("--probe", "Visit", "--cold", "--seconds", "300")
     assert accepts(*client) is True
+    assert accepts(*client, "--visit-report") is True
+    assert accepts(*census, "--visit-report") is not True
+    assert accepts(*client, "--visit-report", "--world", "frozen") is not True
+    checks += 3
     assert accepts("--probe", "Visit", "--seconds", "300") is not True
     checks += 2
     for flags in (("--world", "frozen"), ("--seconds", "10"), ("--people", "1"), ("--arm", "recording"),

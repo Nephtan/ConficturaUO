@@ -21,6 +21,17 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"]["visit_report"]:
+        target = lab.safe(lab.stage / lab.SCRIPT / "System/Misc/Statistics.cs")
+        body = target.read_bytes()
+        for line, witness in ((b"Stopwatch watch = Stopwatch.StartNew();", b'LW.Visit.Report("begin", 0);'),
+                              (b"watch.Stop();", b'LW.Visit.Report("done", 0);'),
+                              (b"m_Origin = origin;", b'LW.Visit.Report("open", origin);'),
+                              (b"Mobile from = sender.Mobile;", b'LW.Visit.Report("close", m_Origin);')):
+            lab.require(body.count(line) == 1, "Statistics visit site")
+            body = body.replace(line, line + b"\n            " + witness)
+        lab.atomic(target, body)
+        meta["probes"]["reportSite"] = lab.sha(target)
     base = lab.research / "Evidence/00"
     source = lab.research.parents[1] / "clients/player"
     dest = lab.scratch / "viewer"
@@ -181,7 +192,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
-                                 ("steps", "rate|skill|save|item|template", 3000)):
+                                 ("steps", "rate|skill|save|item|template|report", 3000)):
         file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
         if file.exists():
             lines = file.read_text("utf-8-sig").splitlines()

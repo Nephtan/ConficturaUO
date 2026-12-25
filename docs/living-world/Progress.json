@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:16:12Z",
-  "resume": "V4 local report fix. Next verify the normal statistics commands, help gump and cold return with a new ClassicUO visitor. Carry the occupation and bank issues independently.",
+  "updated": "2026-12-25T08:25:12Z",
+  "resume": "V5 isolated client closed. Next isolate standing spot expiry, contested passage and interruption without increasing population or relaxing the original alarm. Carry E21 and I5 stops, livelihood and other gates forward.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,12 +46,13 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "V3 proves visitor login and return with native logout saves, unchanged last generation and all observed property reconciled. Preserve V1 and V2 failures. Check reporting side effects.",
+      "next": "V5 accounts for the observed reporting side effect and two further saves. Keep migration, failure and mixed-client regressions open.",
       "reports": [
         "L1",
         "V1",
         "V2",
-        "V3"
+        "V3",
+        "V5"
       ]
     },
     {
@@ -80,14 +81,15 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "G7 corrects pre-work gains on the twelve admission routes. Verify the ordinary creation callback in ClassicUO. Carry all legacy, ownership and retirement cases forward.",
+      "next": "G7, V3 and V5 cover the two normal starter families observed and synthetic resident roles. Verify remaining paths, legacy identity, retirement and ownership.",
       "reports": [
         "L1",
         "P2",
         "R3",
         "HOM2",
         "G6",
-        "G7"
+        "G7",
+        "V5"
       ]
     },
     {
@@ -139,11 +141,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "V4 protects gold reporting and excludes residents in sterile controls. Check both statistics entry points in the client. Revisit actual bank estimates, unserved stock and local service access independently.",
+      "next": "V4 and V5 verify nonallocating statistics and ordinary public access. Revisit bank estimates, unserved stock and local service access independently.",
       "reports": [
         "E2",
         "E10",
-        "V4"
+        "V4",
+        "V5"
       ]
     },
     {
@@ -264,7 +267,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "G7 verified on ordinary Blacksmith start. Check remaining applicable starts, statistics, mixed and blind gates. No independent tester credit.",
+      "next": "Two ordinary ClassicUO starter templates and the public report confirmed. Preserve V1 and V2 failures. Remaining interactions, mixed play and independent blinded tests open.",
       "reports": [
         "E3",
         "E5",
@@ -274,7 +277,8 @@
         "V1",
         "V2",
         "G7",
-        "V3"
+        "V3",
+        "V5"
       ]
     },
     {
@@ -344,7 +348,8 @@
         "G4",
         "G6",
         "G7",
-        "V4"
+        "V4",
+        "V5"
       ]
     },
     "projectTruth": {
@@ -434,7 +439,8 @@
         "V1",
         "V2",
         "V3",
-        "V4"
+        "V4",
+        "V5"
       ]
     },
     "socialiteActivities": {
@@ -647,7 +653,8 @@
       "results": [
         "V1",
         "V2",
-        "V3"
+        "V3",
+        "V5"
       ]
     },
     "regressionSuites": {
@@ -674,7 +681,8 @@
         "G6",
         "G7",
         "V3",
-        "V4"
+        "V4",
+        "V5"
       ]
     },
     "connectedStories": {
@@ -736,7 +744,8 @@
         "G6",
         "G7",
         "V3",
-        "V4"
+        "V4",
+        "V5"
       ]
     },
     "cleanShutdown": {
@@ -750,7 +759,8 @@
         "HOM2",
         "V1",
         "V2",
-        "V3"
+        "V3",
+        "V5"
       ]
     }
   },
@@ -854,7 +864,8 @@
         "V2",
         "G6",
         "G7",
-        "V3"
+        "V3",
+        "V5"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1596,6 +1607,13 @@
         "lw87.json.gz",
         "lw88.json.gz",
         "lw89.json.gz"
+      ]
+    },
+    "V5": {
+      "utc": "2026-12-25T08:25:12Z",
+      "summary": "Verify both player statistics routes and Mage continuity across two native saves",
+      "receipts": [
+        "lw90.json.gz"
       ]
     }
   }

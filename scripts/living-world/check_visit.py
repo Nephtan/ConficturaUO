@@ -56,7 +56,7 @@ def unique(rows, phase):
     return result
 
 
-def details(b, records):
+def details(b, records, mage=False):
     by_cut = {}
     saves, rates, actions = [], [], []
     templates = []
@@ -68,8 +68,14 @@ def details(b, records):
             assert s[2] not in items
             items[s[2]] = tuple(s[3:7])
         elif s[0] == "template":
-            assert s[2:] == ["500", "500", "1000", "1000"]
+            if mage:
+                assert s[2:] == ["0", "0", "1000", "1000", "500", "1000", "1000"]
+            else:
+                assert s[2:6] == ["500", "500", "1000", "1000"]
+                assert s[6:] in ([], ["0", "1000", "1000"])
             templates.append(int(s[1]))
+        elif s[0] == "report":
+            assert mage
         elif s[0] == "save":
             saves.append(s)
         elif s[0] == "skill":
@@ -99,7 +105,7 @@ def details(b, records):
     if b["index"] == 0:
         assert len(actions) == 1
         login = unique(records, "login")
-        assert actions[0][2:] == [str(login["id"]), "20", "20", "20", "False", "100000000"]
+        assert actions[0][2:] == [str(login["id"])] + [str(login["mana"])]*3 + ["False", "100000000"]
         assert login["utc"] < int(actions[0][1]) < unique(records, "disconnect")["utc"]
         assert len(rates) == 4
         prior = med = focus = 0
@@ -115,7 +121,7 @@ def details(b, records):
             else:
                 assert 1 <= f-focus <= 4 and (1 <= m-med <= 4 if i >= 2 else m == med)
             prior, med, focus = total, m, f
-        assert (med, focus) == (login["med"], login["focus"])
+        assert (med + 500*mage, focus) == (login["med"], login["focus"])
     else:
         assert not actions and not rates
     return by_cut
@@ -163,6 +169,59 @@ def confirm_property(boots, histories, objects):
         assert cursor == len(events)
 
 
+def check_reports(boots, histories):
+    panels = []
+    for i, (boot, history) in enumerate(zip(boots, histories)):
+        observations = [s.split("\t") for s in boot["steps"] if s.startswith("report\t")]
+        assert observations
+        owned, changes = property_cuts(boot)
+        first, last = history[0]["utc"], history[-1]["utc"]
+        online, offline = (unique(history, "login")["utc"], unique(history, "disconnect")["utc"]) if i < 2 else (last, last)
+        previous = first
+        prior = None
+        cached = ["0"]*5
+        phases = []
+        for s in observations:
+            assert len(s) == 16
+            now = int(s[2])
+            assert previous <= now <= last
+            previous = now
+            active = online <= now < offline
+            assert s[-1] == str(active) and int(active) <= int(s[5]) <= int(i < 2)
+            # Rebuild identity, gold and bank independently of the reported balances.
+            actor, bank, cash = -1, -1, 0
+            if now >= owned[0]["utc"]:
+                actor, bank = owned[0]["actor"], owned[0]["bank"]
+                cash = sum(v[2] for v in owned[0]["children"].values() if v[1] == "Gold")
+                for change in changes:
+                    if int(change[2]) <= now:
+                        bank = int(change[4]) if change[0] == "add" else -1
+            assert list(map(int, s[6:10])) == [actor, cash, bank, 0]
+            kind = s[1]
+            if kind == "begin":
+                assert not prior and s[10:15] == cached and s[3] == "0"
+                prior = s
+            elif kind == "done":
+                assert prior and s[3:10] == prior[3:10] and s[-1] == prior[-1]
+                prior = None
+                assert s[10:14] == ["1", str(int(active)), "0", str(cash)]
+                assert int(s[14]) > int(cached[-1])
+                cached = s[10:15]
+                phases.append((int(active), int(s[13])))
+                if i == 2:
+                    assert int(s[8]) == -1 and int(s[7]) > 0
+            else:
+                assert i < 2 and not prior and cached == s[10:15] and s[-1] == "True"
+                assert s[11] == "1" and int(s[13]) == int(s[7]) > 0
+                panels.append((i, kind, int(s[3])))
+        assert not prior and phases
+        print("boot", i, "online and gold", phases)
+    assert [(kind, origin) for _, kind, origin in panels] == [
+        ("open", 0), ("command", 0), ("close", 0), ("open", 3002), ("close", 3002)]
+    assert panels[0][0] == panels[2][0] and panels[3][0] == panels[4][0]
+    print("verified statistics panels", panels)
+
+
 def check(data):
     args, boots = data["args"], data["boots"]
     assert args["probe"] == "Visit" and args["world"] == "empty" and args["cold"]
@@ -182,11 +241,20 @@ def check(data):
     assert all(leave[k] == back[k] for k in fields[4:] if k != "worn")
     assert login["worn"] == back["worn"] and leave["worn"] == unique(second, "disconnect")["worn"]
     assert all(r["id"] == login["id"] and r["bag"] == login["bag"] for r in first+second if r["slots"])
-    assert (login["str"], login["dex"], login["int"], login["hits"]) == (60, 10, 10, 120)
+    mage = args.get("visit_report", False)
+    assert mage == ("reportSite" in data["probes"])
+    if mage:
+        assert all(10 <= login[key] <= 60 for key in ("str", "dex", "int"))
+        assert sum(login[key] for key in ("str", "dex", "int")) == 80
+        for key, pool in (("str", "hits"), ("dex", "stamina"), ("int", "mana")):
+            assert login[key]*2 == login[pool]
+        assert login["med"] == 500 and login["focus"] == 0
+    else:
+        assert (login["str"], login["dex"], login["int"], login["hits"]) == (60, 10, 10, 120)
     assert locks(login) == ("Up",)*5
     assert locks(leave) == ("Up", "Down", "Locked", "Locked", "Up")
     assert locks(unique(second, "disconnect")) == ("Up", "Locked", "Up", "Up", "Up")
-    assert all(r["base"] == 1000+r["med"]+r["focus"] == login["base"] for r in first+second if r["slots"])
+    assert all(r["base"] == 1000+r["med"]+r["focus"]-500*mage == login["base"] for r in first+second if r["slots"])
     print("Login, one body and bag, move and locks verified. Initial Meditation and Focus (tenths)",
           login["med"], login["focus"], "Mobile.Items counts", [
               (r["phase"], r["worn"]) for r in [login, leave, cold, back, second[-1]]])
@@ -195,7 +263,7 @@ def check(data):
     assert len(boots) == 3
     final = inspect(boots[2], False)
     assert boots[1]["previous"] == boots[2]["previous"] == boots[0]["pair"]
-    items = [details(b, v) for b, v in zip(boots, (first, second, final))]
+    items = [details(b, v, mage) for b, v in zip(boots, (first, second, final))]
     for i, history in enumerate((first, second)):
         assert items[i][len(history)] == items[i+1][1]
     assert all(second[-1][k] == final[0][k] for k in fields[2:])
@@ -213,6 +281,8 @@ def check(data):
                 last = bank
     if "bankSite" in data["probes"]:
         confirm_property(boots, (first, second, final), items)
+        if mage:
+            check_reports(boots, (first, second, final))
         assert all(all(final[0][k] == r[k] for k in fields[2:] if k != "worn") for r in final)
     else:
         assert fixed, "Bank identity changed after load, contents and cause unverified"
@@ -229,6 +299,21 @@ def challenge(data):
              (0, "steps", "rate", 11, "3"), (1, "steps", "save", 2, "False"),
              (0, "steps", "skill", None, ""), (1, "steps", "item", 7, "False"),
              (1, "property", "add", 9, "Unknown")]
+    if data["args"].get("visit_report"):
+        first = next(i for i, b in enumerate(data["boots"]) if any(
+            s.startswith("report\tcommand\t") for s in b["steps"]))
+        tests.extend([(first, "steps", "report\tcommand", None, ""),
+                      (first, "steps", "report\topen", 3, "3002"),
+                      (first, "steps", "report\topen", 2, "0"),
+                      (first, "steps", "report\tclose", 14, "0"),
+                      (first, "steps", "report\topen", 6, "999998"),
+                      (first, "steps", "report\tclose", 5, "0"),
+                      (first, "steps", "report\tclose", 8, "-1"),
+                      (2, "steps", "report\tdone", 4, "99999"),
+                      (2, "steps", "report\tdone", 7, "0"),
+                      (2, "steps", "report\tdone", 11, "1"),
+                      (2, "steps", "report\tdone", 13, "0"),
+                      (2, "steps", "report\tdone", 15, "True")])
     for index, key, prefix, column, value in tests:
         altered = copy.deepcopy(data)
         lines = altered["boots"][index][key]

@@ -753,6 +753,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
+    parser.add_argument("--visit-report", action="store_true")
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census"])
@@ -783,6 +784,7 @@ def main():
     require(not args.ladder or (args.probe == "Scale" and args.seconds >= 70), "Insufficient ladder window")
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
     require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
+    require(not args.visit_report or args.probe == "Visit", "Sterile player report only")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")
     require(not args.twice or args.links, "Two-write comparison bounds")

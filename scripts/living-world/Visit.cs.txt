@@ -18,6 +18,17 @@ namespace LW
         private const string FileName = "_lw/visit.tsv";
         private static int Snapshots;
 
+        internal static void Report(string kind, int origin)
+        {
+            Mobile owner = Account[0];
+            Server.Items.BankBox bank = owner == null ? null : owner.FindBankNoCreate();
+            Trace("report", kind, DateTime.UtcNow.Ticks, origin, World.Items.Count, NetState.Instances.Count,
+                owner == null ? -1 : owner.Serial.Value, owner == null ? 0 : owner.TotalGold,
+                bank == null ? -1 : bank.Serial.Value, bank == null ? 0 : bank.TotalGold,
+                Statistics.ActiveAccounts, Statistics.PlayersOnline, Statistics.StaffOnline, Statistics.PlayerGold,
+                Statistics.LastStatsUpdate.Ticks, owner != null && owner.NetState != null);
+        }
+
         private static bool From(Type type, string name)
         {
             System.Diagnostics.StackTrace trace = new System.Diagnostics.StackTrace();
@@ -96,6 +107,11 @@ namespace LW
             Require(Account != null && !Account.Banned && Account.AccessLevel == AccessLevel.Player &&
                 Accounts.Count == 1 && Account.Count == (fresh ? 0 : 1));
             Session.Locked = 1;
+            EventSink.Command += delegate(Server.Commands.CommandEventArgs e)
+            {
+                if (String.Equals(e.Command, "Statistics", StringComparison.OrdinalIgnoreCase))
+                    Report("command", 0);
+            };
             EventSink.ServerStarted += Watch;
             EventSink.WorldSave += delegate
             {
@@ -136,7 +152,8 @@ namespace LW
                 BankWitness.Observe(m, kind, true);
                 Trace("template", Snapshots, m.Skills[SkillName.Blacksmith].BaseFixedPoint,
                     m.Skills[SkillName.Mining].BaseFixedPoint, m.Skills[SkillName.Blacksmith].CapFixedPoint,
-                    m.Skills[SkillName.Mining].CapFixedPoint);
+                    m.Skills[SkillName.Mining].CapFixedPoint, m.Skills[SkillName.Magery].BaseFixedPoint,
+                    m.Skills[SkillName.Magery].CapFixedPoint, m.Skills[SkillName.Meditation].CapFixedPoint);
                 foreach (Item item in m.Items)
                     Trace("item", Snapshots, item.Serial.Value, item.GetType().Name, (int)item.Layer, item.Amount,
                         item.Hue, item.Parent == m);
