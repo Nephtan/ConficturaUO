@@ -12,8 +12,8 @@ This file is the living state record for the AI overhaul project. Review it befo
 
 ## Current Phase
 
-- Status: `Phase 4 - Movement, Spacing, And Cadence For The Whitelist completed`
-- Next execution target: `Phase 5 - Role-Specialist Pass For Mage, Healer, And Squad Behaviors`
+- LivingWorld is reviewing phase 5 hostile roles and gathering phase 6 exception evidence. Phase 4 is the last completed phase. No expanded rollout.
+- Reconcile the effective shell and special callbacks of each candidate before an isolated role comparison. The current work does not establish any live deployment status.
 
 ## Completed Work
 
@@ -125,6 +125,19 @@ This file is the living state record for the AI overhaul project. Review it befo
 - `Orc` and `Urc`, which look like simple melee rollout candidates at first glance but can switch to `AI_Archer` inside their constructors.
 
 ## Exception Register
+
+### LivingWorld review · 25 December 2026
+
+Keep the exact five phase 4 types. All other types still resolve to None. The following observations extend the historical register. Source paths are under Data/Scripts unless noted.
+
+* Mobiles/Humanoids/Ratmen/RatmanMage.cs and Mobiles/Humanoids/Orcs/OrcishMage.cs both request AI_Mage and Closest. RatmanMage.OnBeforeDeath calls IntelligentAction.HealThySelf. It can spend 20 mana and restore full health on a lethal hit when mana exceeds 20. OrcishMage.OnBeforeDeath calls BeforeMyDeath, which removes matching tagged dependents in range 30. See Mobiles/Base/Behavior.cs:4853–4909. Preserve both. Count pre-death rescue separately from a cast. Equal attack spells need not imply equal survival. No replacement brain or global SmartAI switch.
+* HealerAI.Find in Mobiles/Base/Behavior.cs:13474–13543 compares distance across matching allies. Need order applies on a given ally. It does not guarantee team-wide poison priority. Recheck eligibility and the final native beneficial action, including loss of line of sight. No ordinary hostile AI_Healer assignment has yet been demonstrated. Leave service healers, vendors and imported role labels out.
+* System/Obsolete/Obsolete.cs:1556,1610,17120 defines BaseFactionGuard, its forced FactionGuardAI and the shell itself. Its ten directly declared descendants remain outside rollout. Preserve even legacy constructors and reload. This is additional to the four non-obsolete declarations in the prior wiki inventory. Data/TurnBasedCombat/TurnAI.csv already names the owner. The file name alone cannot establish that no saved instance exists.
+* Mobiles/Base/BaseCreature.cs:7459–7506 stops the previous timer, reads ForcedAI once and can register an AI_Citizen without a shell. Do not probe a forced getter for classification. Custom/Shardfolk/ActorRoutine.cs:105–137 checks active profiles for residents and excludes owned, summoned, player and account actors from citizen work. It handles activation before the sector is marked active. Custom/Combat/TurnBased/TurnBasedCombatManager.cs:1714–1769 preserves the separate routine pulse and follows the live shell. Keep controller cancellation, body revalidation, sector checks and action callbacks on both clocks.
+
+**Exception found outside C#.** Custom/XMLSpawner/XmlExtras/Spawns/changeling.xml:42 uses SETONSPAWN on group 1 to switch between melee, mage and healer. See Custom/XMLSpawner/BaseXmlSpawner.cs:1332,10723 and the writable BaseCreature.AI command property. Preserve these authored switches even if the sample is absent from a populated world. No deployment or current activation inferred. Custom/PvE/RandomEncounters/Import.cs:323 classifies the healer label as non-hostile. It does not assign the role. Do not expand the whitelist to the sample's actor types.
+
+The inv03 actor inventory is offline evidence only. Of 1,450 actor or shell types, 15 inherit or define ForcedAI. The only OnActionCombat overrides are SandVortex and OrcBomber. Preserve the callbacks on the live shell. Reconcile every flagged site with registrations, XML, saved state and real transitions before treating static coverage as runtime coverage. No saved fields, gameplay code, assignment, legality, timing, service behavior or new compatibility shim. Validate ordinary and exceptional actors, both clock transfers, voluntary control, death hooks and a cold read before considering expansion.
 
 | Family Or Surface | Status | Reason | Follow-Up |
 | --- | --- | --- | --- |

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T05:27:08Z",
-  "resume": "E17 and E18 reviewed. No fallback adoption. Complete the actor census, native dressing check, matched controller controls and earned economic access.",
+  "updated": "2026-12-25T05:28:57Z",
+  "resume": "I3 static census reviewed. Continue native dressing custody, sterile controller samples, uninterrupted economic exposure, access limitations and broader acceptance.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -61,10 +61,11 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Keep runtime registration, all 52 outcome contracts, candidate path tests and exceptions open. Refresh when source changes.",
+      "next": "Bind all candidate changes to inventory sites, configuration and exact interaction checks. Dynamic registry and spawn joins remain open.",
       "reports": [
         "L1",
-        "I1"
+        "I1",
+        "I3"
       ]
     },
     {
@@ -91,9 +92,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Profile failed checks before any suppression. Extend to mixed witnesses, lethal threats, interruption, orders, control and exception families.",
+      "next": "Exercise supplied roles, real and logical clocks, sector, command and forced shell controls. Preserve the XMLSpawner switch and callback exceptions.",
       "reports": [
-        "A1"
+        "A1",
+        "I3"
       ]
     },
     {
@@ -314,7 +316,8 @@
       "phase": "01",
       "status": "Active",
       "results": [
-        "I1"
+        "I1",
+        "I3"
       ]
     },
     "registryReconciliation": {
@@ -325,14 +328,16 @@
         "I2",
         "P2",
         "P4",
-        "P6"
+        "P6",
+        "I3"
       ]
     },
     "baseAndOmniAI": {
       "phase": "03",
       "status": "Active",
       "results": [
-        "A1"
+        "A1",
+        "I3"
       ]
     },
     "spawnsAndFacets": {
@@ -346,8 +351,10 @@
     },
     "nativeNPCs": {
       "phase": "05",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "I3"
+      ]
     },
     "inhabitedRegions": {
       "phase": "05",
@@ -605,13 +612,16 @@
   },
   "additional": {
     "AIOverhaul5": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "I3"
+      ]
     },
     "AIOverhaul6": {
       "status": "Active",
       "results": [
-        "I2"
+        "I2",
+        "I3"
       ]
     },
     "originalEleven": {
@@ -711,8 +721,10 @@
       ]
     },
     "coverageReconciliation": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "I3"
+      ]
     },
     "sourceFreeze": {
       "status": "Open",
@@ -1246,6 +1258,15 @@
       "summary": "Bound the observed benefit of finishing three owned ores",
       "receipts": [
         "lw56.json.gz"
+      ]
+    },
+    "I3": {
+      "utc": "2026-12-25T05:28:57Z",
+      "summary": "Enumerate inherited AI exceptions and recover a data-driven healer switch",
+      "receipts": [
+        "inv03.json",
+        "inv03-actors.tsv.gz",
+        "inv03-families.tsv.gz"
       ]
     }
   }
