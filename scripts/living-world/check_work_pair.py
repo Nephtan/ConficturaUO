@@ -16,6 +16,7 @@ import lots
 import shop_scope
 import smith_inputs
 import stock
+import work_exposure
 from work_pair import frames, identity, paths
 
 
@@ -217,7 +218,7 @@ def audit_path(trial):
                 firstOffers=[first_offers(b) for b in trial["boots"]],
                 asks=lineage["asks"], transfers=lineage["transfers"],
                 projects=lineage["attempts"], receipts=lineage["receipts"], stock=goods["periods"],
-                mined=lineage["extraction"], consumedBySmith=costs,
+                mined=lineage["extraction"], consumedBySmith=costs, exposure=work_exposure.audit(trial),
                 allWindows=[metrics(b, max((int(v[0]) for v in rows(b)), default=0)) for b in trial["boots"]])
 
 

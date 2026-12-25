@@ -1,5 +1,6 @@
 """Negative controls for the accounting code, never evidence of game outcomes."""
 from copy import deepcopy
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ from iron import trace
 from ore_inputs import extraction
 from smith_inputs import allocate
 from work_pair import paths
+import work_exposure
 
 
 def combine():
@@ -49,6 +51,78 @@ def combine():
     print("mock input controls passed, three paid charges once, two omitted and two unknown donor cases rejected")
 
 
+def exposure(label, route, trial):
+    # Independent columns and physical boots. Do not infer a missing-tool decision from skill or a balance.
+    observed = work_exposure.audit(trial)
+    miner = 521
+    all_rows = [[line.split("\t") for line in b["town"]] for b in trial["boots"]]
+    admitted = {int(v[2]) for v in all_rows[0] if v[1] == "state" and v[3] == "opening"}
+    assert admitted == set(observed["actors"]) and len(admitted) == trial["args"]["people"]
+    assert [i for i, actor in observed["actors"].items() if actor["miner"]] == [miner]
+    peaks = Counter()
+    ore = Counter()
+    actual = completed = 0
+    for index, rows in enumerate(all_rows):
+        cases = {entry["actor"]: entry for entry in observed["periods"] if entry["boot"] == index}
+        assert set(cases) == admitted
+        for actor, record in cases.items():
+            events = [v for v in rows if v[2] == str(actor)]
+            skill = [int(v[4]) for v in events if v[1] == "skills"]
+            skilled = [int(v[col]) for v in events if v[1] == "swing" and v[7] == "Mining" for col in (8, 9)]
+            values = record["miningTenths"]
+            assert [skill[0], max(skill + skilled), skill[-1]] == [values[k] for k in ("opening", "peak", "closing")]
+            peaks[actor] = max(peaks[actor], max(skill + skilled))
+            if actor != miner:
+                continue
+            gathered = Counter()
+            for v in events:
+                if v[1] == "made" and v[7] == "Gather":
+                    gathered[v[4]] += int(v[5])
+            assert gathered == record["gathered"]
+            ore.update(gathered)
+            if label == "lw47":
+                assert record["stockMarkers"] is None and record["changes"] is None
+                if index >= 3:
+                    beginning = 154935 if index == 3 else 0
+                    assert not any(int(v[0]) >= beginning and v[1] in ("cash", "use") for v in events)
+                    assert not any(v[0] != "pulse" and v[2] == str(miner) and int(v[1]) >= beginning
+                                   for v in (s.split("\t") for s in trial["boots"][index]["checkout"]))
+                    assert not [c for c in record["checkouts"] if c["ms"] >= beginning]
+                    if index == 3:
+                        assert len(record["breaks"]) == 1 and record["breaks"][0][1] == beginning
+                        stock = next(f for f in record["small"] if f["ms"] > beginning)
+                        assert (stock["ms"], stock["pack"], stock["bank"], stock["lots"]) == (159326, 978, 116, 5)
+                        assert not stock["tools"] and sorted(q[2] for q in stock["ingots"]) == [4, 9]
+                        assert len(stock["ore"]) == 3 and all(q[1:] == ("ShadowIronOre", 1, 6585) for q in stock["ore"])
+                continue
+            markers = [(int(v[0]), int(v[4])) for v in events if v[1] == "reason" and v[3] == "delivery-complete"]
+            assert markers == [(v["ms"], v["parcel"]) for v in record["stockMarkers"]]
+            changes = [v for v in events if v[1] == "reason" and v[3].startswith("recover-")]
+            assert len(changes) == len(record["changes"])
+            completed += len(markers)
+            actual += len(changes)
+    if label == "lw47":
+        assert (peaks[521], peaks[530]) == (783, 427)
+    if label == "lw54":
+        expected = {"control": (586, 41), "recover": (611, 63)}[route]
+        assert peaks[miner] == expected[0] and ore == Counter(IronOre=expected[1])
+        assert completed == actual == 0
+    if label == "lw55":
+        expected = {"control": (722, 60), "recover": (702, 37)}[route]
+        assert peaks[miner] == expected[0] and ore == Counter(IronOre=expected[1], DullCopperOre=4)
+        assert completed == 1 and actual == 0
+        event, = [c for c in observed["periods"] if c.get("stockMarkers")]
+        found, = event["stockMarkers"]
+        assert event["boot"] == 1 and found["ms"] == 226802 and found["eligible"] is None
+        assert found["nextChoice"][1:] == (231886, 1, "Deliver", "Early")
+        assert found["toolsAroundChoice"] == {1073900703: ["Pickaxe", 9, "worn"]}
+        assert found["recordSpaceAroundChoice"] == [False, False]
+        assert sum(x["stockCounts"]["smallOnly"] for x in observed["periods"]
+                   if x["actor"] == miner and x["boot"] > trial["args"]["common"]) == 0
+    print(label, route, "admitted", len(admitted), "miner peak", peaks[miner], "gathered", dict(ore),
+          "complete markers and change notices", (completed, actual) if trial.get("choices") else "unobserved")
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw22":
@@ -65,6 +139,8 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if label in ("lw47", "lw54", "lw55"):
+            exposure(label, name, trial)
         paid = through_save(trial)
         result = trace(paid)
         if label == "lw47":
