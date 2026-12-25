@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T21:09:18Z",
-  "resume": "M1 only. Check lease, current process, MINING.md, ECONOMY.md and DEVELOPMENT.md. Predeclared M1-C lw158 then M1-D lw159 on the same tree. All gates and P14 stay. No reroll. Use lw157 as same-tree witness.",
+  "updated": "2026-12-25T21:48:33Z",
+  "resume": "PAUSED BY JEREMY. Do not start or resume development, monitoring, tests or any lab until Jeremy explicitly requests resume. Then see JOURNAL M1-7-Pause. P14 remains unconditional. lw159 stopped before its first work save.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -1459,7 +1459,7 @@
     },
     "mining": {
       "study": "M1-0",
-      "status": "Active",
+      "status": "Paused",
       "cohort": "Ordinary four-person Umbra, current marker, save first",
       "predecessors": [
         "lw124",
@@ -1544,7 +1544,8 @@
         "M1-6b",
         "M1-6c",
         "M1-6d",
-        "M1-7"
+        "M1-7",
+        "M1-7-Pause"
       ],
       "exposure": {
         "admission": 6,
@@ -1555,7 +1556,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw158",
+      "next": "Hold until Jeremy explicitly resumes. Then review retained P14 stop before considering further work.",
       "confirmed": 0,
       "firstBreak": "No further digging while the second lot was posted. Neither split reached a broken tool.",
       "pausedHypotheses": [
@@ -1593,6 +1594,20 @@
         "tree": "370c8d91d3257f104225605a299cd1cabaaea846",
         "lab": "H36 pinned, four configured Umbra residents, actual stock, no fork",
         "roles": "lw157"
+      },
+      "automaticContinuation": false,
+      "M1C": {
+        "receipt": "lw158",
+        "actor": 521,
+        "net": 2,
+        "renewal": false
+      },
+      "M1D": {
+        "receipt": "lw159",
+        "status": "P14 stop",
+        "lastSavedGeneration": 1,
+        "observedMs": 31001,
+        "verifiedWork": false
       }
     }
   },
@@ -3179,6 +3194,19 @@
         "lw159"
       ],
       "adopted": false
+    },
+    "M1-7-Pause": {
+      "utc": "2026-12-25T21:48:33Z",
+      "summary": "Owner pause after P14 stopped lw159",
+      "receipts": [
+        "lw158.json.gz",
+        "lw159.json.gz"
+      ],
+      "paused": true,
+      "automation": false,
+      "source": "ec0da46d5d78f310283c2b6888d12184a0a4c1e1",
+      "stopped": "lw159 Growth of reserved",
+      "renewals": 0
     }
   }
 }

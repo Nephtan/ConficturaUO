@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**In progress. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
+**Paused by Jeremy at [M1-7-Pause](JOURNAL.md). No monitoring, automatic restart, test or development until Jeremy explicitly requests resume. This overrides the normal progress loop below. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
 ## Authority and restart
 
