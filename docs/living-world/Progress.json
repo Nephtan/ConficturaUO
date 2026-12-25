@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:48:18Z",
-  "resume": "Bag control and correction, delayed nest reverse links and time of decay, then ladder with synthetic slots on both layouts.",
+  "updated": "2026-12-25T02:54:57Z",
+  "resume": "Verify mounts and delayed spawners at the first service pulse. Match pre-write to actual index and post-write decline. Compare a second ordinary write without changing decay rules.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -240,7 +240,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Attribute pre-write to post-decay movement, nest rebound and changed bag appearance. Continue ladders with representative slots.",
+      "next": "Confirm bag stabilization on original population, native delayed links, post-write decay and second save. Check production register and clean candidate.",
       "reports": [
         "L1",
         "E2",
@@ -249,7 +249,8 @@
         "Pplots",
         "E6",
         "P1",
-        "P3"
+        "P3",
+        "R2"
       ]
     }
   ],
@@ -275,7 +276,8 @@
       "status": "Active",
       "results": [
         "L1",
-        "Pplots"
+        "Pplots",
+        "R2"
       ]
     },
     "projectTruth": {
@@ -284,7 +286,8 @@
       "results": [
         "L1",
         "I1",
-        "I2"
+        "I2",
+        "R2"
       ]
     },
     "upstreamParity": {
@@ -471,7 +474,8 @@
       "results": [
         "Pplots",
         "E7",
-        "E8"
+        "E8",
+        "R2"
       ]
     },
     "connectedStories": {
@@ -503,7 +507,8 @@
         "E3",
         "P1",
         "P2",
-        "P3"
+        "P3",
+        "R2"
       ]
     },
     "cleanShutdown": {
@@ -591,7 +596,8 @@
       "results": [
         "P1",
         "P2",
-        "P3"
+        "P3",
+        "R2"
       ]
     },
     "coverageReconciliation": {
@@ -1018,6 +1024,15 @@
       "receipts": [
         "lw33.json.gz",
         "lw34.json.gz"
+      ]
+    },
+    "R2": {
+      "utc": "2026-12-25T02:54:57Z",
+      "summary": "Preserve pack artwork and weight through repeated cold loads",
+      "receipts": [
+        "lw35.json.gz",
+        "lw36.json.gz",
+        "lw37.json.gz"
       ]
     }
   }

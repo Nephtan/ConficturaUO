@@ -490,6 +490,11 @@ def launch(meta, args, env, index, write):
         if index:
             require(event["plantings"][0]["digest"] == meta["boots"][0]["plantings"][-1]["digest"],
                     "Crop mismatch after load")
+    if args.probe == "Bags":
+        data = (folder / "bags.tsv").read_text().splitlines()
+        require(len(data) == 192 and all(re.fullmatch(r"(\d+\t){4}-?\d+\t(True|False)\t[a-zA-Z]+(\t-?\d+){5}", row)
+                                         for row in data), "Bag evidence")
+        event["bags"] = data
     if args.probe == "Town":
         require(event.get("town") and event["town"][-1].endswith("\tTrue") and
                 rows[-1]["residents"] == rows[-1]["bodies"] == args.people, "Unfinished census")
@@ -550,7 +555,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale"])
+    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale", "Bags"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1)
@@ -584,6 +589,9 @@ def main():
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
     if args.probe == "Gardens":
         require(args.world == "empty" and args.cold and args.seconds == 8, "Sterile crop bounds")
+    if args.probe == "Bags":
+        require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods in (1, 2)
+                and args.people == 0, "Sterile bag bounds")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")
@@ -594,7 +602,7 @@ def main():
     elif args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
                 1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")
-    else:
+    elif args.probe != "Bags":
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")

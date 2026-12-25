@@ -75,10 +75,7 @@ namespace Server.Items
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (ItemID != 0x658D || ItemID != 0x658E)
-            {
-                ItemID = Utility.RandomList(0x658D, 0x658E);
-            }
+            RestoreBagArt(this, 0x658D, 0x658E);
         }
     }
 
@@ -151,10 +148,7 @@ namespace Server.Items
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (ItemID != 0x658D || ItemID != 0x658E)
-            {
-                ItemID = Utility.RandomList(0x658D, 0x658E);
-            }
+            RestoreBagArt(this, 0x658D, 0x658E);
         }
     }
 
@@ -227,10 +221,7 @@ namespace Server.Items
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (ItemID != 0x6568 || ItemID != 0x6569)
-            {
-                ItemID = Utility.RandomList(0x6568, 0x6569);
-            }
+            RestoreBagArt(this, 0x6568, 0x6569);
         }
     }
 
@@ -238,6 +229,19 @@ namespace Server.Items
 
     public abstract class WeightReductionContainer : Container
     {
+        internal static void RestoreBagArt(Item bag, int first, int second)
+        {
+            // Preserve the legacy load-time draw, including for bags with valid art.
+            int fallback = Utility.RandomList(first, second);
+            if (bag.ItemID != first && bag.ItemID != second)
+            {
+                // Legacy art may supply the implicit weight used to select this pack's capacity.
+                double weight = bag.Weight;
+                bag.ItemID = fallback;
+                bag.Weight = weight;
+            }
+        }
+
         public abstract double WeightReductionAmount { get; }
         public abstract int ContainerMaxItems { get; }
 

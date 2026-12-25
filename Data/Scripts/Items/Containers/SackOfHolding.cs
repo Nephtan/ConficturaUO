@@ -259,26 +259,17 @@ namespace Server.Items
             if (Weight == 3.0)
             {
                 MaxItems = 30;
-                if (ItemID != 0x6568 || ItemID != 0x6569)
-                {
-                    ItemID = Utility.RandomList(0x6568, 0x6569);
-                }
+                WeightReductionContainer.RestoreBagArt(this, 0x6568, 0x6569);
             }
             else if (Weight == 2.0)
             {
                 MaxItems = 20;
-                if (ItemID != 0x6568 || ItemID != 0x6569)
-                {
-                    ItemID = Utility.RandomList(0x6568, 0x6569);
-                }
+                WeightReductionContainer.RestoreBagArt(this, 0x6568, 0x6569);
             }
             else
             {
                 MaxItems = 10;
-                if (ItemID != 0x658D || ItemID != 0x658E)
-                {
-                    ItemID = Utility.RandomList(0x658D, 0x658E);
-                }
+                WeightReductionContainer.RestoreBagArt(this, 0x658D, 0x658E);
             }
             m_MaxWeightDefault = 100000;
         }

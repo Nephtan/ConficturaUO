@@ -1,0 +1,92 @@
+// A sterile-world save and reload. The only objects written below are synthetic.
+using System;
+using System.IO;
+using Server;
+using Server.Items;
+
+namespace LW
+{
+    public static class Bags
+    {
+        public static void Initialize()
+        {
+            if (Environment.GetEnvironmentVariable("LW_STERILE") != "1")
+                throw new InvalidOperationException("Bags require an empty world");
+            Session.Observed += Capture;
+        }
+
+        private static Container Make(int type, Mobile owner)
+        {
+            switch (type)
+            {
+                case 0: return new SmallBagofHolding();
+                case 1: return new MediumBagofHolding();
+                case 2: return new LargeBagofHolding();
+                default:
+                    SackOfHolding bag = new SackOfHolding();
+                    bag.Weight = type - 2;
+                    bag.MaxItems = (type - 2) * 10;
+                    bag.SackOwner = owner;
+                    return bag;
+            }
+        }
+
+        private static void Create()
+        {
+            using (StreamWriter file = new StreamWriter("_lw/bags.input"))
+                for (int type = 0; type < 6; ++type)
+                {
+                    Mobile owner = new Mobile();
+                    owner.MoveToWorld(new Point3D(3010 + type, 1010, 5), Map.Sosaria);
+                    Backpack pack = new Backpack();
+                    owner.AddItem(pack);
+                    int first = type == 2 || type > 3 ? 0x6568 : 0x658D;
+                    int other = first == 0x6568 ? 0x658D : 0x6568;
+                    for (int i = 0; i < 32; ++i)
+                    {
+                        Container bag = Make(type, owner);
+                        int art = new int[] { first, first + 1, other, 0x1C10 }[i % 4];
+                        bag.ItemID = art;
+                        bag.Hue = 20 + i;
+                        pack.DropItem(bag);
+                        Bandage stack = new Bandage(i + 1);
+                        bag.DropItem(stack);
+                        file.WriteLine(String.Join("\t", new object[] { type, i, owner.Serial.Value,
+                            pack.Serial.Value, bag.Serial.Value, stack.Serial.Value, first, art,
+                            bag.MaxItems, (int)(bag.Weight * 100) }));
+                    }
+                }
+        }
+
+        private static void Capture(string mark)
+        {
+            if (mark != "started")
+                return;
+            bool first = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (first)
+                Create();
+            string[] cases = File.ReadAllLines((first ? "_lw" : "_lw0") + "/bags.input");
+            using (StreamWriter file = new StreamWriter("_lw/bags.tsv"))
+            {
+                foreach (string entry in cases)
+                {
+                    int[] a = Array.ConvertAll<string, int>(entry.Split('\t'), Int32.Parse);
+                    Mobile owner = World.FindMobile(a[2]);
+                    Container pack = World.FindItem(a[3]) as Backpack;
+                    Container bag = World.FindItem(a[4]) as Container;
+                    Bandage stack = World.FindItem(a[5]) as Bandage;
+                    SackOfHolding sack = bag as SackOfHolding;
+                    bool intact = owner != null && pack != null && bag != null && stack != null &&
+                        owner.Backpack == pack && pack.Parent == owner && bag.Parent == pack &&
+                        stack.Parent == bag && bag.Items.Count == 1 && stack.Amount == a[1] + 1 &&
+                        bag.Hue == 20 + a[1] && bag.MaxItems == a[8] && (int)(bag.Weight * 100) == a[9] &&
+                        (sack == null ? a[0] < 3 : sack.SackOwner == owner);
+                    file.WriteLine(String.Join("\t", new object[] { a[0], a[1], a[6], a[7],
+                        bag == null ? -1 : bag.ItemID, intact, bag == null ? "absent" : bag.GetType().Name,
+                        a[8], bag == null ? -1 : bag.MaxItems, a[9], bag == null ? -1 : (int)(bag.Weight * 100),
+                        bag == null ? -1 : (int)(bag.DefaultWeight * 100) }));
+                }
+            }
+        }
+    }
+}
