@@ -472,7 +472,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale") or any(
+    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale", "VendorCensus") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -821,6 +821,9 @@ def launch(meta, args, env, index, write):
             r"(?:region|area|test|plot|footprint|cost)(?:\t[-a-zA-Z0-9 ']+)+", x) for x in data),
             "Sterile geography evidence")
         event["reserve"] = data
+    if args.probe == "VendorCensus":
+        import vendor_census
+        vendor_census.collect(event, safe(folder / "vendors.tsv"))
     if args.probe == "Districts":
         data = safe(folder / "districts.tsv").read_text("utf-8-sig").splitlines()
         require(0 < len(data) <= 205 and all(re.fullmatch(
@@ -950,7 +953,8 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
-                                             "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale"])
+                                             "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
+                                             "VendorCensus"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1039,7 +1043,7 @@ def main():
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and args.cold and
-                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale") or args.cycle)),
+                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "VendorCensus") or args.cycle)),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
@@ -1119,6 +1123,11 @@ def main():
         require(args.world == "frozen" and args.cold and args.seconds == 240 and not args.overlay and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and args.periods == 1, "Empty district survey bounds")
+    if args.probe == "VendorCensus":
+        require(args.world == "frozen" and args.cold and args.seconds == 8 and not args.overlay and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
+                not args.people and not args.profile and not args.compare and not args.color_audit and
+                args.periods == 1 and not args.other_reader, "Zero resident vendor inventory only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")

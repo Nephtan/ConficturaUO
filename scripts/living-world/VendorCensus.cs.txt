@@ -1,0 +1,187 @@
+// Disposable, zero residents. Do not call vendor access, pricing, refresh or display routines.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class VendorCensus
+    {
+        private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        private const string Output = "_lw/vendors.tsv";
+        private static readonly FieldInfo Stored = typeof(BaseVendor).GetField("m_AbsentStock", Fields);
+        private static readonly FieldInfo Retail = typeof(BaseVendor).GetField("m_ArmorBuyInfo", Fields);
+        private static readonly FieldInfo Purchasing = typeof(BaseVendor).GetField("m_ArmorSellInfo", Fields);
+        private static readonly FieldInfo Clock = typeof(BaseVendor).GetField("m_LastRestock", Fields);
+        private static readonly FieldInfo Price = typeof(GenericBuyInfo).GetField("m_Price", Fields);
+        private static readonly FieldInfo Interest = typeof(GenericSellInfo).GetField("m_Table", Fields);
+        private static readonly PropertyInfo Catalogs = typeof(BaseVendor).GetProperty("SBInfos", Fields);
+        private static readonly MethodInfo Keys = typeof(ShopShortages).GetMethod("Products",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly Dictionary<Type, int> Types = new Dictionary<Type, int>();
+        private static readonly Dictionary<Type, int> Counts = new Dictionary<Type, int>();
+        private static long Lines;
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Write(TextWriter log, params object[] values)
+        {
+            if (++Lines > 1000000)
+                throw new InvalidOperationException("Catalog cap");
+            log.WriteLine(String.Join("\t", values));
+        }
+
+        private static int Index(TextWriter log, Type t)
+        {
+            if (t == null)
+                return 0;
+            int index;
+            if (!Types.TryGetValue(t, out index))
+            {
+                index = Types.Count + 1;
+                Types.Add(t, index);
+                Write(log, "type", index, t.FullName);
+            }
+            return index;
+        }
+
+        private static void Count(Type t)
+        {
+            int n;
+            Counts.TryGetValue(t, out n);
+            Counts[t] = n + 1;
+        }
+
+        private static string Group(Type type)
+        {
+            if (typeof(BaseVendor).IsAssignableFrom(type))
+                return "public";
+            if (typeof(PlayerVendor).IsAssignableFrom(type))
+                return "personal";
+            if (typeof(BaseShoppe).IsAssignableFrom(type))
+                return "shoppe";
+            if (typeof(SBInfo).IsAssignableFrom(type))
+                return "catalog";
+            if (typeof(GenericBuyInfo).IsAssignableFrom(type))
+                return "retail";
+            if (typeof(GenericSellInfo).IsAssignableFrom(type))
+                return "purchase";
+            if (typeof(IVendor).IsAssignableFrom(type))
+                return "vendor";
+            if (typeof(IIndividualListings).IsAssignableFrom(type))
+                return "listing";
+            if (typeof(IShopSellInfo).IsAssignableFrom(type))
+                return "purchasing";
+            if (typeof(IBuyItemInfo).IsAssignableFrom(type))
+                return "retailer";
+            return null;
+        }
+
+        private static void Report(TextWriter log, BaseVendor merchant)
+        {
+            int id = merchant.Serial.Value;
+            ArrayList sale = (ArrayList)Retail.GetValue(merchant);
+            ArrayList buy = (ArrayList)Purchasing.GetValue(merchant);
+            List<SBInfo> catalogs = (List<SBInfo>)Catalogs.GetValue(merchant, null);
+            Dictionary<string, ShopShortages.Shelf> absent =
+                (Dictionary<string, ShopShortages.Shelf>)Stored.GetValue(merchant);
+            DateTime clock = (DateTime)Clock.GetValue(merchant);
+            Write(log, "shop", id, Index(log, merchant.GetType()), merchant.Map == null ? -1 : merchant.Map.MapIndex,
+                clock.Ticks, (int)clock.Kind, catalogs.Count, sale.Count, buy.Count, absent == null ? 0 : absent.Count,
+                merchant.ShelfLimit, merchant.IsActiveVendor ? 1 : 0, merchant.IsActiveSeller ? 1 : 0,
+                merchant.IsActiveBuyer ? 1 : 0);
+            if (buy.Count != catalogs.Count)
+                throw new InvalidOperationException("Unexpected purchasing list");
+            // This is the existing pure key iterator. Verify the pre-existing flattened sale array by reference.
+            IEnumerable<KeyValuePair<string, GenericBuyInfo>> products =
+                (IEnumerable<KeyValuePair<string, GenericBuyInfo>>)Keys.Invoke(null, new object[] { catalogs });
+            using (IEnumerator<KeyValuePair<string, GenericBuyInfo>> keys = products.GetEnumerator())
+            {
+                int flat = 0;
+                for (int n = 0; n < catalogs.Count; ++n)
+                {
+                    SBInfo catalog = catalogs[n];
+                    GenericSellInfo table = buy[n] as GenericSellInfo;
+                    Dictionary<Type, int> entries = table == null ? null : (Dictionary<Type, int>)Interest.GetValue(table);
+                    List<GenericBuyInfo> offers = catalog.BuyInfo;
+                    Write(log, "list", id, n, Index(log, catalog.GetType()), offers.Count,
+                        Index(log, buy[n] == null ? null : buy[n].GetType()), entries == null ? -1 : entries.Count);
+                    foreach (GenericBuyInfo line in offers)
+                    {
+                        if (flat >= sale.Count || !Object.ReferenceEquals(sale[flat], line) || !keys.MoveNext() ||
+                            !Object.ReferenceEquals(keys.Current.Value, line))
+                            throw new InvalidOperationException("Unexpected retail list");
+                        Write(log, "retail", id, n, flat, Index(log, line.GetType()), Index(log, line.Type),
+                            line.ItemID, line.Hue, (int)Price.GetValue(line), line.PriceScalar,
+                            line.ControlSlots, line.Args == null ? 0 : line.Args.Length,
+                            line.Amount, line.MaxAmount, keys.Current.Key);
+                        ++flat;
+                    }
+                    if (entries != null)
+                        foreach (KeyValuePair<Type, int> line in entries)
+                            Write(log, "bid", id, n, Index(log, line.Key), line.Value);
+                }
+                if (keys.MoveNext() || flat != sale.Count)
+                    throw new InvalidOperationException("Unmatched retail records");
+            }
+            if (absent != null)
+                foreach (KeyValuePair<string, ShopShortages.Shelf> pair in absent)
+                    Write(log, "absent", id, pair.Value.Limit, pair.Value.Amount, pair.Key);
+        }
+
+        private static void Observe(string phase)
+        {
+            int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (phase != (index == 0 ? "end" : "started"))
+                return;
+            if (index < 0 || index > 1 || World.Loading || World.Saving || NetState.Instances.Count != 0 ||
+                !ResidentRegistry.Healthy || ResidentRegistry.Count != 0 || ResidentRegistry.ActiveCount != 0 ||
+                DialogueProvider.Available || Environment.GetEnvironmentVariable("LW_LOCKED") != "1" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != (index == 0 ? "1" : "0") || Lines != 0)
+                throw new InvalidOperationException("Expected one uninhabited isolated census");
+            Stopwatch elapsed = Stopwatch.StartNew();
+            int mobiles = World.Mobiles.Count, items = World.Items.Count;
+            using (StreamWriter log = new StreamWriter(new FileStream(Output, FileMode.CreateNew,
+                FileAccess.Write, FileShare.None), new UTF8Encoding(false), 65536))
+            {
+                Write(log, "start", index, phase, DateTime.Now.Ticks, mobiles, items);
+                foreach (Type t in typeof(BaseVendor).Assembly.GetTypes())
+                {
+                    if (!t.IsClass)
+                        continue;
+                    string role = Group(t);
+                    if (role != null)
+                        Write(log, "class", Index(log, t), role, Index(log, t.BaseType), t.IsAbstract ? 1 : 0);
+                }
+                foreach (Mobile actor in World.Mobiles.Values)
+                {
+                    BaseVendor shop = actor as BaseVendor;
+                    if (shop != null)
+                        Report(log, shop);
+                    if (actor is IVendor || actor is IIndividualListings)
+                        Count(actor.GetType());
+                }
+                foreach (Item item in World.Items.Values)
+                    if (item is BaseShoppe || item is IVendor || item is IIndividualListings)
+                        Count(item.GetType());
+                foreach (KeyValuePair<Type, int> count in Counts)
+                    Write(log, "count", Index(log, count.Key), count.Value);
+                if (mobiles != World.Mobiles.Count || items != World.Items.Count)
+                    throw new InvalidOperationException("Census world changed");
+                Write(log, "end", Lines + 1, Types.Count, elapsed.ElapsedTicks, Stopwatch.Frequency);
+            }
+        }
+    }
+}

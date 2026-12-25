@@ -108,6 +108,14 @@ def check():
         assert accepts(*journey, *flags) is not True
         checks += 1
     from market_window import manual_cut
+    vendors = tuple("--world frozen --cold --probe VendorCensus --seconds 8 --cpu dual".split())
+    assert accepts(*vendors) is not True and accepts(*vendors, "--slots") is True
+    checks += 2
+    for flags in (("--world", "empty"), ("--seconds", "7"), ("--people", "1"), ("--periods", "2"),
+                  ("--overlay", "invalid"), ("--cpu", "six"), ("--arch", "x64"), ("--arm", "disabled"),
+                  ("--source", "4a549cf5"), ("--profile",), ("--queue-audit",), ("--chain",), ("--other-reader",)):
+        assert accepts(*vendors, "--slots", *flags) is not True
+        checks += 1
     counter = tuple("--world frozen --cold --probe CounterSale --seconds 480 --cpu dual --periods 2".split())
     assert accepts(*counter) is not True and accepts(*counter, "--slots") is True
     checks += 2

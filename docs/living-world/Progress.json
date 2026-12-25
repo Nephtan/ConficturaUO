@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T15:38:20Z",
-  "resume": "HE1 vendor inventory. Use the 25 December ECONOMY.md policy, prior mixed and iron handbacks, register all public and exceptional vendor paths, reconcile actual loaded types and witnessed cold stock before choosing the HE2 pilot.",
+  "updated": "2026-12-25T15:44:27Z",
+  "resume": "HE1a done. Run one configured zero-resident VendorCensus on the unchanged gameplay tree through a witnessed manual save and cold open. Reconcile inv04. Preserve P14 and four milestones.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "HE1 inventory all vendor paths and exception evidence before HE2. Keep same-world costs and actual purchase outcomes for all three pilot chains.",
+      "next": "HE1 compare all loaded vendor classes and stock witnesses against inv04, trace overrides and map roles, prices, persistence and service exceptions. Keep unknown legacy separate.",
       "reports": [
         "E1",
         "E2",
@@ -214,7 +214,8 @@
         "E27",
         "E30",
         "E31",
-        "HE0"
+        "HE0",
+        "HE1a"
       ]
     },
     {
@@ -471,7 +472,8 @@
         "HOM2",
         "G1",
         "G2",
-        "G6"
+        "G6",
+        "HE1a"
       ]
     },
     "baseAndOmniAI": {
@@ -517,7 +519,8 @@
         "R5",
         "V9",
         "V11",
-        "E29"
+        "E29",
+        "HE1a"
       ]
     },
     "inhabitedRegions": {
@@ -637,7 +640,8 @@
         "E27",
         "E28",
         "E29a",
-        "E29"
+        "E29",
+        "HE1a"
       ]
     },
     "economicAgency": {
@@ -1271,9 +1275,11 @@
           "title": "Inventory every vendor",
           "dependsOn": [],
           "acceptance": "Runtime type, registration, instance, stock, terms, price and modifier, restock, persistence, exceptional path and distinct failure stage",
-          "implementation": "Pending",
+          "implementation": "In progress",
           "evidence": "Open",
-          "results": []
+          "results": [
+            "HE1a"
+          ]
         },
         {
           "id": "HE2",
@@ -2386,6 +2392,29 @@
       "reanalysis": [
         "lw124.json.gz",
         "lw126.json.gz"
+      ]
+    },
+    "HE1a": {
+      "utc": "2026-12-25T15:44:27Z",
+      "summary": "Inventory vendor types and construction sites before witnessing shelves",
+      "receipts": [
+        "inv04.json",
+        "inv04-vendors.tsv.gz"
+      ],
+      "scope": "Source scan, inert lab and verifier only",
+      "rows": 23524,
+      "classes": 537,
+      "publicConcrete": 136,
+      "allocations": {
+        "retail": 3907,
+        "purchase": 3868,
+        "indirect": 8
+      },
+      "review": "Open",
+      "links": [
+        "HE0",
+        "HE0b",
+        "E32"
       ]
     }
   }

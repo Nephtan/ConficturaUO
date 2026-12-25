@@ -1,0 +1,152 @@
+{
+  "source": "aac985e63892218c2f5f519b3c3b70fde6d429be",
+  "started": "2026-12-25T15:38:38.170367+00:00",
+  "runner": "b5cc671f0bab675d5b39521ad6b7e1ecf716dc0ff742e86a8d26479aa6e5511e",
+  "reference": {
+    "root": "b8bf3447024b0e706d9ec5d25541231ed6d71b5f1f5146c599796e39de1195c0",
+    "contracts": "13443fcdcfa89e7d4177b1c760a2d54f382afdef0b39afb1079c8dfae00a1206",
+    "sites": "655683145c9b03fdc3042e4814787c4d95ed3e087e22f9f180b528663038c50c",
+    "inputs": 52,
+    "phases": {
+      "11": 9,
+      "01": 1,
+      "07": 5,
+      "09": 7,
+      "10": 3,
+      "02": 8,
+      "04": 7,
+      "03": 2,
+      "05": 2,
+      "06": 8
+    },
+    "labels": "44ae6840c798478f1de83aa0b76fb8defc90b9274b27562d522a5abf37ce9ffb"
+  },
+  "exe": "d7a46b71a3c39e1ee18b36943e560b8785af48554bd45029c1218ab3b411f484",
+  "truth": {
+    "runtime": 6761,
+    "project": 6754,
+    "duplicates": 0,
+    "missing": [],
+    "unlisted": [
+      "custom/quests/castledioexplorernote.cs",
+      "custom/quests/wishmastergrottofixtures.cs",
+      "custom/travel/alternatedecorationdoors.cs",
+      "custom/travel/maddukesmanorsidedoors.cs",
+      "custom/travel/ordainruinssidedoors.cs",
+      "custom/travel/serpentislandcastlesidedoors.cs",
+      "custom/travel/stormgianttowersidegate.cs"
+    ]
+  },
+  "driver": "2a510fdbb429a3f161dc18ef4a0eb41ec81a91c4872f3408f28535abd77db208",
+  "compiler": "cf32cb7e8e5691b962e1b6f92b03d87409dd9e7afbed71c5bf77b8203cc56ee1",
+  "vendorDriver": {
+    "Discover.cs": "d32132757d5d1c4858eed9d1a806841da28a0d0f378957f9e8c60db2630f183d",
+    "VendorSurvey.cs": "9aba960276057363f691c460eb0f6bc90d7cee4e9b5295be0229582f5f150387"
+  },
+  "files": {
+    "core": 120,
+    "script": 6761,
+    "upstream": 45
+  },
+  "manifest": "13bb1801c319d3a6ae1fd5d223d1a02a4d5c6d4a227384a6f1a59fc36fb6a27d",
+  "sites": {
+    "entries": 341416,
+    "sha256": "65acf5e539dee391322219d3f48c80da2387a94348d037171fbe84c17c664c97"
+  },
+  "calls": {
+    "entries": 291982,
+    "sha256": "f33377a6e64935d9a59691390cdd9604f7409ee774a166214730368103d7836c"
+  },
+  "kinds": {
+    "core": {
+      "type": 519,
+      "new": 1321,
+      "hook": 522,
+      "method": 1542,
+      "ctor": 476,
+      "property": 1332,
+      "attribute": 383,
+      "typeof": 16,
+      "identity": 1034,
+      "enum": 643,
+      "override": 302,
+      "delegate": 72,
+      "call": 437,
+      "eventField": 48,
+      "field": 134,
+      "subscription": 2,
+      "assignment": 1,
+      "unit": 1
+    },
+    "upstream": {
+      "type": 104,
+      "enum": 174,
+      "field": 931,
+      "typeof": 120,
+      "property": 155,
+      "identity": 417,
+      "new": 450,
+      "ctor": 11,
+      "hook": 220,
+      "method": 682,
+      "call": 616,
+      "case": 108,
+      "attribute": 59,
+      "override": 11,
+      "subscription": 6
+    },
+    "script": {
+      "type": 14283,
+      "identity": 15983,
+      "property": 33566,
+      "attribute": 18376,
+      "ctor": 24733,
+      "override": 31279,
+      "call": 44819,
+      "field": 4392,
+      "method": 10509,
+      "case": 2170,
+      "typeof": 27275,
+      "new": 94210,
+      "hook": 3494,
+      "enum": 3013,
+      "subscription": 183,
+      "assignment": 210,
+      "delegate": 49,
+      "eventField": 23
+    }
+  },
+  "callers": {
+    "other": 280508,
+    "Shardfolk": 11474
+  },
+  "representedFiles": {
+    "core": 120,
+    "script": 6761,
+    "upstream": 45
+  },
+  "referenceJoin": {
+    "original": 4064,
+    "rebuilt": 4064,
+    "classified": {
+      "registration": 28,
+      "option": 137,
+      "panel-enum": 9,
+      "panel-field": 173,
+      "panel-method": 53,
+      "panel-hook": 9,
+      "panel-call": 39,
+      "panel-override": 6,
+      "panel-case": 53
+    },
+    "missing": 0,
+    "added": 0
+  },
+  "vendors": {
+    "file": "inv04-vendors.tsv.gz",
+    "sha256": "508d94ac3787a035c872e211ab1317d304746a5f8814438250c8387db12fc4b7",
+    "rows": 23524
+  },
+  "peakObservedMiB": 2791.2,
+  "ended": "2026-12-25T15:40:03.731448+00:00"
+}

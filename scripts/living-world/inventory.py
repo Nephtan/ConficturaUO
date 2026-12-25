@@ -39,7 +39,7 @@ def check_reference(meta):
     return sorted(k for k in reference if k.endswith(".cs"))
 
 
-def build(folder, meta, actors=False):
+def build(folder, meta, actors=False, vendors=False):
     package = folder / "source.zip"
     lab.git("archive", "--format=zip", "-0", "-o", str(package), meta["source"], "Data", "*.dll")
     with zipfile.ZipFile(package) as z:
@@ -64,18 +64,20 @@ def build(folder, meta, actors=False):
     refs = ["Microsoft.CodeAnalysis", "Microsoft.CodeAnalysis.CSharp", "System.Collections.Immutable",
             "System.Reflection.Metadata", "System.Memory", "System.Runtime.CompilerServices.Unsafe"]
     sources = [str(driver)]
-    if actors:
+    if actors or vendors:
         # The prior scanner remains byte-for-byte untouched. Add a read-only pass to a stage copy.
+        require(not (actors and vendors), "One semantic extension per pass")
         check_reference(meta)
-        extra = lab.here / "AISurvey.cs.txt"
+        extension = "AISurvey" if actors else "VendorSurvey"
+        extra = lab.here / (extension + ".cs.txt")
         text = driver.read_text("utf-8-sig")
         anchor = "                    Inspect(tree,comp.GetSemanticModel(tree),layer);"
         require(text.count(anchor) == 1, "Semantic scanner hook drift")
-        new = text.replace(anchor, anchor + '\n                if (layer=="script") AISurvey.Save(comp);')
+        new = text.replace(anchor, anchor + '\n                if (layer=="script") ' + extension + '.Save(comp);')
         (folder / "Discover.cs").write_text(new, encoding="utf8", newline="\n")
-        shutil.copyfile(extra, folder / "AISurvey.cs")
-        sources = ["Discover.cs", "AISurvey.cs"]
-        meta["actorDriver"] = {key: lab.sha(folder / key) for key in sources}
+        shutil.copyfile(extra, folder / (extension + ".cs"))
+        sources = ["Discover.cs", extension + ".cs"]
+        meta["actorDriver" if actors else "vendorDriver"] = {key: lab.sha(folder / key) for key in sources}
     lab.command([str(roslyn / "csc.exe"), "/nologo", "/platform:x64", "/optimize+", "/out:Discover.exe",
                  "/langversion:latest", "/reference:" + str(framework / "Facades/netstandard.dll")] +
                 ["/reference:" + r + ".dll" for r in refs] + sources, "scanner.log", env)
@@ -176,7 +178,8 @@ def reduce(folder, meta, label):
 
 def main():
     actors = sys.argv[1:2] == ["--actors"]
-    label, = sys.argv[2 if actors else 1:]
+    vendors = sys.argv[1:2] == ["--vendors"]
+    label, = sys.argv[2 if actors or vendors else 1:]
     lab.preflight()
     require(re.fullmatch("inv[0-9]{1,4}", label), "Fresh inventory label")
     output = lab.scratch / (label + ".json")
@@ -184,16 +187,17 @@ def main():
     meta = dict(source=lab.git("rev-parse", "HEAD"), started=lab.utc(), runner=lab.sha(Path(__file__)))
     check_reference(meta)
     with lab.exclusive() as other:
-        build(lab.stage, meta, actors)
+        build(lab.stage, meta, actors, vendors)
         reduce(lab.stage, meta, label)
-        if actors:
-            source = lab.stage / "actors.tsv"
-            dest = lab.scratch / (label + "-actors.tsv.gz")
+        if actors or vendors:
+            section = "actors" if actors else "vendors"
+            source = lab.stage / (section + ".tsv")
+            dest = lab.scratch / (label + "-" + section + ".tsv.gz")
             raw = source.read_bytes()
-            require(not dest.exists() and raw.startswith(b"file\tline\tcolumn"), "Actor survey output")
+            require(not dest.exists() and raw.startswith(b"file\tline\tcolumn"), "Semantic survey output")
             with dest.open("xb") as out:
                 out.write(gzip.compress(raw, mtime=0))
-            meta["actors"] = dict(file=dest.name, sha256=lab.sha(source), rows=len(raw.splitlines())-1)
+            meta[section] = dict(file=dest.name, sha256=lab.sha(source), rows=len(raw.splitlines())-1)
         meta["peakObservedMiB"] = round((other+lab.usage([lab.stage]))/lab.MiB, 1)
         meta["ended"] = lab.utc()
         output.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf8")
