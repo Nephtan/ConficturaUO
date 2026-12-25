@@ -21,7 +21,7 @@ def check(data):
                 if idx:
                     prior = data["boots"][idx-1]["rows"]
                     assert prior[-2]["kind"] == "end" and prior[-1]["kind"] == "saved"
-                    assert entry["records"] == prior[-2][kind]
+                    assert entry["records"] == prior[-1 if data["args"].get("twice") else -2][kind]
                     print(kind, "change after native write", prior[-1][kind]-prior[-2][kind])
             print("indexed", idx, origin["index"], "startup", origin["counts"])
             print("protected", {k: origin["changed"][k] for k in origin["protectedChanges"]})

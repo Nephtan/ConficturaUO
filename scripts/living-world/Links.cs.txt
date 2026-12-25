@@ -1,0 +1,98 @@
+// Delayed native links can be absent before the first timer slice. Do not repair them while observing.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class Links
+    {
+        private static bool settled;
+
+        [CallPriority(-110000)]
+        public static void Initialize()
+        {
+            Survey("loaded");
+            Session.Observed += Survey;
+        }
+
+        private static void Survey(string mark)
+        {
+            if (mark == "pulse")
+            {
+                if (settled)
+                    return;
+                settled = true;
+            }
+            List<string> pairs = new List<string>();
+            int nests = 0, proxies = 0, members = 0, exact = 0, duplicates = 0, foreign = 0;
+            int copies = 0, riders = 0, originals = 0, bonds = 0, attached = 0, contaminated = 0, over = 0;
+            Dictionary<Mobile, bool> seen = new Dictionary<Mobile, bool>();
+            foreach (Item item in World.Items.Values)
+            {
+                MonsterNest nest = item as MonsterNest;
+                if (nest == null)
+                    continue;
+                ++nests;
+                MonsterNestEntity proxy = nest.m_Entity as MonsterNestEntity;
+                if (proxy != null && !proxy.Deleted && proxy.OwnerNest == nest && proxy.Map == nest.Map &&
+                    proxy.Location == nest.Location)
+                    ++proxies;
+                foreach (BaseCreature defender in nest.m_Spawn)
+                {
+                    ++members;
+                    if (defender == null)
+                        continue;
+                    if (seen.ContainsKey(defender))
+                        ++duplicates;
+                    seen[defender] = true;
+                    if (defender.Spawner != null && defender.Spawner != nest)
+                        ++foreign;
+                    if (nest.OwnsDefender(defender) && defender.Map == nest.Map &&
+                        defender.Home == nest.Location && defender.RangeHome == nest.RangeHome)
+                    {
+                        ++exact;
+                        pairs.Add("nest\t" + nest.Serial.Value + "\t" + defender.Serial.Value);
+                    }
+                }
+            }
+            foreach (Mobile actor in World.Mobiles.Values)
+            {
+                MountClone copy = actor as MountClone;
+                if (copy == null || copy.Deleted)
+                    continue;
+                ++copies;
+                CharacterClone rider = copy.Rider as CharacterClone;
+                PlayerMobile owner = rider == null ? null : rider.Original as PlayerMobile;
+                if (owner == null || owner.Deleted || rider.Mount != copy)
+                    continue;
+                ++riders;
+                if (copy.Controlled && copy.ControlMaster == owner)
+                    ++attached;
+                if (copy.Controlled || copy.ControlMaster != null || copy.IsBonded || copy.Tamable ||
+                    copy.Summoned || copy.SummonMaster != null || copy.IsStabled || owner.AllFollowers.Contains(copy) ||
+                    owner.Stabled.Contains(copy) || owner.AutoStabled.Contains(copy))
+                    ++contaminated;
+                BaseMount original = owner.Mount as BaseMount;
+                if (original != null && !original.Deleted && !(original is MountClone) && original.Rider == owner &&
+                    original.Controlled && original.ControlMaster == owner && owner.AllFollowers.Contains(original))
+                {
+                    ++originals;
+                    if (original.IsBonded)
+                        ++bonds;
+                    pairs.Add("ride\t" + owner.Serial.Value + "\t" + original.Serial.Value + "\t" +
+                        rider.Serial.Value + "\t" + copy.Serial.Value + "\t" + (original.IsBonded ? 1 : 0));
+                }
+                if (owner.Followers > owner.FollowersMax)
+                    ++over;
+            }
+            File.AppendAllText("_lw/links.tsv", String.Join("\t", new object[] { mark, nests, proxies, members,
+                exact, duplicates, foreign, copies, riders, originals, bonds, attached, contaminated, over }) + "\n");
+            File.WriteAllLines("_lw/" + mark + ".links", pairs.ToArray());
+        }
+    }
+}

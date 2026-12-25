@@ -90,6 +90,9 @@ def compare(lab, previous, current, indexed=False):
     internal = Counter()
     changes_by_region = Counter()
     additions = Counter()
+    bags = Counter()
+    bag_types = {"Server.Items." + t for t in
+                 ("SmallBagofHolding", "MediumBagofHolding", "LargeBagofHolding", "SackOfHolding")}
 
     def record(frame, i, change):
         group = frame.group(i)
@@ -116,6 +119,12 @@ def compare(lab, previous, current, indexed=False):
     before, after = left.words, right.words
     for serial, i in left.where.items():
         j = right.where.get(serial)
+        if i >= left.start and left.kind(i) in bag_types:
+            bags[left.kind(i)] += 1
+            if j is None or right.kind(j) != left.kind(i):
+                bags["missingOrReplaced"] += 1
+            elif before[i+2:i+10] != after[j+2:j+10]:
+                bags["changed"] += 1
         if j is None:
             record(left, i, "missing")
             continue
@@ -136,7 +145,7 @@ def compare(lab, previous, current, indexed=False):
         if serial not in left.where:
             record(right, j, "added")
     result = dict(before=start, after=end, changed=changed, counts=counts, protectedChanges=protected,
-                  regionMoves=changes_by_region, originTypes=additions.most_common(32),
+                  bags=bags, regionMoves=changes_by_region, originTypes=additions.most_common(32),
                   internal=internal, commonTypes={k: v.most_common(16) for k, v in types.items()})
     if indexed:
         result["index"] = summary

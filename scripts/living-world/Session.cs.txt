@@ -148,6 +148,18 @@ namespace LW
             batches = 0;
         }
 
+        private static void Write(string name)
+        {
+            int before = saves;
+            Stopwatch elapsed = Stopwatch.StartNew();
+            World.Save(false, false);
+            long pause = elapsed.ElapsedTicks;
+            World.WaitForWriteCompletion();
+            if (saves != before + 1 || !Available)
+                throw new InvalidOperationException("Native save refused or incomplete");
+            File.WriteAllText("_lw/" + name + ".tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
+        }
+
         private static void End()
         {
             Report("end");
@@ -158,15 +170,10 @@ namespace LW
                             writer.WriteLine(String.Join("\t", p.Name, p.Count, p.PeakTime.Ticks, p.TotalTime.Ticks));
             if (Environment.GetEnvironmentVariable("LW_SAVE") == "1")
             {
-                int before = saves;
-                Stopwatch elapsed = Stopwatch.StartNew();
-                World.Save(false, false);
-                long pause = elapsed.ElapsedTicks;
-                World.WaitForWriteCompletion();
-                if (saves != before + 1 || !Available)
-                    throw new InvalidOperationException("Native save refused or incomplete");
-                File.WriteAllText("_lw/save.tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
+                Write("save");
                 Report("saved");
+                if (Environment.GetEnvironmentVariable("LW_TWICE") == "1")
+                    Write("second");
             }
             ended = true;
             Core.Kill(false);

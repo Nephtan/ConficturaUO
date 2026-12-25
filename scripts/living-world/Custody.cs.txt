@@ -65,8 +65,11 @@ namespace LW
 
         private static void Capture(string moment)
         {
-            if (moment != "saved" && moment != "started" && moment != "indexed")
+            bool expiry = moment == "end" && Environment.GetEnvironmentVariable("LW_SAVE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LINKS") == "1";
+            if (moment != "saved" && moment != "started" && moment != "indexed" && !expiry)
                 return;
+            DateTime now = DateTime.Now;
             string path = "_lw/" + moment;
             Dictionary<Type, int> codes = new Dictionary<Type, int>();
             using (BinaryWriter writer = new BinaryWriter(new BufferedStream(
@@ -107,7 +110,9 @@ namespace LW
                     writer.Write(SpawnOf(item));
                     writer.Write((int)item.Layer);
                     writer.Write(house == null ? 0 : SerialOf(house.Owner));
-                    writer.Write((item.IsLockedDown ? 1 : 0) | (item.IsSecure ? 2 : 0) |
+                    bool due = expiry && item.Parent == null && item.Map != Map.Internal && item.Decays &&
+                        item.LastMoved + item.DecayTime <= now;
+                    writer.Write((item.IsLockedDown ? 1 : 0) | (item.IsSecure ? 2 : 0) | (due ? 64 : 0) |
                         (item.Movable ? 4 : 0) | (item.Deleted ? 8 : 0) | (house != null ? 16 : 0) |
                         (item.Map == Map.Internal ? 32 : 0));
                     // Virtual presentation accessors can mask the stored value or run custom logic.

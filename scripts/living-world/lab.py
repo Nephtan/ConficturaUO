@@ -272,6 +272,10 @@ def prepare(meta, args):
     env["LW_ORIGINS"] = str(int(args.origins))
     if args.origins:
         meta["originDriver"] = sha(here / "origins.py")
+    env.update(LW_LINKS=str(int(args.links)), LW_TWICE=str(int(args.twice)))
+    if args.links:
+        install(meta, "Links")
+        meta["boundaryDriver"] = sha(here / "boundaries.py")
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
     import register as compatibility
@@ -515,6 +519,17 @@ def launch(meta, args, env, index, write):
     if write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
+        if args.twice:
+            pause, drain, freq = map(int, (folder / "second.tsv").read_text().split())
+            require(event["pair"]["sequence"] == 2 and len(event["strategies"]) == 2, "Second save not confirmed")
+            event.update(secondPause=round(1000*pause/freq, 4), secondDrain=round(1000*drain/freq, 4))
+    if args.links:
+        import boundaries
+        headroom()
+        boundaries.compare_links(sys.modules[__name__], folder, event)
+        if index:
+            event["expiry"] = boundaries.expiry(sys.modules[__name__], safe(stage / "_lw0"), folder)
+            print("Pre/post-write membership", event["expiry"], flush=True)
     if args.origins:
         import custody
         headroom()
@@ -550,6 +565,8 @@ def main():
     registry.add_argument("--reuse-register")
     parser.add_argument("--custody", action="store_true")
     parser.add_argument("--origins", action="store_true")
+    parser.add_argument("--links", action="store_true")
+    parser.add_argument("--twice", action="store_true")
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
@@ -565,6 +582,9 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.twice or args.links, "Two-write comparison bounds")
+    require(not args.links or (args.origins and args.slots and args.source == "HEAD" and args.people <= 10),
+            "Custody study only")
     require(args.reuse_register is None or re.fullmatch("[a-z][a-z0-9]{1,7}", args.reuse_register),
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")

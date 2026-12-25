@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:54:57Z",
-  "resume": "Verify mounts and delayed spawners at the first service pulse. Match pre-write to actual index and post-write decline. Compare a second ordinary write without changing decay rules.",
+  "updated": "2026-12-25T03:01:05Z",
+  "resume": "Evaluate distributed and town ladder with slots, actual queue alarms and sustained samples. Preserve optional approval gates. Look at service and meaningful economic completion as load increases.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -105,9 +105,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "Attribute region controller changes by definition, not just ID. Compare same reader.",
+      "next": "Complete independent census, origin, facet, lifecycle, external ownership and activated sector cases. No unresolved 480-link loss at the observed cut.",
       "reports": [
-        "P2"
+        "P2",
+        "P4"
       ]
     },
     {
@@ -180,10 +181,11 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Verify all cold mount and contract references beyond aggregate counts. Include real synthetic login, absence and expiry, staff exceptions and same-player copy checks.",
+      "next": "Test synthetic returns, death, commands, stable transitions, possession, contracts and logout. Retain loaded quiet-control evidence separately.",
       "reports": [
         "P2",
-        "P3"
+        "P3",
+        "P4"
       ]
     },
     {
@@ -240,7 +242,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Confirm bag stabilization on original population, native delayed links, post-write decay and second save. Check production register and clean candidate.",
+      "next": "Keep post-write decay distinct from cold snapshot. Proceed to measured population trials with current assembly and supporting slots.",
       "reports": [
         "L1",
         "E2",
@@ -250,7 +252,8 @@
         "E6",
         "P1",
         "P3",
-        "R2"
+        "R2",
+        "P4"
       ]
     }
   ],
@@ -303,7 +306,8 @@
       "results": [
         "L1",
         "I2",
-        "P2"
+        "P2",
+        "P4"
       ]
     },
     "baseAndOmniAI": {
@@ -318,7 +322,8 @@
       "status": "Active",
       "results": [
         "P2",
-        "P3"
+        "P3",
+        "P4"
       ]
     },
     "nativeNPCs": {
@@ -440,7 +445,8 @@
       "status": "Active",
       "results": [
         "P2",
-        "P3"
+        "P3",
+        "P4"
       ]
     },
     "allHenchmen": {
@@ -475,7 +481,8 @@
         "Pplots",
         "E7",
         "E8",
-        "R2"
+        "R2",
+        "P4"
       ]
     },
     "connectedStories": {
@@ -508,7 +515,8 @@
         "P1",
         "P2",
         "P3",
-        "R2"
+        "R2",
+        "P4"
       ]
     },
     "cleanShutdown": {
@@ -597,7 +605,8 @@
         "P1",
         "P2",
         "P3",
-        "R2"
+        "R2",
+        "P4"
       ]
     },
     "coverageReconciliation": {
@@ -1033,6 +1042,14 @@
         "lw35.json.gz",
         "lw36.json.gz",
         "lw37.json.gz"
+      ]
+    },
+    "P4": {
+      "utc": "2026-12-25T03:01:05Z",
+      "summary": "Verify delayed nest binding, original mounts and the time of item decay",
+      "receipts": [
+        "lw38.json.gz",
+        "lw39.json.gz"
       ]
     }
   }
