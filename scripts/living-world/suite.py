@@ -102,12 +102,16 @@ def prepare(meta, args):
     target = base / ("stabling-verification" if args.name == "Stabling" else "verification")
     # The stage is already unique. A second GUID can push compiled .cs files past MAX_PATH.
     replace(ps, '([Guid]::NewGuid().ToString("N"))', '"p"')
-    meta["shortRunner"] = sha(ps)
     if args.name == "Stabling":
+        # The smoke recompiles after adding StableStartupSmoke.cs. Preserve the first compile independently.
+        marker = '$testSource = Join-Path $RepositoryRoot "tests/StableRegression.cs"'
+        replace(ps, marker, 'Copy-Item -LiteralPath $scriptAssembly -Destination ' +
+                '(Join-Path $runDirectory "before-smoke.bin")\n' + marker)
         logs = base / lab.SCRIPT / "System/Misc/Logs.cs"
         atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
         meta["isolation"] = lab.isolate(base, lab.port)
         meta["input"] = lab.restore()
+    meta["shortRunner"] = sha(ps)
     return target / "p", [["-File", str(ps), "-RepositoryRoot", str(base), "-OutputDirectory", str(target),
                             "-MSBuildPath", str(lab.MSBUILD)]]
 
@@ -118,7 +122,8 @@ def read(path):
 
 def evidence(meta, folder):
     files = dict()
-    for key in ("ConficturaServer.exe", "Data/Data.bin", "Data.dll"):
+    for key in ("ConficturaServer.exe", "Data/Data.bin", "Data.dll", "before-smoke.bin",
+                "private-world/ConficturaServer.exe", "private-world/Data.dll", "Data/Scripts/StableStartupSmoke.cs"):
         if (folder / key).is_file():
             files[key] = sha(folder / key)
     meta["artifacts"] = files
@@ -135,6 +140,11 @@ def evidence(meta, folder):
             meta["errors"][name] = sorted(errors)
     if meta["name"] == "Stabling":
         text = read(lab.stage / "tests/StableWorldRoundtrip.cs")
+        counts = re.findall(r"PASS: adopted (\d+) retained (\d+) stable bills", read(folder / "world-write.log"))
+        if counts:
+            require(len(counts) == 1, "Ambiguous stable comparison")
+            meta["stableBills"] = dict(zip(("adopted", "existing"), map(int, counts[0])))
+        meta["ledgerReloaded"] = "PASS: independent world reload preserved" in read(folder / "world-read.log")
         messages = re.findall(r'[, ]"([A-Za-z0-9/ -]+)"\);', text)
         meta["worldAssertions"] = [msg for msg in messages if len(msg) > 9 and any(
             ("Exception: " + msg) in read(folder / ("world-" + mode + ".stderr.log")) for mode in ("write", "read"))]
@@ -159,7 +169,11 @@ def evidence(meta, folder):
     required = list(modes)
     if meta["name"] == "Stabling":
         required += world
-        if not meta["hashGuard"] or not meta["smoke"]:
+        if not meta["hashGuard"] or not meta["smoke"] or "stableBills" not in meta or not meta["ledgerReloaded"]:
+            return False
+        if not (files["before-smoke.bin"] == files["Data.dll"] == files["private-world/Data.dll"] and
+                files["ConficturaServer.exe"] == files["private-world/ConficturaServer.exe"] and
+                files["Data/Data.bin"] != files["before-smoke.bin"] and files["Data/Scripts/StableStartupSmoke.cs"]):
             return False
     return all(meta["passedStages"].get(k) == 0 for k in required) and bool(meta["assertions"].get("regression.log"))
 

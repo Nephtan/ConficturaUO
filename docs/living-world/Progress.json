@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T11:09:58Z",
-  "resume": "Verify the versioned stable component and frozen read/write/smoke. Move to the ordinary configured Town follow-up.",
+  "updated": "2026-12-25T11:16:58Z",
+  "resume": "Next ordinary configured Town. Use four save-first starts, both tracked settings inputs, passive expedition eligibility and launch, and ledger/stock/custody checks. No blind P14 rerun. Keep the unsupported long span excluded.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -284,7 +284,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "QA3 townhouse component passed. Continue Stabling and real staff and player checks, including V8 follow-ups.",
+      "next": "Seven current inherited suites have component evidence across QA1 to QA4. Keep all tests open for candidate replay, real staff self-tests, UI and connected stories. Historical skill gate recorded separately.",
       "reports": [
         "E3",
         "E5",
@@ -302,7 +302,8 @@
         "V8",
         "QA1",
         "QA2",
-        "QA3"
+        "QA3",
+        "QA4"
       ]
     },
     {
@@ -403,7 +404,8 @@
         "C1",
         "C2",
         "QA1",
-        "QA2"
+        "QA2",
+        "QA4"
       ]
     },
     "projectTruth": {
@@ -706,7 +708,8 @@
       "status": "Active",
       "results": [
         "C1",
-        "C2"
+        "C2",
+        "QA4"
       ]
     },
     "realParties": {
@@ -777,7 +780,8 @@
         "QA1",
         "L5",
         "QA2",
-        "QA3"
+        "QA3",
+        "QA4"
       ]
     },
     "connectedStories": {
@@ -865,7 +869,8 @@
         "P12",
         "P13",
         "C2",
-        "L5"
+        "L5",
+        "QA4"
       ]
     },
     "cleanShutdown": {
@@ -1039,7 +1044,8 @@
         "R4",
         "HOM2",
         "L3",
-        "L4"
+        "L4",
+        "QA4"
       ]
     },
     "coverageReconciliation": {
@@ -1927,6 +1933,15 @@
       "summary": "Exercise the public identity check on the disconnected townhouse response",
       "receipts": [
         "reg12.json.gz"
+      ]
+    },
+    "QA4": {
+      "utc": "2026-12-25T11:16:58Z",
+      "summary": "Reconcile current stable bills and four PlayerMobile prefixes through isolated writes",
+      "receipts": [
+        "reg13.json.gz",
+        "reg14.json.gz",
+        "reg15.json.gz"
       ]
     }
   }

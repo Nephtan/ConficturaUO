@@ -30,10 +30,18 @@ def verify(record):
         counts = r["assertions"].get("regression.log", [])
         good = all(stages.get(k) == 0 for k in required) and len(counts) == 1 and counts[0] > 0
         if name == "Stabling":
-            good = good and r["smoke"] and r["hashGuard"]
+            good = good and r["smoke"] and r["hashGuard"] and r["ledgerReloaded"] and \
+                set(r["stableBills"]) == {"adopted", "existing"} and min(r["stableBills"].values()) >= 0
         if r["compiled"]:
             assert stages.get("runtime-compile") == 0 and "runtime-compile.log" in r["logs"]
-            assert r["artifacts"]["Data/Data.bin"] == r["artifacts"]["Data.dll"]
+            files = r["artifacts"]
+            if name == "Stabling" and "startup-smoke" in stages:
+                assert files.get("before-smoke.bin") == files["Data.dll"] == files["private-world/Data.dll"], \
+                    "Missing or disputed pre-smoke assembly"
+                assert files["ConficturaServer.exe"] == files["private-world/ConficturaServer.exe"]
+                assert files["Data/Scripts/StableStartupSmoke.cs"] and files["Data/Data.bin"] != files["Data.dll"]
+            else:
+                assert files["Data/Data.bin"] == files["Data.dll"]
     good = good and r["compiled"] and len(r["steps"]) == 1 + int(name == "Foundation")
     good = good and all(v["code"] == 0 for v in r["steps"])
     assert good == r["passed"], r["label"]
