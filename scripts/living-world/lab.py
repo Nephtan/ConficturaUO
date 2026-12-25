@@ -877,7 +877,7 @@ def main():
                                     and args.arch == "x86" and args.cpu == "dual" and not args.compare
                                     and not args.custody and not args.overlay and args.periods == 1),
             "Small-scale lease diagnostic only")
-    require(not args.queue_audit or (args.claim_audit and args.people in (0, 1) and not args.color_audit and
+    require(not args.queue_audit or (args.claim_audit and not args.color_audit and
                                     not args.profile and not args.turns and not args.other_reader and not args.drain),
             "Isolated timer diagnostic only")
     require(not args.color_audit or (args.claim_audit and args.layout == "distributed" and args.people == 0 and

@@ -26,6 +26,8 @@ def inspect(b):
     releases, ages, arrivals = [], [], set()
     last = 0
     prior = None
+    previous = {}
+    occupancy = []
     for line in b.get("claims", []):
         fields = line.split("\t")
         verb = fields[0]
@@ -47,6 +49,20 @@ def inspect(b):
                         assert [person[k] for k in ("facet", "x", "y", "z", "alive", "travel", "field", "craft")] == [
                             entry[k] for k in ("bodyMap", "px", "py", "pz", "alive", "moving", "field", "craft")]
             observations.append((serial, sorted(held)))
+            evidence = Counter()
+            for who, entry in held.items():
+                here = tuple(entry[k] for k in ("bodyMap", "px", "py", "pz"))
+                old = previous.get(who)
+                if entry["moving"] == "True":
+                    key = "tripNew" if old is None else "tripSame" if here == old else "tripMoved"
+                elif who in arrivals and here == tuple(entry[k] for k in ("map", "x", "y", "z")):
+                    key = "atArrival"
+                else:
+                    key = "other"
+                evidence[key] += 1
+            assert sum(evidence.values()) == count
+            occupancy.append(dict(evidence))
+            previous = {who: tuple(entry[k] for k in ("bodyMap", "px", "py", "pz")) for who, entry in held.items()}
             held = {}
         elif verb == "held":
             assert count == len(observations) and serial in active and serial not in held
@@ -100,7 +116,7 @@ def inspect(b):
     assert not held and total["claim"] - total["reassigned"] - len(releases) == len(active)
     return dict(totals=total, active=active, removals=releases, polls=observations, ages=ages,
                 owners=owners, population=population, roster=roster,
-                warnings=warnings, missing=len(population)-len(observations))
+                warnings=warnings, occupancy=occupancy, missing=len(population)-len(observations))
 
 
 def reconcile(b, audit, target):
@@ -145,6 +161,7 @@ def redirect_controls():
     good = inspect({"claims": lines})
     assert not good["warnings"] and not good["active"] and good["removals"][0][-1]
     assert good["totals"]["redirect"] == 1
+    assert good["occupancy"] == [{}, {"tripNew": 1}, {}]
     damaged = [lines[:i]+lines[i+1:] for i in (1, 2, 3, 5, 8)]
     for col in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         fields = lines[3].split("\t")
@@ -176,6 +193,7 @@ def check(data):
               "oldest at poll ms", max(audit["ages"], default=None),
               "max lag since touch at removal ms", max((r[2] for r in audit["removals"]), default=None),
               "warnings", audit["warnings"][:10])
+        print("last five occupancy snapshots", audit["occupancy"][-5:])
         samples = b.get("queues", [])
         if samples:
             measure(b, audit)

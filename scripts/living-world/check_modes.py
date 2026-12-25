@@ -102,8 +102,9 @@ def check():
     queue = (*claims, "--queue-audit")
     assert accepts("--queue-audit") is not True
     assert accepts(*queue) is True and accepts(*queue, "--people", "1", "--layout", "town") is True
-    checks += 3
-    for flags in (("--people", "10"), ("--color-audit", "tracked"), ("--drain",), ("--other-reader",),
+    assert accepts(*queue, "--people", "10") is True
+    checks += 4
+    for flags in (("--people", "25"), ("--color-audit", "tracked"), ("--drain",), ("--other-reader",),
                   ("--profile",), ("--turns",)):
         assert accepts(*queue, *flags) is not True
         checks += 1
