@@ -295,6 +295,10 @@ def prepare(meta, args):
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
     env["LW_SECTORS"] = str(int(args.sectors))
+    if args.probe == "Reserve":
+        import check_reserve
+        meta["geometry"] = {rel: sha(safe(stage / "Data" / rel)) for rel in check_reserve.paths}
+        require(meta["geometry"] == check_reserve.expected()[0], "Geometry input drift")
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
@@ -554,6 +558,12 @@ def launch(meta, args, env, index, write):
         require(len(data) == 192 and all(re.fullmatch(r"(\d+\t){4}-?\d+\t(True|False)\t[a-zA-Z]+(\t-?\d+){5}", row)
                                          for row in data), "Bag evidence")
         event["bags"] = data
+    if args.probe == "Reserve":
+        data = safe(folder / "reserve.tsv").read_text("utf-8-sig").splitlines()
+        require(7104 < len(data) < 8000 and all(re.fullmatch(
+            r"(?:region|area|test|plot|footprint|cost)(?:\t[-a-zA-Z0-9 ']+)+", x) for x in data),
+            "Sterile geography evidence")
+        event["reserve"] = data
     if args.probe == "Dressings":
         data = (folder / "dressings.tsv").read_text().splitlines()
         require(len(data) == 6 and all(re.fullmatch(r"[0-5]\t(?:Enhanced)?Bandage(?:\t\d+){9}(?:\t(?:True|False)){2}",
@@ -646,7 +656,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch"])
+                                             "Bags", "Dressings", "Dispatch", "Reserve"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -706,11 +716,14 @@ def main():
     require(not args.prepare_gardens or (args.profile and args.people == 0), "Unpopulated profile only")
     if args.probe == "Recovery":
         require(args.world == "empty" and not args.cold and args.seconds == 22, "Sterile recovery limits")
+    else:
+        require(args.arm == "native", "Unused observer mode")
     if args.probe == "Dispatch":
         require(args.world == "empty" and not args.cold and args.seconds == 28 and not args.overlay and
                 args.source == "HEAD", "Sterile controller limits")
-    else:
-        require(args.arm == "native", "Unused observer mode")
+    if args.probe == "Reserve":
+        require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
+                args.source == "HEAD", "Sterile housing limits")
     if args.probe == "Books":
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
     if args.probe == "Gardens":

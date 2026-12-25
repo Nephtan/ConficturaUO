@@ -1,0 +1,39 @@
+"""Offline CLI guards only. Never enter preflight, touch a fixture or start a server."""
+from unittest.mock import patch
+import sys
+
+import lab
+
+
+class Ready(Exception):
+    pass
+
+
+def accepts(*args):
+    with patch.object(lab, "preflight", side_effect=Ready), patch.object(sys, "argv", ["lab", "dryargs", *args]):
+        try:
+            lab.main()
+        except Ready:
+            return True
+        except RuntimeError as error:
+            return str(error)
+    raise AssertionError("Lost the preflight boundary")
+
+
+def check():
+    checks = 0
+    for name, seconds, options in (("Dispatch", "28", ()), ("Recovery", "22", ()),
+                                   ("Reserve", "8", ()), ("NativeMarket", "45", ("--world", "frozen", "--cold"))):
+        for arm in ("native", "recording", "disabled"):
+            result = accepts("--probe", name, "--seconds", seconds, "--arm", arm, *options)
+            expected = True if name == "Recovery" or arm == "native" else "Unused observer mode"
+            assert result == expected, (name, arm, result)
+            checks += 1
+    for flags in (("--world", "frozen"), ("--cold",), ("--seconds", "9"), ("--overlay", "invalid")):
+        assert accepts("--probe", "Reserve", *flags) == "Sterile housing limits"
+        checks += 1
+    print("CLI boundaries", checks)
+
+
+if __name__ == "__main__":
+    check()

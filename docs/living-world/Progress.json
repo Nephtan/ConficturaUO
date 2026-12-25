@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T06:20:35Z",
-  "resume": "Correct the lab's misplaced recovery option guard. Verify protected housing boundaries, matched H24/H36 access, actual use and income, and native client paths. No policy adopted.",
+  "updated": "2026-12-25T06:23:06Z",
+  "resume": "Verify matched ordinary H24/H36 access. Prepare separate inherited synthetic Builder readback excluding accounts. Continue coverage and client paths.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -153,7 +153,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Uninterrupted work retained four starts. Hold unexposed price/stock hypotheses. Check missing initial tools through paid use and return, then renewed income and the cloth-to-care chain.",
+      "next": "HOM1 protected boundaries verified on sterile startup. Exercise legacy ownership and contract payments separately, plus H24/H36 access through paid use. Keep human menu and rights checks.",
       "reports": [
         "E1",
         "E2",
@@ -173,7 +173,8 @@
         "E16",
         "E17",
         "E18",
-        "E19"
+        "E19",
+        "HOM1"
       ]
     },
     {
@@ -313,7 +314,8 @@
         "Pplots",
         "R2",
         "R3",
-        "E19"
+        "E19",
+        "HOM1"
       ]
     },
     "projectTruth": {
@@ -419,8 +421,10 @@
     },
     "earnedPrivateHomes": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "HOM1"
+      ]
     },
     "legacyBuilderRecovery": {
       "phase": "06",
@@ -429,8 +433,10 @@
     },
     "housingBufferAndCitizenship": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "HOM1"
+      ]
     },
     "economyAndHousing": {
       "phase": "06",
@@ -444,7 +450,8 @@
         "E10",
         "E16",
         "E17",
-        "E19"
+        "E19",
+        "HOM1"
       ]
     },
     "economicAgency": {
@@ -586,7 +593,8 @@
         "R3",
         "I4",
         "I5",
-        "R4"
+        "R4",
+        "HOM1"
       ]
     },
     "connectedStories": {
@@ -1355,6 +1363,13 @@
       "summary": "Separate missing initial tools from unavailable peer exposures over 16 minutes",
       "receipts": [
         "lw67.json.gz"
+      ]
+    },
+    "HOM1": {
+      "utc": "2026-12-25T06:23:06Z",
+      "summary": "Protect full cottage footprints across the registered town union",
+      "receipts": [
+        "lw68.json.gz"
       ]
     }
   }

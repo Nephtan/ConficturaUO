@@ -1,0 +1,107 @@
+// Survey the registered world on an empty local boot. No site registration or construction.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Multis;
+using Server.Network;
+
+namespace LW
+{
+    public static class Reserve
+    {
+        public static void Initialize()
+        {
+            EventSink.ServerStarted += Survey;
+        }
+
+        private static int Position(int start, int end, int direction, int gap, int anchor)
+        {
+            if (direction < 0)
+                return start - gap - 4;
+            if (direction > 0)
+                return end - 1 + gap + 3;
+            return anchor == 0 ? start : anchor == 1 ? (start + end - 1) / 2 : end - 1;
+        }
+
+        private static void Survey()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" || World.Mobiles.Count != 0 ||
+                Accounts.Count != 0 || NetState.Instances.Count != 0 || !ResidentRegistry.Healthy ||
+                ResidentRegistry.Count != 0 || DialogueProvider.Available)
+                throw new InvalidOperationException("Only a sterile reservation survey");
+            List<Region> towns = new List<Region>();
+            foreach (Region region in Region.Regions)
+                if (region.Registered && BuilderWork.NpcTown(region))
+                    towns.Add(region);
+            List<string> rows = new List<string>();
+            foreach (Rectangle2D rect in SmallOldHouse.AreaArray)
+                rows.Add(String.Join("\t", new object[] { "footprint", rect.Start.X, rect.Start.Y,
+                    rect.End.X, rect.End.Y }));
+            foreach (HousePlacementEntry entry in HousePlacementEntry.ClassicHouses)
+            {
+                if (entry.Type == typeof(SmallOldHouse))
+                    rows.Add(String.Join("\t", new object[] { "cost", entry.MultiID, entry.Cost, entry.Offset.X,
+                        entry.Offset.Y, entry.Offset.Z }));
+            }
+            int index = 0;
+            foreach (Region region in towns)
+            {
+                rows.Add(String.Join("\t", new object[] { "region", towns.IndexOf(region), region.Map.Name,
+                    region.GetType().Name, region.Name }));
+                foreach (Rectangle3D area in region.Area)
+                {
+                    ++index;
+                    rows.Add(String.Join("\t", new object[] { "area", index, towns.IndexOf(region),
+                        area.Start.X, area.Start.Y, area.End.X, area.End.Y }));
+                    for (int gap = 199; gap <= 201; ++gap)
+                    {
+                        for (int dx = -1; dx <= 1; ++dx)
+                        {
+                            for (int dy = -1; dy <= 1; ++dy)
+                            {
+                                if (dx == 0 && dy == 0)
+                                    continue;
+                                int anchors = dx == 0 || dy == 0 ? 3 : 1;
+                                for (int a = 0; a < anchors; ++a)
+                                {
+                                    Point3D p = new Point3D(Position(area.Start.X, area.End.X, dx, gap, a),
+                                        Position(area.Start.Y, area.End.Y, dy, gap, a), dx == 0 ? -96 : 87);
+                                    Region hit = BuilderWork.ReservedForPlayers(region.Map, p);
+                                    int marker = 0;
+                                    if (hit != null)
+                                    {
+                                        TrailMark test = new TrailMark { Facet = region.Map.MapIndex, X = p.X,
+                                            Y = p.Y, Z = p.Z, Kind = "BuildSite" };
+                                        marker = BuilderWork.CheckMarker(test) == "within 200 tiles of " + hit.Name ? 1 : -1;
+                                    }
+                                    rows.Add(String.Join("\t", new object[] { "test", index, dx, dy, gap, a,
+                                        p.X, p.Y, p.Z, BuilderWork.TownDistance(area, p),
+                                        hit == null ? -1 : towns.IndexOf(hit), marker }));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            foreach (string raw in File.ReadAllLines("Data/Shardfolk/BuilderPlots.cfg"))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line[0] == '#')
+                    continue;
+                int[] f = Array.ConvertAll<string, int>(line.Split('|'), Int32.Parse);
+                TrailMark mark = new TrailMark { Facet = f[0], X = f[1], Y = f[2], Z = f[3], Kind = "BuildSite" };
+                Region hit = BuilderWork.ReservedForPlayers(mark.Land, mark.Spot);
+                string issue = mark.Problem();
+                rows.Add(String.Join("\t", new object[] { "plot", mark.Land.Name, f[1], f[2], f[3],
+                    hit == null ? -1 : towns.IndexOf(hit), mark.Ground(),
+                    issue == null ? "free" : issue == "within 16 tiles of another plot" ? "duplicate" : "other" }));
+            }
+            File.WriteAllLines("_lw/reserve.tsv", rows.ToArray());
+        }
+    }
+}
