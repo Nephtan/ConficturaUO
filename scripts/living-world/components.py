@@ -15,7 +15,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files):
+def materialize(lab, label, files, h28=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
@@ -50,6 +50,16 @@ def materialize(lab, label, files):
     marker = lab.safe(lab.stage / "_local/scratch.json")
     marker.parent.mkdir(exist_ok=True)
     marker.write_text(json.dumps(dict(kind="fast", id=label, path=str(lab.stage))), encoding="utf8")
+    if h28:
+        # The original i=1 expectation remains testable with --workshop. Isolate
+        # skill 70 in its own fresh process. Test the other three cases unchanged.
+        text = inputs["TrainingCases"]
+        needle = b"                maker.Skills.Bowcraft.Base=i==0?100:i==1?70:60;"
+        lab.require(text.count(needle) == 1, "Training fixture drift")
+        inputs["TrainingCases"] = text.replace(needle, b"                if (i == 1) continue;\n" + needle)
+        inputs["H28"] = (lab.here / "H28.cs.txt").read_bytes()
+        expected["H28"] = r"H28 Crossbow 35 remaining [0-6] output [01] skill [0-9]+"
+    meta["cases"] = ["H28", "TrainingCases"] if h28 else practice
     for name, raw in inputs.items():
         f = lab.safe(lab.stage / (name + ".cs"))
         if name == "BasketCases":
@@ -66,14 +76,14 @@ def execute(lab, info, compiler, env):
     meta, dest = info
     source = lab.safe(lab.stage / "Checks.cs")
     source.write_text('class Checks { static int Main(string[] a) { try { switch(a[0]) {' +
-                      ''.join('case "' + n + '": ConficturaLab.' + n + '.Rules(); return 0;' for n in practice) +
+                      ''.join('case "' + n + '": ConficturaLab.' + n + '.Rules(); return 0;' for n in meta["cases"]) +
                       'default: return 2;} } catch (System.Exception e) { System.Console.WriteLine(e); return 1; } } }')
     try:
         lab.command([str(compiler), "/nologo", "/target:exe", "/platform:x86", "/reference:Core.exe",
                      "/reference:Scripts.dll", "/out:Checks.exe", source.name], "checks.log", env)
         meta["artifacts"] = {n: lab.sha(lab.safe(lab.stage / n)) for n in
                              ("Core.exe", "Scripts.dll", "Checks.exe", source.name)}
-        for case in practice:
+        for case in meta["cases"]:
             lab.space()
             lab.headroom()
             lab.require(not any((lab.stage / k).exists() for k in ("Saves", "_lab", "ConficturaServer.exe")),

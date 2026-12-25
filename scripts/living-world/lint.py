@@ -30,10 +30,10 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
-            if sys.argv[1:2] == ["--workshop"]:
+            if sys.argv[1:2] in (["--workshop"], ["--h28"]):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
-                suite = components.materialize(lab, sys.argv[2], files)
+                suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28")
                 del sys.argv[1:]
             if "--chain" in sys.argv:
                 import chain

@@ -1,0 +1,73 @@
+// H28 adopted the skill-appropriate option after the old 70-skill negative control.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class H28
+    {
+        public static void Rules()
+        {
+            BasketCases.LaterLesson();
+        }
+    }
+
+    public static partial class BasketCases
+    {
+        public static void LaterLesson()
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile maker = Hire(manager, "bowyer");
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(maker);
+            maker.Skills.Bowcraft.Base = 70;
+            maker.Skills.Bowcraft.SetLockNoRelay(SkillLock.Up);
+            maker.Hunger = 12;
+            TestShop shop = Counter(new TestShop(), 3002, 972);
+            shop.Bench = true;
+            shop.Refresh();
+            Waypoint site = Waypoint.For(shop);
+            Waypoint bench = new Waypoint(SiteUse.Residence, maker.Map, maker.Location, 2, 0, false);
+            Step(maker, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(maker, p) && TownTrade.Balance(maker) == 1000, "grant");
+                WorkshopOrders.Buy(maker, p, site, shop);
+                Check(TownTrade.Balance(maker) == 988, "buy tool");
+                GenericBuyInfo boards = TownTrade.Find(shop, typeof(Board));
+                int before = boards.Amount;
+                WorkshopOrders.Buy(maker, p, site, shop);
+                WorkshopOrders.Order chosen = WorkshopOrders.Select(maker, p);
+                WorkshopOrders.Order paid = maker.ToolBatch;
+                Console.WriteLine("selected {0} paid {1} balance {2}",
+                    chosen == null ? "-" : chosen.Recipe.ItemType.Name,
+                    paid == null ? "-" : paid.Recipe.ItemType.Name, TownTrade.Balance(maker));
+                Check(chosen != null && paid != null && chosen.Stock == paid.Stock &&
+                    chosen.Recipe == paid.Recipe && chosen.Outlay == paid.Outlay &&
+                    chosen.StockUnits == paid.StockUnits && chosen.StockUnits == 7 &&
+                    chosen.Tool == paid.Tool && chosen.Material == typeof(Board) &&
+                    chosen.Recipe.ItemType == typeof(Crossbow) && chosen.Short == 0 &&
+                    WorkshopOrders.CanLearn(maker, chosen), "eligible crossbow replaces bow");
+                Check(boards.Amount == before - 7 && TownTrade.Balance(maker) == 953 &&
+                    p.Transactions.Count == 3 && p.Transactions[2].Kind == "Training" &&
+                    p.Transactions[2].Gold == 35 && p.Transactions[2].Item == chosen.Stock.Serial,
+                    "exact debit");
+            });
+            int uses = maker.ToolBatch.Tool.UsesRemaining;
+            Server.Items.BaseTool original = maker.ToolBatch.Tool;
+            Make(maker, profile, bench, false);
+            int left = maker.Backpack.GetAmount(typeof(Board));
+            int output = maker.Backpack.GetAmount(typeof(Crossbow));
+            Check(left < 7 && output <= 1 && maker.Backpack.GetAmount(typeof(Bow)) == 0 &&
+                original.UsesRemaining == uses - 1 && profile.WorkStarts.Count == 1, "native attempt");
+            Check(profile.Transactions.Count == 3 && TownTrade.Balance(maker) == 953, "no free receipt");
+            Console.WriteLine("H28 Crossbow 35 remaining {0} output {1} skill {2}",
+                left, output, maker.Skills.Bowcraft.BaseFixedPoint);
+        }
+    }
+}
