@@ -76,7 +76,12 @@ internal static class TownHouseRegionRegression
         Gump gump = (Gump)Activator.CreateInstance(gumpType, new object[] { tool });
         // OnResponse only needs the input envelope's Mobile; the actor has no NetState.
         NetState input = (NetState)FormatterServices.GetUninitializedObject(typeof(NetState));
+        // Populate the lock normally created by the constructor. Keep the identity check
+        // in the public setter without registering a connected client in NetState.Instances.
+        typeof(NetState).GetField("m_WorldSendLock", BindingFlags.NonPublic | BindingFlags.Instance)
+            .SetValue(input, new object());
         input.Mobile = actor;
+        Check(input.Mobile == actor && actor.NetState == null, "the response belongs to the disconnected fixture actor");
         actor.Target = null;
         gump.OnResponse(input, new RelayInfo(button, new int[0], new TextRelay[0]));
     }
