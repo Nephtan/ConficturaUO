@@ -43,7 +43,12 @@ def check(data):
         assert all(x[2] == "0" for x in flushes) and sum(int(x[4]) for x in flushes) == len(boot["ticks"])
         if data["success"]:
             assert flushes[-1][-1] == "True" and boot["audited"] and not boot.get("forced")
-            assert all(x["accounts"] == x["clients"] == 0 for x in boot["rows"])
+            if data["args"].get("slots"):
+                assert data["input"]["originalAccounts"] == 0 and "Slots" in data["probes"]
+                assert 0 < boot["locked"] == data["locked"] <= 1500
+            else:
+                assert "locked" not in boot
+            assert all(x["accounts"] == boot.get("locked", 0) and x["clients"] == 0 for x in boot["rows"])
         freq = int(flushes[-1][3])
         print("boot", n, "elapsed", flushes[-1][0], "slice ms", times(1000*x/freq for x in boot["ticks"]),
               "save and drain", boot.get("pauseMs"), boot.get("drainMs"))

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def install(lab, meta):
+def install(lab, meta, cycle=False):
     path = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
     traced = meta["flow"] = {"driver": lab.sha(Path(__file__))}
 
@@ -68,3 +68,80 @@ def install(lab, meta):
             'LW.Town.Direct(buyer, seller, parcel, units, price, "before");', ""),
            ("                if (customer != null)\n                {",
             'LW.Town.Direct(buyer, seller, parcel, units, price, "paid");', ""))
+
+    if not cycle:
+        return
+    change("MarketStop",
+           ("            long price = lot.Cost + (long)Math.Ceiling((double)replacement / uses) + 1;", "",
+            "LW.Town.Price(body, item, tool, retail, lot.Cost, uses, replacement, price);"))
+
+    def substitute(name, ops):
+        dest = lab.safe(path / (name + ".cs"))
+        before = lab.sha(dest)
+        text = dest.read_text("utf-8-sig")
+        for original, replacement in ops:
+            lab.require(text.count(original) == 1, "Flow substitution drift in " + name)
+            text = text.replace(original, replacement)
+        lab.atomic(dest, text.encode())
+        traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
+
+    substitute("StreetOffers", [
+        ("                Offers.Add(Body, this);",
+         '                Offers.Add(Body, this);\n'
+         '                LW.Town.Listing(this, "published", Opened, null);'),
+        ("                Offers.Remove(body);",
+         '                StreetOffer withdrawn;\n'
+         '                if (Offers.TryGetValue(body, out withdrawn))\n'
+         '                    LW.Town.Listing(withdrawn, "withdrawn", DateTime.UtcNow, null);\n'
+         '                Offers.Remove(body);'),
+        ("return Stop != null && !Stop.Deleted && Stop.AtCounter(visitor)",
+         "bool allowed = Stop != null && !Stop.Deleted && Stop.AtCounter(visitor)"),
+        ("visitor.CanSee(Stop) && visitor.InLOS(Stop);",
+         'visitor.CanSee(Stop) && visitor.InLOS(Stop);\n'
+         '                LW.Town.Listing(this, allowed ? "access" : "noaccess", DateTime.UtcNow, visitor);\n'
+         '                return allowed;'),
+        ("return now >= Opened.AddMinutes(1) && now < Expires;",
+         'bool mature = now >= Opened.AddMinutes(1) && now < Expires;\n'
+         '                LW.Town.Listing(this, mature ? "mature" : "outside", now, null);\n'
+         '                return mature;'),
+        ("return Offers.TryGetValue(Body, out registered) && registered == this && Present(now) && TermsUnchanged();",
+         'bool found = Offers.TryGetValue(Body, out registered) && registered == this;\n'
+         '                bool present = found && Present(now);\n'
+         '                bool valid = present && TermsUnchanged();\n'
+         '                LW.Town.Listing(this, !found ? "unlisted" : now >= Expires ? "expired" :\n'
+         '                    !present ? "absent" : !valid ? "terms" : "current", now, null);\n'
+         '                return valid;'),
+        ("                        batch = SupplyOrder(worker, customer, ask.Notice, ask.Stop);",
+         '                        batch = SupplyOrder(worker, customer, ask.Notice, ask.Stop);\n'
+         '                        LW.Town.Listing(ask, batch == null ? "refused" : "qualified", now, worker);')])
+    substitute("MarketTravel", [
+        ("                WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);",
+         '                WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);\n'
+         '                LW.Town.Contact(body, offer, plan == null ? "noorder" : "order", DateTime.UtcNow);'),
+        ("            if (!notice.Listed(now) || !Ready(body, person) || !Available(body, person, now))",
+         '            LW.Town.Contact(body, notice, "answer", now);\n'
+         '            if (!notice.Listed(now) || !Ready(body, person) || !Available(body, person, now))'),
+        ("            StreetOffer other = OpenOffer(trader, now);",
+         '            LW.Town.Contact(body, notice, "together", now);\n'
+         '            StreetOffer other = OpenOffer(trader, now);'),
+        ("            if (!other.Mature(now))",
+         '            LW.Town.Contact(body, notice, "benefit", now);\n'
+         '            if (!other.Mature(now))')])
+    substitute("StandingSpots", [
+        ("                Claims.Remove(resident);", '                if (Claims.Remove(resident))\n'
+         '                    LW.Town.Lease(resident, "release", Claims.Count);'),
+        ("                Claims.Remove(body);", '                if (Claims.Remove(body))\n'
+         '                    LW.Town.Lease(body, "expire", Claims.Count);'),
+        ("            current.Until = now + TimeSpan.FromSeconds(15);",
+         '            current.Until = now + TimeSpan.FromSeconds(15);\n'
+         '            LW.Town.Lease(actor, "renew", Claims.Count);'),
+        ("                Until = now + TimeSpan.FromSeconds(15) };",
+         '                Until = now + TimeSpan.FromSeconds(15) };\n'
+         '            LW.Town.Lease(actor, "claim", Claims.Count);')])
+    substitute("TownTrade", [
+        ("return 0;\n            IronCounter foundry = shop as IronCounter;",
+         'return LW.Town.Bid(shop, seller, product, count, 0, "gated");\n'
+         '            IronCounter foundry = shop as IronCounter;'),
+        ("return 0;\n            return Quote(shop, seller, product, count);",
+         'return LW.Town.Bid(shop, seller, product, count, 0, "foundry");\n'
+         '            return LW.Town.Bid(shop, seller, product, count, Quote(shop, seller, product, count), "quote");')])

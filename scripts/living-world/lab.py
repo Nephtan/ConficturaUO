@@ -251,9 +251,10 @@ def prepare(meta, args):
         install(meta, args.probe)
     if args.probe == "Town":
         env["LW_PEOPLE"] = str(args.people)
+        env["LW_CYCLE"] = str(int(args.cycle))
         if args.chain:
             import chain
-            chain.install(sys.modules[__name__], meta)
+            chain.install(sys.modules[__name__], meta, args.cycle)
     if args.probe == "Scale":
         import capacity
         capacity.configure(sys.modules[__name__], args, meta)
@@ -355,7 +356,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|field|deplete|swing)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -383,6 +384,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    if args.cycle and index > args.periods:
+        seconds = 8
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
@@ -602,6 +605,7 @@ def main():
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
     parser.add_argument("--chain", action="store_true")
+    parser.add_argument("--cycle", action="store_true")
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
@@ -619,14 +623,17 @@ def main():
     require(args.reuse_register is None or re.fullmatch("[a-z][a-z0-9]{1,7}", args.reuse_register),
             "Compatibility source label")
     require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
-    require(not args.slots or (args.world == "frozen" and args.cold and args.probe == "Scale"),
-            "Only synthetic locked roster in the frozen scale study")
+    require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
+                               args.cold and not args.other_reader and not args.profile),
+            "Local group or full ten-resident supply observation only")
+    require(not args.slots or (args.world == "frozen" and args.cold and (args.probe == "Scale" or args.cycle)),
+            "Only synthetic locked roster in frozen scale and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
     require(not args.other_reader or (args.world == "frozen" and args.cold and args.periods == 2 and
                                       args.probe in ("Scale", "Town")), "Round trip only")
     require(not args.checkout or (args.probe in ("Scale", "Town") and args.people > 0
-                                   and not args.profile and not args.chain), "Checkout diagnostic bounds")
+                                   and not args.profile and (not args.chain or args.cycle)), "Checkout diagnostic bounds")
     require(not args.chain or (args.probe == "Town" and 0 < args.people <= 25),
             "Use flow hooks only for a small synthetic town")
     if args.profile:
@@ -651,7 +658,7 @@ def main():
         require(args.world == "frozen" and args.cold and args.people in capacity.populations and
                 1 <= args.periods <= 12 and 30 <= args.seconds <= 14400, "Scale bounds")
     elif args.probe == "Town":
-        require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
+        require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")
     elif args.probe != "Bags":
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
@@ -673,11 +680,12 @@ def main():
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
             elif args.cold:
-                for index in range(1, args.periods + 1):
+                final_read = args.periods + int(args.cycle)
+                for index in range(1, final_read + 1):
                     parent = meta["boots"][-1]["pair"]
                     require(verify_pair() == parent, "Child source drift")
-                    launch(meta, args, env, index, index < args.periods)
-                    if index == args.periods:
+                    launch(meta, args, env, index, index < final_read)
+                    if index == final_read:
                         require(verify_pair() == parent, "Unexpected child writes")
             meta["endMiB"] = round(usage([stage])/MiB, 1)
             meta["success"] = True

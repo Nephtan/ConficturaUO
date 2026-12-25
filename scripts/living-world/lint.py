@@ -53,7 +53,9 @@ with lab.exclusive():
                 shutil.copytree(lab.root / root, lab.stage / root)
                 harvest = lab.SCRIPT + "Trades/Harvest"
                 shutil.copytree(lab.root / harvest, lab.stage / harvest)
-                chain.install(lab, {})
+                chain.install(lab, {}, "--cycle" in sys.argv)
+                if "--cycle" in sys.argv:
+                    sys.argv.remove("--cycle")
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]

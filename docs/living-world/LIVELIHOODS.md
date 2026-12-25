@@ -1,0 +1,37 @@
+# Production, demand and replacement · reviewer handback
+
+No price, schedule, job, cap, subsidy or access rule changed in these studies. Results concern the named receipts only. Keep [the full verification contract](COVERAGE.md) and [continuation ledger](Progress.json) open.
+
+## What a two-gold iron listing proves
+
+The independent correction changes the denominator. Keep **every** posting and every unsuccessful producer. Count time from publication, then separate the opportunity for residents to respond. Never infer that a purchaser existed or could get there. A player may have an earlier opportunity under separate rules. No players connected here.
+
+| History and lot | Stock and posting | In-person or later outcome | Time open to a resident |
+|---|---|---|---|
+| [lw22](evidence/lw22.json.gz) 1073857136 | Ten held, posted at 75.569 s for 2 total | Buyer 3 received the parcel at 142.603 s, paid 2, seller 2 gained 2. Backpacks and both receipts agree. | Payment at age 67.034 s. At most 7.034 s after protection. Continuous access unknown. |
+| lw22 1073858031 | Ten from 68.264 s, posted at 220.674 s for 2 total | Final flush 241.751 s. Same serial paid 10 by blacksmith 65610 at 35.176 s in the next process. Shelf gained 4. | Cut short after 21.077 s. **Zero eligible seconds** observed. No peer refusal. |
+| [lw23](evidence/lw23.json.gz) 1073857879 | Ten posted at 87.691 s | Paid by the smith, verified with bills. | Settlement event at age 61.947 s. No exact contact trace. |
+| lw23 1073858642 | Ten posted at 33.040 s after reload | Paid by the returning smith, separate lot. | Settlement event at age 61.290 s. No exact contact trace. |
+
+The 10 gold at the later shop cannot be counted as a choice available when posting. MarketStop.SupplyPrice (171–193) checks a whole unissued WorkLot of at most ten and rejects a positive current offer seen through MerchantWork.Buyers, visibility, LOS and TownTrade.Offer. No extra offer call belongs in an observer. Reopening the world, approaching a different counter, a stock change or a different pose can change eligibility.
+
+StreetOffers.StreetOffer publishes fixed terms and expires after five minutes. Mature requires at least one minute and strictly less than five. Current checks registration, presence and terms. Leave removes the offer. At settlement, PayParcel checks a resident's eligibility, access, funds, carried goods and the recipe again. MarketTravel.Answer requires a matching notice, buyer state, proximity and benefit. Qualification and voluntary payment are distinct. Bandage bids additionally use MatchOffers and the standing side's clock. Do not apply an iron sell-window calculation to both sides of a medical request.
+
+[check_offers.py](../../scripts/living-world/check_offers.py) reconstructs public iron and log listings by seller and opening time where available. It uses item serials and local event stamps for older observations. Reports separate a protected cutoff, withdrawal, term failure, loss of presence, natural expiry, actual settlement and unknown end. A withdrawal during successful checkout belongs to the settlement. Report a maximum interval after protection and actual observations within it. End-to-end legality between calls stays unknown. Empty contact data on older runs means unobserved. Do not add time across a restart. New probes record ordinary access, order, contact and qualification decisions only when those checks already run.
+
+## Cash and tool wear
+
+One investigation starts with receipts. The other starts with physical changes. Both methods need to agree.
+
+* In lw22 period one, a new pick cost 22 with 50 charges. Four misses used zero, ten successful swings used ten. Ten iron ores yielded 20 ingots. The proportional wear was 22 × 10 / 50 = **4.4 gold**. Five charges per ten ingots here cost 2.2. Selling both lots for 2 each would realize 4. That is a scenario. Observed proceeds on these two lots were 2 plus 10 to different buyers in different periods. The second period also consumed more charges and produced more material.
+* Across lw22 the miner used 35 charges, missed 24 times and retained 15 uses. The smith used five hammer charges and also bought a pick. The miner's net excluding grant was +34, the smith's −64. In lw23 they ended −18 and −70. The residual value of a pick and unsold inventory is excluded from cash. A subsequent order and income still need to cover actual replenishment.
+* The listing calculation currently adds one estimated use using remaining durability, rounded up, plus one gold over lot cost. WorkGear.Replacement looks up a settled Practice or Listing payment or falls back to MerchantWork.Ask. The miner's actual transaction was Purchase. The reference can differ from the original paid price. HarvestSystem.cs:884–900 consumes a use on the demonstrated successful path. Pickaxe.cs:94 starts at 50. Avoid extrapolating from these lots to other types, tools, grades, losses or yields.
+* Separate starter issuance, transfers, ordinary sales, recovery of training cost, losses, fees, deposits and outlays. Count actual cash spent once. Use proportional wear only in a separate per-lot diagnostic. Require a spent or lost tool, a real replacement purchase and useful follow-up work. For earned coverage require realized receipts after all outlays and losses up to that point to cover replacement. Exclude grants and recovery from that conservative test. Money is fungible, so positive coverage cannot identify individual coins. Check seller and customer independently.
+
+[Doran and Parberry](https://ianparberry.com/techreports/LARC-2010-03.pdf) discuss how the ability to buy a tool can change later survival. [Reeder et al.](https://www.cs.ucf.edu/~gitars/cap6671-2009/Papers/Reeder.pdf) study trading in a much more active market. These are reasons to test tool renewal and actual market participation. Neither predicts local demand, prices or resident welfare here.
+
+## Ordinary trials
+
+Use [lab.py](../../scripts/living-world/lab.py) in the approved isolated worktree. Use a fresh identifier each time. Inputs for lw45 and lw46 were `--world frozen --cold --probe Town --people 10 --periods 4 --seconds 240 --chain --cycle --checkout --slots --cpu dual`. Admission via ordinary local staff creation in a disposable world fixes the mix and areas. The residents choose all trades and actions. No loader supplies orders, inventory, extra buyers, success rolls, payments, staff travel or shortened gameplay timers. A verified save follows admission. Each scheduled work period writes its own pair. A final eight-second cold read checks opening custody. Keep that read outside the planned income window. Check each receipt with check_machine, check_town, check_chain, check_offers and [check_cycle](../../scripts/living-world/check_cycle.py). Forced exits are failures. Keep their visible prefix.
+
+The initial comparison is descriptive. Lawful stock and demand, ordinary search failure and unfavorable native economics compete as explanations. Report insufficient exposure before inferring failed demand. Reject unexplained assets, ineligible transactions or altered game rules. Stop on the inherited alarms and failure limits. Use the four residents from the same Umbra group to investigate at lower load after the ten-person stops. All larger mixed, buyer competition, ordinary human, long-term progression and capacity requirements remain open.

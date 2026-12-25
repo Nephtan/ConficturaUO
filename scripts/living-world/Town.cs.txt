@@ -26,6 +26,7 @@ namespace LW
         private static int expected, drops;
         private static long last;
         private static bool finished;
+        private static readonly bool Cycle = Environment.GetEnvironmentVariable("LW_CYCLE") == "1";
 
         public static void Initialize()
         {
@@ -100,6 +101,68 @@ namespace LW
                 return false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             return person != null && person.Request != null && person.Request.StartsWith("lw-");
+        }
+
+        internal static void Lease(ResidentMobile body, string action, int live)
+        {
+            if (Cycle && body != null && Clock.IsRunning && !finished)
+                Add("lease", body.Serial.Value, action, live);
+        }
+
+        internal static void Price(ResidentMobile body, Item stock, Item tool, int retail, int cost,
+            int uses, int replacement, long ask)
+        {
+            if (Cycle && Synthetic(body))
+                Add("price", body.Serial.Value, stock.Serial.Value, stock.GetType().Name, stock.Amount,
+                    retail, cost, tool.Serial.Value, uses, replacement, ask);
+        }
+
+        internal static int Bid(BaseVendor shop, Mobile seller, Item product, int count, int quote, string gate)
+        {
+            if (Cycle && Synthetic(seller as ResidentMobile) && shop != null && product != null)
+                Add("bid", seller.Serial.Value, shop.Serial.Value, shop.GetType().Name, product.Serial.Value,
+                    product.GetType().Name, count, quote, gate);
+            return quote;
+        }
+
+        internal static void Listing(ResidentEconomy.StreetOffer offer, string stage, DateTime now, Mobile visitor)
+        {
+            if (!Cycle || !Clock.IsRunning || finished || offer == null || offer.Notice == null)
+                return;
+            Add("listing", offer.Body.Serial.Value, offer.Opened.Ticks, offer.Expires.Ticks, now.Ticks,
+                offer.Parcel == null ? 0 : offer.Parcel.Serial.Value, offer.Notice.Product.Name, offer.Units,
+                offer.Price, offer.Buying, stage, visitor is ResidentMobile ? visitor.Serial.Value : 0);
+        }
+
+        internal static void Contact(ResidentMobile body, ResidentEconomy.PublicOffer notice, string stage, DateTime now)
+        {
+            if (Cycle && Synthetic(body) && notice != null)
+                Add("contact", body.Serial.Value, notice.Trader.Value, notice.Opened.Ticks, now.Ticks, stage,
+                    Amount(body.Backpack, typeof(Gold)), notice.Product.Name, notice.Units, notice.Price);
+        }
+
+        private static void Assets(ResidentMobile body, Container bag, Container bank, string kind)
+        {
+            int id = body.Serial.Value;
+            Add("skills", id, kind, body.Skills[SkillName.Mining].BaseFixedPoint,
+                body.Skills[SkillName.Blacksmith].BaseFixedPoint, body.Skills[SkillName.Tailoring].BaseFixedPoint,
+                body.Skills[SkillName.Lumberjacking].BaseFixedPoint, body.Skills[SkillName.Tinkering].BaseFixedPoint,
+                body.OutingNumber, body.OnBreak);
+            foreach (Item item in body.Items)
+                if (item != bag && item != bank)
+                    Asset(id, "worn", item);
+            if (bag != null)
+                foreach (Item item in bag.Items)
+                    Asset(id, "pack", item);
+            if (bank != null)
+                foreach (Item item in bank.Items)
+                    Asset(id, "bank", item);
+        }
+
+        private static void Asset(int id, string location, Item item)
+        {
+            Add("asset", id, location, item.Serial.Value, item.GetType().Name, item.Amount,
+                item.ItemID, item.Hue, WorkGear.Uses(item));
         }
 
         internal static void Merged(ResidentMobile body, WorkLot first, WorkLot next, Item stack, Item part)
@@ -286,6 +349,8 @@ namespace LW
 
         private static void LastState(string kind)
         {
+            if (Cycle)
+                Add("stamp", kind, DateTime.UtcNow.Ticks);
             foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
             {
                 ResidentRecord person = ResidentRegistry.ActiveProfile(body);
@@ -301,6 +366,8 @@ namespace LW
                     Amount(bag, typeof(Bandage)), FieldWork.Busy(body), CraftWork.Busy(body),
                     ResidentTravel.Busy(body), person.Experience, person.Deaths, person.LostGold,
                     person.ReturnFees, person.ForfeitedGold, person.Transactions.Count, person.Lots.Count);
+                if (Cycle)
+                    Assets(body, bag, bank, kind);
                 for (int i = 0; i < person.Transactions.Count; ++i)
                 {
                     SettlementRecord row = person.Transactions[i];

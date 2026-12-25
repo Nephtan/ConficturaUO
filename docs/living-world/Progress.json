@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T03:25:51Z",
-  "resume": "Economic replacement first at ten. Preserve lw44 and distinguish startup demand from unreleased reservations. No higher load pending safety diagnosis. Keep EnhancedBandage hue issue in native persistence review.",
+  "updated": "2026-12-25T03:36:20Z",
+  "resume": "Continue the lower-load economic work. Keep current growth stops. No more identical retries of ten-person starts. Verify protected minute, tool wear and actual earnings before any proposed adjustment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -145,7 +145,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Follow one miner and smith through repeated production, real consumption, tool exhaustion and cash-funded replacement at existing prices and caps.",
+      "next": "Retain ten-person failures, measure one mixed local four-person chain. Require eligible, actual and repeated purchases plus verified replenishment.",
       "reports": [
         "E1",
         "E2",
@@ -154,7 +154,8 @@
         "E5",
         "E6",
         "E7",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     {
@@ -243,7 +244,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Do not escalate. Verify live lease expiry, interruptions, queue load and observer effects in separate startup and steady states at 10 before advancing. Repeat visitor and missing-client controls later.",
+      "next": "No escalation. Validate releases and expiry in smaller group including cold restarts. Investigate guard stops separately from server instability.",
       "reports": [
         "L1",
         "E2",
@@ -257,7 +258,8 @@
         "P4",
         "P5",
         "P6",
-        "P7"
+        "P7",
+        "E9"
       ]
     }
   ],
@@ -389,7 +391,8 @@
         "E1",
         "E3",
         "E4",
-        "E6"
+        "E6",
+        "E9"
       ]
     },
     "economicAgency": {
@@ -404,7 +407,8 @@
         "E6",
         "E7",
         "P6",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "professionLivelihoods": {
@@ -418,7 +422,8 @@
         "E6",
         "E7",
         "E8",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "residentExchange": {
@@ -428,7 +433,8 @@
         "E5",
         "E6",
         "E7",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "residentHomeVendors": {
@@ -517,7 +523,8 @@
         "P3",
         "P5",
         "P6",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "restoreRollback": {
@@ -532,7 +539,8 @@
         "P4",
         "P5",
         "P6",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "cleanShutdown": {
@@ -566,7 +574,8 @@
         "A1",
         "E4",
         "E6",
-        "P7"
+        "P7",
+        "E9"
       ]
     },
     "P2": {
@@ -607,7 +616,8 @@
     "ownerIndexH1-H49": {
       "status": "Active",
       "results": [
-        "E8"
+        "E8",
+        "E9"
       ]
     },
     "blindedObservation": {
@@ -1093,6 +1103,14 @@
       "summary": "Ten-resident startup alarm and independent review disposition",
       "receipts": [
         "lw44.json.gz"
+      ]
+    },
+    "E9": {
+      "utc": "2026-12-25T03:36:20Z",
+      "summary": "Correct protected-market exposure and reconcile two interrupted supply trials",
+      "receipts": [
+        "lw45.json.gz",
+        "lw46.json.gz"
       ]
     }
   }
