@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T10:51:13Z",
-  "resume": "Run inherited regression suites from isolated archives. Retain all failures. P14 population escalation remains held for the owner decision. Follow the C2 interim custody window.",
+  "updated": "2026-12-25T11:01:32Z",
+  "resume": "Apply the reviewed unsupported 960-second Town guard and retain P14 stops. Resolve QA1 failures in the isolated suites, then instrument and run a configured save-first four-person Town, including ordinary expedition eligibility.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -283,7 +283,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Keep V7 failed. V8 confirms direct client handler and both lock returns. Cover mixed play, other protocols, ordinary parties, services, other stations and blinded observation.",
+      "next": "Correct the tooltip reader, response prerequisites and versioned stable fixture. Recover the payments failure with an exact stage assertion and rerun current Foundation tests. Preserve the historical skill failure. Exercise TurnCombat SelfTest and human roles separately alongside V8 follow-ups.",
       "reports": [
         "E3",
         "E5",
@@ -298,7 +298,8 @@
         "L2",
         "V6",
         "V7",
-        "V8"
+        "V8",
+        "QA1"
       ]
     },
     {
@@ -357,7 +358,8 @@
         "V6",
         "L3",
         "P11",
-        "L4"
+        "L4",
+        "QA1"
       ]
     },
     "cleanBuild": {
@@ -365,7 +367,8 @@
       "status": "Active",
       "results": [
         "L1",
-        "R3"
+        "R3",
+        "QA1"
       ]
     },
     "runtimeCompile": {
@@ -394,7 +397,8 @@
         "P12",
         "P13",
         "C1",
-        "C2"
+        "C2",
+        "QA1"
       ]
     },
     "projectTruth": {
@@ -762,7 +766,8 @@
         "V7",
         "V8",
         "L4",
-        "C1"
+        "C1",
+        "QA1"
       ]
     },
     "connectedStories": {
@@ -1875,6 +1880,20 @@
       "summary": "Track eleven contracts, a consumed mixture and four distinct parcels through two cold reads",
       "receipts": [
         "lw123.json.gz"
+      ]
+    },
+    "QA1": {
+      "utc": "2026-12-25T11:01:32Z",
+      "summary": "Run all eight inherited suites unchanged and retain the interrupted cases",
+      "receipts": [
+        "reg1.json.gz",
+        "reg2.json.gz",
+        "reg3.json.gz",
+        "reg4.json.gz",
+        "reg5.json.gz",
+        "reg6.json.gz",
+        "reg7.json.gz",
+        "reg8.json.gz"
       ]
     }
   }
