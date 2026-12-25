@@ -1,5 +1,9 @@
 # Confictura · The Living World
 
+**Branch development is active.** Jeremy superseded the observation-only limit for local development, experiments, tests and commits on LivingWorld. See the [current plan](DEVELOPMENT.md), [ledger](Progress.json) and [journal](JOURNAL.md). The launch and observation decisions below describe their original scope. No deployment, original checkout changes or unapproved fundamental rules.
+
+## Original review decision
+
 **Jeremy approved Option A for isolated observation only.** Keep the current shard rules and compare survival decisions without giving the comparison any control. Both H48 smiths reached the supplier. The trial used a real remembered quote for the supply trip, bought iron and produced an unsold shield. The earlier 17 estimate, zero finished-item estimate and 37 subsequent zero checks do not establish a price change.
 
 [Original brief](LAUNCH.md) · [Coverage, decisions and release gates](COVERAGE.md) · [Source review, two studies and receipts](EVIDENCE.md)

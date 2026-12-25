@@ -1,0 +1,727 @@
+{
+  "version": 1,
+  "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
+  "release": "Open",
+  "updated": "2026-12-25T00:42:00Z",
+  "resume": "See JOURNAL.md and DEVELOPMENT.md. L1 and A1 then E1.",
+  "sources": {
+    "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
+    "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
+    "Progress.json": "2e364bb40145ac01e1deda04336101d133ea12e7734ae5f4724f725e0a234ecb",
+    "PLAN.md": "e0aa16f85187677847edd547179c3dbffca41b727560fef152cf2f8b6439ff7c",
+    "SOURCE-MAP.md": "4a82ce6d66f97141fabab2e0346dc69fa89507c80ee29582c6aba78a4ea21a11",
+    "STORAGE.md": "3bb48e250d386b5ebdf0082e8fc5756ac87d50de9b1508e7a89dfb5ecd1b6be9",
+    "Confictura Bugs.md": "26881b5d0489ba0ac259db46879c31633b8fae4256bcb9497ae13dbd5ab4acba",
+    "Evidence/11/owner-choices.md": "91cc5bce78477069eeba5ea15957b5648c7d768553ef52734acb13160f7fd362",
+    "Evidence/11/world-economy.md": "c1d30f479e08e3dafd4acaf153ed47a1cee9f799d2ba7285e050fe03dbf7580c",
+    "Evidence/11/economy-implementation.md": "e017269cdc121f58c7929b4d4ea324ff5ab1603371cafccd0c04c73adab5a67d",
+    "Evidence/11/player-macros.md": "c9ec26ce2f8c0474a5f8bcd556f31d1fb7466bef2c21fb569eedffb692d8c824",
+    "Evidence/11/public-macros.md": "1fcf5fc16b2309ff053857348a4dc7e0154d2e3d7f79eb64d7f3ac58d0e0eab7",
+    "../Confictura Economy/README.md": "630514db1322e143022612e8d5c6dd8e09549a03513956b0ee85ea9c9fcf687b",
+    "../Confictura Economy/Design.md": "0c8e9802499acdaa06b5f3a260df11fd876c03d77504e26d088f33586efe301e",
+    "../Confictura Economy/Evidence.md": "44fbfe223bb6a72161c9c248377008e9446fb157d5096aee6bbe24dbc9adcdde",
+    "../Confictura Economy/Pilot.md": "95aa547f69746e4b4f4b7b13b441fc2bc3e2d3305d9f11f9109004707d67bac1",
+    "Evidence/00/report.md": "067056b15997df2c2fb2b9901accebd301e425a253d94cc7581a3a259aa2ce41",
+    "Evidence/01/report.md": "0abbf6c2989e2099678b95027f5d25e1775ec526222979c8754f3ef3f911f76f",
+    "Evidence/02/report.md": "34a38bb9cf1dfa0ad2687fe7d8e30f439dc650e3c1147e28e5f26c4a9237bc2a",
+    "Evidence/03/report.md": "8965b6a454b5083cea19b9692abc6c900caea029daa0d9759ed706f15740a803",
+    "Evidence/04/report.md": "8d088bb11aecfc867b4bf0c576f487b91fca1b3eaa0c617eac3a988084bc5860",
+    "Evidence/05/report.md": "e4b3bce9c3ac7ff092044a6870819eec1743424fc5cbe1833d2835b7d4efe5dc",
+    "Evidence/06/report.md": "d56d8d450ebf91df0ddb430f958715b27fc5ce8cb8b70bf2d41c5b3be27f8528",
+    "Evidence/07/report.md": "f57f4b502d7db202ae2de45809c3922f75387849bb3cadf4d1fd2af87ef475f5",
+    "Evidence/08/report.md": "f1e0562144885ebb00052618de076c3ce5eac3e46be36ec48ed26e4c8b8968be",
+    "Evidence/09/report.md": "1df33fb3646ac9b5de40ee0fec1c1642eb086622483aba5350c9a641e7913ccf",
+    "Evidence/10/report.md": "ffcf50b9830ba2a9fa2f749517c2a4e8e4f417e994ba4d0e8152640cfb1ee50e",
+    "Evidence/11/report.md": "dfda94306baa8cbbe318fd9de674b7bfcaa8d80bc383900701d21141c4fb6b13"
+  },
+  "phases": [
+    {
+      "id": "00",
+      "title": "Establish a contained, reproducible lab",
+      "checks": [
+        "isolation",
+        "cleanBuild",
+        "runtimeCompile"
+      ],
+      "historical": "Passed",
+      "status": "Active",
+      "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
+      "next": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
+      "reports": []
+    },
+    {
+      "id": "01",
+      "title": "Build the complete coverage inventory",
+      "checks": [
+        "projectTruth",
+        "upstreamParity"
+      ],
+      "historical": "Passed",
+      "status": "Open",
+      "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
+      "next": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
+      "reports": []
+    },
+    {
+      "id": "02",
+      "title": "Implement identity, persistent state and recovery first",
+      "checks": [
+        "registryReconciliation"
+      ],
+      "historical": "Passed",
+      "status": "Open",
+      "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
+      "next": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
+      "reports": []
+    },
+    {
+      "id": "03",
+      "title": "Integrate BaseAI, OmniAI and both combat clocks",
+      "checks": [
+        "baseAndOmniAI"
+      ],
+      "historical": "Passed",
+      "status": "Active",
+      "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
+      "next": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
+      "reports": []
+    },
+    {
+      "id": "04",
+      "title": "Survey every spawn source and build local navigation",
+      "checks": [
+        "spawnsAndFacets"
+      ],
+      "historical": "Passed",
+      "status": "Open",
+      "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
+      "next": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
+      "reports": []
+    },
+    {
+      "id": "05",
+      "title": "Make towns, NPCs and the wider world feel inhabited",
+      "checks": [
+        "nativeNPCs",
+        "inhabitedRegions",
+        "humanCountContinuity",
+        "socialiteActivities"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
+      "next": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
+      "reports": []
+    },
+    {
+      "id": "06",
+      "title": "Connect work to resources, shops and housing",
+      "checks": [
+        "sixJobsAndFiveCrafts",
+        "earnedPrivateHomes",
+        "legacyBuilderRecovery",
+        "housingBufferAndCitizenship",
+        "economyAndHousing",
+        "economicAgency",
+        "professionLivelihoods",
+        "residentExchange",
+        "residentHomeVendors"
+      ],
+      "historical": "Active",
+      "status": "Active",
+      "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
+      "next": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
+      "reports": []
+    },
+    {
+      "id": "07",
+      "title": "Implement danger, real combat, loot and death",
+      "checks": [
+        "combatAndConsent",
+        "realHuntParity"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
+      "next": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
+      "reports": []
+    },
+    {
+      "id": "08",
+      "title": "Integrate offline clones and all henchmen",
+      "checks": [
+        "offlineClones",
+        "allHenchmen"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
+      "next": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
+      "reports": []
+    },
+    {
+      "id": "09",
+      "title": "Join real parties and coordinate in combat",
+      "checks": [
+        "realParties"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
+      "next": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
+      "reports": []
+    },
+    {
+      "id": "10",
+      "title": "Add Cloudflare Free dialogue",
+      "checks": [
+        "cloudflareFreeLive",
+        "offlineAndFailure"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Real authorized Free provider proof separately blocked until permitted. Mocks cannot close it.",
+      "next": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Real authorized Free provider proof separately blocked until permitted. Mocks cannot close it.",
+      "reports": []
+    },
+    {
+      "id": "11",
+      "title": "Complete operator tools and full-world integration",
+      "checks": [
+        "normalClassicUO",
+        "regressionSuites",
+        "connectedStories"
+      ],
+      "historical": "Active",
+      "status": "Open",
+      "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
+      "next": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
+      "reports": []
+    },
+    {
+      "id": "12",
+      "title": "Prove scale, failure recovery and final readiness",
+      "checks": [
+        "scaleAndSoak",
+        "restoreRollback",
+        "cleanShutdown"
+      ],
+      "historical": "Pending",
+      "status": "Open",
+      "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
+      "next": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
+      "reports": []
+    }
+  ],
+  "checks": {
+    "isolation": {
+      "phase": "00",
+      "status": "Open",
+      "results": []
+    },
+    "cleanBuild": {
+      "phase": "00",
+      "status": "Open",
+      "results": []
+    },
+    "runtimeCompile": {
+      "phase": "00",
+      "status": "Open",
+      "results": []
+    },
+    "projectTruth": {
+      "phase": "01",
+      "status": "Open",
+      "results": []
+    },
+    "upstreamParity": {
+      "phase": "01",
+      "status": "Open",
+      "results": []
+    },
+    "registryReconciliation": {
+      "phase": "02",
+      "status": "Open",
+      "results": []
+    },
+    "baseAndOmniAI": {
+      "phase": "03",
+      "status": "Open",
+      "results": []
+    },
+    "spawnsAndFacets": {
+      "phase": "04",
+      "status": "Open",
+      "results": []
+    },
+    "nativeNPCs": {
+      "phase": "05",
+      "status": "Open",
+      "results": []
+    },
+    "inhabitedRegions": {
+      "phase": "05",
+      "status": "Open",
+      "results": []
+    },
+    "humanCountContinuity": {
+      "phase": "05",
+      "status": "Open",
+      "results": []
+    },
+    "socialiteActivities": {
+      "phase": "05",
+      "status": "Open",
+      "results": []
+    },
+    "sixJobsAndFiveCrafts": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "earnedPrivateHomes": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "legacyBuilderRecovery": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "housingBufferAndCitizenship": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "economyAndHousing": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "economicAgency": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "professionLivelihoods": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "residentExchange": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "residentHomeVendors": {
+      "phase": "06",
+      "status": "Open",
+      "results": []
+    },
+    "combatAndConsent": {
+      "phase": "07",
+      "status": "Open",
+      "results": []
+    },
+    "realHuntParity": {
+      "phase": "07",
+      "status": "Open",
+      "results": []
+    },
+    "offlineClones": {
+      "phase": "08",
+      "status": "Open",
+      "results": []
+    },
+    "allHenchmen": {
+      "phase": "08",
+      "status": "Open",
+      "results": []
+    },
+    "realParties": {
+      "phase": "09",
+      "status": "Open",
+      "results": []
+    },
+    "cloudflareFreeLive": {
+      "phase": "10",
+      "status": "Open",
+      "results": []
+    },
+    "offlineAndFailure": {
+      "phase": "10",
+      "status": "Open",
+      "results": []
+    },
+    "normalClassicUO": {
+      "phase": "11",
+      "status": "Open",
+      "results": []
+    },
+    "regressionSuites": {
+      "phase": "11",
+      "status": "Open",
+      "results": []
+    },
+    "connectedStories": {
+      "phase": "11",
+      "status": "Open",
+      "results": []
+    },
+    "scaleAndSoak": {
+      "phase": "12",
+      "status": "Open",
+      "results": []
+    },
+    "restoreRollback": {
+      "phase": "12",
+      "status": "Open",
+      "results": []
+    },
+    "cleanShutdown": {
+      "phase": "12",
+      "status": "Open",
+      "results": []
+    }
+  },
+  "additional": {
+    "AIOverhaul5": {
+      "status": "Open",
+      "results": []
+    },
+    "AIOverhaul6": {
+      "status": "Open",
+      "results": []
+    },
+    "originalEleven": {
+      "status": "Open",
+      "results": []
+    },
+    "P1": {
+      "status": "Open",
+      "results": []
+    },
+    "P2": {
+      "status": "Open",
+      "results": []
+    },
+    "P3": {
+      "status": "Open",
+      "results": []
+    },
+    "P4": {
+      "status": "Open",
+      "results": []
+    },
+    "P5": {
+      "status": "Open",
+      "results": []
+    },
+    "P6": {
+      "status": "Open",
+      "results": []
+    },
+    "P7": {
+      "status": "Open",
+      "results": []
+    },
+    "ownerIndexH1-H49": {
+      "status": "Open",
+      "results": []
+    },
+    "blindedObservation": {
+      "status": "Open",
+      "results": []
+    },
+    "independentTesters": {
+      "status": "Open",
+      "results": []
+    },
+    "recoveryMigration": {
+      "status": "Open",
+      "results": []
+    },
+    "coverageReconciliation": {
+      "status": "Open",
+      "results": []
+    },
+    "sourceFreeze": {
+      "status": "Open",
+      "results": []
+    }
+  },
+  "decisions": {
+    "presenceAndHunts": {
+      "ownerPolicy": "Open",
+      "question": "Resolve empty-world continuity, proximity effects and watcher-dependent hunting costs, rewards and interruption.",
+      "proof": "Open"
+    },
+    "tradeOpportunities": {
+      "ownerPolicy": "Open",
+      "question": "Review resident-initiated demand, goods and services with human and resident counterparties under ordinary rules.",
+      "proof": "Open"
+    },
+    "livelihoods": {
+      "ownerPolicy": "Open",
+      "question": "Review observed supply, training, demand, service price and earnings gaps before changes to job rules.",
+      "proof": "Open"
+    },
+    "civicDebt": {
+      "ownerPolicy": "Resolved",
+      "question": "Preserve debt with original city. Resolve forced exit, lost city, any new records or proposed restriction separately.",
+      "proof": "Open"
+    },
+    "H47": "Study only. Component passed historically. No earlier fp549.",
+    "H48": "Withheld after matching and component. Recheck first failed guard.",
+    "H49": "Withheld. Do not change deposit priority.",
+    "H33": "Seafarer comparison only. No default.",
+    "fixture": "Only frozen dec13, existing account data excluded. Fresh synthetic logins.",
+    "provider": "Use existing setup subject to free limits and synthetic-only check at freeze."
+  },
+  "failedRevisions": {
+    "H48": "Historical comparison withheld or rejected. See owner index and relevant report before any related change.",
+    "H49": "Historical comparison withheld or rejected. See owner index and relevant report before any related change.",
+    "H43": "Historical comparison withheld or rejected. See owner index and relevant report before any related change.",
+    "H42/H46": "Historical comparison withheld or rejected. See owner index and relevant report before any related change.",
+    "fp528": "Historical comparison withheld or rejected. See owner index and relevant report before any related change."
+  },
+  "requirements": [
+    {
+      "section": "Player mechanics and believability",
+      "first": 3
+    },
+    {
+      "section": "P1 · Follow a real work session",
+      "first": 7
+    },
+    {
+      "section": "The next decision",
+      "first": 14
+    },
+    {
+      "section": "P2 · Compare real offers",
+      "first": 31
+    },
+    {
+      "section": "P3 · Occupations and secondary skills",
+      "first": 37
+    },
+    {
+      "section": "P4 · Worthwhile sales and combined errands",
+      "first": 41
+    },
+    {
+      "section": "P5 · Shared opportunities",
+      "first": 45
+    },
+    {
+      "section": "P6 · Character and memory",
+      "first": 49
+    },
+    {
+      "section": "Progression parity",
+      "first": 55
+    },
+    {
+      "section": "Cumulative population evidence",
+      "first": 67
+    },
+    {
+      "section": "Opportunities and unfinished work",
+      "first": 80
+    },
+    {
+      "section": "Stored goods and a buyer",
+      "first": 84
+    },
+    {
+      "section": "Other checks on practical opportunities",
+      "first": 92
+    },
+    {
+      "section": "Restrictions and capacity",
+      "first": 106
+    },
+    {
+      "section": "Automatic admission across eleven specialties",
+      "first": 123
+    },
+    {
+      "section": "Apprentices, city bills and longer trips",
+      "first": 127
+    },
+    {
+      "section": "Workshop journeys",
+      "first": 134
+    },
+    {
+      "section": "Shopping at a public house",
+      "first": 138
+    },
+    {
+      "section": "Shared routes and stopping places",
+      "first": 147
+    },
+    {
+      "section": "Second entrance and shop privacy",
+      "first": 163
+    },
+    {
+      "section": "Hunt-to-bank comparison",
+      "first": 170
+    },
+    {
+      "section": "Fresh and established workers",
+      "first": 178
+    },
+    {
+      "section": "Running the work",
+      "first": 187
+    },
+    {
+      "section": "Local milestone commits",
+      "first": 197
+    },
+    {
+      "section": "Local lab and launch contract",
+      "first": 203
+    },
+    {
+      "section": "Coverage and evidence",
+      "first": 213
+    },
+    {
+      "section": "Required regression families",
+      "first": 221
+    },
+    {
+      "section": "Inventory and sales lots",
+      "first": 237
+    },
+    {
+      "section": "World and economy acceptance",
+      "first": 243
+    },
+    {
+      "section": "Revision 2 deliverables",
+      "first": 267
+    },
+    {
+      "section": "Where people work",
+      "first": 275
+    },
+    {
+      "section": "Fair opportunities and repeated work",
+      "first": 281
+    },
+    {
+      "section": "Connected stories",
+      "first": 297
+    },
+    {
+      "section": "Earned private homes",
+      "first": 308
+    },
+    {
+      "section": "Socialite activities",
+      "first": 324
+    },
+    {
+      "section": "Player stall deliveries",
+      "first": 332
+    },
+    {
+      "section": "Town borders and citizenship",
+      "first": 337
+    },
+    {
+      "section": "Immersion review",
+      "first": 344
+    },
+    {
+      "section": "Hybrid decision making",
+      "first": 348
+    },
+    {
+      "section": "Testing inexpensive judgment",
+      "first": 360
+    },
+    {
+      "section": "Scheduling with 400 Shardfolk",
+      "first": 372
+    },
+    {
+      "section": "Matched comparisons",
+      "first": 376
+    },
+    {
+      "section": "What counts as a timely turn",
+      "first": 389
+    },
+    {
+      "section": "Background planning with 400 Shardfolk",
+      "first": 397
+    },
+    {
+      "section": "Matched worker comparison",
+      "first": 401
+    },
+    {
+      "section": "Performance with 400 Shardfolk",
+      "first": 419
+    },
+    {
+      "section": "RunUO architecture comparison",
+      "first": 431
+    },
+    {
+      "section": "Build and recovery checks",
+      "first": 435
+    },
+    {
+      "section": "Six processors and the unrestricted host",
+      "first": 441
+    },
+    {
+      "section": "Decision on the local build",
+      "first": 450
+    },
+    {
+      "section": "Server hardware and transfer of results",
+      "first": 457
+    },
+    {
+      "section": "The cost of another 100 residents",
+      "first": 463
+    },
+    {
+      "section": "Load, fault and recovery protocol",
+      "first": 471
+    },
+    {
+      "section": "Cloudflare setup",
+      "first": 481
+    },
+    {
+      "section": "Final acceptance",
+      "first": 494
+    },
+    {
+      "section": "Workshop decision comparison",
+      "first": 504
+    },
+    {
+      "section": "First continuation length, before the second arm",
+      "first": 512
+    },
+    {
+      "section": "Reusing the control for owned materials and H46",
+      "first": 516
+    },
+    {
+      "section": "What the comparisons establish",
+      "first": 523
+    }
+  ]
+}
