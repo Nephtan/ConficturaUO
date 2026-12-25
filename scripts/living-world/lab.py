@@ -201,10 +201,13 @@ def prepare(meta, args):
     require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
-    require(not git("diff", "--name-only", "HEAD", "--", settings.document, settings.reader),
+    require(not git("diff", "--name-only", "HEAD", "--", settings.document, settings.reader, settings.marker),
             "Unreviewed settings changes")
+    inputs = [settings.document]
+    if args.color_audit != "omitted":
+        inputs.append(settings.marker)
     git("archive", "--format=zip", "-0", "-o", str(package), source, "Data", register, inventory, "*.dll", "Spawns",
-        settings.document)
+        *inputs)
     with zipfile.ZipFile(package) as archive:
         for name in archive.namelist():
             require(not Path(name).anchor and ".." not in Path(name).parts and
@@ -289,6 +292,9 @@ def prepare(meta, args):
         if args.claim_audit:
             import claim_audit
             claim_audit.install(sys.modules[__name__], meta)
+        if args.color_audit:
+            import color_audit
+            color_audit.install(sys.modules[__name__], meta)
         env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout, LW_LADDER=str(int(args.ladder)))
         if args.turns:
             import turns
@@ -486,6 +492,7 @@ def diagnostics():
 def launch(meta, args, env, index, write):
     folder = safe(stage / "_lw")
     folder.mkdir()
+    settings.marker_start(sys.modules[__name__], meta, index)
     if args.origins:
         import origins
         origins.snapshot(sys.modules[__name__], folder)
@@ -597,6 +604,9 @@ def launch(meta, args, env, index, write):
                 if args.claim_audit:
                     import claim_audit
                     claim_audit.collect(sys.modules[__name__], event, folder)
+                if args.color_audit:
+                    import color_audit
+                    color_audit.collect(sys.modules[__name__], event, folder)
                 if args.turns:
                     import turns
                     turns.collect(sys.modules[__name__], event, folder)
@@ -810,6 +820,7 @@ def main():
     parser.add_argument("--slots", action="store_true")
     parser.add_argument("--ladder", action="store_true")
     parser.add_argument("--claim-audit", action="store_true")
+    parser.add_argument("--color-audit", choices=["tracked", "omitted"])
     import turns
     parser.add_argument("--compare", choices=list(turns.orders))
     parser.add_argument("--turns", action="store_true")
@@ -856,6 +867,9 @@ def main():
                                     and args.arch == "x86" and args.cpu == "dual" and not args.compare
                                     and not args.custody and not args.overlay and args.periods == 1),
             "Small-scale lease diagnostic only")
+    require(not args.color_audit or (args.claim_audit and args.layout == "distributed" and args.people == 0 and
+                                    not args.turns and not args.other_reader and not args.drain),
+            "Isolated no-resident color migration diagnostic only")
     require(not args.sectors or args.probe == "Dispatch", "Sterile sector controls only")
     require(not args.skill_locks or args.probe == "Progression", "Sterile lock controls only")
     require(not args.visit_report or args.probe == "Visit", "Sterile player report only")

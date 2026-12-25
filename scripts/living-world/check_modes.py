@@ -99,6 +99,14 @@ def check():
     for count in ("0", "1", "10"):
         assert accepts(*claims, "--people", count) is True
         checks += 1
+    for mode in ("omitted", "tracked"):
+        colors = (*claims, "--color-audit", mode)
+        assert accepts(*colors) is True
+        assert accepts("--color-audit", mode) is not True
+        checks += 2
+        for flags in (("--layout", "town"), ("--people", "1"), ("--drain",), ("--other-reader",)):
+            assert accepts(*colors, *flags) is not True
+            checks += 1
     for flags in (("--people", "25"), ("--cpu", "six"), ("--arch", "x64"), ("--periods", "2"),
                   ("--source", "4a549cf5"), ("--layout", "control"), ("--layout", "paused"),
                   ("--seconds", "74"), ("--compare", "replay"), ("--custody",), ("--overlay", "invalid")):

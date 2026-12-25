@@ -85,7 +85,25 @@ def challenge():
     print("Rejected", len(invalid), "witness defects and 3 input defects. Recorded a controlled field mutation.")
 
 
+def marker(data):
+    # The two initial settings readers did not include the color marker. Never grant marker credit.
+    if data["settingsDriver"] in ("f14edf702972b375e678784bfa481bb982beace222c9fb70c36cecca2cb1b018",
+                                  "3ac2eaf0aaf8b81b2b6e8c1daffc4e8ca8bdd4acae540ff5492325e1878a234d"):
+        assert "colorInput" not in data and all("colorMarker" not in b for b in data["boots"])
+        print("Historical input without the tracked color marker")
+        return False
+    from hashlib import sha256
+    digest = sha256(b"").hexdigest()
+    assert settings.empty(Path(settings.marker).resolve()) == digest
+    mode = data["args"]["color_audit"]
+    assert mode in (None, "tracked", "omitted")
+    assert data["colorInput"] == ("omitted" if mode == "omitted" else digest)
+    assert all(b["colorMarker"] == digest for b in data["boots"])
+    return mode != "omitted"
+
+
 def check(data):
+    marker(data)
     expected, differences = native()
     del expected["S_Port"]
     config = data["configuration"]

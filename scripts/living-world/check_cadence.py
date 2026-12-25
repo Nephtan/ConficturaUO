@@ -21,6 +21,8 @@ def verify(data):
     assert first["pair"]["manifest"] != active["pair"]["manifest"]
     rotation = active["rotation"]
     assert rotation["previous"] == first["pair"] and rotation["xml"] == pins[document]
+    if "color_audit" in a:
+        assert rotation["colorMarker"] == data["colorInput"] == sha256(b"").hexdigest()
     manifest = rotation["manifestRows"]
     assert len(manifest) == 21 and manifest[-1].endswith("  profiles.xml")
     # ResidentStore.Text encodes AppendLine on Windows without a BOM.
@@ -60,6 +62,8 @@ def verify(data):
                 assert freq == int(b["runtime"][-1]) > 0 and prev < tick < backup <= start < returned <= seen
                 assert 590 <= tick/freq <= 675 and 0 <= end["ms"]/1000-seen/freq <= 25
                 assert int(line[9]) >= 1 and line[10:13] == ["0", "2", "1"]
+                if "color_audit" in a:
+                    assert int(line[9]) >= 2
                 writer = int(line[13])/1000
                 assert 0 < writer <= (seen-start)*1000/freq
                 prev = seen

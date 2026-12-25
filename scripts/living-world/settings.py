@@ -1,10 +1,11 @@
-"""Pin only the committed, reviewed settings document. Never stage the rest of Info."""
+"""Pin only the committed settings document and empty color migration marker."""
 from hashlib import sha256
 from pathlib import Path
 import re
 from xml.etree import ElementTree
 
 document = "Info/settings.xml"
+marker = "Info/colors.set"
 reader = "Data/Scripts/System/Misc/Settings.cs"
 pins = {document: "96823f207f9d19efddef2943f6f75496e877d6e9999c00e477528aa166e95b81",
         reader: "e226d403484a111bad3a5bdaf698ddbf7271c488d2ec60018f7641223c56cf2f"}
@@ -63,7 +64,25 @@ def install(lab, meta):
     demand(identity(mapping) == identity(schema(lab.root)), "checkout drift")
     meta["configuration"] = identity(mapping)
     meta["settingsDriver"] = lab.sha(Path(__file__))
-    demand(list((lab.stage / "Info").iterdir()) == [lab.stage / document], "unexpected input")
+    expected = {lab.stage / document}
+    if meta["args"]["color_audit"] != "omitted":
+        expected.add(lab.stage / marker)
+    demand(set((lab.stage / "Info").iterdir()) == expected, "unexpected input")
+    demand(empty(lab.root / marker), "missing checkout color marker")
+    meta["colorInput"] = marker_start(lab, meta, 0)
+
+
+def empty(path):
+    demand(path.is_file() and path.stat().st_size == 0 and path.resolve() == path, "invalid color marker")
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def marker_start(lab, meta, index):
+    path = lab.safe(lab.stage / marker)
+    if meta["args"]["color_audit"] == "omitted" and index == 0:
+        demand(not path.exists(), "unexpected color marker")
+        return "omitted"
+    return empty(path)
 
 
 def observe(lab, meta):
@@ -108,6 +127,7 @@ def compare(mapping, rows, port):
 
 
 def collect(lab, meta, event, folder):
+    event["colorMarker"] = empty(lab.safe(lab.stage / marker))
     path = lab.safe(folder / "settings.tsv")
     demand(path.is_file() and path.stat().st_size < 32768, "missing witness")
     pinned(document, lab.safe(lab.stage / document).read_bytes())

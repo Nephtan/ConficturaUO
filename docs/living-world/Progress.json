@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T10:00:45Z",
-  "resume": "L4 marker and P12 redirect evidence next, no ramp. Preserve first failure in P11. Keep prior UI, control, economic and staffing gates open.",
+  "updated": "2026-12-25T10:09:02Z",
+  "resume": "P12 add redirect to the observer and account for all lease writes, 0/1 distributed and Britain controls first. No permission to dilute a pressure stop. Recheck aggregate custody, suites, authentic funding, offline and social paths under corrected inputs.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,7 +46,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "Verify tracked Info/colors.set, preserve the omission as diagnostic only. Recheck clean stage, controlled negative and backup. Keep L3 repeated warm and fault cases open.",
+      "next": "L4 pins tracked marker and settings. Verify actual scheduled backup and restoration with both, full previous pair, warm and interrupted cases. Mark historical no-marker diagnostics separately.",
       "reports": [
         "L1",
         "V1",
@@ -56,7 +56,8 @@
         "P9",
         "L2",
         "L3",
-        "P11"
+        "P11",
+        "L4"
       ]
     },
     {
@@ -308,7 +309,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P11 retained a missed redirect. Account for all writes including Redirect, verify marker and both 0/1 layouts before considering diagnostic 10.",
+      "next": "Recheck admission pressure with current marker and all lease writes including Redirect. Carry current settings into population custody and warm loads. No P7 or I5 retry for a pass.",
       "reports": [
         "L1",
         "E2",
@@ -331,7 +332,8 @@
         "P10",
         "L2",
         "L3",
-        "P11"
+        "P11",
+        "L4"
       ]
     }
   ],
@@ -348,7 +350,8 @@
         "L2",
         "V6",
         "L3",
-        "P11"
+        "P11",
+        "L4"
       ]
     },
     "cleanBuild": {
@@ -380,7 +383,8 @@
         "G8",
         "L3",
         "V8",
-        "P11"
+        "P11",
+        "L4"
       ]
     },
     "projectTruth": {
@@ -738,7 +742,8 @@
         "G8",
         "G9",
         "V7",
-        "V8"
+        "V8",
+        "L4"
       ]
     },
     "connectedStories": {
@@ -773,7 +778,8 @@
         "P8",
         "P9",
         "P10",
-        "P11"
+        "P11",
+        "L4"
       ]
     },
     "restoreRollback": {
@@ -816,7 +822,8 @@
         "L3",
         "V7",
         "V8",
-        "P11"
+        "P11",
+        "L4"
       ]
     },
     "cleanShutdown": {
@@ -983,7 +990,8 @@
         "R3",
         "R4",
         "HOM2",
-        "L3"
+        "L3",
+        "L4"
       ]
     },
     "coverageReconciliation": {
@@ -1789,6 +1797,14 @@
       "receipts": [
         "lw111.json.gz",
         "lw112.json.gz"
+      ]
+    },
+    "L4": {
+      "utc": "2026-12-25T10:09:02Z",
+      "summary": "Restore the tracked color marker and measure the unintended first-boot migration",
+      "receipts": [
+        "lw113.json.gz",
+        "lw114.json.gz"
       ]
     }
   }

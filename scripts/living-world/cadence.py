@@ -45,8 +45,9 @@ def archive(lab, meta, event):
     lab.require(actual == expected and len(actual) == 20, "Timer backup mismatch")
     for path in (backup, lab.stage):
         settings.pinned(settings.document, lab.safe(path / settings.document).read_bytes())
+        lab.require(settings.empty(lab.safe(path / settings.marker)) == meta["colorInput"], "Marker backup")
     event["rotation"] = dict(previous=previous, native=actual, manifestRows=manifest,
-                             xml=settings.pins[settings.document])
+                             xml=settings.pins[settings.document], colorMarker=meta["colorInput"])
     lab.require(len([x for x in event.get("cadence", []) if x.startswith("timer\t")]) == 1 and
                 len(event["strategies"]) == 1 and event["rows"][-1]["saves"] == 1, "Missing automatic save")
     event["pair"] = lab.verify_pair()

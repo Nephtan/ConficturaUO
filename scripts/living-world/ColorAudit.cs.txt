@@ -1,0 +1,42 @@
+// Compiled only in a disposable, account-excluded scale comparison.
+using System;
+using System.Diagnostics;
+using System.IO;
+
+namespace LW
+{
+    internal static class ColorAudit
+    {
+        internal static long Origin;
+        private static long began;
+        private static bool marker;
+        private static int selected, assignments;
+
+        internal static bool Present(bool value)
+        {
+            if (Origin == 0 || began != 0)
+                throw new InvalidOperationException("Unexpected migration call");
+            began = Stopwatch.GetTimestamp();
+            marker = value;
+            return value;
+        }
+
+        internal static void Candidates(int count)
+        {
+            selected = count;
+        }
+
+        internal static int Assign(int hue)
+        {
+            ++assignments;
+            return hue;
+        }
+
+        internal static void Finished()
+        {
+            long elapsed = Stopwatch.GetTimestamp() - began;
+            File.AppendAllText("_lw/colors.tsv", String.Join("\t", began - Origin, elapsed,
+                Stopwatch.Frequency, marker, selected, assignments) + Environment.NewLine);
+        }
+    }
+}
