@@ -1,4 +1,4 @@
-// One sterile Player and one ordinary staff-admitted Adventurer. Never answer an invitation for either.
+// One sterile Player and a fixed roster, admitted by staff. Never answer an invitation for either.
 using System;
 using System.IO;
 using Server;
@@ -36,8 +36,10 @@ namespace LW
         private const string Request = "lw-team";
         private static int Boot;
         private static Mobile User;
-        private static ResidentMobile Actor;
-        private static string Last;
+        private static ResidentMobile[] Actors;
+        private static string[] Jobs, Last;
+        private static readonly int[] East = { 2, -2, 2, -2 };
+        private static readonly int[] South = { -2, 2, 2, -2 };
         private static Timer Pulse;
         private static bool Arrived, LoggedOut;
         private static Point3D LastStep;
@@ -52,14 +54,18 @@ namespace LW
         internal static void Start(Mobile existing)
         {
             Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Jobs = Environment.GetEnvironmentVariable("LW_COMPANY") == "1" ?
+                new string[] { "Adventurer", "Mage", "Adventurer", "Socialite" } :
+                new string[] { "Adventurer" };
+            Last = new string[Jobs.Length];
             Require(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
                 NetState.Instances.Count == 0 && !File.Exists(FileName) && !DialogueProvider.Available &&
                 ResidentRegistry.Healthy && (Boot == 0) == (existing == null) &&
-                ResidentRegistry.Count == (Boot == 0 ? 0 : 1));
+                ResidentRegistry.Count == (Boot == 0 ? 0 : Jobs.Length));
             if (Boot != 0)
             {
                 User = existing;
-                Actor = ResidentRegistry.DirectoryBodies()[0];
+                Actors = ResidentRegistry.DirectoryBodies().ToArray();
                 Sample("loaded");
             }
             Func<bool> exited = Session.EarlyFinish;
@@ -77,7 +83,7 @@ namespace LW
             };
             EventSink.Disconnected += delegate(DisconnectedEventArgs e)
             {
-                if (e.Mobile == User && Actor != null)
+                if (e.Mobile == User && Actors != null)
                     Sample("disconnect");
             };
             Session.Observed += delegate(string phase)
@@ -85,7 +91,7 @@ namespace LW
                 if (phase == "end" || phase == "saved")
                 {
                     Pulse.Stop();
-                    if (Actor != null)
+                    if (Actors != null)
                         Sample(phase);
                 }
             };
@@ -101,13 +107,13 @@ namespace LW
 
         internal static void Seated(Mobile player)
         {
-            Require(Boot == 0 && User == player && !Arrived && Actor == null);
+            Require(Boot == 0 && User == player && !Arrived && Actors == null);
             Note("seat", player, player.RaceID);
         }
 
         internal static void Arrival(Mobile player, int page)
         {
-            Require(Boot == 0 && User == player && !Arrived && Actor == null);
+            Require(Boot == 0 && User == player && !Arrived && Actors == null);
             Note("card", player, page);
             Require(page == 1 && player.Map == Map.Sosaria && player.Location == Britain);
             Arrived = true;
@@ -117,13 +123,14 @@ namespace LW
         {
             if (User == null)
                 return;
-            if (Actor != null)
+            if (Actors != null)
                 Sample("change");
             else if (Arrived)
             {
                 Require(User.Location == Britain && User.Map == Map.Sosaria && User.NetState != null);
-                Admit(false);
-                Actor = ResidentRegistry.DirectoryBodies()[0];
+                for (int i = 0; i < Jobs.Length; ++i)
+                    Admit(false, i);
+                Actors = ResidentRegistry.DirectoryBodies().ToArray();
                 Sample("admitted");
             }
             else if (LastStep != User.Location)
@@ -133,14 +140,19 @@ namespace LW
             }
         }
 
-        private static void Admit(bool forest)
+        private static string Key(int i)
+        {
+            return Jobs.Length == 1 ? Request : Request + "-" + i;
+        }
+
+        private static void Admit(bool forest, int index)
         {
             PlayerMobile staff = new PlayerMobile();
             try
             {
                 staff.AccessLevel = AccessLevel.Administrator;
-                staff.MoveToWorld(new Point3D(User.X + 2, User.Y - 2, User.Z), User.Map);
-                string response = ResidentRegistry.Create(staff, "Adventurer", Request);
+                staff.MoveToWorld(new Point3D(User.X + East[index], User.Y + South[index], User.Z), User.Map);
+                string response = ResidentRegistry.Create(staff, Jobs[index], Key(index));
                 bool created = response.StartsWith("Created.");
                 Note(forest ? "forest" : "town", staff, created ? 1 :
                     response.StartsWith("Check pause state") ? 0 : -1);
@@ -159,11 +171,11 @@ namespace LW
                 Boot < 2 && !World.Saving && !World.Loading);
             if (Boot == 0)
             {
-                Require(User == null && Actor == null && e.Mobile.Map == Map.Sosaria && e.Mobile.Alive);
+                Require(User == null && Actors == null && e.Mobile.Map == Map.Sosaria && e.Mobile.Alive);
                 User = e.Mobile;
                 Note("start", User, User.RaceID);
                 Require(ResidentRegistry.Pause(false) == "Resumed." && !ResidentRegistry.Paused);
-                Admit(true);
+                Admit(true, 0);
                 // Supply only the missing native greeter in this empty terrain fixture.
                 Point3D point = new Point3D(3568, 3404, User.Map.GetAverageZ(3568, 3404));
                 if (!User.Map.CanFit(point, 16, true, true))
@@ -180,34 +192,57 @@ namespace LW
 
         internal static void Attempt(Mobile leader, Mobile body, Mobile owner, bool allowed)
         {
-            Require(User != null && owner == User && leader == User && body == Actor);
+            Require(User != null && owner == User && leader == User);
             string route = Visit.From(typeof(AddPartyTarget), "OnTarget") ? "target" :
                 Visit.From(typeof(Server.ContextMenus.AddToPartyEntry), "OnClick") ? "menu" : "unknown";
-            Sample("attempt", route, allowed ? "yes" : "no");
+            SampleOne(body, "attempt", route, allowed ? "yes" : "no");
+        }
+
+        internal static bool Below(Mobile body, bool answering, bool below)
+        {
+            SampleOne(body, answering ? "decision" : "entry", "-", below ? "below" : "met");
+            return below;
+        }
+
+        internal static void Mark(Mobile body, string phase)
+        {
+            SampleOne(body, phase, "-", "-");
         }
 
         private static void Ordered(Mobile owner, Mobile body, string signal)
         {
-            Require(owner == User && body == Actor);
+            Require(owner == User);
             string[] parts = signal.Split('/');
             Require(parts.Length == 2);
-            Sample("order", parts[0], parts[1]);
+            SampleOne(body, "order", parts[0], parts[1]);
         }
 
-        private static void Sample(string phase, string route = "-", string accepted = "-")
+        private static void Sample(string phase)
         {
-            Require(User != null && Actor != null && !Actor.Deleted && !Actor.Player &&
+            Require(Actors.Length == Jobs.Length);
+            foreach (ResidentMobile actor in Actors)
+                SampleOne(actor, phase, "-", "-");
+        }
+
+        private static void SampleOne(Mobile body, string phase, string route, string accepted)
+        {
+            ResidentMobile actor = body as ResidentMobile;
+            int i = Array.IndexOf(Actors, actor);
+            Require(User != null && i >= 0 && actor != null && !actor.Deleted && !actor.Player &&
                 User.AccessLevel == AccessLevel.Player && User.Player &&
-                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == 1);
-            ResidentRecord person = ResidentRegistry.ActiveProfile(Actor);
-            Require(person != null && person.Request == Request && person.Job == "Adventurer");
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == Jobs.Length);
+            ResidentRecord person = ResidentRegistry.ActiveProfile(actor);
+            Require(person != null && person.Request == Key(i) && person.Job == Jobs[i]);
             string view = String.Join("\t", route, accepted, NetState.Instances.Count, User.Serial.Value,
-                Actor.Serial.Value, (int)person.Controller, person.Intent == "Party", Actor.Alive, User.Alive,
-                User.Map == null ? -1 : User.Map.MapIndex, User.X, User.Y, User.Z, Actor.Map == null ? -1 : Actor.Map.MapIndex, Actor.X, Actor.Y, Actor.Z,
-                CompanionParty.VisitState(User, Actor));
-            if (phase != "change" || Last != view)
+                actor.Serial.Value, (int)person.Controller, person.Intent == "Party", actor.Alive, User.Alive,
+                User.Map == null ? -1 : User.Map.MapIndex, User.X, User.Y, User.Z,
+                actor.Map == null ? -1 : actor.Map.MapIndex, actor.X, actor.Y, actor.Z,
+                CompanionParty.VisitState(User, actor));
+            if (Jobs.Length > 1)
+                view += "\t" + i + "\t" + person.Job;
+            if (phase != "change" || Last[i] != view)
                 File.AppendAllText(FileName, phase + "\t" + DateTime.UtcNow.Ticks + "\t" + view + Environment.NewLine);
-            Last = view;
+            Last[i] = view;
         }
     }
 }

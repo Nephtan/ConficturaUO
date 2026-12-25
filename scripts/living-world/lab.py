@@ -548,7 +548,7 @@ def launch(meta, args, env, index, write):
         if index < 2:
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
-    action = "post-logout cut" if client else "save" if write else "read"
+    action = "client visit" if client else "save" if write else "read"
     if automatic:
         action = "wait for configured timer"
     print("Starting", args.world, index, action, flush=True)
@@ -871,6 +871,7 @@ def main():
     parser.add_argument("--visit-report", action="store_true")
     parser.add_argument("--visit-practice", action="store_true")
     parser.add_argument("--visit-party", action="store_true")
+    parser.add_argument("--visit-company", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
@@ -921,6 +922,7 @@ def main():
             "Sterile Blacksmith training only")
     require(not args.visit_party or (args.probe == "Visit" and not args.visit_report and not args.visit_practice),
             "One sterile party observer only")
+    require(not args.visit_company or args.visit_party, "Company requires the sterile party fixture")
     require((args.probe == "Passing") == bool(args.passage), "A single passage control is required")
     require(not args.drain or (args.probe in ("Dispatch", "Scale", "Town") and not args.compare and
                                not args.pair_work), "Single-stage queue sampling only")

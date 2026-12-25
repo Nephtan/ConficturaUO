@@ -198,6 +198,15 @@ def check():
                   ("--overlay", "invalid"), ("--slots",), ("--cpu", "dual"), ("--seconds", "8")):
         assert accepts(*team, *flags) is not True
         checks += 1
+    company = (*team, "--visit-company")
+    assert accepts(*company) is True
+    assert accepts(*client, "--visit-company") is not True
+    assert accepts(*census, "--visit-company") is not True
+    checks += 3
+    for flags in (("--visit-report",), ("--visit-practice",), ("--world", "frozen"), ("--people", "4"),
+                  ("--cpu", "dual"), ("--seconds", "300"), ("--overlay", "unused")):
+        assert accepts(*company, *flags) is not True
+        checks += 1
     assert accepts(*client, "--visit-practice", "--visit-report") is not True
     assert accepts(*census, "--visit-practice") is not True
     assert accepts(*client, "--visit-practice", "--world", "frozen") is not True

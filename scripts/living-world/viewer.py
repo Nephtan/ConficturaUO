@@ -22,6 +22,7 @@ def inspect(lab, path, base):
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
     if meta["args"].get("visit_party"):
+        env["LW_COMPANY"] = "1" if meta["args"].get("visit_company") else "0"
         lab.install(meta, "VisitParty")
         visit = lab.safe(lab.stage / lab.SCRIPT / "LWVisit.cs")
         body = visit.read_bytes()
@@ -33,8 +34,19 @@ def prepare(lab, meta, env):
         body = party.read_bytes()
         hook = b"string reason = Refusal(leader, body, owner, group, false);"
         lab.require(body.count(hook) == 1, "Native invitation site")
-        lab.atomic(party, body.replace(hook, hook +
-                   b"\n            LW.VisitParty.Attempt(leader, body, owner, reason == null);"))
+        body = body.replace(hook, hook + b"\n            LW.VisitParty.Attempt(leader, body, owner, reason == null);")
+        if meta["args"].get("visit_company"):
+            threshold = b"Math.Max(ResidentDefense.Martial(resident), resident.Skills.Magery.Value) < 40"
+            lab.require(body.count(threshold) == 1, "Native recruitment test")
+            body = body.replace(threshold, b"LW.VisitParty.Below(body, answering, " + threshold + b")")
+            for instruction, mark in (
+                    (b"delegate { seat.Decide(true); });", b'LW.VisitParty.Mark(body, "offered");'),
+                    (b"Party.Answer(m_Body, m_Leader, true);", b'LW.VisitParty.Mark(m_Body, "answered");'),
+                    (b'm_Owner.SendMessage("{0} - {1}", m_Body.Name, refusal);',
+                     b'LW.VisitParty.Mark(m_Body, "declining");')):
+                lab.require(body.count(instruction) == 1, "Native party clock site")
+                body = body.replace(instruction, instruction + b"\n                " + mark)
+        lab.atomic(party, body)
         meta["probes"]["offerSite"] = lab.sha(party)
         origin = lab.safe(lab.stage / lab.SCRIPT / "Mobiles/Civilized/ShardGreeter.cs")
         body = origin.read_bytes()
@@ -240,7 +252,8 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
-                                 ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved", 2600),
+                                 ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved|"
+                                  "offered|answered|declining|entry|decision", 2600),
                                  ("origin", "start|forest|guide|walk|seat|card|town|logout", 1550),
                                  ("lesson", "cut|enter|leave|roll|route", 350),
                                  ("steps", "rate|skill|save|item|template|report", 3000)):
@@ -266,10 +279,10 @@ def seal(lab, event, index):
     if prior:
         lab.require(event["save"] and saves[0][2:] == ["False", "False", "1", "True", "True"] and
                     rows[-2]["kind"] == "end" and not rows[-2]["saves"] and rows[-1]["kind"] == "saved",
-                    "Unattributed post-logout save")
+                    "Unattributed client visit save")
         event["nativeLogout"] = False
         event["pair"] = lab.verify_pair()
-        lab.require(event["pair"]["sequence"] == index + 1, "Post-logout sequence drift")
+        lab.require(event["pair"]["sequence"] == index + 1, "Client visit sequence drift")
     else:
         lab.require(not any(r["clients"] for r in rows) and "client" not in event,
                     "Visitor on the read-only boot")
