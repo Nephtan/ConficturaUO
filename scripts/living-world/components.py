@@ -15,7 +15,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False):
+def materialize(lab, label, files, h28=False, options=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
@@ -60,6 +60,10 @@ def materialize(lab, label, files, h28=False):
         inputs["H28"] = (lab.here / "H28.cs.txt").read_bytes()
         expected["H28"] = r"H28 Crossbow 35 remaining [0-6] output [01] skill [0-9]+"
     meta["cases"] = ["H28", "TrainingCases"] if h28 else practice
+    if options:
+        inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
+        expected["WorkOptions"] = r"Work options [0-9]+ cases, zero settlement changes"
+        meta["cases"] = ["WorkOptions"]
     for name, raw in inputs.items():
         f = lab.safe(lab.stage / (name + ".cs"))
         if name == "BasketCases":

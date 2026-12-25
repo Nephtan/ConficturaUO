@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T04:12:16Z",
-  "resume": "Check no-tool and unsold inventory choices in a sterile component. Close missing HP measurements in a separate timber group at the existing size. No population escalation.",
+  "updated": "2026-12-25T04:12:42Z",
+  "resume": "Prove hp on a new timber cohort, test narrow recovery against unmet prerequisites separately from outlet viability. Keep admission and warm timings separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -146,7 +146,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Verify tool loss decision independently and the native weapon HP path. Keep incomplete cohorts visible.",
+      "next": "Confirm native timber wear and ordinary supply. Isolate missing-tool recovery in an exhausted ordinary search while protecting the second real outlet.",
       "reports": [
         "E1",
         "E2",
@@ -159,7 +159,8 @@
         "E9",
         "E10",
         "E11",
-        "E12"
+        "E12",
+        "E13"
       ]
     },
     {
@@ -421,7 +422,8 @@
         "P7",
         "E9",
         "E10",
-        "E11"
+        "E11",
+        "E13"
       ]
     },
     "professionLivelihoods": {
@@ -439,7 +441,8 @@
         "E9",
         "E10",
         "E11",
-        "E12"
+        "E12",
+        "E13"
       ]
     },
     "residentExchange": {
@@ -516,7 +519,8 @@
         "E7",
         "E8",
         "R2",
-        "P4"
+        "P4",
+        "E13"
       ]
     },
     "connectedStories": {
@@ -608,7 +612,8 @@
         "E4",
         "E6",
         "E7",
-        "E10"
+        "E10",
+        "E13"
       ]
     },
     "P3": {
@@ -1158,6 +1163,14 @@
       "summary": "Mixed cohort cut short during the first working interval",
       "receipts": [
         "lw49.json.gz"
+      ]
+    },
+    "E13": {
+      "utc": "2026-12-25T04:12:42Z",
+      "summary": "Missing tool suppresses even independent processing of owned ore",
+      "receipts": [
+        "lw50.json.gz",
+        "lw51.json.gz"
       ]
     }
   }

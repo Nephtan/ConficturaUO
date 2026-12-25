@@ -1,0 +1,106 @@
+// Component-only decision inputs. No observation of demand, profit, cadence or a successful trip.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class WorkOptions
+    {
+        public static void Rules()
+        {
+            BasketCases.CheckWorkOptions();
+        }
+    }
+
+    public static partial class BasketCases
+    {
+        private static int workExamples;
+
+        private static void Choices(ResidentMobile worker, ResidentRecord record, string name,
+            WorkRoute.Need primary, WorkRoute.Need alternate)
+        {
+            int receipts = record.Transactions.Count;
+            int stock = record.Lots.Count;
+            long money = TownTrade.Balance(worker);
+            WorkRoute.Need first = WorkRoute.Next(worker, record, DailyLife.Shift.Early, 0);
+            WorkRoute.Need second = WorkRoute.Next(worker, record, DailyLife.Shift.Early, 1);
+            WorkRoute.Need exhausted = WorkRoute.Next(worker, record, DailyLife.Shift.Early, 2);
+            Console.WriteLine("options {0} {1} {2} {3} stock={4} gold={5}", name, first, second, exhausted, stock, money);
+            Check(first == primary && second == alternate && exhausted == WorkRoute.Need.None, name);
+            Check(WorkRoute.Next(worker, record, DailyLife.Shift.Night, 0) == WorkRoute.Need.None &&
+                WorkRoute.Next(worker, record, DailyLife.Shift.Lunch, 1) == WorkRoute.Need.None, "rest " + name);
+            Check(WorkRoute.Next(worker, record, DailyLife.Shift.Late, 0) == primary &&
+                WorkRoute.Next(worker, record, DailyLife.Shift.Late, 1) == alternate, "second shift " + name);
+            Check(record.Transactions.Count == receipts && TownTrade.Balance(worker) == money &&
+                record.Lots.Count == stock && !CraftWork.Busy(worker) && !FieldWork.Busy(worker), "side effect " + name);
+            ++workExamples;
+        }
+
+        private static void Own(ResidentMobile body, ResidentRecord person, Item item, string source)
+        {
+            body.Backpack.DropItem(item);
+            WorkLots.Record(body, person, item, source, 0);
+            Check(item.Parent == body.Backpack && WorkLots.Held(body, person.Lots[person.Lots.Count - 1]), "fixture");
+        }
+
+        public static void CheckWorkOptions()
+        {
+            Setup();
+            PassageIndex.Initialize();
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            ResidentMobile logger = Hire(manager, "Woodcutter");
+            miner.Skills.Mining.Base = 78.3;
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "real initial allowance");
+                Choices(miner, p, "noTool", WorkRoute.Need.DiggingTool, WorkRoute.Need.DiggingTool);
+                ShadowIronOre ore = new ShadowIronOre(1);
+                ore.ItemID = 0x19B9;
+                Own(miner, p, ore, "Gather");
+                Check(FieldWork.Ore(miner, p) == ore, "usable ore");
+                Choices(miner, p, "oreAlone", WorkRoute.Need.Forge, WorkRoute.Need.Forge);
+                ShadowIronIngot first = new ShadowIronIngot(9);
+                Own(miner, p, first, "Smelt");
+                Own(miner, p, new ShadowIronIngot(4), "Smelt");
+                Check(FieldWork.Ore(miner, p) == ore && !FieldWork.Loaded(miner, p) &&
+                    FieldWork.Tool(miner, true) == null && WorkRoute.Stash(miner, p) == null, "lw47 dependencies");
+                Choices(miner, p, "mixed", WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+                Pickaxe pick = new Pickaxe();
+                miner.Backpack.DropItem(pick);
+                Check(FieldWork.Tool(miner, true) == pick, "suitable pick");
+                Check(MerchantWork.Ask(typeof(ShadowIronIngot)) == 0 && WorkGear.Replacement(p, pick) == 0 &&
+                    WorkRoute.KeepGathering(miner, p, first), "unpriced equipped remnant");
+                Choices(miner, p, "mixedEquipped", WorkRoute.Need.Forge, WorkRoute.Need.Deliver);
+                ore.Delete();
+                WorkLots.Reconcile(miner, p);
+                Check(FieldWork.Ore(miner, p) == null, "no remaining ore");
+                Choices(miner, p, "onlyMetal", WorkRoute.Need.Mine, WorkRoute.Need.Deliver);
+                Check(first.Parent == miner.Backpack && first.Amount == 9 && pick.UsesRemaining == 50,
+                    "untouched miner property");
+                pick.Delete();
+                Choices(miner, p, "depletedMetal", WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+            });
+            Step(logger, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(logger, p), "logger allowance");
+                Choices(logger, p, "noAxe", WorkRoute.Need.TimberTool, WorkRoute.Need.TimberTool);
+                Own(logger, p, new Log(10), "Gather");
+                Choices(logger, p, "timber", WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+                Axe axe = new Axe();
+                logger.Backpack.DropItem(axe);
+                Check(FieldWork.Tool(logger, false) == axe && !FieldWork.Loaded(logger, p), "suitable axe");
+                Choices(logger, p, "timberEquipped", WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+            });
+            Check(workExamples == 9, "decision count");
+            Console.WriteLine("Work options {0} cases, zero settlement changes", workExamples);
+        }
+    }
+}
