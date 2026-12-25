@@ -197,11 +197,17 @@ def check():
     assert accepts(*access) is True and accepts(*observed, "--keep-register") is True
     assert accepts(*access, "--common", "1") is not True and accepts(*observed) is not True
     checks += 4
+    refill = (*observed, "--keep-register", "--refill-pair")
+    assert accepts(*refill) is True and accepts(*refill, "--pair-work", "reverse") is True
+    for missing in ("--trade-audit", "--tool-access", "--keep-register", "--checkout", "--slots"):
+        assert accepts(*(v for v in refill if v != missing)) is not True
+    checks += 7
     for extra in (("--seconds", "239"), ("--people", "10"), ("--periods", "3"), ("--common", "0"),
                   ("--roster", "mixed"), ("--arch", "x64"), ("--request-gate",), ("--cpu", "six"),
                   ("--continuity",), ("--queue-audit",), ("--follow-miner",), ("--journey",)):
         assert accepts(*observed, "--keep-register", *extra) is not True
-        checks += 1
+        assert accepts(*refill, *extra) is not True
+        checks += 2
     progress = ("--probe", "Progression", "--cold", "--periods", "2")
     passing = ("--probe", "Passing", "--seconds", "18")
     assert accepts(*passing) is not True

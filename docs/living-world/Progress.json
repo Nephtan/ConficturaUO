@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T20:21:22Z",
-  "resume": "M1-6. Check current lease and lw154 result. Review MINING.md, ECONOMY.md, DEVELOPMENT.md and Journal. No enlarged study. Retain all failures, P14 and guards.",
+  "updated": "2026-12-25T20:25:25Z",
+  "resume": "M1 only. Check lease, MINING.md, ECONOMY.md, DEVELOPMENT.md, and lw155. Do not rerun a stopped stage. Reconcile any conditional payment to real shortage, source, bills, shelf and cold state. All guards and P14 apply.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-6 first verify sterile counter and old serializer controls. If passed, use one-change ordinary comparison.",
+      "next": "M1-6b, compare actual replenishment with both arms using the same experimental route. Only one changed policy.",
       "reports": [
         "E1",
         "E2",
@@ -226,7 +226,8 @@
         "M1-B",
         "M1-4",
         "M1-5",
-        "M1-6"
+        "M1-6",
+        "M1-6a"
       ]
     },
     {
@@ -726,7 +727,8 @@
         "M1-B",
         "M1-4",
         "M1-5",
-        "M1-6"
+        "M1-6",
+        "M1-6a"
       ]
     },
     "professionLivelihoods": {
@@ -778,7 +780,8 @@
         "M1-B",
         "M1-4",
         "M1-5",
-        "M1-6"
+        "M1-6",
+        "M1-6a"
       ]
     },
     "residentExchange": {
@@ -1071,7 +1074,8 @@
         "M1-B",
         "M1-4",
         "M1-5",
-        "M1-6"
+        "M1-6",
+        "M1-6a"
       ]
     },
     "cleanShutdown": {
@@ -1520,7 +1524,8 @@
         "M1-B",
         "M1-4",
         "M1-5",
-        "M1-6"
+        "M1-6",
+        "M1-6a"
       ],
       "exposure": {
         "admission": 6,
@@ -1531,7 +1536,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw154",
+      "next": "lw155",
       "confirmed": 0,
       "firstBreak": "No customer for made ingots, retail deficit without a current sellable line",
       "pausedHypotheses": [
@@ -1545,6 +1550,11 @@
         "status": "Reached paid shovel and productive use, no sale",
         "exposed": true,
         "life": "lw-0/521",
+        "adoption": false
+      },
+      "refill": {
+        "component": "lw154 prepared only",
+        "planned": "lw155",
         "adoption": false
       }
     }
@@ -3032,6 +3042,27 @@
       "failure": "Legacy compiler lacks HashSet reference, corrected",
       "rule": "Existing shelf and price only, no standing iron bid",
       "adoption": false
+    },
+    "M1-6a": {
+      "utc": "2026-12-25T20:25:25Z",
+      "summary": "Verify the prepared bounded checkout and isolate the same-life comparison",
+      "receipts": [
+        "lw154.json.gz"
+      ],
+      "source": "d75f8c83559d751aadf7c60bb29381eb384547c0",
+      "data": "370c8d91d3257f104225605a299cd1cabaaea846",
+      "verdict": "Prepared component only",
+      "priceChecks": 1638,
+      "totalRefill": 1664,
+      "firstPaid": 10,
+      "secondPaid": 2,
+      "unsold": [
+        6,
+        3,
+        13,
+        1
+      ],
+      "intended": "lw155"
     }
   }
 }

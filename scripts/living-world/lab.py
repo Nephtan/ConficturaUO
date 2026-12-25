@@ -344,11 +344,13 @@ def prepare(meta, args):
                             args.careers)
         if args.trade_audit:
             import trade_audit
-            trade_audit.install(sys.modules[__name__], meta)
+            trade_audit.install(sys.modules[__name__], meta, args.refill_pair)
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            env["LW_ACCESS"] = "0"
+            env["LW_ACCESS"] = "1" if args.refill_pair else "0"
+            if args.refill_pair:
+                env["LW_REFILL"] = "0"
         elif args.pair_work and not args.request_gate:
             import work_trial
             work_trial.install(sys.modules[__name__], meta)
@@ -594,6 +596,8 @@ def launch(meta, args, env, index, write):
         from work_pair import policy
         flag = policy(vars(args))
         event[flag] = env["LW_" + flag.upper()] == "1"
+        if args.refill_pair:
+            event["access"] = env["LW_ACCESS"] == "1"
         event["workSeconds"] = seconds
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
@@ -993,6 +997,7 @@ def main():
     parser.add_argument("--roster", choices=["timber", "mixed"])
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
     parser.add_argument("--tool-access", action="store_true")
+    parser.add_argument("--refill-pair", action="store_true")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1065,6 +1070,7 @@ def main():
     mining_pair = (args.tool_access and args.trade_audit and args.pair_work and args.common == 1 and
                    args.periods == 2 and args.seconds == 240 and args.keep_register and not args.roster and
                    not args.field_trace and not args.drain and not args.queue_audit and __debug__)
+    require(not args.refill_pair or mining_pair, "One matched iron refill from the witnessed mining prefix only")
     require(not args.trade_audit or mining_pair or (args.journey and not args.roster and not args.service_origin),
             "Ordinary four-person trade witness only")
     require(not args.follow_miner or (args.trade_audit and args.probe == "Town" and args.district is None and

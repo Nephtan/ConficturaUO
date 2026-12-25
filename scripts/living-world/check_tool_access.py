@@ -125,6 +125,14 @@ def compare(data):
     assert data["args"]["tool_access"] and data["choices"]["reference"] == pin
     assert data["choices"]["policy"] == "access"
     a = data["args"]
+    if a.get("refill_pair"):
+        assert a["common"] == 1 and data["tradeAudit"]["pair"]
+        assert all(b["access"] for b in data["boots"])
+        for boot in data["boots"]:
+            for v in rows(boot):
+                if v[1] == "bid" and v[9] == "refillLine":
+                    assert boot["refill"] and v[4] == "Blacksmith" and v[6] == "IronIngot"
+                    assert 0 < int(v[7]) <= int(v[8]) <= 4*int(v[7])
     if a["common"]:
         assert a["trade_audit"] and a["common"] == 1 and a["periods"] == 2 and a["seconds"] == 240
         assert a["keep_register"] and not a["roster"] and data["input"]["originalAccounts"] == 0

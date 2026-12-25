@@ -120,7 +120,11 @@ with lab.exclusive():
                             shutil.copyfile(lab.root / source, lab.stage / source)
                             lab.require(files.count(lab.root / source) == 1, "Missing vendor script")
                             files[files.index(lab.root / source)] = lab.stage / source
-                        trade_audit.install(lab, meta)
+                        refill = "--refill-pair" in sys.argv
+                        if refill:
+                            sys.argv.remove("--refill-pair")
+                            lab.require("--tool-access" in sys.argv, "Missing matched access")
+                        trade_audit.install(lab, meta, refill)
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

@@ -4,7 +4,7 @@ from pathlib import Path
 base = ("BaseVendor", "ShopCatalog", "ShopShortages")
 
 
-def install(lab, meta):
+def install(lab, meta, pair=False):
     root = lab.stage / lab.SCRIPT
     trace = meta["tradeAudit"] = {"driver": lab.sha(Path(__file__))}
 
@@ -41,7 +41,23 @@ def install(lab, meta):
         (after, after + "\n                    LW.Town.Debit(offer);")])
     loaded = "            BuildSBInfo(reader, version);"
     region = "from.Region.IsPartOf(typeof(PublicRegion))"
+    offers = "        internal IShopSellInfo[] GetSaleOffers()"
+    identity = """        internal bool RefillLine(IShopSellInfo line)
+        {
+            return m_Refill != null && line == m_Refill;
+        }
+
+"""
+    condition = "            if (m_Refill == null || m_Refill.Room == 0"
+    if pair:
+        identity += """        private static readonly bool OfferRefill =
+            Environment.GetEnvironmentVariable("LW_REFILL") == "1";
+
+"""
+    trace["pair"] = pair
     patch("Mobiles/Base/BaseVendor", [
+        (offers, identity + offers),
+        (condition, condition.replace("if (", "if (!OfferRefill || ") if pair else condition),
         (loaded, loaded + "\n            LW.Town.Opened(this, version);"),
         (region, "LW.Town.PublicArea(from, this, " + region + ")")])
 
@@ -61,6 +77,8 @@ def install(lab, meta):
         return original, '            LW.Town.Counter(body, shop, "' + method + '", 0);\n' + original
 
     patch("Custom/Shardfolk/TownTrade", [
+        ('reason = eligible ? "pricedLine" : "resellable";',
+         'reason = !eligible ? "resellable" : shop.RefillLine(line) ? "refillLine" : "pricedLine";'),
         hint("browse", "            shop.UpdateBuyInfo();\n            return shop;"),
         hint("buy", "            shop.UpdateBuyInfo();\n            int total = 0;"),
         hint("sell", "            int price = Offer(shop, body, product, count);")])
