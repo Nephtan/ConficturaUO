@@ -19,7 +19,7 @@ Prefer the simplest evidenced shared fix when the base game causes the problem. 
 
 The [vendor register and restart baseline](VENDORS.md) cover HE1. Keep roster membership, hidden quantities, raw terms, eligible access and actual purchases separate through the persistence comparison.
 
-**Mining first.** Jeremy’s later decision during lw147 puts [two ordinary mining lives](MINING.md) first. Complete the active client comparison, then pursue only the mining dependencies and the earliest demonstrated break. HE2f–h, broad recipe and price studies, additional surveys and detached diagnostics are deferred. Retain all later obligations.
+**Mining first.** Jeremy’s later decision during lw147 puts [two ordinary mining lives](MINING.md) first. The [client comparison is closed](VENDORS.md#he2e--player-sells-through-an-actual-due-refresh). Pursue only the mining dependencies and the earliest demonstrated break. HE2f–h, broad recipe and price studies, additional surveys and detached diagnostics are deferred. Retain all later obligations.
 
 For broader rollout use each earlier step as a dependency for the next. Inventory and audit the entire relevant population. Make economic changes incrementally, first within the three pilot chains in step 6. A component check never authorizes a wider rollout.
 

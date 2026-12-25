@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T18:38:08Z",
-  "resume": "M1 only. Read MINING.md, ECONOMY.md and DEVELOPMENT.md. Check guard, processes and receipts first. lw147 active on 0c8ff48b, revisit after 18:54 UTC, Sell first at both, verify both cuts and close. Never overlap. After guard release verify the mining changes, compatibility and deficit controls before M1-A and B. No queued runner patches. Keep P14 unconditional.",
+  "updated": "2026-12-25T19:02:22Z",
+  "resume": "M1 mining only. Read MINING.md, DEVELOPMENT.md and ECONOMY.md. lw147 guard released, retain as prior human-interface control. Verify guard and processes. Check the mining branch edits including conditional follow-miner bounds, migration, publication and earned renewal accounting before M1-A and B. Leave unrelated drafts deferred. P14 unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -664,7 +664,8 @@
         "HE2b",
         "HE2c",
         "HE2d",
-        "M1-1"
+        "M1-1",
+        "HE2e"
       ]
     },
     "economicAgency": {
@@ -889,7 +890,8 @@
         "V7",
         "V8",
         "V9",
-        "V11"
+        "V11",
+        "HE2e"
       ]
     },
     "regressionSuites": {
@@ -1043,7 +1045,8 @@
         "HE2b",
         "HE2c",
         "HE2d",
-        "HE2dR"
+        "HE2dR",
+        "HE2e"
       ]
     },
     "cleanShutdown": {
@@ -1062,7 +1065,8 @@
         "V6",
         "L3",
         "C1",
-        "C2"
+        "C2",
+        "HE2e"
       ]
     }
   },
@@ -1340,7 +1344,8 @@
             "HE2dR",
             "HE2f0",
             "HE2g0",
-            "HE2h0"
+            "HE2h0",
+            "HE2e"
           ],
           "comparison": [
             "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
@@ -2814,6 +2819,19 @@
         "Weaponsmith"
       ],
       "candidateEvidence": "Open"
+    },
+    "HE2e": {
+      "utc": "2026-12-25T19:02:22Z",
+      "summary": "Verify a new Blacksmith bid and a retained IronWorker bid in ClassicUO",
+      "receipts": [
+        "lw147.json.gz"
+      ],
+      "source": "0c8ff48bca0a0902d2c54e5d4980dddaf6b86a60",
+      "result": "Controlled player comparison only",
+      "paidUnits": 3,
+      "retailFill": 0,
+      "retained": 2,
+      "sha256": "9a8c4c7ab20dc31568132370acbe3a23f52fa583c5c9a40a677387fd50328354"
     }
   }
 }

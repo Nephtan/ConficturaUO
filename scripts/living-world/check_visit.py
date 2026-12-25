@@ -136,10 +136,11 @@ def details(b, records, mage=False):
     return by_cut
 
 
-def confirm_property(boots, histories, objects):
-    preserved = None
+def verify_boxes(boots, histories, objects):
+    result = []
     for i, (b, rows, inventory) in enumerate(zip(boots, histories, objects)):
         records, events = property_cuts(b)
+        result.append(records)
         occupied = [n for n, r in enumerate(rows, 1) if r["slots"]]
         assert len(records) == len(occupied)
         bank = records[0]["bank"]
@@ -170,12 +171,19 @@ def confirm_property(boots, histories, objects):
             boxes = {int(k): v for k, v in inventory[n].items() if v[0] == "BankBox"}
             assert boxes == ({} if bank == -1 else {bank: ("BankBox", "29", "1", "0")})
             assert cut["bank"] == bank and cut["n"] == (-1 if bank == -1 else 0)
+        assert cursor == len(events)
+    return result
+
+
+def confirm_property(boots, histories, objects):
+    preserved = None
+    for records in verify_boxes(boots, histories, objects):
+        for cut in records:
             if preserved is None:
                 preserved = cut["children"]
                 assert preserved
                 print("carried items", len(preserved), "gold", sum(v[2] for v in preserved.values() if v[1] == "Gold"))
             assert cut["children"] == preserved
-        assert cursor == len(events)
 
 
 def check_reports(boots, histories):
