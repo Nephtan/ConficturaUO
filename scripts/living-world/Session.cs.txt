@@ -19,6 +19,7 @@ namespace LW
     {
         internal static event Action<string> Observed;
         internal static Func<bool> EarlyFinish;
+        internal static int Locked;
         private static readonly Stopwatch Clock = new Stopwatch();
         private static readonly FieldInfo QueueLength = typeof(Timer).GetField("m_QueueCountAtSlice",
             BindingFlags.Static | BindingFlags.NonPublic);
@@ -104,7 +105,8 @@ namespace LW
             }
             if (ends.Length != 1 || !ends[0].Address.Equals(IPAddress.Loopback) ||
                 ends[0].Port.ToString() != Environment.GetEnvironmentVariable("LW_PORT") ||
-                Accounts.Count != 0 || NetState.Instances.Count != 0 || !Available)
+                Accounts.Count != Locked || (Locked > 0) != (Environment.GetEnvironmentVariable("LW_LOCKED") == "1") ||
+                NetState.Instances.Count != 0 || !Available)
                 throw new InvalidOperationException("Listener, CPU, identity or registry");
             if (Environment.GetEnvironmentVariable("LW_GARDENS") == "1")
             {

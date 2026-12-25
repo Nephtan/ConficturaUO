@@ -51,6 +51,13 @@ namespace LW
             return id;
         }
 
+        [CallPriority(Int32.MinValue)]
+        public static void Configure()
+        {
+            if (Environment.GetEnvironmentVariable("LW_ORIGINS") == "1")
+                EventSink.WorldLoad += delegate { Capture("indexed"); };
+        }
+
         public static void Initialize()
         {
             Session.Observed += Capture;
@@ -58,7 +65,7 @@ namespace LW
 
         private static void Capture(string moment)
         {
-            if (moment != "saved" && moment != "started")
+            if (moment != "saved" && moment != "started" && moment != "indexed")
                 return;
             string path = "_lw/" + moment;
             Dictionary<Type, int> codes = new Dictionary<Type, int>();

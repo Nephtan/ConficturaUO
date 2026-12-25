@@ -1,0 +1,50 @@
+// Isolated lab only. Restore slot-dependent gameplay without importing account data.
+// Fresh, unrelated, disabled local records. No authenticated sessions or guessed families.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static class Slots
+    {
+        private const string Marker = "lw-locked-";
+        private static int bound;
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            bool create = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            if (Environment.GetEnvironmentVariable("LW_LOCKED") != "1" ||
+                (create && (Accounts.Count != 0 || File.Exists("Saves/Accounts/accounts.xml"))))
+                throw new InvalidOperationException("Unexpected synthetic slot input");
+
+            foreach (Mobile actor in World.Mobiles.Values)
+            {
+                if (!(actor is PlayerMobile) || !actor.Player || actor.Deleted || actor.AccessLevel != AccessLevel.Player)
+                    continue;
+                if (create)
+                {
+                    if (actor.Account != null || actor.NetState != null)
+                        throw new InvalidOperationException("Nonempty slot");
+                    Account slot = new Account(Marker + Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                    slot[0] = actor;
+                }
+                Account account = actor.Account as Account;
+                if (account == null || account.AccessLevel != AccessLevel.Player || account[0] != actor ||
+                    !account.Banned || !account.Username.StartsWith(Marker, StringComparison.Ordinal) ||
+                    actor.NetState != null)
+                    throw new InvalidOperationException("Slot mismatch");
+                ++bound;
+            }
+            if (bound == 0 || Accounts.Count != bound)
+                throw new InvalidOperationException("Unexpected synthetic slot count");
+            Session.Locked = bound;
+            File.WriteAllText("_lw/locked.tsv", bound.ToString());
+        }
+    }
+}

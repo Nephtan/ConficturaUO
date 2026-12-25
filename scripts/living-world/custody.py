@@ -76,15 +76,20 @@ class Frame:
         return dict(mobiles=self.mobiles, items=self.items, counts=c, unresolved=self.dangling)
 
 
-def compare(lab, previous, current):
-    left = Frame(lab, previous / "saved")
+def compare(lab, previous, current, indexed=False):
+    left = Frame(lab, previous / ("indexed" if indexed else "saved"))
     right = Frame(lab, current / "started")
+    if indexed:
+        import origins
+        summary = origins.check(lab, previous, left)
     start, end = left.survey(), right.survey()
     changed = defaultdict(Counter)
     types = defaultdict(Counter)
     counts = Counter()
     protected = Counter()
     internal = Counter()
+    changes_by_region = Counter()
+    additions = Counter()
 
     def record(frame, i, change):
         group = frame.group(i)
@@ -93,6 +98,14 @@ def compare(lab, previous, current):
         counts[key + "-" + change] += 1
         if key == "item" and frame.words[i+7] & 32:
             internal[change] += 1
+        if change == "added" and group in ("world", "container"):
+            root = i
+            while frame.words[root+2]:
+                root = frame.where[frame.words[root+2]]
+            owner = frame.kind(root)
+            if re.fullmatch(r"Server[.A-Za-z0-9_+]+", owner):
+                additions[("new" if frame.words[root] not in left.where else "old") +
+                          (" child " if root != i else " root ") + owner] += 1
         if group in ("world", "container", "native", "nativeInventory") or change in ("art", "hue"):
             t = frame.kind(i)
             if re.fullmatch(r"Server[.A-Za-z0-9_+]+", t):
@@ -110,6 +123,10 @@ def compare(lab, previous, current):
             record(left, i, "type")
             continue
         fields = mobile if i < left.start else item
+        if i < left.start and before[i+4] != after[j+4]:
+            a, b = before[i+4], after[j+4]
+            if a <= -2 and b <= -2:
+                changes_by_region[str(-a-2) + " to " + str(-b-2)] += 1
         for k in range(2, 10):
             if before[i+k] != after[j+k]:
                 record(left, i, fields[k-1])
@@ -118,5 +135,9 @@ def compare(lab, previous, current):
     for serial, j in right.where.items():
         if serial not in left.where:
             record(right, j, "added")
-    return dict(before=start, after=end, changed=changed, counts=counts, protectedChanges=protected, internal=internal,
-                commonTypes={k: v.most_common(16) for k, v in types.items()})
+    result = dict(before=start, after=end, changed=changed, counts=counts, protectedChanges=protected,
+                  regionMoves=changes_by_region, originTypes=additions.most_common(32),
+                  internal=internal, commonTypes={k: v.most_common(16) for k, v in types.items()})
+    if indexed:
+        result["index"] = summary
+    return result

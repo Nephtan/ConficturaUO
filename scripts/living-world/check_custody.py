@@ -19,7 +19,10 @@ def check(data):
                 assert 0 < entry["used"] <= entry["types"] and entry["indexSlack"] >= 0
                 assert origin["after"][kind] == boot["rows"][0][kind]
                 if idx:
-                    assert entry["records"] == data["boots"][idx-1]["rows"][-1][kind]
+                    prior = data["boots"][idx-1]["rows"]
+                    assert prior[-2]["kind"] == "end" and prior[-1]["kind"] == "saved"
+                    assert entry["records"] == prior[-2][kind]
+                    print(kind, "change after native write", prior[-1][kind]-prior[-2][kind])
             print("indexed", idx, origin["index"], "startup", origin["counts"])
             print("protected", {k: origin["changed"][k] for k in origin["protectedChanges"]})
     for parent, child in zip(data["boots"], data["boots"][1:]):

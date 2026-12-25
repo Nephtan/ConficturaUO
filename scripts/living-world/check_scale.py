@@ -41,7 +41,7 @@ def health(boot):
     print("  observed incoming samples", times(r["queue"] for r in samples if r["kind"] == "pulse"),
           "GC counts", [samples[-1][k]-samples[0][k] for k in ("gc0", "gc1", "gc2")],
           "save return/drain", boot.get("pauseMs"), boot.get("drainMs"))
-    assert all(r["accounts"] == r["clients"] == r["carry"] == 0 for r in samples)
+    assert all(r["accounts"] == boot.get("locked", 0) and r["clients"] == r["carry"] == 0 for r in samples)
     assert all(min(r[1], r[3]) >= 2*2**30 for r in boot["host"])
 
 
@@ -53,6 +53,12 @@ def check(data):
     previous = Counter()
     grants, net = Counter(), Counter()
     for b in data["boots"]:
+        if data["success"] and args.get("slots"):
+            assert "Slots" in data["probes"] and data["input"]["originalAccounts"] == 0
+            assert 0 < data["locked"] == b["locked"] == int(b["environment"][4]) <= 1500
+            print("  synthetic disabled slots", b["locked"])
+        elif not args.get("slots"):
+            assert "locked" not in b
         print("boot", b["index"], b.get("audited"), "audits", "forced" if b.get("forced") else "")
         health(b)
         if not b.get("scale"):

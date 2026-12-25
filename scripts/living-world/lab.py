@@ -236,6 +236,9 @@ def prepare(meta, args):
     machine.build(sys.modules[__name__], args, meta, env)
     print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
+    env["LW_LOCKED"] = str(int(args.slots))
+    if args.slots:
+        install(meta, "Slots")
     if native_control:
         session = safe(stage / SCRIPT / "LWSession.cs")
         atomic(session, b"#define NATIVE_CONTROL\n" + session.read_bytes())
@@ -266,11 +269,13 @@ def prepare(meta, args):
             atomic(path, b"#define NATIVE_CONTROL\n" + path.read_bytes())
             meta["probes"]["Custody"] = sha(path)
         meta["custodyDriver"] = sha(here / "custody.py")
+    env["LW_ORIGINS"] = str(int(args.origins))
+    if args.origins:
+        meta["originDriver"] = sha(here / "origins.py")
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
-    command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
-             "-RepositoryRoot", str(stage)], "register.log", env)
-    meta["register"] = sha(stage / "docs/turn-based-combat/compatibility-register.csv")
+    import register as compatibility
+    compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
         meta["input"] = restore()
     return env
@@ -298,6 +303,10 @@ def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
     if file.exists():
+        if meta["args"].get("slots"):
+            count = int(safe(folder / "locked.tsv").read_text())
+            require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
+            event["locked"] = count
         for line in file.read_text("utf-8-sig").splitlines():
             row = line.split("\t")
             require(len(row) == len(fields) and row[0] in ("started", "pulse", "end", "saved") and
@@ -307,8 +316,9 @@ def samples(folder, meta, event):
             record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
             rows.append(record)
             event["rows"] = rows
-            require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and record["clients"] ==
-                    record["accounts"] == 0, "Headroom or connection stop")
+            require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
+                    record["clients"] == 0 and record["accounts"] == event.get("locked", 0),
+                    "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
                 require(record["ms"] - rows[-2]["ms"] <= 20000, "Sample gap")
@@ -353,6 +363,9 @@ def diagnostics():
 def launch(meta, args, env, index, write):
     folder = safe(stage / "_lw")
     folder.mkdir()
+    if args.origins:
+        import origins
+        origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
@@ -497,6 +510,14 @@ def launch(meta, args, env, index, write):
     if write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
+    if args.origins:
+        import custody
+        headroom()
+        check = custody.compare(sys.modules[__name__], folder, folder, True)
+        event["origins"] = check
+        require(all(check["after"][k] == rows[0][k] for k in ("mobiles", "items")),
+                "Early custody capture mismatch")
+        print("Indexed and started", index, dict(check["counts"]), flush=True)
     if args.custody and index:
         import custody
         headroom()
@@ -519,7 +540,12 @@ def main():
     parser.add_argument("--arch", choices=["x86", "x64"], default="x86")
     parser.add_argument("--cpu", choices=["six", "dual", "host"], default="six")
     parser.add_argument("--other-reader", action="store_true")
+    registry = parser.add_mutually_exclusive_group()
+    registry.add_argument("--keep-register", action="store_true")
+    registry.add_argument("--reuse-register")
     parser.add_argument("--custody", action="store_true")
+    parser.add_argument("--origins", action="store_true")
+    parser.add_argument("--slots", action="store_true")
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
@@ -534,6 +560,11 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(args.reuse_register is None or re.fullmatch("[a-z][a-z0-9]{1,7}", args.reuse_register),
+            "Compatibility source label")
+    require(not args.origins or (args.custody and args.periods == 1), "Index timing bounds")
+    require(not args.slots or (args.world == "frozen" and args.cold and args.probe == "Scale"),
+            "Only synthetic locked roster in the frozen scale study")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
     require(not args.other_reader or (args.world == "frozen" and args.cold and args.periods == 2 and
