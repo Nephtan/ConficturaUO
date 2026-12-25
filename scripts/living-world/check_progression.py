@@ -186,7 +186,8 @@ def check(data):
             assert groups["end"] == groups["saved"]
         prior = groups[cuts[-1]]
     print("Cuts including entry", count, "PlayerMobile and 12 registered residents",
-          "gain, donor, lock, cooldown, scroll, lesson and cold restoration agree")
+          "gain, donor, lock, scroll, lesson and cold restoration agree")
+    print("Back-to-back calls only, elapsed time and cached delay unverified")
     if locked:
         assert all(rates[n, kind] for n in (-1, 0) for kind in ("mana", "stamina"))
     if rates:

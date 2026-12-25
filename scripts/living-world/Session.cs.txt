@@ -1,6 +1,7 @@
 // Disposable test overlay. No commands, network writes or player identifiers.
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Reflection;
@@ -87,6 +88,34 @@ namespace LW
             };
         }
 
+        internal static void Loaded()
+        {
+            Settings("loaded");
+        }
+
+        private static void Settings(string cut)
+        {
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            using (StreamWriter writer = new StreamWriter("_lw/settings.tsv", true))
+            {
+                foreach (FieldInfo field in typeof(Server.Misc.MyServerSettings).GetFields(flags))
+                {
+                    if (field.Name.StartsWith("S_", StringComparison.Ordinal))
+                        writer.WriteLine(cut + "\t" + field.Name + "\t" +
+                            Convert.ToString(field.GetValue(null), CultureInfo.InvariantCulture));
+                }
+                // Read the constructed timer's setting only after all Initialize methods.
+                if (cut != "loaded")
+                {
+                    TimeSpan delay = (TimeSpan)typeof(Server.Misc.AutoSave).GetField("m_Delay", flags).GetValue(null);
+                    writer.WriteLine(String.Join("\t", new object[] { "effective", cut,
+                        Server.Misc.MyServerSettings.MyPort(), Server.Misc.MyServerSettings.EnableConsole(),
+                        Server.Misc.MyServerSettings.AutoAccounts(), Server.Misc.MyServerSettings.TestCenterEnabled(),
+                        Server.Misc.AutoSave.SavesEnabled, delay.Ticks, Server.Misc.MyServerSettings.SaveOnCharacterLogout() }));
+                }
+            }
+        }
+
         private static void Started()
         {
             IPEndPoint[] ends = Listener.EndPoints;
@@ -117,6 +146,7 @@ namespace LW
                 File.WriteAllText("_lw/gardens.tsv", method.GetMethodBody().GetILAsByteArray().Length +
                     "\t" + preparation.Elapsed.Ticks);
             }
+            Settings("started");
             Clock.Start();
             Core.Slice += CompletedLoop;
             Report("started");
@@ -176,6 +206,7 @@ namespace LW
                 if (Environment.GetEnvironmentVariable("LW_TWICE") == "1")
                     Write("second");
             }
+            Settings("end");
             ended = true;
             Core.Kill(false);
         }

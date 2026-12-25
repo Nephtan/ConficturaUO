@@ -66,7 +66,7 @@ namespace LW
             RegenRateHandler mana = Mobile.ManaRegenRateHandler;
             RegenRateHandler stamina = Mobile.StamRegenRateHandler;
             SkillUseCallback meditate = SkillInfo.Table[(int)SkillName.Meditation].Callback;
-            Require(mana != null && stamina != null && meditate != null && MyServerSettings.SaveOnCharacterLogout());
+            Require(mana != null && stamina != null && meditate != null && !MyServerSettings.SaveOnCharacterLogout());
             Mobile.ManaRegenRateHandler = delegate(Mobile m) { return Rate(m, mana, true); };
             Mobile.StamRegenRateHandler = delegate(Mobile m) { return Rate(m, stamina, false); };
             SkillInfo.Table[(int)SkillName.Meditation].Callback = delegate(Mobile m)
@@ -116,7 +116,7 @@ namespace LW
             EventSink.WorldSave += delegate
             {
                 Trace("save", DateTime.UtcNow.Ticks, From(typeof(Announce), "World_Leave"),
-                    MyServerSettings.SaveOnCharacterLogout(), Account.Count, LoggedIn);
+                    MyServerSettings.SaveOnCharacterLogout(), Account.Count, LoggedIn, From(typeof(Session), "Write"));
             };
             EventSink.Connected += delegate(ConnectedEventArgs e) { Record("connect", e.Mobile); };
             EventSink.Login += delegate(LoginEventArgs e)

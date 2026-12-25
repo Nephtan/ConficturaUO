@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:54:22Z",
-  "resume": "P10 complete as isolated defaults evidence only. Next verify the actual settings from the committed Info/settings.xml, runtime order, service safeguards and native save attribution. Keep all previous gates open.",
+  "updated": "2026-12-25T09:06:40Z",
+  "resume": "L2 and V6 configured checks passed in narrow scopes. No stage retained. Next G8 exercise real training use and timing on same eligible subjects, ordinary vs controlled, preserve no-action and exact delay evidence, no treatment change. Then separate configured starter verification and measure native automatic save, timer changes, custody and ordinary livelihood without lifting prior stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,14 +46,15 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "New finding. The disposable archive omitted Info/settings.xml. Preserve all earlier evidence under compiled defaults and identify affected gates. Pin and verify all 91 values and isolation overrides before candidate credit.",
+      "next": "Require L2 settings and isolation witnesses on every current boot. Audit ordinary configured save origin, interruptions and lineage.",
       "reports": [
         "L1",
         "V1",
         "V2",
         "V3",
         "V5",
-        "P9"
+        "P9",
+        "L2"
       ]
     },
     {
@@ -82,7 +83,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "G7, V3 and V5 cover the two normal starter families observed and synthetic resident roles. Verify remaining paths, legacy identity, retirement and ownership.",
+      "next": "Distinguish raw stat delay, cached value and elapsed practice. Verify controlled training. Preserve creation and template evidence separately.",
       "reports": [
         "L1",
         "P2",
@@ -90,7 +91,8 @@
         "HOM2",
         "G6",
         "G7",
-        "V5"
+        "V5",
+        "L2"
       ]
     },
     {
@@ -271,7 +273,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Two ordinary ClassicUO starter templates and the public report confirmed. Preserve V1 and V2 failures. Remaining interactions, mixed play and independent blinded tests open.",
+      "next": "Configured Mage and public reporting passed within the observed scope. Recheck the Blacksmith with ordinary practice and all distinct entry paths. Unblinded test automation is not independent observation.",
       "reports": [
         "E3",
         "E5",
@@ -282,7 +284,9 @@
         "V2",
         "G7",
         "V3",
-        "V5"
+        "V5",
+        "L2",
+        "V6"
       ]
     },
     {
@@ -296,7 +300,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Fix settings provenance before further comparisons. Preserve P7 and I5 stops.",
+      "next": "Reconcile startup vs steady work with configured tasks. No premature load repeats or escalation.",
       "reports": [
         "L1",
         "E2",
@@ -316,7 +320,8 @@
         "E19",
         "E21",
         "P8",
-        "P10"
+        "P10",
+        "L2"
       ]
     }
   ],
@@ -329,7 +334,9 @@
         "P1",
         "P3",
         "V1",
-        "P9"
+        "P9",
+        "L2",
+        "V6"
       ]
     },
     "cleanBuild": {
@@ -356,7 +363,8 @@
         "G6",
         "G7",
         "V4",
-        "V5"
+        "V5",
+        "L2"
       ]
     },
     "projectTruth": {
@@ -453,7 +461,9 @@
         "V2",
         "V3",
         "V4",
-        "V5"
+        "V5",
+        "L2",
+        "V6"
       ]
     },
     "socialiteActivities": {
@@ -620,7 +630,8 @@
         "G3",
         "G4",
         "G5",
-        "G7"
+        "G7",
+        "L2"
       ]
     },
     "realHuntParity": {
@@ -667,7 +678,8 @@
         "V1",
         "V2",
         "V3",
-        "V5"
+        "V5",
+        "V6"
       ]
     },
     "regressionSuites": {
@@ -698,7 +710,9 @@
         "V5",
         "P8",
         "P9",
-        "P10"
+        "P10",
+        "L2",
+        "V6"
       ]
     },
     "connectedStories": {
@@ -767,7 +781,9 @@
         "V5",
         "P8",
         "P9",
-        "P10"
+        "P10",
+        "L2",
+        "V6"
       ]
     },
     "cleanShutdown": {
@@ -782,7 +798,8 @@
         "V1",
         "V2",
         "V3",
-        "V5"
+        "V5",
+        "V6"
       ]
     }
   },
@@ -890,7 +907,8 @@
         "G6",
         "G7",
         "V3",
-        "V5"
+        "V5",
+        "L2"
       ]
     },
     "ownerIndexH1-H49": {
@@ -931,7 +949,9 @@
     "coverageReconciliation": {
       "status": "Active",
       "results": [
-        "I3"
+        "I3",
+        "L2",
+        "V6"
       ]
     },
     "sourceFreeze": {
@@ -1670,6 +1690,22 @@
         "lw99.json.gz",
         "lw100.json.gz",
         "lw101.json.gz"
+      ]
+    },
+    "L2": {
+      "utc": "2026-12-25T09:01:49Z",
+      "summary": "Require the reviewed settings file and verify each running server",
+      "receipts": [
+        "lw102.json.gz",
+        "lw103.json.gz",
+        "lw104.json.gz"
+      ]
+    },
+    "V6": {
+      "utc": "2026-12-25T09:06:40Z",
+      "summary": "Separate a normal logout from the lab save in configured ClassicUO",
+      "receipts": [
+        "lw105.json.gz"
       ]
     }
   }

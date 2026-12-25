@@ -92,9 +92,15 @@ def details(b, records, mage=False):
         assert templates == list(by_cut)
     if b["index"] < 2:
         assert len(saves) == b["rows"][-1]["saves"] == len(b["strategies"]) == 1
-        assert saves[0][2:] == ["True", "True", "1", "True"]
-        assert unique(records, "login")["utc"] < int(saves[0][1]) < unique(records, "logout")["utc"]
-        assert b["nativeLogout"] and b["pair"]["files"] == 21 and b["pair"]["sequence"] == b["index"] + 1
+        if "configuration" in b:
+            assert not b["nativeLogout"] and saves[0][2:] == ["False", "False", "1", "True", "True"]
+            assert unique(records, "logout")["utc"] <= unique(records, "end")["utc"] <= int(saves[0][1])
+            assert int(saves[0][1]) <= unique(records, "saved")["utc"] and not b["rows"][-2]["saves"]
+            assert not b["configuration"]["effective"]["started"]["logoutSave"]
+        else:
+            assert b["nativeLogout"] and saves[0][2:] == ["True", "True", "1", "True"]
+            assert unique(records, "login")["utc"] < int(saves[0][1]) < unique(records, "logout")["utc"]
+        assert b["save"] and b["pair"]["files"] == 21 and b["pair"]["sequence"] == b["index"] + 1
         n = records.index(unique(records, "login")) + 1
         last = by_cut[len(records)]
         print("objects added since login", [item for k, item in last.items() if k not in by_cut[n]],
@@ -296,9 +302,12 @@ def challenge(data):
              (1, "property", "remove", 5, "1"), (0, "property", "add", 6, "False"),
              (1, "property", "child", None, ""), (2, "property", "child", 5, "999997"),
              (1, "property", "bank", 5, "999998"), (0, "steps", "template", 3, "499"),
-             (0, "steps", "rate", 11, "3"), (1, "steps", "save", 2, "False"),
+             (0, "steps", "rate", 11, "3"), (1, "steps", "save", 2, str("configuration" in data)),
              (0, "steps", "skill", None, ""), (1, "steps", "item", 7, "False"),
              (1, "property", "add", 9, "Unknown")]
+    if "configuration" in data:
+        tests.extend([(0, "steps", "save", 6, "False"), (0, "steps", "save", 3, "True"),
+                      (1, "steps", "save", 1, "1")])
     if data["args"].get("visit_report"):
         first = next(i for i, b in enumerate(data["boots"]) if any(
             s.startswith("report\tcommand\t") for s in b["steps"]))

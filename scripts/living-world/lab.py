@@ -21,6 +21,7 @@ import time
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 import zipfile
+import settings
 
 root = Path.cwd().resolve()
 here = Path(__file__).resolve().parent
@@ -200,7 +201,10 @@ def prepare(meta, args):
     require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
-    git("archive", "--format=zip", "-0", "-o", str(package), source, "Data", register, inventory, "*.dll", "Spawns")
+    require(not git("diff", "--name-only", "HEAD", "--", settings.document, settings.reader),
+            "Unreviewed settings changes")
+    git("archive", "--format=zip", "-0", "-o", str(package), source, "Data", register, inventory, "*.dll", "Spawns",
+        settings.document)
     with zipfile.ZipFile(package) as archive:
         for name in archive.namelist():
             require(not Path(name).anchor and ".." not in Path(name).parts and
@@ -225,6 +229,7 @@ def prepare(meta, args):
     require(git("rev-parse", "HEAD") == head, "Source changed")
     meta.update(head=head, source=source, dataTree=git("rev-parse", source + ":Data"),
                 edits=delta, truth=truth(stage))
+    settings.install(sys.modules[__name__], meta)
     logs = stage / SCRIPT / "System/Misc/Logs.cs"
     atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
     meta["changes"] = isolate(stage, port)
@@ -237,6 +242,7 @@ def prepare(meta, args):
     machine.build(sys.modules[__name__], args, meta, env)
     print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
+    settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots))
@@ -495,7 +501,7 @@ def launch(meta, args, env, index, write):
         if index < 2:
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
-    action = "logout-save" if client else "save" if write else "read"
+    action = "post-logout cut" if client else "save" if write else "read"
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
     with safe(stage / "console.txt").open("wb") as log:
@@ -587,6 +593,8 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event)
     event["rows"] = rows
+    require((folder / "runtime.tsv").is_file(), "Runtime did not reach startup")
+    settings.collect(sys.modules[__name__], meta, event, folder)
     if args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index)
     machine.verify(sys.modules[__name__], event, meta)

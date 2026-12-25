@@ -209,10 +209,12 @@ def seal(lab, event, index):
                 not rows[0]["saves"] and all(not x["saves"] for x in rows if x["clients"]),
                 "Unexpected visit write count")
     if prior:
-        lab.require(saves[0][2:] == ["True", "True", "1", "True"], "Unattributed save")
-        event["save"] = event["nativeLogout"] = True
+        lab.require(event["save"] and saves[0][2:] == ["False", "False", "1", "True", "True"] and
+                    rows[-2]["kind"] == "end" and not rows[-2]["saves"] and rows[-1]["kind"] == "saved",
+                    "Unattributed post-logout save")
+        event["nativeLogout"] = False
         event["pair"] = lab.verify_pair()
-        lab.require(event["pair"]["sequence"] == index + 1, "Logout sequence drift")
+        lab.require(event["pair"]["sequence"] == index + 1, "Post-logout sequence drift")
     else:
         lab.require(not any(r["clients"] for r in rows) and "client" not in event,
                     "Visitor on the read-only boot")
@@ -223,7 +225,7 @@ def series(lab, args, meta, env):
         if i:
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
-        lab.launch(meta, args, env, i, False)
+        lab.launch(meta, args, env, i, i < 2)
         if i == 2:
             lab.require(lab.verify_pair() == parent, "Unexpected child writes")
         if i:
