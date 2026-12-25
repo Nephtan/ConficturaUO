@@ -1,4 +1,4 @@
-// Disposable serializer controls. No customer, payment, estate, fixture or external service.
+// Disposable serializer and synthetic counter controls. No fixture, account, client or external service.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -327,6 +327,164 @@ namespace LW
             }
         }
 
+        private static PlayerMobile Seller(int x)
+        {
+            PlayerMobile customer = new PlayerMobile();
+            using (new Server.Misc.RegenRates.RatePreview(customer))
+                customer.Player = true;
+            customer.Body = 400;
+            customer.Name = "Local Seller";
+            customer.InitStats(60, 20, 20);
+            customer.AddItem(new Backpack());
+            customer.MoveToWorld(new Point3D(x, 3269, 0), Map.Sosaria);
+            return customer;
+        }
+
+        private static GenericBuyInfo Restore(Blacksmith shop, byte[] bytes)
+        {
+            BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
+            try
+            {
+                int version = reader.ReadInt();
+                typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, version });
+                Check(version == 4 && reader.ReadInt() == Sentinel && reader.Position == bytes.Length, "refill read");
+                return (GenericBuyInfo)shop.GetBuyInfo()[0];
+            }
+            finally
+            {
+                reader.Close();
+            }
+        }
+
+        private static bool HandIn(Blacksmith shop, PlayerMobile owner, params Item[] items)
+        {
+            List<SellItemResponse> list = new List<SellItemResponse>();
+            foreach (Item item in items)
+                list.Add(new SellItemResponse(item, item.Amount));
+            return shop.OnSellItems(owner, list);
+        }
+
+        private static IronIngot Stack(Container bag, int amount)
+        {
+            IronIngot item = new IronIngot(amount);
+            bag.DropItem(item);
+            return item;
+        }
+
+        private static void Refill()
+        {
+            int baseline = Checks;
+            Blacksmith smith = new Blacksmith();
+            Weaponsmith weapons = new Weaponsmith();
+            PlayerMobile a = Seller(2681);
+            PlayerMobile b = Seller(2683);
+            try
+            {
+                smith.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                Check(smith.AtCounter(a) && smith.CheckVendorAccess(a) && smith.CheckVendorAccess(b), "seller access");
+                RSIngotsMain book = new RSIngotsMain();
+                book.BuyInfo.Clear();
+                BinaryFileReader empty = new BinaryFileReader(new BinaryReader(new MemoryStream()));
+                ((GenericSellInfo)book.SellInfo).ReadCatalog(empty, 0);
+                empty.Close();
+                List<SBInfo> books = new List<SBInfo> { book };
+                Check(ShopShortages.Refill(smith, books) == null, "missing row");
+                book.BuyInfo.Add(Iron(16, 0));
+                Check(ShopShortages.Refill(weapons, books) == null, "unrelated role");
+                book.BuyInfo.Add(Iron(11, 0));
+                Check(ShopShortages.Refill(smith, books) == null, "ambiguous row");
+                book.BuyInfo.RemoveAt(1);
+                GenericBuyInfo row = Restore(smith, Record(4, books, null));
+                Check(row.Amount == 16 && smith.GetSaleOffers().Length == 1, "full shelf");
+                row.Amount -= 12;
+                List<SBInfo> current = (List<SBInfo>)typeof(BaseVendor).GetProperty("SBInfos", Hidden).GetValue(smith, null);
+                byte[] gap = Record(4, current, null);
+                row = Restore(smith, gap);
+                Check(row.Amount == 4 && row.MaxAmount == 16 && smith.GetSellInfo().Length == 1 &&
+                    smith.GetSaleOffers().Length == 2 && Same(gap, Record(4, current, null)), "derived interest");
+
+                IronIngot first = Stack(a.Backpack, 10);
+                IronIngot other = Stack(b.Backpack, 6);
+                IronIngot extra = Stack(a.Backpack, 3);
+                IronIngot large = Stack(a.Backpack, 13);
+                GenericSellInfo order = (GenericSellInfo)smith.GetSaleOffers()[1];
+                Check(order.Room == 12 && order.IsSellable(first) && order.IsSellable(other) &&
+                    !order.IsSellable(large), "whole stack");
+                MethodInfo quote = typeof(Server.Custom.Confictura.Inventory.VendorBagSale).GetMethod(
+                    "Quote", BindingFlags.NonPublic | BindingFlags.Static);
+                Bag bag = new Bag();
+                b.Backpack.DropItem(bag);
+                IronIngot unit = Stack(bag, 1);
+                SellItemState preview = (SellItemState)quote.Invoke(null, new object[] { unit, smith.GetSaleOffers(), 0 });
+                Check(preview != null && preview.Price == 1 && preview.Item == unit, "bag price");
+
+                int prices = 0;
+                foreach (int rate in new int[] { 70, 75, 80, 85, 90, 95, 100, 150, 200, 250, 300, 350, 400 })
+                {
+                    row.PriceScalar = rate;
+                    for (int barter = 0; barter <= 125; ++barter)
+                    {
+                        int bid = order.GetSellPriceFor(first, barter);
+                        int expected = barter < 34 ? 1 : barter < 67 ? 2 : barter < 100 ? 3 : 4;
+                        Check(bid == expected && bid <= row.Price && row.Price == (5 * rate + 50) / 100, "price spread");
+                        ++prices;
+                    }
+                }
+                row.PriceScalar = 60;
+                Check(order.Room == 0 && smith.GetSaleOffers().Length == 1 && !order.IsSellable(first), "unsafe terms");
+                row.PriceScalar = 100;
+                first.Hue = 2111;
+                Check(!order.IsSellable(first), "dye");
+                first.Hue = 0;
+                first.LootType = LootType.Blessed;
+                Check(!order.IsSellable(first), "blessed");
+                first.LootType = LootType.Regular;
+                first.Visible = false;
+                Check(!order.IsSellable(first), "hidden");
+                first.Visible = true;
+                first.Movable = false;
+                Check(!order.IsSellable(first), "immovable");
+                first.Movable = true;
+                ShadowIronIngot rare = new ShadowIronIngot(1);
+                a.Backpack.DropItem(rare);
+                Check(!order.IsSellable(rare), "grade");
+                HandIn(smith, a, other, large);
+                Check(other.Parent == b.Backpack && !large.Deleted && row.Amount == 4, "ownership and bounds");
+                Check(!HandIn(smith, a, extra, extra) && !HandIn(smith, a, first, extra) &&
+                    row.Amount == 4 && !first.Deleted && !extra.Deleted && a.Backpack.GetAmount(typeof(Gold)) == 0,
+                    "duplicate and aggregate");
+                Check(HandIn(smith, a, first) && first.Deleted && row.Amount == 14 &&
+                    a.Backpack.GetAmount(typeof(Gold)) == 10, "ten paid");
+                HandIn(smith, b, other);
+                Check(!order.IsSellable(other) && !other.Deleted && b.Backpack.GetAmount(typeof(Gold)) == 0 &&
+                    row.Amount == 14, "stale six");
+                IronIngot last = Stack(b.Backpack, 1);
+                Check(HandIn(smith, b, unit, last) && unit.Deleted && last.Deleted && row.Amount == 16 &&
+                    b.Backpack.GetAmount(typeof(Gold)) == 2, "two lines");
+                Check(order.Room == 0 && !order.IsSellable(other) && smith.GetSaleOffers().Length == 1,
+                    "filled order still active");
+                byte[] filled = Record(4, current, null);
+                row = Restore(smith, filled);
+                Check(row.Amount == 16 && smith.GetSaleOffers().Length == 1 && Same(filled, Record(4, current, null)),
+                    "filled reload");
+                ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), 6);
+                book.BuyInfo[0].Amount = 4;
+                row = Restore(smith, Record(4, books, null));
+                Check(row.Amount == 4 && smith.GetSaleOffers().Length == 1 &&
+                    smith.GetSaleOffers()[0].GetSellPriceFor(other, 0) == 3, "existing buyer");
+                File.WriteAllText("_lw/refill.tsv", String.Join("\t", new object[] { Checks - baseline, prices,
+                    a.Backpack.GetAmount(typeof(Gold)), b.Backpack.GetAmount(typeof(Gold)), other.Amount,
+                    extra.Amount, large.Amount, rare.Amount }));
+            }
+            finally
+            {
+                smith.Delete();
+                weapons.Delete();
+                a.Delete();
+                b.Delete();
+            }
+        }
+
         private static void Observe(string phase)
         {
             if (phase != "end")
@@ -342,6 +500,7 @@ namespace LW
             Exercise(new Weaponsmith());
             Log.Add("done\t" + Checks + "\t" + Rejected);
             File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
+            Refill();
         }
     }
 }

@@ -781,6 +781,9 @@ def launch(meta, args, env, index, write):
             r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner|Weaponsmith)(?:\t[0-9]+){2,5}", x)
                 for x in data[:-1]) and re.fullmatch(r"done\t[0-9]+\t28", data[-1]), "Catalog case evidence")
         event["catalog"] = data
+        refill = safe(folder / "refill.tsv").read_text("utf-8-sig").split("\t")
+        require(len(refill) == 8 and all(re.fullmatch(r"[0-9]+", n) for n in refill), "Refill controls")
+        event["refill"] = list(map(int, refill))
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)

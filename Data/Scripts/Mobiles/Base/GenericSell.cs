@@ -8,8 +8,27 @@ namespace Server.Mobiles
     {
         private Dictionary<Type, int> m_Table = new Dictionary<Type, int>();
         private Type[] m_Types;
+        private readonly GenericBuyInfo m_Refill;
 
         public GenericSellInfo() { }
+
+        // A transient counter offer. Only the retail row owns the quantity.
+        internal GenericSellInfo(GenericBuyInfo refill, int price)
+        {
+            m_Refill = refill;
+            Add(refill.Type, price);
+        }
+
+        internal int Room
+        {
+            get
+            {
+                if (m_Refill == null || m_Refill.Amount >= m_Refill.MaxAmount ||
+                    m_Refill.Price < PlainWorkshopQuote(m_Refill.Type, 100))
+                    return 0;
+                return m_Refill.MaxAmount - m_Refill.Amount;
+            }
+        }
 
         public void Add(Type type, int price)
         {
@@ -361,6 +380,25 @@ namespace Server.Mobiles
 
         public bool IsSellable(Item item)
         {
+            if (m_Refill != null)
+            {
+                // Quote a whole matching stack. Do not silently split oversized deliveries.
+                if (item == null || item.Deleted || item.GetType() != m_Refill.Type || item.Amount <= 0 ||
+                    item.Amount > Room || !item.Stackable || !item.Movable || !item.Visible || !item.IsStandardLoot() ||
+                    item.Insured || item.Nontransferable || item.QuestItem || item.IsLockedDown || item.IsSecure ||
+                    item.InSecureTrade || item.HeldBy != null || !m_Refill.MatchesDelivery(item))
+                    return false;
+                Mobile owner = item.RootParent as Mobile;
+                if (owner == null || owner.Backpack == null || !item.IsChildOf(owner.Backpack))
+                    return false;
+                for (Container bag = item.Parent as Container; bag != owner.Backpack; bag = bag.Parent as Container)
+                {
+                    LockableContainer chest = bag as LockableContainer;
+                    if (bag == null || !bag.Visible || !bag.IsAccessibleTo(owner) || (chest != null && chest.Locked))
+                        return false;
+                }
+                return true;
+            }
             return IsInList(item.GetType());
         }
 

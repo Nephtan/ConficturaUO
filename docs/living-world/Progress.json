@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T20:14:42Z",
-  "resume": "M1 only. Read MINING.md M1-5 and M1-6, ECONOMY.md and DEVELOPMENT.md. lw153 closed. Test a bounded native shortage purchase of regular iron at exact Blacksmith without an existing bid. Focus on real use, equity between humans and residents, then matched ordinary sale under experimental H36. No changes to stops or delayed work.",
+  "updated": "2026-12-25T20:21:22Z",
+  "resume": "M1-6. Check current lease and lw154 result. Review MINING.md, ECONOMY.md, DEVELOPMENT.md and Journal. No enlarged study. Retain all failures, P14 and guards.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-6 bounded regular iron refill for an actual absent standing bid. Same customer rights, control versus shared shortage response.",
+      "next": "M1-6 first verify sterile counter and old serializer controls. If passed, use one-change ordinary comparison.",
       "reports": [
         "E1",
         "E2",
@@ -225,7 +225,8 @@
         "M1-1",
         "M1-B",
         "M1-4",
-        "M1-5"
+        "M1-5",
+        "M1-6"
       ]
     },
     {
@@ -724,7 +725,8 @@
         "M1-A",
         "M1-B",
         "M1-4",
-        "M1-5"
+        "M1-5",
+        "M1-6"
       ]
     },
     "professionLivelihoods": {
@@ -775,7 +777,8 @@
         "M1-A",
         "M1-B",
         "M1-4",
-        "M1-5"
+        "M1-5",
+        "M1-6"
       ]
     },
     "residentExchange": {
@@ -1067,7 +1070,8 @@
         "M1-A",
         "M1-B",
         "M1-4",
-        "M1-5"
+        "M1-5",
+        "M1-6"
       ]
     },
     "cleanShutdown": {
@@ -1515,7 +1519,8 @@
         "M1-A",
         "M1-B",
         "M1-4",
-        "M1-5"
+        "M1-5",
+        "M1-6"
       ],
       "exposure": {
         "admission": 6,
@@ -1526,7 +1531,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-6",
+      "next": "lw154",
       "confirmed": 0,
       "firstBreak": "No customer for made ingots, retail deficit without a current sellable line",
       "pausedHypotheses": [
@@ -3016,6 +3021,17 @@
       "confirmedBuyer": false,
       "interrupted": "peer ask at cold boundary",
       "decision": "Bounded response at real blacksmith shortage before any generalization"
+    },
+    "M1-6": {
+      "utc": "2026-12-25T20:21:22Z",
+      "summary": "Offer bounded regular iron refill at a blacksmith without a standing bid",
+      "receipts": [],
+      "parent": "bbde7ba3",
+      "status": "Provisional implementation",
+      "trial": "lw154",
+      "failure": "Legacy compiler lacks HashSet reference, corrected",
+      "rule": "Existing shelf and price only, no standing iron bid",
+      "adoption": false
     }
   }
 }

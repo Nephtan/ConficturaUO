@@ -257,7 +257,7 @@ namespace Server.Custom.Confictura.Shardfolk
             IronCounter foundry = shop as IronCounter;
             bool begging;
             int skill = shop.SaleBarter(seller, out begging);
-            foreach (IShopSellInfo line in shop.GetSellInfo())
+            foreach (IShopSellInfo line in shop.GetSaleOffers())
                 if (line.IsSellable(product))
                 {
                     int price = 0;

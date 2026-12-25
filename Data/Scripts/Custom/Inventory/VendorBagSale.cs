@@ -109,7 +109,7 @@ namespace Server.Custom.Confictura.Inventory
         private static void Review(Mobile from, BaseVendor vendor, Container bag)
         {
             List<Offer> offers = new List<Offer>();
-            IShopSellInfo[] buyers = vendor.GetSellInfo();
+            IShopSellInfo[] buyers = vendor.GetSaleOffers();
             bool begging;
             int barter = vendor.SaleBarter(from, out begging);
             Stack<Container> pending = new Stack<Container>();
@@ -237,7 +237,7 @@ namespace Server.Custom.Confictura.Inventory
         {
             bool begging;
             int barter = m_Vendor.SaleBarter(from, out begging);
-            IShopSellInfo[] buyers = m_Vendor.GetSellInfo();
+            IShopSellInfo[] buyers = m_Vendor.GetSaleOffers();
             List<SellItemResponse> sale = new List<SellItemResponse>();
             long total = 0;
             foreach (Offer offer in m_Offers)

@@ -2170,6 +2170,9 @@ namespace Server.Mobiles
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     public class RSIngotsMain : SBInfo
     {
+        internal const int IronPrice = 5;
+        internal const int IronBid = 2;
+
         private List<GenericBuyInfo> m_BuyInfo = new InternalBuyInfo();
         private IShopSellInfo m_SellInfo = new InternalSellInfo();
 
@@ -2193,7 +2196,7 @@ namespace Server.Mobiles
                     Add(
                         new GenericBuyInfo(
                             typeof(IronIngot),
-                            5,
+                            IronPrice,
                             Utility.Random(160, 950),
                             0x1BF1,
                             0
@@ -2311,7 +2314,7 @@ namespace Server.Mobiles
                 else
                 {
                     Add(
-                        new GenericBuyInfo(typeof(IronIngot), 5, Utility.Random(10, 100), 0x1BF2, 0)
+                        new GenericBuyInfo(typeof(IronIngot), IronPrice, Utility.Random(10, 100), 0x1BF2, 0)
                     );
                 }
             }
@@ -2323,7 +2326,7 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.SoldResource())
                 {
-                    Add(typeof(IronIngot), 2);
+                    Add(typeof(IronIngot), IronBid);
                     Add(typeof(TopazIngot), 120);
                     Add(typeof(ShinySilverIngot), 120);
                     Add(typeof(AmethystIngot), 120);
@@ -2358,7 +2361,7 @@ namespace Server.Mobiles
                 {
                     if (MyServerSettings.BuyChance())
                     {
-                        Add(typeof(IronIngot), 2);
+                        Add(typeof(IronIngot), IronBid);
                     }
                     if (MyServerSettings.BuyChance())
                     {

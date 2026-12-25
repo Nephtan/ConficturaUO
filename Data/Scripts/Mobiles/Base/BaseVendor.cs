@@ -50,6 +50,7 @@ namespace Server.Mobiles
 
         private DateTime m_LastRestock;
         private Dictionary<string, ShopShortages.Shelf> m_AbsentStock;
+        private GenericSellInfo m_Refill;
 
         public override bool CanTeach
         {
@@ -372,6 +373,7 @@ namespace Server.Mobiles
 
             if (reader != null && !restore)
                 m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
+            m_Refill = ShopShortages.Refill(this, SBInfos);
         }
 
         public virtual bool GetGender()
@@ -1298,7 +1300,7 @@ namespace Server.Mobiles
 
             if (pack != null)
             {
-                IShopSellInfo[] info = GetSellInfo();
+                IShopSellInfo[] info = GetSaleOffers();
 
                 Hashtable table = new Hashtable();
 
@@ -2964,10 +2966,12 @@ namespace Server.Mobiles
 
             seller.PlaySound(0x32);
 
-            IShopSellInfo[] info = GetSellInfo();
+            IShopSellInfo[] info = GetSaleOffers();
             IBuyItemInfo[] buyInfo = this.GetBuyInfo();
             long payout = 0;
             long soldQuantity = 0;
+            int requested = 0;
+            Dictionary<Serial, int> refills = null;
             List<KeyValuePair<Item, int>> deliveries = null;
             bool refill = IsActiveSeller && Server.Custom.Confictura.Shardfolk.TownTrade.Regular(this);
             int Sold = 0;
@@ -2989,6 +2993,21 @@ namespace Server.Mobiles
                 {
                     if (ssi.IsSellable(resp.Item))
                     {
+                        // All lines settle before Deliver runs. Validate this basket against
+                        // one live deficit, including duplicate responses and competing sales.
+                        if (ssi == m_Refill)
+                        {
+                            if (refills == null)
+                                refills = new Dictionary<Serial, int>();
+                            if (resp.Amount > resp.Item.Amount || refills.ContainsKey(resp.Item.Serial) ||
+                                resp.Amount > m_Refill.Room - requested)
+                            {
+                                SayTo(seller, true, "I only need {0} more iron ingots.", m_Refill.Room);
+                                return false;
+                            }
+                            refills.Add(resp.Item.Serial, resp.Amount);
+                            requested += resp.Amount;
+                        }
                         Sold++;
                         break;
                     }
@@ -3027,6 +3046,15 @@ namespace Server.Mobiles
                     if (ssi.IsSellable(resp.Item))
                     {
                         int amount = resp.Amount;
+
+                        if (ssi == m_Refill)
+                        {
+                            int accepted;
+                            if (refills == null || !refills.TryGetValue(resp.Item.Serial, out accepted) ||
+                                accepted != amount || amount > resp.Item.Amount)
+                                break;
+                            refills.Remove(resp.Item.Serial);
+                        }
 
                         if (amount > resp.Item.Amount)
                             amount = resp.Item.Amount;
@@ -3260,6 +3288,19 @@ namespace Server.Mobiles
         public virtual IShopSellInfo[] GetSellInfo()
         {
             return (IShopSellInfo[])m_ArmorSellInfo.ToArray(typeof(IShopSellInfo));
+        }
+
+        // Occupation surveys and recipe estimates use standing terms. A delivery
+        // quote and its actual settlement must also see today's unfilled quantity.
+        internal IShopSellInfo[] GetSaleOffers()
+        {
+            if (m_Refill == null || m_Refill.Room == 0 || !IsActiveSeller || !IsActiveBuyer)
+                return GetSellInfo();
+
+            IShopSellInfo[] lines = new IShopSellInfo[m_ArmorSellInfo.Count + 1];
+            m_ArmorSellInfo.CopyTo(lines);
+            lines[lines.Length - 1] = m_Refill;
+            return lines;
         }
 
         public virtual IBuyItemInfo[] GetBuyInfo()

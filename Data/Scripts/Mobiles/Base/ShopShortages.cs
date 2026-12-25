@@ -3,12 +3,40 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
+using Server.Items;
 
 namespace Server.Mobiles
 {
     // Stock and active membership have different lifetimes. Keep quantities even for hidden keys.
     internal static class ShopShortages
     {
+        // Rebuild alongside the catalog, after restoring the shelves. Never write this
+        // derived offer into a standing sell list or draw a new purchasing interest.
+        internal static GenericSellInfo Refill(BaseVendor vendor, List<SBInfo> books)
+        {
+            if (vendor.GetType() != typeof(Blacksmith))
+                return null;
+
+            GenericBuyInfo shelf = null;
+            foreach (SBInfo book in books)
+            {
+                GenericSellInfo interests = book.SellInfo as GenericSellInfo;
+                if (interests == null || interests.IsInList(typeof(IronIngot)))
+                    return null;
+
+                foreach (GenericBuyInfo row in book.BuyInfo)
+                {
+                    if (row.Type != typeof(IronIngot))
+                        continue;
+                    if (shelf != null || !(book is RSIngotsMain) || row.GetType() != typeof(GenericBuyInfo) ||
+                        row.BasePrice != RSIngotsMain.IronPrice || row.Hue != 0 || row.ControlSlots != 0)
+                        return null;
+                    shelf = row;
+                }
+            }
+            return shelf == null ? null : new GenericSellInfo(shelf, RSIngotsMain.IronBid);
+        }
+
         private static int Distance(GenericBuyInfo row, Item goods)
         {
             return (row.Hue == goods.Hue ? 0 : 2) + (row.ItemID == goods.ItemID ? 0 : 1);

@@ -90,6 +90,11 @@ def sterile(data):
         failed += int(checks[3])
     assert rows[-1] == ["done", str(passed), str(failed)]
     print(a["label"], "checks", passed, "negative cases", failed)
+    if "refill" in b:
+        checks, prices, first, second, *unsold = b["refill"]
+        assert prices == 13 * 126 and checks > prices + 20
+        assert (first, second, unsold) == (10, 2, [6, 3, 13, 1])
+        print("Prepared counter", checks, "including price cases", prices, "paid", first + second)
 
 
 if __name__ == "__main__":
