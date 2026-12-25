@@ -1,0 +1,87 @@
+// Read a pinned four-person synthetic Builder fixture without accepting a single account.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Multis;
+using Server.Multis.Deeds;
+using Server.Network;
+
+namespace LW
+{
+    public static class Legacy
+    {
+        private static void Check(bool passed)
+        {
+            if (!passed)
+                throw new InvalidOperationException("Legacy custody must be inspected");
+        }
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Observe(string cut)
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_OLD_HOMES") == "1" && Accounts.Count == 0 &&
+                NetState.Instances.Count == 0 && !DialogueProvider.Available &&
+                ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 4 &&
+                ResidentRegistry.ActiveCount == 3);
+            ResidentState state = (ResidentState)typeof(ResidentRegistry).GetField("State",
+                BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            List<string> lines = new List<string>();
+            for (int i = 0; i < 4; ++i)
+            {
+                ResidentRecord p = state.People[i];
+                ResidentMobile body = World.FindMobile(p.Serial) as ResidentMobile;
+                Check(body != null && !body.Deleted && body.Account == null && !body.AcceptsPlayerIdentity &&
+                    ResidentRegistry.IsResident(body) && p.Request == "legacy" + i && body.WorldKey == state.WorldKey &&
+                    p.Id == body.ProfileKey && p.Incarnation == body.Incarnation && p.Retired == (i == 3) &&
+                    (p.Retired ? ResidentRegistry.HeldProfile(body) : ResidentRegistry.ActiveProfile(body)) == p &&
+                    p.Controller == 0 && p.Job == "Builder" && String.IsNullOrEmpty(p.Trade) &&
+                    ResidentRegistry.Inspect(p.Request).Contains("Review trade mapping") &&
+                    ResidentEconomy.Terms.Grant(p) == 0 && BuilderWork.Title(body, p));
+                BankBox bank = body.FindBankNoCreate();
+                Check(body.Backpack != null && body.Backpack.Parent == body &&
+                    (bank == null || (bank.Parent == body && bank.Owner == body)));
+                SmallOldHouse house = World.FindItem(p.House) as SmallOldHouse;
+                StonePlasterHouseDeed paper = World.FindItem(p.PaidDeed) as StonePlasterHouseDeed;
+                Check((house != null) == (i == 2) && !p.DeedMissing);
+                if (i == 1)
+                    Check(paper != null && !paper.Deleted && paper.Parent == body.Backpack && paper.RootParent == body);
+                if (i == 2)
+                    Check(house.Owner == body && house.Sign != null && !house.Sign.Deleted &&
+                        house.Sign.Owner == house && house.Doors.Count == 1 && !((Item)house.Doors[0]).Deleted &&
+                        house.Map.MapIndex == p.MapIndex && house.Location == new Point3D(p.PlotX, p.PlotY, p.PlotZ));
+                lines.Add(String.Join("\t", new object[] { cut, "person", i, body.Serial.Value, p.Retired, p.Job,
+                    p.Transactions.Count, body.Backpack.Serial.Value, body.Backpack.GetAmount(typeof(Gold)),
+                    bank == null ? 0 : bank.Serial.Value, bank == null ? 0 : bank.GetAmount(typeof(Gold)),
+                    p.PaidDeed, p.House, house == null ? 0 : house.Sign.Serial.Value,
+                    house == null ? 0 : ((Item)house.Doors[0]).Serial.Value }));
+                foreach (int serial in p.Gear)
+                {
+                    Item item = World.FindItem(serial);
+                    lines.Add(String.Join("\t", new object[] { cut, "gear", i, serial,
+                        item == null ? "missing" : item.GetType().Name,
+                        item != null && item.RootParent == body, item == null ? 0 : item.ItemID,
+                        item == null ? 0 : item.Hue, item == null ? 0 : item.Amount }));
+                }
+                foreach (SettlementRecord r in p.Transactions)
+                {
+                    int n = p.Transactions.IndexOf(r) + 1;
+                    Check(r.Id == p.Id + "/" + n && (r.Kind == "Grant" || r.Kind == "Deed") &&
+                        r.State == "Settled" && r.Quantity == 1 && r.Counterparty == 0 && r.Tax == 0);
+                    lines.Add(String.Join("\t", new object[] { cut, "receipt", i, n, r.Kind,
+                        r.Item, r.Gold, r.CreatedUtc }));
+                }
+            }
+            File.AppendAllLines("_lw/legacy.tsv", lines.ToArray());
+        }
+    }
+}

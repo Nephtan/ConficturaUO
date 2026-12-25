@@ -307,6 +307,10 @@ def prepare(meta, args):
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
         meta["input"] = restore()
+    elif args.world == "legacy":
+        import legacy_seed
+        env["LW_OLD_HOMES"] = "1"
+        meta["input"] = legacy_seed.prepare(sys.modules[__name__])
     return env
 
 
@@ -563,6 +567,9 @@ def launch(meta, args, env, index, write):
         require(len(data) == 192 and all(re.fullmatch(r"(\d+\t){4}-?\d+\t(True|False)\t[a-zA-Z]+(\t-?\d+){5}", row)
                                          for row in data), "Bag evidence")
         event["bags"] = data
+    if args.probe == "Legacy":
+        import legacy_seed
+        legacy_seed.observe(sys.modules[__name__], folder, event)
     if args.probe == "Reserve":
         data = safe(folder / "reserve.tsv").read_text("utf-8-sig").splitlines()
         require(7104 < len(data) < 8000 and all(re.fullmatch(
@@ -638,7 +645,7 @@ def launch(meta, args, env, index, write):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
-    parser.add_argument("--world", choices=("empty", "frozen"), default="empty")
+    parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")
     parser.add_argument("--arch", choices=["x86", "x64"], default="x86")
     parser.add_argument("--cpu", choices=["six", "dual", "host"], default="six")
     parser.add_argument("--other-reader", action="store_true")
@@ -661,7 +668,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch", "Reserve"])
+                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -732,6 +739,11 @@ def main():
     if args.probe == "Reserve":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD", "Sterile housing limits")
+    require((args.probe == "Legacy") == (args.world == "legacy"), "Only synthetic Builder use allowed")
+    if args.probe == "Legacy":
+        require(args.cold and args.seconds == 8 and args.periods == 2 and not args.overlay and
+                args.people == 0 and args.source == "HEAD" and args.cpu == "six" and args.arch == "x86",
+                "Legacy Builder limits")
     if args.probe == "Books":
         require(args.world == "frozen" and args.cold and args.seconds == 8, "Frozen catalogue bounds")
     if args.probe == "Gardens":
@@ -752,7 +764,7 @@ def main():
     elif args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity), "Town bounds")
-    elif args.probe not in ("Bags", "Dressings"):
+    elif args.probe not in ("Bags", "Dressings", "Legacy"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")

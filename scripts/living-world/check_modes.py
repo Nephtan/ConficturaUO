@@ -32,7 +32,14 @@ def check():
     for flags in (("--world", "frozen"), ("--cold",), ("--seconds", "9"), ("--overlay", "invalid")):
         assert accepts("--probe", "Reserve", *flags) == "Sterile housing limits"
         checks += 1
-    print("CLI boundaries", checks)
+    legacy = ("--probe", "Legacy", "--world", "legacy", "--cold", "--periods", "2")
+    assert accepts(*legacy) is True
+    for flags in (("--world", "empty"), ("--probe", "Reserve"), ("--seconds", "9"),
+                  ("--people", "4"), ("--periods", "1"), ("--overlay", "invalid"),
+                  ("--cpu", "dual"), ("--arch", "x64"), ("--arm", "recording")):
+        assert accepts(*legacy, *flags) is not True
+        checks += 1
+    print("CLI boundaries", checks + 1)
 
 
 if __name__ == "__main__":

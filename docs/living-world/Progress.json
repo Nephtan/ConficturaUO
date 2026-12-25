@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T06:36:15Z",
-  "resume": "Check legacy Builder load/write/load custody using the old synthetic fixture with accounts and credentials excluded. Follow with H36 rotation and H47 under the existing holds.",
+  "updated": "2026-12-25T06:39:11Z",
+  "resume": "HOM2 complete as a paused-load component only. Compare H36 timber group. Test H47 under its own scope, then continue native progression and client work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -77,11 +77,12 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Verify original loading and delayed identities through all cuts. P4/R3 account for the 480 delayed reverse links and 15,218 post-write expirations in those runs. Attribute additional nests, missing world items and protected art.",
+      "next": "HOM2 recognized all four synthetic old Builders across two new generations. Test retained review, updated rights, duplicates, loss, retirement, interruption and restoration.",
       "reports": [
         "L1",
         "P2",
-        "R3"
+        "R3",
+        "HOM2"
       ]
     },
     {
@@ -318,7 +319,8 @@
         "R3",
         "E19",
         "HOM1",
-        "E20"
+        "E20",
+        "HOM2"
       ]
     },
     "projectTruth": {
@@ -350,7 +352,8 @@
         "P6",
         "I3",
         "R3",
-        "R4"
+        "R4",
+        "HOM2"
       ]
     },
     "baseAndOmniAI": {
@@ -427,13 +430,16 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "HOM1"
+        "HOM1",
+        "HOM2"
       ]
     },
     "legacyBuilderRecovery": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "HOM2"
+      ]
     },
     "housingBufferAndCitizenship": {
       "phase": "06",
@@ -655,7 +661,8 @@
         "R3",
         "R4",
         "E19",
-        "E20"
+        "E20",
+        "HOM2"
       ]
     },
     "cleanShutdown": {
@@ -665,7 +672,8 @@
         "L1",
         "E2",
         "P1",
-        "I5"
+        "I5",
+        "HOM2"
       ]
     }
   },
@@ -785,7 +793,8 @@
         "P7",
         "E10",
         "R3",
-        "R4"
+        "R4",
+        "HOM2"
       ]
     },
     "coverageReconciliation": {
@@ -1390,6 +1399,13 @@
       "summary": "Distinguish native shelf selection from actually taking a farther shopping route",
       "receipts": [
         "lw69.json.gz"
+      ]
+    },
+    "HOM2": {
+      "utc": "2026-12-25T06:39:11Z",
+      "summary": "Retain legacy Builders, held property and paid deed across two generations",
+      "receipts": [
+        "lw70.json.gz"
       ]
     }
   }
