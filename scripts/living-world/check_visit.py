@@ -1,6 +1,10 @@
 """Cross-check ordinary client, server and persistence observations. Keep incomplete attempts failed."""
 from collections import Counter
+import contextlib
+import copy
+import io
 import sys
+from check_birth import property_cuts
 from check_scale import read, row
 import viewer
 
@@ -55,6 +59,7 @@ def unique(rows, phase):
 def details(b, records):
     by_cut = {}
     saves, rates, actions = [], [], []
+    templates = []
     for text in b["steps"]:
         s = text.split("\t")
         if s[0] == "item":
@@ -62,6 +67,9 @@ def details(b, records):
             items = by_cut.setdefault(int(s[1]), {})
             assert s[2] not in items
             items[s[2]] = tuple(s[3:7])
+        elif s[0] == "template":
+            assert s[2:] == ["500", "500", "1000", "1000"]
+            templates.append(int(s[1]))
         elif s[0] == "save":
             saves.append(s)
         elif s[0] == "skill":
@@ -74,6 +82,8 @@ def details(b, records):
         assert len(items) == r.get("worn", 0)
         if items:
             assert str(r["bag"]) in items
+    if "property" in b:
+        assert templates == list(by_cut)
     if b["index"] < 2:
         assert len(saves) == b["rows"][-1]["saves"] == len(b["strategies"]) == 1
         assert saves[0][2:] == ["True", "True", "1", "True"]
@@ -100,12 +110,57 @@ def details(b, records):
             old, total, m, f = map(int, s[10:14])
             assert old == prior and total == m + f
             print("creation", i, "gain tenths (meditation, focus)", m-med, f-focus)
-            assert 1 <= f-focus <= 4 and (1 <= m-med <= 4 if i >= 2 else m == med)
+            if "property" in b:
+                assert m == f == total == 0, "Practice without recovery during initialization"
+            else:
+                assert 1 <= f-focus <= 4 and (1 <= m-med <= 4 if i >= 2 else m == med)
             prior, med, focus = total, m, f
         assert (med, focus) == (login["med"], login["focus"])
     else:
         assert not actions and not rates
     return by_cut
+
+
+def confirm_property(boots, histories, objects):
+    preserved = None
+    for i, (b, rows, inventory) in enumerate(zip(boots, histories, objects)):
+        records, events = property_cuts(b)
+        occupied = [n for n, r in enumerate(rows, 1) if r["slots"]]
+        assert len(records) == len(occupied)
+        bank = records[0]["bank"]
+        assert (bank == -1) == (i == 0)
+        print("boot", i, "bank callbacks", events)
+        expected = [["add"]] if i == 0 else [["remove", "add"]]
+        if i == 2:
+            expected.append(["remove"])
+        assert [x[0] for x in events] in expected
+        cursor = 0
+        for step, (n, cut) in enumerate(zip(occupied, records)):
+            row = rows[n-1]
+            assert (row["id"], row["phase"], row["bag"]) == (cut["actor"], cut["phase"], cut["pack"])
+            assert row["utc"] <= cut["utc"]
+            while cursor < len(events) and int(events[cursor][1]) == step:
+                event = events[cursor]
+                assert step and records[step-1]["utc"] <= int(event[2]) <= cut["utc"]
+                assert int(event[3]) == cut["actor"] and event[5:7] == ["0", "True"]
+                if event[0] == "remove":
+                    assert bank == int(event[4]) and event[8:] == ["True", "Cleanup.Run"]
+                    bank = -1
+                else:
+                    origin = "Announce.World_Login" if i < 2 else "Statistics.CollectStats"
+                    assert bank == -1 and event[8:] == ["False", origin]
+                    bank = int(event[4])
+                cursor += 1
+            # Exact raw identity at every cut. An empty box may turn over only with a verified event.
+            boxes = {int(k): v for k, v in inventory[n].items() if v[0] == "BankBox"}
+            assert boxes == ({} if bank == -1 else {bank: ("BankBox", "29", "1", "0")})
+            assert cut["bank"] == bank and cut["n"] == (-1 if bank == -1 else 0)
+            if preserved is None:
+                preserved = cut["children"]
+                assert preserved
+                print("carried items", len(preserved), "gold", sum(v[2] for v in preserved.values() if v[1] == "Gold"))
+            assert cut["children"] == preserved
+        assert cursor == len(events)
 
 
 def check(data):
@@ -156,10 +211,48 @@ def check(data):
                 print("boot", i, "cut", cut, "bank", bank)
                 fixed &= i == 0 or last is None or last == bank
                 last = bank
-    assert fixed, "Bank identity changed after load, contents and cause unverified"
-    assert all(all(final[0][k] == r[k] for k in fields[2:]) for r in final)
+    if "bankSite" in data["probes"]:
+        confirm_property(boots, (first, second, final), items)
+        assert all(all(final[0][k] == r[k] for k in fields[2:] if k != "worn") for r in final)
+    else:
+        assert fixed, "Bank identity changed after load, contents and cause unverified"
+        assert all(all(final[0][k] == r[k] for k in fields[2:]) for r in final)
     return True
 
 
+def challenge(data):
+    # Exercise joins and absence guards on copies only.
+    tests = [(1, "property", "remove", None, ""), (2, "property", "remove", 8, "False"),
+             (1, "property", "remove", 5, "1"), (0, "property", "add", 6, "False"),
+             (1, "property", "child", None, ""), (2, "property", "child", 5, "999997"),
+             (1, "property", "bank", 5, "999998"), (0, "steps", "template", 3, "499"),
+             (0, "steps", "rate", 11, "3"), (1, "steps", "save", 2, "False"),
+             (0, "steps", "skill", None, ""), (1, "steps", "item", 7, "False"),
+             (1, "property", "add", 9, "Unknown")]
+    for index, key, prefix, column, value in tests:
+        altered = copy.deepcopy(data)
+        lines = altered["boots"][index][key]
+        n = next(i for i, s in enumerate(lines) if s.startswith(prefix + "\t"))
+        if column is None:
+            del lines[n]
+        else:
+            words = lines[n].split("\t")
+            assert words[column] != value
+            words[column] = value
+            lines[n] = "\t".join(words)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                check(altered)
+        except AssertionError:
+            continue
+        raise AssertionError((prefix, column, value))
+    print("damaged copies rejected", len(tests))
+
+
 if __name__ == "__main__":
-    sys.exit(0 if all([check(read(file)) for file in sys.argv[1:]]) else 1)
+    for file in sys.argv[1:]:
+        data = read(file)
+        if not check(data):
+            sys.exit(1)
+        if "bankSite" in data["probes"]:
+            challenge(data)

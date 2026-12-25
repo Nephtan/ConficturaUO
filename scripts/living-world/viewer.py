@@ -181,7 +181,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
-                                 ("steps", "rate|skill|save|item", 3000)):
+                                 ("steps", "rate|skill|save|item|template", 3000)):
         file = lab.safe(lab.stage / "_lw" / (name + ".tsv"))
         if file.exists():
             lines = file.read_text("utf-8-sig").splitlines()

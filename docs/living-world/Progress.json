@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:02:04Z",
-  "resume": "After G7 verify the player creation path and reconcile V2 bank ownership with ordinary Visit. Continue the held load and economy investigations separately.",
+  "updated": "2026-12-25T08:08:05Z",
+  "resume": "V3 closed and released. Check the observed Statistics.CollectStats allocation and exclusion of residents using sterile controls, then return to capacity, ordinary demand, homes, companions and blind acceptance.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,11 +46,12 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "V2 forced both logout saves, PREVIOUS and read-only cold start verified. Reconcile the bank and contents during cleanup and replay with a new visitor.",
+      "next": "V3 proves visitor login and return with native logout saves, unchanged last generation and all observed property reconciled. Preserve V1 and V2 failures. Check reporting side effects.",
       "reports": [
         "L1",
         "V1",
-        "V2"
+        "V2",
+        "V3"
       ]
     },
     {
@@ -262,7 +263,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Verify G7 via ordinary Blacksmith creation and a cold visitor. Measure exact bank callbacks and all property. Continue mixed and blind gates.",
+      "next": "G7 verified on ordinary Blacksmith start. Check remaining applicable starts, statistics, mixed and blind gates. No independent tester credit.",
       "reports": [
         "E3",
         "E5",
@@ -271,7 +272,8 @@
         "R4",
         "V1",
         "V2",
-        "G7"
+        "G7",
+        "V3"
       ]
     },
     {
@@ -428,7 +430,8 @@
         "P3",
         "P5",
         "V1",
-        "V2"
+        "V2",
+        "V3"
       ]
     },
     "socialiteActivities": {
@@ -640,7 +643,8 @@
       "status": "Active",
       "results": [
         "V1",
-        "V2"
+        "V2",
+        "V3"
       ]
     },
     "regressionSuites": {
@@ -665,7 +669,8 @@
         "V1",
         "V2",
         "G6",
-        "G7"
+        "G7",
+        "V3"
       ]
     },
     "connectedStories": {
@@ -725,7 +730,8 @@
         "V1",
         "V2",
         "G6",
-        "G7"
+        "G7",
+        "V3"
       ]
     },
     "cleanShutdown": {
@@ -738,7 +744,8 @@
         "I5",
         "HOM2",
         "V1",
-        "V2"
+        "V2",
+        "V3"
       ]
     }
   },
@@ -841,7 +848,8 @@
         "V1",
         "V2",
         "G6",
-        "G7"
+        "G7",
+        "V3"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1567,6 +1575,13 @@
       "receipts": [
         "lw84.json.gz",
         "lw85.json.gz"
+      ]
+    },
+    "V3": {
+      "utc": "2026-12-25T08:08:05Z",
+      "summary": "Verify ordinary creation with no passive training and trace empty bank turnover",
+      "receipts": [
+        "lw86.json.gz"
       ]
     }
   }
