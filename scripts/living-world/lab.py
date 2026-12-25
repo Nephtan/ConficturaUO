@@ -258,6 +258,9 @@ def prepare(meta, args):
         env["LW_ARM"] = args.arm
     elif args.probe:
         install(meta, args.probe)
+    if args.probe == "Cadence":
+        import cadence
+        cadence.install(sys.modules[__name__], meta)
     if args.probe == "Town":
         env["LW_PEOPLE"] = str(args.people)
         env["LW_CYCLE"] = str(int(args.cycle))
@@ -400,7 +403,8 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = any(meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
+    dual_cadence = meta["args"]["probe"] == "Cadence" or any(
+        meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     if file.exists():
         if meta["args"].get("slots"):
             count = int(safe(folder / "locked.tsv").read_text())
@@ -483,6 +487,9 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    automatic = args.probe == "Cadence" and index == 1
+    if args.probe == "Cadence" and not automatic:
+        seconds = 8
     if (args.probe == "Visit" and index == 2) or (args.probe == "Leases" and index == 1):
         seconds = 8
     if args.request_gate and write and index:
@@ -491,7 +498,7 @@ def launch(meta, args, env, index, write):
         seconds = 8
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
-    env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
+    env.update(LW_SAVE="1" if write and not automatic else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     import machine
     arch = ("x64" if args.arch == "x86" else "x86") if args.other_reader and index % 2 else args.arch
     machine.select(sys.modules[__name__], meta, arch)
@@ -514,6 +521,8 @@ def launch(meta, args, env, index, write):
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
     action = "post-logout cut" if client else "save" if write else "read"
+    if automatic:
+        action = "wait for configured timer"
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
     with safe(stage / "console.txt").open("wb") as log:
@@ -562,6 +571,9 @@ def launch(meta, args, env, index, write):
                 client.finish()
             if args.probe == "Visit":
                 viewer.collect(sys.modules[__name__], event)
+            if args.probe == "Cadence":
+                import cadence
+                cadence.collect(sys.modules[__name__], event, folder)
             if args.probe == "Leases" and (folder / "leases.tsv").exists():
                 data = safe(folder / "leases.tsv").read_text("utf-8-sig").splitlines()
                 require(0 < len(data) < 3000 and all(re.fullmatch(
@@ -733,8 +745,12 @@ def launch(meta, args, env, index, write):
         event["books"] = observed
     require((folder / "done").exists() and (folder / "done").read_text() == "shutdown"
             and event["audited"] and rows[0]["kind"] == "started"
-            and rows[-1]["kind"] == ("saved" if write else "end"), "Incomplete boot or listener evidence")
-    if write:
+            and rows[-1]["kind"] == ("saved" if write and not automatic else "end"),
+            "Incomplete boot or listener evidence")
+    if automatic:
+        require(write and not (folder / "save.tsv").exists(), "Unexpected manual cut")
+        cadence.archive(sys.modules[__name__], meta, event)
+    elif write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
         if args.twice:
@@ -800,7 +816,8 @@ def main():
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice"])
+                                             "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
+                                             "Cadence"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -934,6 +951,10 @@ def main():
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity or args.request_gate),
                 "Town bounds")
+    elif args.probe == "Cadence":
+        require(args.world == "empty" and args.cold and args.seconds == 675 and args.periods == 2 and
+                args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
+                args.people == 0, "Sterile automatic save bounds")
     elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and

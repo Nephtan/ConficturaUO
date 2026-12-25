@@ -1,0 +1,149 @@
+// Synthetic custody fixture. Never invoke, reschedule or drain the timer under test.
+using System;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Cadence
+    {
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static long tick, backup, saving, returned, drained;
+        private static int boot, calls, info, rotations, pulse;
+        private static bool moved, reversed;
+        private static ResidentMobile holder;
+        private static Pickaxe tool;
+
+        public static void Initialize()
+        {
+            boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (!Core.Service || Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                boot < 0 || boot > 2 || (boot == 0) != (Environment.GetEnvironmentVariable("LW_SAVE") == "1"))
+                throw new InvalidOperationException("Sterile timer conditions");
+            Session.Observed += Observe;
+        }
+
+        private static void Admit()
+        {
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(2683, 3269, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                if (ResidentRegistry.Count != 0 ||
+                    !ResidentRegistry.Create(staff, "Socialite", "cadence").StartsWith("Created."))
+                    throw new InvalidOperationException("Timer admission");
+                ResidentRegistry.Pause(true);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            // A distinguished test item, never counted as earnings.
+            ResidentRegistry.DirectoryBodies()[0].Backpack.DropItem(new Pickaxe());
+        }
+
+        private static void Record(string kind)
+        {
+            Container pack = holder.Backpack;
+            Container bank = holder.FindBankNoCreate();
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(holder);
+            if (!ResidentRegistry.Paused || ResidentRegistry.Count != 1 || profile == null ||
+                profile.Request != "cadence" || profile.Id != holder.ProfileKey ||
+                holder.Account != null || holder.NetState != null || !holder.Alive ||
+                pack == null || bank == null || pack.Parent != holder || bank.Parent != holder)
+                throw new InvalidOperationException("Unexpected timer cohort");
+            Item[] carried = pack.FindItemsByType(typeof(Pickaxe));
+            Item[] stored = bank.FindItemsByType(typeof(Pickaxe));
+            if (carried.Length + stored.Length != 1)
+                throw new InvalidOperationException("Timer stock");
+            Pickaxe found = (Pickaxe)(carried.Length == 1 ? carried[0] : stored[0]);
+            if ((tool != null && tool != found) || found.RootParent != holder || found.Deleted ||
+                found.Parent != (carried.Length == 1 ? pack : bank))
+                throw new InvalidOperationException("Timer ownership");
+            tool = found;
+            File.AppendAllText("_lw/cadence.tsv", String.Join("\t", new object[] { kind, Clock.ElapsedTicks,
+                holder.Serial.Value, pack.Serial.Value, bank.Serial.Value, tool.Serial.Value, tool.UsesRemaining,
+                carried.Length, stored.Length, holder.X, holder.Y, holder.Z, holder.Map.MapIndex, profile.IntentEpoch,
+                ResidentRegistry.Healthy, ResidentStore.Writing }) + Environment.NewLine);
+        }
+
+        // The four markers surround unmodified native calls in the staged AutoSave script.
+        internal static void Tick()
+        {
+            ++calls;
+            tick = Clock.ElapsedTicks;
+        }
+
+        internal static void Backup(bool didMove, int files, int rotated)
+        {
+            backup = Clock.ElapsedTicks;
+            moved = didMove;
+            info = files;
+            rotations = rotated;
+        }
+
+        internal static void Saving()
+        {
+            saving = Clock.ElapsedTicks;
+        }
+
+        internal static void Returned()
+        {
+            returned = Clock.ElapsedTicks;
+            Core.Slice += Watch;
+        }
+
+        private static void Watch()
+        {
+            if (ResidentStore.Writing)
+                return;
+            drained = Clock.ElapsedTicks;
+            Core.Slice -= Watch;
+            ResidentStore.SaveTime[] history = ResidentStore.History();
+            if (history.Length != 1 || !history[0].Written || history[0].Residents != 1)
+                throw new InvalidOperationException("Automatic generation");
+            File.AppendAllText("_lw/cadence.tsv", String.Join("\t", new object[] { "timer", calls,
+                Stopwatch.Frequency, tick, backup, saving, returned, drained, moved, info, rotations,
+                history[0].Number, history[0].Residents, (long)(history[0].WriterMs * 1000) }) + Environment.NewLine);
+            Record("published");
+        }
+
+        private static void Observe(string kind)
+        {
+            if (kind == "started")
+            {
+                Clock.Start();
+                if (boot == 0)
+                    Admit();
+                holder = ResidentRegistry.DirectoryBodies()[0];
+                Record("started");
+                if (boot == 1)
+                {
+                    holder.FindBankNoCreate().DropItem(tool);
+                    Record("placed");
+                    Session.EarlyFinish = delegate { return reversed && pulse >= 3; };
+                }
+            }
+            else if (kind == "pulse" && drained > 0)
+            {
+                ++pulse;
+                if (!reversed)
+                {
+                    // Unsaved negative control. The cold reader must still see the banked pickaxe.
+                    holder.Backpack.DropItem(tool);
+                    Record("unsaved");
+                    reversed = true;
+                }
+            }
+            else if (kind != "pulse")
+                Record(kind);
+        }
+    }
+}

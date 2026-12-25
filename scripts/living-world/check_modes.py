@@ -94,6 +94,14 @@ def check():
     assert accepts("--probe", "Reserve", "--skill-locks") == "Sterile lock controls only"
     checks += 2
     timing = ("--probe", "Regeneration")
+    cadence = ("--probe", "Cadence", "--seconds", "675", "--periods", "2")
+    assert accepts(*cadence) is not True and accepts(*cadence, "--cold") is True
+    checks += 2
+    for flags in (("--world", "frozen"), ("--seconds", "674"), ("--cpu", "dual"), ("--arch", "x64"),
+                  ("--slots",), ("--overlay", "invalid"), ("--periods", "1"), ("--skill-locks",),
+                  ("--source", "4a549cf5"), ("--profile",), ("--people", "1"), ("--visit-report",)):
+        assert accepts(*cadence, "--cold", *flags) is not True
+        checks += 1
     practice = ("--probe", "Practice", "--seconds", "10")
     assert accepts(*practice) is not True and accepts(*practice, "--cold") is True
     checks += 2
