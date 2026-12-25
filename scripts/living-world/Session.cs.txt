@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Server;
 using Server.Accounting;
 using Server.Diagnostics;
@@ -23,6 +24,34 @@ namespace LW
         private static int saves;
         private static bool ended;
         private static int limit;
+        private static int loops, batchPeak, carried;
+        private static long batches;
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentThread();
+
+        [DllImport("kernel32.dll")]
+        private static extern bool GetThreadTimes(IntPtr thread, out long start, out long end,
+            out long kernel, out long user);
+
+        private static long GameTime()
+        {
+            long start, end, kernel, user;
+            if (!GetThreadTimes(GetCurrentThread(), out start, out end, out kernel, out user))
+                throw new InvalidOperationException("Thread CPU");
+            return kernel + user;
+        }
+
+        private static void CompletedLoop()
+        {
+            // Timer.Slice owns its queue lock through dispatch. New entries cannot arrive
+            // inside the drain. A synchronous failure before this callback stops the run.
+            int depth = (int)QueueLength.GetValue(null);
+            ++loops;
+            batches += depth;
+            batchPeak = Math.Max(batchPeak, depth);
+            carried += Math.Max(depth - Timer.BreakCount, 0);
+        }
 
 #if NATIVE_CONTROL
         private static string Health { get { return "absent"; } }
@@ -81,6 +110,7 @@ namespace LW
                     "\t" + preparation.Elapsed.Ticks);
             }
             Clock.Start();
+            Core.Slice += CompletedLoop;
             Report("started");
             Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), delegate { Report("pulse"); });
             Timer.DelayCall(TimeSpan.FromSeconds(limit), End);
@@ -97,8 +127,12 @@ namespace LW
                     NetState.Instances.Count, World.Mobiles.Count, World.Items.Count, Bodies,
                     Active, Health, saves, p.WorkingSet64,
                     p.PrivateMemorySize64, p.VirtualMemorySize64, p.HandleCount, QueueLength.GetValue(null),
-                    p.TotalProcessorTime.Ticks, GC.CollectionCount(2) }) + Environment.NewLine);
+                    p.TotalProcessorTime.Ticks, GC.CollectionCount(2), GameTime(), loops, batches,
+                    batchPeak, carried, Timer.BreakCount, GC.CollectionCount(0), GC.CollectionCount(1),
+                    GC.GetTotalMemory(false), p.Threads.Count }) + Environment.NewLine);
             }
+            loops = batchPeak = carried = 0;
+            batches = 0;
         }
 
         private static void End()

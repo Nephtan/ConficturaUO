@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:00:52Z",
-  "resume": "Hold population increases. Retain interrupted numeric rows, diagnose Timer.Slice and repeat at same load.",
+  "updated": "2026-12-25T02:12:17Z",
+  "resume": "First profile ordinary purchases under the existing spending cap. Exercise the safe ramp, then compare personal planning against equivalent budgets with the original checkout intact.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -141,13 +141,14 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Trace shortage refill through actual settlement and downstream use, including no sale.",
+      "next": "Profile personal budget denials and independent shop access. Replicate iron and address medical supply without borrowing a buyer.",
       "reports": [
         "E1",
         "E2",
         "E3",
         "E4",
-        "E5"
+        "E5",
+        "E6"
       ]
     },
     {
@@ -231,13 +232,14 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Reconcile remaining 250-minute, 200-minute, daily and color maintenance costs. Check full-host and six-processor controls, population ramp and service tails.",
+      "next": "Admission-only native scale ladders with timer depth, game CPU and same-start replicas. Both saves above target.",
       "reports": [
         "L1",
         "E2",
         "P0",
         "Pdiag",
-        "Pplots"
+        "Pplots",
+        "E6"
       ]
     }
   ],
@@ -328,7 +330,8 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "E4"
+        "E4",
+        "E6"
       ]
     },
     "earnedPrivateHomes": {
@@ -352,7 +355,8 @@
       "results": [
         "E1",
         "E3",
-        "E4"
+        "E4",
+        "E6"
       ]
     },
     "economicAgency": {
@@ -363,7 +367,8 @@
         "E2",
         "E3",
         "E4",
-        "E5"
+        "E5",
+        "E6"
       ]
     },
     "professionLivelihoods": {
@@ -373,14 +378,16 @@
         "E1",
         "E2",
         "E4",
-        "E5"
+        "E5",
+        "E6"
       ]
     },
     "residentExchange": {
       "phase": "06",
       "status": "Active",
       "results": [
-        "E5"
+        "E5",
+        "E6"
       ]
     },
     "residentHomeVendors": {
@@ -452,7 +459,8 @@
         "Pplots",
         "E3",
         "E4",
-        "E5"
+        "E5",
+        "E6"
       ]
     },
     "restoreRollback": {
@@ -490,13 +498,15 @@
       "status": "Active",
       "results": [
         "A1",
-        "E4"
+        "E4",
+        "E6"
       ]
     },
     "P2": {
       "status": "Active",
       "results": [
-        "E4"
+        "E4",
+        "E6"
       ]
     },
     "P3": {
@@ -912,6 +922,13 @@
       "summary": "Mixed ten stopped on timer queue growth",
       "receipts": [
         "lw21.json.gz"
+      ]
+    },
+    "E6": {
+      "utc": "2026-12-25T02:12:17Z",
+      "summary": "A resident supply chain closes, a merchant restocks and a personal limit repeats",
+      "receipts": [
+        "lw22.json.gz"
       ]
     }
   }

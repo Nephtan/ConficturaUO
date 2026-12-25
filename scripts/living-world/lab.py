@@ -44,7 +44,9 @@ pins = {
     "server": ("c108580aee09a6896ddf08a07aa05e1923fba71772e7bc9c153ff5fcd931f212",
                ("sockets", "audit")),
     "host_comparison": ("722d26f196fcc99ff6eff6ff779111078f3c57649c5a97c41253d17dfb509986",
-                        ("topology", "affinity", "set_local"))
+                        ("topology", "affinity", "set_local")),
+    "rig_watch": ("0e5e31f9a0700063c06a6bb2f6e1174e05913e4788d7b763dd6be2600252e5ad",
+                  ("memory",))
 }
 
 
@@ -98,6 +100,7 @@ def preflight():
     require(git("merge-base", ref, "HEAD") == ref, "Wrong base")
     space()
     helpers()
+    headroom()
     scratch.mkdir(exist_ok=True, parents=True)
     require(bool(git("check-ignore", "output/lw")), "Scratch must be ignored")
 
@@ -276,11 +279,17 @@ def install(meta, name):
     meta["probes"][name] = sha(dest)
 
 
+def headroom():
+    values = memory()
+    require(min(values[1], values[3]) >= 2*GiB, "Low host memory or commit")
+    return values
+
+
 fields = ("kind ms cpu word accounts clients mobiles items bodies residents healthy saves working private virtual "
-          "handles queue processorTicks gc2").split()
+          "handles queue processorTicks gc2 gameTicks loops incoming peak carry breakCount gc0 gc1 managed threads").split()
 
 
-def samples(folder, meta):
+def samples(folder, meta, event):
     file = folder / "counts.tsv"
     rows = []
     if file.exists():
@@ -291,17 +300,20 @@ def samples(folder, meta):
                     all(x.isdecimal() for i, x in enumerate(row) if i not in (0, 10)),
                     "Invalid numeric observation")
             record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
+            rows.append(record)
+            event["rows"] = rows
             require(record["virtual"] + 256*MiB < meta["addressLimit"] and record["clients"] ==
                     record["accounts"] == 0, "Headroom or connection stop")
-            if rows and record["kind"] == "pulse":
-                require(record["ms"] - rows[-1]["ms"] <= 20000, "Sample gap")
-            rows.append(record)
+            require(record["carry"] == 0, "Unfinished timer batch")
+            if len(rows) > 1 and record["kind"] == "pulse":
+                require(record["ms"] - rows[-2]["ms"] <= 20000, "Sample gap")
         if len(rows) >= 5:
             for key in ("queue", "handles"):
                 require(not all(a[key] < b[key] for a, b in zip(rows[-5:], rows[-4:])), "Growth of " + key)
     queues = folder / "queues.tsv"
     if queues.exists():
         counters = [list(map(int, x.split("\t"))) for x in queues.read_text().splitlines()]
+        event["queues"] = counters
         if len(counters) >= 5:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
                 require(not all(a[i] < b[i] for a, b in zip(counters[-5:], counters[-4:])), "Growth of " + key)
@@ -338,7 +350,7 @@ def launch(meta, args, env, index, write):
     folder.mkdir()
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
-    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0)
+    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()])
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     available(port)
@@ -362,7 +374,8 @@ def launch(meta, args, env, index, write):
                 require(now - start < seconds + 150, "Service time limit")
                 if now >= check:
                     space()
-                    rows = samples(folder, meta)
+                    event["host"].append(headroom())
+                    rows = samples(folder, meta, event)
                     if rows:
                         if not ready:
                             ready = now
@@ -400,7 +413,7 @@ def launch(meta, args, env, index, write):
                 and observed[6] == ("absent" if native_control else "True"), "Environment record")
         event["environment"] = observed
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
-    rows = samples(folder, meta)
+    rows = samples(folder, meta, event)
     event["rows"] = rows
     if args.probe == "NativeMarket":
         data = (folder / "public.tsv").read_text().splitlines()
@@ -524,6 +537,8 @@ def main():
         except Exception as reason:
             diagnostics()
             meta["failure"] = type(reason).__name__
+            if isinstance(reason, RuntimeError) and re.fullmatch(r"[a-zA-Z -]{1,80}", str(reason)):
+                meta["stop"] = str(reason)
             raise
         finally:
             meta["end"] = utc()
