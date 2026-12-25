@@ -130,7 +130,7 @@ def evidence(meta, folder):
         counts = re.findall(r"(\d+) (?:production component )?assertions", output)
         if counts:
             meta["assertions"][name] = [int(n) for n in counts]
-        errors = set(re.findall(r"\b(?:[A-Za-z]+Exception|CS\d{4}|MSB\d{4})\b", output))
+        errors = set(re.findall(r"\b(?:[A-Za-z]*Exception|CS\d{4}|MSB\d{4})\b", output))
         if errors:
             meta["errors"][name] = sorted(errors)
     if meta["name"] == "Stabling":
@@ -144,7 +144,15 @@ def evidence(meta, folder):
         meta["results"] = {}
         for path in folder.glob("*.result.json"):
             result = json.loads(read(path))
-            meta["results"][result["stage"]] = [result[k] for k in ("passed", "reason", "exit_code")]
+            key = result["stage"]
+            meta["results"][key] = [result[k] for k in ("passed", "reason", "exit_code")]
+            # Only these synthetic cases run without a save. Keep assertion text and method names.
+            if not result["passed"] and key.endswith("-run") and key[:-4] in meta["selected"]:
+                lines = read(folder / (key + ".log"))
+                failed = re.findall(r"(?m)^.*?FAILED: ([-a-zA-Z0-9_ +.,:()/=]{1,160})$", lines)
+                methods = re.findall(r"(?m)^\s+at ([A-Za-z0-9_.]+)\(", lines)
+                meta["diagnostic"] = dict(stage=key, failed=failed[:3], methods=methods[:8])
+                print(meta["diagnostic"], flush=True)
         return (len(meta["negative"]) == 5 and all(
             meta["results"].get(key) == [True, None, 0] for key in modes[:2] +
             [case + "-" + step for case in meta["selected"] for step in ("compile", "run")]))
@@ -177,7 +185,9 @@ def run(meta, args):
         meta.update(hashGuard="Original save hashes unchanged." in output, smoke="Startup smoke passed" in output)
         if proc.returncode:
             # Never echo copied-world output. Retain stage names, source line references and hashes.
-            if args.name != "Stabling" or "regression" not in meta["passedStages"]:
+            if args.name == "Foundation":
+                print("Foundation failed at step", index, flush=True)
+            elif args.name != "Stabling" or "regression" not in meta["passedStages"]:
                 for line in output.splitlines()[-20:]:
                     print(line.replace(str(base), "@stage"), flush=True)
             else:
