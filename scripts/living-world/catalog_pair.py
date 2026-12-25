@@ -6,7 +6,7 @@ import re
 
 from matched import Parent
 import vendor_census
-from catalog_checks import pilot, difference, measurements
+from catalog_checks import pilot, difference, measurements, roles
 from vendor_review import independent
 
 
@@ -50,14 +50,14 @@ def collect(lab, event, folder):
     event["catalogEvents"] = lines
 
 
-def sample(boot, mode):
+def sample(boot, mode, expected_roles):
     raw = boot["vendors"]
     assert sha256(("\n".join(raw)+"\n").encode()).hexdigest() == boot["catalogHash"]
     assert boot["rows"] and all(not any(r[key] for key in ("clients", "carry", "bodies", "residents"))
                                 for r in boot["rows"])
     write = boot["save"]
     result = vendor_census.parse(raw, boot["index"], "end" if write else "started")
-    group = pilot(result)
+    group = pilot(result, expected_roles)
     assert len(group["shops"]) == len(result["shops"])
     stages = {uid: [] for uid in group["shops"]}
     for line in boot["catalogEvents"]:
@@ -86,7 +86,7 @@ def order(data):
 
 def compare(lab, args, meta, env):
     first = meta["boots"][0]
-    prior, imports = sample(first, "parent")
+    prior, imports = sample(first, "parent", roles(meta))
     origin = Parent(lab, first["pair"])
     current = origin.pair
     manifest = meta["catalogPair"] = dict(driver=lab.sha(Path(__file__)), parent=current, arms=[],
@@ -105,7 +105,7 @@ def compare(lab, args, meta, env):
             arm["indices"].append(idx)
             lab.launch(meta, args, env, idx, write)
             event = meta["boots"][-1]
-            group, versions = sample(event, name)
+            group, versions = sample(event, name, roles(meta))
             if write:
                 lab.require(not difference(prior, group), "Catalog prewrite mismatch")
                 before = group
@@ -141,12 +141,12 @@ def check(data):
     assert not data["edits"] and a["slots"] and a["world"] == "frozen" and a["seconds"] == 8
     assert a["arch"] == "x86" and a["cpu"] == "dual" and a["cold"] and not a["people"]
     base = data["boots"][0]
-    parent, origins = sample(base, "parent")
+    parent, origins = sample(base, "parent", roles(data))
     print(a["label"], "imports", dict(origins), measurements(parent))
     for name, branch in views(data):
         _, before, cold = branch["boots"]
-        left, _ = sample(before, name)
-        right, _ = sample(cold, name)
+        left, _ = sample(before, name, roles(data))
+        right, _ = sample(cold, name, roles(data))
         assert not difference(parent, left)
         changes = vendor_census.changes(left, right)
         raw = independent(dict(boots=[before, cold]), changes)

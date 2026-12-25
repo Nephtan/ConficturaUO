@@ -7,17 +7,18 @@ from stock import ore
 tiny = 0x19B7
 
 
-def extraction(data, actor):
+def extraction(data, actor, grade="Iron", by_event=False):
     """Follow a single worker through the saved prefix, never across siblings."""
+    mineral, refined = grade + "Ore", grade + "Ingot"
     lots, instruments, ingots = {}, {}, {}
     gaps, pairs, unresolved, custody = [], [], [], []
 
     def balance(index, stamp):
         actual = {k: (int(a[4]), int(a[5])) for k, a in stamp["assets"].items()
-                  if a[0] == str(actor) and a[3] == "IronOre"}
+                  if a[0] == str(actor) and a[3] == mineral}
         expected = {k: (v["n"], v["art"]) for k, v in lots.items()}
         if actual != expected:
-            gaps.append((index, stamp["mark"], "raw iron custody", actual, expected))
+            gaps.append((index, stamp["mark"], "raw "+grade.lower()+" custody", actual, expected))
             # Keep an explicit gap and stop carrying the old charge for a changed or absent lot.
             for k in list(lots):
                 if actual.get(k) != expected[k]:
@@ -37,7 +38,7 @@ def extraction(data, actor):
             gaps.append((idx, "missing asset census"))
         harvest = []
         smelt = None
-        for v in rows:
+        for ordinal, v in enumerate(rows):
             tag, ms = v[1], int(v[0])
             if tag not in ("cash", "made", "swing", "combine", "use") or int(v[2]) != actor:
                 continue
@@ -49,37 +50,43 @@ def extraction(data, actor):
                 x = row(made, v)
                 if x["source"] == "Gather":
                     harvest.append(x)
-                elif x["source"] == "Smelt" and x["product"] == "IronIngot":
+                elif x["source"] == "Smelt" and x["product"] == refined:
                     if smelt is None:
                         gaps.append((idx, ms, "unpaired ingot output", x["item"]))
                     else:
-                        smelt["results"].append(x)
+                        smelt["results"].append((ordinal, x))
             elif tag == "swing":
                 x = row(swing, v)
                 if x["skill"] == "Mining":
                     if x["start"] - x["end"] == 1 and len(harvest) == 1 and x["miss"] == "False":
                         raw = harvest[0]
-                        if raw["product"] == "IronOre":
+                        if raw["product"] == mineral:
                             key, tool = raw["item"], x["tool"]
                             assert key not in lots and raw["units"] > 0 and raw["packed"] == "True"
                             lots[key] = dict(n=raw["units"], art=raw["art"], ore=[key], tools=[tool],
                                              wear=instruments.get(tool), loss=0)
+                            if by_event:
+                                lots[key]["charged"] = [(idx, ordinal, tool, key)]
                     elif harvest or x["miss"] != "True":
                         gaps.append((idx, ms, "unmatched yield", len(harvest)))
                 harvest.clear()
-            elif tag == "combine" and v[5] == "IronOre":
+            elif tag == "combine" and v[5] == mineral:
                 keep, donor = int(v[3]), int(v[4])
-                assert keep != donor and v[6:] == ["IronOre", str(tiny), str(tiny), "2", "True", "True"]
+                assert keep != donor and v[6:] == [mineral, str(tiny), str(tiny), "2", "True", "True"]
                 a, b = lots.get(keep), lots.pop(donor, None)
                 if not a or not b or any(x["n"] != 1 or x["art"] != tiny for x in (a, b)):
                     gaps.append((idx, ms, "untracked combination", keep, donor))
                     lots.pop(keep, None)
                     continue
-                assert not set(a["ore"]).intersection(b["ore"])
+                # Across restarts an old, consumed donor serial may be issued again.
+                identity = "charged" if by_event else "ore"
+                assert not set(a[identity]).intersection(b[identity])
+                if by_event:
+                    a["charged"].extend(b["charged"])
                 a.update(n=2, ore=a["ore"]+b["ore"], tools=a["tools"]+b["tools"], loss=a["loss"]+b["loss"],
                          wear=None if a["wear"] is None or b["wear"] is None else a["wear"] + b["wear"])
                 pairs.append((idx, ms, keep, donor))
-            elif tag == "use" and v[3] == "ore" and v[6] == "IronOre":
+            elif tag == "use" and v[3] == "ore" and v[6] == mineral:
                 item, n, art = int(v[5]), int(v[7]), int(v[8])
                 if v[4] == "before":
                     assert smelt is None
@@ -96,15 +103,18 @@ def extraction(data, actor):
                     assert smelt and v[4] == "after" and item == smelt["item"]
                     raw = lots.get(item)
                     out = smelt["results"]
-                    lost = smelt["size"] - ore(art, n) - 2 * sum(y["units"] for y in out)
+                    lost = smelt["size"] - ore(art, n) - 2 * sum(y["units"] for _, y in out)
                     assert lost >= 0
                     if out:
                         if raw and len(out) == 1 and n == 0 and lost == 0:
-                            product = out[0]
-                            assert product["item"] not in ingots and product["packed"] == "True"
-                            ingots[product["item"]] = dict(units=product["units"], assembledMs=ms, boot=idx,
-                                                           ore=raw["ore"], tools=raw["tools"], wear=raw["wear"],
-                                                           lostHalfIngots=raw["loss"])
+                            birth, product = out[0]
+                            key = (idx, birth) if by_event else product["item"]
+                            assert key not in ingots and product["packed"] == "True"
+                            ingots[key] = dict(units=product["units"], assembledMs=ms, boot=idx,
+                                               ore=raw["ore"], tools=raw["tools"], wear=raw["wear"],
+                                               lostHalfIngots=raw["loss"])
+                            if by_event:
+                                ingots[key].update(charged=raw["charged"], item=product["item"], product=refined)
                         else:
                             gaps.append((idx, ms, "uncertain smelt", item))
                             lots.pop(item, None)

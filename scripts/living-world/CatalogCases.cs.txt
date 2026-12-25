@@ -339,6 +339,7 @@ namespace LW
             Exercise(new Blacksmith());
             Exercise(new IronWorker());
             Exercise(new Miner());
+            Exercise(new Weaponsmith());
             Log.Add("done\t" + Checks + "\t" + Rejected);
             File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
         }

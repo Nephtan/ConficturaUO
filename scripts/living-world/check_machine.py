@@ -4,6 +4,16 @@ import sys
 from check_scale import read
 
 
+def published(boot):
+    mark = boot["publication"]
+    # Capture is inside Save. Publish can overlap it. Neither residual measures scheduler delay.
+    return (0 < mark["sequence"] == boot["pair"]["sequence"] and
+            mark["people"] == boot["rows"][-1]["bodies"] and
+            0 <= boot["pauseMs"] <= boot["drainMs"] and
+            0 <= mark["captureUs"] <= 1000*boot["pauseMs"]+1 and
+            0 <= mark["writerUs"] <= 1000*boot["drainMs"]+1)
+
+
 def check(data):
     if "catalogPair" in data and data["success"]:
         from catalog_pair import views
@@ -63,6 +73,9 @@ def check(data):
             assert manual_cut(boot), "Unreconciled Town save or rotation"
             assert not ("configuration" in data and args["seconds"] > 480), "Unsupported configured Town span"
         if boot["save"] and data["success"]:
+            if "manualWriter" in data:
+                assert data["manualWriter"] == 1 and published(boot)
+                print("  publisher", boot["publication"])
             strategy = "dual" if args["cpu"] == "dual" or 1 < core <= 16 else "parallel" if core > 16 else "standard"
             assert boot["strategies"] and set(boot["strategies"]) == {strategy}
             if pair and "sequence" in pair:

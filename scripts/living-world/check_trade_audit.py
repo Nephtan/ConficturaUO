@@ -4,7 +4,8 @@ import json
 import sys
 
 from check_chain import cash, goods, moves
-from check_cycle import samples
+from check_cycle import samples, work_blocks
+from catalog_checks import roles
 from check_scale import read
 from check_town import row
 from check_work_pair import rows
@@ -14,11 +15,10 @@ from market_window import manual_cut
 position = "ms tag shop index missing books book slot count product limit original".split()
 point = "ms tag actor shop role action code region facet x y z map sx sy sz prior kind now".split()
 sale = {"Sale", "Recovery"}
-pilots = {"Miner": 16, "Blacksmith": 33, "IronWorker": 6}
 TICKS = 10**7
 
 
-def imports(stream, version):
+def imports(stream, version, pilots):
     shops, charges = {}, {}
     for i, v in enumerate(stream):
         if v[1] == "opened":
@@ -51,10 +51,10 @@ def imports(stream, version):
     return shops, list(charges.values())
 
 
-def inspect(boot, clocks):
+def inspect(boot, clocks, pilots, article_after_sale):
     stream = rows(boot)
     index = boot["index"]
-    shops, charges = imports(stream, 4 if index else 1)
+    shops, charges = imports(stream, 4 if index else 1, pilots)
     if clocks:
         assert clocks == shops, "Unaccounted restock change across cold opening"
     clocks.update(shops)
@@ -64,7 +64,7 @@ def inspect(boot, clocks):
     assert all(x[2] == "0" for x in stream if x[1] == "flush")
     issues, contacts, visits = [], [], []
     arrival = pending = current = None
-    payments = iter(moves(stream, issues))
+    payments = iter(moves(stream, issues, article_after_sale))
     for i, v in enumerate(stream):
         tag = v[1]
         if tag == "counter":
@@ -160,10 +160,10 @@ def audit(data):
             assert not data["success"]
             break
         assert boot["index"] == len(stages) and manual_cut(boot)
-        stages.append(inspect(boot, clocks))
+        stages.append(inspect(boot, clocks, roles(data), data["flow"].get("articleAfterSale", False)))
     ended = data["success"]
     if ended:
-        assert [s["saved"] for s in stages] == [True, True, True, False]
+        assert [s["saved"] for s in stages] == [True]*(1+2*work_blocks(data)) + [False]
     missing = sum(p["unplaced"] for s in stages for p in s["charges"])
     return dict(ended=ended, source=data["source"], world=a["label"], unplaced=missing, stages=stages)
 

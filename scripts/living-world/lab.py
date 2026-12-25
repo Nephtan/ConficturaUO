@@ -286,6 +286,10 @@ def prepare(meta, args):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
+    measure = args.probe == "CatalogPair" or args.trade_audit
+    env["LW_WRITER"] = str(int(measure))
+    if measure:
+        meta["manualWriter"] = 1
     if args.slots:
         install(meta, "Slots")
     if native_control:
@@ -773,9 +777,9 @@ def launch(meta, args, env, index, write):
         event["preparation"] = dict(ilBytes=size, ticks=ticks)
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
-        require(len(data) == 10 and all(re.fullmatch(
-            r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner)(?:\t[0-9]+){2,5}", x) for x in data[:-1])
-                and re.fullmatch(r"done\t[0-9]+\t21", data[-1]), "Catalog case evidence")
+        require(len(data) == 13 and all(re.fullmatch(
+            r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner|Weaponsmith)(?:\t[0-9]+){2,5}", x)
+                for x in data[:-1]) and re.fullmatch(r"done\t[0-9]+\t28", data[-1]), "Catalog case evidence")
         event["catalog"] = data
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
@@ -899,6 +903,14 @@ def launch(meta, args, env, index, write):
     elif write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
+        if meta.get("manualWriter"):
+            from check_machine import published
+            report = safe(folder / "writer.tsv").read_text("utf-8-sig")
+            require(not args.twice and re.fullmatch(r"[0-9]{1,19}(?:\t[0-9]{1,19}){3}", report),
+                    "Missing writer observation")
+            event["publication"] = dict(zip(("sequence", "people", "captureUs", "writerUs"),
+                                            map(int, report.split("\t"))))
+            require(published(event), "Writer sequence or clock mismatch")
         if args.twice:
             pause, drain, freq = map(int, (folder / "second.tsv").read_text().split())
             require(event["pair"]["sequence"] == 2 and len(event["strategies"]) == 2, "Second save not confirmed")
@@ -984,6 +996,7 @@ def main():
     parser.add_argument("--continuity", action="store_true")
     parser.add_argument("--journey", action="store_true")
     parser.add_argument("--trade-audit", action="store_true")
+    parser.add_argument("--follow-miner", action="store_true", help="One further 2 x 480s block only on incomplete productive mining")
     parser.add_argument("--district", type=int, help="One-based town row in the archived settlement table")
     parser.add_argument("--field-trace", action="store_true")
     parser.add_argument("--service-origin", action="store_true")
@@ -1047,6 +1060,11 @@ def main():
             "Journey requires two ordinary configured work periods")
     require(not args.trade_audit or (args.journey and not args.roster and not args.service_origin),
             "Ordinary four-person trade witness only")
+    require(not args.follow_miner or (args.trade_audit and args.probe == "Town" and args.district is None and
+                                      args.keep_register and not args.field_trace and not args.profile and
+                                      not args.drain and not args.queue_audit and args.world == "frozen" and
+                                      args.cold and args.periods == 2 and args.seconds == 480 and __debug__),
+            "Mining continuation requires the ordinary configured Umbra cohort")
     require(args.district is None or (args.journey and 1 <= args.district <= 34),
             "An alternate district requires the ordinary journey cohort and a registered town")
     require(not args.field_trace or (args.journey and args.district is not None),
@@ -1210,12 +1228,37 @@ def main():
                 work_pair.compare(sys.modules[__name__], args, meta, env)
             elif args.cold and args.probe != "Visit":
                 final_read = args.periods + int(args.cycle)
-                for index in range(1, final_read + 1):
+                index = 1
+                if args.follow_miner:
+                    from check_cycle import follow_miner, mining_generation
+                    from check_trade_audit import imports, roles, rows
+                    mining_generation(meta, meta["boots"][0])
+                    _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
+                    require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
+                while index <= final_read:
                     parent = meta["boots"][-1]["pair"]
                     require(verify_pair() == parent, "Child source drift")
                     launch(meta, args, env, index, index < final_read)
                     if index == final_read:
                         require(verify_pair() == parent, "Unexpected child writes")
+                        if args.follow_miner:
+                            meta["boots"][-1]["previous"] = verify_pair(previous=True)
+                            require(meta["boots"][-1]["previous"] == meta["boots"][-3]["pair"],
+                                    "Changed previous mining generation")
+                    elif args.follow_miner:
+                        event = meta["boots"][-1]
+                        event["previous"] = verify_pair(previous=True)
+                        mining_generation(meta, event)
+                        if index == args.periods:
+                            decision = meta["miningCut"] = follow_miner(meta)
+                            print("Mining checkpoint", decision, flush=True)
+                            if decision["continue"]:
+                                # Both processes are closed. Open the same generation for one new bounded block.
+                                preflight()
+                                available(port)
+                                require(used + usage([stage]) + 600*MiB < 4*GiB, "Insufficient continuation space")
+                                final_read += args.periods
+                    index += 1
             meta["endMiB"] = round(usage([stage])/MiB, 1)
             meta["success"] = True
         except Exception as reason:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 def install(lab, meta, cycle=False):
     path = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
-    traced = meta["flow"] = {"driver": lab.sha(Path(__file__))}
+    traced = meta["flow"] = {"driver": lab.sha(Path(__file__)), "articleAfterSale": True}
 
     def change(name, *ops):
         base = lab.stage / lab.SCRIPT / "Trades/Harvest" if name.startswith("Harvest") or name == "Lumberjacking" else path
@@ -22,9 +22,9 @@ def install(lab, meta, cycle=False):
     money = 'LW.Town.Money(body, kind, host, item, quantity, gold, tax, '
     change("ResidentEconomy",
            ("                bool settled = m_Book.Apply(profile, ticket, kind, host, item, quantity, gold, tax,",
-            money + '"before");', ""),
+            'System.Type observedArticle = ' + money + '"before", null);', ""),
            ("                    DateTime.UtcNow.Ticks, apply, spawner);", "",
-            money + 'settled ? "after" : "refused");'))
+            money + 'settled ? "after" : "refused", observedArticle);'))
     change("WorkLots", ("                Hunt = spawner == 0 ? null : HuntOrigin.From(spawner) });",
                         "", "LW.Town.Made(body, product, source, cost);"),
            ("                    first.Units = stack.Amount;",

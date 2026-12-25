@@ -3,7 +3,7 @@ from collections import Counter
 import json
 import sys
 
-from check_cycle import read
+from check_cycle import read, work_blocks
 from check_town import row
 from check_offers import batch, contact, examine
 from check_work_pair import audit_path
@@ -118,7 +118,9 @@ def inspect(data):
         assert data["args"]["periods"] > 1 or "configuration" not in data, "Unsupported configured Town span"
         if data["success"]:
             assert all(manual_cut(b) for b in data["boots"]), "Unreconciled Town save or rotation"
-            assert len(boots) == data["args"]["periods"] + 2
+            blocks = work_blocks(data)
+            assert len(boots) == data["args"]["periods"] * blocks + 2
+            result["windows"] = blocks
             result["audit"] = audit_path(data)
     return result
 

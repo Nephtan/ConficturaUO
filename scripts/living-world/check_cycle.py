@@ -152,7 +152,7 @@ def histories(d):
         sales, settlements, expected = [], Counter(), Counter()
         funds, activities = roles(rows), defaultdict(Counter)
         relevant = {i for i in funds if funds[i] in ("lw-0", "lw-1")}
-        shelf = list(moves(rows, gaps))
+        shelf = list(moves(rows, gaps, d.get("flow", {}).get("articleAfterSale", False)))
         pos = 0
         opening, latest = {}, {}
         for v in rows:
@@ -262,9 +262,268 @@ def histories(d):
                 offers=list(examine(d)))
 
 
+def mining(data):
+    """Join one miner's charged extractions to paid ingots. This is accounting, never milestone credit."""
+    from ore_inputs import extraction
+    from fractions import Fraction
+    assert data["args"]["cycle"] and data["args"]["people"] == 4
+    path, gaps, outstanding, bills = [], [], {}, {}
+    for boot in data["boots"]:
+        if not boot.get("save") or not boot.get("pair") or boot.get("forced"):
+            break
+        path.append(boot)
+    if not path:
+        return dict(gaps=["no verified admission"], saved=0)
+    series = [[s.split("\t") for s in b["town"]] for b in path]
+    first = next(samples(series[0]))
+    actor, = [i for i, p in first["people"].items() if p["job"] == "Miner"]
+    request = first["people"][actor]["request"]
+    assert request == "lw-0" and len(first["people"]) == 4
+    grades = {r[4][:-3] for rows in series for r in rows if r[1:3] == ["made", str(actor)]
+              and r[7] == "Gather" and r[4].endswith("Ore")}
+    born = {}
+    for grade in sorted(grades):
+        life = extraction(dict(data, boots=path), actor, grade=grade, by_event=True)
+        gaps.extend(life["gaps"])
+        assert not born.keys() & life["ingots"].keys()
+        born.update(life["ingots"])
+    expenses = receipts = grant = recovery = paid_sales = 0
+    bank_moves = []
+    tools, sales, statements, flows, events = [], [], [], Counter(), Counter()
+    charged, allocated, active = {}, set(), {}
+
+    def check_stock(frame, cut):
+        observed = {k: (a[3], int(a[4])) for k, a in frame["assets"].items()
+                    if a[0] == str(actor) and a[3].endswith("Ingot")}
+        expected = {k: (a["product"], a["units"]) for k, a in outstanding.items()}
+        if observed != expected:
+            gaps.append((cut, "ingot custody", observed, expected))
+        tools_seen = {k: int(a[7]) for k, a in frame["assets"].items()
+                      if a[0] == str(actor) and a[3] in ("Pickaxe", "Shovel")}
+        if tools_seen != {k: t["left"] for k, t in active.items()}:
+            gaps.append((cut, "tool custody", tools_seen))
+
+    for boot, rows in zip(path, series):
+        n = boot["index"]
+        frames = list(samples(rows))
+        assert n == len(statements) and boot["pair"]["sequence"] == n+1
+        assert frames[0]["mark"] == "opening" and frames[-1]["mark"] == "end"
+        assert all((x["people"][actor]["request"], x["people"][actor]["job"]) ==
+                   (request, "Miner") for x in frames)
+        opening = frames[0]["people"][actor]
+        if statements:
+            assert all(opening[k] == statements[-1][k] for k in ("cash", "bank"))
+        check_stock(frames[0], (n, "opening"))
+        settled = iter(moves(rows, gaps, data["flow"].get("articleAfterSale", False)))
+        for ordinal, v in enumerate(rows):
+            event, ms = v[1], int(v[0])
+            key = n, ordinal
+            if event == "bill" and int(v[2]) == actor:
+                assert v[5] == "Settled" and bills.setdefault(int(v[3]), v[4:]) == v[4:]
+            if event == "swing" and int(v[2]) == actor and v[7] == "Mining":
+                x = row(swing, v)
+                code = x["tool"]
+                t = active.get(code)
+                if not t or t["left"] != x["start"]:
+                    gaps.append((key, "unmatched digging tool", code))
+                    continue
+                if x["miss"] == "False":
+                    charged[key] = t["index"]
+                    t["left"] -= 1
+                else:
+                    t["misses"] += 1
+                assert t["left"] == x["end"] >= 0
+                if x["deleted"] == "True":
+                    assert t["left"] == 0
+                    t["breakAt"] = (n, ms)
+                    del active[code]
+            if event == "made" and int(v[2]) == actor and v[7] == "Smelt":
+                origin = born.pop(key, None)
+                item = int(v[3])
+                if not origin:
+                    gaps.append((key, "smelt without traced inputs", item))
+                    continue
+                assert item == origin["item"] and item not in outstanding
+                assert (v[4], int(v[5])) == (origin["product"], origin["units"])
+                outstanding[item] = origin
+            if event == "merge" and int(v[2]) == actor and v[8].endswith("Ingot"):
+                x = outstanding.get(int(v[3]))
+                y = outstanding.pop(int(v[5]), None)
+                if not x or not y:
+                    gaps.append((key, "ingot merge missing input", v[3], v[5]))
+                    outstanding.pop(int(v[3]), None)
+                    continue
+                assert x["product"] == y["product"] == v[8] and v[10] == "True"
+                assert (x["units"], y["units"]) == (int(v[4]), int(v[6]))
+                x["units"] += y["units"]
+                assert x["units"] == int(v[9])
+                x["charged"].extend(y["charged"])
+            if event == "cash" and v[3] != "before":
+                a, ok, fill, room, seen = next(settled)
+                if a["id"] != actor or not ok:
+                    continue
+                kind, host, item, product, units, gold = (a[k] for k in (
+                    "kind", "counterparty", "item", "product", "units", "gold"))
+                via = a["shop"]
+                tax = a["tax"]
+                if kind in ("Deposit", "Withdrawal"):
+                    bank_moves.append((n, ms, host, kind, gold, a["pack"], a["bank"], int(v[11]), int(v[12])))
+                if kind == "Purchase" and product in ("Pickaxe", "Shovel"):
+                    assert units == 1 and gold > 0 and item not in active and v[14] == "True" and int(v[15]) > 0
+                    net = min(receipts-expenses, a["pack"]+a["bank"]-grant-recovery)
+                    broken = bool(tools and "breakAt" in tools[-1])
+                    tool = dict(index=len(tools), at=(n, ms), shop=host, role=via, product=product, item=item, gold=gold,
+                                shelfChange=fill, lines=seen,
+                                uses=int(v[15]), left=int(v[15]), misses=0, priorEarned=net, liquid=(a["pack"], a["bank"]),
+                                afterBreak=broken, earnedReplacement=broken and net >= gold, newSales=[])
+                    active[item] = tool
+                    tools.append(tool)
+            elif event == "direct" and v[8] == "paid" and str(actor) in v[2:4]:
+                x = row(direct, v)
+                selling = x["seller"] == actor
+                kind = "Sale" if selling else "Listing"
+                host = x["buyer"] if selling else x["seller"]
+                item, product, units, gold = x["item"], x["product"], x["units"], x["gold"]
+                via, fill, room, seen = "peer", None, None, None
+                tax = 0
+                assert x["sold"] == "False" and x["bought"] == "True"
+            else:
+                continue
+            events[kind, host, item, units, gold, tax] += 1
+            flows[kind] += gold
+            if kind in expense:
+                expenses += gold
+            elif kind == "Grant":
+                grant += gold
+            elif kind == "Recovery":
+                recovery += gold
+            elif kind == "Sale":
+                paid_sales += gold
+                sale = dict(at=(n, ms), item=item, product=product, units=units, buyer=host, via=via,
+                            gold=gold, lines=seen, room=room, fill=fill, traced=False)
+                sales.append(sale)
+                stock = outstanding.pop(item, None)
+                if not stock or (stock["product"], stock["units"]) != (product, units):
+                    gaps.append((key, "untraced or partial sale", item))
+                    continue
+                origins = []
+                for period, line, code, ore in stock["charged"]:
+                    ref = period, line
+                    which = charged.get(ref)
+                    assert ref not in allocated and ref < key
+                    allocated.add(ref)
+                    if which is None or tools[which]["item"] != code:
+                        gaps.append((key, "unpaid or mismatched tool", code))
+                        continue
+                    origins.append(which)
+                if origins and len(origins) == len(stock["charged"]):
+                    fees = sum(Fraction(tools[k]["gold"], tools[k]["uses"]) for k in origins)
+                    sale.update(traced=True, charges=dict(Counter(origins)), wear=str(fees), extraction=stock["charged"])
+                    receipts += gold
+                    if len(set(origins)) == 1:
+                        tools[origins[0]]["newSales"].append((n, ms, item, units, gold))
+        assert next(settled, None) is None
+        check_stock(frames[-1], (n, "end"))
+        closed = frames[-1]["people"][actor]
+        liquid = closed["cash"] + closed["bank"]
+        if liquid != grant + paid_sales + recovery - expenses:
+            gaps.append((n, "liquid mismatch", liquid, dict(flows)))
+        if closed["bank"] != flows["Deposit"]-flows["Withdrawal"]:
+            gaps.append((n, "unexplained bank balance", closed["bank"]))
+        expected = Counter((v[0], *map(int, v[2:7])) for v in bills.values())
+        if events != expected:
+            gaps.append((n, "bill join", list((expected-events).elements()), list((events-expected).elements())))
+        statements.append(dict(boot=n, cash=closed["cash"], bank=closed["bank"], cumulative=dict(flows),
+                               netEarned=receipts-expenses, outstanding=list(outstanding)))
+    assert not born
+    return dict(world=data["args"]["label"], miner=actor, request=request, saved=len(path), tools=tools, sales=sales,
+                statements=statements, transfers=bank_moves, charged=len(charged),
+                chargesInSales=len(allocated), gaps=gaps)
+
+
+def mining_generation(data, boot):
+    """A work block may end only on the configured, fully witnessed manual generation."""
+    from check_machine import published
+    from market_window import manual_cut
+    i = boot["index"]
+    assert boot["save"] and manual_cut(boot) and not boot.get("forced")
+    assert boot["audited"] and boot["forceCompile"] and boot["strategies"] == ["dual"]
+    assert data["manualWriter"] == 1 and published(boot)
+    assert boot["colorMarker"] == data["colorInput"] != "omitted"
+    assert boot["configuration"]["matched"] == 91
+    for cut in ("started", "end"):
+        cfg = boot["configuration"]["effective"][cut]
+        assert cfg["local"] and cfg["autoSave"] and cfg["intervalSeconds"] == 600
+    assert boot["pair"]["files"] == 21 and boot["pair"]["sequence"] == i+1
+    if i:
+        assert boot["previous"] == data["boots"][i-1]["pair"]
+        assert boot["rows"][-2]["ms"] >= 480000
+
+
+def follow_miner(data):
+    """At a closed cut, decide whether one more normal block is justified. Never schedule through a stop."""
+    from check_trade_audit import inspect, roles
+    from stock import cuts
+    args = data["args"]
+    assert args["follow_miner"] and args["trade_audit"] and args["continuity"] and args["journey"]
+    assert args["people"] == 4 and args["periods"] == 2 and args["seconds"] == 480
+    assert args["world"] == "frozen" and args["district"] is None and not args["roster"]
+    assert args["slots"] and args["arch"] == "x86" and args["cpu"] == "dual"
+    first = data["boots"][:3]
+    assert len(first) == 3 and data["input"]["originalAccounts"] == 0
+    clocks = {}
+    for i, boot in enumerate(first):
+        assert boot["index"] == i
+        mining_generation(data, boot)
+        stage = inspect(boot, clocks, roles(data), data["flow"]["articleAfterSale"])
+        assert not any(x["unplaced"] for x in stage["charges"])
+    prefix = dict(data, boots=first, success=False)
+    report = mining(prefix)
+    tools = report["tools"]
+    problems = report["gaps"] + cuts(prefix)["gaps"]
+    if problems:
+        reason = "reconcile"
+    elif not tools:
+        reason = "no paid tool"
+    elif not report["charged"]:
+        reason = "no extraction"
+    elif any(t["earnedReplacement"] and t["newSales"] for t in tools):
+        reason = "check renewal"
+    else:
+        reason = "follow production"
+    return {"continue": reason == "follow production", "reason": reason, "problems": len(problems),
+            "miner": report["miner"], "request": report["request"], "charges": report["charged"],
+            "tools": len(tools), "sales": len(report["sales"]), "parent": first[-1]["pair"]}
+
+
+def work_blocks(data):
+    if not data["args"].get("follow_miner"):
+        assert "miningCut" not in data
+        return 1
+    assert data["success"] and data["miningCut"] == follow_miner(data)
+    count = 1 + int(data["miningCut"]["continue"])
+    boots = data["boots"]
+    assert len(boots) == 2 + count*2 and not boots[-1]["save"]
+    for index, boot in enumerate(boots):
+        assert boot["index"] == index and not boot.get("forced")
+        if boot["save"]:
+            mining_generation(data, boot)
+        else:
+            assert index == len(boots)-1 and boot["previous"] == boots[-3]["pair"]
+    return count
+
+
 if __name__ == "__main__":
-    for filename in sys.argv[1:]:
+    mine = sys.argv[1:2] == ["--mining"]
+    args = sys.argv[2:] if mine else sys.argv[1:]
+    assert __debug__ and args
+    for filename in args:
         data = read(filename)
+        if mine:
+            if data["success"]:
+                work_blocks(data)
+            print(json.dumps(mining(data)))
+            continue
         summary = histories(data)
         if through_save(data) is not data:
             summary["throughLastSave"] = histories(through_save(data))["tools"]

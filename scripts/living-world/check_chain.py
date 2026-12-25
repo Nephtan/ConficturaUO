@@ -29,7 +29,7 @@ def signed(kind, gold):
     return gold if kind in inflow else -gold if kind in expense else 0
 
 
-def moves(items, bugs):
+def moves(items, bugs, article_after_sale=False):
     pending = None
     for i, event in enumerate(items):
         if event[1] != "cash":
@@ -55,6 +55,10 @@ def moves(items, bugs):
         success = line["phase"] == "after"
         if amount != (signed(line["kind"], line["gold"]) if success else 0):
             bugs.append(("cash delta", leg(line), amount))
+        if line["kind"] in internal:
+            deposit = line["gold"] if line["kind"] == "Deposit" else -line["gold"]
+            if line["bank"] - start["bank"] != (deposit if success else 0):
+                bugs.append(("bank direction or amount", leg(line)))
         product = start["product"]
         local = start["shop"] not in ("-", "IronCounter")
         if success and local and line["kind"] in goods and line["held"] != "True":
@@ -68,9 +72,15 @@ def moves(items, bugs):
         matched = lambda rows: [tuple(r[k] for k in ("index", "art", "hue", "capacity", "price", "restock"))
                                 for r in rows]
         delta, room = None, None
-        if local and product in lines and matched(first) == matched(last):
+        known = local and (product in lines or (sold and article_after_sale and product != "-"))
+        if known and sold and article_after_sale and matched(first) != matched(last):
+            bugs.append(("unmatched sale shelf", leg(line)))
+        if known and matched(first) == matched(last):
             delta = sum(r["amount"] for r in last) - sum(r["amount"] for r in first)
             room = sum(r["capacity"] - r["amount"] for r in first)
+            if sold and article_after_sale and any(
+                    not 0 <= x["amount"] <= y["amount"] <= x["capacity"] for x, y in zip(first, last)):
+                bugs.append(("invalid delivered quantity", leg(line)))
             if not success and delta:
                 bugs.append(("refused shelf delta", leg(line), delta))
             if success and ((sold and not 0 <= delta <= min(room, line["units"])) or
@@ -227,7 +237,7 @@ def inspect(data, verbose=False):
             active["unpaid parcel"] += 1
 
         detail = Counter()
-        for start, settled, delta, room, size in moves(rows, bugs):
+        for start, settled, delta, room, size in moves(rows, bugs, data.get("flow", {}).get("articleAfterSale", False)):
             if settled:
                 paid[leg(start)] += 1
             detail[(start["kind"], start["product"], settled)] += 1

@@ -55,7 +55,7 @@ def test(data):
         arm[name] = prior
     previous = data["boots"][post]["catalogEvents"]
     data["boots"][post]["catalogEvents"] = previous[1:]
-    count += reject(lambda: trial.sample(data["boots"][post], "v4"))
+    count += reject(lambda: trial.sample(data["boots"][post], "v4", trial.roles(data)))
     data["boots"][post]["catalogEvents"] = previous
     data["boots"][pre]["save"] = False
     count += reject(lambda: list(trial.views(data)))

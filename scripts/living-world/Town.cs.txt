@@ -277,12 +277,15 @@ namespace LW
                     target.X, target.Y, target.Z);
         }
 
-        internal static void Money(ResidentMobile body, Deal kind, int host, int item, int quantity,
-            int gold, int tax, string phase)
+        internal static Type Money(ResidentMobile body, Deal kind, int host, int item, int quantity,
+            int gold, int tax, string phase, Type article)
         {
             if (!Synthetic(body))
-                return;
+                return null;
             Item goods = item > 0 ? World.FindItem(item) : null;
+            // A sale may consume the last ingot. Observe the same product's shelf on both sides.
+            if (article == null && goods != null)
+                article = goods.GetType();
             BaseVendor shop = host > 0 ? World.FindMobile(host) as BaseVendor : null;
             Container bank = body.FindBankNoCreate();
             Add("cash", body.Serial.Value, phase, kind, host, item, goods == null ? "-" : goods.GetType().Name,
@@ -290,17 +293,18 @@ namespace LW
                 goods == null ? 0 : goods.Amount, goods != null && goods.RootParent == body,
                 WorkGear.Uses(goods), shop == null ? "-" : shop.GetType().Name);
             if (shop == null || !TownTrade.Regular(shop))
-                return;
+                return null;
             int index = -1;
             foreach (IBuyItemInfo entry in shop.GetBuyInfo())
             {
                 ++index;
                 GenericBuyInfo line = entry as GenericBuyInfo;
                 if (line != null && line.Type != null &&
-                    (ObservedLine(line.Type) || (goods != null && line.Type == goods.GetType())))
+                    (ObservedLine(line.Type) || line.Type == article))
                     Add("shelf", body.Serial.Value, phase, shop.Serial.Value, item, index, line.Type.Name,
                         line.ItemID, line.Hue, line.Amount, line.MaxAmount, line.Price, shop.LastRestock.Ticks);
             }
+            return article;
         }
 
         internal static void Made(ResidentMobile body, Item item, string source, int cost)

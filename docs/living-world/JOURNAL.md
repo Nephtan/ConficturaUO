@@ -998,3 +998,11 @@ Keep the first additional role to Weaponsmith. The 32 instances in the first lw1
 ## 2026-12-25 19:02 UTC · HE2e · Verify a new Blacksmith bid and a retained IronWorker bid in ClassicUO
 
 [Two visits, market and custody](VENDORS.md#he2e--player-sells-through-an-actual-due-refresh). lw147 completed on the earlier 0c8ff48b stage. Two saved visits and a no-write reader. The returning player offered the same iron stack at both shops before any other service. At the smith the bid changed only on due Sell. Both paid 1g per unit, with no measurable shelf fill. Across visits 25g spent, 3g recovered, two units retained at 10g cost. First logout censored. Second logout and cold receipt verified. 31 damaged copies rejected. Machine and settings and prior player and party controls passed. No resident sale or livelihood inferred. Stage and port released. Next M1 only.
+
+## 2026-12-25 19:05 UTC · M1-2 · Include exact Weaponsmith shops in the v4 pilot and check the earning chain
+
+Only [ShopCatalog.Applies](../../Data/Scripts/Mobiles/Base/ShopCatalog.cs) changes in the runtime. Keep normal stocking and refresh, stock keys, positional legacy reads and the same v4 clock, quantity, catalog and derived suffix layout. [The predeclared controls](MINING.md) remain mandatory. This is a provisional local commit for the lab to archive. The compatibility and runtime gates remain open.
+
+The disposable observer now retains the original article type across consumption for before and after shelf counts. The mining reducer links grade, charged event, source piece, smelt, merges, peer or shop checkout and matching bills. Check deposits and withdrawals by direction, separately from earned cash. Report writer time only for the matching publication in the next comparisons. It can overlap the native pause. The dedicated four-person replay stops at unplaced debits and enforces the conditional closed-generation rule with no time or pressure exceptions.
+
+Legacy compiler checks passed on Session with CatalogCases (6,764 inputs) and the actual Town overlays (6,766). CLI boundaries passed. Historical catalogs lw140, lw142–146 and the lw124/126/146 work, journey, stock and checkout audits replayed. The four fresh payments after the mixed sale in lw124 trace to 26g. Five altered histories were rejected. No new livelihood credit or change to P14.

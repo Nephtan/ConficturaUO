@@ -123,8 +123,48 @@ def exposure(label, route, trial):
           "complete markers and change notices", (completed, actual) if trial.get("choices") else "unobserved")
 
 
+def mineral_controls(data):
+    """Historical challenge only. The first sale after the second pick included an older piece."""
+    from check_cycle import mining
+    result = mining(data)
+    first, second = result["tools"]
+    assert not result["gaps"] and result["saved"] == 3 and result["miner"] == 521
+    assert first["breakAt"] == (2, 194565) and first["left"] == 0 and first["shop"] == 65610
+    assert second["shop"] == 65633 and second["left"] == 15 and second["priorEarned"] == 28
+    assert second["earnedReplacement"] and not first["earnedReplacement"]
+    later = [s for s in result["sales"] if s["at"] > second["at"]]
+    assert later[0]["item"] == 1073758770 and set(later[0]["charges"]) == {0, 1}
+    assert sum(s["gold"] for s in later) == 35 and [v[-1] for v in second["newSales"]] == [10, 4, 10, 2]
+    assert sum(v[4] for v in result["transfers"]) == 85 and result["statements"][-1]["netEarned"] == 41
+    for prefix, edit in (
+            ("296093\tcombine\t521\t", None),          # missing old piece
+            ("309082\tcash\t521\tafter\tSale\t", {11: 966}),  # cash disagreement
+            ("46257\tcash\t521\tafter\tDeposit", {11: 979, 12: 21}),  # liquid unchanged
+            ("194565\tswing\t521\t", {3: 1073758019}),  # tool not yet purchased
+            ("3\tbill\t521\t2\tSale", {10: 1})):     # bill does not match peer transfer
+        altered = deepcopy(data)
+        events = altered["boots"][2]["town"]
+        i, = [i for i, s in enumerate(events) if s.startswith(prefix)]
+        if edit is None:
+            del events[i]
+        else:
+            tokens = events[i].split("\t")
+            for k, value in edit.items():
+                assert tokens[k] != str(value)
+                tokens[k] = str(value)
+            events[i] = "\t".join(tokens)
+        try:
+            issues = mining(altered)["gaps"]
+        except AssertionError:
+            continue
+        assert issues, prefix
+    print("lw124 mixed sale excluded, five altered mining histories rejected")
+
+
 def retained(data):
     label = data["args"]["label"]
+    if label == "lw124":
+        mineral_controls(data)
     if label == "lw22":
         offers = list(examine(data))
         first, = [a for a in offers if a["item"] == 1073857136 and a["boot"] == 1]

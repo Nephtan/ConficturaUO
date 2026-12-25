@@ -6,11 +6,17 @@ from check_scale import read
 import vendor_census as witness
 import vendor_review as review
 
-roles = ("Blacksmith", "IronWorker", "Miner")
-population = Counter({"Server.Mobiles."+r: n for r, n in zip(roles, (33, 6, 16))})
+def roles(data):
+    # Only the original inventory and the three-role pilot use the smaller denominator.
+    expected = {"Blacksmith": 33, "IronWorker": 6, "Miner": 16}
+    if data["dataTree"] not in ("af2564a0a02f340a769e88317710b90a8d0aa227",
+                               "32d8a4ccb8216d60beb8b097c9f376842e522862"):
+        expected["Weaponsmith"] = 32
+    return expected
 
 
-def pilot(cut, control=False):
+def pilot(cut, expected, control=False):
+    population = Counter({"Server.Mobiles."+r: n for r, n in expected.items()})
     shops = {i: s for i, s in cut["shops"].items() if (s.name in population) != control}
     if not control:
         assert Counter(s.name for s in shops.values()) == population
@@ -48,18 +54,20 @@ def measurements(cut):
 
 
 def survey(data, original=False):
+    expected = roles(data)
     cuts = witness.check(data)
     review.independent(data, witness.changes(*cuts))
     for control in (False, True):
-        a, b = [pilot(c, control) for c in cuts]
+        a, b = [pilot(c, expected, control) for c in cuts]
         diff = difference(a, b)
         delta = witness.changes(a, b)
         print(data["args"]["label"], "other" if control else "iron", measurements(a), "differences", dict(diff))
-        assert len(a["shops"]) == len(b["shops"]) == (1113 if control else 55)
+        count = sum(expected.values())
+        assert len(a["shops"]) == len(b["shops"]) == (1168-count if control else count)
         if not control and not original:
             assert not diff
         print("changed rosters", delta["differentActiveRetail"], delta["differentPurchasing"])
-    return pilot(cuts[0])
+    return pilot(cuts[0], expected)
 
 
 def sterile(data):
@@ -70,9 +78,10 @@ def sterile(data):
     assert not b["save"] and b["rows"] and all(not x[k] for x in b["rows"] for k in (
         "clients", "accounts", "bodies", "residents", "carry"))
     rows = [line.split("\t") for line in b["catalog"]]
-    assert len(rows) == 10
+    expected = roles(data)
+    assert len(rows) == 3*len(expected)+1
     passed = failed = 0
-    for i, name in enumerate(roles):
+    for i, name in enumerate(expected):
         first, current, checks = rows[3*i:3*i+3]
         assert first[:2] == ["legacy", name] and len(first) == 7 and min(map(int, first[2:])) > 0
         assert current[:2] == ["round", name] and len(current) == 4 and int(current[2]) > 0 and current[3] == "3"

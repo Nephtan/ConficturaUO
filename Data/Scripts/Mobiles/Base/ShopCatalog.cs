@@ -12,7 +12,9 @@ namespace Server.Mobiles
         internal static bool Applies(BaseVendor shop)
         {
             Type role = shop.GetType();
-            return role == typeof(Blacksmith) || role == typeof(IronWorker) || role == typeof(Miner);
+            // Weaponsmiths also sell ordinary pickaxes. A cold load must not roll a different tool offer.
+            return role == typeof(Blacksmith) || role == typeof(IronWorker) || role == typeof(Miner) ||
+                role == typeof(Weaponsmith);
         }
 
         private static int Count(int value, int limit)

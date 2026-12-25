@@ -382,7 +382,8 @@ def analyze(data):
     history = inspect(data)
     if data["success"]:
         audit = history["audit"]
-        assert audit["saved"] == 3 and all(b["pair"]["sequence"] == i+1 for i, b in enumerate(data["boots"][:-1]))
+        assert audit["saved"] == 1 + a["periods"]*history["windows"]
+        assert all(b["pair"]["sequence"] == i+1 for i, b in enumerate(data["boots"][:-1]))
         for i, p in summary["actors"].items():
             close = audit["throughLastSave"][i]
             assert p["flows"] == Counter(close["flows"]) and p["cuts"][-1]["liquid"] == close["pack"]+close["bank"]

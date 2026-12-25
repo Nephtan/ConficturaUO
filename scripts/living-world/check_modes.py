@@ -75,6 +75,15 @@ def check():
     britain = (*journey, "--district", "14", "--field-trace")
     assert accepts(*journey, "--trade-audit") is True
     assert accepts(*britain, "--trade-audit") is True
+    follow = (*journey, "--trade-audit", "--follow-miner", "--keep-register")
+    assert accepts(*follow) is True
+    assert accepts(*journey, "--follow-miner", "--keep-register") is not True
+    checks += 2
+    for flags in (("--world", "empty"), ("--people", "10"), ("--district", "1"), ("--arch", "x64"),
+                  ("--seconds", "960"), ("--periods", "4"), ("--slots", "--cpu", "six"), ("--profile",),
+                  ("--drain",), ("--queue-audit",), ("--roster", "timber"), ("--pair-work", "forward")):
+        assert accepts(*follow, *flags) is not True
+        checks += 1
     for flags in ((), windows, (*journey, "--people", "10"), (*journey, "--periods", "4"),
                   (*journey, "--seconds", "960"), (*britain, "--roster", "mixed", "--careers"),
                   (*journey, "--district", "7", "--field-trace", "--service-origin")):

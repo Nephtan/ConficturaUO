@@ -188,6 +188,18 @@ namespace LW
             if (saves != before + 1 || !Available)
                 throw new InvalidOperationException("Native save refused or incomplete");
             File.WriteAllText("_lw/" + name + ".tsv", pause + "\t" + elapsed.ElapsedTicks + "\t" + Stopwatch.Frequency);
+#if !NATIVE_CONTROL
+            if (Environment.GetEnvironmentVariable("LW_WRITER") == "1")
+            {
+                // Read both nested timers only after World.Save and its drain have returned.
+                ResidentStore.SaveTime[] recent = ResidentStore.History();
+                if (recent.Length == 0 || !recent[0].Written || name != "save")
+                    throw new InvalidOperationException("Missing publication");
+                ResidentStore.SaveTime last = recent[0];
+                File.WriteAllText("_lw/writer.tsv", String.Join("\t", new object[] { last.Number, last.Residents,
+                    (long)(last.CaptureMs * 1000), (long)(last.WriterMs * 1000) }));
+            }
+#endif
         }
 
         // A controlled cut on Core.Slice can follow a completed movement before the next turn.

@@ -8,13 +8,15 @@ from check_scale import read
 
 def ledger(parent):
     assert parent["success"] and parent["args"]["probe"] == "CatalogPair"
-    names, rosters, shelves = {}, {}, {}
+    names, rosters, shelves, declared = {}, {}, {}, {}
     for line in parent["boots"][0]["vendors"]:
         v = line.split("\t")
         if v[0] == "type":
             names[v[1]] = v[2].split(".")[-1]
         elif v[0] == "shop":
+            assert v[1] not in rosters
             rosters[v[1]] = (names[v[2]], int(v[6]))
+            declared[v[1]] = int(v[7])
         elif v[0] == "list":
             uid, owner = v[1], int(v[2])
             count = int(v[4])
@@ -25,8 +27,16 @@ def ledger(parent):
             assert address not in shelves
             shelves[address] = (names[v[5]], int(v[12]), int(v[13]), count)
             position += 1
-    assert len(rosters) == 55 and len(shelves) == 2583
+    expected = {"Miner": 16, "Blacksmith": 33, "IronWorker": 6}
+    if parent["dataTree"] != "32d8a4ccb8216d60beb8b097c9f376842e522862":
+        expected["Weaponsmith"] = 32
+    assert Counter(name for name, _ in rosters.values()) == expected
+    assert Counter(uid for uid, _ in shelves) == Counter(declared)
+    assert sum(n for uid, n in declared.items() if rosters[uid][0] != "Weaponsmith") == 2583
     essential = dict(Miner={"Shovel"}, Blacksmith={"SmithHammer", "IronIngot"}, IronWorker={"Tongs", "IronIngot"})
+    if "Weaponsmith" in expected:
+        # This profession may carry a pick. It has no unconditional digging tool guarantee.
+        essential["Weaponsmith"] = set()
     products = defaultdict(Counter)
     for (uid, _), (name, available, maximum, _) in shelves.items():
         assert 0 <= available <= maximum
@@ -42,6 +52,7 @@ def ledger(parent):
 
 def independent(data, parent):
     assert data["success"] and data["args"]["trade_audit"]
+    assert data["dataTree"] == parent["dataTree"]
     rosters, shelves, service = ledger(parent)
     deficits = {k: (v[0], v[2]-v[1], v[1]) for k, v in shelves.items() if v[1] < v[2]}
     debits, gaps = {}, []
