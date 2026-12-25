@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 import lab
 
 lab.preflight()
+suite = None
 with lab.exclusive():
     settings = lab.environment(lab.stage)
     base = lab.root / "Data/System/Source"
@@ -29,6 +30,11 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if sys.argv[1:2] == ["--workshop"]:
+                import components
+                lab.require(len(sys.argv) == 3, "Expected one receipt name")
+                suite = components.materialize(lab, sys.argv[2], files)
+                del sys.argv[1:]
             if "--chain" in sys.argv:
                 import chain
                 sys.argv.remove("--chain")
@@ -53,3 +59,5 @@ with lab.exclusive():
         response.write_text("\n".join(lines) + "\n", "utf-8-sig")
         lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
         print("Compiled", key, len(files), "inputs", flush=True)
+    if suite is not None:
+        components.execute(lab, suite, legacy, settings)

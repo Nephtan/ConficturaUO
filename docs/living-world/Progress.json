@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T02:12:17Z",
-  "resume": "First profile ordinary purchases under the existing spending cap. Exercise the safe ramp, then compare personal planning against equivalent budgets with the original checkout intact.",
+  "updated": "2026-12-25T02:22:41Z",
+  "resume": "Reconcile H28 and the older control separately. Exercise native Scale controls and populate safely, then measure matched alternatives for repeated work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -141,14 +141,15 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Profile personal budget denials and independent shop access. Replicate iron and address medical supply without borrowing a buyer.",
+      "next": "Resolve the H28 counterexample, profile mixed residents and preserve the H37 memory requirement.",
       "reports": [
         "E1",
         "E2",
         "E3",
         "E4",
         "E5",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     {
@@ -331,7 +332,8 @@
       "status": "Active",
       "results": [
         "E4",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     "earnedPrivateHomes": {
@@ -368,7 +370,8 @@
         "E3",
         "E4",
         "E5",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     "professionLivelihoods": {
@@ -379,7 +382,8 @@
         "E2",
         "E4",
         "E5",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     "residentExchange": {
@@ -387,13 +391,16 @@
       "status": "Active",
       "results": [
         "E5",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     "residentHomeVendors": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E7"
+      ]
     },
     "combatAndConsent": {
       "phase": "07",
@@ -441,7 +448,8 @@
       "phase": "11",
       "status": "Active",
       "results": [
-        "Pplots"
+        "Pplots",
+        "E7"
       ]
     },
     "connectedStories": {
@@ -506,7 +514,8 @@
       "status": "Active",
       "results": [
         "E4",
-        "E6"
+        "E6",
+        "E7"
       ]
     },
     "P3": {
@@ -528,8 +537,10 @@
       "results": []
     },
     "P7": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E7"
+      ]
     },
     "ownerIndexH1-H49": {
       "status": "Open",
@@ -929,6 +940,15 @@
       "summary": "A resident supply chain closes, a merchant restocks and a personal limit repeats",
       "receipts": [
         "lw22.json.gz"
+      ]
+    },
+    "E7": {
+      "utc": "2026-12-25T02:22:41Z",
+      "summary": "A returning iron customer, low measured checkout cost and an obsolete assumption to test",
+      "receipts": [
+        "lw23.json.gz",
+        "lw24.json.gz",
+        "lw25.json.gz"
       ]
     }
   }

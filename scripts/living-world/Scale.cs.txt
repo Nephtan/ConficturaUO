@@ -1,0 +1,238 @@
+// Staged lab overlay. Only numeric world totals, public town labels and synthetic residents.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+#if !NATIVE_CONTROL
+using Server.Custom.Confictura.Shardfolk;
+#endif
+
+namespace LW
+{
+    public static class Scale
+    {
+        private static readonly Stopwatch Elapsed = new Stopwatch();
+        private static readonly List<long> Steps = new List<long>();
+        private static readonly Dictionary<int, int> Decisions = new Dictionary<int, int>();
+        private static readonly Dictionary<string, bool> Receipts = new Dictionary<string, bool>();
+        private static readonly List<string> Rows = new List<string>();
+        private static string layout;
+        private static long last;
+        private static int target, number, added, unavailable, stopped, settled, dropped;
+        private static bool first, done;
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+#if !NATIVE_CONTROL
+            SettlementBatch.Observed += delegate(SettlementPlan.Town town, string result, Point3D place)
+            {
+                if (result == "unavailable")
+                    ++unavailable;
+                else if (result == "stopped")
+                    ++stopped;
+                else
+                    ++added;
+            };
+            ActorRoutine.Observed += delegate(Mobile actor, BaseAI shell, string choice, DateTime when)
+            {
+                if (actor is ResidentMobile)
+                {
+                    int count;
+                    Decisions.TryGetValue(actor.Serial.Value, out count);
+                    Decisions[actor.Serial.Value] = count + 1;
+                }
+            };
+#endif
+        }
+
+        private static void Step()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (Steps.Count < 100000)
+                Steps.Add(now - last);
+            else
+                ++dropped;
+            last = now;
+        }
+
+        private static object Value(Type type, string field)
+        {
+            return type.GetField(field, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        }
+
+        private static int Size(Type type, string field)
+        {
+            return ((ICollection)Value(type, field)).Count;
+        }
+
+        private static void Row(params object[] data)
+        {
+            Rows.Add(String.Join("\t", data));
+        }
+
+#if !NATIVE_CONTROL
+        private static int Amount(Container pack, Type type)
+        {
+            return pack == null ? 0 : pack.GetAmount(type);
+        }
+
+        private static void Record(ResidentMobile body, ResidentRecord person, string kind)
+        {
+            int id = body.Serial.Value, count;
+            Decisions.TryGetValue(id, out count);
+            Container bag = body.Backpack;
+            if (kind != "pulse" || number % 6 == 0)
+                Row("actor", number, id, person.MapIndex, person.Territory, person.Job, person.Trade ?? "-",
+                    body.Map.MapIndex, body.X, body.Y, body.Z, body.Alive, body.Hits, body.HitsMax, body.Hunger,
+                    Amount(bag, typeof(Gold)), Amount(body.FindBankNoCreate(), typeof(Gold)),
+                    Amount(bag, typeof(IronIngot)), Amount(bag, typeof(Bandage)), Amount(bag, typeof(Cloth)),
+                    person.Experience, person.Deaths, person.LostGold, person.ReturnFees, person.ForfeitedGold,
+                    person.Gear.Count, person.Memories.Count, person.Lots.Count, person.Transactions.Count,
+                    person.House > 0, ResidentTravel.Busy(body), FieldWork.Busy(body), CraftWork.Busy(body),
+                    count, person.X, person.Y, person.Z);
+            foreach (SettlementRecord r in person.Transactions)
+            {
+                string tag = id + "/" + r.Id + "/" + r.State;
+                if (Receipts.ContainsKey(tag))
+                    continue;
+                Receipts.Add(tag, true);
+                Row("bill", number, id, r.CreatedUtc, r.Kind, r.State, r.Quantity, r.Gold, r.Tax);
+            }
+        }
+
+        private static void Statistics()
+        {
+            ResidentStats.Window counts = (ResidentStats.Window)Value(typeof(ResidentStats), "Counts");
+            long[] totals = new long[(int)ResidentEvent.Count +
+                ResidentStats.Window.Trades.Length * (int)CraftEvent.Count];
+            for (int i = 0; i < totals.Length; ++i)
+                totals[i] = counts.Total(i);
+            Row("stats", number, String.Join(",", totals));
+        }
+#endif
+
+        private static void Observe(string kind)
+        {
+            if (done)
+                return;
+            if (kind == "started")
+            {
+                kind = "open";
+                first = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+                target = Int32.Parse(Environment.GetEnvironmentVariable("LW_PEOPLE"));
+                layout = Environment.GetEnvironmentVariable("LW_LAYOUT");
+                if (first)
+                    Session.EarlyFinish = delegate { return settled >= 5; };
+#if !NATIVE_CONTROL
+                if (layout == "paused" && !ResidentRegistry.Paused &&
+                    (ResidentRegistry.Count != 0 || target != 0 || ResidentRegistry.Pause(true) != "Paused."))
+                    throw new InvalidOperationException("Unexpected pause control");
+                Row("boot", Stopwatch.Frequency, layout, target, first, String.Join(",", Enum.GetNames(typeof(ResidentEvent))),
+                    String.Join(",", ResidentStats.Window.Trades), String.Join(",", Enum.GetNames(typeof(CraftEvent))));
+#else
+                Row("boot", Stopwatch.Frequency, layout, target, first);
+#endif
+                Elapsed.Start();
+                last = Stopwatch.GetTimestamp();
+                Core.Slice += Step;
+            }
+
+            long entry = Stopwatch.GetTimestamp();
+            int clones = 0, contracts = 0, summons = 0, pets = 0, creatures = 0, players = 0, bodies = 0, other = 0;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                BaseCreature pet = m as BaseCreature;
+#if !NATIVE_CONTROL
+                if (m is ResidentMobile)
+                {
+                    ++bodies;
+                    continue;
+                }
+#endif
+                if (m is CharacterClone)
+                    ++clones;
+                else if (m is HenchmanArcher || m is HenchmanMonster || m is HenchmanWizard || m is HenchmanFighter)
+                    ++contracts;
+                else if (pet != null && pet.Summoned)
+                    ++summons;
+                else if (pet != null && pet.Controlled)
+                    ++pets;
+                else if (pet != null)
+                    ++creatures;
+                else if (m.Player)
+                    ++players;
+                else
+                    ++other;
+            }
+            int active = 0, invalid = 0, waiting = 0, routes = 0, reserved = 0, seats = 0, attempts = 0;
+            bool batch = false, paused = false, provider = false;
+#if !NATIVE_CONTROL
+            active = ResidentRegistry.ActiveCount;
+            batch = Value(typeof(ResidentRegistry), "m_Batch") != null;
+            paused = ResidentRegistry.Paused;
+            Dictionary<string, bool> seen = new Dictionary<string, bool>();
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (person == null || String.IsNullOrEmpty(person.Id) || seen.ContainsKey(person.Id) ||
+                    person.Request == null || !person.Request.StartsWith("town-") || person.Serial != body.Serial.Value ||
+                    body.Deleted || body.Account != null || body.Player || body.NetState != null ||
+                    person.MapIndex < 0 || person.MapIndex >= 7 || String.IsNullOrEmpty(person.Territory))
+                {
+                    ++invalid;
+                    continue;
+                }
+                seen.Add(person.Id, true);
+                Record(body, person, kind);
+            }
+            if (seen.Count != bodies || bodies != active || active != ResidentRegistry.Count ||
+                !ResidentRegistry.Healthy || ResidentRegistry.ConnectedHumans() != 0)
+                ++invalid;
+            waiting = Size(typeof(ActorRoutine), "Waiting");
+            routes = Size(typeof(ResidentTravel), "Pending");
+            seats = Size(typeof(CompanionParty), "Seats");
+            reserved = StandingSpots.Count;
+            attempts = (int)Value(typeof(DialogueProvider), "Attempts");
+            provider = Value(typeof(DialogueProvider), "Active") != null;
+            Statistics();
+#endif
+            int hour, minute, game;
+            Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute, out game);
+            long ms = Elapsed.ElapsedMilliseconds;
+            Row("pulse", kind, ms, game, Steps.Count, dropped, clones, contracts, summons, pets, creatures, players,
+                bodies, other, batch, invalid, paused, active, added, unavailable, stopped, waiting, routes, reserved,
+                seats, attempts, provider, Stopwatch.GetTimestamp() - entry, number);
+            using (StreamWriter stream = new StreamWriter("_lw/steps.tsv", true))
+                foreach (long ticks in Steps)
+                    stream.WriteLine(ticks);
+            Steps.Clear();
+            File.AppendAllLines("_lw/scale.tsv", Rows);
+            Rows.Clear();
+            ++number;
+            if (bodies == target && !batch)
+            {
+                ++settled;
+                File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + routes + "\t" + reserved +
+                    Environment.NewLine);
+            }
+            else
+                settled = 0;
+            if (invalid != 0 || stopped != 0 || paused != (layout == "paused") || bodies > target ||
+                attempts != 0 || provider || dropped > 0 || (!first && bodies != target) ||
+                (kind != "open" && !batch && bodies != target) || (kind == "end" && settled < 5))
+                throw new InvalidOperationException("Scale census failed");
+            if (kind == "end")
+            {
+                done = true;
+                Core.Slice -= Step;
+            }
+        }
+    }
+}

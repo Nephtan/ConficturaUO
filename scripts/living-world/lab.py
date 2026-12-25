@@ -195,7 +195,7 @@ def prepare(meta, args):
     head = git("rev-parse", "HEAD")
     source = git("rev-parse", args.source + "^{commit}")
     native_control = source == control
-    require(not native_control or (args.probe == "NativeMarket" and not args.overlay), "Main control only")
+    require(not native_control or (args.probe in ("NativeMarket", "Scale") and not args.overlay), "Main control only")
     require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
@@ -261,6 +261,14 @@ def prepare(meta, args):
         if args.chain:
             import chain
             chain.install(sys.modules[__name__], meta)
+    if args.probe == "Scale":
+        import capacity
+        capacity.configure(sys.modules[__name__], args, meta)
+        env.update(LW_PEOPLE=str(args.people), LW_LAYOUT=args.layout)
+    if args.checkout:
+        import work_cost
+        install(meta, "WorkCost")
+        work_cost.install(sys.modules[__name__], meta)
     env["LW_GARDENS"] = str(int(args.prepare_gardens))
     env["LW_STERILE"] = str(int(args.world == "empty"))
     command([pwsh, "-NoProfile", "-NonInteractive", "-File", str(stage / register),
@@ -349,6 +357,8 @@ def launch(meta, args, env, index, write):
     folder = safe(stage / "_lw")
     folder.mkdir()
     seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    if args.probe == "Scale" and index == 0:
+        seconds = 90 + 3*args.people
     env.update(LW_SAVE="1" if write else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()])
     console = stage / "Data/Logs/Console.log"
@@ -396,6 +406,13 @@ def launch(meta, args, env, index, write):
             event.update(exit=proc.returncode, end=utc())
             if args.probe == "Town":
                 town_observations(event, folder)
+            if args.probe == "Scale":
+                import capacity
+                capacity.collect(sys.modules[__name__], event, folder)
+            if args.checkout and (folder / "checkout.tsv").exists():
+                data = (folder / "checkout.tsv").read_text().splitlines()
+                require(all(re.fullmatch(r"(pulse|buy)(\t[a-zA-Z0-9_-]+)+", r) for r in data), "Cost record")
+                event["checkout"] = data
             if args.probe == "Recovery" and (folder / "recovery.tsv").exists():
                 event["observations"] = (folder / "recovery.tsv").read_text().splitlines()
     available(port)
@@ -415,6 +432,12 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event)
     event["rows"] = rows
+    if args.probe == "Scale":
+        capacity.check(sys.modules[__name__], args, event)
+    if args.checkout:
+        totals = [r.split("\t") for r in event["checkout"] if r.startswith("pulse\t")]
+        require(len(totals) == len(rows) and all(x[3] == "0" for x in totals) and
+                sum(int(x[4]) + 1 for x in totals) == len(event["checkout"]), "Incomplete cost data")
     if args.probe == "NativeMarket":
         data = (folder / "public.tsv").read_text().splitlines()
         require(all(re.fullmatch(r"(open|close)\t(shop|stock|end)(\t[A-Za-z0-9_-]+)+", line) for line in data),
@@ -483,14 +506,18 @@ def main():
     parser.add_argument("--seconds", type=int, default=8)
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
-    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket"])
+    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale"])
+    parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--periods", type=int, default=1)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--prepare-gardens", action="store_true")
     parser.add_argument("--chain", action="store_true")
+    parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    require(not args.checkout or (args.probe in ("Scale", "Town") and args.people > 0
+                                   and not args.profile and not args.chain), "Checkout diagnostic bounds")
     require(not args.chain or (args.probe == "Town" and 0 < args.people <= 25),
             "Use flow hooks only for a small synthetic town")
     if args.profile:
@@ -506,7 +533,12 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 8, "Sterile crop bounds")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
-    if args.probe == "Town":
+    require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")
+    if args.probe == "Scale":
+        import capacity
+        require(args.world == "frozen" and args.cold and args.people in capacity.populations and
+                1 <= args.periods <= 12 and 30 <= args.seconds <= 14400, "Scale bounds")
+    elif args.probe == "Town":
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 10) and
                 1 <= args.periods <= 4 and 15 <= args.seconds <= 240, "Town bounds")
     else:

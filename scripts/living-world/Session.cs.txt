@@ -18,6 +18,7 @@ namespace LW
     public static class Session
     {
         internal static event Action<string> Observed;
+        internal static Func<bool> EarlyFinish;
         private static readonly Stopwatch Clock = new Stopwatch();
         private static readonly FieldInfo QueueLength = typeof(Timer).GetField("m_QueueCountAtSlice",
             BindingFlags.Static | BindingFlags.NonPublic);
@@ -112,7 +113,12 @@ namespace LW
             Clock.Start();
             Core.Slice += CompletedLoop;
             Report("started");
-            Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), delegate { Report("pulse"); });
+            Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), delegate
+            {
+                Report("pulse");
+                if (EarlyFinish != null && EarlyFinish())
+                    End();
+            });
             Timer.DelayCall(TimeSpan.FromSeconds(limit), End);
         }
 

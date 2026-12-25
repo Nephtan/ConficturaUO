@@ -1,0 +1,93 @@
+"""Replay reviewed component families in separate empty processes, using worktree inputs."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+support = ("BasketCases WorkCases CraftCases ShelfCases ProvisionCases JourneyCases TaxCases "
+           "RouteCases StallCases").split()
+practice = ("TrainingLimit TrainingCounter TrainingCases TrainingColdBow AllowanceCases BudgetCases").split()
+pin = "a1fdd5d01c1ce3c05852e0b2bfdbf95e111ad657c96c5ac8f151b198b2b7ab03"
+expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"counter-results\t18\t15\t70\t55\t0",
+            "TrainingCases": r"study checks \d+", "TrainingColdBow": r"bow market passed \d+ checks, age ms \d+",
+            "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
+
+
+def materialize(lab, label, files):
+    lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
+    dest = lab.scratch / (label + ".json")
+    lab.require(not dest.exists(), "Fresh receipt required")
+    source = lab.research / "Lab"
+    names = support + practice
+    inputs = {name: (source / (name + ".cs")).read_bytes() for name in names}
+    lab.require(hashlib.sha256(b"".join(inputs.values())).hexdigest() == pin, "Changed historical controls")
+    manifest = {p.relative_to(lab.root).as_posix(): lab.sha(p) for p in files}
+    meta = dict(label=label, started=lab.utc(), head=lab.git("rev-parse", "HEAD"), driver=lab.sha(Path(__file__)),
+                compiler=lab.sha(lab.here / "lint.py"), controls=pin, data=lab.git("rev-parse", "HEAD:Data"),
+                dirty=lab.git("diff", "--name-only", "HEAD", "--", "Data").splitlines(),
+                sources=hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                stages={}, attempts={}, success=False)
+    for key in ("Data/Files", "Data/Shardfolk"):
+        origin = lab.root / key
+        for p in origin.rglob("*"):
+            if p.is_file() and (key == "Data/Files" or p.suffix == ".cfg"):
+                out = lab.safe(lab.stage / p.relative_to(lab.root))
+                lab.require(p == p.resolve() and not out.exists(), "Component data path")
+                out.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(p, out)
+                lab.require(lab.sha(p) == lab.sha(out), "Component data mismatch")
+                meta["stages"][p.relative_to(lab.root).as_posix()] = lab.sha(out)
+    for key in ("Data/Bounds.bin", "Data/System/CFG/body.cfg", "Data/System/XML/names.xml"):
+        src = lab.root / key
+        out = lab.safe(lab.stage / key)
+        lab.require(src.is_file() and src == src.resolve() and not out.exists(), "Native fixture path")
+        out.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(src, out)
+        lab.require(lab.sha(src) == lab.sha(out), "Native fixture mismatch")
+        meta["stages"][key] = lab.sha(out)
+    marker = lab.safe(lab.stage / "_local/scratch.json")
+    marker.parent.mkdir(exist_ok=True)
+    marker.write_text(json.dumps(dict(kind="fast", id=label, path=str(lab.stage))), encoding="utf8")
+    for name, raw in inputs.items():
+        f = lab.safe(lab.stage / (name + ".cs"))
+        if name == "BasketCases":
+            anchor = b'Path.GetFullPath("../../TestShard/Data/Files")'
+            lab.require(raw.count(anchor) == 1, "Unexpected component data directory")
+            raw = raw.replace(anchor, b'Path.GetFullPath("Data/Files")')
+        lab.atomic(f, raw)
+        files.append(f)
+        meta["stages"][f.name] = lab.sha(f)
+    return meta, dest
+
+
+def execute(lab, info, compiler, env):
+    meta, dest = info
+    source = lab.safe(lab.stage / "Checks.cs")
+    source.write_text('class Checks { static int Main(string[] a) { try { switch(a[0]) {' +
+                      ''.join('case "' + n + '": ConficturaLab.' + n + '.Rules(); return 0;' for n in practice) +
+                      'default: return 2;} } catch (System.Exception e) { System.Console.WriteLine(e); return 1; } } }')
+    try:
+        lab.command([str(compiler), "/nologo", "/target:exe", "/platform:x86", "/reference:Core.exe",
+                     "/reference:Scripts.dll", "/out:Checks.exe", source.name], "checks.log", env)
+        meta["artifacts"] = {n: lab.sha(lab.safe(lab.stage / n)) for n in
+                             ("Core.exe", "Scripts.dll", "Checks.exe", source.name)}
+        for case in practice:
+            lab.space()
+            lab.headroom()
+            lab.require(not any((lab.stage / k).exists() for k in ("Saves", "_lab", "ConficturaServer.exe")),
+                        "Not sterile")
+            p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=env,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=110,
+                               creationflags=subprocess.CREATE_NO_WINDOW)
+            lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
+            passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
+            meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-18:])
+            print(case, passed, lines[-1:] if passed else lines[-5:], flush=True)
+        meta["success"] = all(x["accepted"] for x in meta["attempts"].values())
+    finally:
+        meta["end"] = lab.utc()
+        with dest.open("x", encoding="utf8") as out:
+            json.dump(meta, out, indent=2)
+    lab.require(meta["success"], "Historical check failed or receipt changed")

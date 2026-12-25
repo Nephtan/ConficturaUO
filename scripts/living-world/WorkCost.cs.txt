@@ -1,0 +1,79 @@
+// Disposable observer. Elapsed ticks from just before ShopOrder through disposal.
+// No read of other residents' ledgers, no extra eligibility query or preparation.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal sealed class WorkCost : IDisposable
+    {
+        private static readonly List<string> Rows = new List<string>();
+        private static int drops;
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private ResidentRecord actor;
+        private SettlementRecord prior;
+        private string prefix;
+        private GenericBuyInfo row;
+        private long start;
+
+        public static void Initialize()
+        {
+            Session.Observed += delegate(string kind)
+            {
+                if (kind == "started")
+                    Clock.Start();
+                Rows.Add("pulse\t" + kind + "\t" + Stopwatch.Frequency + "\t" + drops + "\t" + Rows.Count);
+                File.AppendAllLines("_lw/checkout.tsv", Rows);
+                Rows.Clear();
+            };
+        }
+
+        internal static IDisposable Observe(ResidentMobile body, ResidentRecord person, BaseVendor vendor, Deal purpose,
+            GenericBuyInfo line, int units, int price)
+        {
+            if ((purpose != Deal.Practice && purpose != Deal.Training) || person == null ||
+                body == null || person.Serial != body.Serial.Value || person.Request == null ||
+                (!person.Request.StartsWith("lw-") && !person.Request.StartsWith("town-")))
+                return null;
+            WorkCost record = new WorkCost();
+            long training = 0, practice = 0;
+            long now = DateTime.UtcNow.Ticks;
+            foreach (SettlementRecord r in person.Transactions)
+            {
+                record.prior = r;
+                if (r.State != "Settled" || r.CreatedUtc <= now - 2 * TimeSpan.TicksPerHour)
+                    continue;
+                if (r.Kind == "Training")
+                    training += r.Gold;
+                else if (r.Kind == "Practice" || (r.Kind == "Listing" && person.Job == "Crafter"))
+                    practice += r.Gold;
+            }
+            record.row = line;
+            record.actor = person;
+            record.prefix = String.Join("\t", "buy", Clock.ElapsedMilliseconds, body.Serial.Value, person.Job,
+                person.Trade ?? "-", vendor.Serial.Value, line.Type.Name, units, purpose, price, training, practice,
+                ResidentEconomy.Terms.Practice, line.Amount);
+            record.start = Stopwatch.GetTimestamp();
+            return record;
+        }
+
+        public void Dispose()
+        {
+            long elapsed = Stopwatch.GetTimestamp() - start;
+            if (Rows.Count >= 10000)
+            {
+                ++drops;
+                return;
+            }
+            int n = actor.Transactions.Count;
+            SettlementRecord current = n > 0 ? actor.Transactions[n-1] : null;
+            Rows.Add(prefix + "\t" + row.Amount + "\t" +
+                (current == prior ? "same" : current == null ? "absent" : current.State) + "\t" + elapsed);
+        }
+    }
+}
