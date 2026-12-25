@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T21:02:56Z",
+  "updated": "2026-12-25T21:04:38Z",
   "resume": "M1 only. Check MINING.md, ECONOMY.md, DEVELOPMENT.md, process and lw157. Preserve strict witness match before ordinary renewal lives, no further short pairs. All stops including P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -732,7 +732,8 @@
         "M1-6",
         "M1-6a",
         "M1-6b",
-        "M1-6c"
+        "M1-6c",
+        "M1-6d"
       ]
     },
     "professionLivelihoods": {
@@ -787,7 +788,8 @@
         "M1-6",
         "M1-6a",
         "M1-6b",
-        "M1-6c"
+        "M1-6c",
+        "M1-6d"
       ]
     },
     "residentExchange": {
@@ -1083,7 +1085,8 @@
         "M1-6",
         "M1-6a",
         "M1-6b",
-        "M1-6c"
+        "M1-6c",
+        "M1-6d"
       ]
     },
     "cleanShutdown": {
@@ -1535,7 +1538,8 @@
         "M1-6",
         "M1-6a",
         "M1-6b",
-        "M1-6c"
+        "M1-6c",
+        "M1-6d"
       ],
       "exposure": {
         "admission": 6,
@@ -1573,7 +1577,9 @@
         "control": 0,
         "confirmedLaterRetailUse": 0,
         "adoption": false
-      }
+      },
+      "listing": "Start a fresh protected minute at publication. Track first unsold lot through expiry, next decision, return and funding or cut.",
+      "speculation": "May be affected via MerchantWork.Margin. Broad adoption held for player and bag aggregate competition and actual custody."
     }
   },
   "failedRevisions": {
@@ -3135,6 +3141,15 @@
       },
       "remaining": 9,
       "earnedReplacement": false
+    },
+    "M1-6d": {
+      "utc": "2026-12-25T21:04:38Z",
+      "summary": "Separate cold listings and correct the speculative resale scope",
+      "receipts": [],
+      "review": "accepted",
+      "clock": "Each listing separate, every new listing has new human priority",
+      "broaderUse": "held",
+      "exposure": "check tool usability and elapsed protected time before asserting demand or expiry"
     }
   }
 }

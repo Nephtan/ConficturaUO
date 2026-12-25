@@ -1062,3 +1062,9 @@ Next lw156 as lw155 with --pair-work forward for the independent order check. Sa
 [lw156](evidence/lw156.json.gz), 540dd0d5, [result](MINING.md#m1-6c--opposite-order-second-sale-to-the-blacksmith). Configured 6.166 s admission, 242.631 shared, 243.347 control and 242.189 refill. Cold reads 8.251 and 8.173 s. Miner lw-0/521. 10g and 10 actual retail units, net −2g versus −12g. No further extraction or renewal. Six settings checks and logical machine, stock, access, trade and provenance checks passed. Save / through wait / writer ms 363.807 / 548.993 / 185.704, 356.972 / 552.366 / 196.253, 396.011 / 631.730 / 236.497, 390.196 / 594.199 / 204.751. No timing attribution. Stage and port released. No game or price change.
 
 One mining compatibility witness on Data 370c8d91 is required by challenge_trade_audit. Run lw157 CatalogPair as lw149. Check matching and raw v4 against its own parent, compare initial terms to lw149 excluding the v1 missing clock. No broader inventory or price study.
+
+## 2026-12-25 21:04 UTC · M1-6d · Separate cold listings and correct the speculative resale scope
+
+Independent review accepted at the lw156 checkpoint. [Corrected timing and scope](MINING.md#m1-6d--separate-listing-clocks-and-purchase-motives). check_provenance replayed lw155 and lw156 on each logical path. All four entry ages match. In lw156 a listing reopened at 153.356 s on a new minute. The unsold nine had 215.012 s monotone exposure, expiry unobserved. Follow through the next opportunity and check the remaining tool before interpreting missing buyers.
+
+A temporary bid may motivate mature stall purchases and suppress or end a peer offer. No displacement observed. Keep standing-only speculation as a comparison if evidence warrants, broad adoption held for player paths and rights. No extra review run or changed rules. Proceed with the previously required same-source migration check.

@@ -214,6 +214,30 @@ def two_customers(trial):
     print("lw155 seven refilled, ten transferred, eight used, two retained, later sale outside matched clock")
 
 
+def cold_offers(trial, label, name):
+    # No market time between processes. A newly published parcel starts a new protected minute.
+    prefix, later = list(examine(through_save(trial)))
+    assert prefix["boot"] == 1 and later["boot"] == 2 and prefix["end"] == "restartOrCutoff"
+    assert prefix["owner"] == later["owner"] == 521
+    rows = [v.split("\t") for v in trial["boots"][2]["town"]]
+    opening, = [int(v[3]) for v in rows if v[1:3] == ["stamp", "opening"]]
+    original = prefix["openedUtc"]
+    ages = {"lw155": {"control": 381276, "refill": 93954}, "lw156": {"control": 129869, "refill": 416823}}
+    assert round((opening-original)/10000) == ages[label][name]
+    assert original < opening < later["openedUtc"]
+    if name == "control":
+        assert later["item"] == prefix["item"] and not later["transferHook"]
+        assert round((later["openedUtc"]-original)/10000) == (153356 if label == "lw156" else 414939)
+        end, = [int(v[3]) for v in rows if v[1:3] == ["stamp", "end"]]
+        assert 0 < later["eligibleCeilingMs"] == round((end-later["openedUtc"]-600000000)/10000, 3)
+    else:
+        assert later["item"] != prefix["item"]
+        if label == "lw156":
+            assert later["observedMs"] == 215012 and later["eligibleCeilingMs"] == 155014.255
+            assert later["end"] == "restartOrCutoff" and not later["knownExpiry"]
+            assert Counter((b, s) for _, b, s, _, age in later["contacts"] if age >= 60000) == {(542, "noorder"): 10}
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw124":
@@ -232,6 +256,8 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if label in ("lw155", "lw156"):
+            cold_offers(trial, label, name)
         if label in ("lw47", "lw54", "lw55"):
             exposure(label, name, trial)
         paid = through_save(trial)
