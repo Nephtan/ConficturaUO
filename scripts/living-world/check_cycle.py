@@ -15,7 +15,6 @@ swing = "ms tag id tool start end deleted skill before after miss repeat x y z".
 recipe = "ms tag id phase product tool uses stock units amount outlay".split()
 price = "ms tag id item product units retail basis tool uses replacement ask".split()
 inputs = "ms tag id phase item product units".split()
-tools = set(("Pickaxe", "Shovel", "Tongs", "SmithHammer", "SledgeHammer", "Hatchet", "SewingKit", "Scissors"))
 
 
 def samples(rows):
@@ -61,7 +60,9 @@ def leases(rows):
     live, since = {}, {}
     counts, released, ages = Counter(), [], []
     cuts = []
-    current = {}
+    current, busy, arrived = {}, [], {}
+    transitions = Counter()
+    expired = []
     for r in rows:
         ms = int(r[0])
         if r[1] == "lease":
@@ -71,15 +72,20 @@ def leases(rows):
                     counts["reassigned"] += 1
                 since[actor] = ms
                 live[actor] = ms
+                arrived.pop(actor, None)
             elif tag == "renew":
                 assert actor in live
                 live[actor] = ms
             else:
                 assert tag in ("expire", "release")
                 released.append(ms-since.pop(actor))
+                transitions[tag+("/arrived" if actor in arrived else "/other")] += 1
+                arrived.pop(actor, None)
                 live.pop(actor)
             assert len(live) == int(r[4])
             counts[tag] += 1
+        elif r[1] == "route" and r[3] == "arrived" and int(r[2]) in live:
+            arrived[int(r[2])] = ms
         elif r[1] == "state":
             x = row(state, r)
             current[x["id"]] = x
@@ -87,16 +93,32 @@ def leases(rows):
             assert len(live) == int(r[4]) and live.keys() <= current.keys()
             age = max([ms-t for t in live.values()] + [0])
             ages.append(age)
+            expired.extend((ms, ident, ms-when) for ident, when in live.items() if ms-when >= 15000)
             busy = [i for i in live if any(current[i][k] == "True" for k in ("harvesting", "crafting", "traveling"))]
             cuts.append((ms, len(live), len(busy), age))
     assert counts["claim"] - counts["reassigned"] == len(live) + len(released)
     return dict(events=counts, longestReleasedMs=max(released, default=0), openAtLast=len(live),
-                oldestLastTouchMs=max(ages, default=0), expiredAtSample=[x for x in cuts if x[3] > 15000],
-                unmatchedAtLast=[i for i in live if i not in busy], finalFive=cuts[-5:])
+                oldestLastTouchMs=max(ages, default=0), atLeast15sSinceTouch=expired, transitions=transitions,
+                arrivedAtLast=sorted(arrived), unmatchedAtLast=[i for i in live if i not in busy and i not in arrived],
+                finalFive=cuts[-5:])
 
 
 def roles(rows):
     return {r["id"]: r["request"] for r in (row(state, v) for v in rows if v[1] == "state")}
+
+
+def earned(flow):
+    # TradeBook.NetEarned. Practice and training have different treatment.
+    recovery = min(flow["Training"], flow["Recovery"])
+    return sum(flow[k] for k in ("Sale", "Expedition", "Spoils")) - sum(flow[k] for k in expense) + recovery
+
+
+def through_save(data):
+    """Keep the terminal read in the full history. Never count its unsaved business as a paid period."""
+    if not data["args"].get("cycle") or not data["success"]:
+        return data
+    assert not data["boots"][-1].get("pair") and all(b.get("pair") for b in data["boots"][:-1])
+    return dict(data, boots=data["boots"][:-1])
 
 
 def histories(d):
@@ -155,14 +177,17 @@ def histories(d):
                     continue
                 ident = r["id"]
                 a = accounts[ident]
-                if r["kind"] in expense and r["product"] in tools:
-                    # A lower bound on cash available after the original investment, excluding recoveries.
-                    priorEarned = a["Sale"] + a["Expedition"] + a["Spoils"] - sum(a[k] for k in expense)
+                if r["kind"] in expense and (r["uses"] > 0 or r["product"] == "Scissors"):
+                    priorEarned = earned(a)
+                    # The preregistered test excludes recovery, even if the native book offsets training.
+                    surplus = x["pack"] + x["bank"] - a["Grant"]
+                    conservative = min(priorEarned - min(a["Training"], a["Recovery"]), surplus - a["Recovery"])
                     last = bought[ident, r["product"]]
                     current = dict(boot=index, ms=r["ms"], tool=r["product"], actor=ident, serial=r["item"],
                                    gold=r["gold"], uses=r["uses"], charged=0, misses=0, observedBreak=False,
                                    priorSameType=last[-1]["serial"] if last else None,
-                                   priorEarnedNet=priorEarned, coveredBeforeLosses=priorEarned >= r["gold"],
+                                   priorEarnedNet=priorEarned, liquidAboveGrant=surplus,
+                                   beforeRecovery=conservative, covered=conservative >= r["gold"],
                                    previousBreak=bool(last and last[-1]["observedBreak"]))
                     last.append(current)
                     paid[ident, r["item"]] = current
@@ -216,6 +241,8 @@ def histories(d):
             if change:
                 gaps.append((index, "other asset movement", i, change))
             balance[i] = dict(role=funds[i], trace=x["trace"], gross=gross, costs=spending, cashNet=net,
+                              netEarned=earned(flow), liquidAboveGrant=net+change, flows=dict(flow),
+                              beforeRecovery=net-flow["Recovery"]+min(0, change),
                               recovery=flow["Recovery"], grant=flow["Grant"], pack=x["cash"], bank=x["bank"],
                               loss=x["lost"], fees=x["fees"], forfeited=x["forfeited"], unexplained=change,
                               iron=x["iron"], ore=x["ore"], completeOutings=sum(
@@ -230,4 +257,8 @@ def histories(d):
 
 if __name__ == "__main__":
     for filename in sys.argv[1:]:
-        print(json.dumps(histories(read(filename)), indent=2))
+        data = read(filename)
+        summary = histories(data)
+        if through_save(data) is not data:
+            summary["throughLastSave"] = histories(through_save(data))["tools"]
+        print(json.dumps(summary, indent=2))

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T03:36:20Z",
-  "resume": "Continue the lower-load economic work. Keep current growth stops. No more identical retries of ten-person starts. Verify protected minute, tool wear and actual earnings before any proposed adjustment.",
+  "updated": "2026-12-25T03:55:42Z",
+  "resume": "Finish independent timber and mixed rotations with existing stop rules. Compare why a solvent miner did not replace a broken tool. Start with native decision and available means. No correction based on an assumed buyer.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -123,9 +123,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Measure local shop stock, selected actions, denied checks, supply access and watcher effects including inactive sectors.",
+      "next": "Observe actual bank estimates and in-person collection. Compare competing use, refusals and unserved inventory.",
       "reports": [
-        "E2"
+        "E2",
+        "E10"
       ]
     },
     {
@@ -145,7 +146,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Retain ten-person failures, measure one mixed local four-person chain. Require eligible, actual and repeated purchases plus verified replenishment.",
+      "next": "Distinguish blocked delivery and missing tool recovery across trades. Preserve the failed replacement, unsold goods and stock accounting.",
       "reports": [
         "E1",
         "E2",
@@ -155,7 +156,8 @@
         "E6",
         "E7",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     {
@@ -244,7 +246,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "No escalation. Validate releases and expiry in smaller group including cold restarts. Investigate guard stops separately from server instability.",
+      "next": "Carry forward startup alarms. Distinguish arrival retention, claims and unserved work by lease owner. Preserve 5 s and 15 s growth stops.",
       "reports": [
         "L1",
         "E2",
@@ -259,7 +261,8 @@
         "P5",
         "P6",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     }
   ],
@@ -366,7 +369,8 @@
         "E4",
         "E6",
         "E7",
-        "E8"
+        "E8",
+        "E10"
       ]
     },
     "earnedPrivateHomes": {
@@ -392,7 +396,8 @@
         "E3",
         "E4",
         "E6",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "economicAgency": {
@@ -408,7 +413,8 @@
         "E7",
         "P6",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "professionLivelihoods": {
@@ -423,7 +429,8 @@
         "E7",
         "E8",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "residentExchange": {
@@ -434,7 +441,8 @@
         "E6",
         "E7",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "residentHomeVendors": {
@@ -524,7 +532,8 @@
         "P5",
         "P6",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "restoreRollback": {
@@ -540,7 +549,8 @@
         "P5",
         "P6",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "cleanShutdown": {
@@ -575,7 +585,8 @@
         "E4",
         "E6",
         "P7",
-        "E9"
+        "E9",
+        "E10"
       ]
     },
     "P2": {
@@ -583,7 +594,8 @@
       "results": [
         "E4",
         "E6",
-        "E7"
+        "E7",
+        "E10"
       ]
     },
     "P3": {
@@ -636,7 +648,8 @@
         "P3",
         "R2",
         "P4",
-        "P7"
+        "P7",
+        "E10"
       ]
     },
     "coverageReconciliation": {
@@ -1111,6 +1124,13 @@
       "receipts": [
         "lw45.json.gz",
         "lw46.json.gz"
+      ]
+    },
+    "E10": {
+      "utc": "2026-12-25T03:55:42Z",
+      "summary": "One paid shield, no funded replacement in practice",
+      "receipts": [
+        "lw47.json.gz"
       ]
     }
   }

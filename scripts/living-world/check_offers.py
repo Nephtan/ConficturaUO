@@ -114,11 +114,16 @@ def outcome(r, end_ms, end_clock, interrupted=False):
         assert stages["published"] == 1 and stages["withdrawn"] <= 1
     buyers = sorted({x["buyer"] for x in eligible if x["stage"] == "qualified"} |
                     {x["actor"] for x in settled})
+    contacts = [(x["ms"], x["buyer"], x["stage"], x.get("funds"),
+                 round((x["clock"]-r["opened"])/10000, 3)) for x in r["events"]
+                if x["buyer"] and x["stage"] in ("answer", "together", "benefit", "access", "noaccess",
+                                                  "qualified", "refused", "order", "noorder")]
     return dict(boot=r["boot"], owner=r["owner"], item=r["item"], product=r["product"], units=r["units"],
                 gold=r["gold"], postedMs=r["posted"], closedMs=close, observedMs=observed, end=reason,
                 lifecycleObserved=native, eligibleCeilingMs=round(possible, 3),
                 confirmedContinuousMs=0 if not possible else None, qualifiedOrPaid=buyers,
                 qualifyingChecks=[(x["ms"], x["buyer"]) for x in eligible if x["stage"] == "qualified"],
+                contacts=contacts if native else None,
                 counts=dict(stages), residentWindowChecks=dict(Counter(x["stage"] for x in eligible)),
                 knownExpiry=bool(stages["expired"]) if native else None,
                 eligibleTimeCensored=not possible and not settled and reason in ("restartOrCutoff", "interrupted"),

@@ -8,8 +8,8 @@ columns = ("tag ms actor job trade shop product units purpose price training pra
            "before after result elapsed").split()
 
 
-def check(data):
-    assert data["args"]["checkout"] and not data["args"]["chain"]
+def check(data, counts_only=False):
+    assert data["args"]["checkout"] and (counts_only or not data["args"]["chain"])
     print(data["args"]["label"], data["source"][:10], data["success"])
     for b in data["boots"]:
         by = defaultdict(list)
@@ -41,13 +41,19 @@ def check(data):
         print("boot", b["index"], "over by actor", actors.most_common(12), "distinct", len(actors),
               "repeat same shop, item, price, shelf and spend", sum(x-1 for x in repeated.values()))
         for k, values in sorted(by.items()):
-            print(k, "elapsed us", times(values), "sum ms", round(sum(values)/1000, 3))
+            if counts_only:
+                print(k, "calls including chain observers", len(values))
+            else:
+                print(k, "elapsed us", times(values), "sum ms", round(sum(values)/1000, 3))
     return data["success"]
 
 
 if __name__ == "__main__":
     complete = True
-    for path in sys.argv[1:]:
-        complete = check(read(path)) and complete
+    counts_only = sys.argv[1:2] == ["--counts-only"]
+    paths = sys.argv[2 if counts_only else 1:]
+    assert paths
+    for path in paths:
+        complete = check(read(path), counts_only) and complete
     if not complete:
         sys.exit(1)
