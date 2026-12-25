@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T15:21:46Z",
+  "updated": "2026-12-25T15:22:42Z",
   "resume": "Read ECONOMY.md and DEVELOPMENT.md. Leave active lw139 (6914e527) unchanged as old baseline. After release reconcile E31b and finish the retained iron lineage review. Start HE1 vendor inventory from native source. Keep P14 unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -1274,7 +1274,14 @@
           "acceptance": "Save continuity and real lawful human and resident sale and purchase. Preserve scarcity. Compare actual due and not-due cases",
           "implementation": "Pending",
           "evidence": "Open",
-          "results": []
+          "results": [
+            "HE0b"
+          ],
+          "comparison": [
+            "Deterministic legacy initialization of unknown terms, protect deficits and absent stock on repeated import",
+            "Common parent before write, passive witness of both active sides before save and cold opening before refresh",
+            "Separate due and not-due in-person transactions for human and resident"
+          ]
         },
         {
           "id": "HE3",
@@ -2342,6 +2349,18 @@
       "utc": "2026-12-25T15:21:46Z",
       "summary": "Apply Jeremy's shared design rule and ordered hybrid economy",
       "receipts": []
+    },
+    "HE0b": {
+      "utc": "2026-12-25T15:22:42Z",
+      "summary": "Separate first import, witnessed persistence and due contact",
+      "receipts": [],
+      "links": [
+        "HE0",
+        "E23",
+        "E28",
+        "E29",
+        "HE2"
+      ]
     }
   }
 }
