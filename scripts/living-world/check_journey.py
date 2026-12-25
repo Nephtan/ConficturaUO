@@ -253,6 +253,39 @@ def outcomes(data, start):
     return accounts, gaps
 
 
+def screenings(boot, actor, confirmed):
+    """Passengers in the wider survey are not the denominator here. Each lookup may repeat a mobile."""
+    reasons = set("other ai health occupied turns range danger prior hidden.noScout visible.attack source world best "
+                  "visible.perceives visible.opponent hidden.dormancy hidden.sightSetting hidden.stealth "
+                  "hidden.ordinary hidden.update hidden.hunterLOS hidden.foeLOS hidden.foeSee hidden.harm".split())
+    reasons.update(k + "." + stage for k in ("hidden", "visible")
+                   for stage in ("within", "wild", "exclusive", "lawful"))
+    result = []
+    gaps = []
+    last = None
+    for event in rows(boot):
+        if event[1] == "sight":
+            ms, _, who, facet, x, y, z, scouting, total, selected, labels = event
+            assert int(who) == actor and selected in ("False", "True") and scouting == "True"
+            n = Counter(labels.split() if labels != "-" else [])
+            assert sum(n.values()) == int(total) and set(n) <= reasons
+            assert (selected == "True") == (n["best"] > 0)
+            last = dict(ms=int(ms), floor=list(map(int, (facet, x, y, z))), seen=int(total),
+                        selected=(selected == "True"), reasons=n, stage="scout")
+            result.append(last)
+        elif event[1:4] == ["gate", str(actor), "empty"]:
+            if not last or last["selected"] != (event[4] == "False"):
+                gaps.append((boot["index"], int(event[0]), "unlinked selection"))
+            else:
+                last["stage"] = "round"
+            last = None
+        else:
+            last = None
+    if confirmed:
+        assert not gaps
+    return result, gaps
+
+
 def analyze(data):
     a = data["args"]
     assert a["journey"] and data["journey"] and a["continuity"] and data["continuity"]
@@ -276,8 +309,20 @@ def analyze(data):
         return summary
     actor = participants["lw-3"]
     assert start[actor]["job"] == "Adventurer"
+    home = data["journey"].get("home")
+    assert (home or {}).get("index") == a.get("district")
+    if home:
+        facet, x, y, z = home["center"]
+        assert len(data["journey"]["HuntChoice"]) == 2
+        for body in start.values():
+            assert body["facet"] == facet and body["z"] == z
+            assert 1 <= max(abs(body["x"]-x), abs(body["y"]-y)) <= 3
+        summary["home"] = home
     for boot in data["boots"]:
         obs = observed(boot, actor)
+        if home:
+            obs["sight"], missing = screenings(boot, actor, obs["complete"])
+            obs["unanswered"].extend(missing)
         summary["observed"].append(obs)
         summary["gaps"].extend((boot["index"], e) for e in obs["unanswered"])
         if not obs["complete"]:

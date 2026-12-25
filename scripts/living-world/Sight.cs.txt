@@ -1,0 +1,28 @@
+// One anonymous first exclusion per enumerated mobile, or an improvement to best.
+        // Neither enumerate again nor export details about unselected creatures.
+        internal sealed class Sight
+        {
+            private readonly List<string> outcomes = new List<string>();
+            internal int Seen;
+
+            internal bool Skip(string reason, bool blocked)
+            {
+                if (blocked)
+                    outcomes.Add(reason);
+                return blocked;
+            }
+
+            internal static bool Pass(Sight view, string reason, bool allowed)
+            {
+                if (!allowed && view != null)
+                    view.outcomes.Add(reason);
+                return allowed;
+            }
+
+            internal void Report(ResidentMobile hunter, bool scouting, bool selected)
+            {
+                if (hunter.Serial.Value == Traveler && !finished)
+                    Add("sight", Traveler, hunter.Map.MapIndex, hunter.X, hunter.Y, hunter.Z, scouting,
+                        Seen, selected, outcomes.Count == 0 ? "-" : String.Join(" ", outcomes.ToArray()));
+            }
+        }

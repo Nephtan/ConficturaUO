@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T11:41:34Z",
-  "resume": "Run the preregistered district contrasts in sequence with unchanged stops. Start at row 7 Lodoria, then row 8 Dusk. Retain attempts with no launch or sale. Keep P14 stopped. Continue independent party, offline, custody, configuration and player-path work.",
+  "updated": "2026-12-25T12:01:35Z",
+  "resume": "Record route exhaustion and lost prospect detail on Dusk district 8. Then compare staff and settlement approaches across the 34-town registry without admitting residents. Keep P14 held, continue independent offline, party, custody and player work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -179,7 +179,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "E23 verified miner renewal, two peer sales and a cleaver resale. Require other earners, repeat demand, consumption and independent renewal. Distinguish shelf refill from paid buyback.",
+      "next": "Keep E24 all-start failure. Test the planned Dusk contrast, distinguish worker access from lack of stock.",
       "reports": [
         "E1",
         "E2",
@@ -203,7 +203,8 @@
         "HOM1",
         "E20",
         "E22",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     {
@@ -216,7 +217,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "E23 first configured equipment and uneventful return. Trace search exclusion and missing opportunities on ordinary crossings in Lodoria and Dusk. No forced encounters.",
+      "next": "No eligible expedition in E24. Separate readiness, first screening failures, fights and repeat on Dusk.",
       "reports": [
         "A1",
         "E20",
@@ -224,7 +225,8 @@
         "G1",
         "G2",
         "G3",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     {
@@ -544,7 +546,8 @@
         "G6",
         "G7",
         "P14",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "earnedPrivateHomes": {
@@ -613,7 +616,8 @@
         "E21",
         "E22",
         "QA2",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "professionLivelihoods": {
@@ -643,7 +647,8 @@
         "E21",
         "E22",
         "L5",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "residentExchange": {
@@ -664,7 +669,8 @@
         "E20",
         "E21",
         "E22",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "residentHomeVendors": {
@@ -690,7 +696,8 @@
         "G5",
         "G7",
         "L2",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "realHuntParity": {
@@ -698,7 +705,8 @@
       "status": "Active",
       "results": [
         "E22",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "offlineClones": {
@@ -879,7 +887,8 @@
         "C2",
         "L5",
         "QA4",
-        "E23"
+        "E23",
+        "E24"
       ]
     },
     "cleanShutdown": {
@@ -1958,6 +1967,13 @@
       "summary": "Follow four ordinary starts through paid iron renewal and an empty expedition",
       "receipts": [
         "lw124.json.gz"
+      ]
+    },
+    "E24": {
+      "utc": "2026-12-25T12:01:35Z",
+      "summary": "Lodoria staff cohort failed before a sale or expedition",
+      "receipts": [
+        "lw125.json.gz"
       ]
     }
   }

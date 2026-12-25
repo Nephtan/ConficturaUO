@@ -76,7 +76,12 @@ with lab.exclusive():
                     sys.argv.remove("Town")
                     meta = {"probes": {}}
                     lab.install(meta, "Town")
-                    journey.install(lab, meta)
+                    district = None
+                    if "--district" in sys.argv:
+                        pos = sys.argv.index("--district")
+                        district = int(sys.argv[pos+1])
+                        del sys.argv[pos:pos+2]
+                    journey.install(lab, meta, district)
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

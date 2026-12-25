@@ -64,6 +64,10 @@ def check():
     journey = windows + ("--seconds", "480", "--periods", "2", "--journey")
     assert accepts(*journey) is True and accepts("--journey") is not True
     checks += 2
+    for district in ("0", "-1", "1", "7", "8", "31", "34", "35"):
+        assert (accepts(*journey, "--district", district) is True) == (1 <= int(district) <= 34)
+        assert accepts(*windows, "--seconds", "480", "--periods", "2", "--district", district) is not True
+        checks += 2
     for flags in (("--periods", "4", "--seconds", "240"), ("--people", "10"), ("--roster", "mixed"),
                   ("--arch", "x64"), ("--world", "empty"), ("--pair-work", "forward"), ("--cpu", "six")):
         assert accepts(*journey, *flags) is not True

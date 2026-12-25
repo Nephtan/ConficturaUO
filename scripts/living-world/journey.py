@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def install(lab, meta):
+def install(lab, meta, district_number=None):
     trace = meta["journey"] = {"driver": lab.sha(Path(__file__))}
     folder = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
 
@@ -109,3 +109,6 @@ def install(lab, meta):
     edit(folder / "DailyLife.cs", daily)
     edit(folder / "HuntingTrip.cs", trip)
     edit(folder / "HuntRound.cs", encounter)
+    if district_number is not None:
+        import district
+        district.install(lab, meta, district_number, edit, one, section)
