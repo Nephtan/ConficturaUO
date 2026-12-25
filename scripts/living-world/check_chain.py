@@ -81,6 +81,62 @@ def moves(items, bugs):
         bugs.append(("unfinished settlement", leg(pending[0])))
 
 
+def harvest(rows, bugs):
+    episodes = {}
+    gains = Counter()
+    merged = 0
+    for r in rows:
+        if r[1] not in ("field", "swing", "made", "deplete", "merge"):
+            continue
+        who = int(r[2])
+        if r[1] == "merge":
+            if int(r[4]) + int(r[6]) != int(r[9]) or r[10] != "True":
+                bugs.append(("merge", r))
+            merged += 1
+        elif r[1] == "field":
+            if r[3] == "start":
+                assert who not in episodes
+                episodes[who] = [r, [], [], []]
+            else:
+                if who not in episodes:
+                    bugs.append(("stop without start", r))
+                    continue
+                start, swings, resources, issued = episodes.pop(who)
+                if resources or issued or start[4] != r[4] or start[6:] != r[6:]:
+                    bugs.append(("incomplete harvest", start, r, resources, issued))
+                print("  closed field", who, r[4], "ms", int(r[0])-int(start[0]),
+                      "swings", len(swings), "misses", swings.count("True"),
+                      "uses", start[5], r[5], "target", *r[6:])
+        elif r[1] == "made":
+            if who in episodes and r[7] == "Gather":
+                episodes[who][3].append(r)
+        elif who not in episodes:
+            bugs.append(("no active field work", r))
+        elif r[1] == "deplete":
+            if int(r[4]) - int(r[5]) != int(r[3]):
+                bugs.append(("bank delta", r))
+            episodes[who][2].append(r)
+        else:
+            start, swings, resources, issued = episodes[who]
+            assert r[1] == "swing"
+            if start[4] != r[3] or start[7:9] != r[12:14]:
+                bugs.append(("target/tool", start, r))
+            successful = r[10] == "False"
+            if len(resources) != int(successful) or (successful and (not issued or issued[0][5] != resources[0][3])):
+                bugs.append(("production", r, list(resources), list(issued)))
+            if (not successful and issued) or int(r[4]) - int(r[5]) != int(successful):
+                bugs.append(("wear/yield", r, list(issued)))
+            gains[(who, r[7])] += int(r[9]) - int(r[8])
+            swings.append(r[10])
+            resources.clear()
+            issued.clear()
+    for who, (start, swings, resources, issued) in episodes.items():
+        print("  open field", who, start[4], len(swings), "misses", swings.count("True"),
+              "unresolved depletion, yield", len(resources), len(issued))
+    if gains or merged:
+        print("  skill tenths on swings", dict(gains), "stack merges", merged)
+
+
 def inspect(data, verbose=False):
     assert data["args"]["probe"] == "Town" and data["args"]["chain"] and data["flow"]
     print("trial", data["args"]["label"], "source", data["source"], "closed", data["success"])
@@ -103,6 +159,8 @@ def inspect(data, verbose=False):
         print("boot", index, "ms", flushes[-1][0], "gaps",
               times(1000*t/int(flushes[-1][3]) for t in boot["ticks"]), "pause", boot.get("pauseMs"))
         persons = defaultdict(list)
+        if "HarvestBank" in data["flow"]:
+            harvest(rows, bugs)
         bills, paid = Counter(), Counter()
         current = defaultdict(Counter)
         made_types, active, market = Counter(), Counter(), Counter()

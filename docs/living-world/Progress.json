@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T01:55:07Z",
-  "resume": "Trace ordinary mixed work, including tool wear, depletion, merges and suppliers, then decide which access or demand experiment is justified. Verify population capacity with separate observer controls.",
+  "updated": "2026-12-25T02:00:52Z",
+  "resume": "Hold population increases. Retain interrupted numeric rows, diagnose Timer.Slice and repeat at same load.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -141,12 +141,13 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Track merges, bank depletion, wear, missed swings and serials through actual crafting, use and repurchase. Keep receipts and full shelf separate. Mixed cohort next.",
+      "next": "Trace shortage refill through actual settlement and downstream use, including no sale.",
       "reports": [
         "E1",
         "E2",
         "E3",
-        "E4"
+        "E4",
+        "E5"
       ]
     },
     {
@@ -213,9 +214,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "C with residents, then D noncombat and E treatment. Preserve separate controls and normal human observations.",
+      "next": "Investigate alarming queue series and first save before further population increases.",
       "reports": [
-        "E3"
+        "E3",
+        "E5"
       ]
     },
     {
@@ -360,7 +362,8 @@
         "E1",
         "E2",
         "E3",
-        "E4"
+        "E4",
+        "E5"
       ]
     },
     "professionLivelihoods": {
@@ -369,13 +372,16 @@
       "results": [
         "E1",
         "E2",
-        "E4"
+        "E4",
+        "E5"
       ]
     },
     "residentExchange": {
       "phase": "06",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "E5"
+      ]
     },
     "residentHomeVendors": {
       "phase": "06",
@@ -445,7 +451,8 @@
         "Pdiag",
         "Pplots",
         "E3",
-        "E4"
+        "E4",
+        "E5"
       ]
     },
     "restoreRollback": {
@@ -898,6 +905,13 @@
       "summary": "One miner completes two paid outings with no retail replenishment",
       "receipts": [
         "lw20.json.gz"
+      ]
+    },
+    "E5": {
+      "utc": "2026-12-25T02:00:52Z",
+      "summary": "Mixed ten stopped on timer queue growth",
+      "receipts": [
+        "lw21.json.gz"
       ]
     }
   }

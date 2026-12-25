@@ -58,8 +58,9 @@ namespace LW
                     ResidentRegistry.Pause(false);
                     for (int i = 0; i < expected; ++i)
                     {
-                        Point3D p = i < 5 ? new Point3D(2682,3269,0) : new Point3D(6793,3695,20);
-                        staff.MoveToWorld(p, i < 5 ? Map.Sosaria : Map.Lodor);
+                        Point3D p = i < 4 ? new Point3D(2682, 3269, 0) :
+                            i < 8 ? new Point3D(6793, 3695, 20) : new Point3D(3010, 1010, 5);
+                        staff.MoveToWorld(p, i >= 4 && i < 8 ? Map.Lodor : Map.Sosaria);
                         bool admitted = ResidentRegistry.Create(staff, Jobs[i % Jobs.Length], "lw-" + i).StartsWith("Created.");
                         Add("admission", i, Jobs[i % Jobs.Length], admitted);
                     }
@@ -99,6 +100,35 @@ namespace LW
                 return false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             return person != null && person.Request != null && person.Request.StartsWith("lw-");
+        }
+
+        internal static void Merged(ResidentMobile body, WorkLot first, WorkLot next, Item stack, Item part)
+        {
+            if (Synthetic(body))
+                Add("merge", body.Serial.Value, first.Serial, first.Units, next.Serial, next.Units, first.Source,
+                    stack.GetType().Name, stack.Amount, part.Deleted);
+        }
+
+        internal static void Field(ResidentMobile body, Item tool, Point3D site, string phase)
+        {
+            if (Synthetic(body))
+                Add("field", body.Serial.Value, phase, tool.Serial.Value, WorkGear.Uses(tool), body.Map.MapIndex,
+                    site.X, site.Y, site.Z);
+        }
+
+        internal static void Deplete(Mobile body, int amount, int before, int after, int cap, long respawn)
+        {
+            if (Synthetic(body as ResidentMobile))
+                Add("deplete", body.Serial.Value, amount, before, after, cap, respawn);
+        }
+
+        internal static void Swing(Mobile body, Item tool, int uses, SkillName skill, double before,
+            bool failed, bool repeat, Point3D target)
+        {
+            if (Synthetic(body as ResidentMobile))
+                Add("swing", body.Serial.Value, tool.Serial.Value, uses, WorkGear.Uses(tool), tool.Deleted, skill,
+                    (int)Math.Round(before * 10), body.Skills[skill].BaseFixedPoint, failed, repeat,
+                    target.X, target.Y, target.Z);
         }
 
         internal static void Money(ResidentMobile body, Deal kind, int host, int item, int quantity,

@@ -34,8 +34,11 @@ with lab.exclusive():
                 sys.argv.remove("--chain")
                 root = lab.SCRIPT + "Custom/Shardfolk"
                 shutil.copytree(lab.root / root, lab.stage / root)
+                harvest = lab.SCRIPT + "Trades/Harvest"
+                shutil.copytree(lab.root / harvest, lab.stage / harvest)
                 chain.install(lab, {})
-                files = [lab.stage / f.relative_to(lab.root) if f.is_relative_to(lab.root / root)
+                files = [lab.stage / f.relative_to(lab.root) if
+                         f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]
             for probe in sys.argv[1:]:
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
