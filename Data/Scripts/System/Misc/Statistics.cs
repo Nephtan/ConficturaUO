@@ -170,7 +170,8 @@ namespace Server
                 {
                     if (m.AccessLevel == AccessLevel.Player)
                     {
-                        m_PlayerGold += m.TotalGold + m.BankBox.TotalGold;
+                        BankBox bank = m.FindBankNoCreate();
+                        m_PlayerGold += m.TotalGold + (bank == null ? 0 : bank.TotalGold);
                     }
                     else
                     {

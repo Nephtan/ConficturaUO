@@ -312,7 +312,7 @@ def prepare(meta, args):
     if args.probe == "Visit":
         import viewer
         viewer.prepare(sys.modules[__name__], meta, env)
-    if args.probe in ("Progression", "Visit"):
+    if args.probe in ("Progression", "Visit", "Census"):
         require(args.world == "empty", "No property records outside a synthetic fixture")
         install(meta, "BankWitness")
         mobile = safe(stage / SCRIPT / "Mobiles/Base/PlayerMobile.cs")
@@ -323,6 +323,14 @@ def prepare(meta, args):
             body = body.replace(call, call + b"\n            LW.BankWitness.Change(this, item, " + added + b");")
         atomic(mobile, body)
         meta["probes"]["bankSite"] = sha(mobile)
+    if args.probe == "Census":
+        target = safe(stage / SCRIPT / "System/Misc/Statistics.cs")
+        body = target.read_bytes()
+        for line, before in ((b"Stopwatch watch = Stopwatch.StartNew();", b"true"), (b"watch.Stop();", b"false")):
+            require(body.count(line) == 1, "Stats observation site")
+            body = body.replace(line, line + b"\n            LW.Census.Report(" + before + b");")
+        atomic(target, body)
+        meta["probes"]["collector"] = sha(target)
     if args.probe == "Progression":
         path = safe(stage / SCRIPT / "Custom/Shardfolk/ResidentMobile.cs")
         body = path.read_bytes()
@@ -632,7 +640,12 @@ def launch(meta, args, env, index, write):
             r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected|rate|birth|edge)(?:\t[-a-zA-Z0-9;,]+)+", s)
             for s in data), "Progression evidence")
         event["progression"] = data
-    if args.probe in ("Progression", "Visit"):
+    if args.probe == "Census":
+        data = safe(folder / "census.tsv").read_text("utf-8-sig").splitlines()
+        require(1 <= len(data) <= 150 and all(re.fullmatch(
+            r"(?:begin|done|person|sample)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Census evidence")
+        event["census"] = data
+    if args.probe in ("Progression", "Visit", "Census"):
         data = safe(folder / "property.tsv").read_text("utf-8-sig").splitlines()
         require(1 <= len(data) <= 10000 and all(re.fullmatch(
             r"(?:bank|child|add|remove)(?:\t[-a-zA-Z0-9_.]+)+", s) for s in data), "Property evidence")
@@ -742,7 +755,7 @@ def main():
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit"])
+                                             "Regeneration", "Visit", "Census"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -827,6 +840,10 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 300 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
                 args.periods == 1 and not args.slots, "Sterile player visit only")
+    if args.probe == "Census":
+        require(args.world == "empty" and args.cold and args.seconds == 8 and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD" and not args.people and not args.slots and
+                args.overlay in ([], [SCRIPT + "System/Misc/Statistics.cs"]), "Sterile census only")
     if args.probe == "Progression":
         trial = [SCRIPT + "Custom/Shardfolk/ResidentMobile.cs", SCRIPT + "System/Misc/CharacterCreation.cs"]
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and

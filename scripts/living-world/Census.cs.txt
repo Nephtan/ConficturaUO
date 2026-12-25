@@ -1,0 +1,155 @@
+// Sterile balance controls. The isolated ledger figures are synthetic and never enter a livelihood study.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Census
+    {
+        private static readonly PlayerMobile[] People = new PlayerMobile[5];
+        private static readonly string[] Names = { "Dry", "Funded", "Empty", "Seer" };
+        private static int Commands;
+        private static int Reports;
+        private const string Path = "_lw/census.tsv";
+
+        [CallPriority(100000)]
+        public static void Initialize()
+        {
+            Require(Environment.GetEnvironmentVariable("LW_STERILE") == "1" && Statistics.Config.Enabled &&
+                CommandSystem.Entries["Statistics"].AccessLevel == AccessLevel.Player &&
+                CommandSystem.Entries["UpdateStatistics"].AccessLevel == AccessLevel.Seer);
+            EventSink.Command += delegate(CommandEventArgs args) { ++Commands; };
+            Session.Observed += Observe;
+        }
+
+        private static void Require(bool condition)
+        {
+            if (!condition)
+                throw new InvalidOperationException("Unexpected census control");
+        }
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Path, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Prepare()
+        {
+            Require(ResidentRegistry.Count == 0);
+            for (int i = 0; i < Names.Length; ++i)
+            {
+                PlayerMobile p = People[i] = new PlayerMobile();
+                using (new RegenRates.RatePreview(p))
+                    p.Player = true;
+                CharacterCreation.ApplyStartingCaps(p);
+                p.Body = 400;
+                p.Name = Names[i];
+                p.InitStats(60, 10, 10);
+                p.AddItem(new Backpack());
+                p.Backpack.DropItem(new Gold(new int[] { 19, 31, 37, 41 }[i]));
+                if (i > 0)
+                {
+                    BankBox bank = p.BankBox;
+                    Require(bank.Owner == p);
+                    if (i != 2)
+                    {
+                        Bag bag = new Bag();
+                        bank.DropItem(bag);
+                        bag.DropItem(new Gold(i == 1 ? 73 : 79));
+                    }
+                }
+                p.MoveToWorld(new Point3D(2682 + i, 3269, 0), Map.Sosaria);
+            }
+            PlayerMobile staff = People[3];
+            staff.AccessLevel = AccessLevel.Administrator;
+            ResidentRegistry.Pause(false);
+            try
+            {
+                Require(ResidentRegistry.Create(staff, "Merchant", "census").StartsWith("Created."));
+            }
+            finally
+            {
+                ResidentRegistry.Pause(true);
+                staff.AccessLevel = AccessLevel.Seer;
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                Require(body.TotalGold == 0 && body.BankBox.TotalGold == 0);
+                body.Backpack.DropItem(new Gold(53));
+                body.BankBox.DropItem(new Gold(83));
+            }
+        }
+
+        // The disposable observer runs before and after the existing collector, including real timer calls.
+        internal static void Report(bool before)
+        {
+            if (before)
+                ++Reports;
+            Write(before ? "begin" : "done", Reports, DateTime.UtcNow.Ticks, World.Items.Count, Statistics.PlayerGold,
+                Statistics.PlayersOnline, Statistics.ActiveStaffMembers, Statistics.ActiveAccounts, Statistics.StaffOnline,
+                Statistics.ActiveParties, Statistics.PlayersInParty);
+        }
+
+        private static void Capture(string phase)
+        {
+            Require(Accounts.Count == 0 && NetState.Instances.Count == 0 && ResidentRegistry.Healthy &&
+                ResidentRegistry.Paused && !DialogueProvider.Available && ResidentRegistry.Count == 1);
+            for (int i = 0; i < People.Length; ++i)
+            {
+                PlayerMobile m = People[i];
+                Require(m != null && !m.Deleted && m.Alive && m.Account == null && m.Player == (i < 4) &&
+                    (ResidentRegistry.AsOriginal(m) == m) == (i < 4));
+                BankBox box = m.FindBankNoCreate();
+                BankWitness.Observe(m, phase, true);
+                Write("person", phase, i, m.Serial.Value, m.AccessLevel, m.TotalGold, box == null ? -1 : box.Serial.Value,
+                    box == null ? -1 : box.TotalGold, m.Backpack.Serial.Value, m.Player);
+            }
+            List<string> list = (List<string>)typeof(Statistics).GetField("StatsList",
+                BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Write("sample", phase, Reports, Commands, Statistics.PlayerGold, World.Items.Count,
+                list.Contains(String.Format("Player Gold: {0:n0}", Statistics.PlayerGold)));
+        }
+
+        private static void Observe(string phase)
+        {
+            if (phase == "started")
+            {
+                if (Environment.GetEnvironmentVariable("LW_INDEX") == "0")
+                    Prepare();
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m is ResidentMobile)
+                        People[4] = (ResidentMobile)m;
+                    else if (m is PlayerMobile)
+                        People[Array.IndexOf(Names, m.Name)] = (PlayerMobile)m;
+                }
+            }
+            Capture(phase);
+            if (phase == "started" && Environment.GetEnvironmentVariable("LW_INDEX") == "0")
+            {
+                // A privileged refresh can independently encounter a character without a bank.
+                Require(CommandSystem.Handle(People[3], CommandSystem.Prefix + "UpdateStatistics"));
+                Capture("early");
+            }
+            if (phase != "end")
+                return;
+            // Exercise the two registered access levels and one denial after the periodic collection.
+            Require(!CommandSystem.Handle(People[1], CommandSystem.Prefix + "UpdateStatistics"));
+            Capture("denied");
+            Require(CommandSystem.Handle(People[1], CommandSystem.Prefix + "Statistics"));
+            Capture("view");
+            Require(CommandSystem.Handle(People[3], CommandSystem.Prefix + "UpdateStatistics"));
+            Capture("refresh");
+        }
+    }
+}

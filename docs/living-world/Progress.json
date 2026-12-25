@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T08:08:05Z",
-  "resume": "V3 closed and released. Check the observed Statistics.CollectStats allocation and exclusion of residents using sterile controls, then return to capacity, ordinary demand, homes, companions and blind acceptance.",
+  "updated": "2026-12-25T08:16:12Z",
+  "resume": "V4 local report fix. Next verify the normal statistics commands, help gump and cold return with a new ClassicUO visitor. Carry the occupation and bank issues independently.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -139,10 +139,11 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Observe actual bank estimates and in-person collection. Compare competing use, refusals and unserved inventory.",
+      "next": "V4 protects gold reporting and excludes residents in sterile controls. Check both statistics entry points in the client. Revisit actual bank estimates, unserved stock and local service access independently.",
       "reports": [
         "E2",
-        "E10"
+        "E10",
+        "V4"
       ]
     },
     {
@@ -342,7 +343,8 @@
         "HOM2",
         "G4",
         "G6",
-        "G7"
+        "G7",
+        "V4"
       ]
     },
     "projectTruth": {
@@ -431,7 +433,8 @@
         "P5",
         "V1",
         "V2",
-        "V3"
+        "V3",
+        "V4"
       ]
     },
     "socialiteActivities": {
@@ -670,7 +673,8 @@
         "V2",
         "G6",
         "G7",
-        "V3"
+        "V3",
+        "V4"
       ]
     },
     "connectedStories": {
@@ -731,7 +735,8 @@
         "V2",
         "G6",
         "G7",
-        "V3"
+        "V3",
+        "V4"
       ]
     },
     "cleanShutdown": {
@@ -1582,6 +1587,15 @@
       "summary": "Verify ordinary creation with no passive training and trace empty bank turnover",
       "receipts": [
         "lw86.json.gz"
+      ]
+    },
+    "V4": {
+      "utc": "2026-12-25T08:16:12Z",
+      "summary": "Stop the public gold report from creating banks",
+      "receipts": [
+        "lw87.json.gz",
+        "lw88.json.gz",
+        "lw89.json.gz"
       ]
     }
   }
