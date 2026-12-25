@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T12:58:32Z",
-  "resume": "Correct the misleading training refusal and test a fixed roster through real party commands, retaining every start. Then trace missing work recovery, settlement and hunt encounters. P14 stays held.",
+  "updated": "2026-12-25T13:00:39Z",
+  "resume": "Run the fixed four-resident party visit. Recompute the E25 paired scans before new work trials. Then distinguish renewal, search and encounter failures, retaining P14 and all held rules.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -265,9 +265,10 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "V9 captured both real invitation paths and 3 refusals. Cover natural acceptance, commands, movement, disengagement, leadership, credit, consent and both combat clocks.",
+      "next": "Test corrected training explanation at the same real menu and party target paths. Keep accepted, refused, interrupted and unoffered residents.",
       "reports": [
-        "V9"
+        "V9",
+        "V10"
       ]
     },
     {
@@ -386,7 +387,8 @@
       "results": [
         "L1",
         "R3",
-        "QA1"
+        "QA1",
+        "V10"
       ]
     },
     "runtimeCompile": {
@@ -418,7 +420,8 @@
         "C2",
         "QA1",
         "QA2",
-        "QA4"
+        "QA4",
+        "V10"
       ]
     },
     "projectTruth": {
@@ -754,7 +757,8 @@
       "phase": "09",
       "status": "Active",
       "results": [
-        "V9"
+        "V9",
+        "V10"
       ]
     },
     "cloudflareFreeLive": {
@@ -2037,6 +2041,13 @@
       "receipts": [
         "lw129.json.gz",
         "lw130.json.gz"
+      ]
+    },
+    "V10": {
+      "utc": "2026-12-25T13:00:39Z",
+      "summary": "Tell the inviter why the resident needs more training",
+      "receipts": [
+        "lw131.json.gz"
       ]
     }
   }

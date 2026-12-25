@@ -180,7 +180,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (owner.Kills >= 1)
                 return "I won't travel with a murderer.";
             if (Math.Max(ResidentDefense.Martial(resident), resident.Skills.Magery.Value) < 40)
-                return "I'm no fighter. Try an adventurer.";
+                return "I need more practice in combat or magery before I can join you.";
             if (!ResidentTravel.CanTravel(resident, profile) || resident.Hunt != null || resident.Unseen != null ||
                 FieldWork.Busy(resident) || CraftWork.Busy(resident) || ResidentPortal.Waiting(resident) ||
                 resident.Treatment != null || resident.Attempt != null || resident.Impact != null ||
