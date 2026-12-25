@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T21:04:38Z",
-  "resume": "M1 only. Check MINING.md, ECONOMY.md, DEVELOPMENT.md, process and lw157. Preserve strict witness match before ordinary renewal lives, no further short pairs. All stops including P14.",
+  "updated": "2026-12-25T21:09:18Z",
+  "resume": "M1 only. Check lease, current process, MINING.md, ECONOMY.md and DEVELOPMENT.md. Predeclared M1-C lw158 then M1-D lw159 on the same tree. All gates and P14 stay. No reroll. Use lw157 as same-tree witness.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1. Capture current-tree v4 witness lw157. Enable pinned route solely for strict four-person saved lives in lab.",
+      "next": "M1 only. Follow M1-C lw158 and M1-D lw159 as predeclared. Trace first unresolved lot and actual paid renewal on the same candidate.",
       "reports": [
         "E1",
         "E2",
@@ -229,7 +229,8 @@
         "M1-6",
         "M1-6a",
         "M1-6b",
-        "M1-6c"
+        "M1-6c",
+        "M1-7"
       ]
     },
     {
@@ -733,7 +734,8 @@
         "M1-6a",
         "M1-6b",
         "M1-6c",
-        "M1-6d"
+        "M1-6d",
+        "M1-7"
       ]
     },
     "professionLivelihoods": {
@@ -789,7 +791,8 @@
         "M1-6a",
         "M1-6b",
         "M1-6c",
-        "M1-6d"
+        "M1-6d",
+        "M1-7"
       ]
     },
     "residentExchange": {
@@ -1086,7 +1089,8 @@
         "M1-6a",
         "M1-6b",
         "M1-6c",
-        "M1-6d"
+        "M1-6d",
+        "M1-7"
       ]
     },
     "cleanShutdown": {
@@ -1539,7 +1543,8 @@
         "M1-6a",
         "M1-6b",
         "M1-6c",
-        "M1-6d"
+        "M1-6d",
+        "M1-7"
       ],
       "exposure": {
         "admission": 6,
@@ -1550,7 +1555,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw157",
+      "next": "lw158",
       "confirmed": 0,
       "firstBreak": "No further digging while the second lot was posted. Neither split reached a broken tool.",
       "pausedHypotheses": [
@@ -1579,7 +1584,16 @@
         "adoption": false
       },
       "listing": "Start a fresh protected minute at publication. Track first unsold lot through expiry, next decision, return and funding or cut.",
-      "speculation": "May be affected via MerchantWork.Margin. Broad adoption held for player and bag aggregate competition and actual custody."
+      "speculation": "May be affected via MerchantWork.Margin. Broad adoption held for player and bag aggregate competition and actual custody.",
+      "fresh": [
+        "lw158",
+        "lw159"
+      ],
+      "candidate": {
+        "tree": "370c8d91d3257f104225605a299cd1cabaaea846",
+        "lab": "H36 pinned, four configured Umbra residents, actual stock, no fork",
+        "roles": "lw157"
+      }
     }
   },
   "failedRevisions": {
@@ -3150,6 +3164,21 @@
       "clock": "Each listing separate, every new listing has new human priority",
       "broaderUse": "held",
       "exposure": "check tool usability and elapsed protected time before asserting demand or expiry"
+    },
+    "M1-7": {
+      "utc": "2026-12-25T21:09:18Z",
+      "summary": "Verify the current mining import and predeclare two ordinary saved lives",
+      "receipts": [
+        "lw157.json.gz"
+      ],
+      "compatibility": "lw157",
+      "dataTree": "370c8d91d3257f104225605a299cd1cabaaea846",
+      "evidence": "migration and lab checks only",
+      "next": [
+        "lw158",
+        "lw159"
+      ],
+      "adopted": false
     }
   }
 }

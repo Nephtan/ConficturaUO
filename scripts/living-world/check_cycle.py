@@ -447,6 +447,10 @@ def mining_generation(data, boot):
     from market_window import manual_cut
     i = boot["index"]
     assert boot["save"] and manual_cut(boot) and not boot.get("forced")
+    if data["args"].get("tool_access"):
+        from tool_access import pin
+        assert data["choices"]["reference"] == pin and data["choices"]["policy"] == "access"
+        assert boot["access"] and not data["tradeAudit"]["pair"] and "workPair" not in data
     assert boot["audited"] and boot["forceCompile"] and boot["strategies"] == ["dual"]
     assert data["manualWriter"] == 1 and published(boot)
     assert boot["colorMarker"] == data["colorInput"] != "omitted"

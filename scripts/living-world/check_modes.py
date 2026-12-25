@@ -77,12 +77,24 @@ def check():
     assert accepts(*britain, "--trade-audit") is True
     follow = (*journey, "--trade-audit", "--follow-miner", "--keep-register")
     assert accepts(*follow) is True
+    tracked = (*follow, "--tool-access")
+    assert accepts(*tracked) is True
+    checks += 1
+    for missing in ("--follow-miner", "--trade-audit", "--journey", "--continuity", "--slots",
+                    "--cold", "--chain", "--cycle", "--checkout", "--keep-register"):
+        assert accepts(*(v for v in tracked if v != missing)) is not True
+        checks += 1
     assert accepts(*journey, "--follow-miner", "--keep-register") is not True
     checks += 2
     for flags in (("--world", "empty"), ("--people", "10"), ("--district", "1"), ("--arch", "x64"),
                   ("--seconds", "960"), ("--periods", "4"), ("--slots", "--cpu", "six"), ("--profile",),
                   ("--drain",), ("--queue-audit",), ("--roster", "timber"), ("--pair-work", "forward")):
         assert accepts(*follow, *flags) is not True
+        assert accepts(*tracked, *flags) is not True
+        checks += 2
+    for extra in (("--refill-pair",), ("--request-gate",), ("--common", "1"), ("--source", "4a549cf5"),
+                  ("--other-reader",), ("--field-trace",), ("--overlay", "invalid")):
+        assert accepts(*tracked, *extra) is not True
         checks += 1
     for flags in ((), windows, (*journey, "--people", "10"), (*journey, "--periods", "4"),
                   (*journey, "--seconds", "960"), (*britain, "--roster", "mixed", "--careers"),

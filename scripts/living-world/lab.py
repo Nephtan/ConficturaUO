@@ -348,7 +348,7 @@ def prepare(meta, args):
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            env["LW_ACCESS"] = "1" if args.refill_pair else "0"
+            env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner else "0"
             if args.refill_pair:
                 env["LW_REFILL"] = "0"
         elif args.pair_work and not args.request_gate:
@@ -596,9 +596,9 @@ def launch(meta, args, env, index, write):
         from work_pair import policy
         flag = policy(vars(args))
         event[flag] = env["LW_" + flag.upper()] == "1"
-        if args.refill_pair:
-            event["access"] = env["LW_ACCESS"] == "1"
         event["workSeconds"] = seconds
+    if args.tool_access:
+        event["access"] = env["LW_ACCESS"] == "1"
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     client = None
@@ -1084,8 +1084,9 @@ def main():
             "Field observations need the ordinary district journey")
     require(not args.service_origin or (args.field_trace and args.district == 7),
             "Only the first surveyed Lodoria address")
-    require(not args.tool_access or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
-                                     (not args.common or mining_pair) and not args.continuity),
+    require(not args.tool_access or args.follow_miner or
+            (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
+             (not args.common or mining_pair) and not args.continuity),
             "Tool radius comparison bounds")
     require(not args.request_gate or (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
                                      not args.tool_access and not args.common and not args.roster and

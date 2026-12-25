@@ -125,28 +125,40 @@ def compare(data):
     assert data["args"]["tool_access"] and data["choices"]["reference"] == pin
     assert data["choices"]["policy"] == "access"
     a = data["args"]
-    if a.get("refill_pair"):
-        assert a["common"] == 1 and data["tradeAudit"]["pair"]
+    follow = a.get("follow_miner")
+    if follow:
+        assert not a["pair_work"] and not a["common"] and not a["refill_pair"] and "workPair" not in data
+        assert not data["tradeAudit"]["pair"] and a["journey"] and a["continuity"]
+    if a.get("refill_pair") or follow:
+        if not follow:
+            assert a["common"] == 1 and data["tradeAudit"]["pair"]
         assert all(b["access"] for b in data["boots"])
         for boot in data["boots"]:
             for v in rows(boot):
                 if v[1] == "bid" and v[9] == "refillLine":
-                    assert boot["refill"] and v[4] == "Blacksmith" and v[6] == "IronIngot"
+                    assert (follow or boot["refill"]) and v[4] == "Blacksmith" and v[6] == "IronIngot"
                     assert 0 < int(v[7]) <= int(v[8]) <= 4*int(v[7])
     if a["common"]:
         assert a["trade_audit"] and a["common"] == 1 and a["periods"] == 2 and a["seconds"] == 240
         assert a["keep_register"] and not a["roster"] and data["input"]["originalAccounts"] == 0
-    audited = report(data)
+    if follow:
+        from check_window import inspect as window
+        history = window(data)
+        if not data["success"]:
+            return dict(complete=False, stop=data.get("stop"), arms={}, saved=sum("pair" in b for b in data["boots"]))
+        audited = dict(arms={"life": history["audit"]}, sameElapsed=[])
+    else:
+        audited = report(data)
     people = {int(v[2]): v[4:7] for v in rows(data["boots"][0]) if v[1] == "state"}
     assert len(people) == data["args"]["people"]
     result = dict(people=people, complete=data["success"], stop=data.get("stop"), arms={},
                   matching=audited["sameElapsed"])
-    if "workPair" not in data:
+    if not follow and "workPair" not in data:
         return result
-    for name, trial in paths(data):
+    for name, trial in ([("life", data)] if follow else paths(data)):
         branch = audited["arms"][name]
         periods = result["arms"][name] = dict(gaps=branch["gaps"], tools=branch["tools"], work=[], reads=[])
-        if a["common"] and trial["success"]:
+        if (a["common"] or follow) and trial["success"]:
             from check_trade_audit import inspect, roles
             clocks = {}
             for i, b in enumerate(trial["boots"]):
