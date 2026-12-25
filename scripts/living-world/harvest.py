@@ -11,16 +11,26 @@ wear = "ms tag actor phase tool kind hp maximum repair deleted charges uses".spl
 def account(rows):
     gaps, boundaries, changes = [], [], []
     pending, end, opening = {}, {}, {}
-    metered, totals = set(), defaultdict(Counter)
+    started, totals = {}, defaultdict(Counter)
+    unfinished = []
+
+    def close(key, reason):
+        if key in started:
+            unfinished.append((key, started.pop(key), reason))
+            totals[key[0]]["startsWithoutSwingResult"] += 1
+
     stages = {}
     harvests = []
     for v in rows:
         stage = v[1]
-        if stage not in ("wear", "swing", "deplete", "made"):
+        if stage not in ("wear", "swing", "deplete", "made", "field"):
             continue
         actor = int(v[2])
         count = totals[actor]
-        if stage == "wear":
+        if stage == "field":
+            if v[3] == "stop":
+                close((actor, int(v[4])), "field stop")
+        elif stage == "wear":
             r = row(wear, v)
             key = actor, r["tool"]
             stats = tuple(r[k] for k in ("kind", "hp", "maximum", "repair", "deleted", "charges", "uses"))
@@ -38,7 +48,8 @@ def account(rows):
                 prior = pending.pop(key)
                 assert all(prior[k] == r[k] for k in ("kind", "repair", "charges", "uses"))
                 difference = prior["hp"] - r["hp"], prior["maximum"] - r["maximum"]
-                metered.add(key)
+                close(key, "next start")
+                started[key] = prior["ms"]
                 count["nativeWearCalls"] += 1
                 if r["deleted"] == "True":
                     count["weaponsBroken"] += 1
@@ -71,19 +82,26 @@ def account(rows):
             count["issued"] += n
             count["charges"] += charged
             if skill == "Lumberjacking":
-                if key not in metered:
+                if key not in started:
                     count["woodSwingsMissingDurability"] += 1
+                else:
+                    started.pop(key)
+                    count["linkedWeaponStarts"] += 1
                 if charged:
                     gaps.append(("unexpected timber charges", key, v[0], charged))
             elif skill != "Mining" or charged != int(not missed):
                 gaps.append(("unresolved charges", key, v[0], charged))
             harvests.append((v[0], actor, key[1], skill, missed, charged, n))
+    for key in list(started):
+        close(key, "cut")
     for actor, values in totals.items():
+        assert values["nativeWearCalls"] == values["linkedWeaponStarts"] + values["startsWithoutSwingResult"]
         if values["woodSwingsMissingDurability"]:
             gaps.append(("missing weapon durability", actor, values["woodSwingsMissingDurability"]))
     if pending or stages:
         gaps.append(("incomplete harvest", list(pending), list(stages)))
-    return dict(gaps=gaps, boundaries=boundaries, changes=changes, harvests=harvests, totals=totals), opening, end
+    return dict(gaps=gaps, boundaries=boundaries, changes=changes, harvests=harvests,
+                unfinished=unfinished, totals=totals), opening, end
 
 
 def audit(data):
