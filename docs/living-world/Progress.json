@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:30:37Z",
-  "resume": "Verify the clean, isolated ClassicUO setup, one synthetic ordinary player, sterile creation, login, graceful disconnect and cold continuation.",
+  "updated": "2026-12-25T07:40:47Z",
+  "resume": "V2 validate native save-on-disconnect lineage, verify clean final reader and investigate initial character creation skill deltas.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -46,9 +46,10 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "Re-run against frozen release implementation, add synthetic clients, complete port and fallback controls.",
+      "next": "V1 failed the final read-only comparison. Require exact native disconnect saves, preserve PREVIOUS, then a truly client-free cold reader.",
       "reports": [
-        "L1"
+        "L1",
+        "V1"
       ]
     },
     {
@@ -258,13 +259,14 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "R4 added one verified XML nest and preserved the original tuple cohort. Check cold crossing of new defenders, item changes and rollback.",
+      "next": "Ordinary lock controls and cold appearance observed. Verify a clean final read, investigate initial passive gains and object counts. Need distinct interactions, mixed play and independent returns.",
       "reports": [
         "E3",
         "E5",
         "P1",
         "R3",
-        "R4"
+        "R4",
+        "V1"
       ]
     },
     {
@@ -307,7 +309,8 @@
       "results": [
         "L1",
         "P1",
-        "P3"
+        "P3",
+        "V1"
       ]
     },
     "cleanBuild": {
@@ -415,7 +418,8 @@
       "results": [
         "E2",
         "P3",
-        "P5"
+        "P5",
+        "V1"
       ]
     },
     "socialiteActivities": {
@@ -621,8 +625,10 @@
     },
     "normalClassicUO": {
       "phase": "11",
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "V1"
+      ]
     },
     "regressionSuites": {
       "phase": "11",
@@ -642,7 +648,8 @@
         "R4",
         "HOM1",
         "G4",
-        "G5"
+        "G5",
+        "V1"
       ]
     },
     "connectedStories": {
@@ -698,7 +705,8 @@
         "E20",
         "HOM2",
         "G1",
-        "G2"
+        "G2",
+        "V1"
       ]
     },
     "cleanShutdown": {
@@ -709,7 +717,8 @@
         "E2",
         "P1",
         "I5",
-        "HOM2"
+        "HOM2",
+        "V1"
       ]
     }
   },
@@ -808,7 +817,8 @@
         "G2",
         "G3",
         "G4",
-        "G5"
+        "G5",
+        "V1"
       ]
     },
     "ownerIndexH1-H49": {
@@ -1504,6 +1514,13 @@
       "summary": "Recheck both clocks, no-decision cases and treatment after restoration of supplies",
       "receipts": [
         "lw79.json.gz"
+      ]
+    },
+    "V1": {
+      "utc": "2026-12-25T07:40:47Z",
+      "summary": "First ordinary ClassicUO visit and cold return, failed final read-only check",
+      "receipts": [
+        "lw80.json.gz"
       ]
     }
   }

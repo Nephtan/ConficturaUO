@@ -1,0 +1,186 @@
+"""Owned, local-only ClassicUO client for one disposable ordinary player. No UI driver."""
+import ctypes
+from ctypes import wintypes as w
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import subprocess
+import time
+
+engine_pin = "c60a90f337a1553be058f60a300446d3250e07cb7a111f6034c10a74e743b8f9"
+assets_pin = "d8c05b0d14713842f5be01fc37d752f1b52a241fa394a07b993a3e91f12d4656"
+
+
+def inspect(lab, path, base):
+    lab.require(path.is_relative_to(base) and path.resolve() == path, "Unexpected viewer location")
+    return path
+
+
+def prepare(lab, meta, env):
+    lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    base = lab.research / "Evidence/00"
+    source = lab.research.parents[1] / "clients/player"
+    dest = lab.scratch / "viewer"
+    entries = []
+    for name, pin in (("player-client", engine_pin), ("client-assets", assets_pin)):
+        path = inspect(lab, base / (name + ".json"), base)
+        lab.require(lab.sha(path) == pin, "Historical client manifest drift")
+        entries.append(json.loads(path.read_bytes()))
+    engine, assets = entries
+    files = engine["files"]
+    lab.require(len(files) == 270 and len(assets["copied"]) == 282 and
+                engine["role"] == "player" and not engine["plugins"] and not engine["originalProfilesCopied"] and
+                not any(env.get("SF_NAME_" + role) for role in ("player", "owner", "player2")),
+                "Only an empty test client may be prepared")
+    inspect(lab, dest, lab.scratch).mkdir(exist_ok=True)
+    for rel, digest in files.items():
+        target = inspect(lab, dest / rel, dest)
+        if not target.exists():
+            src = inspect(lab, source / rel, source)
+            lab.require(lab.sha(src) == digest, "Client input drift")
+            target.parent.mkdir(exist_ok=True, parents=True)
+            with src.open("rb") as incoming, target.open("xb") as out:
+                shutil.copyfileobj(incoming, out)
+    check_engine(lab, files)
+    for name, entry in assets["comparison"].items():
+        lab.require(entry["authoritative"] == assets["copied"][name] ==
+                    lab.sha(lab.safe(lab.stage / "Data/Files" / name)), "Map or client data drift")
+    env.update(LW_LOCKED="1", SF_NAME_player="lw-" + secrets.token_hex(8), LW_VISIT_SECRET=secrets.token_hex(12))
+    meta["viewer"] = dict(engine=engine_pin, files=len(files), assets=assets_pin, count=len(assets["copied"]),
+                          authoritative=len(assets["comparison"]), exe=files["ClassicUO.exe"],
+                          driver=lab.sha(Path(__file__)), settings=lab.sha(lab.here / "VisitorSettings.ps1"),
+                          plugins=0, originalProfiles=0, access="Player")
+
+
+def check_engine(lab, files):
+    dest = lab.scratch / "viewer"
+    for rel, digest in files.items():
+        p = inspect(lab, dest / rel, dest)
+        lab.require(p.is_file() and p.stat().st_nlink == 1 and lab.sha(p) == digest, "Client file changed")
+    for p in dest.rglob("*"):
+        inspect(lab, p, dest)
+        if p.is_file() and (p.suffix.lower() in (".exe", ".dll", ".config", ".asi") or
+                            not p.is_relative_to(dest / "Data")):
+            lab.require(p.relative_to(dest).as_posix() in files, "Unreviewed client file")
+
+
+def allow(lab, row):
+    lab.require(len(row) == 4 and row[0] == "TCP" and row[1].startswith("127.0.0.1:") and
+                row[2] == "127.0.0.1:" + str(lab.port), "Unexpected test client endpoint")
+    return row[3] == "ESTABLISHED"
+
+
+class Client:
+    def __init__(self, lab, event):
+        self.lab = lab
+        self.event = event
+        self.process = None
+        self.resources = []
+        self.folder = lab.safe(lab.stage / "visitor")
+        self.settings = self.folder / "settings.json"
+        self.evidence = event["client"] = dict(audits=0, established=0, started=False)
+        self.next = 0
+
+    def hold(self):
+        # Allow shared reads only. Keep maps out of the per-run copy and deny changes by the viewer.
+        lab = self.lab
+        assets = lab.research / "Runs/Clients/Files"
+        pin = lab.research / "Evidence/00/client-assets.json"
+        lab.require(lab.sha(pin) == assets_pin, "Asset manifest changed")
+        expected = json.loads(pin.read_bytes())["copied"]
+        paths = {p.relative_to(assets).as_posix(): inspect(lab, p, assets)
+                 for p in assets.rglob("*") if p.is_file()}
+        lab.require(paths.keys() == expected.keys(), "Unexpected asset inventory")
+        create = ctypes.windll.kernel32.CreateFileW
+        create.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
+        create.restype = w.HANDLE
+        for name, path in paths.items():
+            handle = create(str(path), 0x80000000, 1, None, 3, 0x80, None)
+            lab.require(handle not in (None, w.HANDLE(-1).value), "Shared asset not read only")
+            self.resources.append(handle)
+            lab.require(lab.sha(path) == expected[name], "Shared asset changed")
+        self.evidence["held"] = len(self.resources)
+        return assets
+
+    def start(self, env, meta):
+        lab = self.lab
+        engine = lab.scratch / "viewer"
+        binary = engine / "ClassicUO.exe"
+        lab.require(not self.process and self.event["audited"] and not ctypes.windll.shell32.IsUserAnAdmin(),
+                    "No authenticated supervisor")
+        manifest = lab.research / "Evidence/00/player-client.json"
+        lab.require(lab.sha(manifest) == engine_pin, "Engine manifest changed")
+        check_engine(lab, json.loads(manifest.read_bytes())["files"])
+        assets = self.hold()
+        self.folder.mkdir(exist_ok=True)
+        config = lab.safe(self.settings)
+        lab.require(not config.exists(), "Unexpected retained login")
+        profile = self.folder / "Data/Profiles"
+        profile.mkdir(parents=True, exist_ok=True)
+        helper = lab.here / "VisitorSettings.ps1"
+        lab.require(meta["viewer"]["settings"] == lab.sha(helper), "Client settings helper changed")
+        shell = os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        local = lab.environment(self.folder)
+        encode = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-File", str(helper)], cwd=engine,
+                                env=dict(local, LW_VISIT_SECRET=env["LW_VISIT_SECRET"]),
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=20,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        lab.require(encode.returncode == 0 and 0 < len(encode.stdout) < 500, "Private test settings failed")
+        data = dict(username=env["SF_NAME_player"], password=encode.stdout.decode("ascii").strip(),
+                    ip="127.0.0.1", port=lab.port, ignore_relay_ip=True, ultimaonlinedirectory=str(assets),
+                    profilespath=str(profile), clientversion="7.0.15.1", lang="IVL", lastservernum=1,
+                    last_server_name="Confictura: Legend & Adventure", fps=45, screen_scale=1,
+                    window_position={"X": 20, "Y": 26}, window_size={"X": 960, "Y": 760},
+                    is_win_maximized=False, saveaccount=False, autologin=True, reconnect=False,
+                    reconnect_time=1, login_music=False, login_music_volume=0, fixed_time_step=True,
+                    run_mouse_in_separate_thread=True, force_driver=0, use_verdata=False, maps_layouts=None,
+                    encryption=0, plugins=[], files_override=None)
+        with config.open("x") as out:
+            json.dump(data, out)
+        self.process = subprocess.Popen([str(binary), "-ip", "127.0.0.1", "-port", str(lab.port), "-settings",
+                                         str(config), "-skiploginscreen"], cwd=engine, env=local,
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        creationflags=subprocess.CREATE_NO_WINDOW)
+        self.evidence.update(started=True, opened=lab.utc())
+        print("Disposable ClassicUO started", self.event["index"], flush=True)
+
+    def observe(self):
+        if not self.process or time.monotonic() < self.next:
+            return
+        code = self.process.poll()
+        if code is None:
+            rows = self.lab.sockets(self.process.pid)
+            established = sum(allow(self.lab, row) for row in rows)
+            self.evidence["audits"] += 1
+            if established:
+                if not self.evidence["established"]:
+                    print("Client loopback verified", flush=True)
+                self.evidence["established"] += 1
+        else:
+            self.lab.require(code == 0 and self.evidence["established"], "Test client exited before connection")
+        self.next = time.monotonic() + 1
+
+    def finish(self):
+        try:
+            if self.process:
+                if self.process.poll() is None:
+                    self.process.terminate()
+                    self.process.wait(15)
+                    self.evidence["watchdog"] = True
+                self.evidence.update(exit=self.process.returncode, closed=self.lab.utc())
+            if self.settings.exists():
+                self.lab.safe(self.settings).unlink()
+        finally:
+            for handle in self.resources:
+                self.lab.require(ctypes.windll.kernel32.CloseHandle(w.HANDLE(handle)), "Client release")
+            self.resources.clear()
+        file = self.lab.safe(self.lab.stage / "_lw/visit.tsv")
+        if file.exists():
+            lines = file.read_text("utf-8-sig").splitlines()
+            self.lab.require(len(lines) <= 200 and all(re.fullmatch(
+                r"(?:started|connect|login|disconnect|logout|pulse|end|saved)(?:\t[-a-zA-Z0-9]+)+", line)
+                for line in lines), "Visit receipt")
+            self.event["visit"] = lines

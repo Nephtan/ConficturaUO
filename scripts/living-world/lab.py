@@ -308,6 +308,9 @@ def prepare(meta, args):
         import check_reserve
         meta["geometry"] = {rel: sha(safe(stage / "Data" / rel)) for rel in check_reserve.paths}
         require(meta["geometry"] == check_reserve.expected()[0], "Geometry input drift")
+    if args.probe == "Visit":
+        import viewer
+        viewer.prepare(sys.modules[__name__], meta, env)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.world == "frozen":
@@ -364,8 +367,9 @@ def samples(folder, meta, event):
             record = {k: v if k in ("kind", "healthy") else int(v) for k, v in zip(fields, row)}
             rows.append(record)
             event["rows"] = rows
+            visiting = int(meta["args"]["probe"] == "Visit")
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
-                    record["clients"] == 0 and record["accounts"] == event.get("locked", 0),
+                    record["clients"] <= visiting and record["accounts"] == event.get("locked", 0) + visiting,
                     "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
@@ -452,6 +456,10 @@ def launch(meta, args, env, index, write):
         event["workSeconds"] = seconds
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
+    client = None
+    if args.probe == "Visit":
+        import viewer
+        client = viewer.Client(sys.modules[__name__], event)
     available(port)
     print("Starting", args.world, index, "save" if write else "read", flush=True)
     start = time.monotonic()
@@ -471,6 +479,8 @@ def launch(meta, args, env, index, write):
             while proc.poll() is None:
                 now = time.monotonic()
                 require(now - start < seconds + 150, "Service time limit")
+                if client:
+                    client.observe()
                 if now >= check:
                     space()
                     event["host"].append(headroom())
@@ -483,6 +493,8 @@ def launch(meta, args, env, index, write):
                         if rows[-1]["ms"] < 1000*(seconds-1):
                             audit(proc.pid, port, True)
                             event["audited"] += 1
+                            if client and not client.process:
+                                client.start(env, meta)
                     else:
                         audit(proc.pid, port, False)
                     check = now + (3 if ready else 0.8)
@@ -493,6 +505,8 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if client:
+                client.finish()
             if args.probe == "Dispatch" or args.drain:
                 interim(event, folder)
             if args.probe == "Town":
@@ -527,6 +541,10 @@ def launch(meta, args, env, index, write):
     rows = samples(folder, meta, event)
     event["rows"] = rows
     machine.verify(sys.modules[__name__], event, meta)
+    if client:
+        require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))
+                and any(r.startswith("disconnect\t") for r in event["visit"]) and rows[-1]["clients"] == 0,
+                "Incomplete normal visit")
     if args.probe == "Scale":
         capacity.check(sys.modules[__name__], args, event)
         if args.turns:
@@ -690,7 +708,7 @@ def main():
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration"])
+                                             "Regeneration", "Visit"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -771,6 +789,10 @@ def main():
     if args.probe == "Regeneration":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
+    if args.probe == "Visit":
+        require(args.world == "empty" and args.cold and args.seconds == 300 and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
+                args.periods == 1 and not args.slots, "Sterile player visit only")
     if args.probe == "Progression":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and
                 not args.overlay and not args.people and args.source == "HEAD" and args.cpu == "six" and

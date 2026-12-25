@@ -53,6 +53,15 @@ def check():
     assert accepts("--probe", "Reserve", "--skill-locks") == "Sterile lock controls only"
     checks += 2
     timing = ("--probe", "Regeneration")
+    client = ("--probe", "Visit", "--cold", "--seconds", "300")
+    assert accepts(*client) is True
+    assert accepts("--probe", "Visit", "--seconds", "300") is not True
+    checks += 2
+    for flags in (("--world", "frozen"), ("--seconds", "10"), ("--people", "1"), ("--arm", "recording"),
+                  ("--periods", "2"), ("--cpu", "dual"), ("--arch", "x64"), ("--skill-locks",),
+                  ("--source", "4a549cf5"), ("--overlay", "invalid"), ("--slots",)):
+        assert accepts(*client, *flags) is not True
+        checks += 1
     assert accepts(*timing) is True
     for flags in (("--world", "frozen"), ("--cold",), ("--seconds", "10"), ("--people", "2"),
                   ("--periods", "2"), ("--cpu", "dual"), ("--arch", "x64"), ("--skill-locks",)):

@@ -1,0 +1,87 @@
+// Isolated ordinary-user fixture. No commands, admission shortcuts or imported accounts.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Visit
+    {
+        private static Account Account;
+        private static bool LoggedIn;
+        private static DateTime LastExit;
+        private const string FileName = "_lw/visit.tsv";
+
+        private static void Require(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Unexpected visit state");
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            bool fresh = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            string id = Environment.GetEnvironmentVariable("SF_NAME_player");
+            string pass = Environment.GetEnvironmentVariable("LW_VISIT_SECRET");
+            Require(Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                !String.IsNullOrEmpty(id) && id.StartsWith("lw-") && id.Length == 19 && pass.Length == 24 &&
+                NetState.Instances.Count == 0 && Accounts.Count == (fresh ? 0 : 1) &&
+                !File.Exists(FileName));
+            if (fresh)
+            {
+                Require(!File.Exists("Saves/Accounts/accounts.xml"));
+                Account = new Account(id, pass);
+            }
+            else
+                Account = Accounts.GetAccount(id) as Account;
+            Environment.SetEnvironmentVariable("LW_VISIT_SECRET", null);
+            Require(Account != null && !Account.Banned && Account.AccessLevel == AccessLevel.Player &&
+                Accounts.Count == 1 && Account.Count == (fresh ? 0 : 1));
+            Session.Locked = 1;
+            EventSink.Connected += delegate(ConnectedEventArgs e) { Record("connect", e.Mobile); };
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                LoggedIn = true;
+                LastExit = DateTime.MinValue;
+                Record("login", e.Mobile);
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                LastExit = DateTime.UtcNow;
+                Record("disconnect", e.Mobile);
+            };
+            EventSink.Logout += delegate(LogoutEventArgs e) { Record("logout", e.Mobile); };
+            Session.Observed += delegate(string cut) { Record(cut, Account[0]); };
+            Session.EarlyFinish = delegate
+            {
+                return LoggedIn && LastExit > DateTime.MinValue && NetState.Instances.Count == 0 &&
+                    (DateTime.UtcNow - LastExit).TotalSeconds >= 6;
+            };
+        }
+
+        private static void Record(string kind, Mobile m)
+        {
+            Require(NetState.Instances.Count <= 1 && Accounts.Count == 1 && Account.Count <= 1 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available);
+            string data = String.Join("\t", kind, DateTime.UtcNow.Ticks, Account.Count, NetState.Instances.Count);
+            if (m != null)
+            {
+                Require(m is PlayerMobile && m.Player && m.AccessLevel == AccessLevel.Player &&
+                    m.Account == Account && Account[0] == m && !m.Deleted);
+                data += "\t" + String.Join("\t", m.Serial.Value, m.Alive, m.Map == null ? -1 : m.Map.MapID,
+                    m.X, m.Y, m.Z, m.RawStr, m.RawDex, m.RawInt, m.StrLock, m.DexLock, m.IntLock,
+                    m.StatCap, m.Skills.Cap, m.Skills.GetBaseTotal(), m.Stam, m.Mana, m.Hits,
+                    m.Backpack == null ? -1 : m.Backpack.Serial.Value, m.Items.Count,
+                    m.Skills[SkillName.Meditation].BaseFixedPoint, m.Skills[SkillName.Focus].BaseFixedPoint,
+                    m.Skills[SkillName.Meditation].Lock, m.Skills[SkillName.Focus].Lock);
+            }
+            File.AppendAllText(FileName, data + Environment.NewLine);
+        }
+    }
+}
