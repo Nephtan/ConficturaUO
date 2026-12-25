@@ -34,17 +34,47 @@ def core(lab, meta):
     meta["timerSite"] = proof
 
 
-def script(lab, meta):
+def script(lab, meta, intervals=False):
     lab.install(meta, "QueueAudit")
     file = lab.safe(lab.stage / lab.SCRIPT / "LWSession.cs")
     after(lab, file, "            carried += Math.Max(depth - Timer.BreakCount, 0);",
           "            QueueAudit.Returned(depth);")
     after(lab, file, "        private static void Report(string kind)\n        {",
           "            QueueAudit.Begin(kind, (int)QueueLength.GetValue(null));")
+    if intervals:
+        # Some probes have no native Scale.Step clock. Time completed loops at the
+        # existing callback, independent of the in-lock timer measurements.
+        after(lab, file, "        private static long batches;", r"""
+        private static long previous;
+        private static readonly System.Text.StringBuilder intervals = new System.Text.StringBuilder();
+
+        private static void EndInterval()
+        {
+            long now = Stopwatch.GetTimestamp();
+            intervals.Append(now - previous).AppendLine();
+            previous = now;
+            if (intervals.Length > 1024 * 1024)
+                throw new InvalidOperationException("Timing observation overflow");
+        }
+
+        private static void WriteIntervals(string kind)
+        {
+            if (kind == "started")
+            {
+                previous = Stopwatch.GetTimestamp();
+                intervals.Append(Stopwatch.Frequency).AppendLine();
+            }
+            File.AppendAllText("_lw/intervals.tsv", intervals.ToString());
+            intervals.Length = 0;
+        }""")
+        after(lab, file, "        private static void CompletedLoop()\n        {",
+              "            EndInterval();")
+        after(lab, file, "            QueueAudit.Begin(kind, (int)QueueLength.GetValue(null));",
+              "            WriteIntervals(kind);")
     meta["probes"]["Session"] = lab.sha(file)
 
 
-def collect(lab, event, folder):
+def collect(lab, event, folder, intervals=False):
     path = lab.safe(folder / "timer.tsv")
     if path.is_file():
         lines = path.read_text("utf-8-sig").splitlines()
@@ -52,3 +82,10 @@ def collect(lab, event, folder):
             r"(?:done(?:\t\d+){6}|(?:started|pulse|end|saved)\t\d+\t\d+\t-?\d+\t\d+)", s)
             for s in lines), "Invalid slice evidence")
         event["timerAudit"] = lines
+    if intervals:
+        path = lab.safe(folder / "intervals.tsv")
+        if path.is_file():
+            lines = path.read_text("utf-8-sig").splitlines()
+            lab.require(0 < len(lines) <= 110000 and all(re.fullmatch(r"\d{1,18}", s) for s in lines),
+                        "Invalid completed loop times")
+            event["timerHz"], *event["ticks"] = map(int, lines)

@@ -10,6 +10,7 @@ import lab
 
 lab.preflight()
 suite = None
+audit_timer = "--queue-audit" in sys.argv
 with lab.exclusive():
     settings = lab.environment(lab.stage)
     base = lab.root / "Data/System/Source"
@@ -20,6 +21,15 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
+            if audit_timer:
+                import queue_audit
+                lab.require("CounterSale" in sys.argv, "Expected native counter")
+                target = lab.stage / "Data/System/Source/Timer.cs"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base / "Timer.cs", target)
+                queue_audit.core(lab, {})
+                lab.require(files.count(base / "Timer.cs") == 1, "Timer project entry")
+                files[files.index(base / "Timer.cs")] = target
             args = ["/target:exe", "/platform:x86", "/out:Core.exe", "/define:TRACE"]
         else:
             compiler = legacy
@@ -105,6 +115,8 @@ with lab.exclusive():
                          else f for f in files]
             if "CounterSale" in sys.argv:
                 import counter_sale
+                if audit_timer:
+                    sys.argv.remove("--queue-audit")
                 lab.require(set(sys.argv[1:]) == {"Session", "CounterSale", "Slots"}, "Unexpected sale overlays")
                 sys.argv.remove("Slots")
                 (lab.stage / lab.SCRIPT).mkdir(parents=True, exist_ok=True)
@@ -117,6 +129,12 @@ with lab.exclusive():
                     files = [target if f == lab.root / origin else f for f in files]
                 counter_sale.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWSlots.cs")
+                if audit_timer:
+                    sys.argv.remove("Session")
+                    meta = {"probes": {}}
+                    lab.install(meta, "Session")
+                    queue_audit.script(lab, meta, intervals=True)
+                    files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
             if "Terrain" in sys.argv:
                 import terrain
                 lab.require(set(sys.argv[1:]) == {"Session", "Terrain", "Slots"}, "Unexpected terrain overlays")

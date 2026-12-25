@@ -98,12 +98,19 @@ def check():
     counter = tuple("--world frozen --cold --probe CounterSale --seconds 480 --cpu dual --periods 2".split())
     assert accepts(*counter) is not True and accepts(*counter, "--slots") is True
     checks += 2
+    audited = (*counter, "--slots", "--queue-audit")
+    assert accepts(*audited) is True
+    checks += 1
+    for flag in ("--claim-audit", "--color-audit=tracked", "--turns", "--other-reader", "--drain", "--profile"):
+        assert accepts(*audited, flag) is not True
+        checks += 1
     for flags in (("--world", "empty"), ("--seconds", "960"), ("--periods", "1"), ("--people", "1"),
                   ("--arch", "x64"), ("--cpu", "host"), ("--source", "4a549cf5"), ("--overlay", "invalid"),
                   ("--chain",), ("--custody",), ("--profile",), ("--journey",), ("--layout", "town"),
                   ("--cycle",), ("--other-reader",), ("--checkout",)):
         assert accepts(*counter, "--slots", *flags) is not True
-        checks += 1
+        assert accepts(*audited, *flags) is not True
+        checks += 2
     for name in ("Districts", "Terrain"):
         area = tuple(("--world frozen --cold --probe " + name + " --seconds 240 --cpu dual").split())
         assert accepts(*area) is not True and accepts(*area, "--slots") is True

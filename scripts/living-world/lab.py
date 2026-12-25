@@ -311,6 +311,9 @@ def prepare(meta, args):
     if args.probe == "CounterSale":
         import counter_sale
         counter_sale.install(sys.modules[__name__], meta)
+        if args.queue_audit:
+            import queue_audit
+            queue_audit.script(sys.modules[__name__], meta, intervals=True)
     if args.probe == "Cadence":
         import cadence
         cadence.install(sys.modules[__name__], meta)
@@ -649,6 +652,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "CounterSale":
                 import counter_sale
                 counter_sale.collect(sys.modules[__name__], event, folder)
+                if args.queue_audit:
+                    import queue_audit
+                    queue_audit.collect(sys.modules[__name__], event, folder, intervals=True)
             if client:
                 client.finish()
             if args.probe == "Visit":
@@ -830,6 +836,10 @@ def launch(meta, args, env, index, write):
         require(event["counter"] and not event["badCounter"] and manual_cut(event) and
                 all(str(key)+"\tcut\tend\t"+str(index) in event["counter"] for key in (63821, 64983)),
                 "Unconfirmed counter cut")
+        if args.queue_audit:
+            import check_queue_audit
+            require(__debug__, "Timer checks need assertions")
+            check_queue_audit.reconstruct(event, True)
     if args.probe == "Dressings":
         data = (folder / "dressings.tsv").read_text().splitlines()
         require(len(data) == 6 and all(re.fullmatch(r"[0-5]\t(?:Enhanced)?Bandage(?:\t\d+){9}(?:\t(?:True|False)){2}",
@@ -974,7 +984,7 @@ def main():
                                     and args.arch == "x86" and args.cpu == "dual" and not args.compare
                                     and not args.custody and not args.overlay and args.periods == 1),
             "Small-scale lease diagnostic only")
-    require(not args.queue_audit or (args.claim_audit and not args.color_audit and
+    require(not args.queue_audit or ((args.claim_audit or args.probe == "CounterSale") and not args.color_audit and
                                     not args.profile and not args.turns and not args.other_reader and not args.drain),
             "Isolated timer diagnostic only")
     require(not args.color_audit or (args.claim_audit and args.layout == "distributed" and args.people == 0 and

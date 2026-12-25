@@ -7,7 +7,9 @@ from check_town import times
 
 def reconstruct(b, complete):
     raw = b["timerAudit"]
-    hz = int(b["scale"][0].split("\t")[1])
+    hz = int(b["scale"][0].split("\t")[1]) if "scale" in b else b["timerHz"]
+    if "runtime" in b and "timerHz" in b:
+        assert hz == int(b["runtime"][-1])
     assert hz > 0 and raw and b["rows"] and raw[0] == "started\t0\t0\t-1\t0"
     readings, finished, samples, index = [], [], [], 0
     active = None
