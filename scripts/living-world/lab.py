@@ -578,6 +578,12 @@ def launch(meta, args, env, index, write):
     if args.probe == "Legacy":
         import legacy_seed
         legacy_seed.observe(sys.modules[__name__], folder, event)
+    if args.probe == "Progression":
+        data = safe(folder / "progression.tsv").read_text("utf-8-sig").splitlines()
+        require(50 <= len(data) <= 4400 and all(re.fullmatch(
+            r"(?:matrix|cooldown|gain|lesson|scroll|record|skills|admit|rejected)(?:\t[-a-zA-Z0-9;,]+)+", s)
+            for s in data), "Progression evidence")
+        event["progression"] = data
     if args.probe == "Reserve":
         data = safe(folder / "reserve.tsv").read_text("utf-8-sig").splitlines()
         require(7104 < len(data) < 8000 and all(re.fullmatch(
@@ -676,7 +682,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy"])
+                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -752,6 +758,10 @@ def main():
     if args.probe == "Reserve":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD", "Sterile housing limits")
+    if args.probe == "Progression":
+        require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and
+                not args.overlay and not args.people and args.source == "HEAD" and args.cpu == "six" and
+                args.arch == "x86", "Sterile progression limits")
     require((args.probe == "Legacy") == (args.world == "legacy"), "Only synthetic Builder use allowed")
     if args.probe == "Legacy":
         require(args.cold and args.seconds == 8 and args.periods == 2 and not args.overlay and
@@ -778,7 +788,7 @@ def main():
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity or args.request_gate),
                 "Town bounds")
-    elif args.probe not in ("Bags", "Dressings", "Legacy"):
+    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")

@@ -47,7 +47,13 @@ def check():
                   ("--roster", "mixed"), ("--arch", "x64"), ("--tool-access",), ("--cpu", "six")):
         assert accepts(*request, *extra) is not True
         checks += 1
-    print("CLI boundaries", checks + 1)
+    progress = ("--probe", "Progression", "--cold", "--periods", "2")
+    assert accepts(*progress) is True
+    for flags in (("--world", "frozen"), ("--seconds", "9"), ("--people", "1"), ("--periods", "1"),
+                  ("--overlay", "invalid"), ("--cpu", "dual"), ("--arch", "x64"), ("--arm", "disabled")):
+        assert accepts(*progress, *flags) is not True
+        checks += 1
+    print("CLI boundaries", checks + 2)
 
 
 if __name__ == "__main__":

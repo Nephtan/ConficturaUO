@@ -1,0 +1,315 @@
+// Empty-stage controls only. No grant, cap, lock or region change in any shard script.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Progression
+    {
+        private static readonly string[] Jobs = { "Adventurer", "Mage", "Merchant", "Miner", "Woodcutter", "Socialite",
+            "blacksmith", "carpenter", "bowyer", "tailor", "tinker", "local" };
+        private static readonly List<string> Rows = new List<string>();
+
+        public static void Initialize()
+        {
+            Check(Environment.GetEnvironmentVariable("LW_STERILE") == "1", "stage");
+            Session.Observed += Observe;
+        }
+
+        private static void Check(bool valid, string label)
+        {
+            if (!valid)
+                throw new InvalidOperationException("Progression " + label);
+        }
+
+        private static void Add(params object[] fields)
+        {
+            Rows.Add(String.Join("\t", fields));
+        }
+
+        private static PlayerMobile Admit()
+        {
+            Check(ResidentRegistry.Count == 0, "start");
+            PlayerMobile staff = new PlayerMobile();
+            PlayerMobile player = new PlayerMobile();
+            player.Player = true;
+            player.Body = 400;
+            player.Name = "Progression";
+            player.AddItem(new Backpack());
+            player.MoveToWorld(new Point3D(2681, 3268, 0), Map.Sosaria);
+            CharacterCreation.ApplyStartingCaps(player);
+            staff.AccessLevel = AccessLevel.Administrator;
+            try
+            {
+                ResidentRegistry.Pause(false);
+                staff.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                foreach (string special in new string[] { "Savage", "Fugitive", "Alien" })
+                {
+                    Check(ResidentRegistry.Create(staff, special, "cap-" + special).StartsWith("Choose ") &&
+                        ResidentRegistry.Count == 0, "special");
+                    Add("rejected", special);
+                }
+                for (int i = 0; i < Jobs.Length; ++i)
+                {
+                    if (i == 6)
+                        staff.MoveToWorld(new Point3D(3707, 1139, 0), Map.Sosaria);
+                    if (i == 11)
+                        staff.MoveToWorld(new Point3D(3010, 1010, 5), Map.Sosaria);
+                    Check(ResidentRegistry.Create(staff, Jobs[i], "cap-" + i).StartsWith("Created."), "job " + i);
+                    Check(ResidentRegistry.Create(staff, "local", "cap-" + i).StartsWith("Existing request.") &&
+                        ResidentRegistry.Count == i + 1, "duplicate " + i);
+                    Add("admit", i, Jobs[i]);
+                }
+            }
+            finally
+            {
+                ResidentRegistry.Pause(true);
+                staff.Delete();
+            }
+            return player;
+        }
+
+        private static int[] Values(PlayerMobile p)
+        {
+            return new int[] { p.RawStr, p.RawDex, p.RawInt };
+        }
+
+        private static void Set(PlayerMobile p, int[] stats, StatLockType[] locks)
+        {
+            p.RawStr = stats[0];
+            p.RawDex = stats[1];
+            p.RawInt = stats[2];
+            p.StrLock = locks[0];
+            p.DexLock = locks[1];
+            p.IntLock = locks[2];
+        }
+
+        private static void Matrix(PlayerMobile p, int slot)
+        {
+            for (int tier = 250; tier <= 300; tier += 50)
+            {
+                int limit = tier == 250 ? 150 : 175;
+                p.StatCap = tier;
+                for (int x = 0; x < 3; ++x)
+                {
+                    int a = x == 0 ? 1 : 0;
+                    int b = x == 2 ? 1 : 2;
+                    for (int target = limit - 1; target <= limit + 1; ++target)
+                    for (int total = tier - 1; total <= tier + 1; ++total)
+                    for (int setting = 0; setting <= 2; ++setting)
+                    for (int mask = 0; mask < 6; ++mask)
+                    for (int force = 0; force <= 1; ++force)
+                    {
+                        int[] v = new int[3];
+                        v[x] = target;
+                        v[a] = mask == 4 ? 10 : mask == 5 ? 80 : 40;
+                        v[b] = total - target - v[a];
+                        StatLockType[] l = new StatLockType[3];
+                        l[x] = (StatLockType)setting;
+                        l[a] = mask == 0 || mask == 2 ? StatLockType.Locked : StatLockType.Down;
+                        l[b] = mask == 2 || mask == 3 || mask == 5 ? StatLockType.Down : StatLockType.Locked;
+                        Set(p, v, l);
+                        Check(p.RawStatTotal == total && p.StatCap == tier, "matrix input");
+                        SkillCheck.IncreaseStat(p, (SkillCheck.Stat)x, force != 0);
+                        Add("matrix", slot, tier, x, target, total, setting, mask, force, p.RawStr, p.RawDex, p.RawInt);
+                    }
+                    int[] data = new int[] { 55, 55, 55 };
+                    data[x] = 80;
+                    StatLockType[] locks = new StatLockType[3];
+                    locks[x] = StatLockType.Up;
+                    locks[a] = locks[b] = StatLockType.Locked;
+                    Set(p, data, locks);
+                    p.LastStrGain = p.LastDexGain = p.LastIntGain = DateTime.MinValue;
+                    SkillCheck.GainStat(p, (SkillCheck.Stat)x);
+                    int first = Values(p)[x];
+                    SkillCheck.GainStat(p, (SkillCheck.Stat)x);
+                    Add("cooldown", slot, tier, x, first, Values(p)[x]);
+                }
+            }
+            p.StatCap = 250;
+            Set(p, new int[] { 149, 50, 51 }, new StatLockType[] {
+                StatLockType.Up, StatLockType.Down, StatLockType.Locked });
+            SkillCheck.IncreaseStat(p, SkillCheck.Stat.Str, false);
+            SkillCheck.IncreaseStat(p, SkillCheck.Stat.Str, true);
+        }
+
+        private static void Gains(PlayerMobile p, int slot)
+        {
+            p.StrLock = p.IntLock = p.DexLock = StatLockType.Locked;
+            Skill s = p.Skills[SkillName.Swords];
+            Skill d = p.Skills[SkillName.Cooking];
+            s.SetLockNoRelay(SkillLock.Up);
+            d.SetLockNoRelay(SkillLock.Locked);
+            s.BaseFixedPoint = 540;
+            d.BaseFixedPoint = 50;
+            int cap = p.Skills.Cap;
+            for (int i = 0; i < 5; ++i)
+            {
+                if (i == 1)
+                    p.Skills.Cap = p.Skills.GetBaseTotal();
+                if (i == 2)
+                    d.SetLockNoRelay(SkillLock.Down);
+                if (i == 3)
+                    p.Skills.Cap -= 1;
+                if (i == 4)
+                {
+                    p.Skills.Cap = cap;
+                    s.SetLockNoRelay(SkillLock.Locked);
+                    d.SetLockNoRelay(SkillLock.Locked);
+                }
+                SkillCheck.Gain(p, s);
+                Add("gain", slot, i, s.BaseFixedPoint, d.BaseFixedPoint, p.Skills.GetBaseTotal(), p.Skills.Cap);
+            }
+        }
+
+        private static void Scroll(ResidentMobile resident, PlayerMobile player)
+        {
+            Skill skill = resident.Skills[SkillName.Swords];
+            PowerScroll scroll = new PowerScroll(SkillName.Swords, 115);
+            resident.Backpack.DropItem(scroll);
+            scroll.Use(resident);
+            Add("scroll", "wrongShrine", scroll.Deleted, skill.CapFixedPoint);
+            Point3D p = resident.Location;
+            Region shrine = new Region("Shrine of Strength", resident.Map, 200, new Rectangle2D(p.X - 1, p.Y - 1, 3, 3));
+            shrine.Register();
+            try
+            {
+                resident.MoveToWorld(new Point3D(p.X + 1, p.Y, p.Z), resident.Map);
+                Check(resident.Region.IsPartOf("Shrine of Strength"), "shrine");
+                player.Backpack.DropItem(scroll);
+                scroll.Use(resident);
+                Add("scroll", "wrongPack", scroll.Deleted, skill.CapFixedPoint);
+                resident.Backpack.DropItem(scroll);
+                scroll.Use(resident);
+                Add("scroll", "owned", scroll.Deleted, skill.CapFixedPoint);
+                PowerScroll lower = new PowerScroll(SkillName.Swords, 110);
+                resident.Backpack.DropItem(lower);
+                lower.Use(resident);
+                Add("scroll", "lower", lower.Deleted, skill.CapFixedPoint);
+                lower.Delete();
+            }
+            finally
+            {
+                resident.MoveToWorld(p, resident.Map);
+                shrine.Unregister();
+            }
+
+            MethodInfo raise = typeof(CompanionParty).GetMethod("Raise", BindingFlags.Static | BindingFlags.NonPublic);
+            int cap = resident.Skills.Cap;
+            for (int n = 0; n < 6; ++n)
+            {
+                if (n == 1)
+                    skill.SetLockNoRelay(SkillLock.Up);
+                if (n == 2)
+                    resident.Skills.Cap = resident.Skills.GetBaseTotal() + 2;
+                if (n == 4)
+                {
+                    resident.Skills.Cap = cap;
+                    skill.BaseFixedPoint = 1149;
+                }
+                int result = (int)raise.Invoke(null, new object[] { resident, SkillName.Swords, 7 });
+                Add("lesson", n, result, skill.BaseFixedPoint, resident.Skills.GetBaseTotal(), resident.Skills.Cap);
+            }
+        }
+
+        private static void Record(string cut, int slot, PlayerMobile p)
+        {
+            ResidentMobile resident = p as ResidentMobile;
+            ResidentRecord r = resident == null ? null : ResidentRegistry.ActiveProfile(resident);
+            Check(p != null && !p.Deleted && p.Alive && p.Account == null && p.Backpack != null &&
+                p.Backpack.Parent == p && p.AccessLevel == AccessLevel.Player, "body");
+            if (slot == -1)
+                Check(resident == null && p.Player && p.AcceptsPlayerIdentity, "human form");
+            else
+                Check(r != null && r.Request == "cap-" + slot && !p.Player && !p.AcceptsPlayerIdentity &&
+                    ResidentRegistry.IsResident(p) && r.Controller == 0 && r.Id == resident.ProfileKey &&
+                    r.Incarnation == resident.Incarnation && r.Transactions.Count == 0, "registration");
+            Add("record", cut, slot, p.Serial.Value, r == null ? "Human" : r.Job, r == null ? "-" : r.Trade ?? "-",
+                p.SkillStart, p.SkillBoost, p.SkillEther, p.Skills.Cap, p.Skills.GetBaseTotal(), p.StatCap,
+                p.RawStr, p.RawDex, p.RawInt, p.StrLock, p.DexLock, p.IntLock, p.Backpack.Serial.Value);
+            List<string> entries = new List<string>();
+            for (int i = 0; i < p.Skills.Length; ++i)
+            {
+                Skill skill = p.Skills[i];
+                entries.Add(String.Join(",", skill.BaseFixedPoint, skill.CapFixedPoint, (int)skill.Lock));
+            }
+            Add("skills", cut, slot, String.Join(";", entries.ToArray()));
+        }
+
+        private static void Legacy(ResidentMobile[] actors)
+        {
+            // Synthetic old combinations only, after an unmodified cold load.
+            int[] old = { 7000, 8999, 10000, 11000, 13000, 40000, 15000, 16000, 18000, 45000, 11000 };
+            for (int i = 0; i < old.Length; ++i)
+            {
+                ResidentMobile p = actors[i+1];
+                p.Skills.Cap = old[i];
+                p.SkillStart = i == old.Length - 1 ? old[i] : 0;
+                p.StatCap = i < 2 ? 225 : old[i] >= 15000 && old[i] != 40000 ? 300 : 250;
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Accounts.Count == 0 && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
+                ResidentRegistry.Healthy, "boundary");
+            int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            bool first = cut == "started" && index == 0;
+            PlayerMobile player = null;
+            if (first)
+                player = Admit();
+            else
+            {
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m is PlayerMobile && m.Player && m.Name == "Progression")
+                    {
+                        Check(player == null, "repeated player");
+                        player = (PlayerMobile)m;
+                    }
+                }
+            }
+            Check(player != null && ResidentRegistry.Paused && ResidentRegistry.Count == Jobs.Length &&
+                ResidentRegistry.ActiveCount == Jobs.Length, "cohort");
+            ResidentMobile[] actors = new ResidentMobile[Jobs.Length];
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                int slot = Int32.Parse(person.Request.Substring(4));
+                Check(actors[slot] == null, "repeated career");
+                actors[slot] = body;
+            }
+            if (first || (index == 1 && cut == "started"))
+            {
+                Record("entry", -1, player);
+                for (int i = 0; i < actors.Length; ++i)
+                    Record("entry", i, actors[i]);
+                if (first)
+                {
+                    Gains(player, -1);
+                    Gains(actors[0], 0);
+                    Matrix(player, -1);
+                    Matrix(actors[0], 0);
+                    Scroll(actors[0], player);
+                }
+                else
+                    Legacy(actors);
+            }
+            Record(cut, -1, player);
+            for (int i = 0; i < actors.Length; ++i)
+                Record(cut, i, actors[i]);
+            File.AppendAllLines("_lw/progression.tsv", Rows.ToArray());
+            Rows.Clear();
+        }
+    }
+}

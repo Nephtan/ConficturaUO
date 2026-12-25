@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T07:07:15Z",
-  "resume": "Sterile H26/H27 and P7 progression, then synthetic client controls. H47 population handback remains held by prior capacity stops. No blind repeats.",
+  "updated": "2026-12-25T07:11:53Z",
+  "resume": "Preserve G1 failure. Test isolated recovery with two skill locks and trace passive effects, then client controls.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -190,11 +190,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Earlier medical access in E22, no use or completed hunt. Trace actual need, eligibility, treatment, battle, replenishment, P7 and consent.",
+      "next": "G1 found real within-boot skill changes despite exact restoration. Check locked controls, regeneration under both clocks, human stat gump, training, party and lawful earned upgrades.",
       "reports": [
         "A1",
         "E20",
-        "E22"
+        "E22",
+        "G1"
       ]
     },
     {
@@ -356,7 +357,8 @@
         "I3",
         "R3",
         "R4",
-        "HOM2"
+        "HOM2",
+        "G1"
       ]
     },
     "baseAndOmniAI": {
@@ -562,7 +564,8 @@
         "I4",
         "I5",
         "E19",
-        "E20"
+        "E20",
+        "G1"
       ]
     },
     "realHuntParity": {
@@ -677,7 +680,8 @@
         "R4",
         "E19",
         "E20",
-        "HOM2"
+        "HOM2",
+        "G1"
       ]
     },
     "cleanShutdown": {
@@ -782,7 +786,8 @@
         "E7",
         "E8",
         "E16",
-        "E17"
+        "E17",
+        "G1"
       ]
     },
     "ownerIndexH1-H49": {
@@ -791,7 +796,8 @@
         "E8",
         "E9",
         "E20",
-        "E22"
+        "E22",
+        "G1"
       ]
     },
     "blindedObservation": {
@@ -1440,6 +1446,13 @@
       "summary": "Bound the bandage search comparison and join both resident receipts",
       "receipts": [
         "lw72.json.gz"
+      ]
+    },
+    "G1": {
+      "utc": "2026-12-25T07:11:53Z",
+      "summary": "Check ordinary origins, native stat exchange and cold skill vectors",
+      "receipts": [
+        "lw73.json.gz"
       ]
     }
   }
