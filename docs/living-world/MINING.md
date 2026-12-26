@@ -207,3 +207,24 @@ Hold broad adoption pending competing and changed bids, expired terms, lawful hu
 `python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --follow-miner --tool-access`
 
 Apply all criteria above. For each listing compare the real native minute, witnessed availability and settlement or reason for closure. Count every new human-first interval. Do not sum cuts into one lifetime for an offer. Identify the first post-expiry choice and any actual work. Test the competing explanations of normal waiting, loss of a tool, missing reachable demand, failed planning and insufficient earned income. If the same plan terminates without a new charged dig, record the first refusal and the budget or price evidence before changing a rule. Longest H36 searches and population verification remain prerequisites to adoption. Neither test can bypass P14.
+
+## M1-8 · Why lw159 stopped
+
+Jeremy explicitly resumed development on 26 December. The earlier owner pause remains in history. Scout coordinates through this development thread. Game & Systems Design and the Independent Research Director both support investigating the first unsuccessful commercial outing and subsequent re-entry. Jeremy retains creative and fundamental rule decisions. This worktree remains the only development plan and lab.
+
+**Decision.** Keep [lw159](evidence/lw159.json.gz) stopped. No resumption, exception, reroll or scale increase. One saved admission (sequence 1), one interrupted first work boot, no work save. M1-D counts among the two starts on ec0da46d. No verified renewal in either. The failure concerns the reservation count. It does not establish a leak, a deadlock or eventual recovery.
+
+**Reproduce** with `python -B scripts/living-world/check_mining_stop.py docs/living-world/evidence/lw159.json.gz docs/living-world/evidence/lw158.json.gz`. The four-person work boot reached 0, 0, 1, 2, 3, 4 held spots. The last five rose strictly from 10.380 through 30.988 s. The one-sample stride alone fires lab.py sustained_growth, before a three-sample stride is available. Waiting stayed at four and queued routes at zero. The partial flush at 30.989 reported zero drops. The last pulse was 31.001. Events beyond the flush are unknown. The requested end save flag is not a completion marker.
+
+| Actor | Claim s | Confirmed steps | Arrival s | Work observed after arrival | Released s |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 542 tailor | 14.403 | 28 | 26.759 | Kit bought at 65625 | 27.571 |
+| 530 smith | 19.864 | 8 | 23.308 | Tongs and five training ingots bought at 65610 | 24.729 |
+| 547 adventurer | 24.119 | 15 | Unknown | Last step 30.611 | Open |
+| 530 smith | 24.930 | 1 | 25.339 | Shuriken result at 27.039 | Open |
+| 542 tailor | 27.772 | 3 | 28.989 | Cloth bought at 65634 and short pants result at 30.899 | Open |
+| 521 miner | 30.407 | 1 | Unknown | Last step 30.816 toward the tool trip | Open |
+
+**Independent check.** Reconstruct membership ignoring all 64 renewals and compare to both Town and runner samples. Six claims less two releases left four distinct people. The oldest last touch was 5.649 s before the cut. StandingSpots.Renew checks actor, point, epoch, map and deadline before extending by 15 seconds. ResidentTravel.Advance renews before motion. Walk emits visible/unobserved only after native Move, endpoint and facet agree. Finish retains an arrival lease. The successful steps are real, though this receipt lacks per-leg path IDs, destinations and loop evidence for strict same-path comparison. Arrival, service, release and continued traversal are separate observations. [Silver's cooperative pathfinding paper](https://cdn.aaai.org/ojs/18726/18726-52-22369-1-10-20210928.pdf) models time and space on planned paths. Here a standing claim only protects a spot.
+
+As a counterexample, [lw158](evidence/lw158.json.gz) also reached four during the first work boot, via 0,0,0,1,3,4,4,4,4,3. It had no equivalent alarm. Its later decline cannot be imputed to lw159. No change to travel, schedules, reservations, initial placement, RNG or pressure rules is justified. Use the existing walk witness on the next suitable small mining comparison. Count changed paths, failed moves, releases and incomplete trips. Do not run a detached pressure probe.

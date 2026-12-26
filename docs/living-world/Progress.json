@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-25T21:48:33Z",
-  "resume": "PAUSED BY JEREMY. Do not start or resume development, monitoring, tests or any lab until Jeremy explicitly requests resume. Then see JOURNAL M1-7-Pause. P14 remains unconditional. lw159 stopped before its first work save.",
+  "updated": "2026-12-26T00:39:48Z",
+  "resume": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. Follow M1-C lw158 and M1-D lw159 as predeclared. Trace first unresolved lot and actual paid renewal on the same candidate.",
+      "next": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
       "reports": [
         "E1",
         "E2",
@@ -230,7 +230,8 @@
         "M1-6a",
         "M1-6b",
         "M1-6c",
-        "M1-7"
+        "M1-7",
+        "M1-8"
       ]
     },
     {
@@ -792,7 +793,8 @@
         "M1-6b",
         "M1-6c",
         "M1-6d",
-        "M1-7"
+        "M1-7",
+        "M1-8"
       ]
     },
     "residentExchange": {
@@ -1016,7 +1018,8 @@
         "P14owner",
         "E31a",
         "E31",
-        "E31b"
+        "E31b",
+        "M1-8"
       ]
     },
     "restoreRollback": {
@@ -1090,7 +1093,8 @@
         "M1-6b",
         "M1-6c",
         "M1-6d",
-        "M1-7"
+        "M1-7",
+        "M1-8"
       ]
     },
     "cleanShutdown": {
@@ -1459,7 +1463,7 @@
     },
     "mining": {
       "study": "M1-0",
-      "status": "Paused",
+      "status": "Active",
       "cohort": "Ordinary four-person Umbra, current marker, save first",
       "predecessors": [
         "lw124",
@@ -1545,7 +1549,8 @@
         "M1-6c",
         "M1-6d",
         "M1-7",
-        "M1-7-Pause"
+        "M1-7-Pause",
+        "M1-8"
       ],
       "exposure": {
         "admission": 6,
@@ -1556,9 +1561,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Hold until Jeremy explicitly resumes. Then review retained P14 stop before considering further work.",
+      "next": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
       "confirmed": 0,
-      "firstBreak": "No further digging while the second lot was posted. Neither split reached a broken tool.",
+      "firstBreak": "lw159 stopped en route to first tool. lw158 stopped earning with 22 charges, held 10+8.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1608,7 +1613,8 @@
         "lastSavedGeneration": 1,
         "observedMs": 31001,
         "verifiedWork": false
-      }
+      },
+      "authority": "Jeremy resumed on 2026-12-26. One active development stream with in-session progress checks."
     }
   },
   "failedRevisions": {
@@ -3207,6 +3213,30 @@
       "source": "ec0da46d5d78f310283c2b6888d12184a0a4c1e1",
       "stopped": "lw159 Growth of reserved",
       "renewals": 0
+    },
+    "M1-8": {
+      "utc": "2026-12-26T00:39:48Z",
+      "summary": "Jeremy resumed development and requested the P14 investigation first",
+      "receipts": [],
+      "ownerResume": true,
+      "prior": "M1-7-Pause",
+      "input": [
+        "lw159",
+        "lw158"
+      ],
+      "stop": "Growth of reserved",
+      "workSaved": false,
+      "steps": [
+        28,
+        8,
+        15,
+        1,
+        3,
+        1
+      ],
+      "unchangedP14": true,
+      "negatives": 8,
+      "automation": false
     }
   }
 }

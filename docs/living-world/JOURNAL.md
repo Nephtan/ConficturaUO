@@ -1083,3 +1083,9 @@ Extended only the isolated strict follow-miner case to use pinned H36 at every o
 * M1-D [lw159](evidence/lw159.json.gz) saved admission only. The unconditional reservation growth stop fired in the first work boot at the 31.001 s sample, last incomplete Town flush 30.989 s. Forced close before the owner pause. No work save, cold verification, renewal or completed outcome. Keep censored. No alarm exception or reroll. Both stages released. No continuation from a disposed world.
 
 **Only after explicit resume** reconcile lw159 P14 from the retained counters under existing guards. Keep the same two starts in the denominator. Finish the first blocked mining-link review from lw158 including the changed eight-unit terms, the unsold ten, reachable shelf room and smith attempt limit. No new run before safe disposition.
+
+## 2026-12-26 00:39 UTC · M1-8 · Jeremy resumed development and requested the P14 investigation first
+
+[P14 reconstruction](MINING.md#M1-8--why-lw159-stopped) confirmed the alarm. Both original ec0da46d starts retained, 0/2. Six claims, two releases and 56 confirmed steps. The first two claimants returned under fresh claims. Two open after work, two still traveling at the cut. No observed work save for lw159. Eight single omissions rejected in offline copies, including the miner's step, a release, an arrival, service events and the final survey. No run or gameplay change. Keep the stop unconditional.
+
+Scout confirmed the read relay. The designer and reviewer concur on investigating the actual commercial choice after the two lw158 expiries, preserving all ordinary rights and the full listing window. Continue with that first missing link under Jeremy's standing M1 scope.
