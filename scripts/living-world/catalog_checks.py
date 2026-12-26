@@ -72,7 +72,12 @@ def survey(data, original=False):
 
 def sterile(data):
     a = data["args"]
-    assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"] and not a["overlay"]
+    assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"]
+    if a["overlay"]:
+        assert a["overlay"] == ["Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs"]
+        assert set(a["overlay"]) == data["edits"].keys() and data["hostProfile"]["selector"] == "native"
+        assert all(data["coreInputs"][k.split("Source/")[1]] == v for k, v in data["edits"].items())
+        assert data["exe"] == data["images"]["x86"]["exe"] and data["boots"][0]["packet"]
     assert a["world"] == "empty" and a["cpu"] == "six" and a["seconds"] == 8 and a["arch"] == "x86"
     b, = data["boots"]
     assert not b["save"] and b["rows"] and all(not x[k] for x in b["rows"] for k in (
@@ -90,6 +95,9 @@ def sterile(data):
         failed += int(checks[3])
     assert rows[-1] == ["done", str(passed), str(failed)]
     print(a["label"], "checks", passed, "negative cases", failed)
+    if "packet" in b:
+        assert b["packet"] == ["9\t9\t3\t2\t2\t2"]
+        print("Classic sale quantities", b["packet"][0])
     if "refill" in b:
         checks, prices, first, second, *unsold = b["refill"]
         assert prices == 13 * 126 and checks > prices + 20

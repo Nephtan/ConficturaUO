@@ -174,6 +174,13 @@ def check():
     sterile = tuple("--world empty --probe CatalogCases --seconds 8 --cpu six".split())
     assert accepts(*sterile) is True
     checks += 1
+    packet = tuple(flag for name in lab.SELL_PACKET for flag in ("--overlay", name))
+    assert accepts(*sterile, *packet) is True
+    checks += 1
+    for bad in (packet[:2], packet[2:], packet + packet[:2], packet + ("--overlay", "invalid"),
+                packet + ("--cpu", "dual"), packet + ("--world", "frozen"), packet + ("--cold",)):
+        assert accepts(*sterile, *bad) is not True
+        checks += 1
     for flags in (("--world", "frozen"), ("--cold",), ("--seconds", "9"), ("--people", "1"), ("--slots",),
                   ("--periods", "2"), ("--overlay", "invalid"), ("--source", "4a549cf5"), ("--arch", "x64"),
                   ("--cpu", "dual"), ("--arm", "disabled")):

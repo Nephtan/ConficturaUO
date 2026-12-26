@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T12:00:57Z",
-  "resume": "M1-37. Closed 1/3 remains. Keep bank and all pressure rules. Test one shared shelf of bounded Blacksmith regular iron surplus, genuine deficits additional, beginning with honest visible human quantities, aggregate custody and migration. No fourth unchanged enrollment or scale. See MINING.md for controls.",
+  "updated": "2026-12-26T12:05:10Z",
+  "resume": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-37. Closed 1/3 remains. Keep bank and all pressure rules. Test one shared shelf of bounded Blacksmith regular iron surplus, genuine deficits additional, beginning with honest visible human quantities, aggregate custody and migration. No fourth unchanged enrollment or scale. See MINING.md for controls.",
+      "next": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -261,7 +261,8 @@
         "M1-34",
         "M1-35",
         "M1-36",
-        "M1-37"
+        "M1-37",
+        "M1-38"
       ]
     },
     {
@@ -796,7 +797,8 @@
         "M1-34",
         "M1-35",
         "M1-36",
-        "M1-37"
+        "M1-37",
+        "M1-38"
       ]
     },
     "professionLivelihoods": {
@@ -884,7 +886,8 @@
         "M1-34",
         "M1-35",
         "M1-36",
-        "M1-37"
+        "M1-37",
+        "M1-38"
       ]
     },
     "residentExchange": {
@@ -1220,7 +1223,8 @@
         "M1-34",
         "M1-35",
         "M1-36",
-        "M1-37"
+        "M1-37",
+        "M1-38"
       ]
     },
     "cleanShutdown": {
@@ -1711,7 +1715,8 @@
         "M1-34",
         "M1-35",
         "M1-36",
-        "M1-37"
+        "M1-37",
+        "M1-38"
       ],
       "exposure": {
         "admission": 6,
@@ -1722,7 +1727,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-37. Closed 1/3 remains. Keep bank and all pressure rules. Test one shared shelf of bounded Blacksmith regular iron surplus, genuine deficits additional, beginning with honest visible human quantities, aggregate custody and migration. No fourth unchanged enrollment or scale. See MINING.md for controls.",
+      "next": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4300,6 +4305,27 @@
         "state": "preregistered isolated comparison",
         "adopted": false
       }
+    },
+    "M1-38": {
+      "utc": "2026-12-26T12:05:10Z",
+      "summary": "Verified the Sell packet quantity and native x86 image",
+      "receipts": [
+        "lw193.json.gz"
+      ],
+      "source": "c27ee92e",
+      "overlay": [
+        "Data/System/Source/BaseVendor.cs",
+        "Data/System/Source/Network/Packets.cs"
+      ],
+      "exe": "6f3ba43c945f2eadcf3f3c487e322711b38ee8172eaa06b115e42a0e42177389",
+      "packets": [
+        9,
+        9,
+        3,
+        2,
+        2
+      ],
+      "credit": 0
     }
   }
 }

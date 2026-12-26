@@ -408,7 +408,7 @@ namespace Server.Network
                 m_Stream.Write((int)state.Item.Serial);
                 m_Stream.Write((ushort)state.Item.ItemID);
                 m_Stream.Write((ushort)state.Item.Hue);
-                m_Stream.Write((ushort)state.Item.Amount);
+                m_Stream.Write((ushort)state.Amount);
                 m_Stream.Write((ushort)state.Price);
 
                 string name = state.Item.Name;

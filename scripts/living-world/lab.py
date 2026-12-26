@@ -34,6 +34,7 @@ control = "4a549cf5dc08db817eb39f424c0ec8e9baabe149"
 MSBUILD = Path(r"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe")
 pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
 SCRIPT = "Data/Scripts/"
+SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
 register = "scripts/Generate-TurnBasedCombatCompatibility.ps1"
 inventory = "docs/codebase-audit/outputs/cross-tree-runtime-inventory.csv"
 port = 39274
@@ -255,7 +256,8 @@ def prepare(meta, args):
     if args.source == "HEAD":
         require(changes == set(args.overlay), "Declare each Data edit explicitly with --overlay")
         for name in sorted(changes):
-            require(name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))
+            require(((name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))) or
+                     (args.probe == "CatalogCases" and tuple(args.overlay) == SELL_PACKET))
                     and (root / name).resolve() == root / name, "Unreviewed candidate path")
             dest = safe(stage / name)
             dest.parent.mkdir(exist_ok=True, parents=True)
@@ -829,6 +831,8 @@ def launch(meta, args, env, index, write):
         refill = safe(folder / "refill.tsv").read_text("utf-8-sig").split("\t")
         require(len(refill) == 8 and all(re.fullmatch(r"[0-9]+", n) for n in refill), "Refill controls")
         event["refill"] = list(map(int, refill))
+        event["packet"] = safe(folder / "sell-packet.tsv").read_text("utf-8-sig").splitlines()
+        require(event["packet"] == ["9\t9\t3\t2\t2\t2"], "Classic sale quantities")
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
@@ -1293,7 +1297,8 @@ def main():
         require(args.world == "empty" and not args.cold and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and args.periods == 1 and
-                not args.other_reader and not args.overlay, "Sterile shop catalog cases only")
+                not args.other_reader and (not args.overlay or tuple(args.overlay) == SELL_PACKET),
+                "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
     require((args.probe == "Scale") == bool(args.layout), "Layout only applies to Scale")
@@ -1369,6 +1374,16 @@ def main():
                             continuation_room(used)
                             final_read += args.periods
                     index += 1
+            if args.probe == "CatalogCases" and tuple(args.overlay) == SELL_PACKET:
+                # Only an unmodified native build. Test scripts are compiled separately in the disposable copy.
+                exe = safe(stage / "ConficturaServer.exe")
+                image = out.with_suffix(".exe")
+                require(meta["hostProfile"]["selector"] == "native" and not args.queue_audit and
+                        len(meta["boots"]) == 1 and meta["boots"][0]["packet"] and
+                        sha(exe) == meta["exe"] and image.resolve() == image, "Unverified server image")
+                with image.open("xb") as stream:
+                    stream.write(exe.read_bytes())
+                require(sha(image) == meta["exe"], "Server image drift")
             meta["endMiB"] = round(usage([stage])/MiB, 1)
             meta["success"] = True
         except Exception as reason:

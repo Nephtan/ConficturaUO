@@ -1221,3 +1221,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 12:00 UTC · M1-37 · No bank release change and one bounded standing iron comparison
 
 [M1-37](MINING.md) at 0f51250a. Matched 92 returns through bank transitions forward and backward. Four transient vacancies in 2,753 samples, none in lw192. No observed conflicting movement. Retain normal expiry. Two catalog parents yielded 15 standing Blacksmith lines with one shelf each. Designer corroborated the lw190 prefix, 100 of a proposed 103 after renewal before an oversized nine. Competitive access matters. Keep both pressure stops and all old admissions. No new gameplay or deployment. Begin with native counter quantity, existing deficit and paid surplus as separate measures.
+
+## 2026-12-26 12:05 UTC · M1-38 · Verified the Sell packet quantity and native x86 image
+
+[M1-38](MINING.md) and [lw193](evidence/lw193.json.gz). Bounded and ordinary packets differed only at the tested quantity. 683 guard checks, 1,331 catalog assertions and 1,664 refill assertions. No client, no work or rule change. Same verified server image committed with the core edits. Unrelated script omissions unchanged. Next check both actual Sell producers and merchant settlement.

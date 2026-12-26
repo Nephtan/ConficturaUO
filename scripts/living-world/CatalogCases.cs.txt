@@ -1,5 +1,6 @@
 // Disposable serializer and synthetic counter controls. No fixture, account, client or external service.
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -485,6 +486,71 @@ namespace LW
             }
         }
 
+        private static byte[] SellPacket(BaseVendor shop, SellItemState state)
+        {
+            Hashtable items = new Hashtable();
+            items.Add(state.Item, state);
+            Packet packet = new VendorSellList(shop, items);
+            packet.Acquire();
+            try
+            {
+                int size;
+                byte[] bytes = packet.Compile(false, out size);
+                Check(size >= 23 && bytes[0] == 0x9E && bytes[1] * 256 + bytes[2] == size &&
+                    bytes[7] == 0 && bytes[8] == 1 && bytes[19] == 0 && bytes[20] == state.Price &&
+                    size == 23 + bytes[21] * 256 + bytes[22], "classic sell wire layout");
+                byte[] copy = new byte[size];
+                Buffer.BlockCopy(bytes, 0, copy, 0, size);
+                return copy;
+            }
+            finally
+            {
+                packet.Release();
+            }
+        }
+
+        private static int Quantity(byte[] bytes)
+        {
+            return bytes[17] * 256 + bytes[18];
+        }
+
+        private static void SaleLimit()
+        {
+            Blacksmith shop = new Blacksmith();
+            IronIngot lot = new IronIngot(9);
+            try
+            {
+                SellItemState all = new SellItemState(lot, 2, "iron");
+                SellItemState few = new SellItemState(lot, 2, "iron", 3);
+                byte[] normal = SellPacket(shop, all);
+                byte[] full = SellPacket(shop, new SellItemState(lot, 2, "iron", 13));
+                byte[] limited = SellPacket(shop, few);
+                Check(Same(normal, full) && Quantity(normal) == 9 && Quantity(limited) == 3 &&
+                    lot.Amount == 9 && !lot.Deleted, "classic quantity without mutation");
+                byte[] compare = (byte[])limited.Clone();
+                compare[18] = normal[18];
+                Check(Same(compare, normal), "unchanged classic fields");
+                lot.Amount = 2;
+                byte[] shrunk = SellPacket(shop, few);
+                byte[] legacy = SellPacket(shop, all);
+                int invalid = 0;
+                for (int n = -1; n <= 0; ++n)
+                {
+                    try { new SellItemState(lot, 2, "iron", n); }
+                    catch (ArgumentOutOfRangeException) { ++invalid; }
+                }
+                Check(invalid == 2 && Quantity(shrunk) == 2 && Same(shrunk, legacy) && lot.Amount == 2,
+                    "changed physical stack");
+                File.WriteAllText("_lw/sell-packet.tsv", String.Join("\t", new object[] {
+                    Quantity(normal), Quantity(full), Quantity(limited), Quantity(shrunk), Quantity(legacy), invalid }));
+            }
+            finally
+            {
+                shop.Delete();
+                lot.Delete();
+            }
+        }
+
         private static void Observe(string phase)
         {
             if (phase != "end")
@@ -501,6 +567,7 @@ namespace LW
             Log.Add("done\t" + Checks + "\t" + Rejected);
             File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
             Refill();
+            SaleLimit();
         }
     }
 }
