@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import sys
+from work_window import records_tickets
 
 state = ("ms kind id mark request job specialty trace facet x y z alive hp maximum hunger cash bank ore iron cloth "
          "bandages harvesting crafting traveling experience deaths lost fees forfeited receipts lots").split()
@@ -29,6 +30,7 @@ def check(data):
     print("Trial", data["args"]["label"], data["source"], "complete", data["success"])
     last = {}
     unique = set()
+    archived = records_tickets(data["args"])
     expected = data["args"]["people"]
     for n, boot in enumerate(data["boots"]):
         if "town" not in boot:
@@ -70,7 +72,6 @@ def check(data):
                 continue
             b = row(bill, r)
             # The window audit independently verifies the original ticket and any folded totals.
-            archived = data["args"].get("return_window") or data["args"].get("pack_iron") or data["args"].get("value_smelt")
             identity = (r[2], *r[4:]) if archived else tuple(r[2:])
             if identity in unique:
                 continue

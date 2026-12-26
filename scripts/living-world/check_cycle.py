@@ -275,8 +275,8 @@ def mining(data):
     if not path:
         return dict(gaps=["no verified admission"], saved=0)
     numbers = None
-    if data["args"].get("return_window") or data["args"].get("pack_iron") or data["args"].get("value_smelt"):
-        from work_window import replay
+    from work_window import records_tickets, replay
+    if records_tickets(data["args"]):
         numbers = replay(path)
     series = [[s.split("\t") for s in b["town"]] for b in path]
     first = next(samples(series[0]))
@@ -521,6 +521,10 @@ def work_blocks(data):
         return 1
     assert data["success"] and data["miningCut"] == follow_miner(data)
     count = 1 + int(data["miningCut"]["continue"])
+    if data["args"].get("defer_sale"):
+        from work_pair import policy
+        assert policy(data["args"]) == "defer"
+        count = 1
     boots = data["boots"]
     assert len(boots) == 2 + count*2 and not boots[-1]["save"]
     for index, boot in enumerate(boots):

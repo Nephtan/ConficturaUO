@@ -130,7 +130,8 @@ def compare(data):
     personal = a.get("iron_ask")
     follow = a.get("follow_miner") and not conditional and not personal
     if personal:
-        assert a["follow_miner"] and a["common"] == (2 if elapsed else 0) and a["pair_work"] and data["ironAsk"]
+        assert a["follow_miner"] and a["common"] == (2 if elapsed else 1 if a.get("defer_sale") else 0)
+        assert a["pair_work"] and data["ironAsk"]
         assert not data["tradeAudit"]["pair"] and a["journey"] and a["continuity"]
     if follow:
         assert not a["pair_work"] and not a["common"] and not a["refill_pair"] and "workPair" not in data
@@ -151,7 +152,7 @@ def compare(data):
                     assert 0 < int(v[7]) <= int(v[8]) <= 4*int(v[7])
     if a["common"]:
         assert a["trade_audit"] and a["common"] == (2 if conditional else 1)
-        assert a["periods"] == 2 and a["seconds"] == (480 if outlet or elapsed else 240)
+        assert a["periods"] == 2 and a["seconds"] == (480 if outlet or personal else 240)
         assert a["keep_register"] and not a["roster"] and data["input"]["originalAccounts"] == 0
     if follow:
         from check_window import inspect as window

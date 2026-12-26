@@ -2,6 +2,34 @@
 from pathlib import Path
 
 
+def observed(boot, complete):
+    expected = [[kind, str(boot["defer"])] for kind in ("opening", "end")]
+    modes, notes = [], set()
+    for row in boot.get("town", []):
+        r = row.split("\t")
+        if r[1] == "defer-mode":
+            modes.append(r[2:])
+        if r[1] == "defer-note":
+            if len(r) != 10 or not modes or r[3] != modes[-1][0] or tuple(r[2:5]) in notes:
+                return False
+            notes.add(tuple(r[2:5]))
+            life = {"work/expired-offer": 300, "work/last-use": 7200}.get(r[4])
+            if not life or not all(x.isdigit() and int(x) > 0 for x in [r[2], *r[5:]]):
+                return False
+            if int(r[8])-int(r[7]) != life * 10**7:
+                return False
+        if r[1] == "reason" and r[3] == "sale-choice":
+            action, _, number = r[4].partition("/")
+            if modes != expected[:1] or not r[2].isdigit() or not number.isdigit():
+                return False
+            if action not in ("expiry", "broken", "full", "limited", "finished", "unresolved",
+                              "tool", "grade", "repeat", "reconsider", "alternate-material"):
+                return False
+            if not boot["defer"] and action in ("reconsider", "alternate-material"):
+                return False
+    return modes == (expected if complete else expected[:len(modes)])
+
+
 def install(lab, meta, recorded=False):
     proof = meta["deferSale"] = dict(driver=lab.sha(Path(__file__)))
     lab.install(meta, "DeferredSale")
@@ -188,7 +216,7 @@ def install(lab, meta, recorded=False):
                     foreach (ExperienceRecord note in person.Memories)
                         if (note.Key == DeferredSale.Expired || note.Key == DeferredSale.Worn)
                             Add("defer-note", id, kind, note.Key, note.Subject, note.Value,
-                                note.SeenUtc, note.ExpiresUtc, note.Fact);"""))
+                                note.SeenUtc, note.ExpiresUtc, note.Fact.Length);"""))
         meta["probes"]["Town"] = proof["LWTown"][-1]
 
 

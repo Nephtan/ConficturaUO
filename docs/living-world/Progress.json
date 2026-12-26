@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T23:28:50Z",
-  "resume": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
+  "updated": "2026-12-26T23:32:56Z",
+  "resume": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
+      "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
       "reports": [
         "E1",
         "E2",
@@ -285,7 +285,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     {
@@ -844,7 +845,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     "professionLivelihoods": {
@@ -956,7 +958,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     "residentExchange": {
@@ -998,7 +1001,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     "residentHomeVendors": {
@@ -1211,7 +1215,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     "restoreRollback": {
@@ -1332,7 +1337,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ]
     },
     "cleanShutdown": {
@@ -1848,7 +1854,8 @@
         "M1-58",
         "M1-59",
         "M1-60",
-        "M1-61"
+        "M1-61",
+        "M1-62"
       ],
       "exposure": {
         "admission": 6,
@@ -1859,7 +1866,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
+      "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -2256,8 +2263,8 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "component path demonstrated, ordinary comparison pending",
-        "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
+        "state": "preregistered",
+        "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
@@ -2275,7 +2282,23 @@
         "failure": "WearDemand native first replacement charge reached. Subsequent 6 s timer completion failed. New payment unverified.",
         "ordinary": 0,
         "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d",
-        "return": "lw224"
+        "return": "lw224",
+        "diagnostic": {
+          "id": "lw225",
+          "command": "python -B scripts/living-world/lab.py lw225 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --defer-sale --common 1 --fixed-smelt",
+          "order": [
+            "control",
+            "defer"
+          ],
+          "parent": "one saved admission plus first 480 s period G2",
+          "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
+          "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d",
+          "end": "G3 then one cold read only, even if further work eligible",
+          "guard": "Unconditional P13 and P14, no override or rerun",
+          "role": "one paired occupational mechanism, no livelihood enrollment",
+          "maxStarts": 1,
+          "closed": false
+        }
       },
       "currentRenewals": 0
     }
@@ -5190,6 +5213,29 @@
         "lw223 WearDemand"
       ],
       "ordinary": false,
+      "adoption": false
+    },
+    "M1-62": {
+      "utc": "2026-12-26T23:32:56Z",
+      "summary": "One ordinary comparison after shared work",
+      "receipts": [],
+      "registration": {
+        "id": "lw225",
+        "command": "python -B scripts/living-world/lab.py lw225 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --defer-sale --common 1 --fixed-smelt",
+        "order": [
+          "control",
+          "defer"
+        ],
+        "parent": "one saved admission plus first 480 s period G2",
+        "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
+        "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d",
+        "end": "G3 then one cold read only, even if further work eligible",
+        "guard": "Unconditional P13 and P14, no override or rerun",
+        "role": "one paired occupational mechanism, no livelihood enrollment",
+        "maxStarts": 1,
+        "closed": false
+      },
+      "baseline": "4a66b0ab",
       "adoption": false
     }
   }

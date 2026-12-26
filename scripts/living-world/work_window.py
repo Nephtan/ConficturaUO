@@ -11,6 +11,10 @@ KINDS = {"Grant", "Practice", "Training", "Sale", "Listing", "Purchase", "Deposi
          "Recovery", "Meal", "Spoils", "Expedition", "Deed"}
 
 
+def records_tickets(options):
+    return any(options.get(key) for key in ("return_window", "pack_iron", "value_smelt", "defer_sale"))
+
+
 def profile(path, sequence):
     """Only the four synthetic profiles. Never export profile IDs, names, memories or accounts."""
     root = XML.parse(path).getroot()

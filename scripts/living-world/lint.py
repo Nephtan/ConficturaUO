@@ -43,7 +43,9 @@ with lab.exclusive():
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
             choices = ("--delivery", "--replacement", "--work-return")
-            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"], ["--work-flow"], ["--dialogue"], ["--ore-transition"], ["--iron-lots"], ["--iron-inputs"], ["--input-stalls"]) or any(v in choices for v in sys.argv[1:2]):
+            if len(sys.argv) > 1 and sys.argv[1] in choices + (
+                    "--workshop", "--h28", "--work-options", "--work-trial", "--work-flow", "--dialogue",
+                    "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28",
@@ -147,9 +149,9 @@ with lab.exclusive():
                                 import iron_lots
                                 sys.argv.remove("--pack-iron")
                                 iron_lots.install(lab, meta)
-                            elif "--value-smelt" in sys.argv:
+                            elif "--value-smelt" in sys.argv or "--fixed-smelt" in sys.argv:
                                 import iron_inputs
-                                sys.argv.remove("--value-smelt")
+                                sys.argv.remove("--value-smelt" if "--value-smelt" in sys.argv else "--fixed-smelt")
                                 iron_inputs.install(lab, meta, recorded=True)
                                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
@@ -162,6 +164,11 @@ with lab.exclusive():
                     import tool_access
                     sys.argv.remove("--tool-access")
                     tool_access.install(lab, {})
+                    if "--defer-sale" in sys.argv:
+                        import delivery
+                        sys.argv.remove("--defer-sale")
+                        delivery.install(lab, meta, recorded=True)
+                        files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
                     if "--ore-pair" in sys.argv:
                         import ore_outlet
                         sys.argv.remove("--ore-pair")

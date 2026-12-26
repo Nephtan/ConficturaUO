@@ -361,7 +361,7 @@ def prepare(meta, args):
         if args.iron_ask:
             import iron_ask
             iron_ask.install(sys.modules[__name__], meta)
-            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt else "0"
+            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt or args.defer_sale else "0"
             if args.pack_iron:
                 import iron_lots
                 iron_lots.install(sys.modules[__name__], meta)
@@ -373,6 +373,10 @@ def prepare(meta, args):
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
+            if args.defer_sale:
+                import delivery
+                delivery.install(sys.modules[__name__], meta, recorded=True)
+                env["LW_DEFER"] = "0"
             env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner or args.ore_pair else "0"
             if args.ore_pair:
                 import ore_outlet
@@ -566,6 +570,8 @@ def town_observations(event, folder):
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tremnant-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tdefer-note\t[0-9]+\t(opening|end)\twork/(expired-offer|last-use)(?:\t[0-9]+){5}", row) or
                     re.fullmatch(r"[0-9]+\tpacking(?:\t[0-9]+){5}", row) or
                     re.fullmatch(r"[0-9]+\task-note\t[0-9]+\t(opening|end)(?:\t[0-9]+){4}", row) or
                     re.fullmatch(r"[0-9]+\tiron-ask(?:\t[0-9]+){10}", row) or
@@ -656,6 +662,9 @@ def launch(meta, args, env, index, write):
                 require(event["remnant"], "Workshop input choice changed before return")
         else:
             event[flag] = env["LW_" + flag.upper()] == "1"
+            if args.defer_sale:
+                event.update(ask=env["LW_ASK"] == "1", remnant=env["LW_REMNANT"] == "1")
+                require(event["ask"] and event["remnant"] and flag == "defer", "Different occupational candidate")
             if args.pack_iron or args.value_smelt:
                 event["ask"] = env["LW_ASK"] == "1"
                 require(event["ask"] and flag == ("lots" if args.pack_iron else "remnant"),
@@ -1038,7 +1047,10 @@ def launch(meta, args, env, index, write):
         if args.value_smelt or args.fixed_smelt:
             import iron_inputs
             require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
-        if (args.return_window or args.pack_iron or args.value_smelt) and write:
+        if args.defer_sale:
+            import delivery
+            require(delivery.observed(event, True), "Changed work choice or incomplete delivery evidence")
+        if (args.return_window or args.pack_iron or args.value_smelt or args.defer_sale) and write:
             from work_window import capture
             capture(sys.modules[__name__], event)
     if args.links:
@@ -1139,7 +1151,8 @@ def main():
     parser.add_argument("--iron-ask", action="store_true", help="Matched personal iron ask from the same admission")
     parser.add_argument("--pack-iron", action="store_true", help="Compare miner packing with the same personal ask")
     parser.add_argument("--value-smelt", action="store_true", help="Compare whole iron purchases beside owned smelt")
-    parser.add_argument("--fixed-smelt", action="store_true", help="Keep this choice fixed on both return paths")
+    parser.add_argument("--fixed-smelt", action="store_true", help="Keep the workshop choice fixed on both paths")
+    parser.add_argument("--defer-sale", action="store_true", help="Compare work choices after a shared work period")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
@@ -1217,10 +1230,14 @@ def main():
     require(not args.value_smelt or (args.iron_ask and not args.return_window and not args.pack_iron and
                                      args.arm == "native" and not args.reuse_register and __debug__),
             "Compare only workshop remnants from a fresh guarded admission")
-    require(not args.fixed_smelt or (args.return_window and not args.value_smelt and not args.pack_iron),
-            "A fixed workshop candidate requires the guarded elapsed comparison")
+    require(not args.defer_sale or (args.fixed_smelt and args.iron_ask and not args.return_window and
+                                    args.pair_work == "forward" and args.common == 1 and args.arm == "native" and
+                                    args.keep_register and not args.reuse_register and __debug__),
+            "One occupational comparison from a common first work period only")
+    require(not args.fixed_smelt or ((args.return_window or args.defer_sale) and not args.value_smelt and not args.pack_iron),
+            "A fixed workshop candidate requires the guarded elapsed or occupational comparison")
     require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and
-                                 args.common == (2 if args.return_window else 0) and
+                                 args.common == (2 if args.return_window else 1 if args.defer_sale else 0) and
                                  args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and
                                  not args.refill_pair and not args.request_gate and not args.queue_audit),
             "Only one comparison may use the personal ask in an ordinary mining pair")

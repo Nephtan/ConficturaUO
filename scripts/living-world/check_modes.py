@@ -83,6 +83,30 @@ def check():
     smelt = (*pack[:-1], "--value-smelt")
     elapsed = (*pack[:-1], "--common", "2", "--return-window")
     fixed = (*elapsed, "--fixed-smelt")
+    choice = (*pack[:-1], "--common", "1", "--fixed-smelt", "--defer-sale")
+    assert accepts(*choice) is True
+    checks += 1
+    for missing in ("--fixed-smelt", "--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner",
+                    "--keep-register", "--journey", "--tool-access", "--continuity", "--cold",
+                    "--chain", "--cycle", "--checkout", "--slots", "--defer-sale"):
+        assert accepts(*(v for v in choice if v != missing)) is not True
+        checks += 1
+    for extra in (("--return-window",), ("--pack-iron",), ("--value-smelt",), ("--common", "0"),
+                  ("--common", "2"), ("--pair-work", "reverse"), ("--people", "10"), ("--seconds", "960"),
+                  ("--ore-pair",), ("--refill-pair",), ("--request-gate",), ("--queue-audit",),
+                  ("--arm", "recording"), ("--arch", "x64"), ("--cpu", "six"), ("--world", "empty"),
+                  ("--profile",), ("--other-reader",), ("--overlay", "changed")):
+        assert accepts(*choice, *extra) is not True
+        checks += 1
+    import delivery
+    tags = [f"2\tdefer-mode\t{cut}\tTrue" for cut in ("opening", "end")]
+    note = "3\tdefer-note\t521\tend\twork/last-use\t20\t521\t5\t72000000005\t5"
+    assert delivery.observed(dict(defer=True, town=tags+[note]), True)
+    assert delivery.observed(dict(defer=True, town=tags[:1]), False)
+    for bad in [tags[:1], tags+[note]*2, tags+[note.replace("7200","7199")], tags[::-1], tags+tags]:
+        assert not delivery.observed(dict(defer=True, town=bad), True)
+    assert not delivery.observed(dict(defer=False, town=tags), True)
+    checks += 8
     assert accepts(*elapsed) is True and accepts(*fixed) is True
     assert accepts(*smelt, "--fixed-smelt") is not True
     assert accepts(*pack, "--fixed-smelt") is not True

@@ -18,8 +18,13 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("defer_sale"):
+        assert options["fixed_smelt"] and options["iron_ask"] and not options["return_window"]
+        assert options["keep_register"] and options["common"] == 1 and options["pair_work"] == "forward"
+        assert options["arm"] == "native" and options["periods"] == 2 and options["seconds"] == 480
     if options.get("fixed_smelt"):
-        assert options["return_window"] and not options.get("pack_iron") and not options.get("value_smelt")
+        assert options["return_window"] or options.get("defer_sale")
+        assert not options.get("pack_iron") and not options.get("value_smelt")
         assert not options.get("reuse_register")
     if options.get("pack_iron") or options.get("value_smelt"):
         assert not (options.get("pack_iron") and options.get("value_smelt"))
@@ -32,6 +37,8 @@ def policy(options):
         if options.get("return_window"):
             assert options["common"] == 2 and options["pair_work"] == "forward" and options["arm"] == "native"
             return "elapsed"
+        if options.get("defer_sale"):
+            return "defer"
         assert options["common"] == 0
         return "lots" if options.get("pack_iron") else "remnant" if options.get("value_smelt") else "ask"
     assert not options.get("return_window")
@@ -69,6 +76,7 @@ def compare(lab, args, meta, env, used):
     if args.follow_miner:
         from check_cycle import mining_generation
         lab.require((flag in ("outlet", "revisit", "elapsed") and args.common == args.periods == 2) or
+                    (flag == "defer" and args.common == 1 and args.periods == 2) or
                     (flag in ("ask", "lots", "remnant") and args.common == 0 and args.periods == 2),
                     "Ordinary mining fork only")
         mining_generation(meta, meta["boots"][0])
@@ -76,7 +84,7 @@ def compare(lab, args, meta, env, used):
         from check_trade_audit import imports, roles, rows
         _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
         lab.require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
-        if args.return_window or args.pack_iron or args.value_smelt:
+        if flag in ("elapsed", "lots", "remnant", "defer"):
             from check_trade_audit import iron_orders
             orders = iron_orders(meta["boots"][0], None)
             verified_orders = {current["manifest"]: orders["close"]}
@@ -97,7 +105,7 @@ def compare(lab, args, meta, env, used):
             previous = event["previous"] = lab.verify_pair(previous=True)
             lab.require(previous == (parent if write else meta["boots"][-2]["previous"]),
                         "Changed previous mining generation")
-            if args.return_window or args.pack_iron or args.value_smelt:
+            if flag in ("elapsed", "lots", "remnant", "defer"):
                 # A sibling inherits its exact saved parent, never the arm run immediately before it.
                 orders = iron_orders(event, verified_orders[parent["manifest"]])
                 if write:
@@ -105,7 +113,7 @@ def compare(lab, args, meta, env, used):
         if args.follow_miner and write:
             history = meta if arm is None else arm_path(meta, arm)
             mining_generation(history, history["boots"][-1])
-            if flag in ("elapsed", "lots", "remnant"):
+            if flag in ("elapsed", "lots", "remnant", "defer"):
                 from work_window import replay
                 replay(history["boots"])
         return saved, end
@@ -113,7 +121,7 @@ def compare(lab, args, meta, env, used):
     for _ in range(args.common):
         current, prior = child(True, current, prior)
     last_period = args.periods
-    if args.follow_miner and flag not in ("ask", "lots", "remnant"):
+    if args.follow_miner and flag not in ("ask", "lots", "remnant", "defer"):
         if not lab.follow_production(meta):
             # No eligible continuation. Preserve the normal cold reader and no arms.
             child(False, current, prior)
@@ -150,13 +158,13 @@ def compare(lab, args, meta, env, used):
             arm["indices"].append(len(meta["boots"]))
             current, last = child(period < end, current, last, arm)
             period += 1
-            if flag in ("ask", "lots", "remnant") and period == args.periods:
-                # Both arms start before a personal payment. Apply the same existing continuation rule
-                # to each one's own saved history. No continuation past an alarm or uncontrolled restart.
+            if flag in ("ask", "lots", "remnant", "defer") and period == args.periods:
+                # Record both normal decisions. The short occupational comparison ends at
+                # the first shared-length block even if the worker could continue.
                 life = arm_path(meta, arm)
                 follow = lab.follow_production(life)
                 arm["miningCut"] = life["miningCut"]
-                if follow:
+                if follow and flag != "defer":
                     lab.continuation_room(used)
                     end += args.periods
         arm["end"] = current

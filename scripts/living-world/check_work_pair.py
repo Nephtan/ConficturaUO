@@ -28,7 +28,7 @@ def verify(data):
     args = data["args"]
     common = args["common"]
     flag = policy(args)
-    personal = flag in ("ask", "lots", "remnant")
+    personal = flag in ("ask", "lots", "remnant", "defer")
     conditional = args.get("follow_miner") and not personal
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
@@ -43,7 +43,7 @@ def verify(data):
             assert not b["save"] or "book" in b or not data["success"]
     if personal:
         from iron_ask import observed
-        assert common == 0 and args["periods"] == 2 and args["seconds"] == 480 and "miningCut" not in data
+        assert common == int(flag == "defer") and args["periods"] == 2 and args["seconds"] == 480 and "miningCut" not in data
         assert data["ironAsk"]["methods"] == data["probes"]["IronAsk"]
         assert data["oreBanks"]["cut"] == data["probes"]["OreBanks"]
         for b in data["boots"]:
@@ -60,10 +60,20 @@ def verify(data):
             change = data["ironInputs"]
             assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
             assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
-        assert change["LWTown"] == [data["ironAsk"]["LWTown"][1], data["probes"]["Town"]]
+        last = change
+        if flag == "defer":
+            import delivery
+            last = data["deferSale"]
+            assert last["logic"] == data["probes"]["DeferredSale"]
+            assert last["LWTown"][0] == change["LWTown"][1]
+            assert "window" not in data
+            for b in data["boots"]:
+                assert delivery.observed(b, "oreWitness" in b)
+        assert change["LWTown"][0] == data["ironAsk"]["LWTown"][1]
+        assert last["LWTown"][1] == data["probes"]["Town"]
         for b in data["boots"]:
             if fixed:
-                assert flag == "elapsed" and b["remnant"] and ("oreWitness" in b or not data["success"])
+                assert flag in ("elapsed", "defer") and b["remnant"] and ("oreWitness" in b or not data["success"])
             assert b["ask"] and mode(b, "oreWitness" in b)
             assert not b["save"] or "book" in b or not data["success"]
     elif flag == "elapsed":
@@ -112,13 +122,13 @@ def verify(data):
             end = args["periods"]
             if "miningCut" in arm:
                 assert cycle.follow_miner(life) == arm["miningCut"]
-                if arm["miningCut"]["continue"]:
+                if arm["miningCut"]["continue"] and flag != "defer":
                     end += args["periods"]
             else:
                 assert not data["success"] and "end" not in arm and len(arm["indices"]) <= end
             if data["success"]:
                 assert cycle.work_blocks(life) == end // args["periods"]
-                if flag in ("lots", "remnant"):
+                if flag in ("lots", "remnant", "defer"):
                     replay(life["boots"][:-1])
         last = arm["start"]
         for j, pos in enumerate(arm["indices"]):

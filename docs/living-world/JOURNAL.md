@@ -1317,3 +1317,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-26 23:28 UTC · M1-61 · Walk back to a customer and separate new production
 
 [M1-61](MINING.md#m1-61--walk-back-to-a-customer-and-separate-new-production). Five new prepared cases passed. Real travel and a later paying smith, plus two replacement charges through four new paid units. Preserve the separate failed continuation. M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.
+
+## 2026-12-26 23:32 UTC · M1-62 · One ordinary comparison after shared work
+
+[M1-62](MINING.md#m1-62--one-ordinary-comparison-after-shared-work). One fresh G2 fork registered. Preserve the shorter diagnostic boundary, inherited stops, actual offer clocks and all failures. M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.
