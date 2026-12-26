@@ -1133,3 +1133,7 @@ check_modes 675 CLI boundaries. Legacy lint using M1-13 with --queue-audit compi
 ## 2026-12-26 03:01 UTC · M1-16 · The harvest guard blocked a carried inquiry before travel
 
 [Recount, split clocks, timings and decision](MINING.md#M1-16--a-full-load-and-a-small-unsold-parcel). lw163 on 7ffbcf10 completed nine guarded boots. One life, two common sales covering only the first shovel. The second load stopped warm. Four fresh refusals on the same two ingots in two histories. Enabled trips 0. The next check is a small mechanism fixture only. P14 unchanged. All lab resources released.
+
+## 2026-12-26 03:15 UTC · M1-17 · Test a carried sale, refusal and following decision before further ordinary work
+
+[Method, limits and next command](MINING.md#M1-17--one-carried-delivery-through-the-next-decision). Same experimental behavior across three empty component fixtures. lw164 exposed a blocked return. lw165 exposed an invalid fixed-yield assumption. lw166 all 11 mechanism controls and independent recount passed including interrupted travel, actual debits and failed native smelts. First genuine carried opportunity still unproved. Single final disposable variant, no adoption, release or stop change.

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T03:01:52Z",
-  "resume": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
+  "updated": "2026-12-26T03:15:46Z",
+  "resume": "Run the one prespecified lw167 conditional comparison, outlet first. Check the exact first changed decision, real charged cargo, payment and return through cold read. This is the third and final variant of the inquiry. No further variant or blind reroll. M1 at 0/2, all stops intact.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
+      "next": "Run the one prespecified lw167 conditional comparison, outlet first. Check the exact first changed decision, real charged cargo, payment and return through cold read. This is the third and final variant of the inquiry. No further variant or blind reroll. M1 at 0/2, all stops intact.",
       "reports": [
         "E1",
         "E2",
@@ -239,7 +239,8 @@
         "M1-13",
         "M1-14",
         "M1-15",
-        "M1-16"
+        "M1-16",
+        "M1-17"
       ]
     },
     {
@@ -752,7 +753,8 @@
         "M1-13",
         "M1-14",
         "M1-15",
-        "M1-16"
+        "M1-16",
+        "M1-17"
       ]
     },
     "professionLivelihoods": {
@@ -818,7 +820,8 @@
         "M1-13",
         "M1-14",
         "M1-15",
-        "M1-16"
+        "M1-16",
+        "M1-17"
       ]
     },
     "residentExchange": {
@@ -1131,7 +1134,8 @@
         "M1-13",
         "M1-14",
         "M1-15",
-        "M1-16"
+        "M1-16",
+        "M1-17"
       ]
     },
     "cleanShutdown": {
@@ -1595,7 +1599,8 @@
         "M1-13",
         "M1-14",
         "M1-15",
-        "M1-16"
+        "M1-16",
+        "M1-17"
       ],
       "exposure": {
         "admission": 6,
@@ -1606,7 +1611,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
+      "next": "Run the one prespecified lw167 conditional comparison, outlet first. Check the exact first changed decision, real charged cargo, payment and return through cold read. This is the third and final variant of the inquiry. No further variant or blind reroll. M1 at 0/2, all stops intact.",
       "confirmed": 0,
       "firstBreak": "At 14 lots two old ingots outranked 12 intact ore before saving. Harvest headroom ruled out even considering carried goods.",
       "pausedHypotheses": [
@@ -1690,6 +1695,16 @@
         "common": 2,
         "order": "forward",
         "status": "lw162 timer stop retained. lw163 two fresh enabled expiries and finished refusals, room guard twice. Retire current variant.",
+        "adopted": false
+      },
+      "deliveryTrial": {
+        "revision": 3,
+        "earlier": [
+          "M1-10",
+          "M1-13"
+        ],
+        "proof": "lw166 prepared only",
+        "comparison": "lw167",
         "adopted": false
       }
     }
@@ -3466,6 +3481,33 @@
       "enabledAttempts": 0,
       "verifiedLivelihoods": 0,
       "adoption": false
+    },
+    "M1-17": {
+      "utc": "2026-12-26T03:15:46Z",
+      "summary": "Test a carried sale, refusal and following decision before further ordinary work",
+      "receipts": [
+        "lw164.json.gz",
+        "lw165.json.gz",
+        "lw166.json.gz"
+      ],
+      "label": "lw166",
+      "prepared": true,
+      "failures": {
+        "lw164": [
+          "OreRefusal",
+          "OreOnce",
+          "OreLoad",
+          "OrePayout"
+        ],
+        "lw165": [
+          "OreNoLead"
+        ]
+      },
+      "controls": 11,
+      "adoption": false,
+      "experiment": "lw167",
+      "order": "reverse",
+      "revision": 3
     }
   }
 }

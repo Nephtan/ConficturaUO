@@ -2,20 +2,21 @@
 from pathlib import Path
 
 
-def install(lab, meta):
+def install(lab, meta, component=False):
     proof = meta["outlet"] = dict(driver=lab.sha(Path(__file__)))
     lab.install(meta, "MinerOutlet")
     proof["methods"] = meta["probes"]["MinerOutlet"]
-    town = lab.safe(lab.stage / lab.SCRIPT / "LWTown.cs")
-    prior = lab.sha(town)
-    text = town.read_text("utf-8-sig")
-    key = 'tag.StartsWith("recover-") || tag.StartsWith("delivery-")'
-    shelf = "typeof(BoltOfCloth), typeof(IronIngot), typeof(SewingKit)"
-    lab.require(text.count(key) == text.count(shelf) == 1, "Ore observations")
-    text = text.replace(key, 'tag == "ore-outlet" || ' + key).replace(shelf, "typeof(IronOre), " + shelf)
-    lab.atomic(town, text.encode())
-    proof["LWTown"] = [prior, lab.sha(town)]
-    meta["probes"]["Town"] = lab.sha(town)
+    if not component:
+        town = lab.safe(lab.stage / lab.SCRIPT / "LWTown.cs")
+        prior = lab.sha(town)
+        text = town.read_text("utf-8-sig")
+        key = 'tag.StartsWith("recover-") || tag.StartsWith("delivery-")'
+        shelf = "typeof(BoltOfCloth), typeof(IronIngot), typeof(SewingKit)"
+        lab.require(text.count(key) == text.count(shelf) == 1, "Ore observations")
+        text = text.replace(key, 'tag == "ore-outlet" || ' + key).replace(shelf, "typeof(IronOre), " + shelf)
+        lab.atomic(town, text.encode())
+        proof["LWTown"] = [prior, lab.sha(town)]
+        meta["probes"]["Town"] = lab.sha(town)
 
     def edit(name, *changes):
         path = lab.safe(lab.stage / lab.SCRIPT / ("Custom/Shardfolk/" + name + ".cs"))
@@ -53,14 +54,18 @@ def install(lab, meta):
     edit("FieldWork",
          ("if (pending != null && !WorkRoute.KeepGathering(body, person, pending))",
           "if (pending != null && !WorkRoute.KeepGathering(body, person, pending) && !DailyLife.NewLoad(body, person, pending))"))
+    edit("WorkRoute",
+         ("if (choice == 0 && parcel != null && KeepGathering(body, person, parcel))",
+          """if (choice == 0 && parcel != null && KeepGathering(body, person, parcel) &&
+                !DailyLife.SellingOre(body, person, parcel))"""))
     search = "                            if (working && trip.Scan.EmptyStation(body.Map, home, use))"
     decision = "            bool processed = trip.UsedStation;"
     arrive = "                Errands.Arrive(body, profile, site, now, off, work);"
     opportunity = """                            if (work == WorkRoute.Need.Deliver && trip.Choice == 1 &&
                                 trip.Scan.Finished && trip.Outlet == null && FieldWork.Miner(profile))
                             {
-                                trip.Outlet = OreOutlet.Consider(body, profile, now);
-                                if (trip.Outlet != null)
+                                trip.Outlet = OreOutlet.Consider(body, profile, now, out trip.FinishOre);
+                                if (trip.Outlet != null || OreOutlet.Process(body, profile, trip.FinishOre))
                                 {
                                     trip.Scan = null;
                                     trip.Choice = trip.Slices = 0;
@@ -72,21 +77,36 @@ def install(lab, meta):
 """
     decide = """            if (trip.Outlet != null)
             {
-                if (!market || work != WorkRoute.Need.Deliver || trip.Choice != 0)
+                if (!market || trip.Choice != 0 || (work != WorkRoute.Need.Deliver &&
+                    work != WorkRoute.Need.Cash && work != WorkRoute.Need.Forge &&
+                    work != WorkRoute.Need.Store && work != WorkRoute.Need.Mine))
                     trip.Outlet = null;
                 else if (trip.Outlet.CheckLoad)
                 {
-                    if (trip.Outlet.Advance(body, profile, now))
+                    if (trip.Outlet.Advance(body, profile, now, work))
                     {
                         trip.Epoch = profile.IntentEpoch;
                         return true;
                     }
                     trip.Outlet = null;
                 }
-                else if (trip.Outlet.CanDig(body, profile, WorkRoute.SaleItem(body, profile), now))
+                else if (work == WorkRoute.Need.Deliver &&
+                    trip.Outlet.CanDig(body, profile, WorkRoute.SaleItem(body, profile), now))
                     work = WorkRoute.Need.Mine;
                 else
                     trip.Outlet = null;
+            }
+            if (trip.Outlet == null && trip.FinishOre != null)
+            {
+                if (market && trip.Choice == 0 && work == WorkRoute.Need.Deliver &&
+                    OreOutlet.Process(body, profile, trip.FinishOre))
+                {
+                    if (trip.Work != WorkRoute.Need.Forge)
+                        Notice(body, "ore-outlet", "process:" + trip.FinishOre.Serial.Value);
+                    work = WorkRoute.Need.Forge;
+                }
+                else
+                    trip.FinishOre = null;
             }
 """
     lookup = """        internal static bool NewLoad(ResidentMobile body, ResidentRecord person, Item goods)
@@ -99,17 +119,25 @@ def install(lab, meta):
         internal static bool AtOreCounter(ResidentMobile body, WorkLot lot, Item goods)
         {
             Outing trip;
-            return Days.TryGetValue(body, out trip) && trip.Outlet != null && trip.Outlet.AtCounter &&
-                trip.Outlet.Raw(body, lot, goods);
+            return Days.TryGetValue(body, out trip) && trip.Outlet != null && trip.Outlet.Offered(body, lot, goods);
+        }
+
+        internal static bool SellingOre(ResidentMobile body, ResidentRecord person, Item parcel)
+        {
+            Outing trip;
+            return Days.TryGetValue(body, out trip) && trip.Outlet != null &&
+                trip.Epoch == person.IntentEpoch && trip.Outlet.Selling(body, person, parcel);
         }
 
 """
     remember = "        private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)"
     edit("DailyLife",
          ("internal int Period, Choice, Slices, Visits;",
-          "internal int Period, Choice, Slices, Visits;\n            internal OreOutlet Outlet;"),
-         (remember + "\n        {", lookup + remember + "\n        {\n            trip.Outlet = null;"),
+          "internal int Period, Choice, Slices, Visits;\n            internal OreOutlet Outlet;\n            internal Item FinishOre;"),
+         (remember + "\n        {", lookup + remember + "\n        {\n            trip.Outlet = null;\n            trip.FinishOre = null;"),
          (search, opportunity + search), (decision, decide + decision),
          (arrive, arrive + """
                 if (trip.Outlet != null && work == WorkRoute.Need.Mine)
-                    trip.Outlet.CheckLoad = true;"""))
+                    trip.Outlet.CheckLoad = true;
+                if (work == WorkRoute.Need.Forge)
+                    trip.FinishOre = null;"""))

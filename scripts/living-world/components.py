@@ -15,7 +15,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False):
+def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists(), "Fresh receipt required")
@@ -86,6 +86,29 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             for case in flow.modes:
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
+    if ore:
+        import ore_outlet
+        import tool_access
+        lab.require(not any((h28, options, trial, schedule, dialogue)), "Separate mining cases")
+        root = Path(lab.SCRIPT) / "Custom/Shardfolk"
+        folder = lab.stage / root
+        folder.mkdir(parents=True)
+        for name in ("BuilderWork", "DailyLife", "ResidentTravel", "RoadGraph", "BankVisit", "Acquaintance",
+                     "TownTrade", "StreetOffers", "WorkLots", "FieldWork", "WorkRoute"):
+            src = lab.root / root / (name + ".cs")
+            dst = folder / src.name
+            shutil.copyfile(src, dst)
+            files[files.index(src)] = dst
+        meta["probes"] = {}
+        tool_access.install(lab, meta)
+        ore_outlet.install(lab, meta, component=True)
+        files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
+        inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
+        inputs["OreTransition"] = (lab.here / "OreTransition.cs.txt").read_bytes()
+        meta["cases"] = ["OreControl", "OreNoLead", "OreRefusal", "OreOnce", "OreLoad", "OrePayout",
+                         "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot"]
+        for case in meta["cases"]:
+            expected[case] = case + r" verified"
     if dialogue:
         lab.require(not any((h28, options, trial, schedule)), "Separate offline cases")
         pin_dialogue = "dc0a30d517cd498397f8365c55265c3c3b41c57b70da58955176af22708619ce"
@@ -126,12 +149,15 @@ def execute(lab, info, compiler, env):
                         "Not sterile")
             enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
+            if "outlet" in meta:
+                settings["LW_OUTLET"] = "0" if case == "OreControl" else "1"
             p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=settings,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=110,
                                creationflags=subprocess.CREATE_NO_WINDOW)
             lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
             passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
-            meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-18:])
+            keep = 50 if "outlet" in meta else 18
+            meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
             print(case, passed, lines[-1:] if passed else lines[-5:], flush=True)
         meta["success"] = all(x["accepted"] for x in meta["attempts"].values())
     finally:
