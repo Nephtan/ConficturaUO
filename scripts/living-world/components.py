@@ -18,7 +18,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
-    lab.require(not dest.exists(), "Fresh receipt required")
+    lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
     source = lab.research / "Lab"
     names = [] if dialogue else support + practice
     inputs = {name: (source / (name + ".cs")).read_bytes() for name in names}
@@ -118,7 +118,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                          "OreRecall", "OreWithheld", "OreLess", "OreClosed", "OreExpired", "OreSplit", "OreLost",
                          "OreValueTwo", "OreValueThree", "OreValueCheap", "OreValueBid", "OreDemand",
                          "IronControl", "IronPersonal", "IronSmall", "IronBid", "IronCost", "IronPay",
-                         "IronSeven", "IronJoined", "IronSplit", "IronLesson", "IronUnsold", "IronClosed"]
+                         "IronSeven", "IronJoined", "IronSplit", "IronLesson", "IronUnsold", "IronClosed",
+                         "IronWindow"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:
@@ -172,6 +173,12 @@ def execute(lab, info, compiler, env):
             passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
             keep = 50 if "outlet" in meta else 18
             meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
+            if case == "IronWindow" and passed:
+                import work_window
+                meta["windowReader"] = lab.sha(lab.here / "work_window.py")
+                meta["windows"] = [work_window.profile(lab.safe(lab.stage / ("cut%d.xml" % n)), n)
+                                   for n in (1, 2, 3)]
+                work_window.controls(meta["windows"])
             print(case, passed, lines[-1:] if passed else lines[-5:], flush=True)
         meta["success"] = all(x["accepted"] for x in meta["attempts"].values())
     finally:

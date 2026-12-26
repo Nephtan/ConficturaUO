@@ -351,7 +351,7 @@ def prepare(meta, args):
         if args.iron_ask:
             import iron_ask
             iron_ask.install(sys.modules[__name__], meta)
-            env["LW_ASK"] = "0"
+            env["LW_ASK"] = "1" if args.return_window else "0"
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -620,7 +620,13 @@ def launch(meta, args, env, index, write):
     if args.pair_work:
         from work_pair import policy
         flag = policy(vars(args))
-        event[flag] = env["LW_" + flag.upper()] == "1"
+        if args.return_window:
+            # The elapsed arm is a real cold interval. No mode switch is passed to the world.
+            event.update(ask=env["LW_ASK"] == "1", elapsed=index > args.common and
+                         meta["workPair"]["arms"][-1]["name"] == "elapsed")
+            require(event["ask"] and flag == "elapsed", "Different candidate in return window")
+        else:
+            event[flag] = env["LW_" + flag.upper()] == "1"
         if args.revisit_pair:
             require(flag == "revisit" and env["LW_OUTLET"] == "1", "First visit policy changed")
             event["outlet"] = True
@@ -970,6 +976,9 @@ def launch(meta, args, env, index, write):
         if args.iron_ask:
             from iron_ask import observed
             require(observed(event, True), "Personal ask mode changed or incomplete")
+        if args.return_window and write:
+            from work_window import capture
+            capture(sys.modules[__name__], event)
     if args.links:
         import boundaries
         headroom()
@@ -1064,6 +1073,7 @@ def main():
     parser.add_argument("--ore-banks", action="store_true", help="Preserve shared ore in the disposable mining pair")
     parser.add_argument("--revisit-pair", action="store_true", help="Compare acting on one personally paid visit")
     parser.add_argument("--iron-ask", action="store_true", help="Matched personal iron ask from the same admission")
+    parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1129,7 +1139,11 @@ def main():
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.revisit_pair or (args.ore_banks and measured_miner and args.queue_audit and args.pair_work),
             "Personal visits require a matched guarded mining life")
-    require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and not args.common and
+    require(not args.return_window or (args.iron_ask and args.pair_work == "forward" and args.common == 2 and
+                                       args.arm == "native" and not args.reuse_register and __debug__),
+            "Only the same guarded generation can return after a real work window")
+    require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and
+                                 args.common == (2 if args.return_window else 0) and
                                  args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and
                                  not args.refill_pair and not args.request_gate and not args.queue_audit),
             "Only the personal ask may change between the two ordinary mining paths")
@@ -1180,7 +1194,8 @@ def main():
     require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    not args.compare and not args.overlay and args.source == "HEAD" and
                                   (0 <= args.common < args.periods or
-                                   (args.ore_pair and args.follow_miner and args.common == args.periods == 2))),
+                                   ((args.ore_pair or args.return_window) and args.follow_miner and
+                                    args.common == args.periods == 2))),
             "Work comparison bounds")
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
@@ -1304,7 +1319,7 @@ def main():
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
     preflight()
     out = scratch / (args.label + ".json")
-    require(not out.exists(), "New run ID required")
+    require(not out.exists() and not out.with_suffix(".json.gz").exists(), "New run ID required")
     meta = dict(args=vars(args), helperPins=pins, runner=sha(Path(__file__)), start=utc(),
                 boots=[], success=False)
     with exclusive() as used:

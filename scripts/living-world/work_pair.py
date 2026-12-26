@@ -19,10 +19,15 @@ def identity(frame):
 
 def policy(options):
     if options.get("iron_ask"):
-        assert options["follow_miner"] and options["ore_banks"] and options["common"] == 0
+        assert options["follow_miner"] and options["ore_banks"]
         assert options["tool_access"] and options["trade_audit"] and options["journey"]
         assert not any(options[key] for key in ("ore_pair", "refill_pair", "revisit_pair", "request_gate", "queue_audit"))
+        if options.get("return_window"):
+            assert options["common"] == 2 and options["pair_work"] == "forward" and options["arm"] == "native"
+            return "elapsed"
+        assert options["common"] == 0
         return "ask"
+    assert not options.get("return_window")
     if options.get("revisit_pair"):
         assert options["ore_banks"] and options["ore_pair"] and options["follow_miner"] and options["queue_audit"]
         assert options["tool_access"] and options["trade_audit"] and options["journey"] and options["common"] == 2
@@ -49,13 +54,14 @@ def visit_mode(boot, complete):
 def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()
-    env[setting] = "0"
+    if flag != "elapsed":
+        env[setting] = "0"
     current = meta["boots"][0]["pair"]
     prior = frames(meta["boots"][0])[1]
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
     if args.follow_miner:
         from check_cycle import mining_generation
-        lab.require((flag in ("outlet", "revisit") and args.common == args.periods == 2) or
+        lab.require((flag in ("outlet", "revisit", "elapsed") and args.common == args.periods == 2) or
                     (flag == "ask" and args.common == 0 and args.periods == 2), "Ordinary mining fork only")
         mining_generation(meta, meta["boots"][0])
     if args.trade_audit:
@@ -82,6 +88,9 @@ def compare(lab, args, meta, env, used):
         if args.follow_miner and write:
             history = meta if arm is None else arm_path(meta, arm)
             mining_generation(history, history["boots"][-1])
+            if flag == "elapsed":
+                from work_window import replay
+                replay(history["boots"])
         return saved, end
 
     for _ in range(args.common):
@@ -98,6 +107,13 @@ def compare(lab, args, meta, env, used):
     match = meta["workPair"] = dict(driver=lab.sha(Path(__file__)), parent=origin.pair, arms=[],
                                     files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
     order = ["control", flag]
+    if flag == "elapsed":
+        import work_window
+        basis = work_window.opportunity(meta["boots"])
+        meta["window"] = dict(basis=basis, anchor=work_window.snapshot(lab), samples=[])
+        print("Shared cut", basis, flush=True)
+        if not basis["eligible"]:
+            order = ["control"]
     if args.pair_work == "reverse":
         order.reverse()
     for i, name in enumerate(order):
@@ -105,7 +121,10 @@ def compare(lab, args, meta, env, used):
             origin.restore(lab, current)
             if args.follow_miner:
                 lab.continuation_room(used)
-        env[setting] = str(int(name == flag))
+        if name == "elapsed":
+            work_window.wait(lab, meta, origin, used)
+        elif flag != "elapsed":
+            env[setting] = str(int(name == flag))
         current, last = origin.pair, prior
         arm = dict(name=name, start=current, indices=[])
         match["arms"].append(arm)
@@ -124,6 +143,8 @@ def compare(lab, args, meta, env, used):
                     lab.continuation_room(used)
                     end += args.periods
         arm["end"] = current
+        if flag == "elapsed":
+            work_window.check_gap(meta)
 
 
 def arm_path(data, arm):

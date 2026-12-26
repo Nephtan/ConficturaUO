@@ -33,6 +33,14 @@ def verify(data):
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < end
+    if flag == "elapsed":
+        from iron_ask import observed
+        from work_window import check_gap, replay
+        assert data["ironAsk"]["methods"] == data["probes"]["IronAsk"]
+        assert data["oreBanks"]["cut"] == data["probes"]["OreBanks"]
+        for b in data["boots"]:
+            assert b["ask"] and observed(b, "oreWitness" in b)
+            assert not b["save"] or "book" in b or not data["success"]
     if personal:
         from iron_ask import observed
         assert common == 0 and args["periods"] == 2 and args["seconds"] == 480 and "miningCut" not in data
@@ -42,7 +50,7 @@ def verify(data):
             assert b["access"] and ("oreWitness" in b or not data["success"])
             assert observed(b, "oreWitness" in b)
     if conditional:
-        assert flag in ("outlet", "revisit") and common == args["periods"] == 2 and args["seconds"] == 480
+        assert flag in ("outlet", "revisit", "elapsed") and common == args["periods"] == 2 and args["seconds"] == 480
         if flag == "revisit":
             for b in data["boots"]:
                 assert "oreWitness" in b or not data["success"]
@@ -68,11 +76,14 @@ def verify(data):
         assert data["miningCut"]["continue"] and data["miningCut"]["parent"] == prefix[-1]["pair"]
     fork = data["workPair"]
     order = ["control", flag]
+    if flag == "elapsed" and "window" in data:
+        if not check_gap(data):
+            order = ["control"]
     if args["pair_work"] == "reverse":
         order.reverse()
     assert fork["parent"] == prefix[-1]["pair"] and fork["parent"]["sequence"] == common + 1
     assert fork["files"] == (66 if common else 43)
-    assert len(fork["arms"]) <= 2
+    assert len(fork["arms"]) <= len(order)
     cursor = common + 1
     for i, arm in enumerate(fork["arms"]):
         assert arm["start"] == fork["parent"] and arm["name"] == order[i]
@@ -108,10 +119,13 @@ def verify(data):
             assert not data["success"]
     assert cursor == len(data["boots"])
     if data["success"]:
-        assert len(fork["arms"]) == 2 and all("end" in a for a in fork["arms"])
+        assert len(fork["arms"]) == len(order) and all("end" in a for a in fork["arms"])
         if conditional:
             for _, trial in paths(data):
                 assert cycle.work_blocks(trial) == 2
+                if flag == "elapsed":
+                    assert "window" in data
+                    replay(trial["boots"][:-1])
         reference = frames(prefix[-1])[1]
         for arm in fork["arms"]:
             start = frames(data["boots"][arm["indices"][0]])[0]

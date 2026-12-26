@@ -617,6 +617,12 @@ def paid_price(trial, result):
 
 
 def retained(data):
+    if "windows" in data and "attempts" in data:
+        from work_window import controls
+        assert data["success"] and data["attempts"]["IronWindow"]["accepted"]
+        controls(data["windows"])
+        print(data["label"], "three serialized cuts, four distinct tickets, one reused index")
+        return
     label = data["args"]["label"]
     if label == "lw167":
         unfinished(data)
@@ -636,6 +642,12 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if trial["args"].get("return_window"):
+            from check_cycle import mining
+            life = mining(trial)
+            print(label, name, "verified generations", life["saved"], "mining gaps", life["gaps"])
+            if trial["success"]:
+                assert not life["gaps"]
         if trial["args"].get("ore_banks"):
             from ore_banks import bank_cuts
             totals = bank_cuts(trial)

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T08:13:06Z",
-  "resume": "M1 0/2. Verify genuine recurring work opportunities with unchanged candidate and ordinary clocks at a fully reconciled generation 3. First resolve accounting as TradeBook folds receipts, saved work starts and due service. Permit no longer play, restarts of closed lives, extra assays, growth exceptions or adoption. Keep first exhaustion separate from a future opportunity and any payment.",
+  "updated": "2026-12-26T08:28:03Z",
+  "resume": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. Verify genuine recurring work opportunities with unchanged candidate and ordinary clocks at a fully reconciled generation 3. First resolve accounting as TradeBook folds receipts, saved work starts and due service. Permit no longer play, restarts of closed lives, extra assays, growth exceptions or adoption. Keep first exhaustion separate from a future opportunity and any payment.",
+      "next": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -256,7 +256,8 @@
         "M1-29",
         "M1-30",
         "M1-31",
-        "M1-32"
+        "M1-32",
+        "M1-33"
       ]
     },
     {
@@ -786,7 +787,8 @@
         "M1-29",
         "M1-30",
         "M1-31",
-        "M1-32"
+        "M1-32",
+        "M1-33"
       ]
     },
     "professionLivelihoods": {
@@ -869,7 +871,8 @@
         "M1-29",
         "M1-30",
         "M1-31",
-        "M1-32"
+        "M1-32",
+        "M1-33"
       ]
     },
     "residentExchange": {
@@ -1200,7 +1203,8 @@
         "M1-26",
         "M1-29",
         "M1-30",
-        "M1-31"
+        "M1-31",
+        "M1-33"
       ]
     },
     "cleanShutdown": {
@@ -1686,7 +1690,8 @@
         "M1-29",
         "M1-30",
         "M1-31",
-        "M1-32"
+        "M1-32",
+        "M1-33"
       ],
       "exposure": {
         "admission": 6,
@@ -1697,7 +1702,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. Verify genuine recurring work opportunities with unchanged candidate and ordinary clocks at a fully reconciled generation 3. First resolve accounting as TradeBook folds receipts, saved work starts and due service. Permit no longer play, restarts of closed lives, extra assays, growth exceptions or adoption. Keep first exhaustion separate from a future opportunity and any payment.",
+      "next": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -1861,6 +1866,21 @@
         "split": "separate self inputs can prevent an alternative",
         "timing": "No fixed-history rescue after expiry",
         "action": "audit two-hour fold and renewal"
+      },
+      "returnWindow": {
+        "component": "lw189",
+        "next": "lw190",
+        "heldAt": 3,
+        "require": "ordinary unfinished work, 12 live smith starts, personal unsold previously posted regular iron",
+        "fork": "Immediate then at least 7201s real elapsed after shared cut. No pay or work during gap.",
+        "playPerPath": [
+          480,
+          480,
+          480,
+          480
+        ],
+        "unconditionalP14": true,
+        "adopted": false
       }
     }
   },
@@ -4063,6 +4083,23 @@
       "firstRepostLateMs": 18338,
       "earliestLateMs": 12008,
       "adopted": false
+    },
+    "M1-33": {
+      "utc": "2026-12-26T08:28:03Z",
+      "summary": "Verify receipt folding before comparing immediate and later cold service",
+      "receipts": [
+        "lw189.json.gz"
+      ],
+      "component": 41,
+      "newLives": 0,
+      "adopted": false,
+      "archivedAmounts": [
+        13,
+        60
+      ],
+      "syntheticNet": -78,
+      "preparedTicks": true,
+      "arguments": "--world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2"
     }
   }
 }

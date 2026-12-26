@@ -58,6 +58,7 @@ namespace ConficturaLab
     public static class IronLesson { public static void Rules() { BasketCases.SmithTest("IronLesson"); } }
     public static class IronUnsold { public static void Rules() { BasketCases.SmithTest("IronUnsold"); } }
     public static class IronClosed { public static void Rules() { BasketCases.SmithTest("IronClosed"); } }
+    public static class IronWindow { public static void Rules() { BasketCases.WindowTest(); } }
 
     public static partial class BasketCases
     {
@@ -447,6 +448,76 @@ namespace ConficturaLab
                     p.Lots.FindAll(l => l.Source == "Lesson").Count);
             });
             Console.WriteLine(name + " verified");
+        }
+
+        // Synthetic ledger only. Real actors in Town never get injected times or settlement effects.
+        public static void WindowTest()
+        {
+            Morning();
+            DateTime start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            DateTime due = start.AddHours(2);
+            ResidentState state = new ResidentState();
+            string[] jobs = { "Miner", "Crafter", "Crafter", "Adventurer" };
+            for (int i = 0; i < jobs.Length; ++i)
+                state.People.Add(new ResidentRecord { Serial = 71 + i, Id = (71 + i).ToString("D32"),
+                    Job = jobs[i], Request = "lw-" + i, Territory = "Umbra", MapIndex = 1 });
+            ResidentRecord smith = state.People[1];
+            smith.Trade = "Blacksmith";
+            for (int i = 0; i < CraftWork.AttemptLimit; ++i)
+                smith.WorkStarts.Add(start.AddSeconds(i).Ticks);
+            TradeBook book = new TradeBook(state, ResidentEconomy.Terms);
+            foreach (ResidentRecord worker in state.People)
+                Check(book.Apply(worker, book.Next(worker), Deal.Grant, 0, 0, 1, 1000, 0, start.Ticks,
+                    delegate { return true; }), "original grant");
+            Tongs tongs = new Tongs();
+            Check(book.Apply(smith, book.Next(smith), Deal.Practice, 100, tongs.Serial, 1, 13, 0,
+                start.Ticks + 1, delegate { return true; }), "practice");
+            Check(book.Apply(smith, book.Next(smith), Deal.Training, 100, 1073749901, 12, 60, 0,
+                start.Ticks + 2, delegate { return true; }), "training");
+            state = WindowCut(state, start.AddSeconds(12));
+            book = new TradeBook(state, ResidentEconomy.Terms);
+            smith = state.People[1];
+            Check(!CraftWork.TimeLeft(smith, due.AddTicks(-1)) && CraftWork.TimeLeft(smith, due) &&
+                WorkGear.Payment(smith, tongs) != null && book.NetEarned(smith) == -73, "cold boundary");
+            string ticket = book.Next(smith);
+            Check(!book.Apply(smith, ticket, Deal.Training, 100, 1073749902, 1, 5, 0, due.Ticks,
+                delegate { throw new Exception("early training"); }) && state.Ledger.Count == 0, "before fold");
+            Check(!book.Apply(smith, ticket, Deal.Training, 100, 1073749902, 1, 5, 0, due.Ticks + 1,
+                delegate { throw new Exception("early training"); }) && state.Ledger.Count == 1 &&
+                WorkGear.Payment(smith, tongs) == null && smith.Transactions[1].Kind == "Training" &&
+                WorkGear.Replacement(smith, tongs) == MerchantWork.Ask(typeof(Tongs)), "partial fold");
+            state = WindowCut(state, due.AddTicks(1));
+            book = new TradeBook(state, ResidentEconomy.Terms);
+            smith = state.People[1];
+            Check(!book.Apply(smith, ticket, Deal.Training, 100, 1073749902, 1, 5, 0, due.Ticks + 2,
+                delegate { return false; }) && state.Ledger.Count == 2 && smith.Transactions.Count == 1 &&
+                book.Next(smith) == ticket && book.NetEarned(smith) == -73, "failed effect");
+            Check(book.Apply(smith, ticket, Deal.Training, 100, 1073749902, 1, 5, 0, due.Ticks + 3,
+                delegate { return true; }), "new ticket");
+            state = WindowCut(state, due.AddSeconds(15));
+            book = new TradeBook(state, ResidentEconomy.Terms);
+            smith = state.People[1];
+            Check(smith.Transactions.Count == 2 && smith.Transactions[1].Id == smith.Id + "/4" &&
+                book.Next(smith) == smith.Id + "/5" && !book.Apply(smith, ticket, Deal.Training, 100,
+                1073749902, 1, 5, 0, due.AddSeconds(16).Ticks, delegate { return true; }) &&
+                smith.WorkStarts.Count == 12 && CraftWork.TimeLeft(smith, due.AddSeconds(16)) &&
+                book.NetEarned(smith) == -78, "reloaded totals or ticket reuse");
+            Console.WriteLine("IronWindow verified");
+        }
+
+        private static ResidentState WindowCut(ResidentState state, DateTime at)
+        {
+            ++state.Sequence;
+            state.SavedUtc = at.Ticks;
+            System.Xml.Serialization.XmlSerializer writer =
+                new System.Xml.Serialization.XmlSerializer(typeof(ResidentState));
+            using (System.IO.FileStream file = System.IO.File.Open("cut" + state.Sequence + ".xml",
+                System.IO.FileMode.CreateNew))
+            {
+                writer.Serialize(file, state);
+                file.Position = 0;
+                return (ResidentState)writer.Deserialize(file);
+            }
         }
 
         private static void ValueTest(string name, ResidentMobile miner, ResidentRecord p, OreShop shop,

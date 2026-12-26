@@ -274,6 +274,10 @@ def mining(data):
         path.append(boot)
     if not path:
         return dict(gaps=["no verified admission"], saved=0)
+    numbers = None
+    if data["args"].get("return_window"):
+        from work_window import replay
+        numbers = replay(path)
     series = [[s.split("\t") for s in b["town"]] for b in path]
     first = next(samples(series[0]))
     actor, = [i for i, p in first["people"].items() if p["job"] == "Miner"]
@@ -321,7 +325,8 @@ def mining(data):
             event, ms = v[1], int(v[0])
             key = n, ordinal
             if event == "bill" and int(v[2]) == actor:
-                assert v[5] == "Settled" and bills.setdefault(int(v[3]), v[4:]) == v[4:]
+                ticket = int(v[3]) if numbers is None else numbers[v[2], *v[4:]]
+                assert v[5] == "Settled" and bills.setdefault(ticket, v[4:]) == v[4:]
             if event == "swing" and int(v[2]) == actor and v[7] == "Mining":
                 x = row(swing, v)
                 code = x["tool"]
