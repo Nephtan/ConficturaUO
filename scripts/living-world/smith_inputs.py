@@ -136,13 +136,30 @@ def supplier_history(folder):
     from work_pair import paths
     from math import ceil
     totals, lots, physical = Counter(), {}, {}
+    contacts, mature, purchases = Counter(), {}, Counter()
     for n in (151, 152, 153, 155, 156, 158, 159, 160, 161, 162, 163, 167, 171, 174, 180, 181):
         data = read(folder / ("lw%d.json.gz" % n))
         # Separate recount in physical order, before the common boots are duplicated.
         for index, boot in enumerate(data["boots"]):
             pending = {}
+            prior, held = None, []
             for line in boot.get("town", []):
                 r = line.split("\t")
+                if r[1] == "contact":
+                    if r[2:4] == ["530", "521"] and r[8] == "IronIngot" and r[6] in ("order", "noorder"):
+                        assert prior[2:5] == r[2:5] and prior[6] == "compare" and prior[8:] == r[8:]
+                        age = int(r[5]) - int(r[4])
+                        assert 0 <= age < 3000000000
+                        step, = [v for v in held if v[4:7] == r[8:11]]
+                        contacts[r[6], age >= 600000000, int(step[7])] += 1
+                        if age >= 600000000:
+                            mature.setdefault((n, index, r[4]), set()).add(r[6])
+                    prior, held = r, []
+                if r[1:4] == ["batchstep", "530", "unmixed"]:
+                    held.append(r)
+                if (boot.get("save") and boot.get("pair") and not boot.get("forced") and r[1] == "cash" and
+                        r[3] == "after" and r[4] in ("Purchase", "Training", "Practice")):
+                    purchases[r[5], r[7], int(r[9])] += int(r[8])
                 if r[1] != "direct" or r[3] != "521":
                     continue
                 key = tuple(r[2:8])
@@ -165,9 +182,16 @@ def supplier_history(folder):
             assert account["saved"] and not account["gaps"] and account["miner"] == 521
             saved = dict(trial, boots=trial["boots"][:account["saved"]])
             sales = [s for s in account["sales"] if s["via"] == "peer"]
+            # Fixed-history bound only. Ignore age and subsequent changes in price, timing and demand.
+            rate, premium = 0, 0
+            for sale in account["sales"]:
+                if sale["via"] == "peer":
+                    premium += max(0, rate * sale["units"] - sale["gold"])
+                elif sale["traced"] and sale["product"] == "IronIngot":
+                    rate = sale["gold"] // sale["units"]
             totals["paths"] += 1
             print(n, name, "saved", len(saved["boots"]), "peer", len(sales),
-                  "net", account["statements"][-1]["netEarned"])
+                  "net", account["statements"][-1]["netEarned"], "hypotheticalExtra", premium)
             if not sales:
                 continue
             lineage = trace(saved)
@@ -212,6 +236,8 @@ def supplier_history(folder):
                     totals[product + "/paid"] += received
                     totals[product + "/failed"] += int(not made_id)
     assert physical == {key: value[:2] for key, value in lots.items()}
+    print("contacts", contacts, "post-minute listings", Counter(tuple(sorted(v)) for v in mature.values()))
+    print("retail units", purchases)
     assert (len(lots), totals["units"], totals["payments"], totals["charges"], totals["left"]) == (8, 72, 16, 44, 2)
     print(len(lots), dict(totals))
 

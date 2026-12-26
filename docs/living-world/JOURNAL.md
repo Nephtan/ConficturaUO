@@ -1181,3 +1181,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 06:16 UTC · M1-27 · Separate the retail threshold, peer terms and paid production
 
 [Mining evidence](MINING.md#m1-27--how-much-is-the-next-sale-worth) and [lw182](evidence/lw182.json.gz). All 27 sterile controls passed. Retail affects Mine or Forge versus Deliver for an unchanged three, with 2g publication in either case. At 14 lots both carry decisions fail. A real accessible bid still takes priority. Independent direct and production joins agree on eight saved peer transfers of 72 units, 16g paid, 44 attributable charges, 10.56g allocated wear. No new ordinary start or gameplay change. No release credit.
+
+## 2026-12-26 06:27 UTC · M1-28 · Check the smith's real margin and the alternative of replacing a sold weapon
+
+[M1-28](MINING.md#m1-28--existing-customers-and-a-personal-selling-price), [lw183](evidence/lw183.json.gz), 28/28. Native CompareParcel accepted the four at 4g under reconstructed conditions, refused 5g. Existing ingots and actual work limits matter independently of price. Reconciled 77 prior checks, 13 listings with a post-minute decision. No extrapolated payment, extra buyer or cap change. Predeclared personal ask comparison.

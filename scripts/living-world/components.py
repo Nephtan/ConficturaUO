@@ -113,7 +113,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                          "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot",
                          "OreMid", "OreBirth", "OreNested", "OreDeposit", "OreBankChecks",
                          "OreRecall", "OreWithheld", "OreLess", "OreClosed", "OreExpired", "OreSplit", "OreLost",
-                         "OreValueTwo", "OreValueThree", "OreValueCheap", "OreValueBid"]
+                         "OreValueTwo", "OreValueThree", "OreValueCheap", "OreValueBid", "OreDemand"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:

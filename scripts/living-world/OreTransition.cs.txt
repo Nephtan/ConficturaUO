@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Server;
+using Server.Engines.Craft;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -44,6 +45,7 @@ namespace ConficturaLab
     public static class OreValueThree { public static void Rules() { BasketCases.OreTest("OreValueThree"); } }
     public static class OreValueCheap { public static void Rules() { BasketCases.OreTest("OreValueCheap"); } }
     public static class OreValueBid { public static void Rules() { BasketCases.OreTest("OreValueBid"); } }
+    public static class OreDemand { public static void Rules() { BasketCases.DemandTest(); } }
 
     public static partial class BasketCases
     {
@@ -54,10 +56,16 @@ namespace ConficturaLab
             public override List<GenericBuyInfo> BuyInfo { get { return m_Rows; } }
             public override IShopSellInfo SellInfo { get { return m_Bids; } }
 
-            public OreBook(bool lead, bool accepts, int retail)
+            public OreBook(bool lead, bool accepts, int retail, bool demand)
             {
                 m_Rows.Add(new GenericBuyInfo(typeof(Shovel), 12, 2, 0xF39, 0));
                 m_Rows.Add(new GenericBuyInfo(typeof(IronIngot), retail, 65, 0x1BF2, 0));
+                if (demand)
+                {
+                    m_Rows.Add(new GenericBuyInfo(typeof(Tongs), 13, 6, 0xFBB, 0));
+                    m_Bids.Add(typeof(WoodenKiteShield), 35);
+                    m_Bids.Add(typeof(AssassinSpike), 10);
+                }
                 if (lead)
                     m_Rows.Add(new GenericBuyInfo(typeof(IronOre), 5, 67, 0x19B9, 0));
                 if (accepts)
@@ -77,7 +85,7 @@ namespace ConficturaLab
             public override void InitSBInfo()
             {
                 m_Books.Add(new OreBook(m_Case != "OreNoLead", m_Case != "OreRefusal",
-                    m_Case == "OreValueCheap" ? 3 : 5));
+                    m_Case == "OreValueCheap" ? 3 : 5, m_Case == "OreDemand"));
             }
             internal OreShop(string name) : base(Serial.NewMobile)
             {
@@ -87,6 +95,85 @@ namespace ConficturaLab
                 LoadSBInfo();
             }
             public OreShop(Serial serial) : base(serial) {}
+        }
+
+        private static WorkshopOrders.Order CheckChoice(ResidentMobile buyer, ResidentRecord p, BaseVendor shop,
+            int amount, int price, Type expected)
+        {
+            WorkshopOrders.Order order = WorkshopOrders.CompareParcel(buyer, p, typeof(IronIngot), amount, price, shop, 1);
+            Console.WriteLine("choice skill={0} units={1} total={2} product={3} gain={4:F3}",
+                buyer.Skills.Blacksmith.Value, amount, price, order == null ? "-" : order.Recipe.ItemType.Name,
+                order == null ? 0 : order.ExpectedGain);
+            Check(order == null ? expected == null : order.Recipe.ItemType == expected && order.ExpectedGain > 0 &&
+                order.StockUnits == amount && order.Outlay == price, "customer comparison");
+            return order;
+        }
+
+        // Isolate price and finished-product opportunity after a customer has reached the market.
+        // No listing, reservation, settlement or implied demand from an absent worker.
+        public static void DemandTest()
+        {
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile worker = Hire(manager, "blacksmith");
+            manager.Internalize();
+            worker.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            OreShop shop = new OreShop("OreDemand");
+            shop.MoveToWorld(new Point3D(2691, 3267, 0), worker.Map);
+            Step(worker, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(worker, p), "allowance");
+                Waypoint site = Waypoint.For(shop);
+                Check(TownTrade.Browse(worker, p, site) == shop, "tool access");
+                Tongs tongs = TownTrade.Buy(worker, p, site, TownTrade.Find(shop, typeof(Tongs)), 1,
+                    Deal.Purchase) as Tongs;
+                Check(tongs != null && p.Transactions.Count == 2 && p.Transactions[1].Gold == 13 &&
+                    WorkGear.Replacement(p, tongs) == 13 && MerchantWork.Buyers(worker, p).Contains(shop), "tongs");
+                tongs.UsesRemaining = 30;
+                worker.Skills.Blacksmith.Base = 35.3;
+                Type shield = typeof(WoodenKiteShield);
+                Check(WorkshopOrders.PlainBid(shop, worker, shield) == 17, "shield bid");
+                foreach (int price in new int[] { 2, 3, 4, 10, 16 })
+                    CheckChoice(worker, p, shop, 10, price, shield);
+                CheckChoice(worker, p, shop, 10, 17, null);
+                worker.Skills.Blacksmith.Base = 54.1;
+                tongs.UsesRemaining = 48;
+                CheckChoice(worker, p, shop, 4, 2, typeof(AssassinSpike));
+                CheckChoice(worker, p, shop, 4, 4, typeof(AssassinSpike));
+                CheckChoice(worker, p, shop, 4, 5, null);
+                // Give the sector two additional favorable current lines at the actual normal base rates.
+                // This is a bound on a competing product, not a paid order.
+                GenericSellInfo lines = (GenericSellInfo)shop.GetSellInfo()[0];
+                lines.Add(typeof(Broadsword), 17);
+                lines.Add(typeof(ShortSpear), 11);
+                worker.Skills.Blacksmith.Base = 100.0;
+                foreach (Type kind in new Type[] { typeof(Broadsword), typeof(ShortSpear), shield,
+                    typeof(ChainChest), typeof(ChainLegs), typeof(RingmailGloves), typeof(RingmailArms), typeof(ChainCoif) })
+                {
+                    CraftSystem system = tongs.CraftSystem;
+                    CraftItem recipe = system.CraftItems.SearchFor(kind);
+                    Check(recipe != null && WorkshopOrders.Ordinary(system, recipe) &&
+                        recipe.Resources.GetAt(0).ItemType == typeof(IronIngot), "recipe");
+                    Console.WriteLine("recipe {0} units={1} bid={2}", kind.Name, recipe.Resources.GetAt(0).Amount,
+                        WorkshopOrders.PlainBid(shop, worker, kind));
+                }
+                CheckChoice(worker, p, shop, 10, 2, shield);
+                CheckChoice(worker, p, shop, 10, 10, shield);
+                // Equal normal bids. The spike is earlier in the native recipe order.
+                CheckChoice(worker, p, shop, 6, 2, typeof(AssassinSpike));
+                IronIngot spare = new IronIngot(1);
+                worker.Backpack.DropItem(spare);
+                CheckChoice(worker, p, shop, 10, 2, null);
+                spare.Delete();
+                for (int i = 0; i < CraftWork.AttemptLimit; ++i)
+                    p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                CheckChoice(worker, p, shop, 10, 2, null);
+                Check(tongs.UsesRemaining == 48 && TownTrade.Balance(worker) == 987 &&
+                    p.Transactions.Count == 2 && TownTrade.Find(shop, typeof(IronIngot)).Amount == 65, "no buyer effect");
+            });
+            Console.WriteLine("OreDemand verified");
         }
 
         private static void ValueTest(string name, ResidentMobile miner, ResidentRecord p, OreShop shop,
