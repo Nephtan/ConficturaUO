@@ -1165,3 +1165,7 @@ The incomplete smith attempt in lw167 remains a hard stop. Four physical inputs 
 ## 2026-12-26 05:39 UTC · M1-24 · Distinguish a completed ore visit from a sale, an ingot payment and a missing return
 
 Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--one-personal-visit-one-later-decision). lw175 17/21 and lw176 21/22 retained. Corrected prepared timing, fixture obstruction, price setup and the same-turn deposit accounting. lw177 22/22 and lw178 23/23. One completed visit permitted one later attempt, no self-renewal. Split seller and finished-item buyer preserved zero paid raw visits after XML reload. No natural exposure, release, gameplay adoption or milestone credit. Next is one guarded cold comparison.
+
+## 2026-12-26 05:42 UTC · M1-24a · Retain the failed admission and validate the new observation formats
+
+[lw179](evidence/lw179.json.gz) failed on an unrecognized recorder row at setup. No verified generation, work or matched exposure. The prior pattern rejected all five new examples. 309 retained admission records and five valid new forms accepted, 12 invalid rejected. Re-admit as lw180 with the same M1-24 policy and guards.

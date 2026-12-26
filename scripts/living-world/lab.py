@@ -540,7 +540,12 @@ def town_observations(event, folder):
     if people.exists():
         data = people.read_text().splitlines()
         require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein)"
-                                 r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
+                                 r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
+                    re.fullmatch(r"[0-9]+\tore-policy\t(opening|end)\t1:[01]", row) or
+                    re.fullmatch(r"[0-9]+\tore-note\t[0-9]+\t(opening|end)\t"
+                                 r"(unsold-iron\t(?:[0-9]+\t){4}[0-9]+|"
+                                 r"ore-retailer\t(?:[0-9]+\t){4}[0-9]+:[0-9]+:-?[0-9]+(?::[0-9]+){3}(?::[0-9]+:[0-9]+)?)",
+                                 row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
     if slices.exists():

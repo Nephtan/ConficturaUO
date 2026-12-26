@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T05:39:39Z",
-  "resume": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
+  "updated": "2026-12-26T05:42:19Z",
+  "resume": "M1 0/2. lw179 recorder stopped before any work. One corrected admission lw180 under the exact M1-24 comparison. Check stage/receipt before launch. Do not repeat on an alarm, change opportunity or discard any life.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
+      "next": "M1 0/2. lw179 recorder stopped before any work. One corrected admission lw180 under the exact M1-24 comparison. Check stage/receipt before launch. Do not repeat on an alarm, change opportunity or discard any life.",
       "reports": [
         "E1",
         "E2",
@@ -247,7 +247,8 @@
         "M1-21",
         "M1-22",
         "M1-23",
-        "M1-24"
+        "M1-24",
+        "M1-24a"
       ]
     },
     {
@@ -768,7 +769,8 @@
         "M1-21",
         "M1-22",
         "M1-23",
-        "M1-24"
+        "M1-24",
+        "M1-24a"
       ]
     },
     "professionLivelihoods": {
@@ -842,7 +844,8 @@
         "M1-21",
         "M1-22",
         "M1-23",
-        "M1-24"
+        "M1-24",
+        "M1-24a"
       ]
     },
     "residentExchange": {
@@ -1165,7 +1168,8 @@
         "M1-21",
         "M1-22",
         "M1-23",
-        "M1-24"
+        "M1-24",
+        "M1-24a"
       ]
     },
     "cleanShutdown": {
@@ -1637,7 +1641,8 @@
         "M1-21",
         "M1-22",
         "M1-23",
-        "M1-24"
+        "M1-24",
+        "M1-24a"
       ],
       "exposure": {
         "admission": 6,
@@ -1648,7 +1653,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
+      "next": "M1 0/2. lw179 recorder stopped before any work. One corrected admission lw180 under the exact M1-24 comparison. Check stage/receipt before launch. Do not repeat on an alarm, change opportunity or discard any life.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -3753,6 +3758,18 @@
       "adopted": false,
       "ordinary": 0,
       "predeclared": "lw179 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair"
+    },
+    "M1-24a": {
+      "utc": "2026-12-26T05:42:19Z",
+      "summary": "Retain the failed admission and validate the new observation formats",
+      "receipts": [
+        "lw179.json.gz"
+      ],
+      "accepted": false,
+      "workBoots": 0,
+      "source": "e6d7b9a0",
+      "failure": "Unexpected observation",
+      "predeclared": "lw180 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair"
     }
   }
 }
