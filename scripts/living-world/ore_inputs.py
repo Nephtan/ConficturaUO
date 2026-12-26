@@ -10,7 +10,7 @@ tiny = 0x19B7
 def extraction(data, actor, grade="Iron"):
     """Follow a single worker through the saved prefix, never across siblings."""
     mineral, refined = grade + "Ore", grade + "Ingot"
-    lots, instruments, ingots = {}, {}, {}
+    lots, instruments, ingots, raw_sales = {}, {}, {}, {}
     gaps, pairs, unresolved, custody = [], [], [], []
 
     def balance(index, stamp):
@@ -38,15 +38,34 @@ def extraction(data, actor, grade="Iron"):
             gaps.append((idx, "missing asset census"))
         harvest = []
         issued = set()
+        offer = None
         smelt = None
         for ordinal, v in enumerate(rows):
             tag, ms = v[1], int(v[0])
             if tag not in ("cash", "made", "swing", "combine", "use") or int(v[2]) != actor:
                 continue
-            if tag == "cash" and v[3] == "after":
+            if tag == "cash" and v[3] == "before":
+                offer = row(cash, v)
+            elif tag == "cash" and v[3] == "after":
                 x = row(cash, v)
                 if x["kind"] in ("Purchase", "Practice", "Training") and x["uses"] > 0:
                     instruments[x["item"]] = Fraction(x["gold"], x["uses"])
+                elif x["kind"] == "Sale" and offer and offer["product"] == mineral:
+                    # A deleted item can be '-' after payment. Match the before image and
+                    # debit its one original harvest once. Never treat raw sale as a smelt.
+                    item = x["item"]
+                    raw = lots.pop(item, None)
+                    if not (grade == "Iron" and boot.get("outlet") and raw and not smelt and
+                            raw["art"] == 0x19B9 and not raw["loss"] and len(raw["charged"]) == 1 and
+                            raw["n"] == offer["amount"] == offer["units"] == x["units"] and
+                            offer["kind"] == "Sale" and offer["item"] == item and
+                            offer["held"] == "True" and x["held"] == "False" and
+                            offer["gold"] == x["gold"] > 0 and x["counterparty"] == offer["counterparty"]):
+                        gaps.append((idx, ms, "untraced ore sale", item))
+                    else:
+                        raw_sales[idx, ordinal] = dict(item=item, product=mineral, units=raw["n"],
+                                                       charged=raw["charged"], art=raw["art"])
+                offer = None
             elif tag == "made":
                 x = row(made, v)
                 if x["source"] == "Gather":
@@ -129,4 +148,4 @@ def extraction(data, actor, grade="Iron"):
         elif frames:
             gaps.append((idx, "missing closing observation"))
     return dict(ingots=ingots, combinations=pairs, missingLinks=unresolved, checks=custody, assetCensus=bool(custody),
-                remainingOre=lots, gaps=gaps)
+                remainingOre=lots, rawSales=raw_sales, gaps=gaps)

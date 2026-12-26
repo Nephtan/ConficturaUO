@@ -48,6 +48,10 @@ def trace(data):
                     receipts.append(r)
                     if x["id"] == miner and sale["product"] == "IronIngot":
                         r["production"] = smelts.pop(x["item"], None)
+                    elif x["id"] == miner and sale["product"] == "IronOre":
+                        r["raw"] = sources["rawSales"].get((period, i))
+                        if not r["raw"]:
+                            gaps.append((period, ms, "missing raw source", x["item"]))
                     elif x["id"] == smith:
                         source = next((a for a in reversed(attempts) if a.get("output") == x["item"]
                                        and a["product"] == sale["product"]), None)
@@ -130,6 +134,7 @@ def trace(data):
                     active = None
     if sources is not None:
         sources["ingots"] = list(sources["ingots"].values())
+        sources["rawSales"] = list(sources["rawSales"].values())
     return dict(complete=data["success"], asks=asks, transfers=transfers, attempts=attempts, receipts=receipts,
                 remainingTracedIron=smelts, extraction=sources, gaps=gaps)
 

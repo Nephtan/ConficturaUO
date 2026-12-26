@@ -18,6 +18,9 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("ore_pair"):
+        assert options["tool_access"] and options["trade_audit"] and options["journey"] and options["common"] == 1
+        return "outlet"
     if options.get("refill_pair"):
         assert options["tool_access"] and options["trade_audit"] and options["common"] == 1
         return "refill"

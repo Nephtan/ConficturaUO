@@ -62,6 +62,7 @@ def cuts(data):
             opened, before = custody(initial, ident)
             closed, after = custody(final, ident)
             journal = posted[ident]
+            loads = {}
             spent, production, purchases, sales, inputs, losses = (Counter() for _ in range(6))
             kits, attempts, smelt = {}, {}, None
             first, finalUses, broken = {}, {}, []
@@ -89,8 +90,18 @@ def cuts(data):
                         if int(v[15]):
                             kits[v[6]] = (v[7], int(v[15]))
                     elif v[4] in ("Sale", "Recovery"):
-                        sales[kind] += n
+                        if kind.endswith("Ore"):
+                            # Count the actual art recorded on extraction, not ingots or nominal item count.
+                            source = loads.pop(v[6], None)
+                            if not b.get("outlet") or not source or source[:2] != (kind, n):
+                                gaps.append((index, ident, "unmatched raw output", v[6]))
+                            else:
+                                sales[kind] += ore(source[2], n)
+                        else:
+                            sales[kind] += n
                 elif v[1] == "made" and v[7] in ("Gather", "Smelt", "Craft", "Sample"):
+                    if v[7] == "Gather" and v[4].endswith("Ore"):
+                        loads[v[3]] = (v[4], int(v[5]), int(v[6]))
                     production[v[4]] += ore(v[6], v[5]) if v[4].endswith("Ore") else int(v[5])
                     if v[7] == "Smelt" and smelt is not None:
                         smelt[2] += int(v[5])

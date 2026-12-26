@@ -281,12 +281,14 @@ def mining(data):
     assert request == "lw-0" and len(first["people"]) == 4
     grades = {r[4][:-3] for rows in series for r in rows if r[1:3] == ["made", str(actor)]
               and r[7] == "Gather" and r[4].endswith("Ore")}
-    born = {}
+    born, raw_sales = {}, {}
     for grade in sorted(grades):
         life = extraction(dict(data, boots=path), actor, grade=grade)
         gaps.extend(life["gaps"])
         assert not born.keys() & life["ingots"].keys()
         born.update(life["ingots"])
+        assert not raw_sales.keys() & life["rawSales"].keys()
+        raw_sales.update(life["rawSales"])
     expenses = receipts = grant = recovery = paid_sales = 0
     bank_moves = []
     tools, sales, statements, flows, events = [], [], [], Counter(), Counter()
@@ -402,7 +404,10 @@ def mining(data):
                 sale = dict(at=(n, ms), item=item, product=product, units=units, buyer=host, via=via,
                             gold=gold, lines=seen, room=room, fill=fill, traced=False)
                 sales.append(sale)
-                stock = outstanding.pop(item, None)
+                raw = product.endswith("Ore")
+                stock = raw_sales.pop(key, None) if raw else outstanding.pop(item, None)
+                if raw:
+                    assert via != "peer" and (not stock or stock["item"] == item)
                 if not stock or (stock["product"], stock["units"]) != (product, units):
                     gaps.append((key, "untraced or partial sale", item))
                     continue
@@ -421,7 +426,7 @@ def mining(data):
                     sale.update(traced=True, charges=dict(Counter(origins)), wear=str(fees), extraction=stock["charged"])
                     receipts += gold
                     if len(set(origins)) == 1:
-                        tools[origins[0]]["newSales"].append((n, ms, item, units, gold))
+                        tools[origins[0]].setdefault("rawSales" if raw else "newSales", []).append((n, ms, item, units, gold))
         assert next(settled, None) is None
         check_stock(frames[-1], (n, "end"))
         closed = frames[-1]["people"][actor]
@@ -435,7 +440,7 @@ def mining(data):
             gaps.append((n, "bill join", list((expected-events).elements()), list((events-expected).elements())))
         statements.append(dict(boot=n, cash=closed["cash"], bank=closed["bank"], cumulative=dict(flows),
                                netEarned=receipts-expenses, outstanding=list(outstanding)))
-    assert not born
+    assert not born and not raw_sales
     return dict(world=data["args"]["label"], miner=actor, request=request, saved=len(path), tools=tools, sales=sales,
                 statements=statements, transfers=bank_moves, charged=len(charged),
                 chargesInSales=len(allocated), gaps=gaps)

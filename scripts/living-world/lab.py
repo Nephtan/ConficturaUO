@@ -341,14 +341,18 @@ def prepare(meta, args):
         if args.journey:
             import journey
             journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin,
-                            args.careers)
+                            args.careers, args.ore_pair)
         if args.trade_audit:
             import trade_audit
             trade_audit.install(sys.modules[__name__], meta, args.refill_pair)
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner else "0"
+            env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner or args.ore_pair else "0"
+            if args.ore_pair:
+                import ore_outlet
+                ore_outlet.install(sys.modules[__name__], meta)
+                env["LW_OUTLET"] = "0"
             if args.refill_pair:
                 env["LW_REFILL"] = "0"
         elif args.pair_work and not args.request_gate:
@@ -998,6 +1002,7 @@ def main():
     parser.add_argument("--pair-work", choices=["forward", "reverse"])
     parser.add_argument("--tool-access", action="store_true")
     parser.add_argument("--refill-pair", action="store_true")
+    parser.add_argument("--ore-pair", action="store_true", help="Compare one post-expiry outing from the same generation")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1059,9 +1064,15 @@ def main():
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
     require(not args.careers or (args.field_trace and args.district == 14 and not args.service_origin and
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
+    require(not args.ore_pair or (args.probe == "Town" and args.world == "frozen" and args.cold and
+                                  args.continuity and args.journey and args.tool_access and args.trade_audit and
+                                  args.keep_register and args.pair_work and args.common == 1 and not args.follow_miner and
+                                  not args.refill_pair and not args.request_gate and args.district is None and
+                                  not args.profile and not args.drain and not args.queue_audit and __debug__),
+            "One matched Umbra ore outing only")
     require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    args.cpu == "dual" and args.arch == "x86" and (not args.roster or args.careers) and
-                                   not args.pair_work and not args.overlay and args.source == "HEAD" and
+                                   (not args.pair_work or args.ore_pair) and not args.overlay and args.source == "HEAD" and
                                    (args.periods, args.seconds) in ((2, 480), (4, 240))),
             "Cumulative Town periods only until all automatic generations are reconciled")
     require(not args.journey or (args.continuity and args.periods == 2 and args.seconds == 480),
@@ -1084,7 +1095,7 @@ def main():
             "Field observations need the ordinary district journey")
     require(not args.service_origin or (args.field_trace and args.district == 7),
             "Only the first surveyed Lodoria address")
-    require(not args.tool_access or args.follow_miner or
+    require(not args.tool_access or args.follow_miner or args.ore_pair or
             (args.pair_work and args.arch == "x86" and args.cpu == "dual" and
              (not args.common or mining_pair) and not args.continuity),
             "Tool radius comparison bounds")

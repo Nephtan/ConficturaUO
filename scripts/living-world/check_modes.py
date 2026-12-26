@@ -79,6 +79,20 @@ def check():
     assert accepts(*follow) is True
     tracked = (*follow, "--tool-access")
     assert accepts(*tracked) is True
+    outlet = (*journey, "--trade-audit", "--keep-register", "--tool-access", "--ore-pair",
+              "--pair-work", "forward", "--common", "1")
+    assert accepts(*outlet) is True and accepts(*outlet, "--pair-work", "reverse") is True
+    checks += 2
+    for missing in ("--ore-pair", "--tool-access", "--journey", "--trade-audit", "--cold", "--chain",
+                    "--cycle", "--checkout", "--keep-register", "--continuity", "--slots"):
+        assert accepts(*(v for v in outlet if v != missing)) is not True
+        checks += 1
+    for forbidden in (("--follow-miner",), ("--district", "1"), ("--profile",), ("--seconds", "240"),
+                      ("--seconds", "960"), ("--people", "10"), ("--common", "0"), ("--refill-pair",),
+                      ("--request-gate",), ("--arch", "x64"), ("--periods", "3"), ("--world", "empty"),
+                      ("--cpu", "six"), ("--overlay", "other"), ("--source", "4a549cf5")):
+        assert accepts(*outlet, *forbidden) is not True
+        checks += 1
     checks += 1
     for missing in ("--follow-miner", "--trade-audit", "--journey", "--continuity", "--slots",
                     "--cold", "--chain", "--cycle", "--checkout", "--keep-register"):

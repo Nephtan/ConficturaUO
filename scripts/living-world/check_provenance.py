@@ -14,6 +14,29 @@ from work_pair import paths
 import work_exposure
 
 
+def raw_sales():
+    # Same serial reused after settlement. One unmodified large unit per separate charged extraction.
+    sample = ["1 made 100 81 IronOre 1 6585 Gather 0 True 1 10 10 0",
+              "2 swing 100 77 50 49 False Mining 500 500 False True 1 1 0",
+              "3 cash 100 before Sale 40 81 IronOre 1 1 0 978 0 1 True 0 Miner",
+              "4 cash 100 after Sale 40 81 - 1 1 0 979 0 0 False 0 Miner"]
+
+    def run(log, on=True):
+        boot = dict(index=1, outlet=on, town=[s.replace(" ", "\t") for s in log])
+        return extraction(dict(args={}, boots=[boot]), 100)
+
+    pair = run(sample + sample)
+    assert not pair["gaps"] and not pair["remainingOre"]
+    assert [v["charged"][0][1] for v in pair["rawSales"].values()] == [1, 5]
+    assert run(sample, False)["gaps"] and run(sample + sample[2:])["gaps"] and run(sample[2:])["gaps"]
+    for i, key, bad in ((0, 6, 6583), (2, 8, 2), (2, 14, False), (3, 14, True), (3, 5, 43), (3, 9, 3)):
+        log = sample[:]
+        fields = log[i].split()
+        fields[key] = str(bad)
+        log[i] = " ".join(fields)
+        assert run(log)["gaps"]
+
+
 def combine():
     log = []
 
@@ -296,6 +319,7 @@ def retained(data):
 
 
 if __name__ == "__main__":
+    raw_sales()
     combine()
     for path in sys.argv[1:]:
         retained(read(Path(path)))

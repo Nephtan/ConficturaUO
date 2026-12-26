@@ -1,0 +1,242 @@
+// Disposable M1 comparison. One extra field visit after an unsuccessful listing.
+// A retail shelf is a reason to inquire in person. It is never a buying quote.
+using System;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed class OreOutlet
+    {
+        internal const string Lead = "ore-retailer";
+        internal const string Miss = "unsold-iron";
+        private static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_OUTLET") == "1";
+
+        private readonly ExperienceRecord m_Stall;
+        private readonly Point3D m_Stand;
+        private readonly Item m_Held;
+        private readonly Item m_Tool;
+        private readonly long m_CollectAfter;
+        private RoadGraph.Search m_Path;
+        private Point3D m_Start;
+        private bool m_Checked, m_Walking, m_Returning, m_Browsed;
+        internal bool VisitedField, AtCounter;
+
+        private OreOutlet(ExperienceRecord stall, Point3D stand, Item held, Item tool, DateTime now)
+        {
+            m_Stall = stall;
+            m_Stand = stand;
+            m_Held = held;
+            m_Tool = tool;
+            m_CollectAfter = now.Ticks;
+        }
+
+        private static void Report(ResidentMobile body, string detail)
+        {
+            DailyLife.Notice(body, "ore-outlet", detail);
+        }
+
+        private static bool Store(ResidentRecord person, ExperienceRecord memory)
+        {
+            // No displacement of earlier private or relationship records in either arm.
+            if (person.Memories.Count >= 12 && !person.Memories.Exists(x => x.Key == memory.Key))
+                return false;
+            return Acquaintance.Store(person, memory);
+        }
+
+        internal static void SawShelf(ResidentMobile body, ResidentRecord person, Waypoint site,
+            Item bought, Deal purpose, int paid)
+        {
+            if (purpose != Deal.Purchase || !FieldWork.Miner(person) || !(bought is Shovel || bought is Pickaxe) ||
+                bought.Parent != body.Backpack || !TownTrade.Customer(body, site, true))
+                return;
+            BaseVendor shop = (BaseVendor)site.Entity;
+            GenericBuyInfo line = TownTrade.Find(shop, typeof(IronOre));
+            if (line == null || line.Amount <= 0 || line.Price <= 0)
+                return;
+
+            DateTime now = DateTime.UtcNow;
+            ExperienceRecord stall = new ExperienceRecord { Key = Lead, Subject = shop.Serial,
+                Fact = String.Join(":", body.X, body.Y, body.Z, bought.Serial.Value, line.Price, paid),
+                Value = body.Map.MapIndex, SeenUtc = now.Ticks, ExpiresUtc = now.AddHours(2).Ticks };
+            if (Store(person, stall))
+                Report(body, "retail:" + stall.Subject + ":" + stall.Fact);
+        }
+
+        internal static void Expired(ResidentEconomy.StreetOffer offer, DateTime now)
+        {
+            ResidentMobile body = offer.Body;
+            ResidentRecord person = offer.Person;
+            Item goods = offer.Parcel;
+            if (!(goods is IronIngot) || goods.Deleted || goods.Amount != offer.Units ||
+                !FieldWork.Miner(person) || !offer.StillHere(now))
+                return;
+            WorkLot lot = person.Lots.Find(x => x.Serial == goods.Serial && x.Source == "Smelt");
+            if (lot == null || lot.MadeUtc > offer.Opened.Ticks || !WorkLots.Held(body, lot))
+                return;
+            // A completed listing permits one fresh decision. A cold cut never completes it.
+            ExperienceRecord miss = new ExperienceRecord { Key = Miss, Subject = goods.Serial, Value = goods.Amount,
+                Fact = lot.MadeUtc.ToString(), SeenUtc = now.Ticks, ExpiresUtc = now.AddMinutes(5).Ticks };
+            if (Store(person, miss))
+                Report(body, "expired:" + miss.Subject + ":" + offer.Opened.Ticks);
+        }
+
+        internal static OreOutlet Consider(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            ExperienceRecord last = Acquaintance.Find(person, Miss, now);
+            Item goods = WorkRoute.SaleItem(body, person);
+            if (last == null || !(goods is IronIngot) || goods.Serial != last.Subject || goods.Amount != last.Value ||
+                !person.Lots.Exists(l => l.Serial == goods.Serial && l.MadeUtc.ToString() == last.Fact))
+                return null;
+            person.Memories.Remove(last);
+            Report(body, "finished:" + last.Subject);
+            ExperienceRecord stall = Acquaintance.Find(person, Lead, now);
+            if (stall == null || stall.Value != body.Map.MapIndex || stall.SeenUtc > last.SeenUtc)
+                return Decline(body, "unknown");
+            string[] source = stall.Fact.Split(':');
+            int x, y, z, toolId, retail, cost;
+            if (source.Length != 6 || !Int32.TryParse(source[0], out x) || !Int32.TryParse(source[1], out y) ||
+                !Int32.TryParse(source[2], out z) || !Int32.TryParse(source[3], out toolId) ||
+                !Int32.TryParse(source[4], out retail) || !Int32.TryParse(source[5], out cost) || retail <= 0 || cost <= 0)
+                return Decline(body, "unknown");
+            Item tool = FieldWork.Tool(body, true);
+            if (tool == null || tool.Serial != toolId || WorkGear.Uses(tool) <= 0)
+                return Decline(body, "tool");
+            if (FieldWork.Loaded(body, person) || FieldWork.Ore(body, person) != null)
+                return Decline(body, "room-or-ore");
+            if (TownTrade.Balance(body) - cost < TradeBook.Reserve(person) ||
+                (long)retail * WorkGear.Uses(tool) <= cost)
+                return Decline(body, "cost");
+            Point3D point = new Point3D(x, y, z);
+            if (RoadGraph.Distance(body.Location, point) > 2 * DailyLife.WorkRadius ||
+                RoadDanger.Avoid(person, body.Map, point, now) || !RoadGraph.CanVisit(body, body.Map, point))
+                return Decline(body, "distance-or-risk");
+            Report(body, "possible:" + stall.Subject + ":" + toolId + ":" + WorkGear.Uses(tool));
+            if (!Enabled)
+                return null;
+            // Spend the lead once, even if the trip is interrupted or the shop refuses.
+            person.Memories.Remove(stall);
+            Report(body, "try:" + last.Subject);
+            return new OreOutlet(stall, point, goods, tool, now);
+        }
+
+        private static OreOutlet Decline(ResidentMobile body, string why)
+        {
+            Report(body, why);
+            return null;
+        }
+
+        internal bool CanDig(ResidentMobile body, ResidentRecord person, Item parcel, DateTime now)
+        {
+            return !VisitedField && !m_Returning && m_Held == parcel && m_Tool == FieldWork.Tool(body, true) &&
+                now.Ticks < m_Stall.ExpiresUtc && body.Map.MapIndex == m_Stall.Value &&
+                !FieldWork.Loaded(body, person) && !RoadDanger.Avoid(person, body.Map, m_Stand, now);
+        }
+
+        internal bool Raw(ResidentMobile body, WorkLot lot, Item item)
+        {
+            return lot.Source == "Gather" && lot.MadeUtc >= m_CollectAfter && WorkLots.Held(body, lot) &&
+                item != null && item.GetType() == typeof(IronOre) && item.ItemID == 0x19B9 && item.Amount == lot.Units &&
+                item.Parent == body.Backpack && item.Visible && item.Movable && item.LootType == LootType.Regular &&
+                !item.Insured && !item.Nontransferable && !item.QuestItem && !item.IsLockedDown && !item.IsSecure &&
+                !item.InSecureTrade && item.HeldBy == null && item.BlessedFor == null && item.GetBounce() == null &&
+                !SkillHandlers.StolenItem.IsStolen(item) && item.VerifyMove(body) && item.IsAccessibleTo(body);
+        }
+
+        private bool Carrying(ResidentMobile body, ResidentRecord person)
+        {
+            foreach (WorkLot lot in person.Lots)
+                if (lot.Source == "Gather" && Raw(body, lot, World.FindItem(lot.Serial)))
+                    return true;
+            return false;
+        }
+
+        // Called only on the usual game-thread work turn. Return false to release the outing.
+        internal bool Advance(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (body.Map.MapIndex != m_Stall.Value)
+                return false;
+            if (m_Returning)
+            {
+                Report(body, body.Location == m_Start ? "returned" : "interrupted-return");
+                return false;
+            }
+            if (now.Ticks >= m_Stall.ExpiresUtc || RoadDanger.Avoid(person, body.Map, m_Stand, now) ||
+                !Carrying(body, person))
+                return Close(body, person, now, "no-load-or-risk");
+
+            if (!m_Walking)
+            {
+                if (m_Path == null)
+                {
+                    if (!m_Checked)
+                        m_Start = body.Location;
+                    m_Path = RoadGraph.Search.Commute(body, m_Checked ? m_Stand : m_Start,
+                        m_Checked ? m_Start : m_Stand, Point3D.Zero);
+                }
+                if (body.Location != m_Start)
+                    return Close(body, person, now, "moved");
+                ResidentTravel.Survey(m_Path, now, true);
+                if (!m_Path.Finished)
+                    return true;
+                if (m_Path.Path == null || m_Path.Path.Count > 2 * DailyLife.WorkRadius)
+                    return Close(body, person, now, "no-road");
+                Report(body, (m_Checked ? "back:" : "out:") + m_Path.Path.Count);
+                m_Path = null;
+                if (!m_Checked)
+                {
+                    m_Checked = true;
+                    return true;
+                }
+                if (!ResidentTravel.WalkPublicRoad(body, m_Stand, 0))
+                    return Close(body, person, now, "no-departure");
+                m_Walking = true;
+                Report(body, "travel");
+                return true;
+            }
+
+            if (body.Location != m_Stand)
+                return Close(body, person, now, "interrupted");
+            BaseVendor shop = World.FindMobile(m_Stall.Subject) as BaseVendor;
+            Waypoint site = shop == null || shop.Deleted || shop.CreationTime.ToUniversalTime().Ticks > m_Stall.SeenUtc ||
+                shop.Map != body.Map || !body.InRange(shop, 2) || !ActorRoutine.Perceives(body, shop, 2) ? null : Waypoint.For(shop);
+            if (site == null || site.Purpose != SiteUse.Shop || !DailyLife.Eligible(body, site) ||
+                DailyLife.BusyCounter(body, site) || !TownTrade.Customer(body, site, false))
+                return Close(body, person, now, "counter-lost");
+            if (!m_Browsed)
+            {
+                // Reopen the public counter in person. A due service may change either side.
+                if (TownTrade.Browse(body, person, site) == null)
+                    return Close(body, person, now, "access");
+                m_Browsed = true;
+                Report(body, "reached:" + shop.Serial.Value);
+                return true;
+            }
+            string before = ResidentEconomy.Next(person);
+            try
+            {
+                AtCounter = true;
+                Errands.Arrive(body, person, site, now, false, WorkRoute.Need.Deliver);
+            }
+            finally
+            {
+                AtCounter = false;
+            }
+            if (before == ResidentEconomy.Next(person))
+                return Close(body, person, now, "refused");
+            Report(body, "settled:" + person.Transactions[person.Transactions.Count - 1].Item);
+            return true;
+        }
+
+        private bool Close(ResidentMobile body, ResidentRecord person, DateTime now, string reason)
+        {
+            AtCounter = false;
+            Report(body, reason);
+            if (!m_Walking || m_Start == body.Location || RoadDanger.Avoid(person, body.Map, m_Start, now))
+                return false;
+            m_Returning = ResidentTravel.WalkPublicRoad(body, m_Start, 0);
+            Report(body, m_Returning ? "return" : "return-blocked");
+            return m_Returning;
+        }
+    }
+}

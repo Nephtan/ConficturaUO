@@ -129,17 +129,21 @@ def compare(data):
     if follow:
         assert not a["pair_work"] and not a["common"] and not a["refill_pair"] and "workPair" not in data
         assert not data["tradeAudit"]["pair"] and a["journey"] and a["continuity"]
-    if a.get("refill_pair") or follow:
-        if not follow:
+    outlet = a.get("ore_pair")
+    if outlet:
+        assert not follow and not a["refill_pair"] and not data["tradeAudit"]["pair"]
+        assert a["journey"] and a["continuity"] and a["pair_work"] and a["common"] == 1 and data["outlet"]
+    if a.get("refill_pair") or follow or outlet:
+        if not follow and not outlet:
             assert a["common"] == 1 and data["tradeAudit"]["pair"]
         assert all(b["access"] for b in data["boots"])
         for boot in data["boots"]:
             for v in rows(boot):
                 if v[1] == "bid" and v[9] == "refillLine":
-                    assert (follow or boot["refill"]) and v[4] == "Blacksmith" and v[6] == "IronIngot"
+                    assert (follow or outlet or boot["refill"]) and v[4] == "Blacksmith" and v[6] == "IronIngot"
                     assert 0 < int(v[7]) <= int(v[8]) <= 4*int(v[7])
     if a["common"]:
-        assert a["trade_audit"] and a["common"] == 1 and a["periods"] == 2 and a["seconds"] == 240
+        assert a["trade_audit"] and a["common"] == 1 and a["periods"] == 2 and a["seconds"] == (480 if outlet else 240)
         assert a["keep_register"] and not a["roster"] and data["input"]["originalAccounts"] == 0
     if follow:
         from check_window import inspect as window

@@ -107,7 +107,7 @@ with lab.exclusive():
                     if "--journey" in sys.argv:
                         import journey
                         sys.argv.remove("--journey")
-                        journey.install(lab, meta, district, trace, service, careers)
+                        journey.install(lab, meta, district, trace, service, careers, "--ore-pair" in sys.argv)
                     else:
                         lab.require("--tool-access" in sys.argv and not (trace or service or careers or district),
                                     "Trade-only witness requires the mining pair")
@@ -135,6 +135,11 @@ with lab.exclusive():
                     import tool_access
                     sys.argv.remove("--tool-access")
                     tool_access.install(lab, {})
+                    if "--ore-pair" in sys.argv:
+                        import ore_outlet
+                        sys.argv.remove("--ore-pair")
+                        ore_outlet.install(lab, meta)
+                        files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")
                 files = [lab.stage / f.relative_to(lab.root) if

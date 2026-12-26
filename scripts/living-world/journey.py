@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def install(lab, meta, district_number=None, field_trace=False, service=False, careers=False):
+def install(lab, meta, district_number=None, field_trace=False, service=False, careers=False, mining=False):
     lab.require(not careers or (district_number == 14 and field_trace and not service), "Britain career traces only")
     lab.require(not field_trace or district_number is not None, "Missing field district")
     lab.require(not service or (field_trace and district_number == 7), "Missing Lodoria operator")
@@ -43,6 +43,10 @@ def install(lab, meta, district_number=None, field_trace=False, service=False, c
                        "HuntRound.Observed " + sign + "= Battle;")
         # HuntRound.Searching would cause another target lookup. Do not subscribe.
         selected = "                int id = body.Serial.Value, decisions;"
+        if mining:
+            name = "        private static int Traveler;"
+            text = one(text, name, name + "\n        private static readonly List<int> Cohort = new List<int>();")
+            text = one(text, selected, selected + '\n                if (!Cohort.Contains(id)) Cohort.Add(id);')
         text = one(text, selected, selected + """
                 if (person.Request == "lw-3" && person.Job == "Adventurer")
                 {
@@ -112,6 +116,10 @@ def install(lab, meta, district_number=None, field_trace=False, service=False, c
     edit(folder / "DailyLife.cs", daily)
     edit(folder / "HuntingTrip.cs", trip)
     edit(folder / "HuntRound.cs", encounter)
+    if mining:
+        lab.require(district_number is None and not careers, "One mining cohort")
+        import walk_trace
+        walk_trace.install(lab, meta, edit, one)
     if district_number is not None:
         import district
         district.install(lab, meta, district_number, edit, one, section, service)
