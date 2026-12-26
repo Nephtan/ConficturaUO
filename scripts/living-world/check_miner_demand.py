@@ -39,7 +39,7 @@ def offers(data, include, recent):
             output.update(f'end/{a["end"]}' for a in asks.values())
             output['postings'] += len(asks)
         attempts = iter(t for t in lineage['attempts'] if t['boot'] == j)
-        active, inspected, seen = None, None, set()
+        active, inspected, valued, seen = None, None, None, set()
         for seq, v in enumerate(log):
             tag = v[1]
             if tag == 'stamp':
@@ -106,8 +106,15 @@ def offers(data, include, recent):
                     assert v[3] == 'refused' and stock >= int(v[8]) and int(v[11]) >= amount
                     assert spent + amount > 60
                     output['trainingRefusals'] += 1
+            elif tag == 'contact' and v[6] == 'compare':
+                inspected = valued = None
             elif tag == 'batchstep' and v[3] == 'unmixed' and v[4] == 'IronIngot':
                 inspected = v
+            elif tag == 'batchstep' and v[3] == 'valued':
+                assert boot.get('remnant') and inspected[4:7] == v[4:7]
+                assert holdings and {s for n, s in holdings.values()} == {'own'}
+                assert int(v[7]) == 5 * sum(n for n, s in holdings.values())
+                valued = v
             elif tag == 'contact' and v[3] == '521' and v[6] in ('order', 'noorder'):
                 opened = int(v[4])
                 ask = asks[opened]
@@ -119,9 +126,12 @@ def offers(data, include, recent):
                     continue
                 mature = int(v[5]) - opened >= 60 * 10**7
                 reason = 'order' if v[6] == 'order' else 'empty'
-                if holdings:
+                if valued is not None:
+                    assert holdings and int(valued[0]) <= int(v[0])
+                    reason = 'valued/' + v[6]
+                elif holdings:
                     assert v[6] == 'noorder'
-                    reason, = {s for n, s in holdings.values()}
+                    reason = '+'.join(sorted({s for n, s in holdings.values()}))
                 label = ('mature/' if mature else 'protected/') + reason
                 output[label] += 1
                 seen.add(opened)
@@ -131,6 +141,83 @@ def offers(data, include, recent):
         assert next(attempts, None) is None and active is None
         output['compared'] += len(seen)
     return output, history
+
+
+def workshop(data, name, life, source):
+    """lw219. Prove the decision at one posting without attributing the difference between worlds."""
+    from fractions import Fraction
+    from check_window import orders
+    from smith_inputs import allocate
+    from work_window import opportunity
+    trial = name == "remnant"
+    boots = data["boots"]
+    assert data["success"] and name in ("control", "remnant") and len(boots) == 6
+    assert not boots[0]["remnant"] and all(b["remnant"] == trial for b in boots[1:])
+    assert not source["gaps"] and not life["gaps"] and life["saved"] == 5
+    purchases, history = offers(data, range(len(boots)), True)
+    assert purchases["postings"] == 8 and purchases["matureListings"] == 2
+    assert purchases["training"] == (12 if trial else 11)
+    assert purchases["trainingRefusals"] == (3 if trial else 4)
+    assert purchases["filled"] == (12 if trial else 10)
+    assert purchases["end/expired"] == (2 if trial else 3)
+    assert opportunity(boots[:3])["starts"] == (12 if trial else 11)
+    material = allocate(dict(data, boots=boots[:5]), source)
+    assert not material["gaps"] and not material["openIron"]
+    tool, = life["tools"]
+    assert tool["uses"] == 50 and tool["gold"] == 12 and not tool["earnedReplacement"]
+    remaining, = source["remainingTracedIron"].values()
+    stock = [t["production"] for t in source["transfers"]]
+    stock += [t["production"] for t in source["receipts"] if t["actor"] == 521] + [remaining]
+    charges = [c for p in stock for c in p["charged"]]
+    assert len(charges) == len(set(charges)) == life["charged"] == 50 - tool["left"] == (22 if trial else 17)
+    assert sum(p["wear"] for p in stock) == Fraction(12 * len(charges), 50)
+    assert sum(p["lostHalfIngots"] for p in stock) == 18
+    assert 2 * sum(p["units"] for p in stock) + 18 == 4 * len(charges)
+    assert not any(v[1:3] == ["swing", "521"] for b in boots[2:] for v in rows(b))
+    assert life["statements"][-1]["netEarned"] == (19 if trial else 0)
+    assert remaining["units"] == (4 if trial else 5)
+    visits = [r for r in history if r[0] == 2]
+    if not trial:
+        assert [r[6] for r in visits] == ["own", "empty", "empty"]
+        assert {r[3:6] for r in visits} == {(1073756154, 5, 5)}
+        return
+    assert purchases["protected/own+peer"] == 2
+    assert [r[6] for r in visits] == ["valued/noorder"] * 2 + ["valued/order"] * 2
+    assert len({r[2] for r in visits}) == 1 and {r[3:6] for r in visits} == {(1073774969, 10, 10)}
+    assert [r[7] for r in visits] == [{"1073756576": (2, "own")}] * 2 + [{"1073757385": (1, "own")}] * 2
+    second = boots[2]
+    calls = [v for v in orders(second, True)["calls"] if v["owner"] == 521 and v["buyer"] == 530]
+    assert [v["result"] for v in calls] == ["alreadyHeld"] * 2 + ["noPlanAfterOwnStock"] * 2 + ["chosen"] * 3
+    assert [v["steps"][-1] for v in calls[2:]] == [("valued", 10)] * 2 + [("valued", 5)] * 3
+    assert all(v["opened"] == visits[0][2] for v in calls)
+    assert all(v["inWindow"] and v["decision"]["recipe"] == "WoodenKiteShield" for v in calls[-3:])
+    assert [v["caller"] for v in calls] == ["valuation"] * 6 + ["settlement"]
+    people = second["book"]["people"]
+    sale, = [r for r in people["521"]["live"] if r[3] == 1073774969]
+    paid, = [r for r in people["530"]["live"] if r[3] == 1073774969]
+    assert sale[1:3] == ["Sale", 530] and paid[1:3] == ["Listing", 521]
+    assert sale[3:] == paid[3:] == [1073774969, 10, 10, 0, 639339103106920242]
+    assert 60 * 10**7 <= sale[-1] - visits[0][2] < 300 * 10**7
+    log = rows(second)
+    before, after = [v for v in log if v[1] == "direct"]
+    assert before[2:8] == after[2:8] == ["530", "521", "1073774969", "IronIngot", "10", "10"]
+    assert before[8:] == ["before", "False", "True", "906", "988"]
+    assert after[8:] == ["paid", "True", "False", "896", "998"]
+    # Reverse the physical parcel through both attempts. Never add proportional allocation
+    # to the full ten-gold basis that the game assigns to the first successful piece.
+    shield, spike = material["attempts"][-2:]
+    assert shield["product"] == "WoodenKiteShield" and shield["completed"] == 1073757444
+    assert shield["settlement"]["item"] == 1073757444 and shield["settlement"]["paid"] == 17
+    assert spike["product"] == "AssassinSpike" and spike["completed"] is None and spike["settlement"] is None
+    assert [(x["item"], x["consumed"]) for c in (shield, spike) for x in c["inputs"]] == [
+        (1073757385, 1), (1073774969, 7), (1073774969, 3)]
+    assert sum(c["allocatedIronAndTools"] for c in (shield, spike)) == 10 + Fraction(12, 50) + Fraction(26, 61)
+    assert [v[6:10] for v in log if v[1:3] == ["recipe", "530"] and v[7] == "1073774969"] == [
+        ["51", "1073774969", "10", "10"], ["50", "1073774969", "10", "3"],
+        ["50", "1073774969", "3", "3"], ["49", "1073774969", "3", "0"]]
+    assert [v[10] for v in log if v[1:3] == ["recipe", "530"] and v[7] == "1073774969"] == ["10", "10", "0", "0"]
+    assert [v[8] for v in log if v[1:4] == ["made", "530", "1073757444"]] == ["10"]
+    print("One mixed purchase. Two refusals, two later choices, one settlement, seven plus three spent.")
 
 
 def run(base):

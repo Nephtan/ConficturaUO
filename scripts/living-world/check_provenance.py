@@ -846,6 +846,10 @@ def retained(data):
         if label == "lw155" and name == "refill":
             two_customers(trial)
         result = trace(paid)
+        if label == "lw219":
+            from check_miner_demand import workshop
+            workshop(trial, name, life, result)
+            assert not renewal_tickets([b["book"]["people"]["521"] for b in paid["boots"]], life)
         if label == "lw190":
             first_renewal(trial, name, life, result)
         if label == "lw187":
