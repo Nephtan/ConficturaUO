@@ -133,6 +133,12 @@ with lab.exclusive():
                         sys.argv.remove("--ore-banks")
                         ore_banks.install(lab, meta)
                         files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
+                        if "--iron-ask" in sys.argv:
+                            import iron_ask
+                            sys.argv.remove("--iron-ask")
+                            lab.require("--tool-access" in sys.argv and "--ore-pair" not in sys.argv, "Personal price only")
+                            iron_ask.install(lab, meta)
+                            files.append(lab.stage / lab.SCRIPT / "LWIronAsk.cs")
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

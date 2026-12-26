@@ -87,6 +87,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
     if ore:
+        import iron_ask
         import ore_banks
         import ore_outlet
         import tool_access
@@ -95,7 +96,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         folder = lab.stage / root
         folder.mkdir(parents=True)
         for name in ("BuilderWork", "DailyLife", "ResidentTravel", "RoadGraph", "BankVisit", "Acquaintance",
-                     "TownTrade", "StreetOffers", "WorkLots", "FieldWork", "WorkRoute"):
+                     "TownTrade", "StreetOffers", "WorkLots", "FieldWork", "WorkRoute", "MarketStop"):
             src = lab.root / root / (name + ".cs")
             dst = folder / src.name
             shutil.copyfile(src, dst)
@@ -103,7 +104,9 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["probes"] = {}
         tool_access.install(lab, meta)
         ore_outlet.install(lab, meta, component=True)
+        iron_ask.install(lab, meta, component=True)
         ore_banks.install(lab, meta, files)
+        files.append(lab.stage / lab.SCRIPT / "LWIronAsk.cs")
         files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
         files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
@@ -113,7 +116,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                          "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot",
                          "OreMid", "OreBirth", "OreNested", "OreDeposit", "OreBankChecks",
                          "OreRecall", "OreWithheld", "OreLess", "OreClosed", "OreExpired", "OreSplit", "OreLost",
-                         "OreValueTwo", "OreValueThree", "OreValueCheap", "OreValueBid", "OreDemand"]
+                         "OreValueTwo", "OreValueThree", "OreValueCheap", "OreValueBid", "OreDemand",
+                         "IronControl", "IronPersonal", "IronSmall", "IronBid", "IronCost", "IronPay"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:
@@ -157,6 +161,7 @@ def execute(lab, info, compiler, env):
             enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
             if "outlet" in meta:
+                settings["LW_ASK"] = "1" if case.startswith("Iron") and case != "IronControl" else "0"
                 settings["LW_OUTLET"] = "0" if case == "OreControl" else "1"
                 settings["LW_REVISIT"] = "0" if case == "OreWithheld" else "1"
             p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=settings,

@@ -126,7 +126,11 @@ def compare(data):
     assert data["choices"]["policy"] == "access"
     a = data["args"]
     conditional = a.get("follow_miner") and a.get("ore_pair")
-    follow = a.get("follow_miner") and not conditional
+    personal = a.get("iron_ask")
+    follow = a.get("follow_miner") and not conditional and not personal
+    if personal:
+        assert a["follow_miner"] and not a["common"] and a["pair_work"] and data["ironAsk"]
+        assert not data["tradeAudit"]["pair"] and a["journey"] and a["continuity"]
     if follow:
         assert not a["pair_work"] and not a["common"] and not a["refill_pair"] and "workPair" not in data
         assert not data["tradeAudit"]["pair"] and a["journey"] and a["continuity"]
@@ -135,14 +139,14 @@ def compare(data):
         assert not follow and not a["refill_pair"] and not data["tradeAudit"]["pair"]
         assert a["journey"] and a["continuity"] and a["pair_work"] and data["outlet"]
         assert a["common"] == (2 if conditional else 1)
-    if a.get("refill_pair") or follow or outlet:
-        if not follow and not outlet:
+    if a.get("refill_pair") or follow or outlet or personal:
+        if not follow and not outlet and not personal:
             assert a["common"] == 1 and data["tradeAudit"]["pair"]
         assert all(b["access"] for b in data["boots"])
         for boot in data["boots"]:
             for v in rows(boot):
                 if v[1] == "bid" and v[9] == "refillLine":
-                    assert (follow or outlet or boot["refill"]) and v[4] == "Blacksmith" and v[6] == "IronIngot"
+                    assert (follow or outlet or personal or boot["refill"]) and v[4] == "Blacksmith" and v[6] == "IronIngot"
                     assert 0 < int(v[7]) <= int(v[8]) <= 4*int(v[7])
     if a["common"]:
         assert a["trade_audit"] and a["common"] == (2 if conditional else 1)
@@ -165,7 +169,7 @@ def compare(data):
     for name, trial in ([("life", data)] if follow else paths(data)):
         branch = audited["arms"][name]
         periods = result["arms"][name] = dict(gaps=branch["gaps"], tools=branch["tools"], work=[], reads=[])
-        if (a["common"] or follow) and trial["success"]:
+        if (a["common"] or follow or personal) and trial["success"]:
             from check_trade_audit import inspect, roles
             clocks = {}
             for i, b in enumerate(trial["boots"]):

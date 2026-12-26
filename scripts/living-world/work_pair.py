@@ -18,6 +18,11 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("iron_ask"):
+        assert options["follow_miner"] and options["ore_banks"] and options["common"] == 0
+        assert options["tool_access"] and options["trade_audit"] and options["journey"]
+        assert not any(options[key] for key in ("ore_pair", "refill_pair", "revisit_pair", "request_gate", "queue_audit"))
+        return "ask"
     if options.get("revisit_pair"):
         assert options["ore_banks"] and options["ore_pair"] and options["follow_miner"] and options["queue_audit"]
         assert options["tool_access"] and options["trade_audit"] and options["journey"] and options["common"] == 2
@@ -50,7 +55,8 @@ def compare(lab, args, meta, env, used):
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
     if args.follow_miner:
         from check_cycle import mining_generation
-        lab.require(flag in ("outlet", "revisit") and args.common == args.periods == 2, "Conditional fork only")
+        lab.require((flag in ("outlet", "revisit") and args.common == args.periods == 2) or
+                    (flag == "ask" and args.common == 0 and args.periods == 2), "Ordinary mining fork only")
         mining_generation(meta, meta["boots"][0])
     if args.trade_audit:
         from check_trade_audit import imports, roles, rows
@@ -81,7 +87,7 @@ def compare(lab, args, meta, env, used):
     for _ in range(args.common):
         current, prior = child(True, current, prior)
     last_period = args.periods
-    if args.follow_miner:
+    if args.follow_miner and flag != "ask":
         if not lab.follow_production(meta):
             # No eligible continuation. Preserve the normal cold reader and no arms.
             child(False, current, prior)
@@ -103,9 +109,20 @@ def compare(lab, args, meta, env, used):
         current, last = origin.pair, prior
         arm = dict(name=name, start=current, indices=[])
         match["arms"].append(arm)
-        for period in range(args.common, last_period + 1):
+        period, end = args.common, last_period
+        while period <= end:
             arm["indices"].append(len(meta["boots"]))
-            current, last = child(period < last_period, current, last, arm)
+            current, last = child(period < end, current, last, arm)
+            period += 1
+            if flag == "ask" and period == args.periods:
+                # Both arms start before a personal payment. Apply the same existing continuation rule
+                # to each one's own saved history. No continuation past an alarm or uncontrolled restart.
+                life = arm_path(meta, arm)
+                follow = lab.follow_production(life)
+                arm["miningCut"] = life["miningCut"]
+                if follow:
+                    lab.continuation_room(used)
+                    end += args.periods
         arm["end"] = current
 
 
@@ -115,6 +132,8 @@ def arm_path(data, arm):
     events += [data["boots"][i] for i in arm["indices"] if i < len(data["boots"])]
     trial = deepcopy({k: v for k, v in data.items() if k not in ("workPair", "boots")})
     trial["boots"] = deepcopy(events)
+    if "miningCut" in arm:
+        trial["miningCut"] = deepcopy(arm["miningCut"])
     trial["success"] = data["success"] and "end" in arm
     for i, event in enumerate(trial["boots"]):
         event["physicalIndex"] = event["index"]

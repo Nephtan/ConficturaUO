@@ -348,6 +348,10 @@ def prepare(meta, args):
         if args.ore_banks:
             import ore_banks
             ore_banks.install(sys.modules[__name__], meta)
+        if args.iron_ask:
+            import iron_ask
+            iron_ask.install(sys.modules[__name__], meta)
+            env["LW_ASK"] = "0"
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -541,6 +545,9 @@ def town_observations(event, folder):
         data = people.read_text().splitlines()
         require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
+                    re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\task-note\t[0-9]+\t(opening|end)(?:\t[0-9]+){4}", row) or
+                    re.fullmatch(r"[0-9]+\tiron-ask(?:\t[0-9]+){10}", row) or
                     re.fullmatch(r"[0-9]+\tore-policy\t(opening|end)\t1:[01]", row) or
                     re.fullmatch(r"[0-9]+\tore-note\t[0-9]+\t(opening|end)\t"
                                  r"(unsold-iron\t(?:[0-9]+\t){4}[0-9]+|"
@@ -960,6 +967,9 @@ def launch(meta, args, env, index, write):
         if args.revisit_pair:
             from work_pair import visit_mode
             require(visit_mode(event, True), "Changed personal visit arm")
+        if args.iron_ask:
+            from iron_ask import observed
+            require(observed(event, True), "Personal ask mode changed or incomplete")
     if args.links:
         import boundaries
         headroom()
@@ -1053,6 +1063,7 @@ def main():
     parser.add_argument("--ore-pair", action="store_true", help="Compare one post-expiry outing from the same generation")
     parser.add_argument("--ore-banks", action="store_true", help="Preserve shared ore in the disposable mining pair")
     parser.add_argument("--revisit-pair", action="store_true", help="Compare acting on one personally paid visit")
+    parser.add_argument("--iron-ask", action="store_true", help="Matched personal iron ask from the same admission")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1118,8 +1129,13 @@ def main():
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.revisit_pair or (args.ore_banks and measured_miner and args.queue_audit and args.pair_work),
             "Personal visits require a matched guarded mining life")
+    require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and not args.common and
+                                 args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and
+                                 not args.refill_pair and not args.request_gate and not args.queue_audit),
+            "Only the personal ask may change between the two ordinary mining paths")
     require(not args.ore_banks or (args.follow_miner and args.tool_access and args.journey and not args.refill_pair and
-                                   (args.revisit_pair or (not args.pair_work and not args.common and not args.ore_pair))
+                                   (args.revisit_pair or args.iron_ask or
+                                    (not args.pair_work and not args.common and not args.ore_pair))
                                    and __debug__), "Shared ore continuity requires a guarded Umbra mining life")
     require(not args.ore_pair or (args.probe == "Town" and args.world == "frozen" and args.cold and
                                   args.continuity and args.journey and args.tool_access and args.trade_audit and
@@ -1129,7 +1145,7 @@ def main():
             "One matched Umbra ore outing only")
     require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    args.cpu == "dual" and args.arch == "x86" and (not args.roster or args.careers) and
-                                   (not args.pair_work or args.ore_pair) and not args.overlay and args.source == "HEAD" and
+                                   (not args.pair_work or args.ore_pair or args.iron_ask) and not args.overlay and args.source == "HEAD" and
                                    (args.periods, args.seconds) in ((2, 480), (4, 240))),
             "Cumulative Town periods only until all automatic generations are reconciled")
     require(not args.journey or (args.continuity and args.periods == 2 and args.seconds == 480),

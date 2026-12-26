@@ -1185,3 +1185,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 06:27 UTC · M1-28 · Check the smith's real margin and the alternative of replacing a sold weapon
 
 [M1-28](MINING.md#m1-28--existing-customers-and-a-personal-selling-price), [lw183](evidence/lw183.json.gz), 28/28. Native CompareParcel accepted the four at 4g under reconstructed conditions, refused 5g. Existing ingots and actual work limits matter independently of price. Reconciled 77 prior checks, 13 listings with a post-minute decision. No extrapolated payment, extra buyer or cap change. Predeclared personal ask comparison.
+
+## 2026-12-26 06:39 UTC · M1-29 · Test a private paid unit price with unchanged public and buyer protections
+
+[M1-29](MINING.md#m1-29--a-miner-learns-from-money-received), lw184 33/33, lw185 34/34. Separate below-menu offline handoff 10g paid once and stock moved. No human or ordinary outcome. Full staged compile, backward replay and guard negatives. Predeclare one price-first fork from admission, existing per-life continuation rule, no raw variant. No change to Data.

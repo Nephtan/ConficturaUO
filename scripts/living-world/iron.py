@@ -100,8 +100,28 @@ def trace(data):
                     assert j < i
                     result["localCalls"] = [tuple(r[3:5]+r[7:10]) for r in rows[j+1:i] if r[1] == "bid"
                                             and int(r[2]) == miner and int(r[5]) == item]
-                    assert x["ask"] == result["gold"] and x["units"] == result["units"]
+                    asking = x["ask"]
+                    if data["args"].get("iron_ask"):
+                        record, = [r for r in rows[j+1:i] if r[1] == "iron-ask"]
+                        owner, serial, units, floor, asking, retail, rate, now, subject, seen = map(int, record[2:])
+                        assert (owner, serial, units, floor, retail) == (miner, item, x["units"], x["ask"], x["retail"])
+                        assert asking == (max(floor, rate*units) if b["ask"] and rate <= retail else floor)
+                        if rate:
+                            assert 0 <= now-seen < 9000000000 and subject > 0
+                            proof, = [r for r in rows if r[1:3] == ["bill", str(miner)] and
+                                      r[4:6] == ["Sale", "Settled"] and int(r[7]) == subject and int(r[-1]) == seen]
+                            shop, _, sold, paid, tax, _ = map(int, proof[6:])
+                            assert sold > 0 and paid == sold * rate and tax == 0
+                            source, = [r for r in receipts if r["actor"] == miner and r["kind"] == "Sale" and
+                                       r["product"] == "IronIngot" and r["item"] == subject and r["shop"] == shop and
+                                       r["paid"] == paid and r["units"] == sold]
+                            assert source["production"] is not None
+                            result["personal"] = dict(item=subject, ms=source["ms"], boot=source["boot"],
+                                                      unit=rate, elapsedTicks=now-seen)
+                    assert asking == result["gold"] and x["units"] == result["units"]
                     assert not any(int(r[-2]) > 0 for r in result["localCalls"])
+                elif data["args"].get("iron_ask"):
+                    raise AssertionError("No native publication price")
             elif tag == "direct" and v[8] == "paid" and v[5] == "IronIngot":
                 x = row(direct, v)
                 transfers.append(x | dict(boot=period, production=smelts.pop(x["item"], None)))

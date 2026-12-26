@@ -46,6 +46,12 @@ namespace ConficturaLab
     public static class OreValueCheap { public static void Rules() { BasketCases.OreTest("OreValueCheap"); } }
     public static class OreValueBid { public static void Rules() { BasketCases.OreTest("OreValueBid"); } }
     public static class OreDemand { public static void Rules() { BasketCases.DemandTest(); } }
+    public static class IronControl { public static void Rules() { BasketCases.AskTest("IronControl"); } }
+    public static class IronPersonal { public static void Rules() { BasketCases.AskTest("IronPersonal"); } }
+    public static class IronSmall { public static void Rules() { BasketCases.AskTest("IronSmall"); } }
+    public static class IronBid { public static void Rules() { BasketCases.AskTest("IronBid"); } }
+    public static class IronCost { public static void Rules() { BasketCases.AskTest("IronCost"); } }
+    public static class IronPay { public static void Rules() { BasketCases.AskTest("IronPay"); } }
 
     public static partial class BasketCases
     {
@@ -95,6 +101,137 @@ namespace ConficturaLab
                 LoadSBInfo();
             }
             public OreShop(Serial serial) : base(serial) {}
+        }
+
+        private static void CheckNote(ResidentRecord p, Item original, ResidentMobile worker, IronIngot parcel)
+        {
+            DateTime now = DateTime.UtcNow;
+            ResidentState state = new ResidentState { Sequence = 8, SavedUtc = now.Ticks };
+            state.People.Add(p);
+            ResidentRecord copy = CopyOreState(state).People[0];
+            ExperienceRecord note = Acquaintance.Find(copy, IronAsk.Key, now);
+            Check(note != null && note.Subject == original.Serial && note.Value == 1 &&
+                IronAsk.Reference(copy, now) == 1 && IronAsk.Reference(p, now) == 1, "personal paid fact");
+            DateTime expiry = new DateTime(note.ExpiresUtc, DateTimeKind.Utc);
+            Check(IronAsk.Reference(copy, expiry.AddTicks(-1)) == 1 && IronAsk.Reference(copy, expiry) == 0 &&
+                IronAsk.Reference(copy, expiry.AddMinutes(-16)) == 0 &&
+                IronAsk.Choose(worker, copy, parcel, 2, 5, expiry) == 2, "age boundaries");
+            SettlementRecord line = copy.Transactions[2];
+            line.BookedAt = "other";
+            Check(IronAsk.Reference(copy, now) == 0, "old district");
+            line.BookedAt = null;
+            line.State = "Pending";
+            Check(IronAsk.Reference(copy, now) == 0, "unpaid");
+            line.State = "Settled";
+            ++line.Item;
+            Check(IronAsk.Reference(copy, now) == 0, "unrelated lot");
+            --line.Item;
+            ++line.Gold;
+            Check(IronAsk.Reference(copy, now) == 0, "wrong payment");
+            --line.Gold;
+            ++note.Value;
+            Check(IronAsk.Reference(copy, now) == 0, "wrong unit price");
+            --note.Value;
+            Check(IronAsk.Choose(worker, copy, parcel, 2, 5, now) ==
+                (IronAsk.Enabled ? parcel.Amount : 2), "round trip");
+            copy.Transactions.RemoveAt(2);
+            Check(IronAsk.Reference(copy, now) == 0 && IronAsk.Reference(p, now) == 1, "missing receipt");
+        }
+
+        public static void AskTest(string name)
+        {
+            Morning();
+            Check(IronAsk.Enabled == (name != "IronControl"), "mode");
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile worker = Hire(manager, "Miner");
+            manager.Internalize();
+            worker.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            OreShop shop = new OreShop("Iron");
+            shop.MoveToWorld(new Point3D(2691, 3267, 0), worker.Map);
+            IronIngot first = new IronIngot(10);
+            int units = name == "IronSmall" ? 4 : 10;
+            IronIngot second = new IronIngot(units);
+            Step(worker, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(worker, p), "allowance");
+                Waypoint site = Waypoint.For(shop);
+                Check(TownTrade.Browse(worker, p, site) == shop, "access");
+                Shovel tool = TownTrade.Buy(worker, p, site, TownTrade.Find(shop, typeof(Shovel)), 1,
+                    Deal.Purchase) as Shovel;
+                Check(tool != null && TownTrade.Balance(worker) == 988, "tool purchase");
+                tool.UsesRemaining = 37;
+                Own(worker, p, first, "Smelt");
+                Check(WorkRoute.Deliver(worker, p, site) == null && IronAsk.Reference(p, DateTime.UtcNow) == 0 &&
+                    p.Transactions.Count == 2 && first.Parent == worker.Backpack, "refusal gives no rate");
+                ((GenericSellInfo)shop.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+                string result = WorkRoute.Deliver(worker, p, site);
+                Console.WriteLine("local {0} gold={1} bills={2} rate={3}", result, TownTrade.Balance(worker),
+                    p.Transactions.Count, IronAsk.Reference(p, DateTime.UtcNow));
+                Check(first.Deleted && TownTrade.Balance(worker) == 998 && p.Transactions.Count == 3 &&
+                    p.Transactions[2].Gold == 10 && p.Transactions[2].Quantity == 10 &&
+                    p.Transactions[2].Counterparty == shop.Serial, "paid local sale");
+                Own(worker, p, second, "Smelt");
+                CheckNote(p, first, worker, second);
+                // Another lawful counter without a live iron bid. Prepared before posting, never during an offer.
+                shop.Internalize();
+                OreShop stop = new OreShop("Iron");
+                stop.MoveToWorld(new Point3D(2691, 3267, 0), worker.Map);
+                if (name == "IronCost")
+                    tool.UsesRemaining = 1;
+                DateTime now = DateTime.UtcNow;
+                bool posted = false;
+                ResidentEconomy.OfferStock(worker, p, now, ref posted);
+                ResidentEconomy.StreetOffer offer = ResidentEconomy.OpenOffer(worker, now);
+                int expected = name == "IronCost" ? 13 : IronAsk.Enabled ? units : 2;
+                Console.WriteLine("ask units={0} total={1} expected={2} charges={3}", units,
+                    offer == null ? 0 : offer.Price, expected, tool.UsesRemaining);
+                Check(posted && offer != null && offer.Parcel == second && offer.Price == expected &&
+                    offer.Notice.Price == expected && offer.Notice.Units == units && !offer.Mature(now) &&
+                    !offer.Mature(now.AddMinutes(1).AddTicks(-1)) && offer.Mature(now.AddMinutes(1)) &&
+                    !offer.Mature(now.AddMinutes(5)) && offer.Expires == now.AddMinutes(5), "public terms");
+                if (name == "IronPay")
+                {
+                    // Offline component, below the player's connection, confirmation and menu gates.
+                    PlayerMobile customer = Customer();
+                    customer.MoveToWorld(new Point3D(2690, 3268, 0), worker.Map);
+                    customer.Backpack.DropItem(new Gold(23));
+                    List<Server.ContextMenus.ContextMenuEntry> entries = new List<Server.ContextMenus.ContextMenuEntry>();
+                    ResidentEconomy.ShowStreetTrade(customer, worker, entries);
+                    Check(customer.NetState == null && entries.Count == 0, "offline visitor");
+                    System.Reflection.MethodInfo pay = typeof(ResidentEconomy).GetMethod("PayParcel", Flags);
+                    Func<int, bool> accept = delegate(int amount)
+                    {
+                        return (bool)pay.Invoke(null, new object[] { null, offer, customer, worker,
+                            second, units, amount, DateTime.UtcNow });
+                    };
+                    Check(!accept(2) && second.Parent == worker.Backpack && p.Transactions.Count == 3 &&
+                        customer.Backpack.GetAmount(typeof(Gold)) == 23, "stale price");
+                    ExperienceRecord evidence = Acquaintance.Find(p, IronAsk.Key, now);
+                    Check(!offer.Mature(DateTime.UtcNow) && accept(expected), "confirmed terms");
+                    int left = customer.Backpack.GetAmount(typeof(Gold));
+                    Console.WriteLine("handoff {0} {1} bills={2} held={3}", TownTrade.Balance(worker),
+                        left, p.Transactions.Count, second.Parent == customer.Backpack);
+                    Check(second.Parent == customer.Backpack && second.Amount == units && left == 23 - expected &&
+                        TownTrade.Balance(worker) == 998 + expected && p.Transactions.Count == 4 &&
+                        p.Transactions[3].Counterparty == customer.Serial && p.Transactions[3].Item == second.Serial &&
+                        p.Transactions[3].State == "Settled" && p.Transactions[3].Gold == expected &&
+                        Acquaintance.Find(p, IronAsk.Key, DateTime.UtcNow) == evidence &&
+                        ResidentEconomy.OpenOffer(worker, DateTime.UtcNow) == null && !accept(expected), "single payment");
+                    return;
+                }
+                // Forgetting evidence cannot shorten a current listing. Ordinary invalidation can.
+                p.Memories.RemoveAll(x => x.Key == IronAsk.Key);
+                Check(ResidentEconomy.OpenOffer(worker, now) == offer && offer.Price == expected, "fixed offer");
+                if (name == "IronBid")
+                    ((GenericSellInfo)stop.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+                else
+                    second.Amount--;
+                Check(ResidentEconomy.OpenOffer(worker, now) == null && p.Transactions.Count == 3 &&
+                    TownTrade.Balance(worker) == 998 && second.Parent == worker.Backpack, "withdraw");
+            });
+            Console.WriteLine(name + " verified");
         }
 
         private static WorkshopOrders.Order CheckChoice(ResidentMobile buyer, ResidentRecord p, BaseVendor shop,

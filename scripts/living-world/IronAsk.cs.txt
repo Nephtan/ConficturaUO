@@ -1,0 +1,72 @@
+// Disposable comparison. Only the initial price of a public parcel may differ.
+using System;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class IronAsk
+    {
+        internal const string Key = "local-iron-payment";
+        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_ASK") == "1";
+        private const long Window = 15 * TimeSpan.TicksPerMinute;
+
+        private static bool Local(ResidentMobile body, ResidentRecord person)
+        {
+            return body.Serial == person.Serial && body.Map != null && body.Map.MapIndex == person.MapIndex &&
+                RoadGraph.Distance(new Point3D(person.X, person.Y, person.Z), body.Location) <= DailyLife.WorkRadius;
+        }
+
+        internal static bool Eligible(ResidentMobile body, ResidentRecord person, Item product, BaseVendor counter)
+        {
+            if (product.GetType() != typeof(IronIngot) || !FieldWork.Miner(person) ||
+                counter == null || counter is IronCounter || !Local(body, person) || !BandageDelivery.Plain(body, product))
+                return false;
+            WorkLot lot = person.Lots.Find(l => l.Serial == product.Serial);
+            return lot != null && lot.Source == "Smelt" && lot.Units == product.Amount && WorkLots.Held(body, lot);
+        }
+
+        // Both arms retain the same single private fact. Never displace an existing priority or relationship.
+        internal static void Paid(ResidentRecord person, BaseVendor counter, int item, int amount)
+        {
+            if (person.Transactions.Count == 0 || (person.Memories.Count >= 12 &&
+                !person.Memories.Exists(x => x.Key == Key)))
+                return;
+            SettlementRecord line = person.Transactions[person.Transactions.Count - 1];
+            if (line.Item != item || line.Counterparty != counter.Serial || line.Quantity != amount || amount < 1 ||
+                line.Gold <= 0 || line.Gold > 60000 || line.Gold % amount != 0 || line.Tax != 0 ||
+                line.Kind != "Sale" || line.State != "Settled" || line.BookedAt != null ||
+                line.CreatedUtc <= 0 || line.CreatedUtc > DateTime.UtcNow.Ticks)
+                return;
+            Acquaintance.Store(person, new ExperienceRecord { Key = Key, Fact = line.Id, Subject = item,
+                Value = (int)(line.Gold / amount), SeenUtc = line.CreatedUtc, ExpiresUtc = line.CreatedUtc + Window });
+        }
+
+        internal static int Reference(ResidentRecord person, DateTime now)
+        {
+            ExperienceRecord note = Acquaintance.Find(person, Key, now);
+            if (note == null || note.Value <= 0 || note.Value > 60000 || note.SeenUtc <= 0 ||
+                note.ExpiresUtc - note.SeenUtc != Window || String.IsNullOrEmpty(note.Fact))
+                return 0;
+            // The delivered object no longer exists. A lookup by serial could identify new goods.
+            SettlementRecord line = person.Transactions.Find(r => r.Id == note.Fact);
+            return line != null && line.State == "Settled" && line.Kind == "Sale" &&
+                line.CreatedUtc == note.SeenUtc && line.Item == note.Subject && line.BookedAt == null &&
+                line.Tax == 0 && line.Quantity > 0 && line.Gold == (long)line.Quantity * note.Value ?
+                note.Value : 0;
+        }
+
+        internal static int Choose(ResidentMobile body, ResidentRecord person, Item item, int floor,
+            int retail, DateTime now)
+        {
+            if (floor <= 0 || item.GetType() != typeof(IronIngot) || !FieldWork.Miner(person) || !Local(body, person))
+                return floor;
+            int unit = Reference(person, now);
+            long amount = (long)unit * item.Amount;
+            if (!Enabled || unit > retail || amount <= floor || amount > 60000 ||
+                !ResidentEconomy.Terms.Acceptable((int)amount, item.Amount, retail))
+                return floor;
+            return (int)amount;
+        }
+    }
+}

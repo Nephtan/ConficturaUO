@@ -28,10 +28,19 @@ def verify(data):
     args = data["args"]
     common = args["common"]
     flag = policy(args)
-    conditional = args.get("follow_miner")
+    personal = flag == "ask"
+    conditional = args.get("follow_miner") and not personal
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < end
+    if personal:
+        from iron_ask import observed
+        assert common == 0 and args["periods"] == 2 and args["seconds"] == 480 and "miningCut" not in data
+        assert data["ironAsk"]["methods"] == data["probes"]["IronAsk"]
+        assert data["oreBanks"]["cut"] == data["probes"]["OreBanks"]
+        for b in data["boots"]:
+            assert b["access"] and ("oreWitness" in b or not data["success"])
+            assert observed(b, "oreWitness" in b)
     if conditional:
         assert flag in ("outlet", "revisit") and common == args["periods"] == 2 and args["seconds"] == 480
         if flag == "revisit":
@@ -67,6 +76,18 @@ def verify(data):
     cursor = common + 1
     for i, arm in enumerate(fork["arms"]):
         assert arm["start"] == fork["parent"] and arm["name"] == order[i]
+        if personal:
+            from work_pair import arm_path
+            life = arm_path(data, arm)
+            end = args["periods"]
+            if "miningCut" in arm:
+                assert cycle.follow_miner(life) == arm["miningCut"]
+                if arm["miningCut"]["continue"]:
+                    end += args["periods"]
+            else:
+                assert not data["success"] and "end" not in arm and len(arm["indices"]) <= end
+            if data["success"]:
+                assert cycle.work_blocks(life) == end // args["periods"]
         last = arm["start"]
         for j, pos in enumerate(arm["indices"]):
             assert pos == cursor
@@ -272,6 +293,8 @@ def report(data):
     if len(arms) == 2:
         for period in range(common + 1, min(len(p["boots"]) for p in arms.values())):
             events = {k: v["boots"][period] for k, v in arms.items()}
+            if data["args"].get("iron_ask") and not all(b["save"] for b in events.values()):
+                continue  # Never compare an eight-second reader with a work boot.
             limit = min(max((int(v[0]) for v in rows(b)), default=0) for b in events.values())
             option = policy(data["args"])
             x, y = [opening_shelf(events[name]) for name in ("control", option)]

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T06:27:39Z",
-  "resume": "M1 0/2. Test one narrow, disposable personal asking price from settled local ordinary iron only. Prove eligibility, cold private history, expired and changed terms, human priority and buyer negatives first. Matched starts from admission before ordinary exposure. No raw policy, new shop demand, cap changes or pressure exceptions.",
+  "updated": "2026-12-26T06:39:10Z",
+  "resume": "M1 0/2. Run lw186 per MINING M1-29. One fresh admission, personal price first then control, each own existing generation-3 gate. Verify physical supply, personal receipt, customer exposure, payment and renewal or earliest break. All controls, no raw policy or overlapping run.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. Test one narrow, disposable personal asking price from settled local ordinary iron only. Prove eligibility, cold private history, expired and changed terms, human priority and buyer negatives first. Matched starts from admission before ordinary exposure. No raw policy, new shop demand, cap changes or pressure exceptions.",
+      "next": "M1 0/2. Run lw186 per MINING M1-29. One fresh admission, personal price first then control, each own existing generation-3 gate. Verify physical supply, personal receipt, customer exposure, payment and renewal or earliest break. All controls, no raw policy or overlapping run.",
       "reports": [
         "E1",
         "E2",
@@ -252,7 +252,8 @@
         "M1-25",
         "M1-26",
         "M1-27",
-        "M1-28"
+        "M1-28",
+        "M1-29"
       ]
     },
     {
@@ -778,7 +779,8 @@
         "M1-25",
         "M1-26",
         "M1-27",
-        "M1-28"
+        "M1-28",
+        "M1-29"
       ]
     },
     "professionLivelihoods": {
@@ -857,7 +859,8 @@
         "M1-25",
         "M1-26",
         "M1-27",
-        "M1-28"
+        "M1-28",
+        "M1-29"
       ]
     },
     "residentExchange": {
@@ -1185,7 +1188,8 @@
         "M1-24",
         "M1-24a",
         "M1-25",
-        "M1-26"
+        "M1-26",
+        "M1-29"
       ]
     },
     "cleanShutdown": {
@@ -1667,7 +1671,8 @@
         "M1-25",
         "M1-26",
         "M1-27",
-        "M1-28"
+        "M1-28",
+        "M1-29"
       ],
       "exposure": {
         "admission": 6,
@@ -1678,7 +1683,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. Test one narrow, disposable personal asking price from settled local ordinary iron only. Prove eligibility, cold private history, expired and changed terms, human priority and buyer negatives first. Matched starts from admission before ordinary exposure. No raw policy, new shop demand, cap changes or pressure exceptions.",
+      "next": "M1 0/2. Run lw186 per MINING M1-29. One fresh admission, personal price first then control, each own existing generation-3 gate. Verify physical supply, personal receipt, customer exposure, payment and renewal or earliest break. All controls, no raw policy or overlapping run.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -1804,6 +1809,24 @@
         },
         "supplierHistory": "smith_inputs.py --supplier-history",
         "trial": false
+      },
+      "personalAsk": {
+        "status": "staged",
+        "controls": [
+          184,
+          185
+        ],
+        "eligibility": "fresh private paid shop receipt for owned regular smelt",
+        "windowSeconds": 900,
+        "changes": "public ask only",
+        "first": "lw186",
+        "armOrder": [
+          "ask",
+          "control"
+        ],
+        "common": 0,
+        "gate": "per-arm",
+        "adopted": false
       }
     }
   },
@@ -3910,6 +3933,22 @@
       "refusalsOnly": 5,
       "both": 1,
       "ordinaryExposure": false
+    },
+    "M1-29": {
+      "utc": "2026-12-26T06:39:10Z",
+      "summary": "Test a private paid unit price with unchanged public and buyer protections",
+      "receipts": [
+        "lw184.json.gz",
+        "lw185.json.gz"
+      ],
+      "stagedOnly": true,
+      "controls": [
+        33,
+        34
+      ],
+      "priceFirst": "lw186",
+      "memoryWindowSeconds": 900,
+      "clientVerified": false
     }
   }
 }
