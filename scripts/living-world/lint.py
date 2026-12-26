@@ -140,6 +140,10 @@ with lab.exclusive():
                             lab.require("--tool-access" in sys.argv and "--ore-pair" not in sys.argv, "Personal price only")
                             iron_ask.install(lab, meta)
                             files.append(lab.stage / lab.SCRIPT / "LWIronAsk.cs")
+                            if "--pack-iron" in sys.argv:
+                                import iron_lots
+                                sys.argv.remove("--pack-iron")
+                                iron_lots.install(lab, meta)
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

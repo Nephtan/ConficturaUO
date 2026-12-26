@@ -1261,3 +1261,7 @@ lw206 at 3d436642. Common ten repleted genuine training room. One life, two cont
 ## 2026-12-26 17:21 UTC · M1-47 · Preserve smaller whole lots without breaking the earlier eight
 
 ad7ea89f plus isolated component changes only. Two catalog setup failures. lw209 11/18, lw210 18/18 at an accessible stop through an interrupted first harvest, lw211 20/22. Verified sale and subsequent yield in the mixed case. Both earlier larger peer batches intact. A human could take two after a first handoff. Two repeated six-second cases remain inconclusive after bank deposit. No grant, starter or scale credit. See MINING.md.
+
+## 2026-12-26 17:28 UTC · M1-48 · Lock one controlled comparison of ordinary miner packing
+
+One save-first enrollment lw212, control then staged packing. Commit, launch and score exactly as registered in MINING.md. Both inherited series remain closed. Prepared transfer and extraction support only. Pressure stops preserved. Record a lost or censored life without replacement.

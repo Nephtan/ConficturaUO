@@ -28,7 +28,7 @@ def verify(data):
     args = data["args"]
     common = args["common"]
     flag = policy(args)
-    personal = flag == "ask"
+    personal = flag in ("ask", "lots")
     conditional = args.get("follow_miner") and not personal
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
@@ -49,6 +49,13 @@ def verify(data):
         for b in data["boots"]:
             assert b["access"] and ("oreWitness" in b or not data["success"])
             assert observed(b, "oreWitness" in b)
+        if flag == "lots":
+            import iron_lots
+            from work_window import replay
+            assert data["ironLots"]["LWTown"] == [data["ironAsk"]["LWTown"][1], data["probes"]["Town"]]
+            for b in data["boots"]:
+                assert b["ask"] and iron_lots.observed(b, "oreWitness" in b)
+                assert not b["save"] or "book" in b or not data["success"]
     if conditional:
         assert flag in ("outlet", "revisit", "elapsed") and common == args["periods"] == 2 and args["seconds"] == 480
         if flag == "revisit":
@@ -99,6 +106,8 @@ def verify(data):
                 assert not data["success"] and "end" not in arm and len(arm["indices"]) <= end
             if data["success"]:
                 assert cycle.work_blocks(life) == end // args["periods"]
+                if flag == "lots":
+                    replay(life["boots"][:-1])
         last = arm["start"]
         for j, pos in enumerate(arm["indices"]):
             assert pos == cursor

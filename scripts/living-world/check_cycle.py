@@ -275,7 +275,7 @@ def mining(data):
     if not path:
         return dict(gaps=["no verified admission"], saved=0)
     numbers = None
-    if data["args"].get("return_window"):
+    if data["args"].get("return_window") or data["args"].get("pack_iron"):
         from work_window import replay
         numbers = replay(path)
     series = [[s.split("\t") for s in b["town"]] for b in path]

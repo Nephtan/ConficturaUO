@@ -70,7 +70,8 @@ def check(data):
                 continue
             b = row(bill, r)
             # The window audit independently verifies the original ticket and any folded totals.
-            identity = (r[2], *r[4:]) if data["args"].get("return_window") else tuple(r[2:])
+            archived = data["args"].get("return_window") or data["args"].get("pack_iron")
+            identity = (r[2], *r[4:]) if archived else tuple(r[2:])
             if identity in unique:
                 continue
             unique.add(identity)

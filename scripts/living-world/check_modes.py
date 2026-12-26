@@ -79,6 +79,34 @@ def check():
     assert accepts(*follow) is True
     tracked = (*follow, "--tool-access")
     assert accepts(*tracked) is True
+    pack = (*tracked, "--ore-banks", "--iron-ask", "--pair-work", "forward", "--pack-iron")
+    assert accepts(*pack) is True and accepts(*pack, "--pair-work", "reverse") is True
+    checks += 2
+    for missing in ("--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner", "--keep-register",
+                    "--journey", "--tool-access", "--continuity", "--cold", "--cycle", "--checkout", "--slots"):
+        assert accepts(*(v for v in pack if v != missing)) is not True
+        checks += 1
+    assert accepts(*pack[:-3], "--pack-iron") is not True
+    checks += 1
+    for more in (("--return-window", "--common", "2"), ("--common", "1"), ("--request-gate",),
+                 ("--ore-pair",), ("--refill-pair",), ("--revisit-pair",), ("--people", "10"),
+                 ("--seconds", "960"), ("--queue-audit",), ("--arm", "disabled"), ("--cpu", "six"),
+                 ("--arch", "x64"), ("--world", "empty"), ("--profile",), ("--other-reader",)):
+        assert accepts(*pack, *more) is not True
+        checks += 1
+    from iron_lots import observed
+    start, end = ("1\tpacking-mode\t" + cut + "\tTrue" for cut in ("opening", "end"))
+    marker = "1\tpacking\t521\t101\t4\t102\t2"
+    assert observed(dict(lots=True, town=[start, marker, end]), True)
+    assert observed(dict(lots=True, town=[start, marker]), False)
+    assert not observed(dict(lots=True, town=[start, marker]), True)
+    assert not observed(dict(lots=False, town=[start, marker, end]), True)
+    assert not observed(dict(lots=False, town=[start.replace("True", "False"), marker]), False)
+    checks += 5
+    for bad in ([start, end, marker], [marker, start, end], [start, marker.replace("102", "101"), end],
+                [start, marker.replace("\t4\t", "\t6\t"), end], [start, marker[:-1], end], [end, start]):
+        assert not observed(dict(lots=True, town=bad), True)
+        checks += 1
     outlet = (*journey, "--trade-audit", "--keep-register", "--tool-access", "--ore-pair",
               "--pair-work", "forward", "--common", "1")
     assert accepts(*outlet) is True and accepts(*outlet, "--pair-work", "reverse") is True
