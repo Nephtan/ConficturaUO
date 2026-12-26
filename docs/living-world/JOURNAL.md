@@ -1241,3 +1241,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 13:11 UTC · M1-42 · Exercise the shared iron order through ClassicUO
 
 lw202 failed at the guide. In lw203 the synthetic customer's custom bag, normal Sell and classic bag paid 12 + 1 + 3g. 21→5 held, full shelf, allowance 16→3→0, matching cold reads. Strict property check still fails one intervening lift. No lost payment found, no client pass by inference. Reversed physical sales, rejected 615 altered records, preserved the prior due test. M1-42. One sterile client counter remains. At 3 room show and sell 3 of a single 9, account for the cursor during the handoff, retain the lw203 gap. Then passive ordinary iron accounting and preregistration of two fresh mining starts. No reopening the prior cohort. All safety stops retained.
+
+## 2026-12-26 13:32 UTC · M1-43 · Verify three of nine in ClassicUO across two cold reads
+
+[lw204](evidence/lw204.json.gz) on 77d4cfa2 with the sterile single-lot probe. Whole 13 paid, refused whole nine, preview cancelled. G1 retained a three-unit order. Classic bag paid three, ordinary Sell refused more. G2 retained six, 159g and zero room. Three bag returns and 160 inventory samples reconcile, no sampled cursor, two censored logouts. [M1-43](MINING.md) records reverse and negative controls. lw203 still fails on one sample. No livelihood credit or game change.

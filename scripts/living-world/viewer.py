@@ -255,6 +255,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("lift", "cursor|drop|return|inside", 1800),
                                  ("market", "guide|state|ask|retail|bid|purchase|public|request|offer|"
                                   "iron|lot|selected|window|visible", 1800),
                                  ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved|"

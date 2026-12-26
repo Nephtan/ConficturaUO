@@ -383,6 +383,10 @@ def check():
     assert accepts(*trader) is True and accepts("--visit-iron") is not True
     assert accepts(*trader, "--visit-market") is not True
     checks += 3
+    assert accepts(*trader, "--single-lot") is True
+    assert accepts(*visit, "--single-lot") is not True
+    assert accepts("--single-lot") is not True
+    checks += 3
     assert accepts(*visit) is True and accepts("--visit-market") is not True
     checks += 2
     for flags in (("--world", "frozen"), ("--people", "1"), ("--profile",), ("--visit-practice",),
@@ -390,7 +394,8 @@ def check():
                   ("--seconds", "300"), ("--seconds", "960"), ("--slots",), ("--overlay", "x")):
         assert accepts(*visit, *flags) is not True
         assert accepts(*trader, *flags) is not True
-        checks += 2
+        assert accepts(*trader, "--single-lot", *flags) is not True
+        checks += 3
     assert accepts(*team) is True
     assert accepts(*client, "--visit-party") is not True
     assert accepts(*client[:-1], "480") is not True

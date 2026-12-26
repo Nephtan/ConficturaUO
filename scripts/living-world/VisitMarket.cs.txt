@@ -196,6 +196,39 @@ namespace LW
             Write("selected", bag.Serial.Value, page, rows, count, iron, total, shop.IronOrder.Room);
         }
 
+        // The pack is briefly missing the actual bag while the server holds it for the player.
+        internal static void Cursor(Mobile player, int snapshot)
+        {
+            if (player.Holding != null)
+                Lift(player, player.Holding as Container, "cursor", snapshot);
+        }
+
+        internal static void Transfer(Mobile player, Container bag, string phase)
+        {
+            Lift(player, bag, phase, 0);
+        }
+
+        private static void Lift(Mobile player, Container bag, string phase, int snapshot)
+        {
+            Verify(player == Shopper && player.NetState != null && player.AccessLevel == AccessLevel.Player &&
+                bag != null && !bag.Deleted && bag.Hue == 0x48E && bag.GetType() == typeof(Bag));
+            BounceInfo bounce = bag.GetBounce();
+            Container parent = (phase == "return" ? bag.Parent :
+                bounce == null ? null : bounce.m_Parent) as Container;
+            Verify(parent == player.Backpack && (phase == "cursor" ?
+                bag.HeldBy == player && bag.Map == Map.Internal && bag.Parent == null : player.Holding == null));
+            using (StreamWriter writer = new StreamWriter("_lw/lift.tsv", true))
+            {
+                writer.WriteLine(String.Join("\t", phase, snapshot, DateTime.UtcNow.Ticks, player.Serial.Value,
+                    parent.Serial.Value, bag.Serial.Value, bag.Items.Count));
+                foreach (Item item in bag.Items)
+                {
+                    Verify(item.Parent == bag && !item.Deleted && item.GetType() == typeof(IronIngot) && item.Hue == 0);
+                    writer.WriteLine(String.Join("\t", "inside", bag.Serial.Value, item.Serial.Value, item.Amount));
+                }
+            }
+        }
+
         internal static void BagWindow(BaseVendor shop, Mobile player, Hashtable table)
         {
             Verify(Valid(shop, player));

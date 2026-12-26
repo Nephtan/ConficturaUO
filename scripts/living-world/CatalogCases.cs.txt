@@ -943,6 +943,16 @@ namespace LW
         // Same unexpired sterile terms as IronSave. The client chooses all quantities.
         internal static void IronCustomer(Blacksmith shop, Mobile player)
         {
+            PrepareBag(shop, player, new int[] { 3, 3, 3, 3, 3, 3, 3 });
+        }
+
+        internal static void SingleLot(Blacksmith shop, Mobile player)
+        {
+            PrepareBag(shop, player, new int[] { 13, 9 });
+        }
+
+        private static void PrepareBag(Blacksmith shop, Mobile player, int[] lots)
+        {
             Check(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
                 Environment.GetEnvironmentVariable("LW_INDEX") == "0" && !DialogueProvider.Available &&
                 ResidentRegistry.Count == 0 && player.AccessLevel == AccessLevel.Player && player.Player &&
@@ -951,9 +961,9 @@ namespace LW
             Bag bag = new Bag();
             bag.Hue = 0x48E;
             bag.Name = "iron samples";
-            for (int i = 0; i < 7; ++i)
-                Stack(bag, 3);
-            Check(player.AddToBackpack(bag) && bag.Parent == player.Backpack && bag.Items.Count == 7,
+            foreach (int units in lots)
+                Stack(bag, units);
+            Check(player.AddToBackpack(bag) && bag.Parent == player.Backpack && bag.Items.Count == lots.Length,
                 "intact fixture");
         }
 

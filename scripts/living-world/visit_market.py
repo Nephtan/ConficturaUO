@@ -22,18 +22,26 @@ def install(lab, meta, iron=False):
 
     start = "            RegenRateHandler mana = Mobile.ManaRegenRateHandler;"
     setup = ""
+    extra = []
     if iron:
         lab.install(meta, "CatalogCases")
         patch("LWCatalogCases.cs", [("public static void Initialize()", "private static void Unused()")])
         meta["probes"]["CatalogCases"] = trace["LWCatalogCases"][1]
-        setup = "            VisitMarket.Prepare = CatalogCases.IronCustomer;\n"
+        case = "SingleLot" if meta.get("args", {}).get("single_lot") else "IronCustomer"
+        setup = "            VisitMarket.Prepare = CatalogCases." + case + ";\n"
+        cut = "                BankWitness.Observe(m, kind, true);"
+        extra.append((cut, cut + "\n                VisitMarket.Cursor(m, Snapshots);"))
         send = "                vendor.LimitIronList(table);"
         total = "            if (iron > 0 && iron > vendor.IronOrder.Room)"
+        drop = "            // The normal rejected handoff returns the bag"
+        returned = "            // The player and the returned bag"
         patch(bag_paths[0], [
+            (drop, '            LW.VisitMarket.Transfer(from, bag, "drop");\n' + drop),
+            (returned, '            LW.VisitMarket.Transfer(from, bag, "return");\n' + returned),
             (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),
             (total, "            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, iron, total);\n" + total),
         ])
-    patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)])
+    patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)] + extra)
     meta["probes"]["Visit"] = trace["LWVisit"][1]
     move = "            m.MoveToWorld(loc, map);"
     patch(paths[0], [(move, move + "\n            LW.VisitMarket.Arrived(m, page);")])
