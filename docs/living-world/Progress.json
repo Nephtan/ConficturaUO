@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T00:39:48Z",
-  "resume": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
+  "updated": "2026-12-26T00:50:30Z",
+  "resume": "M1 only. Stage one matched post-expiry alternative in the isolated lab. Keep processing, prior cash, actual new output, cold custody and independent proof mandatory. P14 unchanged.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
+      "next": "M1 only. Stage one matched post-expiry alternative in the isolated lab. Keep processing, prior cash, actual new output, cold custody and independent proof mandatory. P14 unchanged.",
       "reports": [
         "E1",
         "E2",
@@ -231,7 +231,8 @@
         "M1-6b",
         "M1-6c",
         "M1-7",
-        "M1-8"
+        "M1-8",
+        "M1-9"
       ]
     },
     {
@@ -736,7 +737,8 @@
         "M1-6b",
         "M1-6c",
         "M1-6d",
-        "M1-7"
+        "M1-7",
+        "M1-9"
       ]
     },
     "professionLivelihoods": {
@@ -794,7 +796,8 @@
         "M1-6c",
         "M1-6d",
         "M1-7",
-        "M1-8"
+        "M1-8",
+        "M1-9"
       ]
     },
     "residentExchange": {
@@ -823,7 +826,8 @@
         "E29stop",
         "E31",
         "E32",
-        "HE2d"
+        "HE2d",
+        "M1-9"
       ]
     },
     "residentHomeVendors": {
@@ -1550,7 +1554,8 @@
         "M1-6d",
         "M1-7",
         "M1-7-Pause",
-        "M1-8"
+        "M1-8",
+        "M1-9"
       ],
       "exposure": {
         "admission": 6,
@@ -1561,9 +1566,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only. Reconcile lw158 expiry and re-entry, actual buyer eligibility and first unpaid link. No repeat of stopped lw159. No adoption or scale.",
+      "next": "M1 only. Stage one matched post-expiry alternative in the isolated lab. Keep processing, prior cash, actual new output, cold custody and independent proof mandatory. P14 unchanged.",
       "confirmed": 0,
-      "firstBreak": "lw159 stopped en route to first tool. lw158 stopped earning with 22 charges, held 10+8.",
+      "firstBreak": "Unsold finished goods, two real expiries and no subsequent productive change. No missed eligible customer established.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1605,7 +1610,15 @@
         "receipt": "lw158",
         "actor": 521,
         "net": 2,
-        "renewal": false
+        "renewal": false,
+        "end": 5,
+        "retained": [
+          1073756239,
+          1073756256
+        ],
+        "spent": 12,
+        "tool": 1073757454,
+        "earnedShortOf12": 10
       },
       "M1D": {
         "receipt": "lw159",
@@ -3237,6 +3250,32 @@
       "unchangedP14": true,
       "negatives": 8,
       "automation": false
+    },
+    "M1-9": {
+      "utc": "2026-12-26T00:50:30Z",
+      "summary": "Follow the last sale and both completed listing failures in lw158",
+      "receipts": [],
+      "input": [
+        "lw158",
+        "lw157"
+      ],
+      "miner": 521,
+      "smith": 530,
+      "paid": 14,
+      "tool": 12,
+      "hits": 28,
+      "remaining": 22,
+      "paidPeer": 30,
+      "filled": 8,
+      "unsold": [
+        10,
+        8
+      ],
+      "earliestUnresolved": "Next economic choice after unsuccessful listing",
+      "listings": 5,
+      "expiries": 2,
+      "renewals": 0,
+      "adoption": false
     }
   }
 }

@@ -1089,3 +1089,9 @@ Extended only the isolated strict follow-miner case to use pinned H36 at every o
 [P14 reconstruction](MINING.md#M1-8--why-lw159-stopped) confirmed the alarm. Both original ec0da46d starts retained, 0/2. Six claims, two releases and 56 confirmed steps. The first two claimants returned under fresh claims. Two open after work, two still traveling at the cut. No observed work save for lw159. Eight single omissions rejected in offline copies, including the miner's step, a release, an arrival, service events and the final survey. No run or gameplay change. Keep the stop unconditional.
 
 Scout confirmed the read relay. The designer and reviewer concur on investigating the actual commercial choice after the two lw158 expiries, preserving all ordinary rights and the full listing window. Continue with that first missing link under Jeremy's standing M1 scope.
+
+## 2026-12-26 00:50 UTC · M1-9 · Follow the last sale and both completed listing failures in lw158
+
+[M1-C receipts and predeclared test](MINING.md#M1-9--the-first-unsold-iron). Shovel, four paid parcels and three consumed peer batches. After the eight changed terms the real shelf absorbed it. At 61/65 the retained ten and eight no longer fit. Five separate postings of the ten, only two natural expiries, both followed by repeat advertising without new output. The two smith contacts were both protected. No proved missed buyer. 0/2 earned renewals. Compare one ordinary post-expiry option while preserving the prior results.
+
+The designer supports a conditional alternative plus subsequent processing. The reviewer emphasizes grades, custody, real buyer evidence and the funding gap. A previous public retail sighting could justify an inquiry. Neither it nor an offline catalog confers a bid. Keep the initial study confined to branch test instrumentation.
