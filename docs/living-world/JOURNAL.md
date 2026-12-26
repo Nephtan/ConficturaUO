@@ -1285,3 +1285,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-26 18:26 UTC · M1-53 · Keep the paid iron order intact through the native craft
 
 [Prepared payment](MINING.md#m1-53--payment-survives-an-interruption). lw215 paid but lost its remnant evidence while rebuilding the plan. One focused repair. lw216 four cases passed. Protected minute, 10g transfer, interrupted start, seven paid plus one older into a 17g shield, three more into a dagger. 994g smith, 1,008g miner. No ordinary or restart credit. M1-53. Before ordinary exposure challenge changed stock, purchase cost recovery and actual player-stall priority in the disposable comparison. Require complete legal custody, one fee and unique output cost. All stops, no enrollment.
+
+## 2026-12-26 18:30 UTC · M1-54 · Protect reached player stalls and charge the surviving purchase once
+
+[lw217 stall cases](MINING.md#m1-54--ordinary-and-taxed-player-vendors). Same staged logic as lw216. 4/4 component checks. Both ordinary and taxed transfers, changed stock interrupt, retained failed dagger and one successful dagger. Clearing the decision after interruption led to ordinary gloves with a 10g basis and a single ingot left. No player observation, cold continuity or ordinary livelihood credit. M1-54. Prepare one matched ordinary comparison of a whole iron offer beside self-smelted remnants, preserving actual work, demand, cold cuts and pressure. Record the mode and first diverging decision. No new cohort until guards and preregistration are checked.

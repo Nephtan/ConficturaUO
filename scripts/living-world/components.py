@@ -124,6 +124,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         lab.require(tests.count(b"        // Prepared price book.") == 1, "Unexpected workshop fixture")
         inputs["InputChecks"] = tests.replace(b"        // Prepared price book.", fixture[start:end])
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
+        if inputs_check == "stalls":
+            meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if packing:

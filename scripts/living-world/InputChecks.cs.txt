@@ -6,6 +6,7 @@ using Server.Engines.Craft;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
+using Server.Multis;
 using Server.Custom.Confictura.Shardfolk;
 
 namespace LW
@@ -150,10 +151,106 @@ namespace ConficturaLab
     public static class ParcelControl { public static void Rules() { BasketCases.InputSale(false); } }
     public static class ParcelBeside { public static void Rules() { BasketCases.InputSale(true); } }
 
+    public static class StallControl { public static void Rules() { BasketCases.InputStall("StallControl"); } }
+    public static class StallBeside { public static void Rules() { BasketCases.InputStall("StallBeside"); } }
+    public static class CityBeside { public static void Rules() { BasketCases.InputStall("CityBeside"); } }
+    public static class RebuildBeside { public static void Rules() { BasketCases.InputStall("RebuildBeside"); } }
+
+    public static partial class BasketCases
+    {
+        public static void InputStall(string name)
+        {
+            bool enabled = name != "StallControl", city = name == "CityBeside", forget = name == "RebuildBeside";
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile smith = Hire(manager, "blacksmith");
+            manager.Internalize();
+            smith.Hunger = smith.Thirst = 20;
+            OreShop shop = InputCounter(smith);
+            PlayerMobile owner = Customer();
+            PlayerVendor vendor;
+            CityPlayerVendor taxed = null;
+            if (city)
+            {
+                CityManagementStone district = City();
+                taxed = new CityPlayerVendor(owner, district);
+                taxed.TaxRate = 25;
+                district.Vendors.Add(taxed);
+                vendor = taxed;
+            }
+            else
+                vendor = new PlayerVendor(owner, null);
+            vendor.MoveToWorld(new Point3D(2690, 3268, 0), smith.Map);
+            Waypoint site = Waypoint.For(vendor);
+            IronIngot one = new IronIngot(1), parcel = new IronIngot(10);
+            Tongs tongs = null;
+            int before = vendor.HoldGold;
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(enabled == WorkshopOrders.Remainder.Enabled, "mode");
+                tongs = Outfit(smith, p, shop);
+                if (forget)
+                    smith.Skills.Blacksmith.Base = 100;
+                Own(smith, p, one, "Smelt");
+                Check(MerchantWork.AtCounter(smith, site), "access");
+                VendorItem fresh = Price(vendor, parcel, 10, 3);
+                Check(!StallOrder.Mature(fresh) && MerchantWork.Choose(smith, p, site) == null &&
+                    new StallOrder(vendor, fresh).Purchase(smith, p, site) == StallOrder.Result.Unavailable,
+                    "fresh listing");
+                VendorItem offer = Price(vendor, parcel, 10, 75);
+                StallOrder stale = new StallOrder(vendor, offer);
+                Check((MerchantWork.Choose(smith, p, site) == offer) == enabled, "eligible comparison");
+                offer = Price(vendor, parcel, 12, 75);
+                Check(stale.Purchase(smith, p, site) == StallOrder.Result.Unavailable &&
+                    MerchantWork.Choose(smith, p, site) == null, "stale repricing and changed economics");
+                offer = Price(vendor, parcel, 10, 75);
+                StallOrder order = new StallOrder(vendor, offer);
+                shop.Open = false;
+                Check(order.Purchase(smith, p, site) == StallOrder.Result.Unavailable, "buyer denied");
+                shop.Open = true;
+                one.Hue = 1109;
+                Check(order.Purchase(smith, p, site) == StallOrder.Result.Unavailable, "stock changed");
+                one.Hue = 0;
+                int cap = smith.Backpack.MaxItems;
+                smith.Backpack.MaxItems = smith.Backpack.TotalItems;
+                Check(order.Purchase(smith, p, site) == (enabled ? StallOrder.Result.Space : StallOrder.Result.Unavailable),
+                    "full");
+                smith.Backpack.MaxItems = cap;
+                Check(parcel.Parent == vendor.Backpack && offer.Valid && p.Transactions.Count == 2 &&
+                    vendor.HoldGold == before && TownTrade.Balance(smith) == 987, "refusal custody");
+                string reply = MerchantWork.Visit(smith, p, site);
+                Console.WriteLine("stall {0} reply={1} cash={2} proceeds={3} tax={4} held={5}",
+                    name, reply, TownTrade.Balance(smith), vendor.HoldGold - before, city ? taxed.IncomeTax : 0,
+                    smith.Backpack.GetAmount(typeof(IronIngot)));
+                if (!enabled)
+                {
+                    Check(reply == MerchantWork.Passed && p.Transactions.Count == 2 && offer.Valid &&
+                        parcel.Parent == vendor.Backpack && TownTrade.Balance(smith) == 987, "no control purchase");
+                    return;
+                }
+                int tax = city ? 2 : 0;
+                Check(!offer.Valid && p.Transactions.Count == 3 && parcel.Parent == smith.Backpack &&
+                    one.Parent == smith.Backpack && parcel.Amount == 10 && one.Amount == 1 &&
+                    vendor.HoldGold == before + 10 - tax && (!city || taxed.IncomeTax == tax) &&
+                    TownTrade.Balance(smith) == 977, "one tax and one transfer");
+                SettlementRecord line = p.Transactions[2];
+                Check(line.Kind == "Listing" && line.State == "Settled" && line.Gold == 10 && line.Tax == tax &&
+                    line.Quantity == 10 && line.Item == parcel.Serial && line.Counterparty == vendor.Serial &&
+                    order.Purchase(smith, p, site) == StallOrder.Result.Unavailable &&
+                    p.Transactions.Count == 3 && vendor.HoldGold == before + 10 - tax, "no second payment");
+            });
+            if (enabled)
+                InputPractice(smith, ResidentRegistry.ActiveProfile(smith), shop, parcel, one, tongs, true, forget);
+            Console.WriteLine(name + " verified");
+        }
+    }
+
     public static partial class BasketCases
     {
         private static void InputPractice(ResidentMobile worker, ResidentRecord p, OreShop shop, IronIngot parcel,
-            IronIngot one, Tongs tongs)
+            IronIngot one, Tongs tongs, bool change = false, bool forget = false)
         {
             WorkshopOrders.Order current = WorkshopOrders.Select(worker, p);
             Console.WriteLine("plan remembered={0} selected={1} evidence={2} cost={3}",
@@ -182,10 +279,42 @@ namespace ConficturaLab
                 }
             Check(Waypoint.Workshop(worker.Map, worker.Location), "bench");
             int startUses = tongs.UsesRemaining;
-            Make(worker, p, bench, true);
+            if (change)
+            {
+                Step(worker, delegate(ResidentRecord q)
+                {
+                    Errands.Arrive(worker, q, bench, DateTime.UtcNow, false);
+                    Check(CraftWork.Busy(worker) && p.WorkStarts.Count == 1, "work started before change");
+                });
+                one.Hue = 1109;
+                WaitCraft(worker);
+                Check(WorkRoute.SaleItem(worker, p) == null, "changed input interrupted");
+                one.Hue = 0;
+            }
+            else
+                Make(worker, p, bench, true);
             Check(!parcel.Deleted && !one.Deleted && one.Amount == 1 && parcel.Amount == 10 &&
                 tongs.UsesRemaining == startUses && p.WorkStarts.Count == 1 &&
                 p.Lots.Exists(l => l.Serial == parcel.Serial && l.Cost == 10), "interruption");
+            if (forget)
+            {
+                // No restored quote after a work start. Use the ordinary project at the bench.
+                worker.ToolBatch = null;
+                WorkshopOrders.Next(worker, p, 0);
+                Check(worker.ToolBatch == null, "no revival after work start");
+                WorkshopOrders.Order order = WorkshopOrders.Select(worker, p);
+                Check(order != null && order.Recipe.ItemType == typeof(RingmailGloves), "ordinary fallback");
+                Make(worker, p, bench, false);
+                WorkLot output = p.Lots.Find(l => l.Source == "Craft");
+                Console.WriteLine("fallback product={0} paid={1} iron={2} charges={3} entries={4}",
+                    output == null ? "-" : output.Type, output == null ? -1 : output.Cost,
+                    worker.Backpack.GetAmount(typeof(IronIngot)), tongs.UsesRemaining, p.WorkStarts.Count);
+                Check(output != null && output.Type == typeof(RingmailGloves).FullName && output.Cost == 10 &&
+                    worker.Backpack.GetAmount(typeof(IronIngot)) == 1 && p.WorkStarts.Count == 2 &&
+                    p.Lots.FindAll(l => l.Cost > 0).Count == 1 && tongs.UsesRemaining == startUses - 1,
+                    "assign purchase cost after lost plan");
+                return;
+            }
             Make(worker, p, bench, false);
             Item shield = WorkRoute.SaleItem(worker, p);
             WorkLot bill = p.Lots.Find(l => l.Serial == parcel.Serial);
