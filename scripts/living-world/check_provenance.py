@@ -10,6 +10,7 @@ from check_offers import examine
 from iron import trace
 from ore_inputs import extraction
 from smith_inputs import allocate
+from stock import cuts
 from work_pair import paths
 import work_exposure
 
@@ -35,6 +36,84 @@ def raw_sales():
         fields[key] = str(bad)
         log[i] = " ".join(fields)
         assert run(log)["gaps"]
+
+
+def cold_ore():
+    """Pure stock check. Charged tools, bills and actual play need their separate checks."""
+    def census(when, income, holding):
+        body = [f"0 stamp {when} 1", f"0 state 100 {when} lw-0 Miner - 1 1 1 2 0 True 100 100 20 {income} 0"]
+        if holding:
+            body += ["0 asset 100 pack 81 IronOre 1 6585 0 0",
+                     "0 lot 100 81 Server.Items.IronOre Gather 1 0 1 True False"]
+        if income:
+            body.append("0 asset 100 pack 91 Gold 1 3821 0 0")
+        return body
+
+    parent = dict(sequence=1, manifest="a")
+    first = census("opening", 0, False) + ["1 made 100 81 IronOre 1 6585 Gather 0 True 1 10 10 0"]
+    sale = ["3 cash 100 before Sale 40 81 IronOre 1 1 0 0 0 1 True 0 Miner",
+            "4 cash 100 after Sale 40 81 - 1 1 0 1 0 0 False 0 Miner"]
+    last = census("end", 1, False) + ["4 bill 100 1 Sale Settled 40 81 1 1 0 123"]
+    boots = [dict(index=0, save=True, pair=parent, town=first+census("end", 0, True)),
+             dict(index=1, previous=parent, outlet=True, town=census("opening", 0, True)+sale+last)]
+
+    def check(frames):
+        logs = [dict(b, town=[s.replace(" ", "\t") for s in b["town"]]) for b in frames]
+        return cuts(dict(args=dict(people=1, cycle=True), success=True, boots=logs))
+
+    result = check(boots)
+    assert not result["gaps"] and result["periods"][1]["sold"] == {"IronOre": 4}
+    for changes in (dict(previous=dict(sequence=1, manifest="b")), dict(outlet=False)):
+        assert check([boots[0], dict(boots[1], **changes)])["gaps"]
+    for changes in (dict(save=False), dict(forced=True)):
+        assert check([dict(boots[0], **changes), boots[1]])["gaps"]
+    for i, j, k, value in ((0, 2, 7, "Sample"), (0, 2, 9, False), (0, -1, 6, 2),
+                           (1, 2, 6, 2), (1, 2, 7, 6583), (1, 3, 7, 10), (1, 3, 9, False),
+                           (1, 4, 14, False), (1, 4, 13, 2), (1, 5, 14, True), (1, 5, 9, 3),
+                           (1, 5, 5, 42), (1, 3, None, None), (1, 5, None, None)):
+        changed = deepcopy(boots)
+        lines = changed[i]["town"]
+        if k is None:
+            del lines[j]
+        else:
+            fields = lines[j].split()
+            assert fields[k] != str(value)
+            fields[k] = str(value)
+            lines[j] = " ".join(fields)
+        try:
+            problems = check(changed)["gaps"]
+        except AssertionError:
+            assert (i, j, k) == (1, 5, 5)
+            continue
+        assert problems, (i, j, k)
+    print("cold ore stock linked once, 18 altered histories rejected")
+
+
+def unfinished(data):
+    from check_cycle import follow_miner, samples
+    assert follow_miner(data) == data["miningCut"] and not data["miningCut"]["continue"]
+    prefix = through_save(data)
+    stock = cuts(prefix)
+    assert stock["gaps"] == [(1, "530", "open production", ["1073756575"], None),
+                             (1, "530", "no closing input snapshot", "IronIngot", 4)]
+    first, = [x for x in stock["periods"] if x["index"] == 1 and x["actor"] == "530"]
+    assert first["consumed"]["IronIngot"] == 22 and first["fresh"]["IronIngot"] == 16
+    assert first["bought"]["IronIngot"] == 10 and first["pendingInputs"] == {"IronIngot": 4}
+    assert allocate(prefix)["gaps"] == [(1, "unresolved production")]
+    old, new = trace(prefix)["attempts"][6:8]
+    assert (old["boot"], old["state"], new["boot"], new["state"]) == (1, "open", 2, "end")
+    assert old["before"] == new["before"] == {1073775356: 2, 1073775469: 2}
+    assert old["tool"] == new["tool"] == 1073756575 and old["startUses"] == new["startUses"] == 22
+    assert new["consumed"] == {1073775356: 2, 1073775469: 1} and new["endUses"] == 21
+    assert new["output"] == 1073756143 and new["after"] == {1073775469: 1}
+    close, cold = [list(samples([s.split("\t") for s in prefix["boots"][i]["town"]]))[i-2] for i in (1, 2)]
+    assert close["assets"] == cold["assets"] and close["lots"] == cold["lots"]
+    assert (close["people"][530]["crafting"], cold["people"][530]["crafting"]) == ("True", "False")
+    altered = deepcopy(prefix)
+    altered["boots"][1]["town"].remove("484909\tasset\t530\tpack\t1073775356\tIronIngot\t2\t7154\t0\t0")
+    problems = cuts(altered)["gaps"]
+    assert (1, "530", "metal", "IronIngot", 2, 0) in problems and (2, "assets changed between cuts") in problems
+    print("lw167 unresolved job still blocks, four inputs retained, three subsequently used, loss control rejected")
 
 
 def combine():
@@ -302,6 +381,8 @@ def early_demand(arm, trial):
 
 def retained(data):
     label = data["args"]["label"]
+    if label == "lw167":
+        unfinished(data)
     if label == "lw124":
         mineral_controls(data)
     if label == "lw22":
@@ -361,6 +442,7 @@ def retained(data):
 
 if __name__ == "__main__":
     raw_sales()
+    cold_ore()
     combine()
     for path in sys.argv[1:]:
         retained(read(Path(path)))

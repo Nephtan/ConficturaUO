@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T03:38:02Z",
-  "resume": "M1 only, lw167 stopped for unresolved smith production before any fork. Preserve that result. Correct consumption accounting, carry original raw provenance through verified boundaries, and guard against mid-trip parcel and payment drift. Require independent offline negative controls before deciding on further exposure. No fourth variant or gameplay adoption.",
+  "updated": "2026-12-26T03:44:32Z",
+  "resume": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only, lw167 stopped for unresolved smith production before any fork. Preserve that result. Correct consumption accounting, carry original raw provenance through verified boundaries, and guard against mid-trip parcel and payment drift. Require independent offline negative controls before deciding on further exposure. No fourth variant or gameplay adoption.",
+      "next": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -241,7 +241,8 @@
         "M1-15",
         "M1-16",
         "M1-17",
-        "M1-18"
+        "M1-18",
+        "M1-19"
       ]
     },
     {
@@ -756,7 +757,8 @@
         "M1-15",
         "M1-16",
         "M1-17",
-        "M1-18"
+        "M1-18",
+        "M1-19"
       ]
     },
     "professionLivelihoods": {
@@ -824,7 +826,8 @@
         "M1-15",
         "M1-16",
         "M1-17",
-        "M1-18"
+        "M1-18",
+        "M1-19"
       ]
     },
     "residentExchange": {
@@ -1140,7 +1143,8 @@
         "M1-15",
         "M1-16",
         "M1-17",
-        "M1-18"
+        "M1-18",
+        "M1-19"
       ]
     },
     "cleanShutdown": {
@@ -1606,7 +1610,8 @@
         "M1-15",
         "M1-16",
         "M1-17",
-        "M1-18"
+        "M1-18",
+        "M1-19"
       ],
       "exposure": {
         "admission": 6,
@@ -1617,7 +1622,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only, lw167 stopped for unresolved smith production before any fork. Preserve that result. Correct consumption accounting, carry original raw provenance through verified boundaries, and guard against mid-trip parcel and payment drift. Require independent offline negative controls before deciding on further exposure. No fourth variant or gameplay adoption.",
+      "next": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
       "confirmed": 0,
       "firstBreak": "At 14 lots two old ingots outranked 12 intact ore before saving. Harvest headroom ruled out even considering carried goods.",
       "pausedHypotheses": [
@@ -3535,6 +3540,23 @@
       "cost": 12,
       "net": -2,
       "confirmed": 0,
+      "adoption": false
+    },
+    "M1-19": {
+      "utc": "2026-12-26T03:44:32Z",
+      "summary": "Hold open craft inputs separately and reconcile carried ore only on its own path",
+      "receipts": [],
+      "source": "ad88bdf58c8dcea715002fcb2d4e83112e2da057",
+      "retained": [
+        "lw162",
+        "lw163",
+        "lw167"
+      ],
+      "rejected": 18,
+      "lossDetected": true,
+      "gate": "reconcile",
+      "problems": 2,
+      "newLives": 0,
       "adoption": false
     }
   }

@@ -40,11 +40,26 @@ def custody(assets, who):
     return totals, tools
 
 
+def gathered(rows, mark):
+    """Serial/owner pairs with a matching personal Gather lot and physical pack quantity."""
+    active = False
+    found = set()
+    for v in rows:
+        if v[1] == "stamp":
+            active = v[2] == mark
+        elif active and v[1] == "lot" and v[4:6] == ["Server.Items.IronOre", "Gather"] and (
+                v[6] == v[8] and v[7] == "0" and v[9:] == ["True", "False"]):
+            found.add((v[2], v[3], v[6]))
+    return found
+
+
 def cuts(data):
     assert data["args"]["cycle"]
     posted = defaultdict(Counter)
     seen = set()
     previous = None
+    parent = None
+    carried = {}
     report, gaps = [], []
     for b in data["boots"]:
         index = b["index"]
@@ -53,18 +68,30 @@ def cuts(data):
         end, final = holdings(rows, "end")
         if not (start and end):
             gaps.append((index, "incomplete observation", len(start), len(end)))
+            carried.clear()
+            parent = None
             continue
         assert start.keys() == end.keys() and len(end) == data["args"]["people"]
         if previous is not None and initial != previous:
             gaps.append((index, "assets changed between cuts"))
+        # Never accept a load on the strength of an opening inventory alone.
+        # The prior extraction and both custody images must be on this path.
+        opening = gathered(rows, "opening")
+        closing = gathered(rows, "end")
+        continuous = parent and parent.get("manifest") and parent == b.get("previous") and initial == previous
+        if not continuous:
+            carried.clear()
+        parent = b.get("pair") if b.get("save") and not b.get("forced") else None
         previous = final
         for ident, person in end.items():
             opened, before = custody(initial, ident)
             closed, after = custody(final, ident)
             journal = posted[ident]
-            loads = {}
+            loads = {s: x for s, x in carried.get(ident, {}).items()
+                     if (ident, s, str(x[1])) in opening}
             spent, production, purchases, sales, inputs, losses = (Counter() for _ in range(6))
-            kits, attempts, smelt = {}, {}, None
+            pending = Counter()
+            kits, attempts, smelt, current = {}, {}, None, None
             first, finalUses, broken = {}, {}, []
             for v in rows:
                 if v[2] != ident:
@@ -81,9 +108,14 @@ def cuts(data):
                     journal[kind] += total
                     journal["tax"] += int(v[10])
                 elif v[1] == "cash" and v[3] == "before":
+                    assert current is None
                     current = v
-                elif v[1] == "cash" and v[3] == "after":
-                    assert v[4:7] == current[4:7]
+                elif v[1] == "cash":
+                    assert current and v[4:7] == current[4:7]
+                    if v[3] == "refused":
+                        current = None
+                        continue
+                    assert v[3] == "after"
                     kind, n = current[7], int(v[8])
                     if v[4] in ("Purchase", "Practice", "Training", "Meal"):
                         purchases[v[7]] += n
@@ -93,21 +125,29 @@ def cuts(data):
                         if kind.endswith("Ore"):
                             # Count the actual art recorded on extraction, not ingots or nominal item count.
                             source = loads.pop(v[6], None)
-                            if not b.get("outlet") or not source or source[:2] != (kind, n):
+                            if not (b.get("outlet") and source == ("IronOre", n, 0x19B9) and kind == "IronOre" and
+                                    v[4] == "Sale" and v[8:11] == current[8:11] and int(v[9]) > 0 and
+                                    current[13:15] == [str(n), "True"] and v[14] == "False"):
                                 gaps.append((index, ident, "unmatched raw output", v[6]))
                             else:
                                 sales[kind] += ore(source[2], n)
                         else:
                             sales[kind] += n
+                    current = None
                 elif v[1] == "made" and v[7] in ("Gather", "Smelt", "Craft", "Sample"):
-                    if v[7] == "Gather" and v[4].endswith("Ore"):
+                    if v[7] == "Gather" and v[4] == "IronOre" and v[8:10] == ["0", "True"]:
+                        assert v[3] not in loads
                         loads[v[3]] = (v[4], int(v[5]), int(v[6]))
                     production[v[4]] += ore(v[6], v[5]) if v[4].endswith("Ore") else int(v[5])
                     if v[7] == "Smelt" and smelt is not None:
                         smelt[2] += int(v[5])
+                elif v[1] == "combine":
+                    loads.pop(v[3], None)
+                    loads.pop(v[4], None)
                 elif v[1] == "use" and v[3] == "ore":
                     if v[4] == "before":
                         assert smelt is None
+                        loads.pop(v[5], None)
                         smelt = [v[5], ore(v[8], v[7]), 0]
                     else:
                         assert smelt[0] == v[5]
@@ -132,13 +172,26 @@ def cuts(data):
                     tool = v[5]
                     if v[3] == "try":
                         first.setdefault(tool, int(v[6]))
-                        assert tool not in attempts
+                        assert not attempts and not pending
                         attempts[tool] = int(v[6])
                     else:
+                        assert v[3] in ("end", "interrupted")
                         finalUses[tool] = int(v[6])
                         spent[tool] += attempts.pop(tool) - int(v[6])
+                        # Town.Project snapshots *all* inputs. Apply the opening
+                        # snapshot only with its closing one, including a failure.
+                        inputs.update(pending)
+                        pending.clear()
                 elif v[1] == "input":
-                    inputs[v[5]] += int(v[6]) * (1 if v[3] == "try" else -1)
+                    if v[3] == "try":
+                        assert attempts
+                        pending[v[5]] += int(v[6])
+                    else:
+                        assert not attempts and v[3] in ("end", "interrupted")
+                        inputs[v[5]] -= int(v[6])
+            carried[ident] = {s: x for s, x in loads.items()
+                              if (ident, s, str(x[1])) in closing and s in final[ident] and
+                              final[ident][s][:5] == ("pack", s, x[0], str(x[1]), str(x[2]))}
             for v in rows:
                 if v[1] == "direct" and v[8] == "paid":
                     if v[2] == ident:
@@ -154,8 +207,12 @@ def cuts(data):
                         gaps.append((index, ident, "break", num))
                 elif num not in after or after[num][1] != value[1]-n or finalUses[num] != value[1]-n:
                     gaps.append((index, ident, "tool wear", num, value, n, after.get(num)))
+            if current:
+                gaps.append((index, ident, "no closing cash snapshot", current[4:7]))
             if attempts or smelt is not None:
                 gaps.append((index, ident, "open production", list(attempts), smelt))
+                for material, amount in pending.items():
+                    gaps.append((index, ident, "no closing input snapshot", material, amount))
             metals = set(k for group in (opened, production, closed, purchases, sales, inputs) for k in group
                          if k.endswith(("Ingot", "Ore")))
             for k in metals:
@@ -169,7 +226,8 @@ def cuts(data):
                 gaps.append((index, ident, "physical gold", total, net, closed["pack"], closed["bank"]))
             report.append(dict(index=index, saved=bool(b.get("pair")), actor=ident, role=person[4], bills=dict(journal),
                                aboveGrant=total-journal["Grant"], fresh=production, bought=purchases, sold=sales,
-                               consumed=inputs, smeltLoss=losses, tools=after, worn=spent, broken=broken, held=closed))
+                               consumed=inputs, pendingInputs=pending, smeltLoss=losses, tools=after,
+                               worn=spent, broken=broken, held=closed))
         if sum(r["peerListing"]-r["peerSale"] for r in posted.values()):
             gaps.append((index, "peer bills do not balance"))
     return dict(complete=data["success"], gaps=gaps, periods=report, oreBasis="half ingots", bills="cumulative")

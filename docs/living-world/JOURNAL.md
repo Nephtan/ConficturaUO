@@ -1141,3 +1141,7 @@ check_modes 675 CLI boundaries. Legacy lint using M1-13 with --queue-audit compi
 ## 2026-12-26 03:38 UTC · M1-18 · Hold the split on an incomplete smith attempt and reconcile the same four ingots
 
 [lw167 receipt and second pass](MINING.md#M1-18--cold-interruption-before-the-comparison). One unpaired life. 521 bought, processed and refilled ten. Sold no more, −2g, no earned renewal. 530's occupied attempt crossed the first cut with intact inputs. Gate held as required, two accounting flags. Component review accepted with an outstanding mid-trip quantity check. Release remains open.
+
+## 2026-12-26 03:44 UTC · M1-19 · Hold open craft inputs separately and reconcile carried ore only on its own path
+
+The incomplete smith attempt in lw167 remains a hard stop. Four physical inputs survived, three used on a new job. A removed stack fails both metal and custody checks. Stock carries an intact load only over matching parent, asset and lot witnesses. check_provenance passed eleven archived receipts and rejected all 18 altered cold ore cases. check_work_pair still accepts lw163 and both check_work_pair and check_tool_access reject the incomplete lw167 prefix. See [MINING](MINING.md) for reproducible checks and the distinction between inventory and earned credit. No gameplay or pressure change.
