@@ -81,6 +81,26 @@ def check():
     assert accepts(*tracked) is True
     pack = (*tracked, "--ore-banks", "--iron-ask", "--pair-work", "forward", "--pack-iron")
     smelt = (*pack[:-1], "--value-smelt")
+    elapsed = (*pack[:-1], "--common", "2", "--return-window")
+    fixed = (*elapsed, "--fixed-smelt")
+    assert accepts(*elapsed) is True and accepts(*fixed) is True
+    assert accepts(*smelt, "--fixed-smelt") is not True
+    assert accepts(*pack, "--fixed-smelt") is not True
+    checks += 4
+    for missing in ("--return-window", "--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner",
+                    "--keep-register", "--journey", "--tool-access", "--continuity", "--cold", "--chain",
+                    "--cycle", "--checkout", "--slots"):
+        assert accepts(*(v for v in fixed if v != missing)) is not True
+        checks += 1
+    for more in (("--pack-iron",), ("--value-smelt",), ("--common", "0"), ("--common", "1"),
+                 ("--pair-work", "reverse"), ("--request-gate",), ("--ore-pair",), ("--refill-pair",),
+                 ("--revisit-pair",), ("--people", "10"), ("--seconds", "960"), ("--queue-audit",),
+                 ("--arm", "disabled"), ("--cpu", "six"), ("--arch", "x64"), ("--world", "empty"),
+                 ("--profile",), ("--other-reader",), ("--overlay", "changed")):
+        assert accepts(*fixed, *more) is not True
+        checks += 1
+    assert accepts(*(v for v in fixed if v != "--keep-register"), "--reuse-register", "lw219") is not True
+    checks += 1
     assert accepts(*smelt) is True and accepts(*smelt, "--pair-work", "reverse") is True
     assert accepts(*pack, "--value-smelt") is not True
     assert accepts(*pack[:-3], "--value-smelt") is not True

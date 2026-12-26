@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T19:58:43Z",
-  "resume": "M1-57. Close the smith comparison. Verify the smallest save-first return candidate with the supported choice fixed across both paths, then register independent earned-renewal starts. Retain the same G3 criterion, controls and stops. No resuming prior lives, new buyer, price, cap, schedule or adoption.",
+  "updated": "2026-12-26T20:01:57Z",
+  "resume": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-57. Close the smith comparison. Verify the smallest save-first return candidate with the supported choice fixed across both paths, then register independent earned-renewal starts. Retain the same G3 criterion, controls and stops. No resuming prior lives, new buyer, price, cap, schedule or adoption.",
+      "next": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
       "reports": [
         "E1",
         "E2",
@@ -281,7 +281,8 @@
         "M1-54",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     {
@@ -836,7 +837,8 @@
         "M1-54",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     "professionLivelihoods": {
@@ -944,7 +946,8 @@
         "M1-54",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     "residentExchange": {
@@ -982,7 +985,8 @@
         "M1-54",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     "residentHomeVendors": {
@@ -1191,7 +1195,8 @@
         "M1-50",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     "restoreRollback": {
@@ -1308,7 +1313,8 @@
         "M1-50",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ]
     },
     "cleanShutdown": {
@@ -1820,7 +1826,8 @@
         "M1-54",
         "M1-55",
         "M1-56",
-        "M1-57"
+        "M1-57",
+        "M1-58"
       ],
       "exposure": {
         "admission": 6,
@@ -1831,7 +1838,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-57. Close the smith comparison. Verify the smallest save-first return candidate with the supported choice fixed across both paths, then register independent earned-renewal starts. Retain the same G3 criterion, controls and stops. No resuming prior lives, new buyer, price, cap, schedule or adoption.",
+      "next": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -2145,6 +2152,28 @@
         "workAfterPurchase": false,
         "renewals": 0,
         "decision": "Supported mechanism for the next guarded candidate only. No further remnant comparison, broad adoption or M1 credit."
+      },
+      "fixedWorkshop": {
+        "ids": [
+          "lw220",
+          "lw221"
+        ],
+        "order": [
+          "control",
+          "elapsed"
+        ],
+        "command": "python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2 --fixed-smelt",
+        "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
+        "inputLogic": "8169e0dff86e0e4ff93bd659a52aa1fb8d468dfe1086a9746c18cd2a6b2a0ce5",
+        "cut": "G3 verified production. Existing 12 valid starts and an intact published unsold iron lot for an elapsed sibling. No income screen. 7201 seconds minimum on all three clocks. Two more saved work periods per path, unsaved reader only.",
+        "required": 2,
+        "maximum": 2,
+        "independent": true,
+        "unconditionalP14": true,
+        "noReplacements": true,
+        "closed": false,
+        "adopted": false,
+        "results": {}
       }
     }
   },
@@ -4963,6 +4992,18 @@
       "committedRulesChanged": false,
       "adopted": false,
       "renewal": 0
+    },
+    "M1-58": {
+      "utc": "2026-12-26T20:01:57Z",
+      "summary": "Two earnings tests with a fixed workshop choice",
+      "receipts": [],
+      "starts": [
+        "lw220",
+        "lw221"
+      ],
+      "maximum": 2,
+      "component": "lw219",
+      "adopted": false
     }
   }
 }

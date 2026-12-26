@@ -18,6 +18,9 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("fixed_smelt"):
+        assert options["return_window"] and not options.get("pack_iron") and not options.get("value_smelt")
+        assert not options.get("reuse_register")
     if options.get("pack_iron") or options.get("value_smelt"):
         assert not (options.get("pack_iron") and options.get("value_smelt"))
         assert options["iron_ask"] and not options["return_window"] and options["arm"] == "native"

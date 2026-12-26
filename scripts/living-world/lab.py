@@ -366,10 +366,10 @@ def prepare(meta, args):
                 import iron_lots
                 iron_lots.install(sys.modules[__name__], meta)
                 env["LW_LOTS"] = "0"
-            if args.value_smelt:
+            if args.value_smelt or args.fixed_smelt:
                 import iron_inputs
                 iron_inputs.install(sys.modules[__name__], meta, recorded=True)
-                env["LW_REMNANT"] = "0"
+                env["LW_REMNANT"] = "1" if args.fixed_smelt else "0"
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -651,6 +651,9 @@ def launch(meta, args, env, index, write):
             event.update(ask=env["LW_ASK"] == "1", elapsed=index > args.common and
                          meta["workPair"]["arms"][-1]["name"] == "elapsed")
             require(event["ask"] and flag == "elapsed", "Different candidate in return window")
+            if args.fixed_smelt:
+                event["remnant"] = env["LW_REMNANT"] == "1"
+                require(event["remnant"], "Workshop input choice changed before return")
         else:
             event[flag] = env["LW_" + flag.upper()] == "1"
             if args.pack_iron or args.value_smelt:
@@ -1032,7 +1035,7 @@ def launch(meta, args, env, index, write):
         if args.pack_iron:
             import iron_lots
             require(iron_lots.observed(event, True), "Changed packing mode or invalid decision witness")
-        if args.value_smelt:
+        if args.value_smelt or args.fixed_smelt:
             import iron_inputs
             require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
         if (args.return_window or args.pack_iron or args.value_smelt) and write:
@@ -1136,6 +1139,7 @@ def main():
     parser.add_argument("--iron-ask", action="store_true", help="Matched personal iron ask from the same admission")
     parser.add_argument("--pack-iron", action="store_true", help="Compare miner packing with the same personal ask")
     parser.add_argument("--value-smelt", action="store_true", help="Compare whole iron purchases beside owned smelt")
+    parser.add_argument("--fixed-smelt", action="store_true", help="Keep this choice fixed on both return paths")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
@@ -1213,6 +1217,8 @@ def main():
     require(not args.value_smelt or (args.iron_ask and not args.return_window and not args.pack_iron and
                                      args.arm == "native" and not args.reuse_register and __debug__),
             "Compare only workshop remnants from a fresh guarded admission")
+    require(not args.fixed_smelt or (args.return_window and not args.value_smelt and not args.pack_iron),
+            "A fixed workshop candidate requires the guarded elapsed comparison")
     require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and
                                  args.common == (2 if args.return_window else 0) and
                                  args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and

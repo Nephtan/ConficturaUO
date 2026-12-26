@@ -49,20 +49,25 @@ def verify(data):
         for b in data["boots"]:
             assert b["access"] and ("oreWitness" in b or not data["success"])
             assert observed(b, "oreWitness" in b)
-        if flag in ("lots", "remnant"):
-            from work_window import replay
-            if flag == "lots":
-                from iron_lots import observed as mode
-                change = data["ironLots"]
-            else:
-                from iron_inputs import observed as mode
-                change = data["ironInputs"]
-                assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
-                assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
-            assert change["LWTown"] == [data["ironAsk"]["LWTown"][1], data["probes"]["Town"]]
-            for b in data["boots"]:
-                assert b["ask"] and mode(b, "oreWitness" in b)
-                assert not b["save"] or "book" in b or not data["success"]
+    fixed = args.get("fixed_smelt", False)
+    if flag in ("lots", "remnant") or fixed:
+        from work_window import replay
+        if flag == "lots":
+            from iron_lots import observed as mode
+            change = data["ironLots"]
+        else:
+            from iron_inputs import observed as mode
+            change = data["ironInputs"]
+            assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
+            assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
+        assert change["LWTown"] == [data["ironAsk"]["LWTown"][1], data["probes"]["Town"]]
+        for b in data["boots"]:
+            if fixed:
+                assert flag == "elapsed" and b["remnant"] and ("oreWitness" in b or not data["success"])
+            assert b["ask"] and mode(b, "oreWitness" in b)
+            assert not b["save"] or "book" in b or not data["success"]
+    elif flag == "elapsed":
+        assert "ironInputs" not in data and not any("remnant" in b for b in data["boots"])
     if conditional:
         assert flag in ("outlet", "revisit", "elapsed") and common == args["periods"] == 2 and args["seconds"] == 480
         if flag == "revisit":
