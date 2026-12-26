@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T11:32:11Z",
-  "resume": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
+  "updated": "2026-12-26T11:49:55Z",
+  "resume": "M1-36 series closed. One earned renewal and one complete trial among three starts. No fourth unchanged enrollment. Inspect the observed lw190 bank-entry vacancy against all comparable cuts. Challenge the dependence on ordinary full-shelf iron disposal within M1, first with retained source and receipts. Preserve P13, unconditional P14 and all guards. No adoption or expansion.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
+      "next": "M1-36 series closed. One earned renewal and one complete trial among three starts. No fourth unchanged enrollment. Inspect the observed lw190 bank-entry vacancy against all comparable cuts. Challenge the dependence on ordinary full-shelf iron disposal within M1, first with retained source and receipts. Preserve P13, unconditional P14 and all guards. No adoption or expansion.",
       "reports": [
         "E1",
         "E2",
@@ -259,7 +259,8 @@
         "M1-32",
         "M1-33",
         "M1-34",
-        "M1-35"
+        "M1-35",
+        "M1-36"
       ]
     },
     {
@@ -792,7 +793,8 @@
         "M1-32",
         "M1-33",
         "M1-34",
-        "M1-35"
+        "M1-35",
+        "M1-36"
       ]
     },
     "professionLivelihoods": {
@@ -878,7 +880,8 @@
         "M1-32",
         "M1-33",
         "M1-34",
-        "M1-35"
+        "M1-35",
+        "M1-36"
       ]
     },
     "residentExchange": {
@@ -1212,7 +1215,8 @@
         "M1-31",
         "M1-33",
         "M1-34",
-        "M1-35"
+        "M1-35",
+        "M1-36"
       ]
     },
     "cleanShutdown": {
@@ -1444,8 +1448,8 @@
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
-        "study": "M1-26",
-        "fourActorProgress": "Verified at cut only. Four later releases unknown. Ten-person case open.",
+        "study": "M1-36",
+        "fourActorProgress": "lw192 last 3 to 4 included four claims, three releases and 24 verified steps. Two earlier shop visits. Four final outcomes unresolved. Ten-person case open.",
         "approvalToContinue": false
       }
     },
@@ -1701,7 +1705,8 @@
         "M1-32",
         "M1-33",
         "M1-34",
-        "M1-35"
+        "M1-35",
+        "M1-36"
       ],
       "exposure": {
         "admission": 6,
@@ -1712,9 +1717,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
+      "next": "M1-36 series closed. One earned renewal and one complete trial among three starts. No fourth unchanged enrollment. Inspect the observed lw190 bank-entry vacancy against all comparable cuts. Challenge the dependence on ordinary full-shelf iron disposal within M1, first with retained source and receipts. Preserve P13, unconditional P14 and all guards. No adoption or expansion.",
       "confirmed": 1,
-      "firstBreak": "lw191 P13 before a second mature buyer comparison or renewal, no generation 3. Retain all starters.",
+      "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1896,13 +1901,14 @@
           "lw190"
         ],
         "censored": [
-          "lw191"
+          "lw191",
+          "lw192"
         ],
         "candidateData": "370c8d91d3257f104225605a299cd1cabaaea846",
         "unconditionalP14": true,
         "adopted": false,
         "component": "lw189",
-        "next": "lw192",
+        "next": null,
         "heldAt": 3,
         "require": "ordinary unfinished work, 12 live smith starts, personal unsold previously posted regular iron",
         "fork": "Immediate then at least 7201s real elapsed after shared cut. No pay or work during gap.",
@@ -1911,7 +1917,8 @@
           480,
           480,
           480
-        ]
+        ],
+        "closed": true
       }
     }
   },
@@ -4229,6 +4236,39 @@
         "unconditionalP14": true,
         "adopted": false
       }
+    },
+    "M1-36": {
+      "utc": "2026-12-26T11:49:55Z",
+      "summary": "P14 upheld despite verified travel and two shop visits",
+      "receipts": [
+        "lw192.json.gz"
+      ],
+      "source": "b2fe0be6badb917dcbb2841572bf807edcd3364a",
+      "life": "lw-0/521",
+      "terminal": "P14",
+      "pressure": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "ramp": {
+        "claims": 7,
+        "releases": 3,
+        "renewals": 59,
+        "plannedSteps": 48,
+        "completedVisits": 2,
+        "finalOpen": 4
+      },
+      "cutMs": 346218,
+      "credit": 0,
+      "savedWork": 0,
+      "unsavedNet": 11,
+      "shovelUses": 36,
+      "unsavedPeerUnits": 19,
+      "unsavedFill": 4,
+      "unsavedShieldGold": 42
     }
   }
 }

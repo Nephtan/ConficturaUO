@@ -9,6 +9,8 @@ from check_work_pair import rows
 
 
 def replay(stopped, other):
+    if stopped["args"]["label"] == "lw192":
+        return turnover_cut(stopped, other)
     if stopped["args"]["label"] == "lw181":
         return observed_legs(stopped, other)
     price = stopped["args"]["label"] == "lw186"
@@ -263,6 +265,145 @@ def first_period(stopped):
                 held=ask["units"], eligibleCeilingMs=ask["eligibleCeilingMs"], exposed=False)
 
 
+def same_candidate(data, earlier):
+    assert earlier["args"]["label"] == "lw190" and earlier["success"] and not data["success"]
+    assert (data["args"] | {"label": "lw190"}) == earlier["args"]
+    for k in ("dataTree", "helperPins", "runner", "edits", "truth", "configuration", "changes", "register",
+              "coreInputs", "dependencies", "ironAsk", "oreBanks", "flow", "tradeAudit", "journey",
+              "manualWriter", "probes", "input"):
+        assert data[k] == earlier[k], k
+    cut = data["boots"][-1]
+    assert data["boots"][0]["pair"]["manifest"] != earlier["boots"][0]["pair"]["manifest"]
+    assert cut["forced"] and not any(k in cut for k in ("pair", "book", "publication"))
+    assert not any(k in data for k in ("miningCut", "workPair", "window"))
+
+
+def turnover_cut(data, earlier):
+    """lw192. Distinguish a new leg by the same actor from survival of the old claim."""
+    from check_cycle import mining_generation, samples
+    from check_walks import analyze
+    from iron import trace
+    same_candidate(data, earlier)
+    assert data["stop"] == "Growth of reserved"
+    admission, cut = data["boots"]
+    mining_generation(data, admission)
+    log, evidence = rows(cut), analyze(data)[1]
+    assert not evidence["complete"] and log[-1] == ["346219", "flush", "0", "10000000", "76", "False"]
+    assert not rising(cut["rows"], ("queue", "handles"))
+    assert not rising(admission["rows"], ("queue", "handles")) and not rising(admission["queues"], (1, 2, 3))
+    assert rising(cut["queues"], (1, 2, 3)) == [(1, 62, 3, [0, 1, 2, 3, 4])]
+    assert [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"] == cut["queues"]
+    assert evidence["exits"] == {"release": 23, "expire": 16, "open": 4}
+    assert (evidence["totals"]["passed"], evidence["totals"]["verified"]) == (831, 830)
+    assert evidence["segments"][24]["counts"]["unverified"] == 1
+    arrived = 0
+    for v in log:
+        if v[1] != "spot" or v[3] != "held":
+            continue
+        ms = int(v[0])
+        claim, = [s for s in evidence["segments"] if s["actor"] == int(v[2]) and s["epoch"] == int(v[4])
+                  and s["first"] <= ms and (s["last"] is None or s["last"] > ms)]
+        if claim["arrived"] is not None and claim["arrived"] <= ms:
+            assert v[5:9] == v[11:] and int(v[9]) > int(v[10])
+            arrived += 1
+    assert arrived == 49
+
+    # Replay the last five readings independently from the last zero. Every
+    # movement must join to a real action at the expected position. Retries
+    # delimit two attempts even if both choose exactly the same destination.
+    active, held, end, counts, history, witnesses = {}, {}, {}, Counter(), [], []
+    after = cut["queues"][-5][0]
+    assert after == 325673 and cut["queues"][-2][0] == 340968
+    for v in log:
+        ms, tag = int(v[0]), v[1]
+        if ms <= after:
+            continue
+        if tag == "queues":
+            assert not end and held.keys() == active.keys() and len(held) == int(v[4])
+            witnesses.append(tuple(sorted(held.values())))
+            held.clear()
+        if tag not in ("lease", "spot", "walk", "act", "leg"):
+            continue
+        who = int(v[2])
+        suffix = ms > 340968
+        if tag == "lease":
+            counts[suffix, v[3]] += 1
+            if v[3] == "release":
+                active.pop(who)["released"] = ms
+        elif tag == "spot" and v[3] != "visit":
+            point, dest = tuple(map(int, v[11:])), tuple(map(int, v[5:9]))
+            assert int(v[9]) > int(v[10])
+            if v[3] == "claim":
+                assert who not in active
+                active[who] = dict(n=len(history), actor=who, epoch=v[4], origin=point, goal=dest,
+                                   seen=[point], key=None, arrived=None, released=None)
+                history.append(active[who])
+            leg = active[who]
+            assert leg["epoch"] == v[4] and point == leg["seen"][-1] and dest == leg["goal"]
+            if v[3] == "held":
+                held[who] = leg["n"]
+        elif tag == "walk":
+            leg = active[who]
+            assert v[3] == leg["epoch"] and all(v[k] == "True" for k in (9, 20, 25))
+            n = len(leg["seen"])-1
+            key = (v[4], v[5], v[7], n+int(v[8]))
+            if not n:
+                leg["key"] = key
+            assert key == leg["key"] and int(v[6]) == n and int(v[8]) > 0
+            assert tuple(map(int, v[10:14])) == leg["seen"][-1] and tuple(map(int, v[17:20])) == leg["goal"][1:]
+            point = tuple(map(int, v[21:25]))
+            assert who not in end and point not in leg["seen"] and point[1:] == tuple(map(int, v[14:17]))
+            leg["seen"].append(point)
+            end[who] = point
+            counts[suffix, "step"] += 1
+        elif tag == "act" and who in end:
+            assert tuple(map(int, v[4:8])) == end.pop(who)
+        elif tag == "leg" and v[3] == "arrived":
+            leg = active[who]
+            assert v[4] == leg["epoch"] and leg["seen"][-1] == leg["goal"] == tuple(map(int, v[8:12]))
+            leg["arrived"] = ms
+    assert not end and witnesses == [(0,), (0, 1), (0, 1, 2), (0, 3, 5, 6)]
+    assert [counts[False, k]+counts[True, k] for k in ("claim", "release", "renew", "step")] == [7, 3, 59, 48]
+    assert [counts[True, k] for k in ("claim", "release", "step")] == [4, 3, 24]
+    assert [len(x["seen"])-1 for x in history] == [26, 1, 0, 11, 6, 2, 2]
+    assert [x["actor"] for x in history] == [542, 521, 530, 521, 530, 530, 547]
+    assert [x["released"] for x in history] == [None, 341188, 341388, None, 344839, None, None]
+    assert [x["arrived"] for x in history] == [342200, 335695, None, None, 344231, None, None]
+    visits = [(x["actor"], x["epoch"], x["need"], x["payments"]) for x in evidence["service"]
+              if x["ms"] > after and x["link"] is not None and x["samePersonAndPlace"]]
+    assert visits == [(521, 9, "None", []), (530, 34, "Deliver", [("Sale", 21)])]
+    assert [int(r[0]) for r in log if r[1:4] == ["route", "530", "crowded"] and int(r[0]) > after] == [
+        340575, 340983, 341388]
+    depart = [r[2] for r in log if r[0:2] == ["341793", "walk"]]
+    assert depart == ["530", "521", "542"]
+
+    # The completed extraction and payments have no matching work save.
+    work = trace(data)
+    assert work["gaps"] == [(1, "missing closing observation")]
+    assert [(x["units"], x["gold"], x["buyer"]) for x in work["transfers"]] == [(10, 10, 530), (9, 9, 530)]
+    assert len(work["asks"]) == 2 and all(x["transferHook"] and x["qualifiedOrPaid"] == [530] for x in work["asks"])
+    assert [(x["fromPeer"], x.get("sale", {}).get("paid")) for x in work["attempts"][-3:]] == [
+        (8, 21), (2, None), (8, 21)]
+    assert not work["extraction"]["remainingOre"] and not work["remainingTracedIron"]
+    sale, = [x for x in work["receipts"] if x["actor"] == 521]
+    products = [x["production"] for x in [sale]+work["transfers"]]
+    charges = [v for product in products for v in product["charged"]]
+    assert len(charges) == len(set(q[:2] for q in charges)) == 14 and {q[2] for q in charges} == {1073757366}
+    assert sum(x["lostHalfIngots"] for x in products) == 10
+    assert [int(r[10]) for r in log if r[1:3] == ["shelf", "521"] and r[7] == "IronIngot"] == [59, 63]
+    bills = [(r[4], *map(int, r[6:11])) for r in log if r[1:3] == ["bill", "521"] and r[5] == "Settled"]
+    assert bills == [("Grant", 0, 0, 1, 1000, 0), ("Purchase", 65603, 1073757366, 1, 12, 0),
+                     ("Sale", 65610, 1073760854, 4, 4, 0), ("Sale", 530, 1073760281, 10, 10, 0),
+                     ("Sale", 530, 1073760328, 9, 9, 0)]
+    last = list(samples(log))[-1]
+    assert last["assets"][1073757366][7] == "36" and last["assets"][1073760328][0] == "530"
+    assert last["assets"][1073760328][4] == "1" and last["assets"][1073770498][:2] == ("530", "bank")
+    assert [last["people"][k]["cash"]+last["people"][k]["bank"] for k in (521, 530, 542, 547)] == [
+        1011, 976, 1000, 940]
+    return dict(surveys=witnesses, steps=48, finalIntervalSteps=24, service=visits,
+                open=sorted(active), unsavedMinerNet=11, savedWork=0)
+
+
 def renewal_cut(data, earlier):
     """Two saved generations and an interrupted second work period. No sibling exists."""
     from check_cycle import mining, mining_generation, samples
@@ -270,15 +411,8 @@ def renewal_cut(data, earlier):
     from iron import trace
     from smith_inputs import allocate
     from work_pair import frames
-    assert earlier["args"]["label"] == "lw190" and (data["args"] | {"label": "lw190"}) == earlier["args"]
-    for k in ("helperPins", "runner", "edits", "truth", "configuration", "changes", "register",
-              "coreInputs", "dependencies", "ironAsk", "oreBanks", "flow", "tradeAudit", "journey",
-              "manualWriter", "probes", "input"):
-        assert data[k] == earlier[k], k
+    same_candidate(data, earlier)
     admission, work, cut = data["boots"]
-    assert admission["pair"]["manifest"] != earlier["boots"][0]["pair"]["manifest"]
-    assert cut["forced"] and not any(k in cut for k in ("pair", "book", "publication"))
-    assert not any(k in data for k in ("miningCut", "workPair", "window"))
     for saved in (admission, work):
         mining_generation(data, saved)
         assert not rising(saved["rows"], ("queue", "handles")) and not rising(saved["queues"], (1, 2, 3))
