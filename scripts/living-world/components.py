@@ -87,6 +87,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
     if ore:
+        import ore_banks
         import ore_outlet
         import tool_access
         lab.require(not any((h28, options, trial, schedule, dialogue)), "Separate mining cases")
@@ -102,12 +103,15 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["probes"] = {}
         tool_access.install(lab, meta)
         ore_outlet.install(lab, meta, component=True)
+        ore_banks.install(lab, meta, files)
+        files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
         files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
         inputs["OreTransition"] = (lab.here / "OreTransition.cs.txt").read_bytes()
+        inputs["OreBankChecks"] = (lab.here / "OreBankChecks.cs.txt").read_bytes()
         meta["cases"] = ["OreControl", "OreNoLead", "OreRefusal", "OreOnce", "OreLoad", "OrePayout",
                          "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot",
-                         "OreMid", "OreBirth", "OreNested", "OreDeposit"]
+                         "OreMid", "OreBirth", "OreNested", "OreDeposit", "OreBankChecks"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T04:39:32Z",
-  "resume": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
+  "updated": "2026-12-26T04:51:07Z",
+  "resume": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
+      "next": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -244,7 +244,8 @@
         "M1-18",
         "M1-19",
         "M1-20",
-        "M1-21"
+        "M1-21",
+        "M1-22"
       ]
     },
     {
@@ -762,7 +763,8 @@
         "M1-18",
         "M1-19",
         "M1-20",
-        "M1-21"
+        "M1-21",
+        "M1-22"
       ]
     },
     "professionLivelihoods": {
@@ -833,7 +835,8 @@
         "M1-18",
         "M1-19",
         "M1-20",
-        "M1-21"
+        "M1-21",
+        "M1-22"
       ]
     },
     "residentExchange": {
@@ -1153,7 +1156,8 @@
         "M1-18",
         "M1-19",
         "M1-20",
-        "M1-21"
+        "M1-21",
+        "M1-22"
       ]
     },
     "cleanShutdown": {
@@ -1622,7 +1626,8 @@
         "M1-18",
         "M1-19",
         "M1-20",
-        "M1-21"
+        "M1-21",
+        "M1-22"
       ],
       "exposure": {
         "admission": 6,
@@ -1633,7 +1638,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
+      "next": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
       "confirmed": 0,
       "firstBreak": "lw171 paid once through a full alternative trip, short 2g, no remembered success on next expiry. Shared ore reset before due affects all participants.",
       "pausedHypotheses": [
@@ -1727,6 +1732,13 @@
         ],
         "proof": "lw166 prepared. Three failed checks lw168. lw169 and lw170 rechecked exact terms and release.",
         "comparison": "lw167 stopped before split. lw171 actual alternative paid, control stopped before exposure. Close inquiry variants.",
+        "adopted": false
+      },
+      "oreContinuity": {
+        "study": "M1-22",
+        "trial": true,
+        "prepared": "lw172/lw173",
+        "next": "lw174",
         "adopted": false
       }
     }
@@ -3637,6 +3649,31 @@
         "earlySmith": 10
       },
       "matchedExposure": false,
+      "confirmed": 0,
+      "adoption": false
+    },
+    "M1-22": {
+      "utc": "2026-12-26T04:51:07Z",
+      "summary": "Carry the native ore bank across paired cold tests without observing through a refresh",
+      "receipts": [
+        "lw172.json.gz",
+        "lw173.json.gz"
+      ],
+      "parent": "21927368571cc377785d5e1688a5184dc65a910a",
+      "scope": "Disposable OreAndStone only",
+      "prepared": {
+        "172": [
+          16,
+          16
+        ],
+        "173": [
+          16,
+          16
+        ]
+      },
+      "negative": 12,
+      "clockMismatchSeconds": 1029.7569477,
+      "next": "lw174",
       "confirmed": 0,
       "adoption": false
     }

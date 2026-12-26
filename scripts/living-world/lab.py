@@ -345,6 +345,9 @@ def prepare(meta, args):
         if args.trade_audit:
             import trade_audit
             trade_audit.install(sys.modules[__name__], meta, args.refill_pair)
+        if args.ore_banks:
+            import ore_banks
+            ore_banks.install(sys.modules[__name__], meta)
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -533,7 +536,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
@@ -940,6 +943,9 @@ def launch(meta, args, env, index, write):
             pause, drain, freq = map(int, (folder / "second.tsv").read_text().split())
             require(event["pair"]["sequence"] == 2 and len(event["strategies"]) == 2, "Second save not confirmed")
             event.update(secondPause=round(1000*pause/freq, 4), secondDrain=round(1000*drain/freq, 4))
+    if args.ore_banks:
+        import ore_banks
+        ore_banks.witness(sys.modules[__name__], event)
     if args.links:
         import boundaries
         headroom()
@@ -1031,6 +1037,7 @@ def main():
     parser.add_argument("--tool-access", action="store_true")
     parser.add_argument("--refill-pair", action="store_true")
     parser.add_argument("--ore-pair", action="store_true", help="Compare one post-expiry outing from the same generation")
+    parser.add_argument("--ore-banks", action="store_true", help="Preserve shared ore in the disposable mining pair")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1094,6 +1101,9 @@ def main():
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
     require(not args.careers or (args.field_trace and args.district == 14 and not args.service_origin and
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
+    require(not args.ore_banks or (args.follow_miner and args.tool_access and args.journey and not args.pair_work
+                                   and not args.common and not args.ore_pair and not args.refill_pair and __debug__),
+            "Shared ore continuity requires a single guarded Umbra mining life")
     require(not args.ore_pair or (args.probe == "Town" and args.world == "frozen" and args.cold and
                                   args.continuity and args.journey and args.tool_access and args.trade_audit and
                                   args.keep_register and args.pair_work and args.common == (2 if args.follow_miner else 1) and

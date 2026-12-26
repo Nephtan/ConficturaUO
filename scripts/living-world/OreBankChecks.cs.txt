@@ -1,0 +1,143 @@
+// Prepared, in-memory cases only. No edits to saved games or the machine clock.
+using System;
+using System.IO;
+using System.Xml.Serialization;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Engines.Harvest;
+using Server.Items;
+using Server.Mobiles;
+
+namespace ConficturaLab
+{
+    public static class OreBankChecks
+    {
+        public static void Rules() { BasketCases.OreBankTest(); }
+    }
+
+    public static partial class BasketCases
+    {
+        private static bool EqualSites(long[] a, long[] b)
+        {
+            if (a.Length != b.Length)
+                return false;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i])
+                    return false;
+            return true;
+        }
+
+        private static ResidentState CopyOreState(ResidentState state)
+        {
+            XmlSerializer serializer = new XmlSerializer(typeof(ResidentState));
+            using (MemoryStream stream = new MemoryStream())
+            {
+                serializer.Serialize(stream, state.Snapshot());
+                stream.Position = 0;
+                return (ResidentState)serializer.Deserialize(stream);
+            }
+        }
+
+        private static void RejectCut(long[] cut, int at, long value)
+        {
+            long[] bad = cut == null ? null : (long[])cut.Clone();
+            if (bad != null)
+                bad[at] = value;
+            try
+            {
+                HarvestBank.OpenOre(bad, 7);
+            }
+            catch (InvalidDataException)
+            {
+                Check(Mining.System.OreAndStone.Banks.Count == 0, "partial ore restore");
+                return;
+            }
+            throw new Exception("Invalid cut accepted " + at);
+        }
+
+        public static void OreBankTest()
+        {
+            Setup();
+            HarvestDefinition def = Mining.System.OreAndStone;
+            Map map = Map.Sosaria;
+            PlayerMobile player = new PlayerMobile();
+            player.MoveToWorld(new Point3D(2688, 3277, 0), map);
+            if (player.Backpack == null)
+                player.AddItem(new Backpack());
+            ResidentMobile resident = new ResidentMobile("test", "miner", "one");
+            long due = DateTime.Now.AddMinutes(12).Ticks;
+            long past = DateTime.Now.AddSeconds(-5).Ticks;
+            long[] seed = new long[] {
+                1, 7, 4,
+                1, 335, 409, 34, 24, due, 0, 0,
+                1, 336, 409, 29, 29, 0, 0, 0,
+                1, 337, 409, 15, 5, due, 1, 1,
+                1, 338, 409, 18, 0, past, 2, 3
+            };
+            RejectCut(null, 0, 0);
+            RejectCut(seed, 0, 2);
+            RejectCut(seed, 1, 6);
+            RejectCut(seed, 2, 5);
+            RejectCut(seed, 3, 127);
+            RejectCut(seed, 12, 335);
+            RejectCut(seed, 13, -1);
+            RejectCut(seed, 22, 35);
+            RejectCut(seed, 23, 16);
+            RejectCut(seed, 24, 0);
+            RejectCut(seed, 25, -1);
+            RejectCut(seed, 26, 10);
+            HarvestBank.OpenOre(seed, 7);
+            HarvestBank full = def.GetBank(map, 2689, 3276);
+            ProspectorsTool tool = new ProspectorsTool();
+            player.Backpack.DropItem(tool);
+            Waypoint target = null;
+            foreach (Waypoint candidate in Waypoint.Terrain(map, 2689, 3276))
+                if (candidate.Purpose == SiteUse.Mountain)
+                    target = candidate;
+            Check(target != null, "terrain");
+            int uses = tool.UsesRemaining;
+            tool.OnDoubleClick(player);
+            player.Target.Invoke(player, target.HarvestTarget());
+            Check(tool.UsesRemaining == uses-1 && full.Current == 29 && full.DefaultVein == def.Veins[0] &&
+                full.Vein == def.Veins[1], "prospecting a full bank");
+            seed[18] = 1;
+            ResidentState state = new ResidentState { Sequence = 7 };
+            ResidentState closed = CopyOreState(state);
+            Check(EqualSites(seed, closed.OreTrial) && def.GetBank(map, 2704, 3276).RestoredCount == 0,
+                "passive snapshot");
+            def.Banks.Clear();
+            HarvestBank.OpenOre(closed.OreTrial, closed.Sequence);
+            Check(EqualSites(seed, HarvestBank.OreCut(7)), "roundtrip");
+            HarvestBank shared = def.GetBank(map, 2696, 3276);
+            HarvestBank other = def.GetBank(map, 2703, 3279);
+            Check(other == shared && shared.Current == 5, "same cell");
+            shared.Consume(1, player);
+            for (int i = 0; i < 4; ++i)
+                other.Consume(1, resident);
+            Check(shared.Current == 0 && other.Current == 0 && shared.RestoredCount == 0 &&
+                def.GetBank(map, 2687, 3276).Current == 24, "shared depletion");
+            full = def.GetBank(map, 2688, 3276);
+            Check(full.Current == 29 && full.Vein == def.Veins[1] && full.DefaultVein == def.Veins[0],
+                "lost prospect");
+            HarvestBank distant = def.GetBank(Map.Lodor, 2696, 3276);
+            int distantTotal = distant.Current;
+            distant.Consume(1, player);
+            Check(distant != shared && distant.Current == distantTotal-1 && shared.Current == 0, "other map");
+            state.Sequence = 8;
+            ResidentState next = CopyOreState(state);
+            Check(next.OreTrial[2] == 5 && next.OreTrial[3] == 0 && next.OreTrial[31] == 0 &&
+                next.OreTrial[32] == due && EqualSites(seed, closed.OreTrial),
+                "deadline changed or previous mutated");
+            def.Banks.Clear();
+            HarvestBank.OpenOre(next.OreTrial, next.Sequence);
+            Check(EqualSites(next.OreTrial, HarvestBank.OreCut(8)) &&
+                def.GetBank(Map.Lodor, 2696, 3276).Current == distantTotal-1, "later cut or map changed");
+            HarvestBank expired = def.GetBank(map, 2704, 3276);
+            Check(expired.RestoredCount == 0 && expired.Current == 18 && expired.Current == 18 &&
+                expired.DefaultVein == expired.Vein && expired.RestoredCount == 1, "due exactly once");
+            Check(def.GetBank(map, 2696, 3276).Current == 0, "premature supply");
+            Console.WriteLine("five cells, two maps, two XML cuts, full prospect cost one, shared 5 to 0, one due, 12 rejects");
+            Console.WriteLine("OreBankChecks verified");
+        }
+    }
+}

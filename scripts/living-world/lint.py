@@ -128,6 +128,11 @@ with lab.exclusive():
                             sys.argv.remove("--refill-pair")
                             lab.require("--tool-access" in sys.argv, "Missing matched access")
                         trade_audit.install(lab, meta, refill)
+                    if "--ore-banks" in sys.argv:
+                        import ore_banks
+                        sys.argv.remove("--ore-banks")
+                        ore_banks.install(lab, meta)
+                        files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

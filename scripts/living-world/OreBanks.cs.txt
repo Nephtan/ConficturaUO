@@ -1,0 +1,101 @@
+// Disposable four-person lab only. Preserve the existing ore banks inside the paired save.
+// Current, Vein and DefaultVein can respawn a bank and consume RNG. Never read them here.
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Server.Engines.Harvest
+{
+    public partial class HarvestBank
+    {
+        private const int Width = 8;
+        private const int MaxSites = 512;
+
+        private static void Expect(bool ok)
+        {
+            if (!ok)
+                throw new InvalidDataException("Invalid ore bank cut");
+        }
+
+        private static HarvestDefinition DefinitionForCut()
+        {
+            HarvestDefinition def = Mining.System.OreAndStone;
+            Expect(def.BankWidth == 8 && def.BankHeight == 8 && def.MinTotal == 10 && def.MaxTotal == 34 &&
+                def.Veins.Length == 10);
+            return def;
+        }
+
+        // A separate constructor avoids GetBank's random draws. Only the lab's cold reader uses it.
+        private HarvestBank(HarvestDefinition def, long[] cut, int at)
+        {
+            m_Definition = def;
+            m_Maximum = checked((int)cut[at+3]);
+            m_Current = checked((int)cut[at+4]);
+            long ticks = cut[at+5];
+            Expect(m_Maximum >= def.MinTotal && m_Maximum <= def.MaxTotal && m_Current >= 0 &&
+                m_Current <= m_Maximum && (ticks > 0 || m_Current == m_Maximum && ticks == 0));
+            m_NextRespawn = ticks == 0 ? DateTime.MinValue : new DateTime(ticks, DateTimeKind.Local);
+            int normal = checked((int)cut[at+6]), actual = checked((int)cut[at+7]);
+            Expect(normal >= 0 && normal < def.Veins.Length && actual >= 0 && actual < def.Veins.Length);
+            m_DefaultVein = def.Veins[normal];
+            m_Vein = def.Veins[actual];
+        }
+
+        internal static long[] OreCut(long sequence)
+        {
+            HarvestDefinition def = DefinitionForCut();
+            List<long[]> sites = new List<long[]>();
+            foreach (KeyValuePair<Map, Dictionary<Point2D, HarvestBank>> map in def.Banks)
+            {
+                foreach (KeyValuePair<Point2D, HarvestBank> pair in map.Value)
+                {
+                    HarvestBank bank = pair.Value;
+                    int normal = Array.IndexOf(def.Veins, bank.m_DefaultVein);
+                    int actual = Array.IndexOf(def.Veins, bank.m_Vein);
+                    Expect(sites.Count < MaxSites && bank.m_Definition == def && normal >= 0 && actual >= 0 &&
+                        (bank.m_NextRespawn.Ticks == 0 || bank.m_NextRespawn.Kind == DateTimeKind.Local));
+                    sites.Add(new long[] { map.Key.MapIndex, pair.Key.X, pair.Key.Y, bank.m_Maximum,
+                        bank.m_Current, bank.m_NextRespawn.Ticks, normal, actual });
+                }
+            }
+            sites.Sort(delegate(long[] a, long[] b)
+            {
+                for (int i = 0; i < 3; i++)
+                    if (a[i] != b[i])
+                        return a[i].CompareTo(b[i]);
+                return 0;
+            });
+            List<long> cut = new List<long> { 1, sequence, sites.Count };
+            foreach (long[] site in sites)
+                cut.AddRange(site);
+            return cut.ToArray();
+        }
+
+        internal static void OpenOre(long[] cut, long sequence)
+        {
+            if (sequence == 0 && cut == null)
+                return;
+            Expect(sequence > 0 && cut != null && cut.Length >= 3 && cut[0] == 1 && cut[1] == sequence &&
+                cut[2] >= 0 && cut[2] <= MaxSites && cut.Length == 3 + Width*cut[2]);
+            HarvestDefinition def = DefinitionForCut();
+            Expect(def.Banks.Count == 0);
+            Dictionary<Map, Dictionary<Point2D, HarvestBank>> result =
+                new Dictionary<Map, Dictionary<Point2D, HarvestBank>>();
+            for (int at = 3; at < cut.Length; at += Width)
+            {
+                Expect(cut[at] >= 0 && cut[at] < Map.Maps.Length);
+                Map map = Map.Maps[(int)cut[at]];
+                int x = checked((int)cut[at+1]), y = checked((int)cut[at+2]);
+                Expect(map != null && map != Map.Internal && map.MapIndex == cut[at] &&
+                    x >= 0 && x <= (map.Width-1)/def.BankWidth && y >= 0 && y <= (map.Height-1)/def.BankHeight);
+                Point2D key = new Point2D(x, y);
+                Dictionary<Point2D, HarvestBank> sites;
+                if (!result.TryGetValue(map, out sites))
+                    result.Add(map, sites = new Dictionary<Point2D, HarvestBank>());
+                Expect(!sites.ContainsKey(key));
+                sites.Add(key, new HarvestBank(def, cut, at));
+            }
+            def.Banks = result;
+        }
+    }
+}
