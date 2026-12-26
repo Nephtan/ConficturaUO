@@ -261,6 +261,45 @@ def cold_offers(trial, label, name):
             assert Counter((b, s) for _, b, s, _, age in later["contacts"] if age >= 60000) == {(542, "noorder"): 10}
 
 
+def early_demand(arm, trial):
+    """lw161. The branch with the extra sale never considered a different outlet."""
+    from check_cycle import mining, samples
+    paid = through_save(trial)
+    observed = mining(trial)
+    assert trial["success"] and not observed["gaps"] and observed["charged"] == 21
+    assert len(observed["tools"]) == 1 and not observed["tools"][0].get("rawSales")
+    shared, four, last = [x for x in examine(paid) if x["owner"] == 521]
+    assert shared["transferHook"] and shared["observedMs"] == 263783 and shared["item"] == 1073761284
+    assert four["item"] == 1073778226 and four["units"] == 4 and four["gold"] == 2
+    b, cold = trial["boots"][2:]
+    rows = [v.split("\t") for v in b["town"]]
+    decisions = [v[4] for v in rows if v[1:4] == ["reason", "521", "ore-outlet"]]
+    unmixed = [int(v[7]) for v in rows if v[1:4] == ["batchstep", "530", "unmixed"]]
+    assets = next(samples([v.split("\t") for v in cold["town"]]))["assets"]
+    raw = {item for item, v in assets.items() if v[:2] == ("521", "pack") and v[3:6] == ("IronOre", "1", "6585")}
+    assert {1073760261, 1073758399} <= assets.keys()
+    assert assets[1073760261][3:6] == ("IronOre", "1", "6583") and assets[1073758399][-1] == "29"
+    assert last["end"] == "restartOrCutoff" and last["eligibleCeilingMs"] < 240000
+    assert last["openedUtc"] > four["openedUtc"] and last["postedMs"] >= four["closedMs"]
+    if arm == "control":
+        assert decisions == ["expired:1073778226:" + str(four["openedUtc"]), "finished:1073778226", "room-or-ore"]
+        assert four["knownExpiry"] and four["eligibleCeilingMs"] == 240000 and not four["qualifiedOrPaid"]
+        assert unmixed == [2, 2] and last["item"] == four["item"] and last["units"] == 4
+        assert raw == {1073778191, 1073778202, 1073778211, 1073778213, 1073778220}
+        assert observed["statements"][-1]["netEarned"] == 0
+    else:
+        assert arm == "outlet" and b["outlet"] and not decisions and unmixed == [0, 0, 0]
+        assert four["transferHook"] and four["qualifiedOrPaid"] == [530] and four["observedMs"] == 152459
+        assert not raw and last["item"] == 1073756405 and last["units"] == 7
+        assert observed["statements"][-1]["netEarned"] == 2
+    work = allocate(paid)
+    assert not work["gaps"] and len(work["attempts"]) == 12
+    bought = [(y["consumed"], x["product"], (x["settlement"] or {}).get("paid"))
+              for x in work["attempts"] for y in x["inputs"] if y["source"] == "peer"]
+    assert bought == [(8, "WoodenKiteShield", 21), (2, "Dagger", None)] + (
+        [] if arm == "control" else [(3, "AssassinSpike", 5), (1, "Dagger", None)])
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw124":
@@ -279,6 +318,8 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if label == "lw161":
+            early_demand(name, trial)
         if label in ("lw155", "lw156"):
             cold_offers(trial, label, name)
         if label in ("lw47", "lw54", "lw55"):

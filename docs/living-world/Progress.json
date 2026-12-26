@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T01:09:34Z",
-  "resume": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
+  "updated": "2026-12-26T01:41:16Z",
+  "resume": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
+      "next": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
       "reports": [
         "E1",
         "E2",
@@ -234,7 +234,8 @@
         "M1-8",
         "M1-9",
         "M1-10",
-        "M1-11"
+        "M1-11",
+        "M1-12"
       ]
     },
     {
@@ -742,7 +743,8 @@
         "M1-7",
         "M1-9",
         "M1-10",
-        "M1-11"
+        "M1-11",
+        "M1-12"
       ]
     },
     "professionLivelihoods": {
@@ -803,7 +805,8 @@
         "M1-8",
         "M1-9",
         "M1-10",
-        "M1-11"
+        "M1-11",
+        "M1-12"
       ]
     },
     "residentExchange": {
@@ -1107,7 +1110,8 @@
         "M1-7",
         "M1-8",
         "M1-10",
-        "M1-11"
+        "M1-11",
+        "M1-12"
       ]
     },
     "cleanShutdown": {
@@ -1566,7 +1570,8 @@
         "M1-8",
         "M1-9",
         "M1-10",
-        "M1-11"
+        "M1-11",
+        "M1-12"
       ],
       "exposure": {
         "admission": 6,
@@ -1577,7 +1582,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
+      "next": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
       "confirmed": 0,
       "firstBreak": "Unsold finished goods, two real expiries and no subsequent productive change. No missed eligible customer established.",
       "pausedHypotheses": [
@@ -1640,16 +1645,18 @@
       },
       "authority": "Jeremy resumed on 2026-12-26. One active development stream with in-session progress checks.",
       "comparisonOutlet": {
-        "first": "lw160",
-        "order": "forward",
-        "status": "forced timer queue stop before generation 2",
-        "arms": 0,
+        "receipts": [
+          "lw160",
+          "lw161"
+        ],
+        "orders": [
+          "forward",
+          "reverse"
+        ],
+        "status": "Retire early fork. One genuine control expiry with prior gathered ore. No eligible changed decision in either study.",
         "exposed": 0,
-        "next": "lw161 reverse",
-        "fresh": true,
-        "independentM1Proof": false,
         "adopted": false,
-        "scope": "isolated, one changed decision after expiry"
+        "scope": "one in-person public inquiry after expiry, consider owned full ore first in a new conditional comparison"
       }
     }
   },
@@ -3336,6 +3343,38 @@
       "refilled": 10,
       "workSaved": false,
       "exposed": false
+    },
+    "M1-12": {
+      "utc": "2026-12-26T01:41:16Z",
+      "summary": "Find the smith's existing material at a real expiration and retain both cold histories",
+      "receipts": [
+        "lw161.json.gz"
+      ],
+      "source": "71965012",
+      "actor": 521,
+      "parent": 2,
+      "orders": [
+        "outlet",
+        "control"
+      ],
+      "net": [
+        2,
+        0
+      ],
+      "eligible": [
+        0,
+        0
+      ],
+      "finishedScan": [
+        0,
+        1
+      ],
+      "rawPaid": [
+        0,
+        0
+      ],
+      "chargesLeft": 29,
+      "verifiedRenewals": 0
     }
   }
 }
