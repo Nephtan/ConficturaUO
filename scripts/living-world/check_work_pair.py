@@ -17,7 +17,7 @@ import shop_scope
 import smith_inputs
 import stock
 import work_exposure
-from work_pair import frames, identity, paths, policy
+from work_pair import frames, identity, paths, policy, visit_mode
 
 
 def rows(event):
@@ -33,7 +33,12 @@ def verify(data):
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < end
     if conditional:
-        assert flag == "outlet" and common == args["periods"] == 2 and args["seconds"] == 480
+        assert flag in ("outlet", "revisit") and common == args["periods"] == 2 and args["seconds"] == 480
+        if flag == "revisit":
+            for b in data["boots"]:
+                assert "oreWitness" in b or not data["success"]
+                assert visit_mode(b, "oreWitness" in b)
+            assert data["oreBanks"]["cut"] == data["probes"]["OreBanks"]
         assert all(b["access"] for b in data["boots"])
         if "miningCut" in data:
             original = {k: v for k, v in data.items() if k != "workPair"}

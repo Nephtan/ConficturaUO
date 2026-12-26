@@ -12,6 +12,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal const string Lead = "ore-retailer";
         internal const string Miss = "unsold-iron";
         private static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_OUTLET") == "1";
+        private static readonly string Revisit = Environment.GetEnvironmentVariable("LW_REVISIT");
+        internal static string Policy { get { return (Enabled ? "1:" : "0:") + (Revisit ?? "-"); } }
 
         private readonly ExperienceRecord m_Stall;
         private readonly Point3D m_Stand;
@@ -21,6 +23,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private RoadGraph.Search m_Path;
         private Point3D m_Start;
         private bool m_Checked, m_Walking, m_Returning, m_Browsed;
+        private int m_PreviousUnits, m_PreviousGold, m_Units, m_Gold;
+        private System.Collections.Generic.Dictionary<Item, int> m_Cargo;
         private Item m_Offered;
         internal bool CheckLoad, AtCounter;
 
@@ -84,6 +88,25 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Memories.Count >= 12 && !person.Memories.Exists(x => x.Key == memory.Key))
                 return false;
             return Acquaintance.Store(person, memory);
+        }
+
+        // One fully paid load and the journey back are one experience. A second visit
+        // cannot issue its own invitation or extend the original lead's expiry.
+        private void Remember(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (Revisit == null || m_PreviousUnits != 0 || m_Cargo == null || m_Cargo.Count != 0 || m_Units <= 0 ||
+                !m_Held.Current(body, person) || !m_Held.Sold || now.Ticks >= m_Stall.ExpiresUtc ||
+                m_Tool != FieldWork.Tool(body, true) || WorkGear.Uses(m_Tool) <= 0 ||
+                person.Memories.Exists(x => x.Key == Lead))
+                return;
+            SettlementRecord bill = person.Transactions[person.Transactions.Count - 1];
+            if (bill.CreatedUtc <= m_Stall.SeenUtc || bill.CreatedUtc > now.Ticks)
+                return;
+            ExperienceRecord visit = new ExperienceRecord { Key = Lead, Subject = m_Stall.Subject,
+                Value = m_Stall.Value, SeenUtc = bill.CreatedUtc, ExpiresUtc = m_Stall.ExpiresUtc,
+                Fact = m_Stall.Fact + ":" + m_Units + ":" + m_Gold };
+            if (Store(person, visit))
+                Report(body, "paid-visit:" + visit.Subject + ":" + m_Units + ":" + m_Gold + ":" + visit.SeenUtc);
         }
 
         internal static void SawShelf(ResidentMobile body, ResidentRecord person, Waypoint site,
@@ -170,7 +193,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Decline(body, "unknown");
             string[] source = stall.Fact.Split(':');
             int x, y, z, toolId, retail, cost;
-            if (source.Length != 6 || !Int32.TryParse(source[0], out x) || !Int32.TryParse(source[1], out y) ||
+            int previousUnits = 0, previousGold = 0;
+            bool known = source.Length == 8 && Revisit != null;
+            if (known && (!Int32.TryParse(source[6], out previousUnits) || previousUnits <= 0 ||
+                !Int32.TryParse(source[7], out previousGold) || previousGold <= 0))
+                return Decline(body, "invalid-visit");
+            if ((!known && source.Length != 6) || !Int32.TryParse(source[0], out x) || !Int32.TryParse(source[1], out y) ||
                 !Int32.TryParse(source[2], out z) || !Int32.TryParse(source[3], out toolId) ||
                 !Int32.TryParse(source[4], out retail) || !Int32.TryParse(source[5], out cost) || retail <= 0 || cost <= 0)
                 return Decline(body, "unknown");
@@ -180,13 +208,16 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!carried && loaded)
                 return Decline(body, "harvest-full");
             if (TownTrade.Balance(body) - cost < TradeBook.Reserve(person) ||
-                (long)retail * WorkGear.Uses(tool) <= cost)
+                (known ? (long)previousGold * WorkGear.Uses(tool) <= (long)cost * previousUnits :
+                    (long)retail * WorkGear.Uses(tool) <= cost))
                 return Decline(body, "cost");
             Point3D point = new Point3D(x, y, z);
             if (RoadGraph.Distance(body.Location, point) > 2 * DailyLife.WorkRadius ||
                 RoadDanger.Avoid(person, body.Map, point, now) || !RoadGraph.CanVisit(body, body.Map, point))
                 return Decline(body, "distance-or-risk");
             OreOutlet inquiry = new OreOutlet(stall, point, held, tool, now, carried);
+            inquiry.m_PreviousUnits = previousUnits;
+            inquiry.m_PreviousGold = previousGold;
             if (carried && !inquiry.Carrying(body, person))
                 return Decline(body, "ineligible-ore");
             string load = carried ? "carried" : "field";
@@ -195,6 +226,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             // Spend the lead once, even if the trip is interrupted or the shop refuses.
             person.Memories.Remove(stall);
+            if (known)
+            {
+                Report(body, "revisit:" + stall.Subject + ":" + previousUnits + ":" + previousGold +
+                    ":" + stall.SeenUtc + ":" + load);
+                if (Revisit != "1")
+                    return Decline(body, "withheld");
+            }
             finish = held;
             Report(body, "try:" + last.Subject + ":" + load);
             return inquiry;
@@ -234,10 +272,15 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        internal bool Offered(ResidentMobile body, ResidentRecord person, WorkLot lot, Item item)
+        internal bool Offered(ResidentMobile body, ResidentRecord person, WorkLot lot, Item item, int price)
         {
             if (!AtCounter || !m_Held.Current(body, person) || !Raw(body, lot, item))
                 return false;
+            if (m_PreviousUnits > 0 && (long)price * m_PreviousUnits < (long)m_PreviousGold * item.Amount)
+            {
+                Report(body, "lower:" + item.Serial.Value + ":" + item.Amount + ":" + price);
+                return false;
+            }
             m_Offered = item;
             return true;
         }
@@ -258,6 +301,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (m_Returning)
             {
+                if (body.Location == m_Start)
+                    Remember(body, person, now);
                 Report(body, body.Location == m_Start ? "returned" : "interrupted-return");
                 Report(body, "release:" + work);
                 return false;
@@ -274,6 +319,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
             if (!m_Walking)
             {
+                if (Revisit != null && m_PreviousUnits == 0 && m_Cargo == null)
+                {
+                    // A partial or different load cannot teach a successful routine.
+                    m_Cargo = new System.Collections.Generic.Dictionary<Item, int>();
+                    foreach (WorkLot lot in person.Lots)
+                    {
+                        Item product = World.FindItem(lot.Serial);
+                        if (Raw(body, lot, product))
+                            m_Cargo[product] = product.Amount;
+                    }
+                }
                 if (m_Path == null)
                 {
                     if (!m_Checked)
@@ -338,6 +394,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Offered == null || paid.Item != m_Offered.Serial)
                 return Close(body, person, now, "other-settlement");
             m_Held.Update(person);
+            int count;
+            if (m_Cargo != null && m_Cargo.TryGetValue(m_Offered, out count) &&
+                paid.Quantity == count && paid.Gold > 0 && paid.Tax == 0 && m_Offered.Deleted)
+            {
+                m_Cargo.Remove(m_Offered);
+                m_Units += paid.Quantity;
+                m_Gold += (int)paid.Gold;
+            }
+            else
+                m_Cargo = null;
             return true;
         }
 

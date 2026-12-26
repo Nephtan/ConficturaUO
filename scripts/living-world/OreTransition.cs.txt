@@ -33,6 +33,13 @@ namespace ConficturaLab
     public static class OreBirth { public static void Rules() { BasketCases.OreTest("OreBirth"); } }
     public static class OreNested { public static void Rules() { BasketCases.OreTest("OreNested"); } }
     public static class OreDeposit { public static void Rules() { BasketCases.OreTest("OreDeposit"); } }
+    public static class OreRecall { public static void Rules() { BasketCases.OreTest("OreRecall"); } }
+    public static class OreWithheld { public static void Rules() { BasketCases.OreTest("OreWithheld"); } }
+    public static class OreLess { public static void Rules() { BasketCases.OreTest("OreLess"); } }
+    public static class OreClosed { public static void Rules() { BasketCases.OreTest("OreClosed"); } }
+    public static class OreExpired { public static void Rules() { BasketCases.OreTest("OreExpired"); } }
+    public static class OreSplit { public static void Rules() { BasketCases.OreTest("OreSplit"); } }
+    public static class OreLost { public static void Rules() { BasketCases.OreTest("OreLost"); } }
 
     public static partial class BasketCases
     {
@@ -87,8 +94,13 @@ namespace ConficturaLab
             ResidentRecord person = ResidentRegistry.ActiveProfile(miner);
             miner.Skills.Mining.Base = 59.6;
             OreShop shop = new OreShop(name);
+            bool learn = name == "OreRecall" || name == "OreWithheld" || name == "OreLess" ||
+                name == "OreClosed" || name == "OreExpired";
             shop.MoveToWorld(new Point3D(2691, 3267, 0), miner.Map);
-            bool occupied = name == "OreOccupied";
+            if (name == "OreLess")
+                ((GenericSellInfo)shop.GetSellInfo()[0]).Add(typeof(IronOre), 6);
+            bool lost = name == "OreLost";
+            bool occupied = name == "OreOccupied" || lost;
             bool ingot = name == "OreIngot";
             bool mid = name == "OreMid";
             bool birth = name == "OreBirth";
@@ -100,7 +112,7 @@ namespace ConficturaLab
                 manager.Internalize();
             Static furnace = new Static(4017);
             furnace.MoveToWorld(new Point3D(start.X - 1, start.Y, 0), miner.Map);
-            IronIngot parcel = new IronIngot(2);
+            IronIngot parcel = new IronIngot(name == "OreSplit" ? 10 : 2);
             IronOre fragment = new IronOre(1);
             fragment.ItemID = 0x19B7;
             List<Item> raw = new List<Item>();
@@ -154,6 +166,11 @@ namespace ConficturaLab
                 tool = TownTrade.Buy(miner, p, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
                 Check(tool != null && p.Transactions.Count == 2 && p.Transactions[1].Gold == 12, "tool sale");
                 tool.UsesRemaining = 24;
+                if (name == "OreSplit")
+                {
+                    Own(miner, p, parcel, "Smelt");
+                    return;
+                }
                 Own(miner, p, fragment, "Gather");
                 Own(miner, p, parcel, "Smelt");
                 for (int i = 0; i < 12; ++i)
@@ -170,6 +187,27 @@ namespace ConficturaLab
                     Value = 2, Fact = p.Lots[1].MadeUtc.ToString(), SeenUtc = seen.Ticks,
                     ExpiresUtc = seen.AddMinutes(5).Ticks }), "prepared expiry");
             });
+            if (name == "OreSplit")
+            {
+                OreShop other = new OreShop("OreNoLead");
+                other.MoveToWorld(new Point3D(2690, 3268, 0), miner.Map);
+                ((GenericSellInfo)other.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+                long before = TownTrade.Balance(miner);
+                Step(miner, delegate(ResidentRecord p)
+                {
+                    Check(TownTrade.Sell(miner, p, Waypoint.For(other), parcel, 10), "ingot payment");
+                });
+                SettlementRecord payment = person.Transactions[2];
+                Check(person.Transactions.Count == 3 && person.Transactions[1].Counterparty == shop.Serial &&
+                    payment.Counterparty == other.Serial && payment.Item == parcel.Serial && payment.Quantity == 10 &&
+                    payment.State == "Settled" && payment.Gold > 0 && parcel.Deleted &&
+                    TownTrade.Balance(miner) == before + payment.Gold, "different buyer");
+                ExperienceRecord lead = CheckVisitCopy(person, shop, 6);
+                Console.WriteLine("tools={0} ingots={1} quantity=10 paid={2} raw=0 originalLead={3}",
+                    shop.Serial.Value, other.Serial.Value, payment.Gold, lead.Subject);
+                Console.WriteLine(name + " verified");
+                return;
+            }
             miner.MoveToWorld(start, Map.Sosaria);
             Check(RoadGraph.Occupied(miner.Map, start, miner) == occupied, "departure tile");
             if (name == "OreHeavy")
@@ -259,7 +297,7 @@ namespace ConficturaLab
                                 TownTrade.BankDue(miner, person), "13 lots with deposit due");
                             Check(WorkRoute.Next(miner, person, DailyLife.Shift.Early, 0) == WorkRoute.Need.Deliver,
                                 "remaining delivery");
-                            if (name == "OreOnce" || occupied)
+                            if (name == "OreOnce" || name == "OreOccupied")
                                 shop.Open = false;
                             if (deposit)
                             {
@@ -315,7 +353,8 @@ namespace ConficturaLab
             bool blocked = name == "OreControl" || name == "OreHeavy" || name == "OreFull" || name == "OreChanged";
             bool process = name == "OreRefusal" || name == "OreNoLead" || name == "OrePayout";
             bool visit = !blocked && name != "OreNoLead";
-            int count = name == "OreOnce" || occupied || ingot || deposit ? 1 : name == "OreLoad" ? 12 : 0;
+            int count = lost || name == "OreLoad" || learn ? 12 :
+                name == "OreOnce" || occupied || ingot || deposit ? 1 : 0;
             Check(finished == (name == "OreChanged" ? 0 : 1) && tries == (visit ? 1 : 0) &&
                 enquiries == tries && returns == (occupied ? 0 : tries) && sales == count && debited == count &&
                 effects == (process ? 1 : 0) && rejected == (visit && !invalid && !ingot && count < 12 ? 1 : 0),
@@ -349,7 +388,7 @@ namespace ConficturaLab
                     WorkRoute.Need.Cash && !ResidentTravel.Busy(miner), "bank handoff");
                 // Set up a separate, in-reach bank check only after observing the next decision.
                 BankChest bank = new BankChest();
-                bank.MoveToWorld(miner.Location, miner.Map);
+                bank.MoveToWorld(new Point3D(start.X, start.Y - 1, start.Z), miner.Map);
                 Step(miner, delegate(ResidentRecord p)
                 {
                     Check(TownTrade.Bank(miner, p, Waypoint.For(bank)), "bank receipt");
@@ -360,7 +399,127 @@ namespace ConficturaLab
                     after == (count == 12 ? WorkRoute.Need.Mine : WorkRoute.Need.Forge), "post-deposit choice " + after);
                 Console.WriteLine("next Cash, prepared bank deposited {0}, then {1}", paid, after);
             }
+            bool recorded = trail.Contains("ore-outlet/paid-visit:");
+            Check(recorded == (count == 12 && !lost), "one complete visit only");
+            if (occupied)
+                Check(Acquaintance.Find(person, OreOutlet.Lead, DateTime.UtcNow) == null, "lost return cannot teach");
+            if (learn)
+                Recall(name, miner, person, parcel, shop, start, tool, paid);
             Console.WriteLine(name + " verified");
+        }
+
+        private static ExperienceRecord CheckVisitCopy(ResidentRecord person, OreShop shop, int fields)
+        {
+            DateTime now = DateTime.UtcNow;
+            ExperienceRecord lead = Acquaintance.Find(person, OreOutlet.Lead, now);
+            ResidentState state = new ResidentState { Sequence = 7, SavedUtc = now.Ticks };
+            state.People.Add(person);
+            ResidentRecord copy = CopyOreState(state).People[0];
+            ExperienceRecord other = Acquaintance.Find(copy, OreOutlet.Lead, now);
+            Check(lead != null && lead.Subject == shop.Serial && lead.Fact.Split(':').Length == fields &&
+                copy.Memories.FindAll(x => x.Key == OreOutlet.Lead).Count == 1 && other != null &&
+                other.Subject == lead.Subject && other.Value == lead.Value && other.SeenUtc == lead.SeenUtc &&
+                other.ExpiresUtc == lead.ExpiresUtc && other.Fact == lead.Fact, "private visit XML");
+            Console.WriteLine("xml lead={0} fields={1} fact={2}", other.Subject, fields, other.Fact);
+            return lead;
+        }
+
+        private static void Recall(string name, ResidentMobile body, ResidentRecord person, IronIngot parcel,
+            OreShop shop, Point3D start, Shovel tool, long firstPaid)
+        {
+            DateTime now = DateTime.UtcNow;
+            ExperienceRecord visit = CheckVisitCopy(person, shop, 8);
+            Check(visit != null && visit.Subject == shop.Serial && visit.Fact.EndsWith(":12:" + firstPaid) &&
+                visit.SeenUtc == person.Transactions[13].CreatedUtc, "missing real visit");
+            Check(person.Transactions.Count == 15, "first load and deposit");
+            if (name == "OreExpired")
+                visit.ExpiresUtc = now.Ticks;
+            List<IronOre> later = new List<IronOre>();
+            // New prepared stock and a separate completed-listing precondition. No harvest credit.
+            Step(body, delegate(ResidentRecord p)
+            {
+                for (int i = 0; i < 12; ++i)
+                {
+                    IronOre ore = new IronOre(1);
+                    ore.ItemID = 0x19B9;
+                    Own(body, p, ore, "Gather");
+                    later.Add(ore);
+                }
+                WorkLot old = p.Lots.Find(x => x.Serial == parcel.Serial);
+                DateTime seen = DateTime.UtcNow;
+                Check(Acquaintance.Store(p, new ExperienceRecord { Key = OreOutlet.Miss, Subject = parcel.Serial,
+                    Value = 2, Fact = old.MadeUtc.ToString(), SeenUtc = seen.Ticks,
+                    ExpiresUtc = seen.AddMinutes(5).Ticks }), "new expiry");
+            });
+            if (name == "OreLess")
+                ((GenericSellInfo)shop.GetSellInfo()[0]).Add(typeof(IronOre), 2);
+            if (name == "OreClosed")
+                shop.Open = false;
+            int decision = 0, tried = 0, returns = 0, sold = 0, arrival = 0;
+            bool lower = false;
+            bool recall = name == "OreRecall";
+            bool travel = recall || name == "OreLess" || name == "OreClosed";
+            long cash = TownTrade.Balance(body);
+            int steps = Steps;
+            int beforeBank = Banker.GetBalance(body);
+            // A carried lot must already exist at the decision. The harness
+            // can otherwise prepare and decide on the same coarse clock tick.
+            long made = person.Lots[person.Lots.Count - 1].MadeUtc;
+            for (int i = 0; i < 100 && DateTime.UtcNow.Ticks <= made; ++i)
+                System.Threading.Thread.Sleep(1);
+            Check(made < DateTime.UtcNow.Ticks, "no clock advance after preparation");
+            DailyLife.Observed += delegate(ResidentMobile actor, string what, string detail)
+            {
+                if (actor != body || what != "ore-outlet")
+                    return;
+                if (detail.StartsWith("revisit:")) ++decision;
+                if (detail.StartsWith("try:")) ++tried;
+                if (detail.StartsWith("settled:")) ++sold;
+                if (detail.StartsWith("reached:")) ++arrival;
+                if (detail.StartsWith("lower:"))
+                {
+                    Check(detail.EndsWith(":1:1") && firstPaid == 36 && arrival == 1 && sold == 0, "lower in person");
+                    lower = true;
+                }
+                if (detail == "returned")
+                {
+                    ++returns;
+                    Check(person.Transactions.Count == 15 + sold && Banker.GetBalance(body) == beforeBank,
+                        "returns before bank");
+                }
+                Console.WriteLine("later " + detail);
+            };
+            Drive(body, delegate
+            {
+                Check(!FieldWork.Busy(body) && WorkGear.Uses(tool) == 24, "unexpected additional harvesting");
+                if (recall)
+                    return returns == 1;
+                return later[0].Deleted || later[0].ItemID != 0x19B9;
+            });
+            Check(decision == (name == "OreExpired" ? 0 : 1) && tried == (travel ? 1 : 0) && returns == tried &&
+                arrival == (recall || name == "OreLess" ? 1 : 0) && (Steps > steps) == travel &&
+                body.Location == start && !ResidentTravel.Busy(body), "later traversal");
+            int delta = person.Transactions.Count - 15 - sold;
+            SettlementRecord last = person.Transactions[person.Transactions.Count - 1];
+            Console.WriteLine("release count={0} last={1} pack={2} bank={3} parcel={4}", person.Transactions.Count,
+                last.Kind, body.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(body), parcel.Amount);
+            Check(delta == 0 ? Banker.GetBalance(body) == beforeBank :
+                recall && delta == 1 && last.Kind == "Deposit" && last.State == "Settled" &&
+                last.Gold == firstPaid && Banker.GetBalance(body) == beforeBank + firstPaid, "cash handoff");
+            Check(sold == (recall ? 12 : 0) && lower == (name == "OreLess") &&
+                TownTrade.Balance(body) == cash + (recall ? firstPaid : 0) &&
+                parcel.Parent == body.Backpack && parcel.Amount == 2, "later settlement");
+            for (int i = 0; i < sold; ++i)
+            {
+                SettlementRecord row = person.Transactions[15 + i];
+                Check(row.State == "Settled" && row.Kind == "Sale" && row.Counterparty == shop.Serial &&
+                    row.Item == later[i].Serial && row.Quantity == 1 && row.Gold > 0 && later[i].Deleted,
+                    "later payment");
+            }
+            Check(Acquaintance.Find(person, OreOutlet.Lead, DateTime.UtcNow) == null &&
+                Acquaintance.Find(person, OreOutlet.Miss, DateTime.UtcNow) == null, "self-renewing advice");
+            Console.WriteLine("second load paid={0} units={1} attempts={2} returns={3} steps={4}",
+                TownTrade.Balance(body)-cash, sold, tried, returns, Steps-steps);
         }
     }
 }

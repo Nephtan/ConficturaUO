@@ -18,6 +18,10 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("revisit_pair"):
+        assert options["ore_banks"] and options["ore_pair"] and options["follow_miner"] and options["queue_audit"]
+        assert options["tool_access"] and options["trade_audit"] and options["journey"] and options["common"] == 2
+        return "revisit"
     if options.get("ore_pair"):
         assert options["tool_access"] and options["trade_audit"] and options["journey"]
         assert options["common"] == (2 if options.get("follow_miner") else 1)
@@ -31,6 +35,12 @@ def policy(options):
     return "access" if options.get("tool_access") else "recover"
 
 
+def visit_mode(boot, complete):
+    actual = [r.split("\t")[2:] for r in boot.get("town", []) if "\tore-policy\t" in r]
+    expected = [[kind, "1:" + str(int(boot["revisit"]))] for kind in ("opening", "end")]
+    return boot["outlet"] and actual == (expected if complete else expected[:len(actual)])
+
+
 def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()
@@ -40,7 +50,7 @@ def compare(lab, args, meta, env, used):
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
     if args.follow_miner:
         from check_cycle import mining_generation
-        lab.require(flag == "outlet" and args.common == args.periods == 2, "Conditional fork only")
+        lab.require(flag in ("outlet", "revisit") and args.common == args.periods == 2, "Conditional fork only")
         mining_generation(meta, meta["boots"][0])
     if args.trade_audit:
         from check_trade_audit import imports, roles, rows

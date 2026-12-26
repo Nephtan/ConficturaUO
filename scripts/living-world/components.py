@@ -111,7 +111,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         inputs["OreBankChecks"] = (lab.here / "OreBankChecks.cs.txt").read_bytes()
         meta["cases"] = ["OreControl", "OreNoLead", "OreRefusal", "OreOnce", "OreLoad", "OrePayout",
                          "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot",
-                         "OreMid", "OreBirth", "OreNested", "OreDeposit", "OreBankChecks"]
+                         "OreMid", "OreBirth", "OreNested", "OreDeposit", "OreBankChecks",
+                         "OreRecall", "OreWithheld", "OreLess", "OreClosed", "OreExpired", "OreSplit", "OreLost"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:
@@ -156,6 +157,7 @@ def execute(lab, info, compiler, env):
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
             if "outlet" in meta:
                 settings["LW_OUTLET"] = "0" if case == "OreControl" else "1"
+                settings["LW_REVISIT"] = "0" if case == "OreWithheld" else "1"
             p = subprocess.run([str(lab.stage / "Checks.exe"), case], cwd=lab.stage, env=settings,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=110,
                                creationflags=subprocess.CREATE_NO_WINDOW)

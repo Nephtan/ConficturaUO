@@ -14,6 +14,18 @@ def install(lab, meta, component=False):
         shelf = "typeof(BoltOfCloth), typeof(IronIngot), typeof(SewingKit)"
         lab.require(text.count(key) == text.count(shelf) == 1, "Ore observations")
         text = text.replace(key, 'tag == "ore-outlet" || ' + key).replace(shelf, "typeof(IronOre), " + shelf)
+        if "oreBanks" in meta:
+            key = 'Add("stamp", kind, DateTime.UtcNow.Ticks);'
+            actor = 'int id = body.Serial.Value, decisions;'
+            lab.require(text.count(key) == text.count(actor) == 1, "Personal evidence anchors")
+            text = text.replace(key, key + '\n            if (kind == "opening" || kind == "end")\n'
+                                '                Add("ore-policy", kind, OreOutlet.Policy);')
+            text = text.replace(actor, actor + '''
+                if (kind == "opening" || kind == "end")
+                    foreach (ExperienceRecord note in person.Memories)
+                        if (note.Key == OreOutlet.Lead || note.Key == OreOutlet.Miss)
+                            Add("ore-note", id, kind, note.Key, note.Subject, note.Value,
+                                note.SeenUtc, note.ExpiresUtc, note.Fact);''')
         lab.atomic(town, text.encode())
         proof["LWTown"] = [prior, lab.sha(town)]
         meta["probes"]["Town"] = lab.sha(town)
@@ -50,7 +62,7 @@ def install(lab, meta, component=False):
     edit("WorkLots",
          ('                return FieldWork.Logger(person) && item is BaseLog;',
           '''                return (FieldWork.Logger(person) && item is BaseLog) ||
-                    (FieldWork.Miner(person) && amount == item.Amount && DailyLife.AtOreCounter(body, person, lot, item));'''))
+                    (FieldWork.Miner(person) && amount == item.Amount && DailyLife.AtOreCounter(body, person, lot, item, price));'''))
     edit("FieldWork",
          ("if (pending != null && !WorkRoute.KeepGathering(body, person, pending))",
           "if (pending != null && !WorkRoute.KeepGathering(body, person, pending) && !DailyLife.NewLoad(body, person, pending))"))
@@ -116,11 +128,11 @@ def install(lab, meta, component=False):
                 trip.Epoch == person.IntentEpoch && trip.Outlet.CanDig(body, person, goods, DateTime.UtcNow);
         }
 
-        internal static bool AtOreCounter(ResidentMobile body, ResidentRecord person, WorkLot lot, Item goods)
+        internal static bool AtOreCounter(ResidentMobile body, ResidentRecord person, WorkLot lot, Item goods, int price)
         {
             Outing trip;
             return Days.TryGetValue(body, out trip) && trip.Outlet != null &&
-                trip.Outlet.Offered(body, person, lot, goods);
+                trip.Outlet.Offered(body, person, lot, goods, price);
         }
 
         internal static bool SellingOre(ResidentMobile body, ResidentRecord person, Item parcel)

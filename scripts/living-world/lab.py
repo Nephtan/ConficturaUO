@@ -355,7 +355,10 @@ def prepare(meta, args):
             if args.ore_pair:
                 import ore_outlet
                 ore_outlet.install(sys.modules[__name__], meta)
-                env["LW_OUTLET"] = "0"
+                env.pop("LW_REVISIT", None)
+                env["LW_OUTLET"] = "1" if args.revisit_pair else "0"
+                if args.revisit_pair:
+                    env["LW_REVISIT"] = "0"
                 if args.queue_audit:
                     import queue_audit
                     queue_audit.script(sys.modules[__name__], meta)
@@ -606,6 +609,9 @@ def launch(meta, args, env, index, write):
         from work_pair import policy
         flag = policy(vars(args))
         event[flag] = env["LW_" + flag.upper()] == "1"
+        if args.revisit_pair:
+            require(flag == "revisit" and env["LW_OUTLET"] == "1", "First visit policy changed")
+            event["outlet"] = True
         event["workSeconds"] = seconds
     if args.tool_access:
         event["access"] = env["LW_ACCESS"] == "1"
@@ -946,6 +952,9 @@ def launch(meta, args, env, index, write):
     if args.ore_banks:
         import ore_banks
         ore_banks.witness(sys.modules[__name__], event)
+        if args.revisit_pair:
+            from work_pair import visit_mode
+            require(visit_mode(event, True), "Changed personal visit arm")
     if args.links:
         import boundaries
         headroom()
@@ -1038,6 +1047,7 @@ def main():
     parser.add_argument("--refill-pair", action="store_true")
     parser.add_argument("--ore-pair", action="store_true", help="Compare one post-expiry outing from the same generation")
     parser.add_argument("--ore-banks", action="store_true", help="Preserve shared ore in the disposable mining pair")
+    parser.add_argument("--revisit-pair", action="store_true", help="Compare acting on one personally paid visit")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1101,9 +1111,11 @@ def main():
     require(not args.roster or (args.cycle and args.people == 4), "Rotation requires one working group")
     require(not args.careers or (args.field_trace and args.district == 14 and not args.service_origin and
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
-    require(not args.ore_banks or (args.follow_miner and args.tool_access and args.journey and not args.pair_work
-                                   and not args.common and not args.ore_pair and not args.refill_pair and __debug__),
-            "Shared ore continuity requires a single guarded Umbra mining life")
+    require(not args.revisit_pair or (args.ore_banks and measured_miner and args.queue_audit and args.pair_work),
+            "Personal visits require a matched guarded mining life")
+    require(not args.ore_banks or (args.follow_miner and args.tool_access and args.journey and not args.refill_pair and
+                                   (args.revisit_pair or (not args.pair_work and not args.common and not args.ore_pair))
+                                   and __debug__), "Shared ore continuity requires a guarded Umbra mining life")
     require(not args.ore_pair or (args.probe == "Town" and args.world == "frozen" and args.cold and
                                   args.continuity and args.journey and args.tool_access and args.trade_audit and
                                   args.keep_register and args.pair_work and args.common == (2 if args.follow_miner else 1) and

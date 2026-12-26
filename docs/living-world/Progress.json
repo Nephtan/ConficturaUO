@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T05:29:18Z",
-  "resume": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
+  "updated": "2026-12-26T05:39:39Z",
+  "resume": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
+      "next": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
       "reports": [
         "E1",
         "E2",
@@ -246,7 +246,8 @@
         "M1-20",
         "M1-21",
         "M1-22",
-        "M1-23"
+        "M1-23",
+        "M1-24"
       ]
     },
     {
@@ -766,7 +767,8 @@
         "M1-20",
         "M1-21",
         "M1-22",
-        "M1-23"
+        "M1-23",
+        "M1-24"
       ]
     },
     "professionLivelihoods": {
@@ -839,7 +841,8 @@
         "M1-20",
         "M1-21",
         "M1-22",
-        "M1-23"
+        "M1-23",
+        "M1-24"
       ]
     },
     "residentExchange": {
@@ -1161,7 +1164,8 @@
         "M1-20",
         "M1-21",
         "M1-22",
-        "M1-23"
+        "M1-23",
+        "M1-24"
       ]
     },
     "cleanShutdown": {
@@ -1632,7 +1636,8 @@
         "M1-20",
         "M1-21",
         "M1-22",
-        "M1-23"
+        "M1-23",
+        "M1-24"
       ],
       "exposure": {
         "admission": 6,
@@ -1643,7 +1648,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
+      "next": "M1 0/2. M1-24 predeclared lw179, one fresh four-person Umbra life with one-use personal visit, protected first inquiry unchanged and shared ore. Check for existing stage/receipt before launch. Recover the first missing link and actual paid quantities per physical life. No reroll or fourth first-inquiry variant. P13 and P14 unconditional.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -1745,6 +1750,13 @@
         "prepared": "lw172/lw173",
         "witnessed": "lw174",
         "postDueOrdinary": false,
+        "adopted": false
+      },
+      "paidVisit": {
+        "source": "M1-24",
+        "control": "remember and withhold",
+        "trial": "one later decision, current terms checked in person",
+        "predeclared": "lw179",
         "adopted": false
       }
     }
@@ -3709,6 +3721,38 @@
       "repostsAfterExpiry": 3,
       "confirmed": 0,
       "adoption": false
+    },
+    "M1-24": {
+      "utc": "2026-12-26T05:39:39Z",
+      "summary": "Distinguish a completed ore visit from a sale, an ingot payment and a missing return",
+      "receipts": [
+        "lw175.json.gz",
+        "lw176.json.gz",
+        "lw177.json.gz",
+        "lw178.json.gz"
+      ],
+      "baseline": "d03c7803",
+      "prepared": [
+        [
+          17,
+          21
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          22,
+          22
+        ],
+        [
+          23,
+          23
+        ]
+      ],
+      "adopted": false,
+      "ordinary": 0,
+      "predeclared": "lw179 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair"
     }
   }
 }
