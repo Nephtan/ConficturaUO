@@ -553,7 +553,7 @@ def town_observations(event, folder):
     people = folder / "people.tsv"
     if people.exists():
         data = people.read_text().splitlines()
-        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein)"
+        require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein|ironorder)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\task-note\t[0-9]+\t(opening|end)(?:\t[0-9]+){4}", row) or

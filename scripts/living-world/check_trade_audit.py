@@ -150,17 +150,154 @@ def inspect(boot, clocks, pilots, article_after_sale):
     return dict(index=index, charges=charges, contacts=contacts, visits=visits, saved=boot["save"])
 
 
+# For a closed generation use the same physical stock, bill and cash deltas as check_chain.
+# A truncated terminal generation never produces a closed parent or a renewal.
+def iron_orders(boot, parent, complete=True):
+    from check_chain import leg, shelf
+    stream = rows(boot)
+    old = parent or {}
+    state, opening, close = {}, {}, {}
+    contacts, receipts, quotes = [], [], Counter()
+    historical = {int(r[2]): int(r[5]) for r in stream if r[1] == "opened" and r[3] == "Blacksmith"}
+    assert len(historical) == sum(1 for r in stream if r[1] == "opened" and r[3] == "Blacksmith")
+    assert historical and (parent is not None) == bool(boot["index"])
+    assert parent is None or set(historical) == set(old)
+    assert all(r[2] == "0" for r in stream if r[1] == "flush")
+    if complete:
+        assert manual_cut(boot) and stream[-1][1] == "flush" and stream[-1][-1] == "True"
+    else:
+        assert boot.get("forced") and not boot.get("pair") and stream[-1][-1] == "False"
+    pending = None
+    for idx, v in enumerate(stream):
+        tag = v[1]
+        if tag == "refresh" and v[4] == "Blacksmith":
+            assert stream[idx+1][1:5] == ["ironorder", "refresh", v[3], v[2]]
+        if tag == "cash" and v[-1] == "Blacksmith":
+            assert stream[idx-1][1:5] == ["ironorder", v[3], v[5], v[2]]
+        if tag == "bid" and v[4] == "Blacksmith" and v[6] == "IronIngot":
+            key, size, value, reason = int(v[3]), int(v[7]), int(v[8]), v[9]
+            clock, mode, stock, limit, left = state[key]
+            if mode != "none":
+                available = limit-stock+left
+                if value > 0:
+                    assert 0 < size <= available
+                    assert reason in ("bankEstimate", "pricedLine" if mode == "standing" else "refillLine")
+                if reason == "insufficientRoom":
+                    assert size > available and not value
+                if reason == "partialLot":
+                    assert not value
+                quotes[(key, clock, mode, int(v[2]), int(v[5]), size, stock, limit, left, value, reason)] += 1
+        if tag != "ironorder":
+            continue
+        ms, _, phase, key, actor, version, clock, mode, stock, limit, left, deleted = v
+        ms, key, actor, version, clock, stock, limit, left = map(
+            int, (ms, key, actor, version, clock, stock, limit, left))
+        assert key in historical and deleted == "False" and mode in ("none", "standing", "deficit")
+        if mode == "none":
+            assert (stock, limit, left) == (-1, -1, -1)
+        else:
+            assert 0 <= stock <= limit and 0 <= left <= (limit if mode == "standing" else 0)
+        current = clock, mode, stock, limit, left
+        if phase == "read":
+            assert not actor and ms == 0 and key not in state and clock == historical[key]
+            assert stream[idx-1][1:4] == ["opened", v[3], "Blacksmith"]
+            assert version == int(parent is not None)
+            if parent is not None:
+                assert old[key] == current, ("changed cold order", key, old[key], current)
+            elif mode == "standing":
+                assert left == limit
+            state[key] = opening[key] = current
+            continue
+        assert key in state and key not in close and version == -1
+        prior = state[key]
+        if phase == "end":
+            assert not actor and prior == current
+            close[key] = current
+            continue
+        assert actor > 0
+        if phase == "refresh":
+            r = stream[idx-1]
+            assert r[1:5] == ["refresh", str(actor), str(key), "Blacksmith"]
+            assert (int(r[5]), int(r[6])) == (prior[0], clock) and prior[0] <= clock
+            if prior[0] == clock:
+                assert prior == current
+            else:
+                assert mode != "standing" or left == limit
+                contacts.append((ms, actor, key, prior, current))
+            state[key] = current
+            continue
+        assert phase in ("before", "after", "refused")
+        payment = row(cash, stream[idx+1])
+        assert payment["tag"] == "cash" and payment["shop"] == "Blacksmith"
+        assert payment["phase"] == phase and payment["id"] == actor and payment["counterparty"] == key
+        lines = []
+        for j in range(idx+2, len(stream)):
+            if stream[j][1] != "shelf":
+                break
+            entry = row(shelf, stream[j])
+            assert all(entry[k] == payment[k] for k in ("id", "phase", "counterparty", "item"))
+            if entry["product"] == "IronIngot":
+                lines.append((entry["amount"], entry["capacity"], entry["restock"]))
+        if mode != "none":
+            assert lines == [(stock, limit, clock)]
+        if phase == "before":
+            assert pending is None and prior == current
+            pending = payment
+            continue
+        assert pending and leg(pending) == leg(payment)
+        start, pending = pending, None
+        if phase == "refused":
+            assert all(payment[k] == start[k] for k in ("pack", "bank"))
+        if phase == "refused" or start["product"] != "IronIngot":
+            assert prior == current
+            continue
+        assert prior[:2] == current[:2] and prior[3] == limit
+        n, gold, kind = start["units"], start["gold"], start["kind"]
+        delta = sum(payment[k]-start[k] for k in ("pack", "bank"))
+        assert delta == (gold if kind in sale else -gold)
+        assert n > 0 and gold > 0
+        if mode == "none":
+            # No scoped rule. Keep payments in the native analysis, never assign a surplus ceiling.
+            assert prior == current
+            continue
+        fill = surplus = retail = 0
+        if kind in sale:
+            assert start["held"] == "True" and start["amount"] == n and payment["held"] == "False"
+            fill, surplus = stock - prior[2], prior[4] - left
+            assert fill == min(n, limit-prior[2]) and 0 <= surplus <= prior[4] and fill+surplus == n
+        else:
+            retail = prior[2] - stock
+            assert kind in goods and payment["held"] == "True" and retail == n and prior[4] == left
+            assert start["held"] == "False" and payment["amount"] == n
+        receipts.append(dict(ms=ms, actor=actor, shop=key, item=start["item"], kind=kind, units=n,
+                             liquid=delta, fill=fill, surplus=surplus, retail=retail, prior=prior, after=current))
+        state[key] = current
+    assert pending is None and set(opening) == set(historical)
+    if complete:
+        assert state == close
+    else:
+        assert not close
+    return dict(opening=opening, close=close, refresh=contacts, receipts=receipts,
+                evaluations=[(*k, n) for k, n in quotes.items()])
+
+
+
 def audit(data):
     a = data["args"]
     assert a["trade_audit"] and a["slots"] and a["journey"] and a["people"] == 4 and data["tradeAudit"]
     assert a["world"] == "frozen" and a["arch"] == "x86" and a["cpu"] == "dual" and not data["edits"]
     stages, clocks = [], {}
+    prior = None
     for boot in data["boots"]:
         if not boot.get("town") or boot.get("forced") or boot["save"] and not boot.get("pair"):
             assert not data["success"]
             break
         assert boot["index"] == len(stages) and manual_cut(boot)
         stages.append(inspect(boot, clocks, roles(data), data["flow"].get("articleAfterSale", False)))
+        if "Blacksmith" in data["tradeAudit"]:
+            orders = iron_orders(boot, prior)
+            stages[-1]["ironOrder"] = orders
+            prior = orders["close"]
     ended = data["success"]
     if ended:
         assert [s["saved"] for s in stages] == [True]*(1+2*work_blocks(data)) + [False]

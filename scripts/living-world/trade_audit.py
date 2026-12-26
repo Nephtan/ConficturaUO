@@ -1,7 +1,7 @@
 """Observe v1 shortage operands, active arrivals and actual refresh order on synthetic Town customers."""
 from pathlib import Path
 
-base = ("BaseVendor", "ShopCatalog", "ShopShortages")
+base = ("Base/BaseVendor", "Base/ShopCatalog", "Base/ShopShortages", "Civilized/Vendors/Blacksmith")
 
 
 def install(lab, meta, pair=False):
@@ -21,8 +21,19 @@ def install(lab, meta, pair=False):
     helper = lab.here / "TradeAudit.cs.txt"
     trace["methods"] = lab.sha(helper)
     start = "        private static bool Synthetic(ResidentMobile body)"
-    patch("LWTown", [(start, helper.read_text("utf-8-sig").rstrip("\r\n") + "\n\n" + start)])
+    cash = '            Add("cash", body.Serial.Value, phase, kind, host, item, '
+    refresh = '                Add("refresh", body.Serial.Value, shop.Serial.Value, shop.GetType().Name, before, after);'
+    finish = '                finished = true;'
+    patch("LWTown", [
+        (start, helper.read_text("utf-8-sig").rstrip("\r\n") + "\n\n" + start),
+        (cash, '            IronState(shop, phase, body.Serial.Value, -1);\n' + cash),
+        (refresh, '            {\n' + refresh +
+         '\n                IronState(shop, "refresh", body.Serial.Value, -1);\n            }'),
+        (finish, finish + "\n                IronClose();")])
     meta["probes"]["Town"] = trace["LWTown"][1]
+    read = "            ReadIron(reader, version);"
+    patch("Mobiles/Civilized/Vendors/Blacksmith", [
+        (read, read + "\n            LW.Town.IronRead(this, version);")])
 
     load = "                    return ShopShortages.Read(reader, version, books, ref lastRestock);"
     patch("Mobiles/Base/ShopCatalog", [(load, """                    LW.Town.Import(shop);
@@ -76,7 +87,13 @@ def install(lab, meta, pair=False):
         original = key + "\n            shop.RefreshShop(body);\n" + mark + "\n" + next_line
         return original, '            LW.Town.Counter(body, shop, "' + method + '", 0);\n' + original
 
+    size = "            if (!shop.TakesLot(product, count))"
     patch("Custom/Shardfolk/TownTrade", [
+        (size + "\n                return 0;", size + """
+            {
+                reason = count == product.Amount ? "insufficientRoom" : "partialLot";
+                return 0;
+            }"""),
         ('reason = eligible ? "pricedLine" : "resellable";',
          'reason = !eligible ? "resellable" : shop.RefillLine(line) ? "refillLine" : "pricedLine";'),
         hint("browse", "            shop.UpdateBuyInfo();\n            return shop;"),

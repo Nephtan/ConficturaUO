@@ -119,7 +119,7 @@ with lab.exclusive():
                         import trade_audit
                         sys.argv.remove("--trade-audit")
                         for name in trade_audit.base:
-                            source = Path(lab.SCRIPT) / "Mobiles/Base" / (name + ".cs")
+                            source = Path(lab.SCRIPT) / "Mobiles" / (name + ".cs")
                             (lab.stage / source).parent.mkdir(parents=True, exist_ok=True)
                             shutil.copyfile(lab.root / source, lab.stage / source)
                             lab.require(files.count(lab.root / source) == 1, "Missing vendor script")
@@ -163,6 +163,9 @@ with lab.exclusive():
                             files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")
+                if "WorkCost" in sys.argv:
+                    import work_cost
+                    work_cost.install(lab, {})
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]

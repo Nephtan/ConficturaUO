@@ -1245,3 +1245,7 @@ lw202 failed at the guide. In lw203 the synthetic customer's custom bag, normal 
 ## 2026-12-26 13:32 UTC · M1-43 · Verify three of nine in ClassicUO across two cold reads
 
 [lw204](evidence/lw204.json.gz) on 77d4cfa2 with the sterile single-lot probe. Whole 13 paid, refused whole nine, preview cancelled. G1 retained a three-unit order. Classic bag paid three, ordinary Sell refused more. G2 retained six, 159g and zero room. Three bag returns and 160 inventory samples reconcile, no sampled cursor, two censored logouts. [M1-43](MINING.md) records reverse and negative controls. lw203 still fails on one sample. No livelihood credit or game change.
+
+## 2026-12-26 13:39 UTC · M1-44 · Lock two new mining starts and reconcile actual order use
+
+[M1-44](MINING.md) distinguishes shelf, surplus, sale and cold parent. Added a passive staged witness and pre-continuation checks. 86 artificial rejections, historical lw187/190 lineage and lw191/192 stops reproduced. Fixed-history overrun in lw190 arose after the first renewal. Preregistered lw205 and lw206 once each. No new play or credit yet.

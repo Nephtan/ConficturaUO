@@ -68,6 +68,10 @@ def compare(lab, args, meta, env, used):
         from check_trade_audit import imports, roles, rows
         _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
         lab.require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
+        if args.return_window:
+            from check_trade_audit import iron_orders
+            orders = iron_orders(meta["boots"][0], None)
+            verified_orders = {current["manifest"]: orders["close"]}
 
     def child(write, parent, closed, arm=None):
         lab.require(lab.verify_pair() == parent, "Work source drift")
@@ -85,6 +89,11 @@ def compare(lab, args, meta, env, used):
             previous = event["previous"] = lab.verify_pair(previous=True)
             lab.require(previous == (parent if write else meta["boots"][-2]["previous"]),
                         "Changed previous mining generation")
+            if args.return_window:
+                # A sibling inherits its exact saved parent, never the arm run immediately before it.
+                orders = iron_orders(event, verified_orders[parent["manifest"]])
+                if write:
+                    verified_orders[saved["manifest"]] = orders["close"]
         if args.follow_miner and write:
             history = meta if arm is None else arm_path(meta, arm)
             mining_generation(history, history["boots"][-1])

@@ -1,4 +1,29 @@
         private static BaseVendor Importing;
+        private static readonly List<Blacksmith> Smiths = new List<Blacksmith>();
+
+        // The base catalog has loaded before the derived class reads its actual remaining order.
+        internal static void IronRead(Blacksmith shop, int version)
+        {
+            Smiths.Add(shop);
+            IronState(shop, "read", 0, version);
+        }
+
+        private static void IronState(BaseVendor shop, string phase, int actor, int version)
+        {
+            if (shop == null || shop.GetType() != typeof(Blacksmith))
+                return;
+            ShopShortages.IronOrder order = shop.IronOrder;
+            Add("ironorder", phase, shop.Serial.Value, actor, version, shop.LastRestock.Ticks,
+                order == null ? "none" : order.Standing ? "standing" : "deficit",
+                order == null ? -1 : order.Shelf.Amount, order == null ? -1 : order.Shelf.MaxAmount,
+                order == null ? -1 : order.Remaining, shop.Deleted);
+        }
+
+        private static void IronClose()
+        {
+            foreach (Blacksmith shop in Smiths)
+                IronState(shop, "end", 0, -1);
+        }
 
         internal static void Import(BaseVendor shop)
         {
