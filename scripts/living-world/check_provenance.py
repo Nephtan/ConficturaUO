@@ -616,6 +616,170 @@ def paid_price(trial, result):
           "net cash", net, "peer lots", len(peer))
 
 
+def renewal_tickets(books, life):
+    """Independent cash proof for a miner with only tool costs and paid processed output."""
+    sales, tools = iter(life["sales"]), iter(life["tools"])
+    funds = bank = 0
+    active, tickets, renewals = {}, {}, []
+    for period, (book, state) in enumerate(zip(books, life["statements"], strict=True)):
+        for line in book["live"]:
+            key, kind, host, item, units, gold, tax, utc = line
+            if key in tickets:
+                assert tickets[key] == line
+                continue
+            assert key == len(tickets)+1 and not tax and gold > 0
+            tickets[key] = line
+            if kind == "Grant":
+                assert key == 1 and gold == 1000
+            elif kind == "Deposit":
+                bank += gold
+            elif kind == "Withdrawal":
+                bank -= gold
+            elif kind == "Purchase":
+                tool = next(tools)
+                assert units == 1 and (tool["at"][0], tool["shop"], tool["item"], tool["gold"]) == (
+                    period, host, item, gold)
+                assert tool["priorEarned"] == funds and sum(tool["liquid"]) == funds+1000
+                if active:
+                    previous = active[tool["index"]-1]
+                    assert not previous["left"] and previous["breakAt"] < tool["at"]
+                    if funds >= gold:
+                        renewals.append((key, item, funds, gold, []))
+                active[tool["index"]] = tool
+                funds -= gold
+            else:
+                assert kind == "Sale"
+                sale = next(sales)
+                assert sale["product"].endswith("Ingot") and sale["traced"]
+                assert (sale["at"][0], sale["buyer"], sale["item"], sale["units"], sale["gold"]) == (
+                    period, host, item, units, gold)
+                assert sale["extraction"] and sale["charges"].keys() <= active.keys()
+                if len(sale["charges"]) == 1:
+                    tool = active[next(iter(sale["charges"]))]
+                    assert tool["at"] < sale["at"] and all(c[2] == tool["item"] for c in sale["extraction"])
+                    if renewals and renewals[-1][1] == tool["item"]:
+                        renewals[-1][-1].append(key)
+                funds += gold
+        assert state["netEarned"] == funds and state["bank"] == bank
+        assert state["cash"]+bank == funds+(1000 if tickets else 0)
+    assert next(sales, None) is None and next(tools, None) is None
+    return renewals
+
+
+def challenge_renewal(books, life):
+    for fault in ("grant", "break", "origin", "receipt", "old", "seed", "transfer"):
+        book, case = deepcopy(books), deepcopy(life)
+        if fault == "grant":
+            case["tools"][1]["priorEarned"] += 1000
+        elif fault == "break":
+            case["tools"][0]["breakAt"] = (4, 0)
+        elif fault == "origin":
+            case["sales"][9]["extraction"][0] = life["sales"][0]["extraction"][0]
+        elif fault == "receipt":
+            case["sales"][0]["traced"] = False
+        elif fault == "old":
+            book[3]["live"][-2][3] = 1073761782
+        elif fault == "seed":
+            book[1]["live"][0][5] += 1000
+        else:
+            case["statements"][-1]["bank"] += 2
+        try:
+            renewal_tickets(book, case)
+        except AssertionError:
+            continue
+        raise AssertionError("Uncaught renewal error: "+fault)
+
+
+def first_renewal(trial, name, life, result):
+    """lw190 only. Challenge a completed renewal against the cold reader and every charged birth."""
+    from check_walks import analyze
+    from check_window import orders
+    from work_pair import frames
+    from check_trade_audit import audit
+    boots = trial["boots"]
+    assert trial["success"] and len(boots) == 6 and not boots[-1]["save"]
+    assert not life["gaps"] and not result["gaps"] and life["miner"] == 521
+    books = [b["book"]["people"]["521"] for b in boots[:-1]]
+    found = renewal_tickets(books, life)
+    for previous, now in zip(boots, boots[1:]):
+        end, start = frames(previous)[1], frames(now)[0]
+        assert end["assets"] == start["assets"] and end["lots"] == start["lots"]
+        for key in ("cash", "bank", "job", "request"):
+            assert end["people"][521][key] == start["people"][521][key]
+
+    held = [v for b in boots[1:3] for v in orders(b, True)["calls"]
+            if v["buyer"] == 530 and v["owner"] == 521]
+    assert len(held) == 8 and sum(v["inWindow"] for v in held) == 6
+    assert all(v["result"] == "alreadyHeld" and v["steps"][-1] == ("unmixed", 1) for v in held)
+    assert all(a["item"] == 1073761782 for a in result["asks"])
+    assert all(a["knownExpiry"] for a in result["asks"][:2])
+    if name == "control":
+        assert not found and not result["transfers"] and life["charged"] == 14
+        assert life["statements"][-1]["netEarned"] == -2 and life["tools"][0]["left"] == 36
+        assert start["assets"][1073761782][:5] == ("521", "pack", "1073761782", "IronIngot", "4")
+        return
+
+    assert name == "elapsed" and len(found) == 1
+    ticket, pick, funds, cost, new = found[0]
+    assert (ticket, pick, funds, cost, new[0], len(new)) == (16, 1073759927, 58, 22, 17, 12)
+    shovel, replacement = life["tools"]
+    assert shovel["breakAt"] == (3, 345177) and replacement["breakAt"] == (4, 459357)
+    assert [x["shelfChange"] for x in life["tools"]] == [-1, -1]
+    assert life["statements"][-1]["cumulative"] == dict(Grant=1000, Purchase=34, Sale=148, Deposit=136)
+    assert (life["charged"], life["chargesInSales"]) == (100, 99)
+    paid = [v["production"] for v in result["receipts"] if v["actor"] == 521]
+    transfer, = result["transfers"]
+    paid.append(transfer["production"])
+    ore = result["extraction"]["remainingOre"]
+    fragment, = ore.values()
+    assert list(ore) == [1073761120] and fragment["art"] == 0x19B7 and fragment["n"] == 1
+    assert not result["remainingTracedIron"] and fragment["loss"] == 3
+    refs = [c for lot in paid+[fragment] for c in lot["charged"]]
+    assert len(refs) == len(set(c[:2] for c in refs)) == 100
+    assert sum(lot["wear"] for lot in paid+[fragment]) == 34
+    assert sum(lot["lostHalfIngots"] for lot in paid) == 96
+    assert sum(lot["units"] for lot in paid) == 150
+    swings = (line.split("\t") for b in boots[:-1] for line in b["town"])
+    assert Counter(tuple(r[4:7]) for r in swings if r[1:3] == ["made", "521"] and r[7] == "Gather") == {
+        ("IronOre", "1", "6585"): 100}
+
+    customer = allocate(through_save(trial), result)
+    assert not customer["gaps"] and len(customer["attempts"]) == 14
+    dagger, spike = customer["attempts"][12:]
+    assert dagger["product"] == "Dagger" and all(x["source"] == "own" for x in dagger["inputs"])
+    peer, = spike["inputs"]
+    assert (peer["source"], peer["item"], peer["consumed"]) == ("peer", transfer["item"], 3)
+    assert spike["settlement"]["paid"] == 5 and spike["settlement"]["ms"] == 93100
+    assert start["assets"][transfer["item"]][:5] == ("530", "pack", "1073761782", "IronIngot", "1")
+    banked = {k for k, v in frames(boots[3])[0]["assets"].items() if v[0:2] == ("530", "bank") and v[3] == "Dagger"}
+    sold = [r for r in result["receipts"] if r["actor"] == 530 and r["product"] == "Dagger"]
+    assert len(banked) == 10 and len(sold) == 8 and sum(r["paid"] for r in sold if r["item"] in banked) == 44
+    changed, = [x for stage in audit(trial)["stages"] for x in stage["contacts"]
+                if x["changed"] and x["key"][1] == 65610]
+    assert changed["key"][0] == 530 and changed["action"] == "sell" and changed["ageTicks"] > 7200*10**7
+    first, other, *surplus = life["sales"]
+    assert (first["fill"], first["room"], first["gold"], other["via"], other["gold"]) == (10, 10, 10, "peer", 2)
+    assert all(x["buyer"] == 65610 and x["lines"] == 1 and x["room"] == x["fill"] == 0 for x in surplus)
+    assert sum(x["gold"] for x in surplus) == 136
+
+    sale = next(x for x in surplus if 1 in x["charges"])
+    assert sale["at"] == (3, 451300) and sale["item"] == 1073759942 and sale["gold"] == sale["units"] == 2
+    assert sale["extraction"] == [(3, 24207, pick, 1073759930)]
+    assert boots[3]["town"][24207].split("\t")[:6] == ["409663", "swing", "521", str(pick), "50", "49"]
+    product, = [v for v in paid if v["item"] == sale["item"] and v["boot"] == 3]
+    assert product["assembledMs"] == 412463 and product["ore"] == [1073759930]
+    service = analyze(trial)[3]
+    trips = [v for v in service["trips"] if v["who"] == 521 and 31 <= v["epoch"] <= 35]
+    assert [v["steps"] for v in trips if v["result"] == "arrived"] == [44, 9, 5, 7, 9]
+    saved = frames(boots[4])[0]
+    assert saved["assets"][pick][:2] == ("521", "worn") and saved["assets"][pick][7] == "36"
+    assert saved["people"][521]["cash"]+saved["people"][521]["bank"] == 1038
+    assert sum(x[0] == "521" and x[3:6] == ("IronOre", "1", "6585") for x in saved["assets"].values()) == 13
+    challenge_renewal(books, life)
+    print("Tickets", ticket, "then", new, "earned before checkout", funds, "cost", cost,
+          "full shelf", 136, "seven altered funding and custody histories rejected")
+
+
 def retained(data):
     if "windows" in data and "attempts" in data:
         from work_window import controls
@@ -682,6 +846,8 @@ def retained(data):
         if label == "lw155" and name == "refill":
             two_customers(trial)
         result = trace(paid)
+        if label == "lw190":
+            first_renewal(trial, name, life, result)
         if label == "lw187":
             paid_price(trial, result)
         if label == "lw47":

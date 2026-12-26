@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T08:28:03Z",
-  "resume": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
+  "updated": "2026-12-26T11:13:57Z",
+  "resume": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
+      "next": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
       "reports": [
         "E1",
         "E2",
@@ -257,7 +257,8 @@
         "M1-30",
         "M1-31",
         "M1-32",
-        "M1-33"
+        "M1-33",
+        "M1-34"
       ]
     },
     {
@@ -788,7 +789,8 @@
         "M1-30",
         "M1-31",
         "M1-32",
-        "M1-33"
+        "M1-33",
+        "M1-34"
       ]
     },
     "professionLivelihoods": {
@@ -872,7 +874,8 @@
         "M1-30",
         "M1-31",
         "M1-32",
-        "M1-33"
+        "M1-33",
+        "M1-34"
       ]
     },
     "residentExchange": {
@@ -1204,7 +1207,8 @@
         "M1-29",
         "M1-30",
         "M1-31",
-        "M1-33"
+        "M1-33",
+        "M1-34"
       ]
     },
     "cleanShutdown": {
@@ -1691,7 +1695,8 @@
         "M1-30",
         "M1-31",
         "M1-32",
-        "M1-33"
+        "M1-33",
+        "M1-34"
       ],
       "exposure": {
         "admission": 6,
@@ -1702,9 +1707,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. Run only preregistered lw190 after checking status and process. If already running leave it alone. Keep the original controls and any pressure stop. Review both saved paths if eligible, ledger fold, first effective use of capacity, real overlap, payment, net costs, depletion, replacement, reuse and cold custody. See MINING M1-33. No automatic replay or adoption.",
-      "confirmed": 0,
-      "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
+      "next": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
+      "confirmed": 1,
+      "firstBreak": "lw190 ordinary shared G3 four unsold, prior protected minute and own inputs. Paid after real delay only. Full shelf receipts decisive. Second enrollment pending.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1869,7 +1874,8 @@
       },
       "returnWindow": {
         "component": "lw189",
-        "next": "lw190",
+        "first": "lw190",
+        "next": "lw191",
         "heldAt": 3,
         "require": "ordinary unfinished work, 12 live smith starts, personal unsold previously posted regular iron",
         "fork": "Immediate then at least 7201s real elapsed after shared cut. No pay or work during gap.",
@@ -4100,6 +4106,51 @@
       "syntheticNet": -78,
       "preparedTicks": true,
       "arguments": "--world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2"
+    },
+    "M1-34": {
+      "utc": "2026-12-26T11:13:57Z",
+      "summary": "One earned mining renewal after genuine cold delay. Replication pending",
+      "receipts": [
+        "lw190.json.gz"
+      ],
+      "id": "lw190",
+      "candidate": "896d171ee0cb36ad90dd3a3b9fcdf57268f91269",
+      "life": "lw-0/521",
+      "world": "Umbra",
+      "paths": [
+        "control",
+        "elapsed"
+      ],
+      "credit": 1,
+      "sharedGeneration": 3,
+      "finalGeneration": 5,
+      "firstFailure": "Two unsold postings while smith held own iron",
+      "immediateNet": -2,
+      "delayedNet": 114,
+      "shopFill": 10,
+      "fullShelf": 136,
+      "peerGold": 2,
+      "peerUsed": 3,
+      "peerHeld": 1,
+      "priorEarned": 58,
+      "tools": [
+        12,
+        22
+      ],
+      "replacement": 1073759927,
+      "firstChargeOre": 1073759930,
+      "newPaid": 1073759942,
+      "remaining": "One small IronOre 1073761120, 0 tools",
+      "cash": [
+        978,
+        136
+      ],
+      "saveOutlierMs": [
+        537.7726,
+        11271.4039,
+        10734.594
+      ],
+      "adopted": false
     }
   }
 }
