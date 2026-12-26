@@ -1099,3 +1099,9 @@ The designer supports a conditional alternative plus subsequent processing. The 
 ## 2026-12-26 00:59 UTC · M1-10 · Instrument one alternate outlet after an actual unsuccessful listing
 
 [Bounded comparison and command](MINING.md#M1-10--isolated-test-and-rollback). No production source changes. Initial legacy compile rejected a displaced period variable and absent cohort list. Corrected both and repeated the check after tightening sale scope and raw shelf reporting. 120 core and 6,767 disposable script inputs compiled. 610 CLI boundaries, prior lw155/156/158 accounting and offer checks passed. Two synthetic sales with a reused serial kept two distinct charges. Nine negative raw receipt variations rejected, including unknown stock and changed custody. No new gameplay result yet. Rerun runtime script compilation in the isolated comparison.
+
+## 2026-12-26 01:09 UTC · M1-11 · Retain the paid mining delivery before the timer growth stop
+
+[lw160](evidence/lw160.json.gz) from 23291552. Raw SHA-256 35c85d6673d1534bcbd51cb31b7bfd9ab3e3a76c0cf27fb81930a9205fb526bc. [Reconstruction and next comparison](MINING.md#M1-11--timer-cut-before-the-fork). x86 Dual6, synthetic slots, no clients, forced compile and generation 1, 51 endpoint audits on work boot. No work save, arm, eligibility or replacement. 521's 10g refill is real inside the lost interval. No forward earnings credit across cuts. Pressure and custody remain open. Stage and listener released.
+
+Replayed both stopped receipts with check_mining_stop. Nine offline mutations rejected for lw160. check_settings, check_work_pair, check_tool_access and check_walks return nonzero. check_provenance retains one missing close. Accepted independent reviewer clock and sale-path qualifications. No adoption. Next is the declared second order only.

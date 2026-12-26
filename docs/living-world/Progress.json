@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T00:59:54Z",
-  "resume": "Run forward lw160 alone with pinned H36 and walks. Reconstruct each arm from the same saved generation, stop unconditionally on P14, report post-expiry choices or first missing condition. 0/2.",
+  "updated": "2026-12-26T01:09:34Z",
+  "resume": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run forward lw160 alone with pinned H36 and walks. Reconstruct each arm from the same saved generation, stop unconditionally on P14, report post-expiry choices or first missing condition. 0/2.",
+      "next": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
       "reports": [
         "E1",
         "E2",
@@ -233,7 +233,8 @@
         "M1-7",
         "M1-8",
         "M1-9",
-        "M1-10"
+        "M1-10",
+        "M1-11"
       ]
     },
     {
@@ -740,7 +741,8 @@
         "M1-6d",
         "M1-7",
         "M1-9",
-        "M1-10"
+        "M1-10",
+        "M1-11"
       ]
     },
     "professionLivelihoods": {
@@ -800,7 +802,8 @@
         "M1-7",
         "M1-8",
         "M1-9",
-        "M1-10"
+        "M1-10",
+        "M1-11"
       ]
     },
     "residentExchange": {
@@ -1026,7 +1029,8 @@
         "E31a",
         "E31",
         "E31b",
-        "M1-8"
+        "M1-8",
+        "M1-11"
       ]
     },
     "restoreRollback": {
@@ -1102,7 +1106,8 @@
         "M1-6d",
         "M1-7",
         "M1-8",
-        "M1-10"
+        "M1-10",
+        "M1-11"
       ]
     },
     "cleanShutdown": {
@@ -1560,7 +1565,8 @@
         "M1-7-Pause",
         "M1-8",
         "M1-9",
-        "M1-10"
+        "M1-10",
+        "M1-11"
       ],
       "exposure": {
         "admission": 6,
@@ -1571,7 +1577,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run forward lw160 alone with pinned H36 and walks. Reconstruct each arm from the same saved generation, stop unconditionally on P14, report post-expiry choices or first missing condition. 0/2.",
+      "next": "lw161 only, fresh independent reverse order at four, unchanged guards, one 480 s shared boot then 480 s per arm. Distinguish fresh expiry, inherited age, changed choice, raw payment and unfinished cases. After a second unexposed comparison pivot before another. 0/2.",
       "confirmed": 0,
       "firstBreak": "Unsold finished goods, two real expiries and no subsequent productive change. No missed eligible customer established.",
       "pausedHypotheses": [
@@ -1636,6 +1642,10 @@
       "comparisonOutlet": {
         "first": "lw160",
         "order": "forward",
+        "status": "forced timer queue stop before generation 2",
+        "arms": 0,
+        "exposed": 0,
+        "next": "lw161 reverse",
         "fresh": true,
         "independentM1Proof": false,
         "adopted": false,
@@ -3308,6 +3318,24 @@
         "negative": 9
       },
       "order": "forward"
+    },
+    "M1-11": {
+      "utc": "2026-12-26T01:09:34Z",
+      "summary": "Retain the paid mining delivery before the timer growth stop",
+      "receipts": [
+        "lw160.json.gz"
+      ],
+      "cohort": [
+        521,
+        530,
+        542,
+        547
+      ],
+      "alarm": "Growth of queue",
+      "settled": 10,
+      "refilled": 10,
+      "workSaved": false,
+      "exposed": false
     }
   }
 }
