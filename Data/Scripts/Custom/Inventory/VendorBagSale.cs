@@ -93,14 +93,14 @@ namespace Server.Custom.Confictura.Inventory
             return true;
         }
 
-        private static SellItemState Quote(Item item, IShopSellInfo[] buyers, int barter)
+        private static SellItemState Quote(BaseVendor vendor, Item item, IShopSellInfo[] buyers, int barter)
         {
             if (item.Deleted || item is Container || !item.Visible || !item.Movable || item.Nontransferable
                 || item.QuestItem || item.IsSecure || item.IsLockedDown || !item.IsStandardLoot() || item.Amount <= 0)
                 return null;
             foreach (IShopSellInfo buyer in buyers)
             {
-                if (buyer.IsSellable(item))
+                if (vendor.SaleLine(buyer, item))
                     return new SellItemState(item, buyer.GetSellPriceFor(item, barter), buyer.GetNameFor(item));
             }
             return null;
@@ -108,6 +108,12 @@ namespace Server.Custom.Confictura.Inventory
 
         private static void Review(Mobile from, BaseVendor vendor, Container bag)
         {
+            // The player and the returned bag have passed the same in-person access check.
+            if (vendor.GetType() == typeof(Blacksmith))
+                vendor.RefreshShop(from);
+
+            bool classic = IsClassic(from);
+            bool tooLarge = false;
             List<Offer> offers = new List<Offer>();
             IShopSellInfo[] buyers = vendor.GetSaleOffers();
             bool begging;
@@ -125,22 +131,35 @@ namespace Server.Custom.Confictura.Inventory
                             pending.Push(child);
                         continue;
                     }
-                    SellItemState state = Quote(item, buyers, barter);
+                    SellItemState state = Quote(vendor, item, buyers, barter);
                     if (state != null && state.Price > 0)
+                    {
+                        if (!classic && vendor.IronOrder != null && item.GetType() == typeof(IronIngot) &&
+                            item.Amount > vendor.IronOrder.Room)
+                        {
+                            tooLarge = true;
+                            continue;
+                        }
                         offers.Add(new Offer(state));
+                    }
                 }
             }
             from.CloseGump(typeof(VendorBagSale));
+            if (tooLarge)
+                from.SendMessage("This merchant can take up to {0} iron ingots. Use Sell to choose a smaller quantity.",
+                    vendor.IronOrder.Room);
             if (offers.Count == 0)
             {
-                from.SendMessage("This merchant buys none of the items in that bag.");
+                if (!tooLarge)
+                    from.SendMessage("This merchant buys none of the items in that bag.");
                 return;
             }
-            if (IsClassic(from))
+            if (classic)
             {
                 Hashtable table = new Hashtable();
                 foreach (Offer offer in offers)
                     table[offer.State.Item] = offer.State;
+                vendor.LimitIronList(table);
                 vendor.SendPacksTo(from);
                 from.Send(new VendorSellList(vendor, table));
             }
@@ -162,6 +181,7 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(384, 102, 71, Sepia, "Each");
             AddInk(459, 102, 100, Sepia, "Gold");
             long total = 0;
+            long iron = 0;
             int selected = 0;
             for (int i = 0; i < offers.Count; ++i)
             {
@@ -170,6 +190,8 @@ namespace Server.Custom.Confictura.Inventory
                 if (row.Selected)
                 {
                     total += value;
+                    if (vendor.IronOrder != null && row.State.Item.GetType() == typeof(IronIngot))
+                        iron += row.Amount;
                     selected++;
                 }
                 int slot = i - page * PageSize;
@@ -195,7 +217,9 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(36, 330, 505, Sepia, String.Format("{0} selected   |   Estimated gold {1:N0}", selected, total));
             AddButton(36, 372, 4014, 4016, 0, GumpButtonType.Reply, 0);
             AddInk(75, 372, 145, Ink, "Cancel");
-            if (selected > 0)
+            if (iron > 0 && iron > vendor.IronOrder.Room)
+                AddInk(245, 372, 296, Ink, String.Format("Select at most {0} iron ingots.", vendor.IronOrder.Room));
+            else if (selected > 0)
             {
                 AddButton(324, 372, 4005, 4007, 1, GumpButtonType.Reply, 0);
                 AddInk(363, 372, 181, Ink, "Sell selected items");
@@ -245,7 +269,7 @@ namespace Server.Custom.Confictura.Inventory
                 if (!offer.Selected)
                     continue;
                 Item item = offer.State.Item;
-                SellItemState now = Quote(item, buyers, barter);
+                SellItemState now = Quote(m_Vendor, item, buyers, barter);
                 if (now == null || !item.IsChildOf(m_Bag) || !IsSaleBag(from, item.Parent as Container)
                     || item.Amount != offer.Amount || now.Price != offer.State.Price)
                 {

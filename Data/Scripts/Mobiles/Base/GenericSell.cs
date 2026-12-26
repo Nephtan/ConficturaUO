@@ -381,25 +381,34 @@ namespace Server.Mobiles
         public bool IsSellable(Item item)
         {
             if (m_Refill != null)
-            {
                 // Quote a whole matching stack. Do not silently split oversized deliveries.
-                if (item == null || item.Deleted || item.GetType() != m_Refill.Type || item.Amount <= 0 ||
-                    item.Amount > Room || !item.Stackable || !item.Movable || !item.Visible || !item.IsStandardLoot() ||
-                    item.Insured || item.Nontransferable || item.QuestItem || item.IsLockedDown || item.IsSecure ||
-                    item.InSecureTrade || item.HeldBy != null || !m_Refill.MatchesDelivery(item))
-                    return false;
-                Mobile owner = item.RootParent as Mobile;
-                if (owner == null || owner.Backpack == null || !item.IsChildOf(owner.Backpack))
-                    return false;
-                for (Container bag = item.Parent as Container; bag != owner.Backpack; bag = bag.Parent as Container)
-                {
-                    LockableContainer chest = bag as LockableContainer;
-                    if (bag == null || !bag.Visible || !bag.IsAccessibleTo(owner) || (chest != null && chest.Locked))
-                        return false;
-                }
-                return true;
-            }
+                return item != null && item.Amount <= Room && Delivery(m_Refill, item);
             return IsInList(item.GetType());
+        }
+
+        internal bool HasBid(Type type, int expected)
+        {
+            int price;
+            return m_Table.TryGetValue(type, out price) && price == expected;
+        }
+
+        internal static bool Delivery(GenericBuyInfo shelf, Item item)
+        {
+            if (item == null || item.Deleted || item.GetType() != shelf.Type || item.Amount <= 0 ||
+                !item.Stackable || !item.Movable || !item.Visible || !item.IsStandardLoot() ||
+                item.Insured || item.Nontransferable || item.QuestItem || item.IsLockedDown || item.IsSecure ||
+                item.InSecureTrade || item.HeldBy != null || !shelf.MatchesDelivery(item))
+                return false;
+            Mobile owner = item.RootParent as Mobile;
+            if (owner == null || owner.Backpack == null || !item.IsChildOf(owner.Backpack))
+                return false;
+            for (Container bag = item.Parent as Container; bag != owner.Backpack; bag = bag.Parent as Container)
+            {
+                LockableContainer chest = bag as LockableContainer;
+                if (bag == null || !bag.Visible || !bag.IsAccessibleTo(owner) || (chest != null && chest.Locked))
+                    return false;
+            }
+            return true;
         }
 
         public bool IsResellable(Item item)

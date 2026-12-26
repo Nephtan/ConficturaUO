@@ -44,11 +44,11 @@ def install(lab, meta, pair=False):
     offers = "        internal IShopSellInfo[] GetSaleOffers()"
     identity = """        internal bool RefillLine(IShopSellInfo line)
         {
-            return m_Refill != null && line == m_Refill;
+            return IronOrder != null && !IronOrder.Standing && line == IronOrder.Line;
         }
 
 """
-    condition = "            if (m_Refill == null || m_Refill.Room == 0"
+    condition = "            if (refill == null || refill.Room == 0"
     if pair:
         identity += """        private static readonly bool OfferRefill =
             Environment.GetEnvironmentVariable("LW_REFILL") == "1";

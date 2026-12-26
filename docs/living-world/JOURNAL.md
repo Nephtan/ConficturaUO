@@ -1225,3 +1225,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 12:05 UTC · M1-38 · Verified the Sell packet quantity and native x86 image
 
 [M1-38](MINING.md) and [lw193](evidence/lw193.json.gz). Bounded and ordinary packets differed only at the tested quantity. 683 guard checks, 1,331 catalog assertions and 1,664 refill assertions. No client, no work or rule change. Same verified server image committed with the core edits. Unrelated script omissions unchanged. Next check both actual Sell producers and merchant settlement.
+
+## 2026-12-26 12:29 UTC · M1-39 · One shelf and two cold openings, full-pack payout failed
+
+[M1-39](MINING.md). New capability is a genuine purchase bounded by deficit and a shared remaining allowance. lw194 prepared 22 paid = six real fills + 16 surplus. lw195 failed the disconnected player assumption. lw196 verified the native G1/G2 and prior reads at five then zero. lw197 failed both full-pack partial sales, each paid 3g onto the ground. Keep the negative. Independent review identified this inherited risk and a missing selected serial issue. No ClassicUO, positive due or mining credit. Correct custody before enrollment.

@@ -50,7 +50,7 @@ namespace Server.Mobiles
 
         private DateTime m_LastRestock;
         private Dictionary<string, ShopShortages.Shelf> m_AbsentStock;
-        private GenericSellInfo m_Refill;
+        internal ShopShortages.IronOrder IronOrder { get; private set; }
 
         public override bool CanTeach
         {
@@ -373,7 +373,7 @@ namespace Server.Mobiles
 
             if (reader != null && !restore)
                 m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
-            m_Refill = ShopShortages.Refill(this, SBInfos);
+            IronOrder = ShopShortages.Iron(this, SBInfos, IronOrder == null ? 0 : IronOrder.Remaining);
         }
 
         public virtual bool GetGender()
@@ -1056,7 +1056,12 @@ namespace Server.Mobiles
                 )
                 || (this is BaseGuildmaster && DateTime.Now - m_LastRestock > RestockDelay)
             )
+            {
                 Restock();
+                // A catalog rebuild alone (including staff restock or relocation) is not a new period.
+                if (IronOrder != null && AtCounter(from))
+                    IronOrder.Restore(IronOrder.Limit);
+            }
         }
 
         public virtual void VendorBuy(Mobile from)
@@ -1318,7 +1323,7 @@ namespace Server.Mobiles
                         if (parentcon != null && parentcon.Locked == true)
                             continue;
 
-                        if (item.IsStandardLoot() && item.Movable && ssi.IsSellable(item))
+                        if (item.IsStandardLoot() && item.Movable && SaleLine(ssi, item))
                         {
                             bool begging;
                             int barter = SaleBarter(from, out begging);
@@ -1337,6 +1342,7 @@ namespace Server.Mobiles
                     }
                 }
 
+                LimitIronList(table);
                 if (table.Count > 0)
                 {
                     SendPacksTo(from);
@@ -2971,7 +2977,8 @@ namespace Server.Mobiles
             long payout = 0;
             long soldQuantity = 0;
             int requested = 0;
-            Dictionary<Serial, int> refills = null;
+            int ironSold = 0;
+            Dictionary<Serial, int> ironLots = null;
             List<KeyValuePair<Item, int>> deliveries = null;
             bool refill = IsActiveSeller && Server.Custom.Confictura.Shardfolk.TownTrade.Regular(this);
             int Sold = 0;
@@ -2979,6 +2986,22 @@ namespace Server.Mobiles
 
             foreach (SellItemResponse resp in list)
             {
+                // Validate the whole selected quantity before consuming even an unrelated line.
+                if (IronOrder != null && resp != null && resp.Item != null && resp.Item.GetType() == typeof(IronIngot))
+                {
+                    if (ironLots == null)
+                        ironLots = new Dictionary<Serial, int>();
+                    if (!refill || resp.Item.Deleted || resp.Item.RootParent != seller ||
+                        resp.Amount <= 0 || resp.Amount > resp.Item.Amount || ironLots.ContainsKey(resp.Item.Serial) ||
+                        resp.Amount > IronOrder.Room - requested || !IronOrder.Accepts(resp.Item))
+                    {
+                        seller.SendMessage("Check the selected iron and the merchant's current offer. Nothing sold.");
+                        return false;
+                    }
+                    ironLots.Add(resp.Item.Serial, resp.Amount);
+                    requested += resp.Amount;
+                }
+
                 if (
                     resp == null || resp.Item == null || resp.Item.Deleted
                     || resp.Item.RootParent != seller
@@ -2991,23 +3014,8 @@ namespace Server.Mobiles
 
                 foreach (IShopSellInfo ssi in info)
                 {
-                    if (ssi.IsSellable(resp.Item))
+                    if (SaleLine(ssi, resp.Item))
                     {
-                        // All lines settle before Deliver runs. Validate this basket against
-                        // one live deficit, including duplicate responses and competing sales.
-                        if (ssi == m_Refill)
-                        {
-                            if (refills == null)
-                                refills = new Dictionary<Serial, int>();
-                            if (resp.Amount > resp.Item.Amount || refills.ContainsKey(resp.Item.Serial) ||
-                                resp.Amount > m_Refill.Room - requested)
-                            {
-                                SayTo(seller, true, "I only need {0} more iron ingots.", m_Refill.Room);
-                                return false;
-                            }
-                            refills.Add(resp.Item.Serial, resp.Amount);
-                            requested += resp.Amount;
-                        }
                         Sold++;
                         break;
                     }
@@ -3043,17 +3051,17 @@ namespace Server.Mobiles
 
                 foreach (IShopSellInfo ssi in info)
                 {
-                    if (ssi.IsSellable(resp.Item))
+                    if (SaleLine(ssi, resp.Item))
                     {
                         int amount = resp.Amount;
-
-                        if (ssi == m_Refill)
+                        bool iron = IronOrder != null && resp.Item.GetType() == typeof(IronIngot);
+                        if (iron)
                         {
                             int accepted;
-                            if (refills == null || !refills.TryGetValue(resp.Item.Serial, out accepted) ||
+                            if (ironLots == null || !ironLots.TryGetValue(resp.Item.Serial, out accepted) ||
                                 accepted != amount || amount > resp.Item.Amount)
                                 break;
-                            refills.Remove(resp.Item.Serial);
+                            ironLots.Remove(resp.Item.Serial);
                         }
 
                         if (amount > resp.Item.Amount)
@@ -3135,7 +3143,10 @@ namespace Server.Mobiles
                         }
 
                         soldQuantity += amount;
-                        payout += (long)ssi.GetSellPriceFor(resp.Item, barter) * amount;
+                        int price = ssi.GetSellPriceFor(resp.Item, barter);
+                        payout += (long)price * amount;
+                        if (iron && price > 0)
+                            ironSold += amount;
                         break;
                     }
                 }
@@ -3145,7 +3156,12 @@ namespace Server.Mobiles
             {
                 PayForSale(seller, soldQuantity, payout);
                 if (payout > 0)
+                {
+                    int before = ironSold > 0 ? IronOrder.Shelf.Amount : 0;
                     ShopShortages.Deliver(buyInfo, deliveries);
+                    if (ironSold > 0)
+                        IronOrder.Purchased(ironSold, before);
+                }
             }
 
             if (payout > 0)
@@ -3290,16 +3306,59 @@ namespace Server.Mobiles
             return (IShopSellInfo[])m_ArmorSellInfo.ToArray(typeof(IShopSellInfo));
         }
 
+        internal bool SaleLine(IShopSellInfo line, Item item)
+        {
+            if (IronOrder != null && item.GetType() == typeof(IronIngot))
+                return IsActiveSeller && IsActiveBuyer && line == IronOrder.Line && IronOrder.Accepts(item);
+            return line.IsSellable(item);
+        }
+
+        internal bool TakesLot(Item item, int count)
+        {
+            return IronOrder == null || item.GetType() != typeof(IronIngot) ||
+                (count == item.Amount && count <= IronOrder.Room);
+        }
+
+        // Both classic windows share a single allowance, even when the pack holds many stacks.
+        internal void LimitIronList(Hashtable table)
+        {
+            if (IronOrder == null)
+                return;
+
+            List<SellItemState> lots = new List<SellItemState>();
+            foreach (SellItemState state in table.Values)
+            {
+                if (state.Item.GetType() == typeof(IronIngot))
+                    lots.Add(state);
+            }
+            lots.Sort(delegate(SellItemState a, SellItemState b)
+            {
+                return a.Item.Serial.Value.CompareTo(b.Item.Serial.Value);
+            });
+
+            int left = IronOrder.Room;
+            foreach (SellItemState state in lots)
+            {
+                int units = Math.Min(state.Item.Amount, left);
+                if (units == 0)
+                    table.Remove(state.Item);
+                else if (units < state.Item.Amount)
+                    table[state.Item] = new SellItemState(state.Item, state.Price, state.Name, units);
+                left -= units;
+            }
+        }
+
         // Occupation surveys and recipe estimates use standing terms. A delivery
         // quote and its actual settlement must also see today's unfilled quantity.
         internal IShopSellInfo[] GetSaleOffers()
         {
-            if (m_Refill == null || m_Refill.Room == 0 || !IsActiveSeller || !IsActiveBuyer)
+            GenericSellInfo refill = IronOrder == null || IronOrder.Standing ? null : IronOrder.Line;
+            if (refill == null || refill.Room == 0 || !IsActiveSeller || !IsActiveBuyer)
                 return GetSellInfo();
 
             IShopSellInfo[] lines = new IShopSellInfo[m_ArmorSellInfo.Count + 1];
             m_ArmorSellInfo.CopyTo(lines);
-            lines[lines.Length - 1] = m_Refill;
+            lines[lines.Length - 1] = refill;
             return lines;
         }
 

@@ -16,6 +16,7 @@ namespace Server.Mobiles
     public class Blacksmith : BaseVendor
     {
         private List<SBInfo> m_SBInfos = new List<SBInfo>();
+        private bool m_NewShop;
         protected override List<SBInfo> SBInfos
         {
             get { return m_SBInfos; }
@@ -30,6 +31,7 @@ namespace Server.Mobiles
         public Blacksmith()
             : base("the blacksmith")
         {
+            m_NewShop = true;
             SetSkill(SkillName.ArmsLore, 36.0, 68.0);
             SetSkill(SkillName.Blacksmith, 65.0, 88.0);
             SetSkill(SkillName.Fencing, 60.0, 83.0);
@@ -482,6 +484,17 @@ namespace Server.Mobiles
         }
         #endregion
 
+        protected override void OnMapChange(Map oldMap)
+        {
+            base.OnMapChange(oldMap);
+            if (m_NewShop && Map != null && Map != Map.Internal)
+            {
+                m_NewShop = false;
+                if (IronOrder != null)
+                    IronOrder.Restore(IronOrder.Limit);
+            }
+        }
+
         public Blacksmith(Serial serial)
             : base(serial) { }
 
@@ -489,7 +502,8 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)0); // version
+            writer.Write((int)1); // version
+            writer.Write(IronOrder == null ? 0 : IronOrder.Remaining);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -497,6 +511,21 @@ namespace Server.Mobiles
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
+            ReadIron(reader, version);
+        }
+
+        private void ReadIron(GenericReader reader, int version)
+        {
+            m_NewShop = false;
+            if (version < 0 || version > 1)
+                throw new System.IO.InvalidDataException("Unknown blacksmith version.");
+
+            // v0 had unlimited standing purchases. Apply one ceiling to that restored interest only.
+            int remaining = version == 1 ? reader.ReadInt() : (IronOrder == null ? 0 : IronOrder.Limit);
+            if (IronOrder != null)
+                IronOrder.Restore(remaining);
+            else if (remaining != 0)
+                throw new System.IO.InvalidDataException("Iron remainder without a matching market.");
         }
     }
 }

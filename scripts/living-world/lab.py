@@ -35,6 +35,9 @@ MSBUILD = Path(r"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild
 pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
 SCRIPT = "Data/Scripts/"
 SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
+IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
+    "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
+    "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
 register = "scripts/Generate-TurnBasedCombatCompatibility.ps1"
 inventory = "docs/codebase-audit/outputs/cross-tree-runtime-inventory.csv"
 port = 39274
@@ -288,7 +291,7 @@ def prepare(meta, args):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = args.probe == "CatalogPair" or args.trade_audit
+    measure = args.probe in ("CatalogPair", "IronSave") or args.trade_audit
     env["LW_WRITER"] = str(int(measure))
     if measure:
         meta["manualWriter"] = 1
@@ -309,6 +312,9 @@ def prepare(meta, args):
         import contracts
         contracts.install(sys.modules[__name__], meta, helpers_only=True)
         install(meta, args.probe)
+    elif args.probe == "IronSave":
+        install(meta, "CatalogCases")
+        env["LW_IRON_SAVE"] = "1"
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "CatalogPair":
@@ -579,6 +585,11 @@ def interim(event, folder):
 
 
 def diagnostics():
+    catalog_error = safe(stage / "_lw/catalog-error.txt")
+    if catalog_error.is_file():
+        message = catalog_error.read_text("utf-8-sig")
+        if re.fullmatch(r"[0-9]{1,6} [A-Za-z0-9 -]{1,70}", message):
+            print("Catalog control failed", message)
     for path in (stage / "console.txt", stage / "Data/Logs/Console.log"):
         if path.exists():
             body = path.read_text(errors="replace")
@@ -822,6 +833,11 @@ def launch(meta, args, env, index, write):
     if args.prepare_gardens:
         size, ticks = map(int, (folder / "gardens.tsv").read_text().split("\t"))
         event["preparation"] = dict(ilBytes=size, ticks=ticks)
+    if args.probe == "IronSave":
+        data = safe(folder / "iron-save.tsv").read_text("utf-8-sig").splitlines()
+        require(len(data) == (2 if index == 2 else 3) and all(re.fullmatch(
+            r"(?:started|end|saved)(?:\t[0-9]+){15}", line) for line in data), "Iron save evidence")
+        event["ironSave"] = data
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == 13 and all(re.fullmatch(
@@ -833,6 +849,15 @@ def launch(meta, args, env, index, write):
         event["refill"] = list(map(int, refill))
         event["packet"] = safe(folder / "sell-packet.tsv").read_text("utf-8-sig").splitlines()
         require(event["packet"] == ["9\t9\t3\t2\t2\t2"], "Classic sale quantities")
+        order = safe(folder / "iron-order.tsv").read_text("utf-8-sig").splitlines()
+        require(len(order) == 7 and all(re.fullmatch(
+            r"(?:control|bounded|competing|retail|selected|due|checks)(?:\t[0-9]+){1,6}", line)
+            for line in order), "Iron order evidence")
+        event["ironOrder"] = order
+        room = safe(folder / "payout.tsv").read_text("utf-8-sig").splitlines()
+        require(len(room) == 4 and all(re.fullmatch(r"[0-3](?:\t[0-9]+){6}", line) for line in room),
+                "Payout evidence")
+        event["payout"] = room
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
@@ -1066,7 +1091,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases", "CatalogPair"])
+                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1297,7 +1322,7 @@ def main():
         require(args.world == "empty" and not args.cold and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and args.periods == 1 and
-                not args.other_reader and (not args.overlay or tuple(args.overlay) == SELL_PACKET),
+                not args.other_reader and (not args.overlay or tuple(args.overlay) in (SELL_PACKET, IRON_SCRIPTS)),
                 "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
@@ -1318,6 +1343,11 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 675 and args.periods == 2 and
                 args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
                 args.people == 0, "Sterile automatic save bounds")
+    elif args.probe == "IronSave":
+        require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
+                not args.people and not args.profile and not args.color_audit and not args.other_reader and
+                (not args.overlay or tuple(args.overlay) == IRON_SCRIPTS), "Sterile iron saves only")
     elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
@@ -1362,6 +1392,10 @@ def main():
                     launch(meta, args, env, index, index < final_read)
                     if index == final_read:
                         require(verify_pair() == parent, "Unexpected child writes")
+                        if args.probe == "IronSave":
+                            prior = verify_pair(previous=True)
+                            require(prior == meta["boots"][0]["pair"], "Changed earlier iron save")
+                            meta["boots"][index]["previous"] = prior
                         if args.follow_miner:
                             meta["boots"][-1]["previous"] = verify_pair(previous=True)
                             require(meta["boots"][-1]["previous"] == meta["boots"][-3]["pair"],

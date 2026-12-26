@@ -73,7 +73,11 @@ def survey(data, original=False):
 def sterile(data):
     a = data["args"]
     assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"]
-    if a["overlay"]:
+    if a["overlay"] and a["overlay"][0].startswith("Data/Scripts/"):
+        from lab import IRON_SCRIPTS
+        assert tuple(a["overlay"]) == IRON_SCRIPTS and set(a["overlay"]) == data["edits"].keys()
+        assert data["boots"][0]["ironOrder"]
+    elif a["overlay"]:
         assert a["overlay"] == ["Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs"]
         assert set(a["overlay"]) == data["edits"].keys() and data["hostProfile"]["selector"] == "native"
         assert all(data["coreInputs"][k.split("Source/")[1]] == v for k, v in data["edits"].items())
@@ -98,11 +102,79 @@ def sterile(data):
     if "packet" in b:
         assert b["packet"] == ["9\t9\t3\t2\t2\t2"]
         print("Classic sale quantities", b["packet"][0])
+    if "ironOrder" in b:
+        orders = {}
+        for line in b["ironOrder"]:
+            name, *values = line.split("\t")
+            assert name not in orders
+            orders[name] = list(map(int, values))
+        assert orders["control"] == [19, 19, 16] and orders["bounded"] == [19, 0, 16]
+        assert orders["competing"] == [11, 5, 9, 0]
+        first, second, bought = orders["retail"]
+        assert first == second and first > 0 and bought == 6
+        sold, fill, spent, chosen, kept, income = orders["selected"]
+        assert (sold, fill, spent, chosen, kept, income) == (8, 3, 5, 3, 6, 11)
+        assert bought == fill + chosen and sold - fill == spent == 16 - 11 and income == sold + chosen
+        standing, left = orders["due"]
+        assert standing in (0, 1) and (left > 0) == bool(standing)
+        assert len(orders) == 7 and orders["checks"][0] >= 35
+        print("Standing interest", orders)
+    if "payout" in b:
+        payout = [list(map(int, s.split("\t"))) for s in b["payout"]]
+        assert [s[0] for s in payout] == list(range(4))
+        for mode, requested, success, received, dropped, remaining, allowance in payout:
+            assert success in (0, 1) and requested == (9 if mode == 2 else 3)
+            assert requested * success == received + dropped == 9 - remaining == 16 - allowance
+        assert payout[2:] == [[2, 9, 1, 9, 0, 0, 7], [3, 3, 1, 3, 0, 6, 13]]
+        assert payout[:2] == [[i, 3, 0, 0, 0, 9, 16] for i in (0, 1)], "unsafe sale into full pack"
+        print("Payout custody", payout)
     if "refill" in b:
         checks, prices, first, second, *unsold = b["refill"]
         assert prices == 13 * 126 and checks > prices + 20
         assert (first, second, unsold) == (10, 2, [6, 3, 13, 1])
         print("Prepared counter", checks, "including price cases", prices, "paid", first + second)
+
+
+def iron_save(data):
+    a = data["args"]
+    assert a["probe"] == "IronSave" and data["success"] and a["cold"] and a["periods"] == 2
+    assert a["world"] == "empty" and a["cpu"] == "six" and a["seconds"] == 8 and a["arch"] == "x86"
+    if a["overlay"]:
+        from lab import IRON_SCRIPTS
+        assert tuple(a["overlay"]) == IRON_SCRIPTS and set(a["overlay"]) == data["edits"].keys()
+    first, second, readback = data["boots"]
+    assert readback["previous"] == first["pair"] and not readback["save"] and "pair" not in readback
+    snapshots = []
+    for i, boot in enumerate(data["boots"]):
+        assert boot["index"] == i and boot["save"] == (i < 2)
+        assert boot["rows"] and all(not r[k] for r in boot["rows"] for k in (
+            "clients", "accounts", "bodies", "residents", "carry"))
+        if i < 2:
+            assert boot["publication"]["sequence"] == boot["pair"]["sequence"] == i + 1
+        lines = [line.split("\t") for line in boot["ironSave"]]
+        assert [r[0] for r in lines] == (["started", "end", "saved"] if i < 2 else ["started", "end"])
+        points = [list(map(int, r[1:])) for r in lines]
+        assert [r[-1] for r in points] == [[0, 0, 0], [1, 0, 0], [1, 1]][i]
+        assert points[-2] == points[-1]
+        if i:
+            assert snapshots[-1] == points[0][:-1]
+        if not i:
+            snapshots.append(points[0][:-1])
+        if i < 2:
+            snapshots.append(points[-1][:-1])
+    assert len({tuple(r[:4]+r[-2:]) for r in snapshots}) == 1
+    assert len(set(snapshots[0][:3])) == 3 and snapshots[0][-1] == 9
+    assert [r[4:12] for r in snapshots] == [
+        [16, 16, 16, 16, 0, 28, 50, 0],
+        [16, 16, 5, 5, 11, 17, 50, 0],
+        [16, 16, 0, 0, 19, 9, 35, 3]]
+    for x, y in zip(snapshots, snapshots[1:]):
+        sold = x[9] - y[9]
+        bought = y[11] - x[11]
+        assert y[8] - x[8] == sold and x[10] - y[10] == 5 * bought
+        assert x[6] - y[6] == sold - bought and y[7] == y[6] + y[5] - y[4]
+    print(a["label"], "native reload", snapshots[0][:4], "surplus", [r[6] for r in snapshots],
+          "seller gold", [r[8] for r in snapshots], "retained", snapshots[-1][-2:])
 
 
 if __name__ == "__main__":
@@ -111,5 +183,7 @@ if __name__ == "__main__":
         data = read(path)
         if data["args"]["probe"] == "VendorCensus":
             survey(data, data["dataTree"] == "af2564a0a02f340a769e88317710b90a8d0aa227")
+        elif data["args"]["probe"] == "IronSave":
+            iron_save(data)
         else:
             sterile(data)

@@ -10,19 +10,77 @@ namespace Server.Mobiles
     // Stock and active membership have different lifetimes. Keep quantities even for hidden keys.
     internal static class ShopShortages
     {
-        // Rebuild alongside the catalog, after restoring the shelves. Never write this
-        // derived offer into a standing sell list or draw a new purchasing interest.
-        internal static GenericSellInfo Refill(BaseVendor vendor, List<SBInfo> books)
+        // A deficit and a standing purchase are different sources of demand.
+        // Retain one shared remainder per shop, never one per seller or stack.
+        internal sealed class IronOrder
+        {
+            internal readonly GenericBuyInfo Shelf;
+            internal readonly GenericSellInfo Line;
+            internal readonly bool Standing;
+            internal int Remaining { get; private set; }
+
+            internal IronOrder(GenericBuyInfo shelf, GenericSellInfo standing, int prior)
+            {
+                Shelf = shelf;
+                Standing = standing != null;
+                Line = standing ?? new GenericSellInfo(shelf, RSIngotsMain.IronBid);
+                Remaining = Math.Min(prior, Limit);
+            }
+
+            internal int Limit { get { return Standing ? Shelf.MaxAmount : 0; } }
+
+            internal int Room
+            {
+                get
+                {
+                    if (!Standing)
+                        return Line.Room;
+                    long deficit = Math.Max(0, Shelf.MaxAmount - Shelf.Amount);
+                    return (int)Math.Min(Int32.MaxValue, deficit + Remaining);
+                }
+            }
+
+            internal void Restore(int remaining)
+            {
+                if (remaining < 0 || remaining > Limit)
+                    throw new InvalidDataException("Invalid iron purchase remainder.");
+                Remaining = remaining;
+            }
+
+            internal bool Accepts(Item item)
+            {
+                return Room > 0 && (Standing ? GenericSellInfo.Delivery(Shelf, item) : Line.IsSellable(item));
+            }
+
+            internal void Purchased(int units, int before)
+            {
+                int filled = Math.Min(units, Math.Max(0, Shelf.Amount - before));
+                Remaining = Math.Max(0, Remaining - (units - filled));
+            }
+        }
+
+        // Rebuild only after the actual shelf and catalog have been restored.
+        // Do not roll a purchasing interest or persist the derived shortage bid.
+        internal static IronOrder Iron(BaseVendor vendor, List<SBInfo> books, int prior)
         {
             if (vendor.GetType() != typeof(Blacksmith))
                 return null;
 
             GenericBuyInfo shelf = null;
+            GenericSellInfo standing = null;
+            GenericSellInfo shelfBuyer = null;
             foreach (SBInfo book in books)
             {
                 GenericSellInfo interests = book.SellInfo as GenericSellInfo;
-                if (interests == null || interests.IsInList(typeof(IronIngot)))
+                if (interests == null)
                     return null;
+                if (interests.IsInList(typeof(IronIngot)))
+                {
+                    if (standing != null || !(book is RSIngotsMain) ||
+                        !interests.HasBid(typeof(IronIngot), RSIngotsMain.IronBid))
+                        return null;
+                    standing = interests;
+                }
 
                 foreach (GenericBuyInfo row in book.BuyInfo)
                 {
@@ -32,9 +90,12 @@ namespace Server.Mobiles
                         row.BasePrice != RSIngotsMain.IronPrice || row.Hue != 0 || row.ControlSlots != 0)
                         return null;
                     shelf = row;
+                    shelfBuyer = interests;
                 }
             }
-            return shelf == null ? null : new GenericSellInfo(shelf, RSIngotsMain.IronBid);
+            if (shelf == null || (standing != null && standing != shelfBuyer))
+                return null;
+            return new IronOrder(shelf, standing, prior);
         }
 
         private static int Distance(GenericBuyInfo row, Item goods)

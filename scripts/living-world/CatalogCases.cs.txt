@@ -24,13 +24,19 @@ namespace LW
 
         public static void Initialize()
         {
-            Session.Observed += Observe;
+            if (Environment.GetEnvironmentVariable("LW_IRON_SAVE") == "1")
+                Session.Observed += IronSave;
+            else
+                Session.Observed += Observe;
         }
 
         private static void Check(bool pass, string message)
         {
             if (!pass)
+            {
+                File.WriteAllText("_lw/catalog-error.txt", Checks + " " + message);
                 throw new InvalidOperationException(message);
+            }
             ++Checks;
         }
 
@@ -389,11 +395,11 @@ namespace LW
                 ((GenericSellInfo)book.SellInfo).ReadCatalog(empty, 0);
                 empty.Close();
                 List<SBInfo> books = new List<SBInfo> { book };
-                Check(ShopShortages.Refill(smith, books) == null, "missing row");
+                Check(ShopShortages.Iron(smith, books, 0) == null, "missing row");
                 book.BuyInfo.Add(Iron(16, 0));
-                Check(ShopShortages.Refill(weapons, books) == null, "unrelated role");
+                Check(ShopShortages.Iron(weapons, books, 0) == null, "unrelated role");
                 book.BuyInfo.Add(Iron(11, 0));
-                Check(ShopShortages.Refill(smith, books) == null, "ambiguous row");
+                Check(ShopShortages.Iron(smith, books, 0) == null, "ambiguous row");
                 book.BuyInfo.RemoveAt(1);
                 GenericBuyInfo row = Restore(smith, Record(4, books, null));
                 Check(row.Amount == 16 && smith.GetSaleOffers().Length == 1, "full shelf");
@@ -416,7 +422,7 @@ namespace LW
                 Bag bag = new Bag();
                 b.Backpack.DropItem(bag);
                 IronIngot unit = Stack(bag, 1);
-                SellItemState preview = (SellItemState)quote.Invoke(null, new object[] { unit, smith.GetSaleOffers(), 0 });
+                SellItemState preview = (SellItemState)quote.Invoke(null, new object[] { smith, unit, smith.GetSaleOffers(), 0 });
                 Check(preview != null && preview.Price == 1 && preview.Item == unit, "bag price");
 
                 int prices = 0;
@@ -551,6 +557,375 @@ namespace LW
             }
         }
 
+        private static void ReadOrder(Blacksmith shop, int version, int? remaining, bool valid)
+        {
+            byte[] payload = Encode(delegate(BinaryFileWriter writer)
+            {
+                if (remaining.HasValue)
+                    writer.Write(remaining.Value);
+            });
+            BinaryFileReader input = new BinaryFileReader(new BinaryReader(new MemoryStream(payload)));
+            try
+            {
+                typeof(Blacksmith).GetMethod("ReadIron", Hidden).Invoke(shop, new object[] { input, version });
+                Check(valid && input.ReadInt() == Sentinel && input.Position == payload.Length, "iron record boundary");
+            }
+            catch (TargetInvocationException problem)
+            {
+                Check(!valid && problem.InnerException is InvalidDataException, "bad iron record");
+            }
+            finally
+            {
+                input.Close();
+            }
+        }
+
+        private static GenericBuyInfo Reopen(Blacksmith shop, int left)
+        {
+            byte[] data = Encode(delegate(BinaryFileWriter writer) { shop.Serialize(writer); });
+            int version = BitConverter.ToInt32(data, data.Length - 12);
+            int remaining = BitConverter.ToInt32(data, data.Length - 8);
+            Check(version == 1 && remaining == left && BitConverter.ToInt32(data, data.Length - 4) == Sentinel,
+                "saved blacksmith tail");
+            List<SBInfo> current = (List<SBInfo>)typeof(BaseVendor).GetProperty("SBInfos", Hidden).GetValue(shop, null);
+            byte[] catalog = Record(4, current, null);
+            GenericBuyInfo row = Restore(shop, catalog);
+            ReadOrder(shop, version, remaining, true);
+            Check(Same(catalog, Record(4, current, null)) && shop.IronOrder.Remaining == left,
+                "restored catalog and remainder");
+            return row;
+        }
+
+        private static int Retail(Blacksmith shop, PlayerMobile customer, GenericBuyInfo shelf)
+        {
+            int stock = shelf.Amount;
+            int coins = customer.Backpack.GetAmount(typeof(Gold));
+            int iron = customer.Backpack.GetAmount(typeof(IronIngot));
+            IEntity display = shelf.GetDisplayEntity();
+            bool bought = shop.OnBuyItems(customer, new List<BuyItemResponse> {
+                new BuyItemResponse(display.Serial, 3) });
+            int paid = coins - customer.Backpack.GetAmount(typeof(Gold));
+            Check(bought && paid == 3 * shelf.Price && paid > 0 && shelf.Amount == stock - 3 &&
+                customer.Backpack.GetAmount(typeof(IronIngot)) == iron + 3, "paid retail deficit");
+            return paid;
+        }
+
+        private static int Preview(Blacksmith shop, params IronIngot[] lots)
+        {
+            Hashtable table = new Hashtable();
+            foreach (IronIngot lot in lots)
+                table[lot] = new SellItemState(lot, 1, "iron");
+            shop.LimitIronList(table);
+            int total = 0;
+            foreach (SellItemState line in table.Values)
+            {
+                int units = Quantity(SellPacket(shop, line));
+                Check(units > 0 && units <= line.Item.Amount, "quantity and custody");
+                total += units;
+            }
+            return total;
+        }
+
+        private static void Standing()
+        {
+            int baseline = Checks;
+            Blacksmith shop = new Blacksmith();
+            PlayerMobile a = Seller(2681);
+            PlayerMobile b = Seller(2683);
+            PlayerMobile retail = Seller(2684);
+            List<string> facts = new List<string>();
+            try
+            {
+                shop.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                Check(shop.IronOrder != null && shop.IronOrder.Remaining == shop.IronOrder.Limit,
+                    "first placement");
+                retail.Backpack.DropItem(new Gold(100));
+                RSIngotsMain book = new RSIngotsMain();
+                book.BuyInfo.Clear();
+                book.BuyInfo.Add(Iron(16, 0));
+                GenericSellInfo buying = (GenericSellInfo)book.SellInfo;
+                buying.Add(typeof(IronIngot), RSIngotsMain.IronBid);
+                buying.Add(typeof(Dagger), 10);
+                byte[] parent = Record(4, new List<SBInfo> { book }, null);
+
+                // Control disables only the derived bound on the same standing terms.
+                GenericBuyInfo row = Restore(shop, parent);
+                typeof(BaseVendor).GetProperty("IronOrder", Hidden).SetValue(shop, null, null);
+                IronIngot large = Stack(a.Backpack, 19);
+                Check(TownTrade.Offer(shop, a, large, 19) == 19 && HandIn(shop, a, large) &&
+                    large.Deleted && a.Backpack.GetAmount(typeof(Gold)) == 19 && row.Amount == 16,
+                    "unbounded same terms");
+                facts.Add("control\t19\t19\t16");
+                a.Backpack.ConsumeTotal(typeof(Gold), 19);
+                Check(a.Backpack.GetAmount(typeof(Gold)) == 0, "control closed");
+
+                row = Restore(shop, parent);
+                ReadOrder(shop, 0, null, true);
+                Check(shop.IronOrder.Standing && shop.IronOrder.Room == 16, "legacy standing offer");
+                ReadOrder(shop, 1, -1, false);
+                ReadOrder(shop, 1, 17, false);
+                ReadOrder(shop, 2, null, false);
+                ReadOrder(shop, -1, null, false);
+                large = Stack(a.Backpack, 19);
+                Check(TownTrade.Offer(shop, a, large, 19) == 0 && TownTrade.Offer(shop, a, large, 16) == 0 &&
+                    Preview(shop, large) == 16 && !HandIn(shop, a, large) && large.Amount == 19 && !large.Deleted &&
+                    row.Amount == 16 && a.Backpack.GetAmount(typeof(Gold)) == 0, "overfull retained");
+                facts.Add("bounded\t19\t0\t16");
+                IronIngot eleven = Stack(a.Backpack, 11);
+                IronIngot nine = Stack(b.Backpack, 9);
+                Dagger extra = new Dagger();
+                b.Backpack.DropItem(extra);
+                Check(TownTrade.Offer(shop, b, nine, 9) == 9 && HandIn(shop, a, eleven) && eleven.Deleted &&
+                    a.Backpack.GetAmount(typeof(Gold)) == 11 && row.Amount == 16 && shop.IronOrder.Remaining == 5,
+                    "first competing buyer");
+                row = Reopen(shop, 5);
+                Check(!HandIn(shop, b, extra, nine) && nine.Amount == 9 && !nine.Deleted && !extra.Deleted &&
+                    b.Backpack.GetAmount(typeof(Gold)) == 0 && TownTrade.Offer(shop, b, nine, 9) == 0 &&
+                    Preview(shop, nine) == 5, "stale offer with other goods");
+                facts.Add("competing\t11\t5\t9\t0");
+
+                int first = Retail(shop, retail, row);
+                Check(shop.IronOrder.Remaining == 5 && shop.IronOrder.Room == 8, "retail does not renew surplus");
+                Bag bag = new Bag();
+                b.Backpack.DropItem(bag);
+                IronIngot x = Stack(bag, 4), y = Stack(bag, 4);
+                Check(Preview(shop, nine, x, y, nine) == 8 && !HandIn(shop, b, x, x) &&
+                    !HandIn(shop, a, x) && !HandIn(shop, b, nine) && row.Amount == 13, "duplicate and stranger");
+                nine.Hue = 40;
+                Check(!shop.SaleLine(shop.IronOrder.Line, nine) &&
+                    !shop.OnSellItems(b, new List<SellItemResponse> { new SellItemResponse(nine, 8) }) &&
+                    !nine.Deleted && nine.Amount == 9 && shop.IronOrder.Remaining == 5, "nonmatching iron");
+                nine.Hue = 0;
+                Check(HandIn(shop, b, x, y) && x.Deleted && y.Deleted && bag.Parent == b.Backpack &&
+                    b.Backpack.GetAmount(typeof(Gold)) == 8 && row.Amount == 16 &&
+                    shop.IronOrder.Room == 0 && !HandIn(shop, b, nine), "three into stock and five disposal");
+                row = Reopen(shop, 0);
+                Check(Preview(shop, nine) == 0 && shop.IronOrder.Room == 0, "no reload gift");
+                int second = Retail(shop, retail, row);
+                Check(Preview(shop, nine) == 3 && !HandIn(shop, b, nine) && nine.Amount == 9 &&
+                    TownTrade.Offer(shop, b, nine, 3) == 0, "whole lot only");
+                Check(shop.OnSellItems(b, new List<SellItemResponse> { new SellItemResponse(nine, 3) }) &&
+                    !nine.Deleted && nine.Parent == b.Backpack && nine.Amount == 6 &&
+                    b.Backpack.GetAmount(typeof(Gold)) == 11 && row.Amount == 16 && shop.IronOrder.Remaining == 0,
+                    "human selected three");
+                facts.Add("retail\t" + first + "\t" + second + "\t6");
+                facts.Add("selected\t8\t3\t5\t3\t6\t11");
+                row = Reopen(shop, 0);
+                Check(!HandIn(shop, b, nine) && row.Amount == 16, "second reload");
+                shop.Restock();
+                Check(shop.IronOrder != null && shop.IronOrder.Remaining == 0, "staff rebuild");
+                shop.Internalize();
+                shop.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                DateTime clock = shop.LastRestock;
+                shop.RefreshShop(b);
+                Check(shop.IronOrder.Remaining == 0 && shop.LastRestock == clock, "relocation or not due");
+                row = Restore(shop, parent);
+                ReadOrder(shop, 1, 0, true);
+                Check(shop.LastRestock == Prior && shop.AtCounter(b) && shop.CheckVendorAccess(b), "due visit");
+                shop.VendorSell(b);
+                Check(shop.LastRestock > Prior && shop.IronOrder.Remaining == shop.IronOrder.Limit &&
+                    shop.IronOrder.Room == shop.IronOrder.Remaining, "due contact");
+                facts.Add("due\t" + (shop.IronOrder.Standing ? 1 : 0) + "\t" + shop.IronOrder.Remaining);
+                facts.Add("checks\t" + (Checks - baseline));
+                File.WriteAllLines("_lw/iron-order.tsv", facts.ToArray());
+            }
+            finally
+            {
+                shop.Delete();
+                a.Delete();
+                b.Delete();
+                retail.Delete();
+            }
+        }
+
+        private static int FloorCoins(PlayerMobile seller)
+        {
+            int total = 0;
+            foreach (Item item in World.Items.Values)
+                if (item is Gold && !item.Deleted && item.Parent == null && item.Map == seller.Map &&
+                    item.Location == seller.Location)
+                    total += item.Amount;
+            return total;
+        }
+
+        private static void SettlementRoom()
+        {
+            Blacksmith shop = new Blacksmith();
+            List<string> results = new List<string>();
+            try
+            {
+                shop.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                RSIngotsMain book = new RSIngotsMain();
+                book.BuyInfo.Clear();
+                book.BuyInfo.Add(Iron(16, 0));
+                ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
+                List<SBInfo> books = new List<SBInfo> { book };
+                foreach (int mode in new int[] { 0, 1, 2, 3 })
+                {
+                    PlayerMobile seller = Seller(2681);
+                    try
+                    {
+                        Restore(shop, Encode(delegate(BinaryFileWriter writer)
+                        {
+                            writer.Write(4);
+                            ShopShortages.Write(writer, books, null, DateTime.Now);
+                            ShopCatalog.Write(writer, books);
+                        }));
+                        ReadOrder(shop, 0, null, true);
+                        IronIngot ore = Stack(seller.Backpack, 9);
+                        if (mode == 1)
+                            seller.Backpack.DropItem(new Gold(5));
+                        int stock = seller.Backpack.GetAmount(typeof(Gold));
+                        int ground = FloorCoins(seller);
+                        seller.Backpack.MaxItems = seller.Backpack.TotalItems + (mode == 3 ? 1 : 0);
+                        shop.VendorSell(seller);
+                        int requested = mode == 2 ? 9 : 3;
+                        bool settled = shop.OnSellItems(seller, new List<SellItemResponse> {
+                            new SellItemResponse(ore, requested) });
+                        int paid = seller.Backpack.GetAmount(typeof(Gold)) - stock;
+                        int lost = FloorCoins(seller) - ground;
+                        int held = seller.Backpack.GetAmount(typeof(IronIngot));
+                        Check((settled ? requested : 0) == paid + lost && 9 - held == paid + lost &&
+                            shop.IronOrder.Remaining == 16 - paid - lost && shop.IronOrder.Shelf.Amount == 16,
+                            "custody and created coins");
+                        results.Add(String.Join("\t", new object[] { mode, requested, settled ? 1 : 0, paid, lost,
+                            held, shop.IronOrder.Remaining }));
+                    }
+                    finally
+                    {
+                        seller.Delete();
+                    }
+                }
+                File.WriteAllLines("_lw/payout.tsv", results.ToArray());
+            }
+            finally
+            {
+                shop.Delete();
+            }
+        }
+
+        private static Blacksmith savedShop;
+        private static PlayerMobile owner, customer;
+        private static IronIngot retained;
+
+        private static void Opening(int index)
+        {
+            if (index == 0)
+            {
+                savedShop = new Blacksmith();
+                Point3D p = new Point3D(2682, 3269, 0);
+                savedShop.Home = p;
+                savedShop.RangeHome = 1;
+                savedShop.MoveToWorld(p, Map.Sosaria);
+                owner = Seller(2681);
+                customer = Seller(2683);
+                customer.Backpack.DropItem(new Gold(50));
+                retained = Stack(owner.Backpack, 9);
+                Stack(owner.Backpack, 11);
+                Bag bag = new Bag();
+                owner.Backpack.DropItem(bag);
+                Stack(bag, 4);
+                Stack(bag, 4);
+                RSIngotsMain book = new RSIngotsMain();
+                book.BuyInfo.Clear();
+                book.BuyInfo.Add(Iron(16, 0));
+                ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
+                List<SBInfo> books = new List<SBInfo> { book };
+                Restore(savedShop, Encode(delegate(BinaryFileWriter writer)
+                {
+                    writer.Write(4);
+                    ShopShortages.Write(writer, books, null, DateTime.Now);
+                    ShopCatalog.Write(writer, books);
+                }));
+                ReadOrder(savedShop, 0, null, true);
+                return;
+            }
+
+            foreach (Mobile mobile in World.Mobiles.Values)
+            {
+                if (mobile.GetType() == typeof(Blacksmith))
+                {
+                    Check(savedShop == null, "unique saved counter");
+                    savedShop = (Blacksmith)mobile;
+                }
+                if (mobile.GetType() == typeof(PlayerMobile))
+                {
+                    PlayerMobile player = (PlayerMobile)mobile;
+                    if (player.X == 2681)
+                        owner = player;
+                    else if (player.X == 2683)
+                        customer = player;
+                }
+            }
+            Check(savedShop != null && owner != null && customer != null, "saved parties");
+            foreach (Item item in owner.Backpack.FindItemsByType(typeof(IronIngot)))
+                if (item.Amount == 9)
+                {
+                    Check(retained == null, "unique retained parcel");
+                    retained = (IronIngot)item;
+                }
+        }
+
+        private static void IronSave(string phase)
+        {
+            if (phase != "started" && phase != "end" && phase != "saved")
+                return;
+            int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(!World.Loading && !World.Saving && Core.Service && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && !DialogueProvider.Available &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && index >= 0 && index <= 2 &&
+                (Environment.GetEnvironmentVariable("LW_SAVE") == "1") == (index < 2), "sterile iron saves only");
+            if (phase == "started")
+                Opening(index);
+            ShopShortages.IronOrder order = savedShop.IronOrder;
+            Check(order != null && order.Standing, "saved standing line");
+            Check(retained != null && !retained.Deleted && retained.Parent == owner.Backpack, "saved iron owner");
+            Check(owner.Account == null && customer.Account == null, "no accounts");
+            bool offline = index == 2 || (index == 1 && phase == "started");
+            if (offline)
+            {
+                Check(owner.Map == Map.Internal && customer.Map == Map.Internal && owner.LogoutMap == savedShop.Map &&
+                    customer.LogoutMap == savedShop.Map && owner.LogoutLocation == owner.Location &&
+                    customer.LogoutLocation == customer.Location && !savedShop.AtCounter(owner) &&
+                    !savedShop.AtCounter(customer), "unconnected saved positions");
+            }
+            if (index == 1 && phase == "end")
+            {
+                // Prepared counter service only. The cold observation above must see both players logged out.
+                Check(owner.Map == Map.Internal && customer.Map == Map.Internal &&
+                    owner.LogoutMap == savedShop.Map && customer.LogoutMap == savedShop.Map &&
+                    owner.LogoutLocation == owner.Location && customer.LogoutLocation == customer.Location,
+                    "stored positions unchanged");
+                owner.MoveToWorld(owner.LogoutLocation, owner.LogoutMap);
+                customer.MoveToWorld(customer.LogoutLocation, customer.LogoutMap);
+            }
+            if (!offline)
+                Check(savedShop.AtCounter(owner) && savedShop.AtCounter(customer), "prepared counter positions");
+            if (phase == "end" && index < 2)
+            {
+                if (index == 1)
+                {
+                    savedShop.VendorBuy(customer);
+                    Check(Retail(savedShop, customer, order.Shelf) == 15, "customer buy");
+                }
+                savedShop.VendorSell(owner);
+                Check(order == savedShop.IronOrder && savedShop.CheckVendorAccess(owner), "non due counter");
+                List<Item> lots = new List<Item>();
+                foreach (Item item in owner.Backpack.FindItemsByType(typeof(IronIngot)))
+                    if (item.Amount == (index == 0 ? 11 : 4))
+                        lots.Add(item);
+                Check(lots.Count == index + 1 && HandIn(savedShop, owner, lots.ToArray()) &&
+                    lots.TrueForAll(delegate(Item item) { return item.Deleted; }), "seller payment");
+            }
+
+            File.AppendAllText("_lw/iron-save.tsv", String.Join("\t", new object[] { phase,
+                savedShop.Serial.Value, owner.Serial.Value, customer.Serial.Value, savedShop.LastRestock.Ticks,
+                order.Shelf.Amount, order.Shelf.MaxAmount, order.Remaining, order.Room,
+                owner.Backpack.GetAmount(typeof(Gold)), owner.Backpack.GetAmount(typeof(IronIngot)),
+                customer.Backpack.GetAmount(typeof(Gold)), customer.Backpack.GetAmount(typeof(IronIngot)),
+                retained.Serial.Value, retained.Amount, offline ? 1 : 0 }) + Environment.NewLine);
+        }
+
         private static void Observe(string phase)
         {
             if (phase != "end")
@@ -568,6 +943,8 @@ namespace LW
             File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
             Refill();
             SaleLimit();
+            Standing();
+            SettlementRoom();
         }
     }
 }

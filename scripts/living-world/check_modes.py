@@ -175,6 +175,19 @@ def check():
     assert accepts(*sterile) is True
     checks += 1
     packet = tuple(flag for name in lab.SELL_PACKET for flag in ("--overlay", name))
+    iron = tuple(flag for name in lab.IRON_SCRIPTS for flag in ("--overlay", name))
+    assert accepts(*sterile, *iron) is True
+    checks += 1
+    cold_iron = tuple("--world empty --probe IronSave --seconds 8 --cold --periods 2 --cpu six".split())
+    assert accepts(*cold_iron) is True and accepts(*cold_iron, *iron) is True
+    checks += 2
+    for bad in (packet, iron[:-2], ("--world", "frozen"), ("--people", "4"), ("--cpu", "dual"),
+                ("--periods", "3"), ("--seconds", "9"), ("--arch", "x64"), ("--overlay", "other")):
+        assert accepts(*cold_iron, *bad) is not True
+        checks += 1
+    for bad in (iron[2:], iron + packet, iron + ("--cold",), iron + ("--world", "frozen")):
+        assert accepts(*sterile, *bad) is not True
+        checks += 1
     assert accepts(*sterile, *packet) is True
     checks += 1
     for bad in (packet[:2], packet[2:], packet + packet[:2], packet + ("--overlay", "invalid"),

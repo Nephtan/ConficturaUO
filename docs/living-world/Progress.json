@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T12:05:10Z",
-  "resume": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
+  "updated": "2026-12-26T12:29:27Z",
+  "resume": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
+      "next": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
       "reports": [
         "E1",
         "E2",
@@ -262,7 +262,8 @@
         "M1-35",
         "M1-36",
         "M1-37",
-        "M1-38"
+        "M1-38",
+        "M1-39"
       ]
     },
     {
@@ -798,7 +799,8 @@
         "M1-35",
         "M1-36",
         "M1-37",
-        "M1-38"
+        "M1-38",
+        "M1-39"
       ]
     },
     "professionLivelihoods": {
@@ -887,7 +889,8 @@
         "M1-35",
         "M1-36",
         "M1-37",
-        "M1-38"
+        "M1-38",
+        "M1-39"
       ]
     },
     "residentExchange": {
@@ -1224,7 +1227,8 @@
         "M1-35",
         "M1-36",
         "M1-37",
-        "M1-38"
+        "M1-38",
+        "M1-39"
       ]
     },
     "cleanShutdown": {
@@ -1716,7 +1720,8 @@
         "M1-35",
         "M1-36",
         "M1-37",
-        "M1-38"
+        "M1-38",
+        "M1-39"
       ],
       "exposure": {
         "admission": 6,
@@ -1727,7 +1732,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-38. Core Sell preview quantity verified. Implement and check one shared Blacksmith standing iron allowance per real refresh, honest allocation across both classic lists, selectable whole bags, resident terms, aggregate revalidation, accurate filled and paid units and cold migration. No fourth unchanged enrollment, rollout, pressure change or adoption.",
+      "next": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4325,6 +4330,35 @@
         2,
         2
       ],
+      "credit": 0
+    },
+    "M1-39": {
+      "utc": "2026-12-26T12:29:27Z",
+      "summary": "One shelf and two cold openings, full-pack payout failed",
+      "receipts": [
+        "lw194.json.gz",
+        "lw195.json.gz",
+        "lw196.json.gz",
+        "lw197.json.gz"
+      ],
+      "base": "59d927b7",
+      "gameEdits": [
+        "Data/Scripts/Custom/Inventory/VendorBagSale.cs",
+        "Data/Scripts/Custom/Shardfolk/TownTrade.cs",
+        "Data/Scripts/Mobiles/Base/BaseVendor.cs",
+        "Data/Scripts/Mobiles/Base/GenericSell.cs",
+        "Data/Scripts/Mobiles/Base/ShopShortages.cs",
+        "Data/Scripts/Mobiles/Civilized/Vendors/Blacksmith.cs"
+      ],
+      "mechanism": "prepared only",
+      "proof": {
+        "lw194": "controlled 16 surplus and six fills",
+        "lw195": "fixture expected connected identity after load, rejected",
+        "lw196": "two cold v1 openings, confirmed 5 and 0",
+        "lw197": "FAIL 2/2 full pack partial sales on ground"
+      },
+      "adoption": false,
+      "renewalExposure": 0,
       "credit": 0
     }
   }
