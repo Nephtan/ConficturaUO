@@ -126,6 +126,11 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
+        if inputs_check in ("delivery", "replacement"):
+            import delivery
+            delivery.install(lab, meta)
+            files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
+            meta["cases"] = delivery.controls(lab, inputs, inputs_check)
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if packing:
@@ -208,6 +213,8 @@ def execute(lab, info, compiler, env):
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
             if "ironInputs" in meta:
                 settings.update(LW_ASK="1", LW_REMNANT="0" if case.endswith("Control") else "1")
+            if "deferSale" in meta:
+                settings.update(LW_REMNANT="1", LW_DEFER="0" if case.endswith("Control") else "1")
             if "ironLots" in meta:
                 settings["LW_ASK"] = "1"
                 settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"

@@ -1,0 +1,206 @@
+--- a/scripts/living-world/delivery.py
++++ b/scripts/living-world/delivery.py
+@@ -203,4 +202,0 @@
+-    wait = b"                Timer.Slice();"
+-    lab.require(inputs["WorkCases"].count(wait) == 1, "Unknown harvest wait")
+-    inputs["WorkCases"] = inputs["WorkCases"].replace(wait, wait +
+-        b"\n                if (AfterDeliverySlice != null) AfterDeliverySlice(body);")
+--- a/scripts/living-world/DeliveryChecks.cs.txt
++++ b/scripts/living-world/DeliveryChecks.cs.txt
+@@ -354,20 +353,0 @@
+-        // Standard ore cell and one-charge tool isolate the transition. Drive follows the normal
+-        // decision and movement code. It never assigns a work site, buyer or successful found.
+-        private static void StandardSeams(ResidentMobile miner)
+-        {
+-            HarvestDefinition ore = Mining.System.OreAndStone;
+-            ore.BonusResources = null;
+-            SiteScan scan = new SiteScan(miner.Map, miner.Location, SiteUse.Mountain, 48);
+-            int count = 0;
+-            while (!scan.Finished)
+-            {
+-                Waypoint seam = scan.Advance(miner, 256);
+-                if (seam == null) continue;
+-                ore.GetBank(seam.Facet, seam.Focus.X, seam.Focus.Y).Vein = ore.Veins[0];
+-                ++count;
+-            }
+-            Check(count > 0, "sterile mountain fixture");
+-        }
+-
+-        private static Action<ResidentMobile> AfterDeliverySlice;
+-
+@@ -376,174 +356 @@
+-            ResidentRecord p = ResidentRegistry.ActiveProfile(miner);
+-            bool missing = name == "WearNoSeller", lost = name == "WearNoProof", spare = name == "WearSpare";
+-            bool sale = name == "WearDemand";
+-            StandardSeams(miner);
+-            OreShop first = InputCounter(miner);
+-            BankChest chest = new BankChest();
+-            chest.MoveToWorld(new Point3D(2689, 3267, 0), miner.Map);
+-            Shovel tool = null;
+-            Step(miner, delegate(ResidentRecord person)
+-            {
+-                Check(ResidentEconomy.Establish(miner, p), "grant");
+-                Waypoint site = Waypoint.For(first);
+-                Check(TownTrade.Browse(miner, p, site) == first, "opening");
+-                ((GenericSellInfo)first.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+-                SellFixture(miner, p, first, 66);
+-                Check(TownTrade.Bank(miner, p, Waypoint.For(chest)) && Banker.GetBalance(miner) == 66, "old deposit");
+-                SellFixture(miner, p, first, 12);
+-                tool = TownTrade.Buy(miner, p, site, TownTrade.Find(first, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
+-                Check(tool != null && TownTrade.Balance(miner) == 1066 && !TownTrade.BankDue(miner, p), "prepared capital");
+-                tool.UsesRemaining = 1;
+-            });
+-            int before = p.Transactions.Count;
+-            if (lost)
+-                tool.Delete();
+-            else
+-            {
+-                Drive(miner, delegate { return tool.Deleted || p.Transactions.Count != before; });
+-                BaseOre found = FieldWork.Ore(miner, p);
+-                Check(tool.Deleted && WorkGear.Uses(tool) == 0 && Saw("broken") && found is IronOre &&
+-                    found.Amount == 1 && found.ItemID == 0x19B9 && p.Transactions.Count == before,
+-                    "last paid charge yielded iron");
+-                ConfirmMemory(p, DeferredSale.Worn);
+-                Drive(miner, delegate { return found.Deleted || p.Transactions.Count != before; });
+-                Check(found.Deleted && miner.Backpack.GetAmount(typeof(IronIngot)) == 2 &&
+-                    p.Transactions.Count == before, "first processing");
+-                Console.WriteLine("wear bill={0} tool={1} ore={2} output=2 moves={3}", before,
+-                    tool.Serial.Value, found.Serial.Value, Steps);
+-            }
+-
+-            // Finish the matched precondition. The last receipt is exactly ten, with the
+-            // previously processed pair included. No manual adjustment to either wallet.
+-            DailyLife.InterruptTrip(miner);
+-            miner.MoveToWorld(new Point3D(2690, 3268, 0), first.Map);
+-            IronIngot iron = new IronIngot(4);
+-            CopperIngot copper = new CopperIngot(6);
+-            CopperOre piece = new CopperOre(1);
+-            piece.ItemID = 0x19B7;
+-            Step(miner, delegate(ResidentRecord person)
+-            {
+-                if (!lost)
+-                {
+-                    Own(miner, p, new IronIngot(8), "Smelt");
+-                    WorkLots.Consolidate(miner, p, DateTime.UtcNow);
+-                    Item ten = WorkRoute.SaleItem(miner, p);
+-                    Check(ten != null && ten.Amount == 10, "first pack");
+-                    WorkRoute.Deliver(miner, p, Waypoint.For(first));
+-                    Check(ten.Deleted, "first sale");
+-                }
+-                else
+-                    SellFixture(miner, p, first, 10);
+-                Check(p.Transactions.Count == before + 1 && p.Transactions[before].Gold == 10 &&
+-                    p.Transactions[before].Kind == "Sale" && miner.Backpack.GetAmount(typeof(Gold)) == 1010 &&
+-                    Banker.GetBalance(miner) == 66 && TownTrade.BankDue(miner, p), "cash parent");
+-                Own(miner, p, piece, "Gather");
+-                if (name == "WearIron") Own(miner, p, iron, "Smelt");
+-                Own(miner, p, copper, "Smelt");
+-                if (name != "WearIron") Own(miner, p, iron, "Smelt");
+-                if (spare) miner.FindBankNoCreate().DropItem(new SturdyShovel());
+-                Check(FieldWork.Ore(miner, p) == null && FieldWork.Tool(miner, true) == null &&
+-                    WorkRoute.SaleItem(miner, p) == (name == "WearIron" ? (Item)iron : copper) &&
+-                    WorkRoute.Next(miner, p, DailyLife.Shift.Early, 0) == WorkRoute.Need.Deliver, "ordinary first choice");
+-            });
+-            first.Internalize();
+-            chest.MoveToWorld(new Point3D(2683, 3269, 0), miner.Map);
+-            OreShop shop = InputCounter(miner);
+-            GenericBuyInfo counter = TownTrade.Find(shop, typeof(Shovel));
+-            int stock = counter.Amount;
+-            if (missing) counter.Amount = 0;
+-            int receipts = p.Transactions.Count;
+-            int start = Steps;
+-            Console.WriteLine("fixture cash=1010 bank=66 unsold={0}/{1}/{2} iron={3} copper={4} offers={5}",
+-                iron.Amount, copper.Amount, piece.Amount, iron.Serial.Value, copper.Serial.Value, counter.Amount);
+-            Drive(miner, delegate
+-            {
+-                return p.Transactions.Count > receipts || Saw("rest") || (!DeferredSale.Enabled && Saw("tool"));
+-            });
+-            Check(Saw("finished") && Saw("tool") && iron.Parent == miner.Backpack && copper.Parent == miner.Backpack &&
+-                piece.Parent == miner.Backpack && ResidentEconomy.Registered(miner) == null, "no public ask without tool");
+-            if (!DeferredSale.Enabled)
+-            {
+-                Check(p.Transactions.Count == receipts && Banker.GetBalance(miner) == 66 && !DailyLife.Holding(miner),
+-                    "original selection");
+-                return;
+-            }
+-            Check(p.Transactions.Count == receipts + 1 && p.Transactions[receipts].Kind == "Deposit" &&
+-                p.Transactions[receipts].Gold == 10 && p.Transactions[receipts].Counterparty == chest.Serial &&
+-                Steps > start && miner.InRange(chest.Location, Waypoint.For(chest).Reach) &&
+-                miner.Backpack.GetAmount(typeof(Gold)) == 1000 && Banker.GetBalance(miner) == 76, "ordinary bank walk");
+-            Console.WriteLine("after bank {0} steps={1} held={2}", miner.Location, Steps - start, p.Lots.Count);
+-            Drive(miner, delegate
+-            {
+-                return p.Transactions.Count > receipts + 1 || Saw("rest") || ResidentEconomy.Registered(miner) != null;
+-            });
+-            Check(iron.Parent == miner.Backpack && iron.Amount == 4 && copper.Parent == miner.Backpack && copper.Amount == 6 &&
+-                piece.Parent == miner.Backpack && piece.ItemID == 0x19B7, "no partial or abandoned cargo");
+-            if (missing || spare || lost)
+-            {
+-                Check(Saw("rest") && p.Transactions.Count == receipts + 1 && p.ResumeUtc > DateTime.UtcNow.AddSeconds(44).Ticks &&
+-                    FieldWork.Tool(miner, true) == null && ResidentEconomy.Registered(miner) == null &&
+-                    counter.Amount == (missing ? 0 : stock) && TownTrade.Balance(miner) == 1076 &&
+-                    Saw("prospect") == missing, "no checkout");
+-                return;
+-            }
+-            Shovel next = FieldWork.Tool(miner, true) as Shovel;
+-            SettlementRecord bill = p.Transactions[receipts+1];
+-            Check(Saw("prospect") && bill.State == "Settled" && bill.Kind == "Purchase" && bill.Quantity == 1 &&
+-                next != null && next != tool && bill.Item == next.Serial && next.Parent == miner.Backpack &&
+-                bill.Counterparty == shop.Serial && bill.Gold == 12 && counter.Amount == stock-1 &&
+-                TownTrade.Balance(miner) == 1064 && Banker.GetBalance(miner) == 76 && next.UsesRemaining == 50,
+-                "one new paid shovel at the ordinary shop");
+-            Console.WriteLine("replacement shop={0} tool={1} stock={2}->{3} charges={4} position={5} travel={6}",
+-                bill.Counterparty, bill.Item, stock, counter.Amount, next.UsesRemaining, miner.Location, Steps - start);
+-            if (!sale)
+-            {
+-                Drive(miner, delegate { return ResidentEconomy.Registered(miner) != null || Saw("rest") ||
+-                    p.Transactions.Count > receipts + 2 || next.UsesRemaining != 50; });
+-                ResidentEconomy.StreetOffer ad = ResidentEconomy.Registered(miner);
+-                Check(ad != null && ad.Parcel == iron && ad.Units == 4 && ad.Price == 4 &&
+-                    !ad.Mature(DateTime.UtcNow) && copper.Parent == miner.Backpack && copper.Amount == 6 &&
+-                    ad.Current(DateTime.UtcNow) && WorkRoute.KeepGathering(miner, p, iron) == false &&
+-                    p.Transactions.Count == receipts + 2 && next.UsesRemaining == 50, "next public decision");
+-                Console.WriteLine("restored protected={0} paid=0 posting={1} units={2} ask={3}",
+-                    ad.Mature(DateTime.UtcNow) == false, ad.Parcel.Serial.Value, ad.Units, ad.Price);
+-                return;
+-            }
+-            ChangedOutlet(miner, p, shop, iron, copper, piece, next, receipts + 2);
+-        }
+-
+-        private static void ChangedOutlet(ResidentMobile miner, ResidentRecord p, OreShop shop, Item iron,
+-            Item copper, Item fragment, Shovel next, int prior)
+-        {
+-            // A prepared change of ordinary buyer interest, never a new price or customer in a town run.
+-            GenericSellInfo bids = (GenericSellInfo)shop.GetSellInfo()[0];
+-            bids.Add(typeof(CopperIngot), 2);
+-            bids.Add(typeof(IronIngot), 2);
+-            BaseOre fresh = null;
+-            AfterDeliverySlice = delegate(ResidentMobile who)
+-            {
+-                if (who != miner || next.UsesRemaining == 50 || fresh != null || !who.CanBeginAction(typeof(HarvestSystem)))
+-                    return;
+-                fresh = FieldWork.Ore(miner, p);
+-                Check(next.UsesRemaining == 49 && fresh is IronOre && fresh.Parent == miner.Backpack &&
+-                    fresh.ItemID == 0x19B9 && fresh.Amount == 1, "first new charged yield");
+-                if (FieldWork.Busy(who)) HarvestLoopController.StopLoop(who);
+-            };
+-            Drive(miner, delegate { return fresh != null || Saw("rest") || ResidentEconomy.Registered(miner) != null; });
+-            Check(fresh != null && iron.Deleted && copper.Deleted && fragment.Parent == miner.Backpack &&
+-                fragment.Amount == 1 && TownTrade.Balance(miner) == 1074, "full sales first");
+-            int settled = p.Transactions.FindAll(r => r.Kind == "Sale" && r.Counterparty == shop.Serial &&
+-                ((r.Item == copper.Serial && r.Quantity == 6 && r.Gold == 6) ||
+-                (r.Item == iron.Serial && r.Quantity == 4 && r.Gold == 4))).Count;
+-            Check(settled == 2 && p.Transactions.Count >= prior + 2, "both original lots paid");
+-            Console.WriteLine("charged item={0} remaining={1} newOre={2} oldSales={3} interrupted={4}",
+-                next.Serial.Value, next.UsesRemaining, fresh.Serial.Value, settled, FieldWork.Busy(miner));
+-            Drive(miner, delegate { return fresh.Deleted || Saw("rest"); });
+-            Item newPair = WorkRoute.SaleItem(miner, p);
+-            Check(fresh.Deleted && newPair is IronIngot && newPair.Amount == 2 && next.UsesRemaining == 49,
+-                "new output alone");
+-            Drive(miner, delegate { return newPair.Deleted || next.UsesRemaining < 49 || Saw("rest"); });
+-            SettlementRecord last = p.Transactions[p.Transactions.Count-1];
+-            Check(newPair.Deleted && last.Kind == "Sale" && last.Counterparty == shop.Serial &&
+-                last.Quantity == 2 && last.Item == newPair.Serial && last.Gold == 2 &&
+-                next.UsesRemaining == 49 && TownTrade.Balance(miner) == 1076, "new paid output");
+-            Console.WriteLine("final newLot={0} paid={1} oldPaid=10 netAfterRenewal=0", last.Item, last.Gold);
++            throw new InvalidOperationException("Replacement control is not yet registered.");

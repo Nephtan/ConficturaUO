@@ -1,0 +1,208 @@
+// Disposable work-selection comparison. Every transfer and field action remains native.
+using System;
+using System.Text;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static class DeferredSale
+    {
+        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_DEFER") == "1";
+        internal const string Expired = "work/expired-offer";
+        internal const string Worn = "work/last-use";
+
+        internal static bool Producer(ResidentRecord person)
+        {
+            return FieldWork.Miner(person) || FieldWork.Logger(person);
+        }
+
+        internal static void Observe(ResidentMobile body, string action, int item)
+        {
+            DailyLife.Notice(body, "sale-choice", action + "/" + item);
+        }
+
+        // The same serial can denote a later harvest. Include birth, all retained cargo
+        // and the settlement cursor. No offer, permission or claim survives a save here.
+        internal static string Stock(ResidentMobile body, ResidentRecord person)
+        {
+            StringBuilder result = new StringBuilder(ResidentEconomy.Next(person));
+            result.Append('/').Append(person.Serial).Append('/').Append(body.Map.MapIndex);
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!WorkLots.Held(body, lot))
+                    continue;
+                Item item = World.FindItem(lot.Serial);
+                result.Append('|').Append(lot.Serial).Append('/').Append(lot.MadeUtc).Append('/')
+                    .Append(lot.Type).Append('/').Append(lot.Source).Append('/').Append(lot.Cost)
+                    .Append('/').Append(lot.Units).Append('/').Append(item.Amount).Append('/').Append(item.Hue);
+            }
+            return result.ToString();
+        }
+
+        internal static void Remember(ResidentMobile body, ResidentRecord person, string key,
+            int item, int value, string fact, DateTime when, DateTime until)
+        {
+            if (person.Memories.Count >= 12 && !person.Memories.Exists(x => x.Key == key))
+            {
+                Observe(body, "full", item);
+                return;
+            }
+            if (Acquaintance.Store(person, new ExperienceRecord { Key = key, Fact = fact, Subject = item,
+                Value = value, SeenUtc = when.Ticks, ExpiresUtc = until.Ticks }))
+                Observe(body, key == Expired ? "expiry" : "broken", item);
+        }
+
+        internal static void WoreOut(ResidentMobile body, ResidentRecord person, Item tool)
+        {
+            if (!Producer(person) || !tool.Deleted || WorkGear.Uses(tool) != 0)
+                return;
+            DateTime now = DateTime.UtcNow;
+            Remember(body, person, Worn, tool.Serial, person.Serial, FieldWork.Occupation(person), now, now.AddHours(2));
+        }
+
+        internal static bool Replace(ResidentMobile body, ResidentRecord person)
+        {
+            ExperienceRecord note = Acquaintance.Find(person, Worn, DateTime.UtcNow);
+            if (note == null || note.Value != person.Serial || note.Fact != FieldWork.Occupation(person) ||
+                note.ExpiresUtc - note.SeenUtc != TimeSpan.TicksPerHour * 2 ||
+                FieldWork.Tool(body, FieldWork.Miner(person)) != null || FieldWork.Loaded(body, person) ||
+                TownTrade.Balance(body) <= TradeBook.Reserve(person))
+                return false;
+            // A banked spare cannot be equipped here. Do not shop over an owned alternative.
+            BankBox bank = body.FindBankNoCreate();
+            if (bank == null || bank.Owner != body || bank.Parent != body)
+                return false;
+            return !FieldWork.PossibleSpare(body.Backpack, bank, FieldWork.Miner(person));
+        }
+    }
+
+    internal static partial class ResidentEconomy
+    {
+        // Shop delivery already scans all goods. Use each material's own public
+        // checks here too. Mixed grades confer no rights on one another.
+        private static Item PublicMaterial(ResidentMobile body, ResidentRecord person, out int retail, out int price)
+        {
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!WorkLots.Held(body, lot))
+                    continue;
+                Item item = World.FindItem(lot.Serial);
+                if (SupplyName(item.GetType()) == null)
+                    continue;
+                retail = MerchantWork.Ask(item.GetType());
+                price = SupplyPrice(body, person, item, retail);
+                if (price > 0)
+                    return item;
+            }
+            retail = price = 0;
+            return null;
+        }
+
+        private static bool CannotAdvertise(ResidentMobile body, ResidentRecord person, out string reason)
+        {
+            reason = "grade";
+            foreach (WorkLot lot in person.Lots)
+            {
+                if (!WorkLots.Held(body, lot))
+                    continue;
+                Item item = World.FindItem(lot.Serial);
+                if (SupplyName(item.GetType()) == null)
+                    continue;
+                reason = "tool";
+                return FieldWork.Tool(body, FieldWork.Miner(person)) == null;
+            }
+            return true;
+        }
+    }
+
+    internal static partial class DailyLife
+    {
+        private sealed class DeliverySearch
+        {
+            internal string Cargo;
+            internal bool Blocked, Finished, Held;
+            internal int Counters;
+        }
+
+        private static void StartDelivery(ResidentMobile body, ResidentRecord profile, Outing trip)
+        {
+            if (!DeferredSale.Producer(profile))
+                return;
+            string cargo = DeferredSale.Stock(body, profile);
+            bool blocked = trip.DeliverySearch != null && trip.DeliverySearch.Blocked && trip.DeliverySearch.Cargo == cargo;
+            trip.DeliverySearch = new DeliverySearch { Blocked = blocked, Cargo = cargo };
+        }
+
+        private static void CheckDelivery(ResidentMobile body, Outing trip)
+        {
+            DeliverySearch search = trip.DeliverySearch;
+            if (search == null || trip.Choice != 1)
+                return;
+            search.Finished = trip.Scan.Finished && !search.Blocked && search.Counters > 0;
+            DeferredSale.Observe(body, !trip.Scan.Finished ? "limited" : search.Finished ? "finished" : "unresolved",
+                search.Counters);
+        }
+
+        internal static bool Holding(ResidentMobile body)
+        {
+            Outing trip;
+            return DeferredSale.Enabled && Days.TryGetValue(body, out trip) && trip.Period == body.OutingNumber &&
+                trip.DeliverySearch != null && trip.DeliverySearch.Held;
+        }
+
+        internal static bool DeferDelivery(ResidentMobile body, ResidentRecord person, DateTime now,
+            Item item, string reason, int nativeAsk, int price)
+        {
+            Outing trip;
+            if (!Days.TryGetValue(body, out trip) || trip.DeliverySearch == null || trip.Choice < 2 ||
+                trip.Epoch != person.IntentEpoch || trip.Period != body.OutingNumber || trip.Appointment != null || trip.ToolSearch != WorkRoute.Need.None)
+                return false;
+            DeliverySearch search = trip.DeliverySearch;
+            if (!search.Finished || search.Held || search.Blocked || search.Cargo != DeferredSale.Stock(body, person))
+                return false;
+            if (reason == "repeat")
+            {
+                ExperienceRecord prior = Acquaintance.Find(person, DeferredSale.Expired, now);
+                if (prior == null || prior.Subject != item.Serial || prior.Value != price ||
+                    prior.Fact != search.Cargo + "#" + nativeAsk)
+                    return false;
+            }
+            DeferredSale.Observe(body, reason, item.Serial);
+            if (!DeferredSale.Enabled)
+                return false;
+            search.Held = true;
+            trip.Choice = trip.Slices = 0;
+            trip.Scan = null;
+            trip.Target = null;
+            trip.Walking = false;
+            trip.Work = WorkRoute.Need.None;
+            ActorRoutine.Wake(body, true);
+            return true;
+        }
+
+        internal static bool SetAside(ResidentMobile body, ResidentRecord person)
+        {
+            Outing trip;
+            if (!Holding(body) || !Days.TryGetValue(body, out trip))
+                return false;
+            if (trip.DeliverySearch.Cargo == DeferredSale.Stock(body, person) &&
+                (trip.Target != null || trip.Scan != null || !WorkRoute.BuyerHere(body, person)))
+                return true;
+            trip.DeliverySearch = null;
+            DeferredSale.Observe(body, "reconsider", 0);
+            return false;
+        }
+
+        private static bool CloseSearch(ResidentMobile body, ResidentRecord person, Outing trip, DateTime now)
+        {
+            if (trip.DeliverySearch == null || !trip.DeliverySearch.Held)
+                return false;
+            trip.DeliverySearch = null;
+            person.Intent = "Rest";
+            Wait(person, now, 45 + Trait(person, 15, 30));
+            FinishOuting(body, person, "work-break");
+            return true;
+        }
+    }
+}
