@@ -74,8 +74,10 @@ def sterile(data):
     a = data["args"]
     assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"]
     if a["overlay"] and a["overlay"][0].startswith("Data/Scripts/"):
-        from lab import IRON_SCRIPTS
-        assert tuple(a["overlay"]) == IRON_SCRIPTS and set(a["overlay"]) == data["edits"].keys()
+        from lab import IRON_SCRIPTS, PACK_CUSTODY
+        assert tuple(a["overlay"]) in (IRON_SCRIPTS, PACK_CUSTODY) and set(a["overlay"]) == data["edits"].keys()
+        if tuple(a["overlay"]) == PACK_CUSTODY:
+            assert data["boots"][0]["nested"] and data["boots"][0]["payout"] and data["boots"][0]["reply"]
         assert data["boots"][0]["ironOrder"]
     elif a["overlay"]:
         from lab import SELL_PACKET, SALE_CUSTODY
@@ -132,6 +134,19 @@ def sterile(data):
         assert payout[2:] == [[2, 9, 1, 9, 0, 0, 7], [3, 3, 1, 3, 0, 6, 13]]
         assert payout[:2] == [[i, 3, 0, 0, 0, 9, 16] for i in (0, 1)], "unsafe sale into full pack"
         print("Payout custody", payout)
+    if "reply" in b:
+        assert b["reply"] == ["2\t1\t1\t1\t1"]
+    if "nested" in b:
+        nested = [list(map(int, s.split("\t"))) for s in b["nested"]]
+        assert len(nested) == 7
+        for mode, row in enumerate(nested):
+            mixed = mode in (4, 5)
+            sold = int(mode in (0, 1, 5, 6))
+            count = 3 if mixed else 9
+            added = (1, 1, 0, 0, 1, 2, 0)[mode]
+            assert row == [mode, added, count, sold, sold * (8 if mixed else 9), 0,
+                           9 - sold * count, int(mixed) * sold, 16 - sold * count], ("nested payout", row)
+        print("Nested payout custody", nested)
     if "refill" in b:
         checks, prices, first, second, *unsold = b["refill"]
         assert prices == 13 * 126 and checks > prices + 20

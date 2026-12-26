@@ -2960,6 +2960,20 @@ namespace Server.Mobiles
             return line != null && line.Item != null && line.Item.GetType() == typeof(IronIngot);
         }
 
+        private static bool ReleasesSlot(Item item, Container pack)
+        {
+            // A carried housing crate reports zero contents and absorbs their removal.
+            // Only count a slot when every ancestor passes its item count to the pack.
+            if (item.IsVirtualItem)
+                return false;
+            for (Container bag = item.Parent as Container; bag != pack; bag = bag.Parent as Container)
+            {
+                if (bag == null || bag.IsVirtualItem || bag.TotalItems <= 0)
+                    return false;
+            }
+            return true;
+        }
+
         private static bool PaymentFits(Mobile seller, long gold, int freed, int lighter)
         {
             if (seller.Backpack == null || gold <= 0 || gold > Int32.MaxValue)
@@ -3051,7 +3065,7 @@ namespace Server.Mobiles
                             }
                             selection.Add(item.Serial, resp.Amount);
                             projected += (long)ssi.GetSellPriceFor(item, rate) * resp.Amount;
-                            if (resp.Amount == item.Amount && !item.IsVirtualItem)
+                            if (resp.Amount == item.Amount && ReleasesSlot(item, seller.Backpack))
                                 ++released;
                             // Weight-reducing containers need not pass the full delta up to the pack.
                             if (item.Parent == seller.Backpack && !item.IsVirtualItem)

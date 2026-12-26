@@ -1233,3 +1233,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 12:37 UTC · M1-40 · Protect full-pack payment and reject a missing selected stack
 
 [M1-40](MINING.md) and [lw198](evidence/lw198.json.gz). Server preserved both full-pack partial refusals with nine retained, whole nine paid 9g and a partial with room paid 3g. All zero dropped. Real merge on either side of a dagger rejected before an unintended sale. 35 corruptions rejected, lw197 still fails. No player UI or livelihood credit. Verify cold, client and stock exposure before fresh enrollment.
+
+## 2026-12-26 12:45 UTC · M1-41 · Preserve custody when a housing crate hides its item count
+
+[M1-41](MINING.md). lw199 on 15d12000 confirmed two native cold reads. lw200 exposed a 26g floor loss on three full-pack crate selections. lw201 preserved 35g from the four lawful payments and retained goods on all three refusals. One incidental 76-unit standing renewal in the separate due service control, no sale. No UI or livelihood credit. No reopening.

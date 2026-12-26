@@ -178,7 +178,10 @@ def check():
     basket = tuple(flag for name in lab.SALE_CUSTODY for flag in ("--overlay", name))
     assert accepts(*sterile, *basket) is True
     checks += 1
-    for bad in (basket[:2], basket[2:], basket + ("--cpu", "dual"), basket + ("--world", "frozen")):
+    assert accepts(*sterile, *basket[2:]) is True
+    checks += 1
+    for bad in (basket[:2], basket[2:] + ("--cold",), basket[2:] + ("--people", "1"),
+                basket + ("--cpu", "dual"), basket + ("--world", "frozen")):
         assert accepts(*sterile, *bad) is not True
         checks += 1
     iron = tuple(flag for name in lab.IRON_SCRIPTS for flag in ("--overlay", name))

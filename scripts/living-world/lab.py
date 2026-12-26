@@ -36,6 +36,7 @@ pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
 SCRIPT = "Data/Scripts/"
 SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
 SALE_CUSTODY = ("Data/System/Source/Network/PacketHandlers.cs", SCRIPT + "Mobiles/Base/BaseVendor.cs")
+PACK_CUSTODY = (SCRIPT + "Mobiles/Base/BaseVendor.cs",)
 IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
     "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
@@ -859,6 +860,10 @@ def launch(meta, args, env, index, write):
         require(len(room) == 4 and all(re.fullmatch(r"[0-3](?:\t[0-9]+){6}", line) for line in room),
                 "Payout evidence")
         event["payout"] = room
+        nested = safe(folder / "nested.tsv").read_text("utf-8-sig").splitlines()
+        require(len(nested) == 7 and all(re.fullmatch(r"[0-6](?:\t[0-9]+){8}", line) for line in nested),
+                "Nested payout evidence")
+        event["nested"] = nested
         reply = safe(folder / "reply.tsv").read_text("utf-8-sig").splitlines()
         require(reply == ["2\t1\t1\t1\t1"], "Selected items changed")
         event["reply"] = reply
@@ -1327,7 +1332,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and args.periods == 1 and
                 not args.other_reader and (not args.overlay or tuple(args.overlay) in
-                                           (SELL_PACKET, SALE_CUSTODY, IRON_SCRIPTS)),
+                                           (SELL_PACKET, SALE_CUSTODY, PACK_CUSTODY, IRON_SCRIPTS)),
                 "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")

@@ -846,6 +846,73 @@ namespace LW
                     }
                 }
                 File.WriteAllLines("_lw/payout.tsv", results.ToArray());
+                ((GenericSellInfo)book.SellInfo).Add(typeof(Dagger), 10);
+                results.Clear();
+                for (int mode = 0; mode < 7; ++mode)
+                {
+                    PlayerMobile seller = Seller(2681);
+                    try
+                    {
+                        Restore(shop, Encode(delegate(BinaryFileWriter writer)
+                        {
+                            writer.Write(4);
+                            ShopShortages.Write(writer, books, null, DateTime.Now);
+                            ShopCatalog.Write(writer, books);
+                        }));
+                        ReadOrder(shop, 0, null, true);
+                        Container outer;
+                        if (mode == 0 || mode == 5)
+                            outer = new Bag();
+                        else if (mode == 1)
+                            outer = new SackOfHolding();
+                        else
+                            outer = new MovingBox { Owner = seller };
+                        seller.Backpack.DropItem(outer);
+                        Container inner = outer;
+                        if (mode == 3)
+                        {
+                            inner = new Bag();
+                            outer.DropItem(inner);
+                        }
+                        bool mixed = mode == 4 || mode == 5;
+                        int prior = seller.Backpack.TotalItems;
+                        Dagger dagger = null;
+                        if (mixed)
+                        {
+                            dagger = new Dagger();
+                            inner.DropItem(dagger);
+                        }
+                        IronIngot iron = Stack(mixed ? seller.Backpack : inner, 9);
+                        int added = seller.Backpack.TotalItems - prior;
+                        int floor = FloorCoins(seller);
+                        seller.Backpack.MaxItems = seller.Backpack.TotalItems + (mode == 6 ? 1 : 0);
+                        shop.VendorSell(seller);
+                        int quantity = mixed ? 3 : 9;
+                        List<SellItemResponse> chosen = new List<SellItemResponse>();
+                        if (mixed)
+                            chosen.Add(new SellItemResponse(dagger, 1));
+                        chosen.Add(new SellItemResponse(iron, quantity));
+                        Check(shop.IronOrder.Accepts(iron) && iron.RootParent == seller &&
+                            seller.Backpack.FindItemsByType(typeof(IronIngot)).Length == 1 &&
+                            (!mixed || dagger.RootParent == seller), "nested inventory");
+                        bool sold = shop.OnSellItems(seller, chosen);
+                        int carried = seller.Backpack.GetAmount(typeof(Gold));
+                        int dropped = FloorCoins(seller) - floor;
+                        int held = iron.Deleted ? 0 : iron.Amount;
+                        int other = dagger != null && dagger.Deleted ? 1 : 0;
+                        Check((iron.Deleted || iron.RootParent == seller) &&
+                            (!mixed || dagger.Deleted || dagger.RootParent == seller) &&
+                            shop.IronOrder.Shelf.Amount == 16 && shop.IronOrder.Remaining == 16 - (9 - held) &&
+                            carried + dropped == 9 - held + 5 * other, "nested ownership and gold");
+                        results.Add(String.Join("\t", new object[] { mode, added, quantity, sold ? 1 : 0, carried,
+                            dropped, held, other, shop.IronOrder.Remaining }));
+                    }
+                    finally
+                    {
+                        seller.Delete();
+                    }
+                }
+                File.WriteAllLines("_lw/nested.tsv", results.ToArray());
             }
             finally
             {
