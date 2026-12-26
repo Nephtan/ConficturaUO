@@ -1193,3 +1193,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 06:48 UTC · M1-30 · Stop before tool checkout and preserve the standing claim
 
 [lw186](evidence/lw186.json.gz), first personal ask arm at 4223d882. P14 at 36.052 s with 4/4 active claims. 76 adjacent advances, one service release, two arrived, no claim proven stale. Miner 521 interrupted en route, no checkout, price exposure, saved work or sibling. [M1-30](MINING.md#m1-30--four-active-claims-before-the-first-tool-purchase) retains the replay, challenge and single final control-first challenge with passive route evidence. No guard or gameplay change. M1 0/2.
+
+## 2026-12-26 08:04 UTC · M1-31 · Fund replacement from two real peer sales and local replenishment
+
+[lw187](evidence/lw187.json.gz), 0a5da51f. [M1-31](MINING.md#m1-31--enough-earnings-for-another-shovel-still-using-the-first). Control and personal price histories of one start. +2g versus +16g after 12g tool. Each kept 23 charges and seven ingots. Enabled 521 sold two tens to 530 at 10g each. Shield sales at 21g, full peer use, no renewal. Smith 530 declined the seven twice with zero ingots after protection. Cause open. Earlier divergence prevents credit for a price effect. Save through completion outlier 8.291s, resident writer 7.931s. M1 0/2. Next, test actual batch feasibility in isolation.

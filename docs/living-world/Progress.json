@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T06:48:50Z",
-  "resume": "M1 0/2. lw186 P14 censored at 36.052s, no reopening. One last independent control-first personal price comparison lw187 per MINING M1-30 with both walk traces and all original guards. No raw treatment or concurrent run. Reconsider if no second exposure, never reroll.",
+  "updated": "2026-12-26T08:04:48Z",
+  "resume": "M1 0/2. lw187 enabled miner 521 can pay for another shovel but still holds seven and 23 charges. No adoption. M1-31 first test the observed seven-unit no-order with unchanged present buyer rules in sterile cases. Check split self-smelt vs a single stack for repeat unsold daggers in the same suite. Only then isolate the first correctable blocker. No repeated price-only lives, extra raw inquiry, changed cap or clock exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. lw186 P14 censored at 36.052s, no reopening. One last independent control-first personal price comparison lw187 per MINING M1-30 with both walk traces and all original guards. No raw treatment or concurrent run. Reconsider if no second exposure, never reroll.",
+      "next": "M1 0/2. lw187 enabled miner 521 can pay for another shovel but still holds seven and 23 charges. No adoption. M1-31 first test the observed seven-unit no-order with unchanged present buyer rules in sterile cases. Check split self-smelt vs a single stack for repeat unsold daggers in the same suite. Only then isolate the first correctable blocker. No repeated price-only lives, extra raw inquiry, changed cap or clock exception.",
       "reports": [
         "E1",
         "E2",
@@ -254,7 +254,8 @@
         "M1-27",
         "M1-28",
         "M1-29",
-        "M1-30"
+        "M1-30",
+        "M1-31"
       ]
     },
     {
@@ -782,7 +783,8 @@
         "M1-27",
         "M1-28",
         "M1-29",
-        "M1-30"
+        "M1-30",
+        "M1-31"
       ]
     },
     "professionLivelihoods": {
@@ -863,7 +865,8 @@
         "M1-27",
         "M1-28",
         "M1-29",
-        "M1-30"
+        "M1-30",
+        "M1-31"
       ]
     },
     "residentExchange": {
@@ -1193,7 +1196,8 @@
         "M1-25",
         "M1-26",
         "M1-29",
-        "M1-30"
+        "M1-30",
+        "M1-31"
       ]
     },
     "cleanShutdown": {
@@ -1677,7 +1681,8 @@
         "M1-27",
         "M1-28",
         "M1-29",
-        "M1-30"
+        "M1-30",
+        "M1-31"
       ],
       "exposure": {
         "admission": 6,
@@ -1688,7 +1693,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. lw186 P14 censored at 36.052s, no reopening. One last independent control-first personal price comparison lw187 per MINING M1-30 with both walk traces and all original guards. No raw treatment or concurrent run. Reconsider if no second exposure, never reroll.",
+      "next": "M1 0/2. lw187 enabled miner 521 can pay for another shovel but still holds seven and 23 charges. No adoption. M1-31 first test the observed seven-unit no-order with unchanged present buyer rules in sterile cases. Check split self-smelt vs a single stack for repeat unsold daggers in the same suite. Only then isolate the first correctable blocker. No repeated price-only lives, extra raw inquiry, changed cap or clock exception.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -1842,6 +1847,7 @@
           "ask"
         ],
         "walkWitness": true,
+        "result": "one enabled path funded, no renewal, refusal on seven still open",
         "adopted": false
       }
     }
@@ -3981,6 +3987,55 @@
       "savedWork": 0,
       "priceExposure": 0,
       "control": false,
+      "adopted": false
+    },
+    "M1-31": {
+      "utc": "2026-12-26T08:04:48Z",
+      "summary": "Fund replacement from two real peer sales and local replenishment",
+      "receipts": [
+        "lw187.json.gz"
+      ],
+      "admission": "lw187",
+      "comparison": "personal ask",
+      "order": [
+        "control",
+        "ask"
+      ],
+      "netGold": [
+        2,
+        16
+      ],
+      "coldUses": [
+        23,
+        23
+      ],
+      "coldUnpaidIron": [
+        7,
+        7
+      ],
+      "toolPurchases": [
+        1,
+        1
+      ],
+      "peerUnits": [
+        10,
+        20
+      ],
+      "grossPeer": [
+        2,
+        20
+      ],
+      "paidShelf": [
+        12,
+        8
+      ],
+      "postProtectionDeclinesWithoutIngots": [
+        0,
+        2
+      ],
+      "writerOutlierMs": 7931.298,
+      "throughCompletionMs": 8291.3434,
+      "earnedReplacement": false,
       "adopted": false
     }
   }

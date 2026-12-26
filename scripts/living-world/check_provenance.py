@@ -527,6 +527,95 @@ def challenge_banks(trial):
     print("eight altered bank histories rejected")
 
 
+def paid_price(trial, result):
+    """lw187. Distinguish an enabled quote, an affordable order and physical cash."""
+    from check_cycle import mining, samples
+    from check_window import orders
+    from check_work_pair import rows
+
+    enabled = trial["boots"][1]["ask"]
+    account = mining(trial)
+    assert not account["gaps"] and not result["gaps"] and account["saved"] == 5
+    tool, = account["tools"]
+    assert tool["gold"] == 12 and (tool["uses"], tool["left"]) == (50, 23)
+    assert not tool["earnedReplacement"] and account["charged"] == 27
+    net = 16 if enabled else 2
+    assert account["statements"][-1]["netEarned"] == net
+    first = [s for s in account["sales"] if s["buyer"] == 65610]
+    assert [(s["units"], s["fill"], s["gold"]) for s in first] == (
+        [(8, 8, 8)] if enabled else [(10, 10, 10), (2, 2, 2)])
+    item = first[-1]["item"]
+    sold, = [r for r in rows(trial["boots"][1]) if r[1:3] == ["bill", "521"] and int(r[7]) == item]
+    assert sold[4:7] == ["Sale", "Settled", "65610"]
+    seen = int(sold[-1])
+    offers = {a["openedUtc"]: a for a in result["asks"]}
+    assert len(offers) == len(result["asks"])
+    rejected, note_cuts, changed = [], [], []
+    for b in trial["boots"]:
+        n = b["index"]
+        for v in rows(b):
+            if v[1] == "ask-note":
+                assert v[2] == "521" and list(map(int, v[4:])) == [item, 1, seen, seen + 9000000000]
+                note_cuts.append((n, v[3]))
+            if v[1] != "iron-ask":
+                continue
+            actor, parcel, units, floor, ask, retail, rate, opened, source, stamp = map(int, v[2:])
+            offer = offers.pop(opened)
+            assert (offer["boot"], actor, parcel, units, ask) == (n, 521, offer["item"], offer["units"], offer["gold"])
+            assert floor == 2 and retail == 5 and opened >= seen
+            recent = opened < seen + 9000000000
+            assert (rate, source, stamp) == ((1, item, seen) if recent else (0, 0, 0))
+            assert ask == (units if enabled and recent else floor)
+            if ask != floor:
+                changed.append((n, units))
+        for call in orders(b, True)["calls"]:
+            if (call["buyer"] == 530 and call["owner"] == 521 and call["inWindow"] and
+                    call["caller"] == "valuation" and call["result"] == "noPlanAfterEmpty"):
+                assert call["steps"] == [("begin", 3), ("basic", 3), ("unmixed", 0)]
+                rejected.append((n, call["ms"], call["units"], call["gold"]))
+    assert not offers and note_cuts == [(1, "end"), (2, "opening"), (2, "end"), (3, "opening")]
+    assert changed == ([(1, 10), (1, 10), (1, 7), (2, 7), (2, 7), (3, 7)] if enabled else [])
+    assert rejected == ([(2, 294190, 7, 7), (2, 296027, 7, 7)] if enabled else [])
+    assert sum(x["knownExpiry"] for x in result["asks"]) == (3 if enabled else 2)
+
+    # Partition every original charged extraction, including the cold remnant.
+    unsold, = result["remainingTracedIron"].values()
+    assert unsold["units"] == 7
+    raw = result["extraction"]["remainingOre"]
+    products = [x["production"] for x in result["receipts"] if x["actor"] == 521]
+    products += [x["production"] for x in result["transfers"]]
+    all_lots = products + [unsold] + list(raw.values())
+    refs = [c for lot in all_lots for c in lot["charged"]]
+    assert len(refs) == len(set(refs)) == 27 and {c[2] for c in refs} == {tool["item"]}
+    assert sum(x["wear"] for x in all_lots) == Fraction(27*12, 50)
+    losses = sum(x["lostHalfIngots"] for x in products + [unsold]) + sum(x["loss"] for x in raw.values())
+    assert 2*sum(x["units"] for x in products + [unsold]) + losses + len(raw) == 27*4
+    assert all(v["art"] == 0x19B7 and v["n"] == 1 for v in raw.values())
+    opening = next(samples(rows(trial["boots"][-1])))
+    closed = list(samples(rows(trial["boots"][-2])))[-1]
+    assert closed["assets"] == opening["assets"] and closed["lots"] == opening["lots"]
+    assets = opening["assets"]
+    shovel = assets[tool["item"]]
+    assert shovel[:2] == ("521", "pack") and shovel[3] == "Shovel" and shovel[7] == "23"
+    parcel = assets[unsold["item"]]
+    assert parcel[:2] == ("521", "pack") and parcel[3:5] == ("IronIngot", "7")
+    assert opening["people"][521]["cash"] + opening["people"][521]["bank"] == 1000 + net
+    usage = allocate(through_save(trial), result)
+    assert not usage["gaps"] and not usage["openIron"] and len(usage["attempts"]) == 12
+    for n, ms, units, gold in rejected:
+        assert sum((r["boot"], r["ms"]) < (n, ms) for r in usage["attempts"]) == 9
+    peer = {t["item"]: t for t in result["transfers"]}
+    assert len(peer) == len(result["transfers"]) == (2 if enabled else 1)
+    for serial, transfer in peer.items():
+        assert (transfer["buyer"], transfer["units"], transfer["gold"]) == (530, 10, 10 if enabled else 2)
+        use = [(entry, q["consumed"]) for entry in usage["attempts"] for q in entry["inputs"]
+               if q["source"] == "peer" and q["item"] == serial]
+        assert [(r["product"], n) for r, n in use] == [("WoodenKiteShield", 8), ("Dagger", 2)]
+        assert use[0][0]["settlement"]["paid"] == 21 and use[1][0]["settlement"] is None
+    print("changed asks", changed, "declines without held ingots", rejected, "loss in half ingots", losses,
+          "net cash", net, "peer lots", len(peer))
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw167":
@@ -581,6 +670,8 @@ def retained(data):
         if label == "lw155" and name == "refill":
             two_customers(trial)
         result = trace(paid)
+        if label == "lw187":
+            paid_price(trial, result)
         if label == "lw47":
             assert not result["gaps"]
             received, = result["transfers"]
