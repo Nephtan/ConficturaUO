@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T04:51:07Z",
-  "resume": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
+  "updated": "2026-12-26T05:29:18Z",
+  "resume": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
+      "next": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
       "reports": [
         "E1",
         "E2",
@@ -245,7 +245,8 @@
         "M1-19",
         "M1-20",
         "M1-21",
-        "M1-22"
+        "M1-22",
+        "M1-23"
       ]
     },
     {
@@ -764,7 +765,8 @@
         "M1-19",
         "M1-20",
         "M1-21",
-        "M1-22"
+        "M1-22",
+        "M1-23"
       ]
     },
     "professionLivelihoods": {
@@ -836,7 +838,8 @@
         "M1-19",
         "M1-20",
         "M1-21",
-        "M1-22"
+        "M1-22",
+        "M1-23"
       ]
     },
     "residentExchange": {
@@ -1157,7 +1160,8 @@
         "M1-19",
         "M1-20",
         "M1-21",
-        "M1-22"
+        "M1-22",
+        "M1-23"
       ]
     },
     "cleanShutdown": {
@@ -1627,7 +1631,8 @@
         "M1-19",
         "M1-20",
         "M1-21",
-        "M1-22"
+        "M1-22",
+        "M1-23"
       ],
       "exposure": {
         "admission": 6,
@@ -1638,9 +1643,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only. One lw174 ordinary life per M1-22, preserve all bank states and both save generations. Verify cold supply before attributing earnings. No replay of prior lives, fourth inquiry revision, price change or adoption.",
+      "next": "M1 at 0/2. Next isolate one paid visit as personal evidence per M1-23. No fourth first-inquiry variant. Preserve original need and human window. Test control, loss, cold state and one-use refusal with no repeated authority before any guarded paired life. No adoption.",
       "confirmed": 0,
-      "firstBreak": "lw171 paid once through a full alternative trip, short 2g, no remembered success on next expiry. Shared ore reset before due affects all participants.",
+      "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1738,7 +1743,8 @@
         "study": "M1-22",
         "trial": true,
         "prepared": "lw172/lw173",
-        "next": "lw174",
+        "witnessed": "lw174",
+        "postDueOrdinary": false,
         "adopted": false
       }
     }
@@ -3674,6 +3680,33 @@
       "negative": 12,
       "clockMismatchSeconds": 1029.7569477,
       "next": "lw174",
+      "confirmed": 0,
+      "adoption": false
+    },
+    "M1-23": {
+      "utc": "2026-12-26T05:29:18Z",
+      "summary": "Carry six withdrawals across a cold cut and locate the next failed sale",
+      "receipts": [
+        "lw174.json.gz"
+      ],
+      "source": "a534da68db6dde67e1fe4723e979dd0c4fc8b807",
+      "sha256": "f388c25e24a77619ee097007f18008a0de88b063896cb3f72a7426e70f55fdf6",
+      "life": "lw-0/521",
+      "completeBoots": 6,
+      "generations": 5,
+      "withdrawals": 31,
+      "acrossCut": 6,
+      "postDueAccess": false,
+      "armedOutlet": false,
+      "paid": 10,
+      "refill": 10,
+      "spent": 12,
+      "usesLeft": 37,
+      "net": -2,
+      "short": 14,
+      "unsold": 3,
+      "expiries": 4,
+      "repostsAfterExpiry": 3,
       "confirmed": 0,
       "adoption": false
     }

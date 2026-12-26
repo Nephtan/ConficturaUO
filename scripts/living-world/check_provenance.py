@@ -503,6 +503,30 @@ def challenge_inquiry(trial):
     print("six altered payment histories rejected")
 
 
+def challenge_banks(trial):
+    from ore_banks import bank_cuts
+    tests = [
+        (1, "vein\tend", ":25:13:", ":25:14:"),
+        (2, "vein\topening", ":13:0:", ":13:1:"),
+        (2, "vein\topening", ":6:6:", ":6:7:"),
+        (2, "deplete\t530", "\t13\t12\t25", "\t12\t11\t25"),
+        (2, "deplete\t530", "\t25\t", "\t24\t"),
+        (2, "deplete\t530", "639338371140020981", "639338371140020982"),
+        (3, "vein\tend", ":13:0:", ":13:1:"),
+        (5, "vein\topening", ":335:409:", ":335:410:")]
+    for index, tag, old, new in tests:
+        bad = deepcopy(trial)
+        lines = bad["boots"][index]["town"]
+        i = next(i for i, s in enumerate(lines) if tag in s and old in s)
+        lines[i] = lines[i].replace(old, new)
+        try:
+            bank_cuts(bad)
+        except AssertionError:
+            continue
+        raise AssertionError(("Unverified bank change", index, tag, new))
+    print("eight altered bank histories rejected")
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw167":
@@ -523,6 +547,13 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if trial["args"].get("ore_banks"):
+            from ore_banks import bank_cuts
+            totals = bank_cuts(trial)
+            print(label, name, "bank replay", dict(totals))
+            if label == "lw174":
+                assert totals == {"withdrawals": 31, "prior units": 6}
+                challenge_banks(trial)
         if label in ("lw158", "lw163", "lw171"):
             early, uncertain = early_mining(trial)
             assert uncertain == ([(2, 521, 228924)] if label == "lw163" else [])
