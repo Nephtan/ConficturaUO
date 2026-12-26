@@ -1269,3 +1269,7 @@ One save-first enrollment lw212, control then staged packing. Commit, launch and
 ## 2026-12-26 17:36 UTC · M1-49 · Keep the first packing control stopped before tool service
 
 b8c55588. lw212 P14 before any packing. Six claims, two releases, 69 verified edges, 21 during the last increase. Same first two miner steps as two completed tool trips. No work saved or activated arm. Root cause of lasting obstruction unproven. Record the independent order challenge before play under M1-49. Original lives closed, no stop changes.
+
+## 2026-12-26 17:56 UTC · M1-50 · Retire the smaller-lot comparison after terminal timer growth
+
+de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One peer ten became eight into a paid shield and two into practice. Second offer without observed contacts. +6g miner, −53g smith, 25 shovel charges left. P13 at end before verification. No claim past G1. No third trial or adoption. Investigate renewed demand and local access using the existing histories.

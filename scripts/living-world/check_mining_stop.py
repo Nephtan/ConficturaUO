@@ -583,9 +583,106 @@ def renewal_cut(data, earlier):
                 loopMs=[ticks[(len(ticks)*q-1)//100]/10000 for q in (95, 99, 100)])
 
 
+def packing_timer(data, earlier):
+    """Check the terminal P13 observation separately from save or renewal verification."""
+    from check_cycle import mining_generation, samples
+    from check_trade_audit import iron_orders
+    from check_work_pair import verify
+    from iron import trace
+    from work_pair import paths
+    verify(data)
+    verify(earlier)
+    assert earlier["args"]["label"] == "lw212" and not earlier["success"]
+    assert (earlier["args"] | dict(label="lw213", pair_work="reverse")) == data["args"]
+    for key in ("dataTree", "runner", "helperPins", "input", "configuration", "coreInputs", "ironAsk",
+                "ironLots", "tradeAudit", "oreBanks", "probes", "choices", "journey", "logical", "flow", "truth"):
+        assert data[key] == earlier[key]
+    (name, path), = paths(data)
+    parent, b = path["boots"]
+    mining_generation(path, parent)
+    assert name == "lots" and b["lots"] and b["forced"] and b["save"] and not b.get("pair")
+    assert earlier["boots"][0]["pair"]["manifest"] != parent["pair"]["manifest"]
+    assert not rising(parent["rows"], ("queue", "handles")) and not rising(parent["queues"], (1, 2, 3))
+    log, counts = rows(b), b["rows"]
+    surveys = [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"]
+    assert len(surveys) == 95 and surveys[:-2] == b["queues"] and not rising(surveys, (1, 2, 3))
+    assert rising(counts, ("queue", "handles")) == [(3, 83, "queue", [832, 834, 850, 860, 1110])]
+    assert len(counts) == 96 and counts[0]["kind"] == "started" and all(r["kind"] == "pulse" for r in counts[1:-1])
+    pulse, end = counts[-2:]
+    assert end["kind"] == "end" and end["queue"] == pulse["queue"] and end["ms"]-pulse["ms"] == 11
+    assert all(end[k] == 0 for k in ("loops", "peak", "incoming", "carry", "saves"))
+    assert all(a["queue"] <= c["peak"] <= c["incoming"] for a, c in zip(counts, counts[1:-1]))
+    assert all(not r["carry"] and r["peak"] < r["breakCount"] for r in counts)
+    assert [int(r[4]) for r in log if r[1] == "flush"] == [r["loops"] for r in counts[1:]]
+    assert sum(r["loops"] for r in counts) == len(b["ticks"]) == 9038
+    assert sum(r["incoming"] for r in counts) == 174457
+    assert b["cuts"][0] == ["start"] and ["written"] in b["cuts"] and b["cuts"][-1] == ["complete"]
+    books = iron_orders(b, iron_orders(parent, None)["close"], False)
+    assert not books["close"] and not books["refresh"]
+    paid = [r for r in books["receipts"] if r["actor"] == 521]
+    assert [(r["item"], r["prior"][2], r["fill"], r["surplus"], r["liquid"]) for r in paid] == [
+        (1073761120, 59, 5, 0, 5), (1073761304, 64, 1, 0, 1), (1073773697, 61, 2, 0, 2)]
+    assert sum(r["retail"] for r in books["receipts"] if r["kind"] == "Training") == 10
+    # Resolve only later events, so the same item number cannot supply an earlier match.
+    deferred, separate = [], []
+    for i, v in enumerate(log):
+        if v[1] != "packing":
+            continue
+        assert v[2] == "521"
+        left, first, right, last = map(int, v[3:])
+        deferred.append((left, first, right, last))
+        event = next(r for r in log[i+1:] if
+                     (r[1:3] == ["merge", "521"] and r[5] == v[5]) or
+                     (r[1:3] == ["bid", "521"] and r[5] in (v[3], v[5])) or
+                     (r[1:3] == ["listing", "521"] and r[6] in (v[3], v[5])))
+        if event[1] == "merge":
+            assert list(map(int, event[3:7])) == [left, first, right, last] and event[-1] == "True"
+        else:
+            separate.append(deferred[-1])
+    assert len(deferred) == 16 and len(set(deferred)) == 11
+    assert separate == [(1073761120, 5, 1073761304, 1)]
+    assert paid[0]["prior"][3]-paid[0]["prior"][2] == paid[0]["fill"]+paid[1]["fill"]
+    work = trace(path)
+    assert not work["gaps"] and len(work["asks"]) == 2
+    first, second = work["asks"]
+    assert first["transferHook"] and first["qualifiedOrPaid"] == [530]
+    assert second["item"] == 1073773249 and not second["contacts"] and second["end"] == "interrupted"
+    assert not second["knownExpiry"] and not second["settlementObserved"]
+    peer, = work["transfers"]
+    assert (peer["item"], peer["units"], peer["gold"], peer["buyer"]) == (1073760665, 10, 10, 530)
+    assert [(z["product"], z["fromPeer"], (z.get("sale") or {}).get("paid"))
+            for z in work["attempts"] if z["fromPeer"]] == [("WoodenKiteShield", 8, 17), ("Dagger", 2, None)]
+    assert [int(v[0]) for v in log if v[1:5] == ["reason", "530", "far-tool", "65603"]] == [309959]
+    assert [(v["tool"], v["startUses"], v["endUses"]) for v in work["attempts"]] == [
+        (1073756290, n, n-1) for n in range(56, 50, -1)]
+    shipped = [s["production"] for s in work["receipts"] if s["actor"] == 521] + [peer["production"]]
+    stock = work["remainingTracedIron"]
+    assert {k: r["units"] for k, r in stock.items()} == {1073773249: 10, 1073773610: 9}
+    assert sum(r["units"] for r in shipped) == 18
+    ingots = shipped + list(stock.values())
+    fragment, = work["extraction"]["remainingOre"].values()
+    assert (fragment["n"], fragment["art"]) == (1, 6583)
+    assert 2*37 + sum(v["lostHalfIngots"] for v in ingots) + 1 + fragment["loss"] == 4*25
+    charges = [c for r in ingots+[fragment] for c in r["charged"]]
+    assert len(charges) == len(set(q[:2] for q in charges)) == 25 and {c[2] for c in charges} == {1073756627}
+    swings = [r for r in log if r[1:3] == ["swing", "521"]]
+    assert Counter(int(v[4])-int(v[5]) for v in swings) == {0: 42, 1: 25}
+    assert next(v[0] for v in swings if int(v[0]) > paid[0]["ms"] and v[4] != v[5]) == "250727"
+    final = list(samples(log))[-1]
+    assert final["assets"][1073756627][7] == "25"
+    assert final["assets"][1073756290][7] == "50" and final["assets"][1073775330][7] == "34"
+    assert all(final["assets"][k][:2] == ("530", "bank") for k in (1073770497, 1073778536))
+    assert [(final["people"][k]["cash"], final["people"][k]["bank"]) for k in (521, 530, 542, 547)] == [
+        (990, 16), (915, 32), (961, 0), (776, 0)]
+    return dict(alarm=[(v["kind"], v["ms"], v["queue"]) for v in counts[83::3]], deferred=len(deferred),
+                separate=separate, unsavedNet=6, creditedWork=0)
+
+
 def timer_cut(stopped, earlier):
     from iron import trace
     assert not stopped["success"] and stopped["stop"] == "Growth of queue"
+    if stopped["args"]["label"] == "lw213":
+        return packing_timer(stopped, earlier)
     assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
     if stopped["args"]["label"] == "lw191":
         return renewal_cut(stopped, earlier)

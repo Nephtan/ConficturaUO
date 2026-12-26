@@ -163,10 +163,16 @@ def iron_orders(boot, parent, complete=True):
     assert historical and (parent is not None) == bool(boot["index"])
     assert parent is None or set(historical) == set(old)
     assert all(r[2] == "0" for r in stream if r[1] == "flush")
+    assert stream[-1][1] == "flush" and stream[-1][-1] in ("True", "False")
+    ended = stream[-1][-1] == "True"
     if complete:
-        assert manual_cut(boot) and stream[-1][1] == "flush" and stream[-1][-1] == "True"
+        assert manual_cut(boot) and ended and not boot.get("forced")
     else:
-        assert boot.get("forced") and not boot.get("pair") and stream[-1][-1] == "False"
+        assert boot.get("forced") and not any(k in boot for k in ("pair", "book", "publication"))
+        if ended:
+            # Town reports its terminal observation before the writer. A guard can fire
+            # after that flush, even when the native log shows a write. Never publish it.
+            assert boot["rows"][-1]["kind"] == "end" and not any(r["saves"] for r in boot["rows"])
     pending = None
     for idx, v in enumerate(stream):
         tag = v[1]
@@ -273,11 +279,11 @@ def iron_orders(boot, parent, complete=True):
                              liquid=delta, fill=fill, surplus=surplus, retail=retail, prior=prior, after=current))
         state[key] = current
     assert pending is None and set(opening) == set(historical)
-    if complete:
+    if ended:
         assert state == close
     else:
         assert not close
-    return dict(opening=opening, close=close, refresh=contacts, receipts=receipts,
+    return dict(opening=opening, close=close if complete else {}, refresh=contacts, receipts=receipts,
                 evaluations=[(*k, n) for k, n in quotes.items()])
 
 

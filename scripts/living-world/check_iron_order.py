@@ -58,9 +58,9 @@ def controls():
     tail = iron_orders(short, r["close"], False)
     assert not tail["close"] and tail["receipts"] == s["receipts"]
 
-    def rejects(boot, parent):
+    def rejects(boot, parent, complete=True):
         try:
-            iron_orders(boot, parent)
+            iron_orders(boot, parent, complete)
         except (AssertionError, IndexError, KeyError, ValueError):
             return
         raise AssertionError("Accepted a conflicting witness")
@@ -76,7 +76,17 @@ def controls():
     rejects(cut(2, used, receipt("Sale", 1, used, used), used), r["close"])
     rejects(cut(2, used, receipt("Sale", 1, used, spent, False), spent), r["close"])
     rejects(cut(2, used, receipt("Sale", 8, used, spent), spent), r["close"])
-    count = 10
+    ended = dict(third, forced=True, rows=third["rows"][:-1])
+    observed = iron_orders(ended, r["close"], False)
+    assert observed["receipts"] == s["receipts"] and not observed["close"]
+    rejects(ended, r["close"])
+    rejects(dict(third, forced=True), r["close"])
+    rejects(dict(ended, pair={}), r["close"], False)
+    rejects(dict(ended, publication={}), r["close"], False)
+    rejects(dict(ended, book={}), r["close"], False)
+    rejects(dict(ended, town=short["town"][:-1]+third["town"][-1:]), r["close"], False)
+    rejects(dict(ended, rows=third["rows"]), r["close"], False)
+    count = 17
     for source, parent in [(first, None), (second, p["close"]), (kept, s["close"])]:
         for i, line in enumerate(source["town"]):
             broken = list(source["town"])
@@ -112,7 +122,8 @@ def report(data):
             else:
                 assert not life["success"] and index == len(life["boots"])-1
                 state = iron_orders(b, parent, False)
-                label = "unsaved"
+                assert not state["close"]
+                label = "unverified-write" if b["town"][-1].endswith("\tTrue") else "unsaved"
             n = Counter(a[1] for a in state["opening"].values())
             assert sum(n.values()) == 33
             reasons = Counter()
