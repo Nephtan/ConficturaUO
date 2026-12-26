@@ -269,17 +269,18 @@ def gap(data, first, following):
     print("cold offline seconds", interval["elapsed"])
 
 
-def verify(data):
+def client_records(data, iron=False):
     a, v, boots = data["args"], data["viewer"], data["boots"]
-    assert data["success"] and a["visit_market"] and a["world"] == "empty" and a["probe"] == "Visit"
+    assert data["success"] and a["visit_market"] != iron and a.get("visit_iron", False) == iron
+    assert a["world"] == "empty" and a["probe"] == "Visit"
     assert a["cold"] and a["cpu"] == "six" and a["arch"] == "x86" and a["seconds"] == 480
     assert data["port"] == 39274 and not data["edits"] and len(boots) == 3
     assert v["engine"] == viewer.engine_pin and v["assets"] == viewer.assets_pin
     assert (v["access"], v["count"], v["files"], v["originalProfiles"], v["authoritative"], v["plugins"]) == (
         "Player", 282, 270, 0, 22, 0)
     assert "VisitMarket" in data["probes"] and data["marketVisit"]["BaseVendor"][0] != data["marketVisit"]["BaseVendor"][1]
-    sessions, histories, inventories, exits = [], [], [], []
-    previous = equipped = None
+    histories, inventories, exits = [], [], []
+    equipped = None
     for i, b in enumerate(boots):
         assert b["index"] == i and all(not r["residents"] and not r["bodies"] for r in b["rows"])
         complete = any(s.startswith("logout\t") for s in b["visit"])
@@ -305,13 +306,21 @@ def verify(data):
             if equipped is None:
                 equipped = worn
             assert worn == equipped
-        session_data = session(b, previous, history)
-        sessions.append(session_data)
-        previous = session_data["last"]
         histories.append(history)
         inventories.append(inventory)
     print("logout", exits)
-    property_history(verify_boxes(boots, histories, inventories), sessions)
+    return histories, verify_boxes(boots, histories, inventories)
+
+
+def verify(data):
+    histories, records = client_records(data)
+    sessions = []
+    previous = None
+    for b, history in zip(data["boots"], histories):
+        session_data = session(b, previous, history)
+        sessions.append(session_data)
+        previous = session_data["last"]
+    property_history(records, sessions)
     first, returning, _ = sessions
     gap(data, first, returning)
     first_buy = first["contacts"][0]

@@ -15,7 +15,8 @@ namespace LW
     {
         private const string Log = "_lw/market.tsv";
         private static Mobile Shopper;
-        private static readonly BaseVendor[] Counters = new BaseVendor[2];
+        internal static Action<Blacksmith, Mobile> Prepare;
+        private static BaseVendor[] Counters;
         private static int Index;
 
         private static void Verify(bool value)
@@ -31,6 +32,7 @@ namespace LW
 
         internal static void Start(Mobile existing)
         {
+            Counters = new BaseVendor[Prepare == null ? 2 : 1];
             Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
             Verify(Core.Service && Index >= 0 && Index <= 2 && (Index == 0) == (existing == null) &&
                 !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
@@ -103,12 +105,16 @@ namespace LW
             {
                 int shift = i == 0 ? 2 : -2;
                 Point3D p = new Point3D(m.X + shift - 1, m.Y - shift - 1, m.Z);
+                if (Prepare != null && m.Map.CanFit(new Point3D(m.X + 2, m.Y - 1, m.Z), 16, true, true))
+                    p = new Point3D(m.X + 2, m.Y - 1, m.Z);
                 Verify(m.Map.CanFit(p, 16, true, true));
                 BaseVendor shop = i == 0 ? (BaseVendor)new Blacksmith() : new IronWorker();
                 Counters[i] = shop;
                 shop.Home = p;
                 shop.RangeHome = 1;
                 shop.MoveToWorld(p, m.Map);
+                if (Prepare != null)
+                    Prepare((Blacksmith)shop, m);
             }
             Both("arrival");
         }
@@ -126,7 +132,7 @@ namespace LW
         private static bool Valid(BaseVendor shop, Mobile player)
         {
             return player != null && player == Shopper && shop != null &&
-                (Counters[0] == shop || Counters[1] == shop);
+                Counters != null && Array.IndexOf(Counters, shop) >= 0;
         }
 
         internal static void State(BaseVendor shop, Mobile player, string stage)
@@ -173,6 +179,28 @@ namespace LW
                 player.Region == null ? "-" : player.Region.GetType().Name,
                 player.NetState != null, bag.Serial.Value, bag.GetAmount(typeof(Gold)),
                 bank == null ? -1 : bank.GetAmount(typeof(Gold)), stacks, first, units, DateTime.UtcNow.Ticks);
+            if (Prepare != null)
+            {
+                ShopShortages.IronOrder order = shop.IronOrder;
+                Verify(order != null);
+                Write("iron", stage, order.Standing, order.Remaining, order.Room,
+                    Server.Custom.Confictura.Inventory.VendorBagSale.IsClassic(player));
+                foreach (Item item in bag.FindItemsByType(typeof(IronIngot)))
+                    Write("lot", item.Serial.Value, item.Amount, ((Item)item.Parent).Serial.Value);
+            }
+        }
+
+        internal static void Page(BaseVendor shop, Container bag, int page, int rows, int count, long iron, long total)
+        {
+            Verify(Valid(shop, Shopper) && bag.RootParent == Shopper);
+            Write("selected", bag.Serial.Value, page, rows, count, iron, total, shop.IronOrder.Room);
+        }
+
+        internal static void BagWindow(BaseVendor shop, Mobile player, Hashtable table)
+        {
+            Verify(Valid(shop, player));
+            State(shop, player, "bagWindow");
+            Offered(shop, player, table);
         }
 
         internal static bool Public(Mobile player, BaseVendor shop, bool flag)
@@ -202,6 +230,9 @@ namespace LW
         {
             if (!Valid(shop, player))
                 return;
+            if (Prepare != null)
+                Write("window", Visit.From(typeof(Server.Custom.Confictura.Inventory.VendorBagSale), "Review"),
+                    shop.IronOrder.Room);
             int count = 0;
             foreach (DictionaryEntry pair in list)
             {
@@ -211,6 +242,8 @@ namespace LW
                 ++count;
                 Write("bid", shop.Serial.Value, item.Serial.Value, ((SellItemState)pair.Value).Price,
                     item.Amount, item.RootParent == player);
+                if (Prepare != null)
+                    Write("visible", item.Serial.Value, ((SellItemState)pair.Value).Amount);
             }
             Write("purchase", shop.Serial.Value, list.Count, count);
         }

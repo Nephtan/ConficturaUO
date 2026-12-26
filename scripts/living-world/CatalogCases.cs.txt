@@ -924,6 +924,39 @@ namespace LW
         private static PlayerMobile owner, customer;
         private static IronIngot retained;
 
+        private static void Terms(Blacksmith shop)
+        {
+            RSIngotsMain book = new RSIngotsMain();
+            book.BuyInfo.Clear();
+            book.BuyInfo.Add(Iron(16, 0));
+            ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
+            List<SBInfo> books = new List<SBInfo> { book };
+            Restore(shop, Encode(delegate(BinaryFileWriter writer)
+            {
+                writer.Write(4);
+                ShopShortages.Write(writer, books, null, DateTime.Now);
+                ShopCatalog.Write(writer, books);
+            }));
+            ReadOrder(shop, 0, null, true);
+        }
+
+        // Same unexpired sterile terms as IronSave. The client chooses all quantities.
+        internal static void IronCustomer(Blacksmith shop, Mobile player)
+        {
+            Check(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0" && !DialogueProvider.Available &&
+                ResidentRegistry.Count == 0 && player.AccessLevel == AccessLevel.Player && player.Player &&
+                player.NetState != null && player.Backpack.GetAmount(typeof(IronIngot)) == 0, "synthetic bag");
+            Terms(shop);
+            Bag bag = new Bag();
+            bag.Hue = 0x48E;
+            bag.Name = "iron samples";
+            for (int i = 0; i < 7; ++i)
+                Stack(bag, 3);
+            Check(player.AddToBackpack(bag) && bag.Parent == player.Backpack && bag.Items.Count == 7,
+                "intact fixture");
+        }
+
         private static void Opening(int index)
         {
             if (index == 0)
@@ -942,18 +975,7 @@ namespace LW
                 owner.Backpack.DropItem(bag);
                 Stack(bag, 4);
                 Stack(bag, 4);
-                RSIngotsMain book = new RSIngotsMain();
-                book.BuyInfo.Clear();
-                book.BuyInfo.Add(Iron(16, 0));
-                ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
-                List<SBInfo> books = new List<SBInfo> { book };
-                Restore(savedShop, Encode(delegate(BinaryFileWriter writer)
-                {
-                    writer.Write(4);
-                    ShopShortages.Write(writer, books, null, DateTime.Now);
-                    ShopCatalog.Write(writer, books);
-                }));
-                ReadOrder(savedShop, 0, null, true);
+                Terms(savedShop);
                 return;
             }
 

@@ -190,12 +190,15 @@ with lab.exclusive():
                     files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
             if "VisitMarket" in sys.argv:
                 import visit_market
+                iron = "VisitIron" in sys.argv
+                if iron:
+                    sys.argv.remove("VisitIron")
                 lab.require(set(sys.argv[1:]) == {"Session", "VisitMarket", "Visit", "BankWitness"},
                             "Sterile market overlay only")
                 sys.argv.remove("VisitMarket")
                 sys.argv.remove("Visit")
                 meta = {"probes": {}}
-                for filename in visit_market.paths:
+                for filename in visit_market.paths + (visit_market.bag_paths if iron else ()):
                     source = Path(lab.SCRIPT) / filename
                     target = lab.stage / source
                     target.parent.mkdir(parents=True, exist_ok=True)
@@ -203,7 +206,9 @@ with lab.exclusive():
                     lab.require(files.count(lab.root / source) == 1, "Market source path")
                     files[files.index(lab.root / source)] = target
                 lab.install(meta, "Visit")
-                visit_market.install(lab, meta)
+                visit_market.install(lab, meta, iron)
+                if iron:
+                    files.append(lab.stage / lab.SCRIPT / "LWCatalogCases.cs")
                 files.extend(lab.stage / lab.SCRIPT / name for name in ("LWVisit.cs", "LWVisitMarket.cs"))
             if "Terrain" in sys.argv:
                 import terrain

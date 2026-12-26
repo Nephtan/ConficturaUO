@@ -3,9 +3,10 @@ from pathlib import Path
 import time
 
 paths = ("Mobiles/Civilized/ShardGreeter.cs", "Mobiles/Base/BaseVendor.cs")
+bag_paths = ("Custom/Inventory/VendorBagSale.cs",)
 
 
-def install(lab, meta):
+def install(lab, meta, iron=False):
     trace = meta["marketVisit"] = {"driver": lab.sha(Path(__file__))}
     lab.install(meta, "VisitMarket")
 
@@ -20,7 +21,19 @@ def install(lab, meta):
         trace[target.stem] = [before, lab.sha(target)]
 
     start = "            RegenRateHandler mana = Mobile.ManaRegenRateHandler;"
-    patch("LWVisit.cs", [(start, "            VisitMarket.Start(Account[0]);\n" + start)])
+    setup = ""
+    if iron:
+        lab.install(meta, "CatalogCases")
+        patch("LWCatalogCases.cs", [("public static void Initialize()", "private static void Unused()")])
+        meta["probes"]["CatalogCases"] = trace["LWCatalogCases"][1]
+        setup = "            VisitMarket.Prepare = CatalogCases.IronCustomer;\n"
+        send = "                vendor.LimitIronList(table);"
+        total = "            if (iron > 0 && iron > vendor.IronOrder.Room)"
+        patch(bag_paths[0], [
+            (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),
+            (total, "            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, iron, total);\n" + total),
+        ])
+    patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)])
     meta["probes"]["Visit"] = trace["LWVisit"][1]
     move = "            m.MoveToWorld(loc, map);"
     patch(paths[0], [(move, move + "\n            LW.VisitMarket.Arrived(m, page);")])

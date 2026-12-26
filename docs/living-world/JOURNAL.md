@@ -1237,3 +1237,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 12:45 UTC · M1-41 · Preserve custody when a housing crate hides its item count
 
 [M1-41](MINING.md). lw199 on 15d12000 confirmed two native cold reads. lw200 exposed a 26g floor loss on three full-pack crate selections. lw201 preserved 35g from the four lawful payments and retained goods on all three refusals. One incidental 76-unit standing renewal in the separate due service control, no sale. No UI or livelihood credit. No reopening.
+
+## 2026-12-26 13:11 UTC · M1-42 · Exercise the shared iron order through ClassicUO
+
+lw202 failed at the guide. In lw203 the synthetic customer's custom bag, normal Sell and classic bag paid 12 + 1 + 3g. 21→5 held, full shelf, allowance 16→3→0, matching cold reads. Strict property check still fails one intervening lift. No lost payment found, no client pass by inference. Reversed physical sales, rejected 615 altered records, preserved the prior due test. M1-42. One sterile client counter remains. At 3 room show and sell 3 of a single 9, account for the cursor during the handoff, retain the lw203 gap. Then passive ordinary iron accounting and preregistration of two fresh mining starts. No reopening the prior cohort. All safety stops retained.

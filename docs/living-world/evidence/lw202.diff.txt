@@ -1,0 +1,23 @@
+--- a/scripts/living-world/VisitMarket.cs.txt
++++ b/scripts/living-world/VisitMarket.cs.txt
+@@ -90,0 +91,12 @@
++            if (Prepare != null)
++            {
++                for (int x = Shopper.X + 2; x >= Shopper.X - 2; --x)
++                {
++                    Point3D next = new Point3D(x, Shopper.Y - 1, Shopper.Map.GetAverageZ(x, Shopper.Y - 1));
++                    if (Shopper.Map.CanFit(next, 16, true, true) && Shopper.InLOS(next))
++                    {
++                        point = next;
++                        break;
++                    }
++                }
++            }
+--- a/scripts/living-world/viewer.py
++++ b/scripts/living-world/viewer.py
+@@ -302,5 +301,0 @@
+-        if i == 0 and args.visit_iron:
+-            events = meta["boots"][0].get("market", [])
+-            lab.require(sum(s.startswith("iron\tarrival\t") for s in events) == 1 and
+-                        sum(s.startswith("iron\tsaved\t") for s in events) == 1,
+-                        "No verified opening and first iron save")
