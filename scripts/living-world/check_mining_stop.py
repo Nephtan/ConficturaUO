@@ -11,7 +11,16 @@ from check_work_pair import rows
 def replay(stopped, other):
     if stopped["args"]["label"] == "lw181":
         return observed_legs(stopped, other)
-    assert stopped["head"] == other["head"] and stopped["dataTree"] == other["dataTree"]
+    price = stopped["args"]["label"] == "lw186"
+    if price:
+        from check_work_pair import verify
+        verify(stopped)
+        arm, = stopped["workPair"]["arms"]
+        assert arm["name"] == "ask" and arm["indices"] == [1] and "end" not in arm
+        assert stopped["args"]["iron_ask"] and other["args"]["label"] == "lw174"
+    else:
+        assert stopped["head"] == other["head"]
+    assert stopped["dataTree"] == other["dataTree"]
     assert not stopped["success"] and stopped["stop"] == "Growth of reserved" and other["success"]
     admission, boot = stopped["boots"]
     assert admission["rows"][-1]["kind"] == "saved" and admission["pair"]["sequence"] == 1
@@ -22,7 +31,7 @@ def replay(stopped, other):
     assert log[-1][1] == "flush" and log[-1][-1] == "False"
     assert all(int(v[2]) == 0 for v in log if v[1] == "flush")
     count = leases(log)
-    assert count["events"] == Counter(claim=6, renew=64, release=2)
+    assert count["events"] == (Counter(claim=5, renew=82, release=1) if price else Counter(claim=6, renew=64, release=2))
     assert count["arrivedAtLast"] == [530, 542] and not count["atLeast15sSinceTouch"]
     # Independently sum just the membership changes and match both recorded streams.
     intervals, held, samples = [], {}, []
@@ -51,7 +60,10 @@ def replay(stopped, other):
         if (kind == "cash" and tag == "after" and v[4] != "Grant") or (kind == "recipe" and tag == "end"):
             assert held[actor]["arrival"] and held[actor]["arrival"] <= ms
             held[actor]["service"].append([ms, v[4]])
-    assert samples == boot["queues"] and [s[3] for s in samples] == [0, 0, 1, 2, 3, 4]
+    assert samples == boot["queues"]
+    if price:
+        return price_stop(boot, log, count, intervals, held)
+    assert [s[3] for s in samples] == [0, 0, 1, 2, 3, 4]
     assert [v["steps"] for v in intervals] == [28, 8, 15, 1, 3, 1]
     assert set(held) == {521, 530, 542, 547} and sum(bool(v["service"]) for v in intervals) == 4
     assert all(bool(v["arrival"]) == bool(v["service"]) for v in intervals)
@@ -60,6 +72,56 @@ def replay(stopped, other):
     assert contrast == [0, 0, 0, 1, 3, 4, 4, 4, 4, 3]
     return dict(starting=4, samples=samples, count=count, intervals=intervals, contrast=contrast,
                 flush=int(log[-1][0]), last=boot["rows"][-1]["ms"], workSaved=False)
+
+
+def price_stop(boot, log, count, intervals, held):
+    assert not rising(boot["rows"], ("queue", "handles"))
+    assert rising(boot["queues"], (1, 2, 3)) == [(1, 2, 3, [0, 1, 2, 3, 4])]
+    assert [v["steps"] for v in intervals] == [37, 28, 8, 1, 2]
+    assert set(held) == {521, 530, 542, 547}
+    assert [v["service"] for v in intervals] == [[], [], [[30245, "Practice"], [31256, "Training"]],
+                                                 [[33797, "Shuriken"]], []]
+    assert intervals[2]["release"] == 31451
+    assert not any(r[1] in ("iron-ask", "ask-note", "direct", "swing", "walk") for r in log)
+    assert [r[4] for r in log if r[1:4] == ["cash", "521", "after"]] == ["Grant"]
+    # Independent actor endpoints constrain movement but cannot identify the path between them.
+    pending, position, totals, last = {}, {}, Counter(), Counter()
+    distances = []
+    for r in log:
+        tag = r[1]
+        if tag not in ("act", "state", "route"):
+            continue
+        who = int(r[2])
+        if tag == "state":
+            point = tuple(map(int, r[8:12]))
+            assert r[3] == "opening" or position[who] == point
+            position[who] = point
+        elif tag == "route" and r[3] in ("visible", "unobserved"):
+            assert who not in pending
+            pending[who] = int(r[0])
+        elif tag == "act":
+            prior, point = position[who], tuple(map(int, r[4:8]))
+            if who in pending:
+                assert r[3] == "Travel" and point[0] == prior[0]
+                assert max(abs(point[k]-prior[k]) for k in (1, 2)) == 1
+                if pending.pop(who) > boot["queues"][-2][0]:
+                    last[who] += 1
+                totals[who] += 1
+            else:
+                assert point == prior
+            position[who] = point
+            if int(r[0]) >= intervals[3]["arrival"]:
+                assert position[530] == (1, 2688, 3269, 0) and len(position) == 4
+                distances.extend(max(abs(p[1]-2688), abs(p[2]-3269))
+                                 for a, p in position.items() if a != 530 and p[0] == 1)
+    assert not pending and totals == {521: 37, 530: 9, 542: 2, 547: 28}
+    assert last == {521: 12, 530: 1, 542: 2, 547: 12}
+    scans = [v for v in log if v[1:3] == ["purpose", "530"] and int(v[0]) > 33797]
+    assert len(scans) == 8 and all(v[4] == "Deliver" for v in scans)
+    assert min(distances) == 5
+    return dict(starting=4, count=count, intervals=intervals, positions=position, steps=totals,
+                lastSteps=last, nearestRecorded=min(distances), flush=int(log[-1][0]),
+                last=boot["rows"][-1]["ms"], workSaved=False)
 
 
 def rising(samples, keys):

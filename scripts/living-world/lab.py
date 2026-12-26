@@ -341,7 +341,7 @@ def prepare(meta, args):
         if args.journey:
             import journey
             journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin,
-                            args.careers, args.ore_pair)
+                            args.careers, args.ore_pair or args.iron_ask)
         if args.trade_audit:
             import trade_audit
             trade_audit.install(sys.modules[__name__], meta, args.refill_pair)

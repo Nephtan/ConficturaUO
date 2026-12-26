@@ -1189,3 +1189,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 06:39 UTC · M1-29 · Test a private paid unit price with unchanged public and buyer protections
 
 [M1-29](MINING.md#m1-29--a-miner-learns-from-money-received), lw184 33/33, lw185 34/34. Separate below-menu offline handoff 10g paid once and stock moved. No human or ordinary outcome. Full staged compile, backward replay and guard negatives. Predeclare one price-first fork from admission, existing per-life continuation rule, no raw variant. No change to Data.
+
+## 2026-12-26 06:48 UTC · M1-30 · Stop before tool checkout and preserve the standing claim
+
+[lw186](evidence/lw186.json.gz), first personal ask arm at 4223d882. P14 at 36.052 s with 4/4 active claims. 76 adjacent advances, one service release, two arrived, no claim proven stale. Miner 521 interrupted en route, no checkout, price exposure, saved work or sibling. [M1-30](MINING.md#m1-30--four-active-claims-before-the-first-tool-purchase) retains the replay, challenge and single final control-first challenge with passive route evidence. No guard or gameplay change. M1 0/2.

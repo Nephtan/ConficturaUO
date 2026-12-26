@@ -110,7 +110,8 @@ with lab.exclusive():
                     if "--journey" in sys.argv:
                         import journey
                         sys.argv.remove("--journey")
-                        journey.install(lab, meta, district, trace, service, careers, "--ore-pair" in sys.argv)
+                        journey.install(lab, meta, district, trace, service, careers,
+                                        "--ore-pair" in sys.argv or "--iron-ask" in sys.argv)
                     else:
                         lab.require("--tool-access" in sys.argv and not (trace or service or careers or district),
                                     "Trade-only witness requires the mining pair")

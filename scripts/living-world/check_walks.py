@@ -299,8 +299,10 @@ def period(log, complete):
 
 
 def analyze(data):
-    assert data["args"]["careers"] or (data["args"].get("ore_pair") and data["outlet"])
-    assert data["args"]["people"] == 4 and data["journey"]["walks"]
+    args = data["args"]
+    assert (args["careers"] or (args.get("ore_pair") and data["outlet"]) or
+            (args.get("iron_ask") and data["ironAsk"] and args["ore_banks"] and args["pair_work"]))
+    assert args["people"] == 4 and data["journey"].get("walks")
     answer = []
     for b in data["boots"]:
         log = rows(b)
