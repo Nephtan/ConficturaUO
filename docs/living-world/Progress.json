@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T05:55:11Z",
-  "resume": "M1 0/2. lw180 censored first work before expiry. Never reopen. lw181 one fresh comparison per M1-25 with aggregate shared callback count in P13. Stop all work on that life on any alarm. No fourth first-inquiry variant. If second zero exposure, retire this matchup and follow earliest demonstrated break.",
+  "updated": "2026-12-26T06:02:50Z",
+  "resume": "M1 0/2. lw181 P14 confirmed. No continuation. Retire the personal reuse comparison, two unexposed starts. Next use retained sales and the three unsold ingots in lw174 to test nominal vs realizable opportunity and actual viable alternatives, including shared economics. Do not pay or reroll for an exposure. No fourth initial inquiry variant, no scale or changes to any stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 0/2. lw180 censored first work before expiry. Never reopen. lw181 one fresh comparison per M1-25 with aggregate shared callback count in P13. Stop all work on that life on any alarm. No fourth first-inquiry variant. If second zero exposure, retire this matchup and follow earliest demonstrated break.",
+      "next": "M1 0/2. lw181 P14 confirmed. No continuation. Retire the personal reuse comparison, two unexposed starts. Next use retained sales and the three unsold ingots in lw174 to test nominal vs realizable opportunity and actual viable alternatives, including shared economics. Do not pay or reroll for an exposure. No fourth initial inquiry variant, no scale or changes to any stops.",
       "reports": [
         "E1",
         "E2",
@@ -249,7 +249,8 @@
         "M1-23",
         "M1-24",
         "M1-24a",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ]
     },
     {
@@ -772,7 +773,8 @@
         "M1-23",
         "M1-24",
         "M1-24a",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ]
     },
     "professionLivelihoods": {
@@ -848,7 +850,8 @@
         "M1-23",
         "M1-24",
         "M1-24a",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ]
     },
     "residentExchange": {
@@ -1082,7 +1085,8 @@
         "M1-16",
         "M1-18",
         "M1-21",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ]
     },
     "restoreRollback": {
@@ -1174,7 +1178,8 @@
         "M1-23",
         "M1-24",
         "M1-24a",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ]
     },
     "cleanShutdown": {
@@ -1404,7 +1409,12 @@
       "utc": "2026-12-25T14:44:00Z",
       "ownerPolicy": "Keep current stop until progress is verified (recommended).",
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
-      "proof": "Open"
+      "proof": "Open",
+      "latestEvidence": {
+        "study": "M1-26",
+        "fourActorProgress": "Verified at cut only. Four later releases unknown. Ten-person case open.",
+        "approvalToContinue": false
+      }
     },
     "milestones": {
       "source": "Jeremy, 25 December 2026, during lw147. Supersedes broad prerequisites and earlier generic first trade.",
@@ -1648,7 +1658,8 @@
         "M1-23",
         "M1-24",
         "M1-24a",
-        "M1-25"
+        "M1-25",
+        "M1-26"
       ],
       "exposure": {
         "admission": 6,
@@ -1659,7 +1670,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 0/2. lw180 censored first work before expiry. Never reopen. lw181 one fresh comparison per M1-25 with aggregate shared callback count in P13. Stop all work on that life on any alarm. No fourth first-inquiry variant. If second zero exposure, retire this matchup and follow earliest demonstrated break.",
+      "next": "M1 0/2. lw181 P14 confirmed. No continuation. Retire the personal reuse comparison, two unexposed starts. Next use retained sales and the three unsold ingots in lw174 to test nominal vs realizable opportunity and actual viable alternatives, including shared economics. Do not pay or reroll for an exposure. No fourth initial inquiry variant, no scale or changes to any stops.",
       "confirmed": 0,
       "firstBreak": "Paid refill, three unsold. Four expiries. Eligible smith checks have existing inputs. M1-21 separately lost a paid visit.",
       "pausedHypotheses": [
@@ -1765,14 +1776,13 @@
       },
       "paidVisit": {
         "source": "M1-24",
-        "control": "remember and withhold",
-        "trial": "one later decision, current terms checked in person",
-        "predeclared": "lw181",
+        "comparison": "closed unexposed",
         "failedAdmission": [
           "lw179"
         ],
         "censoredBeforeOpportunity": [
-          "lw180"
+          "lw180",
+          "lw181"
         ],
         "adopted": false
       }
@@ -3815,6 +3825,42 @@
       "adopted": false,
       "confirmed": 0,
       "predeclared": "lw181 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair"
+    },
+    "M1-26": {
+      "utc": "2026-12-26T06:02:50Z",
+      "summary": "Verify each route at the new P14 cut and retire the unexposed comparison",
+      "receipts": [
+        "lw181.json.gz"
+      ],
+      "source": "c2cae63e",
+      "life": "lw-0/521",
+      "workSaved": false,
+      "admission": 1,
+      "stop": {
+        "test": "P14",
+        "reserved": [
+          0,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "ms": 31203,
+        "flush": 31204,
+        "arms": 0,
+        "steps": 78,
+        "claims": 7,
+        "arrivals": 3,
+        "released": 3,
+        "open": 4
+      },
+      "sampledCalls": 5453,
+      "totalCalls": 51424,
+      "pullCalls": 4782,
+      "paidVisits": 0,
+      "confirmed": 0,
+      "adopted": false
     }
   }
 }

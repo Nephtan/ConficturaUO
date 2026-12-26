@@ -9,6 +9,8 @@ from check_work_pair import rows
 
 
 def replay(stopped, other):
+    if stopped["args"]["label"] == "lw181":
+        return observed_legs(stopped, other)
     assert stopped["head"] == other["head"] and stopped["dataTree"] == other["dataTree"]
     assert not stopped["success"] and stopped["stop"] == "Growth of reserved" and other["success"]
     admission, boot = stopped["boots"]
@@ -71,6 +73,70 @@ def rising(samples, keys):
                 if sorted(set(values)) == values:
                     alarms.append((stride, first, key, values))
     return alarms
+
+
+def observed_legs(stopped, other):
+    """A stopped boot with the detailed walk overlay. No rule to continue a run."""
+    from check_walks import analyze
+    from check_work_pair import verify
+    from check_queue_audit import reconstruct
+    assert stopped["dataTree"] == other["dataTree"] and other["success"]
+    assert not stopped["success"] and stopped["stop"] == "Growth of reserved"
+    verify(stopped)
+    admission, b = stopped["boots"]
+    assert admission["pair"]["sequence"] == 1 and "workPair" not in stopped
+    assert b["forced"] and "pair" not in b and b["rows"][-1]["saves"] == 0
+    assert not rising(b["rows"], ("queue", "handles"))
+    assert rising(b["queues"], (1, 2, 3)) == [(1, 1, 3, [0, 1, 2, 3, 4])]
+    log, evidence = rows(b), analyze(stopped)[1]
+    assert not evidence["complete"] and log[-1][:3] == ["31204", "flush", "0"]
+    assert [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"] == b["queues"]
+    assert evidence["exits"] == {"release": 3, "open": 4}
+    counts = evidence["counts"]
+    assert counts == {"claim": 7, "renew": 87, "traversed": 78, "arrived": 3, "interval/samePath": 3}
+    # Check the entire leg from origin too. Two movers only appeared at the last
+    # survey, so there cannot be two consecutive polls for either new claim.
+    start, end = (q[0] for q in b["queues"][-2:])
+    pending, services = {}, []
+    for leg in evidence["trips"]:
+        actor, epoch = leg["who"], leg["epoch"]
+        spot, = [s for s in evidence["segments"] if s["actor"] == actor and s["epoch"] == epoch]
+        moves = [v for v in log if v[1:4] == ["walk", str(actor), str(epoch)]]
+        assert moves and len(moves) == spot["counts"]["traversed"] == leg["steps"]
+        assert spot["first"] >= leg["start"] and int(moves[0][0]) >= spot["first"]
+        assert len({(v[4], v[5], v[7]) for v in moves}) == 1
+        point, length = leg["origin"], int(moves[0][8])
+        seen = {point}
+        for i, v in enumerate(moves):
+            assert tuple(map(int, v[10:14])) == point and int(v[6]) == i and int(v[8]) == length-i
+            point = tuple(map(int, v[21:25]))
+            assert point not in seen and tuple(map(int, v[17:20])) == spot["goal"][1:]
+            seen.add(point)
+        if spot["close"] == "release":
+            assert spot["arrived"] == leg["end"] and point == leg["at"] == spot["goal"]
+            assert spot["visits"] and actor == 530
+            for index in spot["visits"]:
+                event = evidence["service"][index]
+                assert event["samePersonAndPlace"] and spot["arrived"] <= event["ms"] <= event["end"] <= spot["last"]
+                services.append((event["need"], event["outcome"], event["payments"]))
+            continue
+        assert leg["result"] == "pending" and spot["close"] == "open" and not spot["visits"]
+        held, = [v for v in log if v[1:5] == ["spot", str(actor), "held", str(epoch)] and int(v[0]) > start]
+        assert int(held[9]) > int(held[10]) and tuple(map(int, held[11:])) == point
+        assert int(moves[-1][0]) <= int(held[0]) <= end and actor not in pending
+        recent = sum(start < int(v[0]) <= end for v in moves)
+        pending[actor] = (len(moves), recent, length-len(moves))
+    assert pending == {521: (26, 12, 29), 530: (9, 9, 29), 542: (8, 8, 52), 547: (16, 12, 13)}
+    assert [(t, a) for _, _, group in services for t, a in group] == [
+        ("Practice", 13), ("Training", 25), ("Recovery", 5)]
+    assert not any(v[1:3] == ["bill", "521"] and v[4] != "Grant" for v in log)
+    hz, done, sample, missing = reconstruct(b, False)
+    assert not missing and len(done) == 1114 and len(b["ticks"]) == len(done)-1
+    assert sum(v[1] for v in done) == 51424 and sum(b["pullCounts"]) == 4782
+    pulses = [(depth, b["pullCounts"][seq-1]) for name, seq, depth, _, _ in sample if name == "pulse"]
+    assert pulses == [(n, 797) for n in (949, 949, 884, 897, 875, 899)]
+    return dict(openStepsRecentRemaining=pending, earlierServices=services, pulses=pulses,
+                samples=b["queues"], flush=int(log[-1][0]), workSaved=False)
 
 
 def first_period(stopped):

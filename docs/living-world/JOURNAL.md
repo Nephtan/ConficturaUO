@@ -1173,3 +1173,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 05:55 UTC · M1-25 · Trace the first two paid refills through an unconditional timer stop
 
 [lw180](evidence/lw180.json.gz) on f0daaf60. One verified admission. First work forced at 247.358s, P13 intake 832/835/843/856/1,110, all returned empty. One unsaved life, zero personal reuse. 521 earned 12g filling 12 measured shortages after paying 12g. One ten-ingot offer cut short with no eligible smith contact. [MINING](MINING.md) records the receipt recheck, shared-callback hypothesis and limited lw181 comparison. Replay also confirmed lw160, lw162 and lw171 stops. No guard changes.
+
+## 2026-12-26 06:02 UTC · M1-26 · Verify each route at the new P14 cut and retire the unexposed comparison
+
+[lw181](evidence/lw181.json.gz) on c2cae63e ended with seven claims, three releases and four actors still walking. 78 verified steps and no indication of a stuck leg before the unconditional stop. The miner had no tool purchase before the cut. 797 shared creature callbacks per returned sample, no changing contribution to volume here. Two starts without a revisit. [MINING](MINING.md) holds the pivot and the contrary results from previous lives. Zero work saves, no new guard permission.
