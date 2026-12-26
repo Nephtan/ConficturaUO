@@ -379,6 +379,130 @@ def early_demand(arm, trial):
         [] if arm == "control" else [(3, "AssassinSpike", 5), (1, "Dagger", None)])
 
 
+def early_mining(trial):
+    """Upper bound from the last witnessed 8x8 vein. No claim about an unplayed world."""
+    prior, excess, uncertain = {}, [], []
+    for b in trial["boots"][1:]:
+        if not b.get("pair") or b.get("forced"):
+            break
+        r = [s.split("\t") for s in b["town"]]
+        stamps = [(n, int(v[3])) for n, v in enumerate(r) if v[1] == "stamp"]
+        assert all(a <= c for (_, a), (_, c) in zip(stamps, stamps[1:]))
+        # Native HarvestBank uses local time. Confirm UTC-6 separately in each December boot.
+        offset = 21600 * 10**7
+        local = [int(v[7]) for v in r if v[1] == "opened" and v[6] == "Local"]
+        assert local and all(0 <= stamps[0][1]-t-offset < 60 * 10**7 for t in local)
+        sites, current, spent = {}, {}, Counter()
+        for n, v in enumerate(r):
+            actor = int(v[2]) if v[1] in ("field", "swing") else None
+            if v[1] == "field" and v[3] == "start":
+                sites[actor] = tuple(map(int, v[6:9]))
+            if v[1] != "swing" or v[7] != "Mining" or v[10] != "False":
+                continue
+            facet, x, y = sites[actor]
+            assert (x, y) == tuple(map(int, v[12:14]))
+            key = facet, x//8, y//8
+            d = r[n-1]
+            assert d[1:4] == ["deplete", v[2], "1"] and int(v[4])-int(v[5]) == 1
+            before, after, cap, deadline = map(int, d[4:8])
+            deadline += offset
+            assert after == before-1 and 0 <= after < cap
+            lo = max(u for i, u in stamps if i < n-1)
+            hi = min(u for i, u in stamps if i > n)
+            assert hi < deadline
+            if key in current:
+                assert current[key] == (before, cap, deadline)
+            current[key] = after, cap, deadline
+            if key in prior:
+                left, _, due = prior[key]
+                if lo < due <= hi:
+                    uncertain.append((b["index"], actor, int(v[0])))
+                elif hi < due:
+                    spent[key] += 1
+                    if spent[key] > left:
+                        excess.append((b["index"], actor, n, key, left))
+        prior.update(current)
+    return excess, uncertain
+
+
+def paid_inquiry(trial, name, early):
+    from check_cycle import mining, samples
+    result = mining(trial)
+    assert not result["gaps"] and result["miner"] == 521
+    first, peer, *raw = result["sales"]
+    tool, = result["tools"]
+    assert (first["buyer"], first["fill"], first["gold"]) == (65610, 10, 10)
+    assert (peer["buyer"], peer["units"], peer["gold"]) == (530, 8, 2)
+    statement = result["statements"][-1]
+    assert statement["outstanding"] == [1073771523, 1073772139, 1073772727]
+    if name == "control":
+        assert not raw and result["saved"] == 3 and statement["netEarned"] == 0
+        assert trial["boots"][-1]["forced"] and "pair" not in trial["boots"][-1]
+        return
+    assert name == "outlet" and result["saved"] == 5 and len(raw) == 10
+    saved = dict(trial, boots=trial["boots"][:result["saved"]])
+    smith = allocate(saved, trace(saved))
+    assert not smith["gaps"] and len(smith["attempts"]) == 12
+    work = [s.split("\t") for s in saved["boots"][2]["town"]]
+    ore = [work[n-2] for b, actor, n, _, _ in early if b == 2 and actor == 530]
+    assert all(v[1:3] == ["made", "530"] and v[4:8] == ["IronOre", "1", "6585", "Gather"] for v in ore)
+    origins = {int(v[3]) for v in ore}
+    assert len(origins) == 10
+    last = smith["attempts"][-4:]
+    assert all(a["boot"] == 2 and a["product"] == "Dagger" and a["completed"] and not a["settlement"] for a in last)
+    assert [sum(v["consumed"] for v in a["inputs"] if v["provider"] and set(v["provider"]) <= origins)
+            for a in last] == [1, 3, 3, 3]
+    assert (tool["item"], tool["gold"], tool["uses"], tool["left"]) == (1073756985, 12, 50, 13)
+    assert (statement["cash"], statement["bank"], statement["netEarned"]) == (998, 12, 10)
+    r = [s.split("\t") for s in trial["boots"][3]["town"]]
+    notes = [(int(v[0]), v[4]) for v in r if v[1:4] == ["reason", "521", "ore-outlet"]]
+    assert notes[4] == (330460, "try:1073771523:field") and notes[8][1] == "reached:65603"
+    assert notes[9:-4] == [(s["at"][1], "settled:"+str(s["item"])) for s in raw]
+    assert [v for _, v in notes[-2:]] == ["returned", "release:Deliver"]
+    paid = {}
+    for s in raw:
+        (boot, n, shovel, item), = s["extraction"]
+        assert (boot, shovel, item) == (3, tool["item"], s["item"])
+        assert (s["buyer"], s["product"], s["units"], s["gold"], s["room"], s["fill"]) == (
+            65603, "IronOre", 1, 1, 0, 0)
+        assert r[n-2][1:8] == ["made", "521", str(item), "IronOre", "1", "6585", "Gather"]
+        assert 330460 < int(r[n-2][0]) <= int(r[n][0]) < notes[8][0] < s["at"][1]
+        assert r[n][1:4] == ["swing", "521", str(shovel)] and n not in paid
+        paid[n] = item
+    assert {k[3] for k in peer["extraction"]} & set(paid.values()) == {1073759845, 1073759906}
+    assert all(n in paid for boot, actor, n, _, _ in early if boot == 3 and actor == 521)
+    cold = next(samples([s.split("\t") for s in trial["boots"][5]["town"]]))
+    assert (cold["people"][521]["cash"], cold["people"][521]["bank"]) == (998, 12)
+    assert cold["assets"][tool["item"]][7] == "13"
+    assert [(v[2], v[4], v[5]) for v in sorted(cold["assets"].values())
+            if v[0:2] == ("521", "pack") and v[3] in ("IronOre", "IronIngot")] == [
+        ("1073769915", "1", "6583"), ("1073771523", "10", "7154"),
+        ("1073772139", "10", "7154"), ("1073772727", "1", "7154")]
+    print("lw171 raw payments", len(paid), "above prior remainder before due",
+          [paid[n] for boot, actor, n, _, _ in early if boot == 3 and actor == 521])
+
+
+def challenge_inquiry(trial):
+    # Alter one field at a time on copies. In particular the serial alone identifies two different births.
+    for marker, old, new in (
+        ("made\t521\t1073759845", "6585", "6583"),
+        ("swing\t521\t1073756985\t23\t22", "1073756985", "1073756984"),
+        ("cash\t521\tafter\tSale\t65603\t1073759845", "\t997\t", "\t996\t"),
+        ("cash\t521\tafter\tSale\t65603\t1073759845", "\t0\tFalse", "\t1\tTrue"),
+        ("bill\t521\t13\tSale", "65603", "65610"),
+        ("settled:1073759845", "1073759845", "1073759906")):
+        changed = deepcopy(trial)
+        log = changed["boots"][3]["town"]
+        i = next(n for n, s in enumerate(log) if marker in s and old in s)
+        log[i] = log[i].replace(old, new)
+        try:
+            paid_inquiry(changed, "outlet", early_mining(changed)[0])
+        except AssertionError:
+            continue
+        raise AssertionError(("False raw credit", marker, old))
+    print("six altered payment histories rejected")
+
+
 def retained(data):
     label = data["args"]["label"]
     if label == "lw167":
@@ -399,6 +523,21 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
+        if label in ("lw158", "lw163", "lw171"):
+            early, uncertain = early_mining(trial)
+            assert uncertain == ([(2, 521, 228924)] if label == "lw163" else [])
+            assert all(k == (1, 336, 409) for _, _, _, k, _ in early)
+            counts = Counter((boot, actor, left) for boot, actor, _, _, left in early)
+            if label == "lw171":
+                expected = {(2, 530, 0): 10}
+                if name == "outlet":
+                    expected[3, 521, 5] = 5
+                assert counts == expected
+                paid_inquiry(trial, name, early)
+                if name == "outlet":
+                    challenge_inquiry(trial)
+            else:
+                assert counts == ({(2, 530, 19): 15} if label == "lw158" else {(2, 521, 6): 5})
         if label == "lw161":
             early_demand(name, trial)
         if label in ("lw155", "lw156"):

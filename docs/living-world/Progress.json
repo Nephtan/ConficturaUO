@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T03:51:29Z",
-  "resume": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
+  "updated": "2026-12-26T04:39:32Z",
+  "resume": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
+      "next": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
       "reports": [
         "E1",
         "E2",
@@ -243,7 +243,8 @@
         "M1-17",
         "M1-18",
         "M1-19",
-        "M1-20"
+        "M1-20",
+        "M1-21"
       ]
     },
     {
@@ -760,7 +761,8 @@
         "M1-17",
         "M1-18",
         "M1-19",
-        "M1-20"
+        "M1-20",
+        "M1-21"
       ]
     },
     "professionLivelihoods": {
@@ -830,7 +832,8 @@
         "M1-17",
         "M1-18",
         "M1-19",
-        "M1-20"
+        "M1-20",
+        "M1-21"
       ]
     },
     "residentExchange": {
@@ -1062,7 +1065,8 @@
         "M1-14",
         "M1-15",
         "M1-16",
-        "M1-18"
+        "M1-18",
+        "M1-21"
       ]
     },
     "restoreRollback": {
@@ -1148,7 +1152,8 @@
         "M1-17",
         "M1-18",
         "M1-19",
-        "M1-20"
+        "M1-20",
+        "M1-21"
       ]
     },
     "cleanShutdown": {
@@ -1616,7 +1621,8 @@
         "M1-17",
         "M1-18",
         "M1-19",
-        "M1-20"
+        "M1-20",
+        "M1-21"
       ],
       "exposure": {
         "admission": 6,
@@ -1627,9 +1633,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
+      "next": "M1 only, 0/2. Never reopen lw171, reroll, change pressure stops or build a fourth inquiry variant. Resolve the cold shared ore supply confound before another long comparison, then evaluate bounded personal evidence of successful work against present loss of a lead. Require active demand evidence, exact origins and full custody. No adoption.",
       "confirmed": 0,
-      "firstBreak": "At 14 lots two old ingots outranked 12 intact ore before saving. Harvest headroom ruled out even considering carried goods.",
+      "firstBreak": "lw171 paid once through a full alternative trip, short 2g, no remembered success on next expiry. Shared ore reset before due affects all participants.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1720,7 +1726,7 @@
           "M1-13"
         ],
         "proof": "lw166 prepared. Three failed checks lw168. lw169 and lw170 rechecked exact terms and release.",
-        "comparison": "lw167 stopped before split. lw171 final ordinary comparison with verified custody guards.",
+        "comparison": "lw167 stopped before split. lw171 actual alternative paid, control stopped before exposure. Close inquiry variants.",
         "adopted": false
       }
     }
@@ -3590,6 +3596,48 @@
       },
       "next": "lw171",
       "candidate": 3,
+      "adoption": false
+    },
+    "M1-21": {
+      "utc": "2026-12-26T04:39:32Z",
+      "summary": "Trace ten paid ore units and retain the timer stop and early supply after restart",
+      "receipts": [
+        "lw171.json.gz"
+      ],
+      "source": "493d68e4f9ed51dbe2a503d85164dde8491f9fc5",
+      "sha256": "416343669f0aad7c4dbda8db2d37562c71180f5ac230b20bae5bf2989d27caac",
+      "life": "lw-0/521",
+      "parent": 3,
+      "control": {
+        "forced": true,
+        "stop": "Growth of queue",
+        "depth": [
+          2,
+          13,
+          835,
+          843,
+          850
+        ],
+        "saved": false,
+        "flushMs": 170282
+      },
+      "outlet": {
+        "saved": 5,
+        "initial": 12,
+        "filled": 10,
+        "peer": 2,
+        "rawPaid": 10,
+        "rawRefill": 0,
+        "wear": "222/25",
+        "net": 10,
+        "uses": 13,
+        "short": 2,
+        "replacement": 0,
+        "rawAboveLastRemainder": 5,
+        "earlySmith": 10
+      },
+      "matchedExposure": false,
+      "confirmed": 0,
       "adoption": false
     }
   }

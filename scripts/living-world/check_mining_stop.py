@@ -60,24 +60,53 @@ def replay(stopped, other):
                 flush=int(log[-1][0]), last=boot["rows"][-1]["ms"], workSaved=False)
 
 
-def timer_cut(stopped, earlier):
-    from iron import trace
-    assert not stopped["success"] and stopped["stop"] == "Growth of queue"
-    assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
-    admission, *work, b = stopped["boots"]
-    assert admission["pair"]["sequence"] == 1 and "workPair" not in stopped
-    assert b["access"] and not b["outlet"] and b["forced"] and "pair" not in b
-    samples = b["rows"]
-    assert samples[0]["kind"] == "started" and all(r["kind"] == "pulse" for r in samples[1:])
+def rising(samples, keys):
     # Search every window, rather than calling the guard or just looking at the final depth.
     alarms = []
     for stride in (1, 3):
         for first in range(len(samples)-4*stride):
             window = samples[first:first+4*stride+1:stride]
-            for key in ("queue", "handles"):
+            for key in keys:
                 values = [row[key] for row in window]
                 if sorted(set(values)) == values:
                     alarms.append((stride, first, key, values))
+    return alarms
+
+
+def timer_cut(stopped, earlier):
+    from iron import trace
+    assert not stopped["success"] and stopped["stop"] == "Growth of queue"
+    assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
+    admission, *work, b = stopped["boots"]
+    assert b["access"] and not b["outlet"] and b["forced"] and "pair" not in b
+    samples = b["rows"]
+    assert samples[0]["kind"] == "started" and all(r["kind"] == "pulse" for r in samples[1:])
+    alarms = rising(samples, ("queue", "handles"))
+    if stopped["args"]["label"] == "lw171":
+        from check_queue_audit import reconstruct
+        from check_work_pair import verify
+        verify(stopped)
+        assert [r["name"] for r in stopped["workPair"]["arms"]] == ["outlet", "control"]
+        assert b["index"] == 6 and b["rows"][-1]["saves"] == 0
+        assert alarms == [(3, 21, "queue", [2, 13, 835, 843, 850])]
+        assert not rising(b["queues"], (1, 2, 3)) and b["queues"][-1] == [164979, 4, 0, 2]
+        log = rows(b)
+        assert all(v[2] == "0" for v in log if v[1] == "flush")
+        assert log[-1][:3] == ["170282", "flush", "0"] and log[-1][-1] == "False"
+        hz, done, seen, _ = reconstruct(b, False)
+        assert len(samples) == len(seen) == 34
+        assert len(done) == len(b["ticks"])+1 == 4065 and sum(d[1] for d in done) == 98146
+        assert sum(r["incoming"] for r in samples) == 97296
+        # This final timer return is in the in-lock log only. No further pulse or save.
+        batches = []
+        for i in range(21, 34, 3):
+            _, seq, depth, _, _ = seen[i]
+            number, size, start, end = done[seq-1]
+            assert (number, size) == (seq, depth)
+            batches.append((samples[i]["ms"], seq, depth, 1000*(end-start)/hz))
+        assert batches[-1][:3] == (170295, 4065, 850)
+        return dict(finished=batches, forced=True, lastFlushMs=int(log[-1][0]), controlSaved=False)
+    assert admission["pair"]["sequence"] == 1 and "workPair" not in stopped
     later = stopped["args"]["label"] == "lw162"
     assert len(work) == int(later)
     stride, levels = (1, [833, 834, 839, 840, 851]) if later else (3, [832, 833, 834, 835, 1106])
