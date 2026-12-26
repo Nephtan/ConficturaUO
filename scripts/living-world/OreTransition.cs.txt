@@ -52,6 +52,12 @@ namespace ConficturaLab
     public static class IronBid { public static void Rules() { BasketCases.AskTest("IronBid"); } }
     public static class IronCost { public static void Rules() { BasketCases.AskTest("IronCost"); } }
     public static class IronPay { public static void Rules() { BasketCases.AskTest("IronPay"); } }
+    public static class IronSeven { public static void Rules() { BasketCases.SmithTest("IronSeven"); } }
+    public static class IronJoined { public static void Rules() { BasketCases.SmithTest("IronJoined"); } }
+    public static class IronSplit { public static void Rules() { BasketCases.SmithTest("IronSplit"); } }
+    public static class IronLesson { public static void Rules() { BasketCases.SmithTest("IronLesson"); } }
+    public static class IronUnsold { public static void Rules() { BasketCases.SmithTest("IronUnsold"); } }
+    public static class IronClosed { public static void Rules() { BasketCases.SmithTest("IronClosed"); } }
 
     public static partial class BasketCases
     {
@@ -311,6 +317,136 @@ namespace ConficturaLab
                     p.Transactions.Count == 2 && TownTrade.Find(shop, typeof(IronIngot)).Amount == 65, "no buyer effect");
             });
             Console.WriteLine("OreDemand verified");
+        }
+
+        // Same terms as the observed buyer comparison where known. The one counter combines
+        // the low-input lines witnessed at two shops, not a claim about access to either one.
+        private static void OrderBound(ResidentMobile buyer, ResidentRecord p, OreShop shop, Tongs tongs)
+        {
+            GenericSellInfo lines = (GenericSellInfo)shop.GetSellInfo()[0];
+            lines.Add(typeof(Mace), 14);
+            lines.Add(typeof(Hammers), 14);
+            lines.Add(typeof(SpikedClub), 14);
+            lines.Add(typeof(Leafblade), 10);
+            lines.Add(typeof(ShortSpear), 11);
+            for (int i = 0; i < tongs.CraftSystem.CraftItems.Count; ++i)
+            {
+                CraftItem recipe = tongs.CraftSystem.CraftItems.GetAt(i);
+                if (!WorkshopOrders.Ordinary(tongs.CraftSystem, recipe) ||
+                    recipe.Resources.GetAt(0).ItemType != typeof(IronIngot) ||
+                    recipe.Resources.GetAt(0).Amount > 7)
+                    continue;
+                bool qualified = true;
+                double chance = recipe.GetSuccessChance(buyer, typeof(IronIngot), tongs.CraftSystem, false, ref qualified);
+                int bid = WorkshopOrders.PlainBid(shop, buyer, recipe.ItemType);
+                Console.WriteLine("short {0} units={1} bid={2} qualified={3} chance={4:F5}",
+                    recipe.ItemType.Name, recipe.Resources.GetAt(0).Amount, bid, qualified, chance);
+            }
+            Type shield = typeof(WoodenKiteShield);
+            Check(WorkshopOrders.PlainBid(shop, buyer, shield) == 17 &&
+                WorkshopOrders.PlainBid(shop, buyer, typeof(Mace)) == 7, "plain bids");
+            CheckChoice(buyer, p, shop, 7, 7, null);
+            CheckChoice(buyer, p, shop, 8, 7, shield);
+            CheckChoice(buyer, p, shop, 8, 8, shield);
+            CheckChoice(buyer, p, shop, 10, 10, shield);
+            CheckChoice(buyer, p, shop, 7, 2, typeof(AssassinSpike));
+            CheckChoice(buyer, p, shop, 7, 3, typeof(AssassinSpike));
+            CheckChoice(buyer, p, shop, 7, 4, null);
+            Check(WorkshopOrders.ForParcel(buyer, p, typeof(IronIngot), 7, 4,
+                MerchantWork.Buyers(buyer, p)) == null, "no competing shelf");
+            // Counterexample from SBKnifeWeapon. This hypothetical roll was not witnessed.
+            lines.Add(typeof(WarCleaver), 12);
+            CheckChoice(buyer, p, shop, 7, 4, typeof(WarCleaver));
+            CheckChoice(buyer, p, shop, 7, 7, null);
+            shop.Open = false;
+            CheckChoice(buyer, p, shop, 10, 10, null);
+            shop.Open = true;
+            IronIngot single = new IronIngot(1);
+            buyer.Backpack.DropItem(single);
+            CheckChoice(buyer, p, shop, 10, 10, null);
+            single.Delete();
+            CheckChoice(buyer, p, shop, 10, 10, shield);
+            while (p.WorkStarts.Count < CraftWork.AttemptLimit)
+                p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+            CheckChoice(buyer, p, shop, 10, 10, null);
+            Check(TownTrade.Balance(buyer) == 987 && p.Transactions.Count == 2 && tongs.UsesRemaining == 42 &&
+                TownTrade.Find(shop, typeof(IronIngot)).Amount == 65, "comparison effects");
+        }
+
+        public static void SmithTest(string name)
+        {
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile worker = Hire(manager, "blacksmith");
+            manager.Internalize();
+            worker.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            OreShop shop = new OreShop("OreDemand");
+            shop.MoveToWorld(new Point3D(2691, 3267, 0), worker.Map);
+            Step(worker, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(worker, p), "allowance");
+                Waypoint site = Waypoint.For(shop);
+                Check(TownTrade.Browse(worker, p, site) == shop, "access");
+                Tongs tongs = TownTrade.Buy(worker, p, site, TownTrade.Find(shop, typeof(Tongs)), 1,
+                    Deal.Practice) as Tongs;
+                Check(tongs != null && WorkGear.Replacement(p, tongs) == 13 &&
+                    WorkshopOrders.PlainBid(shop, worker, typeof(AssassinSpike)) == 5, "tools or buyer");
+                tongs.UsesRemaining = 42;
+                worker.Skills.Blacksmith.Base = 41.3;
+                for (int i = 0; i < 9; ++i)
+                    p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                if (name == "IronSeven")
+                {
+                    OrderBound(worker, p, shop, tongs);
+                    return;
+                }
+
+                Dagger dagger = new Dagger();
+                worker.BankBox.DropItem(dagger);
+                WorkLots.Record(worker, p, dagger, "Craft", 0);
+                if (name == "IronUnsold")
+                {
+                    AssassinSpike spike = new AssassinSpike();
+                    worker.BankBox.DropItem(spike);
+                    WorkLots.Record(worker, p, spike, "Sample", 15);
+                }
+                bool lesson = name == "IronLesson", split = name == "IronSplit" || lesson;
+                IronIngot first = new IronIngot(split ? 2 : 3);
+                worker.Backpack.DropItem(first);
+                WorkLots.Record(worker, p, first, "Smelt", 0);
+                if (lesson)
+                {
+                    Check(TownTrade.Buy(worker, p, site, TownTrade.Find(shop, typeof(IronIngot)), 1,
+                        Deal.Training) is IronIngot, "training material");
+                }
+                else if (split)
+                {
+                    IronIngot second = new IronIngot(1);
+                    worker.Backpack.DropItem(second);
+                    WorkLots.Record(worker, p, second, "Smelt", 0);
+                }
+                shop.Open = name != "IronClosed";
+                WorkLots.Consolidate(worker, p, DateTime.UtcNow);
+                WorkshopOrders.Order basic = WorkshopOrders.Select(worker, p);
+                Check(basic != null && basic.Short == 0 && basic.Recipe.ItemType == typeof(Dagger) &&
+                    WorkLots.Stored(worker, p, p.Lots[0]) == dagger, "basic order");
+                Check(WorkshopOrders.Next(worker, p, 0) == WorkRoute.Need.Smithy, "smith next");
+                WorkshopOrders.Order order = WorkshopOrders.Select(worker, p);
+                bool alternative = name == "IronJoined";
+                Check(order != null && order.Short == 0 && order.Recipe.ItemType ==
+                    (alternative ? typeof(AssassinSpike) : typeof(Dagger)), "selected recipe");
+                Check(alternative ? order.Stock == first && WorkshopOrders.ReadyStock(worker, p, order) :
+                    order.Inventory == null, "inventory eligibility");
+                Check(first.Amount == (split ? 2 : 3) && worker.Backpack.GetAmount(typeof(IronIngot)) == 3 &&
+                    p.WorkStarts.Count == 9 && tongs.UsesRemaining == 42 &&
+                    TownTrade.Balance(worker) == (lesson ? 982 : 987), "material, cash or wear");
+                Console.WriteLine("first={0} recipe={1} sources={2} lessons={3}", first.Amount,
+                    order.Recipe.ItemType.Name, p.Lots.FindAll(l => l.Source == "Smelt").Count,
+                    p.Lots.FindAll(l => l.Source == "Lesson").Count);
+            });
+            Console.WriteLine(name + " verified");
         }
 
         private static void ValueTest(string name, ResidentMobile miner, ResidentRecord p, OreShop shop,
