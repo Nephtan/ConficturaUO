@@ -1137,3 +1137,7 @@ check_modes 675 CLI boundaries. Legacy lint using M1-13 with --queue-audit compi
 ## 2026-12-26 03:15 UTC · M1-17 · Test a carried sale, refusal and following decision before further ordinary work
 
 [Method, limits and next command](MINING.md#M1-17--one-carried-delivery-through-the-next-decision). Same experimental behavior across three empty component fixtures. lw164 exposed a blocked return. lw165 exposed an invalid fixed-yield assumption. lw166 all 11 mechanism controls and independent recount passed including interrupted travel, actual debits and failed native smelts. First genuine carried opportunity still unproved. Single final disposable variant, no adoption, release or stop change.
+
+## 2026-12-26 03:38 UTC · M1-18 · Hold the split on an incomplete smith attempt and reconcile the same four ingots
+
+[lw167 receipt and second pass](MINING.md#M1-18--cold-interruption-before-the-comparison). One unpaired life. 521 bought, processed and refilled ten. Sold no more, −2g, no earned renewal. 530's occupied attempt crossed the first cut with intact inputs. Gate held as required, two accounting flags. Component review accepted with an outstanding mid-trip quantity check. Release remains open.
