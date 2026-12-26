@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T18:37:21Z",
-  "resume": "M1-55. Execute lw218 once only at this registration, then reconcile the closed history or pressure cut. If already running monitor it. A started or censored admission is spent. Preserve all P13/P14 stops, no new enrollment or policy adoption from one result.",
+  "updated": "2026-12-26T18:43:18Z",
+  "resume": "M1-56. lw218 spent at P14. Run only the predeclared control-first lw219 on the registration commit once. If active leave alone. If started reconcile it before any other action. This ends the comparison either way. No third enrollment, alarm exception, packing change or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-55. Execute lw218 once only at this registration, then reconcile the closed history or pressure cut. If already running monitor it. A started or censored admission is spent. Preserve all P13/P14 stops, no new enrollment or policy adoption from one result.",
+      "next": "M1-56. lw218 spent at P14. Run only the predeclared control-first lw219 on the registration commit once. If active leave alone. If started reconcile it before any other action. This ends the comparison either way. No third enrollment, alarm exception, packing change or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -279,7 +279,8 @@
         "M1-52",
         "M1-53",
         "M1-54",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     {
@@ -832,7 +833,8 @@
         "M1-52",
         "M1-53",
         "M1-54",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     "professionLivelihoods": {
@@ -938,7 +940,8 @@
         "M1-52",
         "M1-53",
         "M1-54",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     "residentExchange": {
@@ -974,7 +977,8 @@
         "M1-52",
         "M1-53",
         "M1-54",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     "residentHomeVendors": {
@@ -1181,7 +1185,8 @@
         "M1-26",
         "M1-49",
         "M1-50",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     "restoreRollback": {
@@ -1296,7 +1301,8 @@
         "M1-48",
         "M1-49",
         "M1-50",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ]
     },
     "cleanShutdown": {
@@ -1806,7 +1812,8 @@
         "M1-52",
         "M1-53",
         "M1-54",
-        "M1-55"
+        "M1-55",
+        "M1-56"
       ],
       "exposure": {
         "admission": 6,
@@ -1817,7 +1824,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-55. Execute lw218 once only at this registration, then reconcile the closed history or pressure cut. If already running monitor it. A started or censored admission is spent. Preserve all P13/P14 stops, no new enrollment or policy adoption from one result.",
+      "next": "M1-56. lw218 spent at P14. Run only the predeclared control-first lw219 on the registration commit once. If active leave alone. If started reconcile it before any other action. This ends the comparison either way. No third enrollment, alarm exception, packing change or adoption.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -2102,8 +2109,22 @@
         "eligible": "Single G1 parent. G3 charged production rule independently on each history. No elapsed treatment or armed follow-up.",
         "exposure": "Track existing self-smelt into full offer consideration and valuation, legal minute, actual purchase, consumption, proceeds, retained stock, charged mining return and earned tool replacement. Preserve missed, competing, interrupted and no-contact cases.",
         "unconditionalP14": true,
-        "closed": false,
-        "adopted": false
+        "closed": true,
+        "adopted": false,
+        "censored": [
+          "lw218"
+        ],
+        "reverseOrder": {
+          "id": "lw219",
+          "command": "python -B scripts/living-world/lab.py lw219 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --value-smelt --common 0",
+          "order": [
+            "control",
+            "remnant"
+          ],
+          "closed": false,
+          "maximum": 1
+        },
+        "noThird": true
       }
     }
   },
@@ -4877,6 +4898,25 @@
         "control"
       ],
       "adopted": false
+    },
+    "M1-56": {
+      "utc": "2026-12-26T18:43:18Z",
+      "summary": "Retain the stopped smith comparison and all four open journeys",
+      "receipts": [
+        "lw218.json.gz"
+      ],
+      "source": "0a2e055fa1f8057e0c003ae407e1459f10247b79",
+      "start": "lw218",
+      "stop": "P14",
+      "generationVerified": 1,
+      "workSaved": 0,
+      "attemptedComparisons": 0,
+      "steps": 93,
+      "arrivals": 1,
+      "services": 0,
+      "adopted": false,
+      "oppositeOrder": "lw219",
+      "maximumInvestigations": 2
     }
   }
 }

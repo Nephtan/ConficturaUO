@@ -9,6 +9,8 @@ from check_work_pair import rows
 
 
 def replay(stopped, other):
+    if stopped["args"]["label"] == "lw218":
+        return remnant_cut(stopped, other)
     if stopped["args"]["label"] == "lw212":
         return packing_cut(stopped, other)
     if stopped["args"]["label"] == "lw192":
@@ -278,6 +280,89 @@ def same_candidate(data, earlier):
     assert data["boots"][0]["pair"]["manifest"] != earlier["boots"][0]["pair"]["manifest"]
     assert cut["forced"] and not any(k in cut for k in ("pair", "book", "publication"))
     assert not any(k in data for k in ("miningCut", "workPair", "window"))
+
+
+def remnant_cut(data, earlier):
+    """lw218 only. Work back from all four positions, retaining the redirected destination."""
+    from check_cycle import mining_generation
+    from check_walks import analyze
+    from check_work_pair import verify
+    from work_pair import paths
+    verify(data)
+    assert data["args"]["value_smelt"] and not data["success"] and data["stop"] == "Growth of reserved"
+    assert earlier["args"]["label"] in ("lw205", "lw206") and earlier["success"]
+    for k in ("dataTree", "configuration", "coreInputs", "input", "tradeAudit", "ironAsk", "oreBanks"):
+        assert earlier[k] == data[k]
+    (name, trial), = paths(data)
+    assert name == "remnant" and data["input"]["originalAccounts"] == 0
+    admission, cut = trial["boots"]
+    mining_generation(trial, admission)
+    assert admission["pair"]["sequence"] == 1 and cut["forced"] and cut["remnant"]
+    assert not any(k in cut for k in ("pair", "publication", "book")) and "miningCut" not in trial
+    log, q, samples = rows(cut), cut["queues"], cut["rows"]
+    assert all(r["saves"] == r["clients"] == r["carry"] == 0 for r in samples)
+    assert sum(r["loops"] for r in samples) == len(cut["ticks"]) == 1411
+    assert not rising(samples, ("queue", "handles"))
+    assert rising(q, (1, 2, 3)) == [(1, 3, 3, [0, 1, 2, 3, 4])]
+    assert [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"] == q
+    assert [v[2:] for v in log if v[1] == "flush"] == [
+        ["0", "10000000", str(r["loops"]), "False"] for r in samples[1:]]
+    assert (q[-1][0], int(log[-1][0]), samples[-1]["ms"]) == (41367, 41370, 41401)
+    evidence = analyze(trial)[1]
+    assert not evidence["complete"] and not evidence["service"]
+    assert evidence["counts"] == {"claim": 4, "renew": 99, "traversed": 93, "arrived": 1,
+                                  "interval/samePath": 6}
+    assert evidence["exits"] == {"redirect": 1, "open": 4}
+    # Unwind each step from the last held spot. The lease event for a redirect
+    # keeps its owner and epoch, even though its destination changed in place.
+    spots = {v[2]: v for v in log if v[1] == "spot" and v[3] == "held" and int(v[0]) == q[-1][0]}
+    positions = {k: v[11:] for k, v in spots.items()}
+    goals = {k: v[5:9] for k, v in spots.items()}
+    origins = {v[2]: v[8:12] for v in log if v[1] == "state" and v[3] == "opening"}
+    assert set(origins) == set(spots) == {"521", "530", "542", "547"}
+    survey, action, count, recent, remaining = set(), {}, Counter(), Counter(), {}
+    for v in reversed(log):
+        ms, kind, who = int(v[0]), v[1], v[2]
+        if kind == "queues":
+            assert not survey and int(v[4]) == len(goals)
+            survey = set(goals)
+        elif kind == "act":
+            action[who] = v[3:]
+        elif kind == "spot":
+            assert v[4] == "3" and v[5:9] == goals[who] and v[11:] == positions[who]
+            if v[3] == "held":
+                assert int(v[9]) > int(v[10])
+                survey.remove(who)
+            elif v[3] == "redirect":
+                assert who == "542" and ms == 33008 and goals[who] == ["1", "2656", "3266", "0"]
+                goals[who] = ["1", "2656", "3267", "0"]
+            elif v[3] == "claim":
+                assert not survey and positions[who] == origins[who]
+                del goals[who]
+        elif kind == "walk":
+            assert v[3] == "3" and v[17:20] == goals[who][1:] and v[21:25] == positions[who]
+            assert action.pop(who) == ["Travel", *positions[who]]
+            positions[who] = v[10:14]
+            assert int(v[8]) == remaining.setdefault(who, int(v[8])-1) + count[who] + 1
+            count[who] += 1
+            recent[who] += int(ms > q[-2][0])
+    assert not survey and not goals and positions == origins
+    result = {k: (count[k], recent[k], remaining[k]) for k in sorted(count)}
+    assert result == {"521": (40, 13, 15), "530": (8, 8, 0), "542": (21, 12, 6), "547": (24, 13, 5)}
+    assert [(v[2], v[0]) for v in log if v[1] == "leg" and v[3] == "arrived"] == [("530", "41338")]
+    assert not any(v[1] in ("batchstep", "direct", "swing", "iron-ask", "made", "recipe") for v in log)
+    for phase in ("before", "after"):
+        assert sorted(v[2] for v in log if v[1] == "cash" and v[3] == phase) == sorted(spots)
+    assert all(v[4] == "Grant" and v[9] == "1000" for v in log if v[1] in ("cash", "bill"))
+    assert [v[4] for v in log if v[1:4] == ["reason", "521", "far-tool"]] == ["65603"]
+    # An earlier completion shows feasibility only. Do not impute its checkout.
+    def approach(stream):
+        return [v[3:] for v in stream if v[1:4] == ["walk", "521", "3"]]
+    prior = rows(earlier["boots"][1])
+    assert len(approach(prior)) == 55 and approach(prior)[:40] == approach(log)
+    assert [v[4:6] + v[7:10] for v in prior if v[1:4] == ["cash", "521", "after"]][1] == [
+        "Purchase", "65603", "Shovel", "1", "12"]
+    return dict(samples=q, openStepsRecentRemaining=result, exposed=False, savedWork=0)
 
 
 def packing_cut(data, earlier):
