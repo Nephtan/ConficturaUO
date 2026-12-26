@@ -34,8 +34,45 @@ def core(lab, meta):
     meta["timerSite"] = proof
 
 
-def script(lab, meta, intervals=False):
+def pull_site(lab, meta, files):
+    # No timer references, actor IDs or additional clock/RNG calls. Only the
+    # shared callback entry count since the previous completed timer slice.
+    source = Path(lab.SCRIPT) / "Mobiles/Reptilian/Frogs/GiantToad.cs"
+    target = lab.safe(lab.stage / source)
+    if files is not None:
+        original = lab.root / source
+        lab.require(files.count(original) == 1 and not target.exists(), "Callback source drift")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        lab.atomic(target, original.read_bytes())
+        files[files.index(original)] = target
+    audit = lab.safe(lab.stage / lab.SCRIPT / "LWQueueAudit.cs")
+    before = lab.sha(target)
+    after(lab, target, "            protected override void OnTick()\n            {",
+          "                ++global::LW.QueueAudit.Pulls;")
+    after(lab, audit, "        private static bool pulse;", "        internal static int Pulls;")
+    after(lab, audit, "        internal static void Returned(int depth)\n        {",
+          "            Rows.Append(Pulls).Append('\\t');\n            Pulls = 0;")
+    meta["pullSite"] = dict(source=str(source), original=before, observed=lab.sha(target),
+                            recorder=lab.sha(audit))
+    meta["probes"]["QueueAudit"] = lab.sha(audit)
+
+
+def split_counts(lab, event, lines):
+    counts = event["pullCounts"] = []
+    for i, s in enumerate(lines):
+        if s.startswith(("started\t", "pulse\t", "end\t", "saved\t")):
+            continue
+        row = re.fullmatch(r"([0-9]{1,5})\t(done\t([0-9]+)\t([0-9]+)(?:\t[0-9]+){4})", s)
+        lab.require(row and int(row[3]) == len(counts)+1 and int(row[1]) <= int(row[4]),
+                    "Invalid callback entry count")
+        counts.append(int(row[1]))
+        lines[i] = row[2]
+
+
+def script(lab, meta, intervals=False, files=None):
     lab.install(meta, "QueueAudit")
+    if "oreBanks" in meta and "outlet" in meta:
+        pull_site(lab, meta, files)
     file = lab.safe(lab.stage / lab.SCRIPT / "LWSession.cs")
     after(lab, file, "            carried += Math.Max(depth - Timer.BreakCount, 0);",
           "            QueueAudit.Returned(depth);")
@@ -78,6 +115,8 @@ def collect(lab, event, folder, intervals=False):
     path = lab.safe(folder / "timer.tsv")
     if path.is_file():
         lines = path.read_text("utf-8-sig").splitlines()
+        if "revisit" in event:
+            split_counts(lab, event, lines)
         lab.require(0 < len(lines) <= 110000 and all(re.fullmatch(
             r"(?:done(?:\t\d+){6}|(?:started|pulse|end|saved)\t\d+\t\d+\t-?\d+\t\d+)", s)
             for s in lines), "Invalid slice evidence")

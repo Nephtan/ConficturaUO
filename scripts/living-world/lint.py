@@ -152,7 +152,7 @@ with lab.exclusive():
                             sys.argv.remove("--queue-audit")
                             sys.argv.remove("Session")
                             lab.install(meta, "Session")
-                            queue_audit.script(lab, meta)
+                            queue_audit.script(lab, meta, files=files)
                             files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")

@@ -1169,3 +1169,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 05:42 UTC · M1-24a · Retain the failed admission and validate the new observation formats
 
 [lw179](evidence/lw179.json.gz) failed on an unrecognized recorder row at setup. No verified generation, work or matched exposure. The prior pattern rejected all five new examples. 309 retained admission records and five valid new forms accepted, 12 invalid rejected. Re-admit as lw180 with the same M1-24 policy and guards.
+
+## 2026-12-26 05:55 UTC · M1-25 · Trace the first two paid refills through an unconditional timer stop
+
+[lw180](evidence/lw180.json.gz) on f0daaf60. One verified admission. First work forced at 247.358s, P13 intake 832/835/843/856/1,110, all returned empty. One unsaved life, zero personal reuse. 521 earned 12g filling 12 measured shortages after paying 12g. One ten-ingot offer cut short with no eligible smith contact. [MINING](MINING.md) records the receipt recheck, shared-callback hypothesis and limited lw181 comparison. Replay also confirmed lw160, lw162 and lw171 stops. No guard changes.

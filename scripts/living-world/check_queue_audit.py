@@ -45,6 +45,9 @@ def reconstruct(b, complete):
         assert record["loops"] == len(window) and record["incoming"] == sum(window)
         assert record["peak"] == max(window, default=0) <= record["breakCount"] and record["carry"] == 0
         readings.append((label, seq, depth, max(window, default=0), sum(window)))
+    if "pullCounts" in b:
+        assert len(b["pullCounts"]) == len(finished)
+        assert all(type(x) is int and 0 <= x <= n for x, (_, n, _, _) in zip(b["pullCounts"], finished))
     if complete:
         labels = [s[0] for s in samples]
         count = labels.count("pulse")
@@ -119,6 +122,13 @@ def check(data):
         polls = {seq for label, seq, *_ in viewed if label == "pulse" and seq <= len(done)}
         large = {seq for seq, depth, *_ in done if depth >= 500}
         print("completed pulse samples", len(polls), "500+ overlap", len(large & polls), "of", len(large))
+        if "pullSite" in data:
+            assert data["args"]["revisit_pair"] and data["pullSite"]["recorder"] == data["probes"]["QueueAudit"]
+            assert data["pullSite"]["original"] != data["pullSite"]["observed"]
+            counts = b["pullCounts"]
+            print("shared pull callback", sum(counts), "in", sum(x > 0 for x in counts),
+                  "pulse overlap", sum(counts[i-1] > 0 for i in polls),
+                  "per large batch", times(counts[i-1] for i in large) if large else None)
         print("pulse entrance and preceding window maxima", [(s[2], s[3]) for s in viewed if s[0] == "pulse"])
         if data["success"]:
             print("rejected", challenge(b))

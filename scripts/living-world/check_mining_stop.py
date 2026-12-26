@@ -73,10 +73,74 @@ def rising(samples, keys):
     return alarms
 
 
+def first_period(stopped):
+    from check_offers import examine
+    from check_queue_audit import reconstruct
+    from check_work_pair import verify
+    from iron import trace
+    from ore_banks import bank_cuts
+    from ore_inputs import extraction
+    verify(stopped)
+    admission, b = stopped["boots"]
+    assert admission["pair"]["sequence"] == 1 and "workPair" not in stopped
+    assert b["forced"] and "pair" not in b and b["access"] and b["outlet"] and not b["revisit"]
+    assert b["rows"][-1]["saves"] == 0 and not rising(b["queues"], (1, 2, 3))
+    assert rising(b["rows"], ("queue", "handles")) == [(3, 36, "queue", [832, 835, 843, 856, 1110])]
+    hz, done, seen, missing = reconstruct(b, False)
+    assert len(seen) == len(b["rows"]) == 49 and not missing
+    assert len(done) == len(b["ticks"])+1 == 5628 and sum(v[1] for v in done) == 118127
+    assert sum(x["incoming"] for x in b["rows"]) == 117017
+    assert all(d[3]-d[2] <= ticks for d, ticks in zip(done, b["ticks"]))
+    dispatches = []
+    for i in range(36, 49, 3):
+        _, seq, depth, peak, prior = seen[i]
+        n, count, start, end = done[seq-1]
+        assert (n, count) == (seq, depth)
+        dispatches.append((b["rows"][i]["ms"], n, count, (end-start)*1000/hz, peak, prior))
+    assert dispatches[-1][:3] == (247358, 5628, 1110)
+    log = rows(b)
+    assert all(v[2] == "0" for v in log if v[1] == "flush")
+    assert log[-1][:3] == ["247345", "flush", "0"] and log[-1][-1] == "False"
+    assert [v[4] for v in log if v[1:4] == ["reason", "521", "ore-outlet"]] == [
+        "retail:65603:2728:3284:0:1073757365:5:12"]
+    assert bank_cuts(stopped) == {"withdrawals": 24, "open cut": 1}
+    iron = trace(stopped)
+    ore = extraction(stopped, 521, grade="Iron")
+    assert iron["gaps"] == ore["gaps"] == [(1, "missing closing observation")]
+    sold = [v for v in iron["receipts"] if v["actor"] == 521]
+    assert [(v["item"], v["units"], v["paid"], v["shop"]) for v in sold] == [
+        (1073761105, 10, 10, 65610), (1073761353, 2, 2, 65610)]
+    shelf = [int(v[10]) for v in log if v[1:3] == ["shelf", "521"] and v[4] == "65610" and v[7] == "IronIngot"]
+    assert shelf == [53, 63, 63, 65]
+    assert [v[4:11] for v in log if v[1:3] == ["bill", "521"]] == [
+        ["Grant", "Settled", "0", "0", "1", "1000", "0"],
+        ["Purchase", "Settled", "65603", "1073757365", "1", "12", "0"],
+        ["Sale", "Settled", "65610", "1073761105", "10", "10", "0"],
+        ["Sale", "Settled", "65610", "1073761353", "2", "2", "0"]]
+    assert set(iron["remainingTracedIron"]) == {1073761266} and set(ore["remainingOre"]) == {1073759806}
+    products = [v["production"] for v in sold] + [iron["remainingTracedIron"][1073761266]]
+    remnant = ore["remainingOre"][1073759806]
+    assert (remnant["art"], remnant["n"], remnant["loss"]) == (6583, 1, 3)
+    charges = [x for product in products + [remnant] for x in product["charged"]]
+    assert len(charges) == len(set(charges)) == 14 and all(x[2] == 1073757365 for x in charges)
+    assert sum(x["lostHalfIngots"] for x in products) + remnant["loss"] == 11
+    assert sum(x["units"] for x in products)*2 + 11 + 1 == len(charges)*4
+    last = next(v for v in reversed(log) if v[1:3] == ["state", "521"])
+    assert last[16:18] == ["1000", "0"]
+    ask, = examine(stopped)
+    assert ask["item"] == 1073761266 and ask["end"] == "interrupted" and not ask["knownExpiry"]
+    assert not ask["qualifiedOrPaid"] and ask["eligibleCeilingMs"] < 58242
+    assert [x[1:3] for x in ask["contacts"]] == [(542, "noorder")] and ask["contacts"][0][-1] < 60000
+    return dict(dispatches=dispatches, shelf=shelf, paid=12, afterCosts=0, savedWork=0,
+                held=ask["units"], eligibleCeilingMs=ask["eligibleCeilingMs"], exposed=False)
+
+
 def timer_cut(stopped, earlier):
     from iron import trace
     assert not stopped["success"] and stopped["stop"] == "Growth of queue"
     assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
+    if stopped["args"]["label"] == "lw180":
+        return first_period(stopped)
     admission, *work, b = stopped["boots"]
     assert b["access"] and not b["outlet"] and b["forced"] and "pair" not in b
     samples = b["rows"]
