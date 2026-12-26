@@ -86,17 +86,23 @@ def check():
     later = (*outlet[:-1], "2", "--follow-miner")
     assert accepts(*later) is True and accepts(*later, "--pair-work", "reverse") is True
     checks += 2
+    timed = (*later, "--queue-audit")
+    assert accepts(*timed) is True and accepts(*timed, "--pair-work", "reverse") is True
+    assert accepts(*outlet, "--queue-audit") is not True
+    checks += 3
     for missing in ("--follow-miner", "--ore-pair", "--tool-access", "--journey", "--trade-audit", "--cold",
                     "--chain", "--cycle", "--checkout", "--keep-register", "--continuity", "--slots"):
         assert accepts(*(v for v in later if v != missing)) is not True
-        checks += 1
+        assert accepts(*(v for v in timed if v != missing)) is not True
+        checks += 2
     for forbidden in (("--common", "0"), ("--common", "1"), ("--common", "3"), ("--periods", "4"),
                       ("--seconds", "960"), ("--seconds", "240"), ("--people", "10"), ("--cpu", "six"),
                       ("--arch", "x64"), ("--world", "empty"), ("--source", "4a549cf5"), ("--district", "1"),
                       ("--refill-pair",), ("--request-gate",), ("--overlay", "other"), ("--profile",),
-                      ("--drain",), ("--queue-audit",), ("--other-reader",)):
+                      ("--drain",), ("--other-reader",)):
         assert accepts(*later, *forbidden) is not True
-        checks += 1
+        assert accepts(*timed, *forbidden) is not True
+        checks += 2
     for missing in ("--ore-pair", "--tool-access", "--journey", "--trade-audit", "--cold", "--chain",
                     "--cycle", "--checkout", "--keep-register", "--continuity", "--slots"):
         assert accepts(*(v for v in outlet if v != missing)) is not True

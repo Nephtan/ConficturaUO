@@ -452,6 +452,11 @@ def mining_generation(data, boot):
     from market_window import manual_cut
     i = boot["index"]
     assert boot["save"] and manual_cut(boot) and not boot.get("forced")
+    if data["args"].get("queue_audit"):
+        from check_queue_audit import reconstruct
+        assert data["args"]["ore_pair"] and data["args"]["follow_miner"]
+        assert data["timerSite"]["original"] != data["timerSite"]["instrumented"] == data["coreInputs"]["Timer.cs"]
+        reconstruct(boot, True)
     if data["args"].get("tool_access"):
         from tool_access import pin
         assert data["choices"]["reference"] == pin and data["choices"]["policy"] == "access"

@@ -353,6 +353,9 @@ def prepare(meta, args):
                 import ore_outlet
                 ore_outlet.install(sys.modules[__name__], meta)
                 env["LW_OUTLET"] = "0"
+                if args.queue_audit:
+                    import queue_audit
+                    queue_audit.script(sys.modules[__name__], meta)
             if args.refill_pair:
                 env["LW_REFILL"] = "0"
         elif args.pair_work and not args.request_gate:
@@ -702,6 +705,13 @@ def launch(meta, args, env, index, write):
                 interim(event, folder)
             if args.probe == "Town":
                 town_observations(event, folder)
+                if args.queue_audit:
+                    import queue_audit
+                    queue_audit.collect(sys.modules[__name__], event, folder)
+                    clocks = {int(v[3]) for v in (s.split("\t") for s in event.get("town", [])) if v[1] == "flush"}
+                    if clocks:
+                        require(len(clocks) == 1, "Town clock drift")
+                        event["timerHz"] = clocks.pop()
             if args.probe == "Scale":
                 import capacity
                 capacity.collect(sys.modules[__name__], event, folder)
@@ -886,6 +896,10 @@ def launch(meta, args, env, index, write):
         flushes = [r.split("\t") for r in event["town"] if r.split("\t")[1] == "flush"]
         require(sum(int(r[4]) for r in flushes) == len(event["ticks"]) and
                 all(r[2] == "0" for r in flushes), "Dropped measurements")
+        if args.queue_audit:
+            import check_queue_audit
+            require(__debug__ and event.get("timerHz"), "Missing Town dispatch clock")
+            check_queue_audit.reconstruct(event, True)
     if args.probe == "Recovery":
         require(event.get("observations") and event["observations"][-1].startswith("summary\t"),
                 "Missing independent injury census")
@@ -1049,8 +1063,10 @@ def main():
                                     and args.arch == "x86" and args.cpu == "dual" and not args.compare
                                     and not args.custody and not args.overlay and args.periods == 1),
             "Small-scale lease diagnostic only")
-    require(not args.queue_audit or ((args.claim_audit or args.probe == "CounterSale") and not args.color_audit and
-                                    not args.profile and not args.turns and not args.other_reader and not args.drain),
+    measured_miner = args.ore_pair and args.follow_miner and args.common == 2
+    require(not args.queue_audit or ((args.claim_audit or args.probe == "CounterSale" or measured_miner) and
+                                    not args.color_audit and not args.profile and not args.turns and
+                                    not args.other_reader and not args.drain),
             "Isolated timer diagnostic only")
     require(not args.color_audit or (args.claim_audit and args.layout == "distributed" and args.people == 0 and
                                     not args.turns and not args.other_reader and not args.drain),
@@ -1082,7 +1098,7 @@ def main():
                                   args.continuity and args.journey and args.tool_access and args.trade_audit and
                                   args.keep_register and args.pair_work and args.common == (2 if args.follow_miner else 1) and
                                   not args.refill_pair and not args.request_gate and args.district is None and
-                                  not args.profile and not args.drain and not args.queue_audit and __debug__),
+                                  not args.profile and not args.drain and __debug__),
             "One matched Umbra ore outing only")
     require(not args.continuity or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    args.cpu == "dual" and args.arch == "x86" and (not args.roster or args.careers) and
@@ -1100,7 +1116,7 @@ def main():
             "Ordinary four-person trade witness only")
     require(not args.follow_miner or (args.trade_audit and args.probe == "Town" and args.district is None and
                                       args.keep_register and not args.field_trace and not args.profile and
-                                      not args.drain and not args.queue_audit and args.world == "frozen" and
+                                      not args.drain and args.world == "frozen" and
                                       args.cold and args.periods == 2 and args.seconds == 480 and __debug__),
             "Mining continuation requires the ordinary configured Umbra cohort")
     require(args.district is None or (args.journey and 1 <= args.district <= 34),

@@ -23,7 +23,9 @@ with lab.exclusive():
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
             if audit_timer:
                 import queue_audit
-                lab.require("CounterSale" in sys.argv, "Expected native counter")
+                lab.require("CounterSale" in sys.argv or {"Town", "--ore-pair", "--tool-access", "--journey",
+                            "--trade-audit", "--cycle", "--chain", "--continuity"} <= set(sys.argv),
+                            "Expected native counter or mining comparison")
                 target = lab.stage / "Data/System/Source/Timer.cs"
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(base / "Timer.cs", target)
@@ -140,6 +142,12 @@ with lab.exclusive():
                         sys.argv.remove("--ore-pair")
                         ore_outlet.install(lab, meta)
                         files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
+                        if audit_timer:
+                            sys.argv.remove("--queue-audit")
+                            sys.argv.remove("Session")
+                            lab.install(meta, "Session")
+                            queue_audit.script(lab, meta)
+                            files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
                 if "--cycle" in sys.argv:
                     sys.argv.remove("--cycle")
                 files = [lab.stage / f.relative_to(lab.root) if
