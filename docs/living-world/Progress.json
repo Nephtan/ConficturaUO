@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T17:28:36Z",
-  "resume": "M1-48 locked lw212 once at its registration revision. Check for an existing lease, process, scratch receipt and ledger first. No restart after a cut. If sealed reconcile both paths and never sum them. Keep P13, P14, all safety limits and incomplete outcomes. No access, price, rule, time or scale change. Prior M1-44 0/2 and older series 1/3 closed.",
+  "updated": "2026-12-26T17:36:49Z",
+  "resume": "M1-49. Never resume lw212. New predeclared reverse-order challenge lw213 once, no third unchanged packing investigation. Check proof and exclusive lab first, keep any alarm and all starts. If no ordinary exposure retire blind packing trials, diagnose the earliest demonstrated break. No safety exception, adoption or scale.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-48 locked lw212 once at its registration revision. Check for an existing lease, process, scratch receipt and ledger first. No restart after a cut. If sealed reconcile both paths and never sum them. Keep P13, P14, all safety limits and incomplete outcomes. No access, price, rule, time or scale change. Prior M1-44 0/2 and older series 1/3 closed.",
+      "next": "M1-49. Never resume lw212. New predeclared reverse-order challenge lw213 once, no third unchanged packing investigation. Check proof and exclusive lab first, keep any alarm and all starts. If no ordinary exposure retire blind packing trials, diagnose the earliest demonstrated break. No safety exception, adoption or scale.",
       "reports": [
         "E1",
         "E2",
@@ -272,7 +272,8 @@
         "M1-45",
         "M1-46",
         "M1-47",
-        "M1-48"
+        "M1-48",
+        "M1-49"
       ]
     },
     {
@@ -818,7 +819,8 @@
         "M1-45",
         "M1-46",
         "M1-47",
-        "M1-48"
+        "M1-48",
+        "M1-49"
       ]
     },
     "professionLivelihoods": {
@@ -917,7 +919,8 @@
         "M1-45",
         "M1-46",
         "M1-47",
-        "M1-48"
+        "M1-48",
+        "M1-49"
       ]
     },
     "residentExchange": {
@@ -1152,7 +1155,8 @@
         "M1-18",
         "M1-21",
         "M1-25",
-        "M1-26"
+        "M1-26",
+        "M1-49"
       ]
     },
     "restoreRollback": {
@@ -1264,7 +1268,8 @@
         "M1-45",
         "M1-46",
         "M1-47",
-        "M1-48"
+        "M1-48",
+        "M1-49"
       ]
     },
     "cleanShutdown": {
@@ -1496,8 +1501,9 @@
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
-        "study": "M1-36",
-        "fourActorProgress": "lw192 last 3 to 4 included four claims, three releases and 24 verified steps. Two earlier shop visits. Four final outcomes unresolved. Ten-person case open.",
+        "study": "M1-49",
+        "prior": "M1-36",
+        "fourActorProgress": "lw212 69 verified steps, 2 paid shop visits with release. Last 3 to 4 includes 21 steps, 3 claims and 2 releases. Four terminal outcomes unknown. No pressure change.",
         "approvalToContinue": false
       }
     },
@@ -1766,7 +1772,8 @@
         "M1-45",
         "M1-46",
         "M1-47",
-        "M1-48"
+        "M1-48",
+        "M1-49"
       ],
       "exposure": {
         "admission": 6,
@@ -1777,7 +1784,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-48 locked lw212 once at its registration revision. Check for an existing lease, process, scratch receipt and ledger first. No restart after a cut. If sealed reconcile both paths and never sum them. Keep P13, P14, all safety limits and incomplete outcomes. No access, price, rule, time or scale change. Prior M1-44 0/2 and older series 1/3 closed.",
+      "next": "M1-49. Never resume lw212. New predeclared reverse-order challenge lw213 once, no third unchanged packing investigation. Check proof and exclusive lab first, keep any alarm and all starts. If no ordinary exposure retire blind packing trials, diagnose the earliest demonstrated break. No safety exception, adoption or scale.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -2019,8 +2026,24 @@
         "eligible": "G1 fork. G3 production decision independently per history. No delay intervention, extensions, new enrollments or reroll.",
         "exposure": "Small compatible stacks remain separate to an actual offer or counter. Link both serials, size, room and paid custody before testing a charged return.",
         "unconditionalP14": true,
-        "closed": false,
-        "adopted": false
+        "closed": true,
+        "adopted": false,
+        "paid": 0,
+        "safe": 0,
+        "comparison": 0,
+        "censored": [
+          "lw212"
+        ],
+        "reverse": {
+          "id": "lw213",
+          "command": "python -B scripts/living-world/lab.py lw213 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work reverse --pack-iron --common 0",
+          "order": [
+            "lots",
+            "control"
+          ],
+          "closed": false
+        },
+        "noThird": true
       }
     }
   },
@@ -4667,6 +4690,24 @@
       ],
       "base": "ba2e13a1",
       "release": false
+    },
+    "M1-49": {
+      "utc": "2026-12-26T17:36:49Z",
+      "summary": "Keep the first packing control stopped before tool service",
+      "receipts": [
+        "lw212.json.gz"
+      ],
+      "source": "b8c555884c00b19e9197e505324e0fadabbb62c7",
+      "uncensored": 0,
+      "exposed": 0,
+      "stop": "P14",
+      "earned": 0,
+      "closed": [
+        "lw212"
+      ],
+      "reverse": "lw213",
+      "maximumInvestigations": 2,
+      "adopted": false
     }
   }
 }

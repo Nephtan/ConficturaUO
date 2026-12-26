@@ -9,6 +9,8 @@ from check_work_pair import rows
 
 
 def replay(stopped, other):
+    if stopped["args"]["label"] == "lw212":
+        return packing_cut(stopped, other)
     if stopped["args"]["label"] == "lw192":
         return turnover_cut(stopped, other)
     if stopped["args"]["label"] == "lw181":
@@ -276,6 +278,103 @@ def same_candidate(data, earlier):
     assert data["boots"][0]["pair"]["manifest"] != earlier["boots"][0]["pair"]["manifest"]
     assert cut["forced"] and not any(k in cut for k in ("pair", "book", "publication"))
     assert not any(k in data for k in ("miningCut", "workPair", "window"))
+
+
+def packing_cut(data, earlier):
+    """Reverse the first work interval from the last membership. No inference past the alarm."""
+    from check_cycle import mining_generation
+    from check_walks import analyze
+    from check_work_pair import verify
+    from work_pair import paths
+    verify(data)
+    assert not data["success"] and data["stop"] == "Growth of reserved"
+    assert earlier["args"]["label"] in ("lw205", "lw206") and earlier["success"]
+    for key in ("dataTree", "configuration", "input", "coreInputs", "oreBanks", "ironAsk", "tradeAudit"):
+        assert data[key] == earlier[key]
+    (name, path), = paths(data)
+    parent, b = path["boots"]
+    assert name == "control"
+    mining_generation(path, parent)
+    arm, = data["workPair"]["arms"]
+    assert arm["name"] == "control" and arm["indices"] == [1] and "end" not in arm
+    assert data["args"]["pack_iron"] and not b["lots"] and b["ask"]
+    assert b["forced"] and not any(k in b for k in ("book", "pair", "publication"))
+    assert b["rows"][-1]["ms"] == 36144 and all(r["kind"] not in ("end", "saved") for r in b["rows"])
+    log = rows(b)
+    assert log[-1] == ["36130", "flush", "0", "10000000", "161", "False"]
+    assert not any(rising(step["rows"], ("queue", "handles")) for step in (parent, b))
+    assert not rising(parent["queues"], (1, 2, 3))
+    assert rising(b["queues"], (1, 2, 3)) == [(1, 2, 3, [0, 1, 2, 3, 4])]
+    assert [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"] == b["queues"]
+    evidence = analyze(data)[1]
+    assert evidence["exits"] == {"release": 2, "open": 4}
+    assert [evidence["totals"][k] for k in ("lease/claim", "lease/renew", "passed", "verified")] == [6, 77, 69, 69]
+    assert not any(evidence["counts"][k] for k in ("replan", "discontinuity", "revisit", "late", "unverified"))
+    assert [int(v[8]) for v in log if v[1] == "walk" and v[6] == "0"] == [28, 31, 8, 1, 3, 55]
+    # The earlier two releases leave the *same actors* on new claims. Use epochs,
+    # not a set of names or renewals. Verify the actual endpoint after every step.
+    current, surveys, actions, moves = {}, [], {}, Counter()
+    observed, last = {}, None
+    for r in reversed(log):
+        ms, tag = int(r[0]), r[1]
+        if tag == "queues":
+            assert not observed and (last is None or len(current) == int(r[4]))
+            last = int(r[4])
+            if not last:
+                surveys.append([])
+            continue
+        if tag not in ("spot", "lease", "walk", "act"):
+            continue
+        actor = int(r[2])
+        if tag == "act":
+            actions[actor] = r[3:8]
+        if tag == "spot" and r[3] == "held":
+            assert actor not in observed and int(r[9]) > int(r[10])
+            observed[actor] = int(r[4])
+            if len(observed) == last:
+                if not surveys and not current:
+                    current = dict(observed)
+                assert current == observed
+                surveys.append(sorted(current.items()))
+                observed.clear()
+        if tag == "lease":
+            assert len(current) == int(r[4])
+            if r[3] == "release":
+                assert actor not in current and actor in (542, 530)
+                current[actor] = 3
+            if r[3] == "claim":
+                assert current.pop(actor) in (3, 4)
+        if tag == "walk":
+            assert current[actor] == int(r[3]) and actions.pop(actor) == ["Travel", *r[21:25]]
+            moves[actor, int(r[3]), ms > 31073] += 1
+    assert not current and not last and not observed and surveys[4:] == [[], [], []]
+    assert surveys[:4] == [[(521, 3), (530, 4), (542, 4), (547, 3)],
+                            [(530, 3), (542, 3), (547, 3)], [(542, 3), (547, 3)], [(542, 3)]]
+    assert moves == {(542, 3, False): 24, (547, 3, False): 16, (530, 3, False): 8,
+                     (542, 3, True): 4, (547, 3, True): 11, (530, 4, True): 1, (542, 4, True): 3, (521, 3, True): 2}
+    assert [(t["who"], t["steps"], t["result"]) for t in evidence["trips"]] == [
+        (542, 28, "arrived"), (547, 27, "pending"), (530, 8, "arrived"),
+        (530, 1, "arrived"), (542, 3, "arrived"), (521, 2, "pending")]
+    assert not any(r[1] in ("packing", "iron-ask", "direct", "swing") for r in log)
+    assert [r[4] for r in log if r[1:4] == ["cash", "521", "after"]] == ["Grant"]
+    assert [r[4] for r in log if r[1:4] == ["reason", "521", "far-tool"]] == ["65603"]
+    paid = [(v["link"], v["actor"], v["payments"]) for v in evidence["service"] if v["payments"]]
+    assert paid == [(2, 530, [("Practice", 13)]), (2, 530, [("Training", 25)]), (0, 542, [("Practice", 3)])]
+    assert [r[3:] for r in log if r[1:3] == ["recipe", "530"]] == [
+        ["try", "Shuriken", "1073756404", "54", "1073756405", "5", "5", "25"],
+        ["end", "Shuriken", "1073756404", "53", "1073756405", "5", "0", "25"]]
+    assert [int(r[0]) for r in log if r[1:4] == ["recipe", "530", "end"]] == [33807]
+    # Historical counterexamples only. The first two edges are shared by both
+    # earlier miners. Do not attach their remaining edges or purchases to this one.
+    def edges(stream):
+        return [v[3:] for v in stream if v[1:4] == ["walk", "521", "3"]]
+    prior = rows(earlier["boots"][1])
+    assert len(edges(prior)) == 55 and edges(prior)[:2] == edges(log)
+    assert [r[4:6] + r[7:10] for r in prior if r[1:4] == ["cash", "521", "after"]][1] == [
+        "Purchase", "65603", "Shovel", "1", "12"]
+    return dict(held=list(reversed(surveys[:4])), moved=sum(moves.values()),
+                finalSteps=sum(n for k, n in moves.items() if k[2]),
+                checks=paid, comparison=earlier["args"]["label"], savedWork=0, testedPacking=False)
 
 
 def turnover_cut(data, earlier):

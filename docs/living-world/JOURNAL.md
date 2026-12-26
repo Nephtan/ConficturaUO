@@ -1265,3 +1265,7 @@ ad7ea89f plus isolated component changes only. Two catalog setup failures. lw209
 ## 2026-12-26 17:28 UTC · M1-48 · Lock one controlled comparison of ordinary miner packing
 
 One save-first enrollment lw212, control then staged packing. Commit, launch and score exactly as registered in MINING.md. Both inherited series remain closed. Prepared transfer and extraction support only. Pressure stops preserved. Record a lost or censored life without replacement.
+
+## 2026-12-26 17:36 UTC · M1-49 · Keep the first packing control stopped before tool service
+
+b8c55588. lw212 P14 before any packing. Six claims, two releases, 69 verified edges, 21 during the last increase. Same first two miner steps as two completed tool trips. No work saved or activated arm. Root cause of lasting obstruction unproven. Record the independent order challenge before play under M1-49. Original lives closed, no stop changes.
