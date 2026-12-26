@@ -64,7 +64,7 @@ def timer_cut(stopped, earlier):
     from iron import trace
     assert not stopped["success"] and stopped["stop"] == "Growth of queue"
     assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
-    admission, b = stopped["boots"]
+    admission, *work, b = stopped["boots"]
     assert admission["pair"]["sequence"] == 1 and "workPair" not in stopped
     assert b["access"] and not b["outlet"] and b["forced"] and "pair" not in b
     samples = b["rows"]
@@ -78,7 +78,10 @@ def timer_cut(stopped, earlier):
                 values = [row[key] for row in window]
                 if sorted(set(values)) == values:
                     alarms.append((stride, first, key, values))
-    assert alarms == [(3, len(samples)-13, "queue", [832, 833, 834, 835, 1106])]
+    later = stopped["args"]["label"] == "lw162"
+    assert len(work) == int(later)
+    stride, levels = (1, [833, 834, 839, 840, 851]) if later else (3, [832, 833, 834, 835, 1106])
+    assert alarms == [(stride, len(samples)-4*stride-1, "queue", levels)]
     log = rows(b)
     assert all(v[2] == "0" for v in log if v[1] == "flush")
     assert log[-1][1] == "flush" and log[-1][-1] == "False"
@@ -86,10 +89,39 @@ def timer_cut(stopped, earlier):
     # The depth sampled inside Timer.Slice belongs to the NEXT completed-loop window.
     assert all(r["carry"] == 0 and r["peak"] < r["breakCount"] for r in samples)
     assert all(a["queue"] <= c["peak"] <= c["incoming"] for a, c in zip(samples, samples[1:]))
-    assert sum(r["loops"] for r in samples) == len(b["ticks"]) == 4028
+    assert sum(r["loops"] for r in samples) == len(b["ticks"]) == (4171 if later else 4028)
     assert samples[0]["loops"] == 0
     assert [int(v[4]) for v in log if v[1] == "flush"] == [r["loops"] for r in samples[1:]]
-    assert [v[4].split(":")[0] for v in log if v[1:4] == ["reason", "521", "ore-outlet"]] == ["retail"]
+    result = dict(windows=[[r[k] for k in ("ms", "queue", "peak", "incoming")] for r in samples[-1-4*stride::stride]],
+                  priorMaxima=[max(r["queue"] for r in t["rows"]) for t in earlier["boots"][1:] if t["save"]],
+                  completed=sum(r["incoming"] for r in samples), flush=int(log[-1][0]), savedWork=len(work),
+                  exposed=False)
+    notices = [v[4] for v in log if v[1:4] == ["reason", "521", "ore-outlet"]]
+    if later:
+        from check_cycle import mining, mining_generation, difference, samples as frames
+        from check_offers import examine
+        assert "miningCut" not in stopped
+        for boot in (admission, work[0]):
+            mining_generation(stopped, boot)
+        first = rows(work[0])
+        end = list(frames(first))[-1]
+        opened = next(frames(log))
+        assert not any(n for k, n in difference(end, opened).items() if k not in ("outings", "resting"))
+        assert end["assets"] == opened["assets"]
+        assert notices == ["finished:1073761097", "possible:65603:1073758010:36:field"]
+        expired, cut = examine(stopped)
+        assert expired["item"] == cut["item"] == 1073761097 and expired["knownExpiry"]
+        assert expired["openedUtc"] < cut["openedUtc"] and expired["end"] == "expired"
+        assert cut["end"] == "interrupted" and cut["eligibleCeilingMs"] < 83000
+        assert not any(x["qualifiedOrPaid"] for x in (expired, cut))
+        assert not any(v[2] == "521" and v[1] in ("swing", "cash", "made") for v in log)
+        life = mining(stopped)
+        sale, = life["sales"]
+        assert not life["gaps"] and sale["fill"] == sale["gold"] == 10 and sale["traced"]
+        assert life["charged"] == 14 and life["statements"][-1]["netEarned"] == -2
+        return dict(result, eligibleMs=[expired["eligibleCeilingMs"], cut["eligibleCeilingMs"]],
+                    betweenStampsMs=(opened["utc"]-end["utc"])/10000, controlPossible=1)
+    assert [v.split(":")[0] for v in notices] == ["retail"]
     sales = trace(stopped)
     assert sales["gaps"] == [(1, "missing closing observation")]
     sale, = sales["receipts"]
@@ -107,10 +139,7 @@ def timer_cut(stopped, earlier):
     packed = [(v[4], v[5], v[6], v[9]) for v in log if v[0] == latest[0] and v[1:4] == ["asset", "521", "pack"]]
     assert packed == [("1073756256", "Gold", "998", "0"), ("1073757004", "Shovel", "1", "36"),
                       ("1073761333", "IronIngot", "2", "0")]
-    return dict(windows=[[r[k] for k in ("ms", "queue", "peak", "incoming")] for r in samples[-13::3]],
-                priorMaxima=[max(r["queue"] for r in t["rows"]) for t in earlier["boots"][1:] if t["save"]],
-                completed=sum(r["incoming"] for r in samples), flush=int(log[-1][0]), packed=packed,
-                savedWork=False, exposed=False)
+    return dict(result, packed=packed)
 
 
 if __name__ == "__main__":
