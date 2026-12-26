@@ -2955,6 +2955,31 @@ namespace Server.Mobiles
             seller.SendMessage("You sold {0:N0} {1} for {2:N0} gold.", quantity, quantity == 1 ? "item" : "items", payout);
         }
 
+        private static bool SelectedIron(SellItemResponse line)
+        {
+            return line != null && line.Item != null && line.Item.GetType() == typeof(IronIngot);
+        }
+
+        private static bool PaymentFits(Mobile seller, long gold, int freed, int lighter)
+        {
+            if (seller.Backpack == null || gold <= 0 || gold > Int32.MaxValue)
+                return false;
+
+            // CheckHold runs before stacking. Allow for every pile PayForSale creates,
+            // including the final one, and only space actually released by this sale.
+            int prior = (int)((gold - 1) / 60000);
+            Gold coins = new Gold((int)gold - prior * 60000);
+            try
+            {
+                int weight = prior * (int)Math.Ceiling(coins.Weight * 60000);
+                return seller.Backpack.CheckHold(seller, coins, false, true, prior - freed, weight - lighter);
+            }
+            finally
+            {
+                coins.Delete();
+            }
+        }
+
         public virtual bool OnSellItems(Mobile seller, List<SellItemResponse> list)
         {
             if (!AtCounter(seller) || !IsActiveBuyer || list == null)
@@ -2978,7 +3003,17 @@ namespace Server.Mobiles
             long soldQuantity = 0;
             int requested = 0;
             int ironSold = 0;
-            Dictionary<Serial, int> ironLots = null;
+            Dictionary<Serial, int> selection = null;
+            int released = 0, lighter = 0, rate = 0;
+            long projected = 0;
+            if (IronOrder != null && list.Exists(SelectedIron))
+            {
+                selection = new Dictionary<Serial, int>();
+                bool begging;
+                rate = SaleBarter(seller, out begging);
+                if (begging)
+                    rate = 100; // The native sale can train Begging before pricing a line.
+            }
             List<KeyValuePair<Item, int>> deliveries = null;
             bool refill = IsActiveSeller && Server.Custom.Confictura.Shardfolk.TownTrade.Regular(this);
             int Sold = 0;
@@ -2986,22 +3021,6 @@ namespace Server.Mobiles
 
             foreach (SellItemResponse resp in list)
             {
-                // Validate the whole selected quantity before consuming even an unrelated line.
-                if (IronOrder != null && resp != null && resp.Item != null && resp.Item.GetType() == typeof(IronIngot))
-                {
-                    if (ironLots == null)
-                        ironLots = new Dictionary<Serial, int>();
-                    if (!refill || resp.Item.Deleted || resp.Item.RootParent != seller ||
-                        resp.Amount <= 0 || resp.Amount > resp.Item.Amount || ironLots.ContainsKey(resp.Item.Serial) ||
-                        resp.Amount > IronOrder.Room - requested || !IronOrder.Accepts(resp.Item))
-                    {
-                        seller.SendMessage("Check the selected iron and the merchant's current offer. Nothing sold.");
-                        return false;
-                    }
-                    ironLots.Add(resp.Item.Serial, resp.Amount);
-                    requested += resp.Amount;
-                }
-
                 if (
                     resp == null || resp.Item == null || resp.Item.Deleted
                     || resp.Item.RootParent != seller
@@ -3016,12 +3035,39 @@ namespace Server.Mobiles
                 {
                     if (SaleLine(ssi, resp.Item))
                     {
+                        if (selection != null)
+                        {
+                            Item item = resp.Item;
+                            if (!refill || resp.Amount > item.Amount || selection.ContainsKey(item.Serial) ||
+                                seller.Backpack == null || !item.IsChildOf(seller.Backpack) || !item.Visible ||
+                                !item.IsAccessibleTo(seller) || item.Nontransferable || item.InSecureTrade ||
+                                !(ssi is GenericSellInfo) || ssi.IsResellable(item))
+                                break;
+                            if (SelectedIron(resp))
+                            {
+                                if (resp.Amount > IronOrder.Room - requested)
+                                    break;
+                                requested += resp.Amount;
+                            }
+                            selection.Add(item.Serial, resp.Amount);
+                            projected += (long)ssi.GetSellPriceFor(item, rate) * resp.Amount;
+                            if (resp.Amount == item.Amount && !item.IsVirtualItem)
+                                ++released;
+                            // Weight-reducing containers need not pass the full delta up to the pack.
+                            if (item.Parent == seller.Backpack && !item.IsVirtualItem)
+                                lighter += item.PileWeight - (int)Math.Ceiling(item.Weight * (item.Amount - resp.Amount));
+                        }
                         Sold++;
                         break;
                     }
                 }
             }
 
+            if (selection != null && Sold != list.Count)
+            {
+                seller.SendMessage("Check the selected items and the merchant's current offer. Nothing sold.");
+                return false;
+            }
             if (Sold > MaxSell)
             {
                 SayTo(seller, true, "You may only sell {0} items at a time!", MaxSell);
@@ -3030,6 +3076,12 @@ namespace Server.Mobiles
             else if (Sold == 0)
             {
                 return true;
+            }
+
+            if (selection != null && !PaymentFits(seller, projected, released, lighter))
+            {
+                seller.SendMessage("Make room for the gold in your backpack. Nothing sold.");
+                return false;
             }
 
             foreach (SellItemResponse resp in list)
@@ -3055,13 +3107,13 @@ namespace Server.Mobiles
                     {
                         int amount = resp.Amount;
                         bool iron = IronOrder != null && resp.Item.GetType() == typeof(IronIngot);
-                        if (iron)
+                        if (selection != null)
                         {
                             int accepted;
-                            if (ironLots == null || !ironLots.TryGetValue(resp.Item.Serial, out accepted) ||
+                            if (!selection.TryGetValue(resp.Item.Serial, out accepted) ||
                                 accepted != amount || amount > resp.Item.Amount)
                                 break;
-                            ironLots.Remove(resp.Item.Serial);
+                            selection.Remove(resp.Item.Serial);
                         }
 
                         if (amount > resp.Item.Amount)

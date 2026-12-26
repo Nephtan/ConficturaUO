@@ -78,9 +78,13 @@ def sterile(data):
         assert tuple(a["overlay"]) == IRON_SCRIPTS and set(a["overlay"]) == data["edits"].keys()
         assert data["boots"][0]["ironOrder"]
     elif a["overlay"]:
-        assert a["overlay"] == ["Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs"]
+        from lab import SELL_PACKET, SALE_CUSTODY
+        assert tuple(a["overlay"]) in (SELL_PACKET, SALE_CUSTODY)
         assert set(a["overlay"]) == data["edits"].keys() and data["hostProfile"]["selector"] == "native"
-        assert all(data["coreInputs"][k.split("Source/")[1]] == v for k, v in data["edits"].items())
+        assert all(data["coreInputs"][k.split("Source/")[1]] == v for k, v in data["edits"].items()
+                   if k.startswith("Data/System/Source/"))
+        if tuple(a["overlay"]) == SALE_CUSTODY:
+            assert data["boots"][0]["reply"] == ["2\t1\t1\t1\t1"] and data["boots"][0]["payout"]
         assert data["exe"] == data["images"]["x86"]["exe"] and data["boots"][0]["packet"]
     assert a["world"] == "empty" and a["cpu"] == "six" and a["seconds"] == 8 and a["arch"] == "x86"
     b, = data["boots"]

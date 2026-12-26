@@ -738,6 +738,55 @@ namespace LW
             }
         }
 
+        private static List<SellItemResponse> Choice(Item first, int quantity, Item second)
+        {
+            // Only the already framed selection, in the order of the normal client fields.
+            byte[] data = new byte[15];
+            int position = 3;
+            foreach (Item item in new Item[] { first, second })
+            {
+                int id = item.Serial.Value;
+                int count = item == first ? quantity : 1;
+                data[position++] = (byte)(id >> 24);
+                data[position++] = (byte)(id >> 16);
+                data[position++] = (byte)(id >> 8);
+                data[position++] = (byte)id;
+                data[position++] = (byte)(count >> 8);
+                data[position++] = (byte)count;
+            }
+            MethodInfo read = typeof(PacketHandlers).GetMethod("ReadSale", BindingFlags.Static | BindingFlags.NonPublic);
+            return (List<SellItemResponse>)read.Invoke(null, new object[] { new PacketReader(data, data.Length, false), 2 });
+        }
+
+        private static void SelectedItems()
+        {
+            PlayerMobile player = Seller(2681);
+            try
+            {
+                IronIngot selected = Stack(player.Backpack, 9);
+                IronIngot destination = Stack(player.Backpack, 1);
+                Dagger other = new Dagger();
+                player.Backpack.DropItem(other);
+                List<SellItemResponse> normal = Choice(selected, 3, other);
+                Check(normal.Count == 2 && normal[0].Item == selected && normal[0].Amount == 3 &&
+                    normal[1].Item == other && normal[1].Amount == 1, "selection preserved");
+                selected.Amount = 2;
+                Check(Choice(selected, 3, other) == null, "quantity changed");
+                Check(destination.StackWith(player, selected, false) && selected.Deleted &&
+                    destination.Amount == 3, "real stack merge");
+                Check(Choice(selected, 2, other) == null && Choice(other, 1, selected) == null &&
+                    other.Parent == player.Backpack && !other.Deleted, "missing selection either order");
+                List<SellItemResponse> uncheckedLine = Choice(selected, 0, other);
+                Check(uncheckedLine.Count == 1 && uncheckedLine[0].Item == other, "unselected line");
+                File.WriteAllText("_lw/reply.tsv", String.Join("\t", new object[] { normal.Count,
+                    selected.Deleted ? 1 : 0, destination.Amount == 3 ? 1 : 0, other.Amount, uncheckedLine.Count }));
+            }
+            finally
+            {
+                player.Delete();
+            }
+        }
+
         private static int FloorCoins(PlayerMobile seller)
         {
             int total = 0;
@@ -945,6 +994,7 @@ namespace LW
             SaleLimit();
             Standing();
             SettlementRoom();
+            SelectedItems();
         }
     }
 }

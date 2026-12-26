@@ -1229,3 +1229,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 12:29 UTC · M1-39 · One shelf and two cold openings, full-pack payout failed
 
 [M1-39](MINING.md). New capability is a genuine purchase bounded by deficit and a shared remaining allowance. lw194 prepared 22 paid = six real fills + 16 surplus. lw195 failed the disconnected player assumption. lw196 verified the native G1/G2 and prior reads at five then zero. lw197 failed both full-pack partial sales, each paid 3g onto the ground. Keep the negative. Independent review identified this inherited risk and a missing selected serial issue. No ClassicUO, positive due or mining credit. Correct custody before enrollment.
+
+## 2026-12-26 12:37 UTC · M1-40 · Protect full-pack payment and reject a missing selected stack
+
+[M1-40](MINING.md) and [lw198](evidence/lw198.json.gz). Server preserved both full-pack partial refusals with nine retained, whole nine paid 9g and a partial with room paid 3g. All zero dropped. Real merge on either side of a dagger rejected before an unintended sale. 35 corruptions rejected, lw197 still fails. No player UI or livelihood credit. Verify cold, client and stock exposure before fresh enrollment.

@@ -35,6 +35,7 @@ MSBUILD = Path(r"C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild
 pwsh = r"C:\Program Files\PowerShell\7\pwsh.exe"
 SCRIPT = "Data/Scripts/"
 SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
+SALE_CUSTODY = ("Data/System/Source/Network/PacketHandlers.cs", SCRIPT + "Mobiles/Base/BaseVendor.cs")
 IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
     "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
@@ -260,7 +261,7 @@ def prepare(meta, args):
         require(changes == set(args.overlay), "Declare each Data edit explicitly with --overlay")
         for name in sorted(changes):
             require(((name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))) or
-                     (args.probe == "CatalogCases" and tuple(args.overlay) == SELL_PACKET))
+                     (args.probe == "CatalogCases" and tuple(args.overlay) in (SELL_PACKET, SALE_CUSTODY)))
                     and (root / name).resolve() == root / name, "Unreviewed candidate path")
             dest = safe(stage / name)
             dest.parent.mkdir(exist_ok=True, parents=True)
@@ -858,6 +859,9 @@ def launch(meta, args, env, index, write):
         require(len(room) == 4 and all(re.fullmatch(r"[0-3](?:\t[0-9]+){6}", line) for line in room),
                 "Payout evidence")
         event["payout"] = room
+        reply = safe(folder / "reply.tsv").read_text("utf-8-sig").splitlines()
+        require(reply == ["2\t1\t1\t1\t1"], "Selected items changed")
+        event["reply"] = reply
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
@@ -1322,7 +1326,8 @@ def main():
         require(args.world == "empty" and not args.cold and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and args.periods == 1 and
-                not args.other_reader and (not args.overlay or tuple(args.overlay) in (SELL_PACKET, IRON_SCRIPTS)),
+                not args.other_reader and (not args.overlay or tuple(args.overlay) in
+                                           (SELL_PACKET, SALE_CUSTODY, IRON_SCRIPTS)),
                 "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")
@@ -1408,7 +1413,7 @@ def main():
                             continuation_room(used)
                             final_read += args.periods
                     index += 1
-            if args.probe == "CatalogCases" and tuple(args.overlay) == SELL_PACKET:
+            if args.probe == "CatalogCases" and tuple(args.overlay) in (SELL_PACKET, SALE_CUSTODY):
                 # Only an unmodified native build. Test scripts are compiled separately in the disposable copy.
                 exe = safe(stage / "ConficturaServer.exe")
                 image = out.with_suffix(".exe")

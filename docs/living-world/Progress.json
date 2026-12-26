@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T12:29:27Z",
-  "resume": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
+  "updated": "2026-12-26T12:37:11Z",
+  "resume": "M1-40. Verify the corrected series on committed code through unexpired IronSave, scoped ClassicUO controls and passive mining stock and allowance accounting. Do not fish for due renewal. Predeclare two fresh ordinary starts only on a distinct supported candidate. Prior series closed, all stops in force.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
+      "next": "M1-40. Verify the corrected series on committed code through unexpired IronSave, scoped ClassicUO controls and passive mining stock and allowance accounting. Do not fish for due renewal. Predeclare two fresh ordinary starts only on a distinct supported candidate. Prior series closed, all stops in force.",
       "reports": [
         "E1",
         "E2",
@@ -263,7 +263,8 @@
         "M1-36",
         "M1-37",
         "M1-38",
-        "M1-39"
+        "M1-39",
+        "M1-40"
       ]
     },
     {
@@ -800,7 +801,8 @@
         "M1-36",
         "M1-37",
         "M1-38",
-        "M1-39"
+        "M1-39",
+        "M1-40"
       ]
     },
     "professionLivelihoods": {
@@ -890,7 +892,8 @@
         "M1-36",
         "M1-37",
         "M1-38",
-        "M1-39"
+        "M1-39",
+        "M1-40"
       ]
     },
     "residentExchange": {
@@ -1228,7 +1231,8 @@
         "M1-36",
         "M1-37",
         "M1-38",
-        "M1-39"
+        "M1-39",
+        "M1-40"
       ]
     },
     "cleanShutdown": {
@@ -1721,7 +1725,8 @@
         "M1-36",
         "M1-37",
         "M1-38",
-        "M1-39"
+        "M1-39",
+        "M1-40"
       ],
       "exposure": {
         "admission": 6,
@@ -1732,7 +1737,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-39 held. Preserve lw194 mechanism, lw195 test failure, lw196 two cold openings, lw197 proven ground payout. Protect full-pack partial sales, honest whole-stack sales and incomplete selections. No further blind due checks. Confirm corrected cold, client controls and fresh independent mining on a proven distinct candidate. All guards. No fourth unchanged life.",
+      "next": "M1-40. Verify the corrected series on committed code through unexpired IronSave, scoped ClassicUO controls and passive mining stock and allowance accounting. Do not fish for due renewal. Predeclare two fresh ordinary starts only on a distinct supported candidate. Prior series closed, all stops in force.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4359,6 +4364,19 @@
       },
       "adoption": false,
       "renewalExposure": 0,
+      "credit": 0
+    },
+    "M1-40": {
+      "utc": "2026-12-26T12:37:11Z",
+      "summary": "Protect full-pack payment and reject a missing selected stack",
+      "receipts": [
+        "lw198.json.gz"
+      ],
+      "base": "7d6f54fe",
+      "fullPack": "0/2 unsafe partial, 1/1 whole paid, 1/1 partial with room",
+      "decoder": "merge both orders, shrink, valid and ignored zero",
+      "mutationsRejected": 35,
+      "adoption": false,
       "credit": 0
     }
   }
