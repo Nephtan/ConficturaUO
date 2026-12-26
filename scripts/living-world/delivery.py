@@ -196,6 +196,8 @@ def controls(lab, inputs, suite):
     cases = ("ExpiryControl ExpiryQuiet ExpiryBuyer ExpiryFour ExpiryLoad ExpiryForge ExpiryBid "
              "ExpiryCut ExpiryLimit ExpiryBirth ExpiryGrade ExpiryTimber" if suite == "delivery" else
              "WearControl WearCopper WearIron WearSpare WearNoSeller WearNoProof WearDemand").split()
+    if suite == "work-return":
+        cases = "ExpiryWalkQuiet ExpiryWalkBuyer ExpiryReprice ExpiryFull WearDepletion".split()
     text = (lab.here / "DeliveryChecks.cs.txt").read_bytes()
     declarations = b"\n".join(('    public static class ' + c +
         ' { public static void Rules() { BasketCases.DeliveryTest("' + c + '"); } }').encode() for c in cases)

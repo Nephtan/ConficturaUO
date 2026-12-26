@@ -42,7 +42,8 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
-            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"], ["--work-flow"], ["--dialogue"], ["--ore-transition"], ["--iron-lots"], ["--iron-inputs"], ["--input-stalls"], ["--delivery"], ["--replacement"]):
+            choices = ("--delivery", "--replacement", "--work-return")
+            if sys.argv[1:2] in (["--workshop"], ["--h28"], ["--work-options"], ["--work-trial"], ["--work-flow"], ["--dialogue"], ["--ore-transition"], ["--iron-lots"], ["--iron-inputs"], ["--input-stalls"]) or any(v in choices for v in sys.argv[1:2]):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28",
@@ -50,7 +51,7 @@ with lab.exclusive():
                                                sys.argv[1] in ("--work-trial", "--work-flow"),
                                                sys.argv[1] == "--work-flow", sys.argv[1] == "--dialogue",
                                                sys.argv[1] == "--ore-transition", sys.argv[1] == "--iron-lots",
-                                               sys.argv[1][2:] if sys.argv[1] in ("--delivery", "--replacement") else
+                                               sys.argv[1][2:] if sys.argv[1] in choices else
                                                "stalls" if sys.argv[1] == "--input-stalls" else sys.argv[1] == "--iron-inputs")
                 del sys.argv[1:]
             if "--turns" in sys.argv:

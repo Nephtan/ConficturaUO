@@ -1313,3 +1313,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-26 23:22 UTC · M1-60 · A paid tool with unsold stock
 
 [M1-60](MINING.md#m1-60--a-paid-tool-with-unsold-stock). lw222 passed twelve prepared cases. lw223 passed six of seven. Both cargo orders led to banking, paid replacement and a new protected offer. Later changed shop demand reached a first charge, then failed the following harvest timer guard. M1-60. Preserve lw223 timeout. Check a nearly depleted native seam and physically separated public re-entry in sterile cases. Keep timer guards. Challenge ownership, interruption and adverse re-entry. Before one matched ordinary comparison verify the sole toggle, native schedules and inherited stops. No further unchanged enrollments.
+
+## 2026-12-26 23:28 UTC · M1-61 · Walk back to a customer and separate new production
+
+[M1-61](MINING.md#m1-61--walk-back-to-a-customer-and-separate-new-production). Five new prepared cases passed. Real travel and a later paying smith, plus two replacement charges through four new paid units. Preserve the separate failed continuation. M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.

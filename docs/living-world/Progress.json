@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T23:22:59Z",
-  "resume": "M1-60. Preserve lw223 timeout. Check a nearly depleted native seam and physically separated public re-entry in sterile cases. Keep timer guards. Challenge ownership, interruption and adverse re-entry. Before one matched ordinary comparison verify the sole toggle, native schedules and inherited stops. No further unchanged enrollments.",
+  "updated": "2026-12-26T23:28:50Z",
+  "resume": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-60. Preserve lw223 timeout. Check a nearly depleted native seam and physically separated public re-entry in sterile cases. Keep timer guards. Challenge ownership, interruption and adverse re-entry. Before one matched ordinary comparison verify the sole toggle, native schedules and inherited stops. No further unchanged enrollments.",
+      "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
       "reports": [
         "E1",
         "E2",
@@ -284,7 +284,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     {
@@ -842,7 +843,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     "professionLivelihoods": {
@@ -953,7 +955,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     "residentExchange": {
@@ -994,7 +997,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     "residentHomeVendors": {
@@ -1206,7 +1210,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     "restoreRollback": {
@@ -1326,7 +1331,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ]
     },
     "cleanShutdown": {
@@ -1841,7 +1847,8 @@
         "M1-57",
         "M1-58",
         "M1-59",
-        "M1-60"
+        "M1-60",
+        "M1-61"
       ],
       "exposure": {
         "admission": 6,
@@ -1852,7 +1859,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-60. Preserve lw223 timeout. Check a nearly depleted native seam and physically separated public re-entry in sterile cases. Keep timer guards. Challenge ownership, interruption and adverse re-entry. Before one matched ordinary comparison verify the sole toggle, native schedules and inherited stops. No further unchanged enrollments.",
+      "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -2249,23 +2256,26 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "prepared tests, incomplete",
-        "next": "M1-60. Preserve lw223 timeout. Check a nearly depleted native seam and physically separated public re-entry in sterile cases. Keep timer guards. Challenge ownership, interruption and adverse re-entry. Before one matched ordinary comparison verify the sole toggle, native schedules and inherited stops. No further unchanged enrollments.",
+        "state": "component path demonstrated, ordinary comparison pending",
+        "next": "M1-61. Register one paired ordinary occupational decision comparison with a shared start, full pressure and save gates and no extension. Measure actual alternatives and later customer access. No fresh livelihood enrollment yet.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
         "goods": "lw223",
         "passed": [
           12,
-          6
+          6,
+          5
         ],
         "cases": [
           12,
-          7
+          7,
+          5
         ],
         "failure": "WearDemand native first replacement charge reached. Subsequent 6 s timer completion failed. New payment unverified.",
         "ordinary": 0,
-        "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d"
+        "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d",
+        "return": "lw224"
       },
       "currentRenewals": 0
     }
@@ -5166,6 +5176,21 @@
       "adopted": false,
       "ordinary": 0,
       "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d"
+    },
+    "M1-61": {
+      "utc": "2026-12-26T23:28:50Z",
+      "summary": "Walk back to a customer and separate new production",
+      "receipts": [
+        "lw224.json.gz"
+      ],
+      "component": true,
+      "passed": 5,
+      "preparedCount": 24,
+      "failed": [
+        "lw223 WearDemand"
+      ],
+      "ordinary": false,
+      "adoption": false
     }
   }
 }

@@ -2,6 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import json
+import re
 import sys
 
 from check_cycle import samples
@@ -278,6 +279,43 @@ def last_delivery(data):
                 surplus=63, peer=10, earned=76, renewal=False)
 
 
+def prepared(base):
+    primer, wear, travel = [read(base / ('lw%d.json.gz' % i)) for i in (222, 223, 224)]
+    for r, size in zip((primer, wear, travel), (12, 7, 5)):
+        assert len(r['cases']) == size and set(r['cases']) == set(r['attempts'])
+        assert not r['dirty'] and r['data'] == primer['data']
+        assert {k:v for k,v in r['deferSale'].items() if k != 'driver'} == {
+            k:v for k,v in primer['deferSale'].items() if k != 'driver'}
+        assert [k for k,a in r['attempts'].items() if not a['accepted']] == (
+            ['WearDemand'] if r is wear else [])
+
+    def fields(case, key):
+        line, = [s for s in travel['attempts'][case]['output'] if s.startswith(key+' ')]
+        return dict(re.findall(r'(\w+)=([^ ]+)', line))
+
+    for pays, case in enumerate(('ExpiryWalkQuiet', 'ExpiryWalkBuyer')):
+        event, result = fields(case, 'events'), fields(case, 'result')
+        assert int(fields(case, 'after deposit')['steps']) == 8
+        assert (int(event['moves']), int(event['arrivals'])) == (18, 3)
+        assert (result['paid'], result['owner'], int(result['units'])) == (
+            str(bool(pays)), 'smith' if pays else 'miner', 10)
+        assert 60000 <= float(result['ageMs']) < 300000
+        assert int(event['stock']) == 1-pays and int(event['bills']) == 4+pays
+        assert int(event['cash']) + int(event['bank']) == int(result['seller']) == 998+10*pays
+        assert int(result['buyer']) + int(result['seller']) == 998+987
+
+    fixture, shop, charge, final, close = [fields('WearDepletion', key) for key in
+                                           ('fixture', 'replacement', 'charged', 'final', 'events')]
+    assert shop['stock'] == '2->1' and int(shop['charges']) - int(charge['charges']) == 2
+    assert charge['busy'] == 'False' and charge['empty'] == '1' and charge['lots'] == final['lots'] == '2'
+    assert int(final['units']) == int(final['paid']) == 4 and int(final['original']) == 10
+    assert final['fresh'] not in (fixture['iron'], fixture['copper'])
+    start = int(fixture['cash']) + int(fixture['bank'])
+    assert start - 12 + int(final['original']) + int(final['paid']) == int(final['wallet'])
+    assert int(close['cash']) + int(close['bank']) == int(final['wallet']) == 1078
+    return dict(passed=23, cases=24, failed='WearDemand', preparedOnly=True)
+
+
 def replay(base):
     cases = {i: read(base / ('lw%d.json.gz' % i)) for i in (163, 205, 206, 219, 220, 221)}
     out, calls = histories(cases)
@@ -304,7 +342,7 @@ def replay(base):
     assert not [v for v in rows(other) if v[1:3]==['made','521'] and v[3]=='1073760820' and int(v[0])<=c['final']]
     witness = [(b['index'],o) for b in cases[221]['boots'] for o in calendar(b)]
     return dict(afterWear=last_delivery(cases[221]), smithOpen=joint_capacity(cases), immediate=out, secondMs=total, depositTimesAndMoves=costs, first=early, later=four,
-                late=c, current=witness)
+                late=c, current=witness, controls=prepared(base))
 
 
 if __name__ == '__main__':
