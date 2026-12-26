@@ -1249,3 +1249,11 @@ lw202 failed at the guide. In lw203 the synthetic customer's custom bag, normal 
 ## 2026-12-26 13:39 UTC · M1-44 · Lock two new mining starts and reconcile actual order use
 
 [M1-44](MINING.md) distinguishes shelf, surplus, sale and cold parent. Added a passive staged witness and pre-continuation checks. 86 artificial rejections, historical lw187/190 lineage and lw191/192 stops reproduced. Fixed-history overrun in lw190 arose after the first renewal. Preregistered lw205 and lw206 once each. No new play or credit yet.
+
+## 2026-12-26 16:57 UTC · M1-45 · One paid refill and two peer sales left six unsold
+
+lw205 at 3d436642. Original shovel still has 33 charges. Two shield payments, an 8-unit refill after changed terms and six ingots still owned. 12g gross only recovered the 12g tool. 11 smith starts at G3, no conditional wait. See MINING.md. No qualifying renewal, no surplus purchase.
+
+## 2026-12-26 16:57 UTC · M1-46 · Wait reopened actual trade without a second tool
+
+lw206 at 3d436642. Common ten repleted genuine training room. One life, two continuations. Immediate −2g, 18 held. Later +54g including 42g from shadow iron, 22 shovel charges, four held. Two peer payments led to two paid shields and a sample. Both arms cold verified. N=2 closed at two safe, zero renewals, zero surplus exposure. No unchanged extension. Test preservation of a smaller whole lot at the first meaningful search, including several grades and the next choice, before any broader step.

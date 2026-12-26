@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T13:39:49Z",
-  "resume": "M1-44 locked before play. Run lw205 once, check its exact first break and cold custody, then lw206 on the identical bounded Blacksmith candidate if safe. Follow MINING.md. No extra enrollment, pressure exception or replay. Original series closed 1/3. No deployment.",
+  "updated": "2026-12-26T16:57:38Z",
+  "resume": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-44 locked before play. Run lw205 once, check its exact first break and cold custody, then lw206 on the identical bounded Blacksmith candidate if safe. Follow MINING.md. No extra enrollment, pressure exception or replay. Original series closed 1/3. No deployment.",
+      "next": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
       "reports": [
         "E1",
         "E2",
@@ -268,7 +268,9 @@
         "M1-41",
         "M1-42",
         "M1-43",
-        "M1-44"
+        "M1-44",
+        "M1-45",
+        "M1-46"
       ]
     },
     {
@@ -810,7 +812,9 @@
         "M1-41",
         "M1-42",
         "M1-43",
-        "M1-44"
+        "M1-44",
+        "M1-45",
+        "M1-46"
       ]
     },
     "professionLivelihoods": {
@@ -905,7 +909,9 @@
         "M1-41",
         "M1-42",
         "M1-43",
-        "M1-44"
+        "M1-44",
+        "M1-45",
+        "M1-46"
       ]
     },
     "residentExchange": {
@@ -1248,7 +1254,9 @@
         "M1-41",
         "M1-42",
         "M1-43",
-        "M1-44"
+        "M1-44",
+        "M1-45",
+        "M1-46"
       ]
     },
     "cleanShutdown": {
@@ -1746,7 +1754,9 @@
         "M1-41",
         "M1-42",
         "M1-43",
-        "M1-44"
+        "M1-44",
+        "M1-45",
+        "M1-46"
       ],
       "exposure": {
         "admission": 6,
@@ -1757,7 +1767,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-44 locked before play. Run lw205 once, check its exact first break and cold custody, then lw206 on the identical bounded Blacksmith candidate if safe. Follow MINING.md. No extra enrollment, pressure exception or replay. Original series closed 1/3. No deployment.",
+      "next": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -1969,12 +1979,18 @@
         "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
         "command": "python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2",
         "require": "M1-33 rules and separate physical refill and bounded surplus proof on M1-39 to M1-41. Both fresh lives must close on the same candidate.",
-        "completed": [],
+        "completed": [
+          "lw205",
+          "lw206"
+        ],
         "earned": [],
         "censored": [],
         "unconditionalP14": true,
         "adopted": false,
-        "closed": false
+        "closed": true,
+        "safe": 2,
+        "standingSurplusExposure": 0,
+        "unchangedEnrollment": false
       }
     }
   },
@@ -4503,6 +4519,65 @@
       ],
       "controls": 86,
       "release": false
+    },
+    "M1-45": {
+      "utc": "2026-12-26T16:57:23Z",
+      "summary": "One paid refill and two peer sales left six unsold",
+      "receipts": [
+        "lw205.json.gz"
+      ],
+      "actor": 521,
+      "smith": 530,
+      "source": "3d4366422d83191dd09c88ec2401cea5b7d0f8a7",
+      "safe": true,
+      "net": 0,
+      "charged": 17,
+      "toolLeft": 33,
+      "held": 6,
+      "sold": {
+        "refill": 8,
+        "peer": 19,
+        "surplus": 0
+      },
+      "renewed": false,
+      "pressureStop": null
+    },
+    "M1-46": {
+      "utc": "2026-12-26T16:57:38Z",
+      "summary": "Wait reopened actual trade without a second tool",
+      "receipts": [
+        "lw206.json.gz"
+      ],
+      "actor": 521,
+      "smith": 530,
+      "source": "3d4366422d83191dd09c88ec2401cea5b7d0f8a7",
+      "safe": true,
+      "control": {
+        "net": -2,
+        "charged": 14,
+        "toolLeft": 36,
+        "held": 18,
+        "sold": {
+          "refill": 10,
+          "peer": 0,
+          "surplus": 0
+        }
+      },
+      "elapsed": {
+        "net": 54,
+        "charged": 28,
+        "toolLeft": 22,
+        "held": 4,
+        "sold": {
+          "refill": 20,
+          "peer": 18,
+          "surplus": 0,
+          "shadow": 7
+        },
+        "shadowGross": 42
+      },
+      "renewed": false,
+      "pressureStop": null
     }
   }
 }
