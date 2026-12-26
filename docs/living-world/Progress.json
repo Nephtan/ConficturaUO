@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T20:01:57Z",
-  "resume": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
+  "updated": "2026-12-26T23:04:54Z",
+  "resume": "M1-59. Retire lw220/221. One reversible occupational choice in the isolated overlay. Prove actual bank or useful service/rest after witnessed expiry plus complete no-bid search, protect later advertising and late payment, distinguish structurally impossible offer after real tool loss, test both cargo orders through ordinary replacement and work when justified. Prepared known deadlines first. Only after controls one focused matched comparison. No new unchanged lives, demand, splits or pressure exceptions.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
+      "next": "M1-59. Retire lw220/221. One reversible occupational choice in the isolated overlay. Prove actual bank or useful service/rest after witnessed expiry plus complete no-bid search, protect later advertising and late payment, distinguish structurally impossible offer after real tool loss, test both cargo orders through ordinary replacement and work when justified. Prepared known deadlines first. Only after controls one focused matched comparison. No new unchanged lives, demand, splits or pressure exceptions.",
       "reports": [
         "E1",
         "E2",
@@ -282,7 +282,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     {
@@ -838,7 +839,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     "professionLivelihoods": {
@@ -947,7 +949,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     "residentExchange": {
@@ -986,7 +989,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     "residentHomeVendors": {
@@ -1196,7 +1200,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     "restoreRollback": {
@@ -1314,7 +1319,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ]
     },
     "cleanShutdown": {
@@ -1827,7 +1833,8 @@
         "M1-55",
         "M1-56",
         "M1-57",
-        "M1-58"
+        "M1-58",
+        "M1-59"
       ],
       "exposure": {
         "admission": 6,
@@ -1838,9 +1845,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-58. Fresh independent fixed-choice renewal enrollments lw220 then lw221 once each on the same registration candidate. No overlapping lab. Retain all starts including pressure cuts. Inspect stage, HEAD and receipts before any action. Stop earlier at a safety or accounting defect. Never extend or re-enter a stopped life.",
+      "next": "M1-59. Retire lw220/221. One reversible occupational choice in the isolated overlay. Prove actual bank or useful service/rest after witnessed expiry plus complete no-bid search, protect later advertising and late payment, distinguish structurally impossible offer after real tool loss, test both cargo orders through ordinary replacement and work when justified. Prepared known deadlines first. Only after controls one focused matched comparison. No new unchanged lives, demand, splits or pressure exceptions.",
       "confirmed": 1,
-      "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
+      "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -2171,10 +2178,75 @@
         "independent": true,
         "unconditionalP14": true,
         "noReplacements": true,
-        "closed": false,
+        "closed": true,
         "adopted": false,
-        "results": {}
-      }
+        "results": {
+          "lw220": {
+            "safe": false,
+            "renewal": false,
+            "stop": "P13 queue",
+            "g": 3,
+            "net": 29,
+            "charges": 27,
+            "unsavedCharges": 13
+          },
+          "lw221": {
+            "safe": true,
+            "renewal": false,
+            "g": 5,
+            "net": 76,
+            "charges": 50,
+            "shelf": 15,
+            "surplus": 63,
+            "peer": 10,
+            "heldIron": 4,
+            "heldCopper": 6,
+            "heldFragment": 1,
+            "openingAskBlocked": "no usable tool and unsupported first material",
+            "deliveryCalls": 230,
+            "toolPurposes": 0
+          }
+        }
+      },
+      "timing": {
+        "date": "2026-12-26 15:56 CT",
+        "authority": "Jeremy via Scout",
+        "default": "Use a test-only prepared deadline for known timers and persistence. Verify equivalence and execute the ordinary action. No live/OS clock change, catch-up, work or payment offline. Use real elapsed only for irreducible timer, cold or timing interactions. Retain pressure stops, elapsed evidence and all M1 gates.",
+        "delivery": "Keep identity, market and custody. Native one-minute inclusive and five-minute exclusive, standing and notice both, compare against lw216.",
+        "craft": "UTC equality at oldest of twelve, remove on a new start. Separate from local strict-greater in-person refresh, UTC accounting retention and price memory.",
+        "awakeMs": [
+          7201002,
+          7201002
+        ],
+        "msFloor": [
+          7201002,
+          7201001
+        ],
+        "times": [
+          {
+            "id": "lw190",
+            "paymentMs": 82140,
+            "refreshMs": 93100
+          },
+          {
+            "id": "lw206",
+            "paymentMs": 94366,
+            "refreshMs": 14389
+          }
+        ]
+      },
+      "occupationalDecision": {
+        "ordered": [
+          "explicit ordinary outlet",
+          "lawful alternative or break",
+          "reconsider changed terms and later fresh public opportunity"
+        ],
+        "gate": "actual expiry + completed negative, or proven unavailable after completed search",
+        "state": "design",
+        "next": "M1-59. Retire lw220/221. One reversible occupational choice in the isolated overlay. Prove actual bank or useful service/rest after witnessed expiry plus complete no-bid search, protect later advertising and late payment, distinguish structurally impossible offer after real tool loss, test both cargo orders through ordinary replacement and work when justified. Prepared known deadlines first. Only after controls one focused matched comparison. No new unchanged lives, demand, splits or pressure exceptions.",
+        "adopted": false
+      },
+      "currentRenewals": 0
     }
   },
   "failedRevisions": {
@@ -5004,6 +5076,52 @@
       "maximum": 2,
       "component": "lw219",
       "adopted": false
+    },
+    "M1-59": {
+      "utc": "2026-12-26T23:04:54Z",
+      "summary": "When a sale is unavailable",
+      "receipts": [
+        "lw220.json.gz",
+        "lw221.json.gz"
+      ],
+      "parent": "6644a32dfc02440523ccd286c452976a32a99d69",
+      "results": {
+        "lw220": {
+          "safe": false,
+          "renewal": false,
+          "stop": "P13 queue",
+          "g": 3,
+          "net": 29,
+          "charges": 27,
+          "unsavedCharges": 13
+        },
+        "lw221": {
+          "safe": true,
+          "renewal": false,
+          "g": 5,
+          "net": 76,
+          "charges": 50,
+          "shelf": 15,
+          "surplus": 63,
+          "peer": 10,
+          "heldIron": 4,
+          "heldCopper": 6,
+          "heldFragment": 1,
+          "openingAskBlocked": "no usable tool and unsupported first material",
+          "deliveryCalls": 230,
+          "toolPurposes": 0
+        }
+      },
+      "renewals": 0,
+      "closedSafely": 1,
+      "N": 2,
+      "adopted": false,
+      "postMinuteMs": 2027508.056,
+      "capacityMs": 17784.552,
+      "rawSHA256": [
+        "69c5d8ffaee746bc7ac96c30a0d8c8d32589910383f3323256bbde90274d26aa",
+        "857e62b26a6362f71429d347533f272486d804e5dda08585a8392456b04d7033"
+      ]
     }
   }
 }

@@ -763,9 +763,103 @@ def packing_timer(data, earlier):
                 separate=separate, unsavedNet=6, creditedWork=0)
 
 
+def fixed_timer(data, second):
+    """M1-58 first independent enrollment. Keep all observed work beyond G3 outside the saved account."""
+    from check_cycle import difference, mining, samples
+    from check_provenance import renewal_tickets
+    from check_work_pair import verify
+    from iron import trace
+    from smith_inputs import allocate
+    from work_pair import frames, paths
+    from work_window import opportunity
+
+    assert second["args"]["label"] == "lw221"
+    assert (data["args"] | {"label": "lw221"}) == second["args"] and data["args"]["fixed_smelt"]
+    for k in ("source", "dataTree", "helperPins", "runner", "edits", "truth", "configuration", "changes",
+              "register", "coreInputs", "dependencies", "ironAsk", "oreBanks", "flow", "tradeAudit", "journey",
+              "manualWriter", "probes", "input", "ironInputs"):
+        assert data[k] == second[k], k
+    assert data["boots"][0]["pair"]["manifest"] != second["boots"][0]["pair"]["manifest"]
+    verify(data)
+    (name, path), = paths(data)
+    *saved, b = path["boots"]
+    assert name == "control" and [t["pair"]["sequence"] for t in saved] == [1, 2, 3]
+    assert b["forced"] and not any(k in b for k in ("pair", "book", "publication"))
+    order = opportunity(saved)
+    assert order == data["window"]["basis"] and order["starts"] == 12 and not order["held"] and not order["eligible"]
+    for t in saved:
+        assert not rising(t["rows"], ("queue", "handles")) and not rising(t["queues"], (1, 2, 3))
+    counts, log = b["rows"], rows(b)
+    alarm = rising(counts, ("queue", "handles"))
+    assert alarm == [(3, 1, "queue", [65, 71, 842, 849, 872])]
+    assert [r["ms"] for r in counts[1::3]] == [5277, 20751, 36338, 52137, 67860]
+    surveys = [[int(r[0]), *map(int, r[2:5])] for r in log if r[1] == "queues"]
+    assert surveys[:-1] == b["queues"] and surveys[-1] == [67844, 4, 0, 3]
+    assert not rising(surveys, (1, 2, 3))
+    assert all(not r["carry"] and r["peak"] < r["breakCount"] == 20000 for r in counts)
+    assert all(a["queue"] <= c["peak"] <= c["incoming"] for a, c in zip(counts, counts[1:]))
+    assert [int(r[4]) for r in log if r[1] == "flush"] == [r["loops"] for r in counts[1:]]
+    assert sum(r["loops"] for r in counts) == len(b["ticks"]) == 2093
+    assert sum(r["incoming"] for r in counts) == 68752 and counts[-1]["saves"] == 0
+    assert all(r[2] == "0" for r in log if r[1] == "flush")
+    assert log[-1][:2] == ["67847", "flush"] and log[-1][-1] == "False"
+
+    life = mining(path)
+    paid = dict(path, boots=saved)
+    chain = trace(paid)
+    project = allocate(paid, chain)
+    assert not chain["gaps"] and not project["gaps"] and not life["gaps"]
+    assert life["saved"] == 3 and not renewal_tickets([t["book"]["people"]["521"] for t in saved], life)
+    tool, = life["tools"]
+    assert (tool["item"], tool["gold"], tool["left"], tool["misses"]) == (1073757376, 12, 23, 24)
+    assert [(r["units"], r["gold"], r["buyer"]) for r in chain["transfers"]] == [
+        (10, 10, 530), (9, 9, 530), (10, 10, 530)]
+    sales = [r for r in chain["receipts"] if r["actor"] == 521]
+    assert [(r["units"], r["shop"], r["paid"]) for r in sales] == [(6, 65610, 6)] * 2
+    assert sum(r["fill"] for r in life["sales"] if r["buyer"] == 65610) == 12
+    used = Counter()
+    for recipe in project["attempts"]:
+        for part in recipe["inputs"]:
+            if part["source"] == "peer":
+                used[recipe["product"]] += part["consumed"]
+    assert used == {"WoodenKiteShield": 24, "Dagger": 5}
+    assert [r["settlement"]["paid"] for r in project["attempts"] if r["product"] == "WoodenKiteShield"] == [17, 21, 21]
+    opened, closed = next(samples(log)), frames(saved[-1])[1]
+    assert not any(v for k, v in difference(closed, opened).items() if k not in ("outings", "resting"))
+    assert closed["assets"] == opened["assets"] and closed["lots"] == opened["lots"]
+    for actor, cash, bank in ((521, 988, 41), (530, 886, 69)):
+        assert (cash, bank) == tuple(opened["people"][actor][k] for k in ("cash", "bank"))
+        for _, kind, _, _, _, amount, tax, _ in reversed(saved[-1]["book"]["people"][str(actor)]["live"]):
+            assert tax == 0
+            if kind == "Deposit":
+                cash += amount
+                bank -= amount
+            elif kind in ("Grant", "Sale", "Recovery"):
+                cash -= amount
+            else:
+                assert kind in ("Training", "Practice", "Purchase", "Listing")
+                cash += amount
+            assert min(cash, bank) >= 0
+        assert cash == bank == 0
+    # Work beyond G3 is observational, including any yield after the last survey.
+    left, misses = 10, 0
+    for r in reversed(log):
+        if r[1:3] == ["swing", "521"]:
+            assert r[3] == str(tool["item"]) and int(r[5]) == left and int(r[4])-left in (0, 1)
+            misses += int(r[4]) == left
+            left = int(r[4])
+    assert left == 23 and misses == 11
+    made = [v[4:8] for v in log if v[1:3] == ["made", "521"]]
+    assert made == [["IronOre", "1", "6585", "Gather"]] * 13
+    assert not any(r[1:3] == ["cash", "521"] for r in log)
+    return dict(alarm=alarm, savedNet=29, savedToolUses=left, unsavedYield=len(made), renewal=False)
+
+
 def timer_cut(stopped, earlier):
     from iron import trace
     assert not stopped["success"] and stopped["stop"] == "Growth of queue"
+    if stopped["args"]["label"] == "lw220":
+        return fixed_timer(stopped, earlier)
     if stopped["args"]["label"] == "lw213":
         return packing_timer(stopped, earlier)
     assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
