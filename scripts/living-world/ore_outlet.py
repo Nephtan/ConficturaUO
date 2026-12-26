@@ -50,7 +50,7 @@ def install(lab, meta, component=False):
     edit("WorkLots",
          ('                return FieldWork.Logger(person) && item is BaseLog;',
           '''                return (FieldWork.Logger(person) && item is BaseLog) ||
-                    (FieldWork.Miner(person) && amount == item.Amount && DailyLife.AtOreCounter(body, lot, item));'''))
+                    (FieldWork.Miner(person) && amount == item.Amount && DailyLife.AtOreCounter(body, person, lot, item));'''))
     edit("FieldWork",
          ("if (pending != null && !WorkRoute.KeepGathering(body, person, pending))",
           "if (pending != null && !WorkRoute.KeepGathering(body, person, pending) && !DailyLife.NewLoad(body, person, pending))"))
@@ -102,7 +102,7 @@ def install(lab, meta, component=False):
                     OreOutlet.Process(body, profile, trip.FinishOre))
                 {
                     if (trip.Work != WorkRoute.Need.Forge)
-                        Notice(body, "ore-outlet", "process:" + trip.FinishOre.Serial.Value);
+                        Notice(body, "ore-outlet", "process:" + trip.FinishOre.Parcel.Serial.Value);
                     work = WorkRoute.Need.Forge;
                 }
                 else
@@ -116,10 +116,11 @@ def install(lab, meta, component=False):
                 trip.Epoch == person.IntentEpoch && trip.Outlet.CanDig(body, person, goods, DateTime.UtcNow);
         }
 
-        internal static bool AtOreCounter(ResidentMobile body, WorkLot lot, Item goods)
+        internal static bool AtOreCounter(ResidentMobile body, ResidentRecord person, WorkLot lot, Item goods)
         {
             Outing trip;
-            return Days.TryGetValue(body, out trip) && trip.Outlet != null && trip.Outlet.Offered(body, lot, goods);
+            return Days.TryGetValue(body, out trip) && trip.Outlet != null &&
+                trip.Outlet.Offered(body, person, lot, goods);
         }
 
         internal static bool SellingOre(ResidentMobile body, ResidentRecord person, Item parcel)
@@ -133,7 +134,7 @@ def install(lab, meta, component=False):
     remember = "        private static bool Alternate(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now)"
     edit("DailyLife",
          ("internal int Period, Choice, Slices, Visits;",
-          "internal int Period, Choice, Slices, Visits;\n            internal OreOutlet Outlet;\n            internal Item FinishOre;"),
+          "internal int Period, Choice, Slices, Visits;\n            internal OreOutlet Outlet;\n            internal OreOutlet.Commitment FinishOre;"),
          (remember + "\n        {", lookup + remember + "\n        {\n            trip.Outlet = null;\n            trip.FinishOre = null;"),
          (search, opportunity + search), (decision, decide + decision),
          (arrive, arrive + """

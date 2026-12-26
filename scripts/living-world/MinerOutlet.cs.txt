@@ -15,17 +15,53 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private readonly ExperienceRecord m_Stall;
         private readonly Point3D m_Stand;
-        private readonly Item m_Held;
+        private readonly Commitment m_Held;
         private readonly Item m_Tool;
         private readonly long m_CollectAfter, m_CollectBy;
         private RoadGraph.Search m_Path;
         private Point3D m_Start;
         private bool m_Checked, m_Walking, m_Returning, m_Browsed;
-        private SettlementRecord m_Payment;
         private Item m_Offered;
         internal bool CheckLoad, AtCounter;
 
-        private OreOutlet(ExperienceRecord stall, Point3D stand, Item held, Item tool, DateTime now, bool carried)
+        // WorkLots.Reconcile can shrink a lot in place. Keep the actual terms of
+        // the expired parcel through the journey and any handoff to the forge.
+        internal sealed class Commitment
+        {
+            internal readonly Item Parcel;
+            private readonly int m_Units;
+            private readonly long m_Made;
+            private SettlementRecord m_Last;
+            internal string Ticket { get; private set; }
+            internal bool Sold { get; private set; }
+
+            internal Commitment(ResidentRecord person, Item goods, WorkLot lot)
+            {
+                Parcel = goods;
+                m_Units = goods.Amount;
+                m_Made = lot.MadeUtc;
+                Update(person);
+            }
+
+            internal bool Current(ResidentMobile body, ResidentRecord person)
+            {
+                return !Parcel.Deleted && Parcel.Parent == body.Backpack && Parcel.Amount == m_Units &&
+                    person.Transactions.Count > 0 && person.Transactions[person.Transactions.Count - 1] == m_Last &&
+                    m_Last.State == "Settled" && ResidentEconomy.Next(person) == Ticket &&
+                    person.Lots.Exists(l => l.Serial == Parcel.Serial && l.Source == "Smelt" && l.MadeUtc == m_Made &&
+                        l.Units == m_Units && WorkLots.Held(body, l));
+            }
+
+            // Only the caller's just-verified raw payment can advance this trip.
+            internal void Update(ResidentRecord person)
+            {
+                Sold = m_Last != null;
+                m_Last = person.Transactions[person.Transactions.Count - 1];
+                Ticket = ResidentEconomy.Next(person);
+            }
+        }
+
+        private OreOutlet(ExperienceRecord stall, Point3D stand, Commitment held, Item tool, DateTime now, bool carried)
         {
             m_Stall = stall;
             m_Stand = stand;
@@ -99,19 +135,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 (long)Mobile.BodyWeight + body.TotalWeight + extra <= WeightOverloading.GetMaxWeight(body);
         }
 
-        internal static bool Process(ResidentMobile body, ResidentRecord person, Item held)
+        internal static bool Process(ResidentMobile body, ResidentRecord person, Commitment held)
         {
-            return held != null && FieldWork.Miner(person) && WorkRoute.SaleItem(body, person) == held &&
+            return held != null && FieldWork.Miner(person) && WorkRoute.SaleItem(body, person) == held.Parcel &&
+                held.Current(body, person) &&
                 person.Lots.Count < WorkLots.Limit && FieldWork.Ore(body, person) != null && Fits(body, true);
         }
 
-        internal static OreOutlet Consider(ResidentMobile body, ResidentRecord person, DateTime now, out Item finish)
+        internal static OreOutlet Consider(ResidentMobile body, ResidentRecord person, DateTime now, out Commitment finish)
         {
             finish = null;
             ExperienceRecord last = Acquaintance.Find(person, Miss, now);
             Item goods = WorkRoute.SaleItem(body, person);
             if (last == null || !(goods is IronIngot) || goods.Serial != last.Subject || goods.Amount != last.Value ||
-                !person.Lots.Exists(l => l.Serial == goods.Serial && l.MadeUtc.ToString() == last.Fact))
+                person.Transactions.Count == 0)
+                return null;
+            WorkLot lot = person.Lots.Find(l => l.Serial == goods.Serial && l.Source == "Smelt");
+            if (lot == null || lot.Units != last.Value || lot.MadeUtc.ToString() != last.Fact)
                 return null;
             person.Memories.Remove(last);
             Report(body, "finished:" + last.Subject);
@@ -122,8 +162,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Backpack.TotalItems + ":" + body.Backpack.MaxItems);
             if (!Fits(body, true))
                 return Decline(body, Fits(body, false) ? "no-receipt-space" : "overloaded");
+            Commitment held = new Commitment(person, goods, lot);
             if (Enabled && carried)
-                finish = goods;
+                finish = held;
             ExperienceRecord stall = Acquaintance.Find(person, Lead, now);
             if (stall == null || stall.Value != body.Map.MapIndex || stall.SeenUtc > last.SeenUtc)
                 return Decline(body, "unknown");
@@ -145,7 +186,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (RoadGraph.Distance(body.Location, point) > 2 * DailyLife.WorkRadius ||
                 RoadDanger.Avoid(person, body.Map, point, now) || !RoadGraph.CanVisit(body, body.Map, point))
                 return Decline(body, "distance-or-risk");
-            OreOutlet inquiry = new OreOutlet(stall, point, goods, tool, now, carried);
+            OreOutlet inquiry = new OreOutlet(stall, point, held, tool, now, carried);
             if (carried && !inquiry.Carrying(body, person))
                 return Decline(body, "ineligible-ore");
             string load = carried ? "carried" : "field";
@@ -154,7 +195,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             // Spend the lead once, even if the trip is interrupted or the shop refuses.
             person.Memories.Remove(stall);
-            finish = goods;
+            finish = held;
             Report(body, "try:" + last.Subject + ":" + load);
             return inquiry;
         }
@@ -167,7 +208,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool CanDig(ResidentMobile body, ResidentRecord person, Item parcel, DateTime now)
         {
-            return !CheckLoad && !m_Returning && m_Held == parcel && m_Tool == FieldWork.Tool(body, true) &&
+            return !CheckLoad && !m_Returning && m_Held.Parcel == parcel && m_Held.Current(body, person) &&
+                m_Tool == FieldWork.Tool(body, true) &&
                 now.Ticks < m_Stall.ExpiresUtc && body.Map.MapIndex == m_Stall.Value &&
                 !FieldWork.Loaded(body, person) && !RoadDanger.Avoid(person, body.Map, m_Stand, now);
         }
@@ -192,9 +234,9 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        internal bool Offered(ResidentMobile body, WorkLot lot, Item item)
+        internal bool Offered(ResidentMobile body, ResidentRecord person, WorkLot lot, Item item)
         {
-            if (!AtCounter || !Raw(body, lot, item))
+            if (!AtCounter || !m_Held.Current(body, person) || !Raw(body, lot, item))
                 return false;
             m_Offered = item;
             return true;
@@ -204,9 +246,9 @@ namespace Server.Custom.Confictura.Shardfolk
         // deposit. Only the same physical counter after a paid ore unit qualifies.
         internal bool Selling(ResidentMobile body, ResidentRecord person, Item parcel)
         {
-            return m_Payment != null && m_Walking && !m_Returning && parcel == m_Held &&
+            return m_Held.Sold && m_Walking && !m_Returning && parcel == m_Held.Parcel &&
                 body.Location == m_Stand && body.Map.MapIndex == m_Stall.Value &&
-                person.Transactions[person.Transactions.Count - 1] == m_Payment && Carrying(body, person);
+                m_Held.Current(body, person) && Carrying(body, person);
         }
 
         // Called only on the usual game-thread work turn. Return false to release the outing.
@@ -217,9 +259,12 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Returning)
             {
                 Report(body, body.Location == m_Start ? "returned" : "interrupted-return");
+                Report(body, "release:" + work);
                 return false;
             }
-            if (work != WorkRoute.Need.Deliver || WorkRoute.SaleItem(body, person) != m_Held)
+            if (!m_Held.Current(body, person))
+                return Close(body, person, now, "invalidated");
+            if (work != WorkRoute.Need.Deliver || WorkRoute.SaleItem(body, person) != m_Held.Parcel)
                 return Close(body, person, now, "next:" + work);
             if (now.Ticks >= m_Stall.ExpiresUtc || RoadDanger.Avoid(person, body.Map, m_Stand, now) ||
                 !Carrying(body, person))
@@ -274,7 +319,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Report(body, "reached:" + shop.Serial.Value);
                 return true;
             }
-            string before = ResidentEconomy.Next(person);
+            string before = m_Held.Ticket;
             m_Offered = null;
             try
             {
@@ -289,10 +334,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Close(body, person, now, "refused");
             SettlementRecord paid = person.Transactions[person.Transactions.Count - 1];
             Report(body, "settled:" + paid.Item);
-            if (paid.State != "Settled" || paid.Kind != "Sale" || paid.Counterparty != shop.Serial ||
+            if (paid.Id != before || paid.State != "Settled" || paid.Kind != "Sale" || paid.Counterparty != shop.Serial ||
                 m_Offered == null || paid.Item != m_Offered.Serial)
                 return Close(body, person, now, "other-settlement");
-            m_Payment = paid;
+            m_Held.Update(person);
             return true;
         }
 

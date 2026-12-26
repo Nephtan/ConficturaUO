@@ -29,6 +29,10 @@ namespace ConficturaLab
     public static class OreChanged { public static void Rules() { BasketCases.OreTest("OreChanged"); } }
     public static class OreOccupied { public static void Rules() { BasketCases.OreTest("OreOccupied"); } }
     public static class OreIngot { public static void Rules() { BasketCases.OreTest("OreIngot"); } }
+    public static class OreMid { public static void Rules() { BasketCases.OreTest("OreMid"); } }
+    public static class OreBirth { public static void Rules() { BasketCases.OreTest("OreBirth"); } }
+    public static class OreNested { public static void Rules() { BasketCases.OreTest("OreNested"); } }
+    public static class OreDeposit { public static void Rules() { BasketCases.OreTest("OreDeposit"); } }
 
     public static partial class BasketCases
     {
@@ -86,6 +90,12 @@ namespace ConficturaLab
             shop.MoveToWorld(new Point3D(2691, 3267, 0), miner.Map);
             bool occupied = name == "OreOccupied";
             bool ingot = name == "OreIngot";
+            bool mid = name == "OreMid";
+            bool birth = name == "OreBirth";
+            bool nested = name == "OreNested";
+            bool deposit = name == "OreDeposit";
+            bool invalid = mid || birth || nested || deposit;
+            Bag bag = null;
             if (!occupied)
                 manager.Internalize();
             Static furnace = new Static(4017);
@@ -97,6 +107,8 @@ namespace ConficturaLab
             Shovel tool = null;
             string trail = "";
             int tries = 0, finished = 0, enquiries = 0, returns = 0, effects = 0, rejected = 0, sales = 0;
+            int intact = -1, returnLots = -1;
+            bool nativeSmelt = false;
             bool stop = false;
             ResidentTravel.Progress += delegate(ResidentMobile body, string what, int value)
             {
@@ -119,7 +131,16 @@ namespace ConficturaLab
                 if (detail.StartsWith("settled:")) ++sales;
                 if (detail.StartsWith("process:")) ++effects;
                 if (detail == "refused" || detail == "counter-lost") ++rejected;
-                if (detail == "returned") ++returns;
+                if (detail == "returned")
+                {
+                    ++returns;
+                    // Advance releases the same turn. Snapshot before ordinary
+                    // work can select an in-reach forge and use the next ore.
+                    intact = raw.FindAll(x => !x.Deleted && x.Parent == miner.Backpack &&
+                        x.ItemID == 0x19B9 && x.Amount == 1).Count;
+                    returnLots = person.Lots.Count;
+                    Console.WriteLine("arrived lots={0} intact={1}", returnLots, intact);
+                }
             };
 
             // A real purchase on the prepared shelf. Position the prepared load
@@ -194,6 +215,29 @@ namespace ConficturaLab
                         ((GenericSellInfo)shop.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
                         changed = true;
                     }
+                    if ((mid || birth || nested) && enquiries == 1 && !changed)
+                    {
+                        Check(miner.Location == stand && sales == 0 && parcel.Amount == 2 &&
+                            TownTrade.Offer(shop, miner, raw[0], 1) > 0, "payable before disruption");
+                        if (mid)
+                            parcel.Amount = 1;
+                        else if (birth)
+                        {
+                            WorkLot source = person.Lots.Find(x => x.Serial == parcel.Serial);
+                            long made = source.MadeUtc;
+                            --source.MadeUtc;
+                            Console.WriteLine("changed origin {0} to {1}", made, source.MadeUtc);
+                        }
+                        else
+                        {
+                            bag = new Bag();
+                            miner.Backpack.DropItem(bag);
+                            bag.DropItem(parcel);
+                        }
+                        Console.WriteLine("after inquiry held={0} amount={1} direct={2}", parcel.Serial.Value,
+                            parcel.Amount, parcel.Parent == miner.Backpack);
+                        changed = true;
+                    }
                     if (limit && rejected > 0)
                         miner.Backpack.MaxItems = full;
                     if (sales > debited)
@@ -217,28 +261,49 @@ namespace ConficturaLab
                                 "remaining delivery");
                             if (name == "OreOnce" || occupied)
                                 shop.Open = false;
+                            if (deposit)
+                            {
+                                // Separate native transaction between decisions. The next
+                                // raw unit remains in reach at a counter still willing to pay.
+                                BankChest local = new BankChest();
+                                local.MoveToWorld(miner.Location, miner.Map);
+                                Step(miner, delegate(ResidentRecord p)
+                                {
+                                    Check(TownTrade.Bank(miner, p, Waypoint.For(local)), "intervening bank receipt");
+                                });
+                                Check(person.Transactions.Count == 4 && person.Transactions[3].Kind == "Deposit" &&
+                                    person.Transactions[3].Gold == paid && Banker.GetBalance(miner) == paid &&
+                                    miner.Backpack.GetAmount(typeof(Gold)) == initial &&
+                                    TownTrade.Offer(shop, miner, raw[1], 1) > 0, "other receipt and next bid");
+                                Console.WriteLine("intervening deposit {0}, pack {1}, bank {2}", paid,
+                                    miner.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(miner));
+                                changed = true;
+                            }
                         }
                     }
-                    if (effects > 0 && (raw[0].Deleted || raw[0].ItemID != art))
+                    int first = deposit ? 1 : 0;
+                    bool releasedToForge = (nested || deposit) && returns == 1;
+                    if ((effects > 0 || releasedToForge) && (raw[first].Deleted || raw[first].ItemID != art))
                     {
                         WorkLot output = person.Lots.Find(x => x.Source == "Smelt" && x.Serial != parcel.Serial &&
                             WorkLots.Held(miner, x));
                         int yield = output == null ? 0 : output.Units;
-                        Console.WriteLine("forge {0} {1} to {2} ingots={3}", raw[0].Serial.Value, art,
-                            raw[0].Deleted ? 0 : raw[0].ItemID, yield);
-                        if (raw[0].Deleted)
+                        Console.WriteLine("forge {0} {1} to {2} ingots={3}", raw[first].Serial.Value, art,
+                            raw[first].Deleted ? 0 : raw[first].ItemID, yield);
+                        nativeSmelt = releasedToForge;
+                        if (raw[first].Deleted)
                         {
                             Check(yield == (art == 0x19B9 ? 2 : 1) && World.FindItem(output.Serial) is IronIngot,
                                 "native output");
                             return true;
                         }
-                        Check(yield == 0 && raw[0].ItemID == art - 1 && raw[0].Amount == 1 &&
-                            raw[0].Parent == miner.Backpack, "failed smelt custody");
-                        art = raw[0].ItemID;
-                        if (art == 0x19B7)
+                        Check(yield == 0 && raw[first].ItemID == art - 1 && raw[first].Amount == 1 &&
+                            raw[first].Parent == miner.Backpack, "failed smelt custody");
+                        art = raw[first].ItemID;
+                        if (releasedToForge || art == 0x19B7)
                             return true;
                     }
-                    return stop || returns > 0 && (rejected == 0 || sales > 0);
+                    return stop || returns > 0 && !releasedToForge && (rejected == 0 || sales > 0);
                 });
             }
             finally
@@ -250,25 +315,35 @@ namespace ConficturaLab
             bool blocked = name == "OreControl" || name == "OreHeavy" || name == "OreFull" || name == "OreChanged";
             bool process = name == "OreRefusal" || name == "OreNoLead" || name == "OrePayout";
             bool visit = !blocked && name != "OreNoLead";
-            int count = name == "OreOnce" || occupied || ingot ? 1 : name == "OreLoad" ? 12 : 0;
+            int count = name == "OreOnce" || occupied || ingot || deposit ? 1 : name == "OreLoad" ? 12 : 0;
             Check(finished == (name == "OreChanged" ? 0 : 1) && tries == (visit ? 1 : 0) &&
                 enquiries == tries && returns == (occupied ? 0 : tries) && sales == count && debited == count &&
-                effects == (process ? 1 : 0) && rejected == (visit && !ingot && count < 12 ? 1 : 0), "transition counts");
+                effects == (process ? 1 : 0) && rejected == (visit && !invalid && !ingot && count < 12 ? 1 : 0),
+                "transition counts");
+            Check(trail.Contains("ore-outlet/invalidated") == invalid && (!invalid || changed), "changed trip");
             Check(ingot ? changed && parcel.Deleted && trail.Contains("other-settlement") :
-                parcel.Parent == miner.Backpack && parcel.Amount == (name == "OreChanged" ? 1 : 2), "old parcel");
-            Check(stop == (blocked || occupied) &&
+                parcel.Parent == (nested ? bag : miner.Backpack) && parcel.RootParent == miner &&
+                parcel.Amount == (name == "OreChanged" || mid ? 1 : 2), "old parcel");
+            Check(stop == (blocked || occupied || mid || birth) &&
                 fragment.Parent == miner.Backpack && fragment.ItemID == 0x19B7 && fragment.Amount == 1 &&
-                person.Transactions.Count == 2 + count && TownTrade.Balance(miner) == initial + paid &&
+                person.Transactions.Count == 2 + count + (deposit ? 1 : 0) && TownTrade.Balance(miner) == initial + paid &&
                 WorkGear.Uses(tool) == 24 && (name != "OrePayout" || limit), "original goods and accounts");
             if (occupied)
                 Check(Arrivals == 1 && Glitches == 1 && miner.Location == stand && trail.Contains("no-route/") &&
                     !ResidentTravel.Busy(miner), "interrupted return");
             else if (visit)
                 Check(Steps > 0 && Arrivals >= 2 && Glitches == 0, "native public return");
-            for (int i = ingot ? 0 : count + (process ? 1 : 0); i < raw.Count; ++i)
+            for (int i = ingot ? 0 : count + (process || nativeSmelt ? 1 : 0); i < raw.Count; ++i)
                 Check(raw[i].Parent == miner.Backpack && raw[i].Amount == 1 && raw[i].ItemID == 0x19B9,
                     "untouched ore " + i);
-            if (count > 0 && !occupied)
+            if (invalid)
+            {
+                bool deliver = mid || birth;
+                Check(miner.Location == start && !ResidentTravel.Busy(miner) && nativeSmelt == !deliver &&
+                    returnLots == (deliver ? 14 : 13) && intact == raw.Count - count &&
+                    trail.Contains("ore-outlet/release:" + (deliver ? "Deliver" : "Forge")), "ordinary release");
+            }
+            if (count > 0 && !occupied && !deposit)
             {
                 Check(miner.Location == start && WorkRoute.Next(miner, person, DailyLife.Shift.Early, 0) ==
                     WorkRoute.Need.Cash && !ResidentTravel.Busy(miner), "bank handoff");

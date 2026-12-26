@@ -1145,3 +1145,7 @@ check_modes 675 CLI boundaries. Legacy lint using M1-13 with --queue-audit compi
 ## 2026-12-26 03:44 UTC · M1-19 · Hold open craft inputs separately and reconcile carried ore only on its own path
 
 The incomplete smith attempt in lw167 remains a hard stop. Four physical inputs survived, three used on a new job. A removed stack fails both metal and custody checks. Stock carries an intact load only over matching parent, asset and lot witnesses. check_provenance passed eleven archived receipts and rejected all 18 altered cold ore cases. check_work_pair still accepts lw163 and both check_work_pair and check_tool_access reject the incomplete lw167 prefix. See [MINING](MINING.md) for reproducible checks and the distinction between inventory and earned credit. No gameplay or pressure change.
+
+## 2026-12-26 03:51 UTC · M1-20 · Guard the existing delivery against changed cargo, custody and intervening receipts
+
+[Mining checkpoint](MINING.md) records the three failed assumptions in lw168. Measuring the return separately from immediate native work resolved them. lw169 passed 14 prepared cases, lw170 passed 15 with a changed-origin control. Completed component and Town overlay compiles. No ordinary outcome, gameplay adoption or permission change. One bounded fresh reverse comparison lw171 on this revision. All prior starts remain.

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T03:44:32Z",
-  "resume": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
+  "updated": "2026-12-26T03:51:29Z",
+  "resume": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
+      "next": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
       "reports": [
         "E1",
         "E2",
@@ -242,7 +242,8 @@
         "M1-16",
         "M1-17",
         "M1-18",
-        "M1-19"
+        "M1-19",
+        "M1-20"
       ]
     },
     {
@@ -758,7 +759,8 @@
         "M1-16",
         "M1-17",
         "M1-18",
-        "M1-19"
+        "M1-19",
+        "M1-20"
       ]
     },
     "professionLivelihoods": {
@@ -827,7 +829,8 @@
         "M1-16",
         "M1-17",
         "M1-18",
-        "M1-19"
+        "M1-19",
+        "M1-20"
       ]
     },
     "residentExchange": {
@@ -1144,7 +1147,8 @@
         "M1-16",
         "M1-17",
         "M1-18",
-        "M1-19"
+        "M1-19",
+        "M1-20"
       ]
     },
     "cleanShutdown": {
@@ -1611,7 +1615,8 @@
         "M1-16",
         "M1-17",
         "M1-18",
-        "M1-19"
+        "M1-19",
+        "M1-20"
       ],
       "exposure": {
         "admission": 6,
@@ -1622,7 +1627,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 only. Preserve every held comparison, including lw167. Protect the proposed third inquiry against an altered parcel or intervening payment in the existing isolated mechanism check. Recheck before ordinary exposure. No new variant, rights, prices, pressure changes or adoption.",
+      "next": "M1 only. One fresh ordinary lw171, M1-20 command and all existing pressure and custody holds. Last inquiry variant. Retain every prefix, no blind repeat, no reopened lw167. Reconstruct any changed decision, charged sale and subsequent work. Stop this approach if disproved or still unsupported. No gameplay adoption.",
       "confirmed": 0,
       "firstBreak": "At 14 lots two old ingots outranked 12 intact ore before saving. Harvest headroom ruled out even considering carried goods.",
       "pausedHypotheses": [
@@ -1714,8 +1719,8 @@
           "M1-10",
           "M1-13"
         ],
-        "proof": "lw166 prepared only",
-        "comparison": "lw167 stopped before fork. Held on incomplete attempt, no exposure.",
+        "proof": "lw166 prepared. Three failed checks lw168. lw169 and lw170 rechecked exact terms and release.",
+        "comparison": "lw167 stopped before split. lw171 final ordinary comparison with verified custody guards.",
         "adopted": false
       }
     }
@@ -3557,6 +3562,34 @@
       "gate": "reconcile",
       "problems": 2,
       "newLives": 0,
+      "adoption": false
+    },
+    "M1-20": {
+      "utc": "2026-12-26T03:51:29Z",
+      "summary": "Guard the existing delivery against changed cargo, custody and intervening receipts",
+      "receipts": [
+        "lw168.json.gz",
+        "lw169.json.gz",
+        "lw170.json.gz"
+      ],
+      "parent": "f2d34aba3e59484beeb4c40ef7d10d21a86666c6",
+      "scope": "sterile changes after contact and payment",
+      "prepared": {
+        "168": [
+          11,
+          14
+        ],
+        "169": [
+          14,
+          14
+        ],
+        "170": [
+          15,
+          15
+        ]
+      },
+      "next": "lw171",
+      "candidate": 3,
       "adoption": false
     }
   }

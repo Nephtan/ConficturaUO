@@ -106,7 +106,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
         inputs["OreTransition"] = (lab.here / "OreTransition.cs.txt").read_bytes()
         meta["cases"] = ["OreControl", "OreNoLead", "OreRefusal", "OreOnce", "OreLoad", "OrePayout",
-                         "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot"]
+                         "OreHeavy", "OreFull", "OreChanged", "OreOccupied", "OreIngot",
+                         "OreMid", "OreBirth", "OreNested", "OreDeposit"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if dialogue:
