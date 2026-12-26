@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T11:13:57Z",
-  "resume": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
+  "updated": "2026-12-26T11:32:11Z",
+  "resume": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
+      "next": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
       "reports": [
         "E1",
         "E2",
@@ -258,7 +258,8 @@
         "M1-31",
         "M1-32",
         "M1-33",
-        "M1-34"
+        "M1-34",
+        "M1-35"
       ]
     },
     {
@@ -790,7 +791,8 @@
         "M1-31",
         "M1-32",
         "M1-33",
-        "M1-34"
+        "M1-34",
+        "M1-35"
       ]
     },
     "professionLivelihoods": {
@@ -875,7 +877,8 @@
         "M1-31",
         "M1-32",
         "M1-33",
-        "M1-34"
+        "M1-34",
+        "M1-35"
       ]
     },
     "residentExchange": {
@@ -1208,7 +1211,8 @@
         "M1-30",
         "M1-31",
         "M1-33",
-        "M1-34"
+        "M1-34",
+        "M1-35"
       ]
     },
     "cleanShutdown": {
@@ -1696,7 +1700,8 @@
         "M1-31",
         "M1-32",
         "M1-33",
-        "M1-34"
+        "M1-34",
+        "M1-35"
       ],
       "exposure": {
         "admission": 6,
@@ -1707,9 +1712,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1 1/2 on the M1-33 candidate. Check status and lab first. Run predeclared lw191 once under MINING M1-34 if unstarted. Leave active work undisturbed. One fresh Umbra enrollment, same candidate, conditional return and all stops including P14. Keep every start and failure. Review first missing link or complete earned replacement, sales, shelf and custody. No adoption, reroll or expansion.",
+      "next": "M1-35, first pair one earned and one P13 censored. Check worktree and lab. Only if unstarted, run preregistered lw192 once under identical M1-33 controls. Leave any active stage alone. Third and last enrollment on this unchanged candidate. Report all three, safe closure and full renewal separately. Retain pressure and end series regardless. No fourth, no replay, no adoption, no P14 change.",
       "confirmed": 1,
-      "firstBreak": "lw190 ordinary shared G3 four unsold, prior protected minute and own inputs. Paid after real delay only. Full shelf receipts decisive. Second enrollment pending.",
+      "firstBreak": "lw191 P13 before a second mature buyer comparison or renewal, no generation 3. Retain all starters.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1873,9 +1878,31 @@
         "action": "audit two-hour fold and renewal"
       },
       "returnWindow": {
+        "cohort": [
+          "lw190",
+          "lw191",
+          "lw192"
+        ],
+        "predeclaredPair": [
+          "lw190",
+          "lw191"
+        ],
+        "addedBeforePlay": "lw192",
+        "maximum": 3,
+        "completed": [
+          "lw190"
+        ],
+        "earned": [
+          "lw190"
+        ],
+        "censored": [
+          "lw191"
+        ],
+        "candidateData": "370c8d91d3257f104225605a299cd1cabaaea846",
+        "unconditionalP14": true,
+        "adopted": false,
         "component": "lw189",
-        "first": "lw190",
-        "next": "lw191",
+        "next": "lw192",
         "heldAt": 3,
         "require": "ordinary unfinished work, 12 live smith starts, personal unsold previously posted regular iron",
         "fork": "Immediate then at least 7201s real elapsed after shared cut. No pay or work during gap.",
@@ -1884,9 +1911,7 @@
           480,
           480,
           480
-        ],
-        "unconditionalP14": true,
-        "adopted": false
+        ]
       }
     }
   },
@@ -4151,6 +4176,59 @@
         10734.594
       ],
       "adopted": false
+    },
+    "M1-35": {
+      "utc": "2026-12-26T11:32:11Z",
+      "summary": "Keep the paid nine and the P13-censored second life",
+      "receipts": [
+        "lw191.json.gz"
+      ],
+      "life": "lw-0/521",
+      "source": "fea620402e073e1e8270ec5fcc214c7eab871e2a",
+      "terminal": "P13",
+      "queue": [
+        832,
+        833,
+        834,
+        843,
+        867
+      ],
+      "clockMs": 150095,
+      "credit": 0,
+      "coldGeneration": 2,
+      "netEarned": 7,
+      "uses": 36,
+      "unsavedUses": 23,
+      "paid": 19,
+      "peerUnits": 9,
+      "filled": 10,
+      "unsavedUnits": 21,
+      "postMinuteCeilingMs": 2721.265,
+      "series": {
+        "cohort": [
+          "lw190",
+          "lw191",
+          "lw192"
+        ],
+        "predeclaredPair": [
+          "lw190",
+          "lw191"
+        ],
+        "addedBeforePlay": "lw192",
+        "maximum": 3,
+        "completed": [
+          "lw190"
+        ],
+        "earned": [
+          "lw190"
+        ],
+        "censored": [
+          "lw191"
+        ],
+        "candidateData": "370c8d91d3257f104225605a299cd1cabaaea846",
+        "unconditionalP14": true,
+        "adopted": false
+      }
     }
   }
 }

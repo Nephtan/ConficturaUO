@@ -263,10 +263,99 @@ def first_period(stopped):
                 held=ask["units"], eligibleCeilingMs=ask["eligibleCeilingMs"], exposed=False)
 
 
+def renewal_cut(data, earlier):
+    """Two saved generations and an interrupted second work period. No sibling exists."""
+    from check_cycle import mining, mining_generation, samples
+    from check_provenance import renewal_tickets
+    from iron import trace
+    from smith_inputs import allocate
+    from work_pair import frames
+    assert earlier["args"]["label"] == "lw190" and (data["args"] | {"label": "lw190"}) == earlier["args"]
+    for k in ("helperPins", "runner", "edits", "truth", "configuration", "changes", "register",
+              "coreInputs", "dependencies", "ironAsk", "oreBanks", "flow", "tradeAudit", "journey",
+              "manualWriter", "probes", "input"):
+        assert data[k] == earlier[k], k
+    admission, work, cut = data["boots"]
+    assert admission["pair"]["manifest"] != earlier["boots"][0]["pair"]["manifest"]
+    assert cut["forced"] and not any(k in cut for k in ("pair", "book", "publication"))
+    assert not any(k in data for k in ("miningCut", "workPair", "window"))
+    for saved in (admission, work):
+        mining_generation(data, saved)
+        assert not rising(saved["rows"], ("queue", "handles")) and not rising(saved["queues"], (1, 2, 3))
+    log, counts = rows(cut), cut["rows"]
+    assert counts[0]["kind"] == "started" and all(r["kind"] == "pulse" for r in counts[1:])
+    assert rising(counts, ("queue", "handles")) == [(1, 25, "queue", [832, 833, 834, 843, 867])]
+    surveys = [[int(v[0]), *map(int, v[2:5])] for v in log if v[1] == "queues"]
+    assert surveys[:-1] == cut["queues"] and surveys[-1] == [150081, 4, 0, 2]
+    assert not rising(surveys, (1, 2, 3))
+    assert all(not r["carry"] and r["peak"] < r["breakCount"] == 20000 for r in counts)
+    assert all(a["queue"] <= b["peak"] <= b["incoming"] for a, b in zip(counts, counts[1:]))
+    assert sum(r["loops"] for r in counts) == len(cut["ticks"]) == 3819
+    assert sum(r["incoming"] for r in counts) == 92238 and max(r["peak"] for r in counts) == 1103
+    assert all(v[2] == "0" for v in log if v[1] == "flush")
+    assert [int(v[4]) for v in log if v[1] == "flush"] == [r["loops"] for r in counts[1:]]
+    assert log[-1] == ["150081", "flush", "0", "10000000", "93", "False"]
+    assert counts[-1]["ms"] == 150095 and counts[-1]["saves"] == 0
+
+    life = mining(data)
+    assert not life["gaps"] and life["saved"] == 2
+    assert renewal_tickets([b["book"]["people"]["521"] for b in (admission, work)], life) == []
+    tool, = life["tools"]
+    assert (tool["item"], tool["gold"], tool["left"], tool["misses"]) == (1073757464, 12, 36, 20)
+    shop, street = life["sales"]
+    assert (shop["gold"], shop["fill"], shop["buyer"]) == (10, 10, 65610)
+    assert (street["gold"], street["item"], street["buyer"]) == (9, 1073760872, 530)
+    prefix = dict(data, boots=[admission, work])
+    settled = trace(prefix)
+    used = allocate(prefix, settled)
+    shield, dagger = used["attempts"][-2:]
+    assert not settled["gaps"] and not used["gaps"] and not used["openIron"]
+    assert [(r["product"], v["consumed"]) for r in used["attempts"] for v in r["inputs"]
+            if v["source"] == "peer" and v["item"] == street["item"]] == [("WoodenKiteShield", 8), ("Dagger", 1)]
+    assert shield["settlement"]["paid"] == 21 and dagger["settlement"] is None
+    closed = frames(work)[1]
+    first, *_, last = list(samples(log))
+    assert first["lots"] == closed["lots"] and first["assets"] == closed["assets"]
+    assert first["assets"][dagger["completed"]][:2] == ("530", "bank")
+    assert first["assets"][1073760663][3:6] == ("IronOre", "1", "6583")
+    for state in (closed, first, last):
+        assert (state["people"][521]["cash"], state["people"][521]["bank"]) == (988, 19)
+
+    partial = trace(data)
+    assert partial["gaps"] == [(2, "missing closing observation")]
+    sold, open_ask = partial["asks"]
+    assert sold["transferHook"] and sold["qualifiedOrPaid"] == [530]
+    assert open_ask["item"] == 1073756217 and open_ask["end"] == "interrupted"
+    assert open_ask["eligibleCeilingMs"] == 2721.265 and not open_ask["qualifiedOrPaid"]
+    assert open_ask["residentWindowChecks"] == {"current": 2}
+    current = [int(r[5])-int(r[3]) for r in log if r[1:3] == ["listing", "521"] and r[11] == "current"]
+    assert max(current) == 609106915
+    comparisons = [(r[2], int(r[5])-int(r[4])) for r in log if r[1] == "contact" and r[3] == "521" and r[6] == "compare"]
+    assert comparisons == [("542", 2086463), ("542", 424171575)]
+    assert last["ms"] == 150071 and last["assets"][tool["item"]][7] == "23"
+    ingots = partial["remainingTracedIron"]
+    assert {k: x["units"] for k, x in ingots.items()} == {1073756217: 10, 1073756240: 9, 1073756266: 2}
+    assert 1073760663 in ingots[open_ask["item"]]["ore"]
+    assert all(last["assets"][k][3:5] == ("IronIngot", str(x["units"])) for k, x in ingots.items())
+    assert last["assets"][1073756201][3:6] == ("IronOre", "1", "6583")
+    inputs = [r["production"] for r in partial["receipts"] if r["actor"] == 521]
+    inputs += [partial["transfers"][0]["production"], *ingots.values()]
+    fragment, = partial["extraction"]["remainingOre"].values()
+    charged = [v for lot in inputs+[fragment] for v in lot["charged"]]
+    assert len(charged) == len(set(v[:2] for v in charged)) == 27
+    assert sum(2*r["units"]+r["lostHalfIngots"] for r in inputs)+fragment["loss"]+1 == 108
+    ticks = sorted(cut["ticks"])
+    return dict(saved=2, net=7, postMinuteCeilingMs=open_ask["eligibleCeilingMs"],
+                timer=[[r[k] for k in ("ms", "queue", "incoming", "peak")] for r in counts[-5:]],
+                loopMs=[ticks[(len(ticks)*q-1)//100]/10000 for q in (95, 99, 100)])
+
+
 def timer_cut(stopped, earlier):
     from iron import trace
     assert not stopped["success"] and stopped["stop"] == "Growth of queue"
     assert stopped["dataTree"] == earlier["dataTree"] and earlier["success"]
+    if stopped["args"]["label"] == "lw191":
+        return renewal_cut(stopped, earlier)
     if stopped["args"]["label"] == "lw180":
         return first_period(stopped)
     admission, *work, b = stopped["boots"]
