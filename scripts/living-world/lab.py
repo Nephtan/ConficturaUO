@@ -956,6 +956,20 @@ def launch(meta, args, env, index, write):
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
 
+def continuation_room(used):
+    # The same closed-generation checks apply before opening either matched continuation.
+    preflight()
+    available(port)
+    require(used + usage([stage]) + 600*MiB < 4*GiB, "Insufficient continuation space")
+
+
+def follow_production(meta):
+    from check_cycle import follow_miner
+    decision = meta["miningCut"] = follow_miner(meta)
+    print("Mining checkpoint", decision, flush=True)
+    return decision["continue"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
@@ -1066,7 +1080,7 @@ def main():
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.ore_pair or (args.probe == "Town" and args.world == "frozen" and args.cold and
                                   args.continuity and args.journey and args.tool_access and args.trade_audit and
-                                  args.keep_register and args.pair_work and args.common == 1 and not args.follow_miner and
+                                  args.keep_register and args.pair_work and args.common == (2 if args.follow_miner else 1) and
                                   not args.refill_pair and not args.request_gate and args.district is None and
                                   not args.profile and not args.drain and not args.queue_audit and __debug__),
             "One matched Umbra ore outing only")
@@ -1106,7 +1120,9 @@ def main():
     require(not args.common or args.pair_work, "A common prefix requires a matched work trial")
     require(not args.pair_work or (args.cycle and args.slots and args.checkout and args.people == 4 and
                                    not args.compare and not args.overlay and args.source == "HEAD" and
-                                   0 <= args.common < args.periods), "Work comparison bounds")
+                                  (0 <= args.common < args.periods or
+                                   (args.ore_pair and args.follow_miner and args.common == args.periods == 2))),
+            "Work comparison bounds")
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
@@ -1251,12 +1267,12 @@ def main():
                 catalog_pair.compare(sys.modules[__name__], args, meta, env)
             elif args.pair_work:
                 import work_pair
-                work_pair.compare(sys.modules[__name__], args, meta, env)
+                work_pair.compare(sys.modules[__name__], args, meta, env, used)
             elif args.cold and args.probe != "Visit":
                 final_read = args.periods + int(args.cycle)
                 index = 1
                 if args.follow_miner:
-                    from check_cycle import follow_miner, mining_generation
+                    from check_cycle import mining_generation
                     from check_trade_audit import imports, roles, rows
                     mining_generation(meta, meta["boots"][0])
                     _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
@@ -1275,15 +1291,9 @@ def main():
                         event = meta["boots"][-1]
                         event["previous"] = verify_pair(previous=True)
                         mining_generation(meta, event)
-                        if index == args.periods:
-                            decision = meta["miningCut"] = follow_miner(meta)
-                            print("Mining checkpoint", decision, flush=True)
-                            if decision["continue"]:
-                                # Both processes are closed. Open the same generation for one new bounded block.
-                                preflight()
-                                available(port)
-                                require(used + usage([stage]) + 600*MiB < 4*GiB, "Insufficient continuation space")
-                                final_read += args.periods
+                        if index == args.periods and follow_production(meta):
+                            continuation_room(used)
+                            final_read += args.periods
                     index += 1
             meta["endMiB"] = round(usage([stage])/MiB, 1)
             meta["success"] = True

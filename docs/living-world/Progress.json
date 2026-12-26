@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T01:41:16Z",
-  "resume": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
+  "updated": "2026-12-26T01:46:37Z",
+  "resume": "Run lw162 alone, conditional matched follow, control first. Enforce the normal generation 3 gate, stop on any alarm and keep all arms. Require observed choice, actual payment, costs, renewed work and cold custody. 0/2.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
+      "next": "Run lw162 alone, conditional matched follow, control first. Enforce the normal generation 3 gate, stop on any alarm and keep all arms. Require observed choice, actual payment, costs, renewed work and cold custody. 0/2.",
       "reports": [
         "E1",
         "E2",
@@ -235,7 +235,8 @@
         "M1-9",
         "M1-10",
         "M1-11",
-        "M1-12"
+        "M1-12",
+        "M1-13"
       ]
     },
     {
@@ -744,7 +745,8 @@
         "M1-9",
         "M1-10",
         "M1-11",
-        "M1-12"
+        "M1-12",
+        "M1-13"
       ]
     },
     "professionLivelihoods": {
@@ -806,7 +808,8 @@
         "M1-9",
         "M1-10",
         "M1-11",
-        "M1-12"
+        "M1-12",
+        "M1-13"
       ]
     },
     "residentExchange": {
@@ -1111,7 +1114,8 @@
         "M1-8",
         "M1-10",
         "M1-11",
-        "M1-12"
+        "M1-12",
+        "M1-13"
       ]
     },
     "cleanShutdown": {
@@ -1571,7 +1575,8 @@
         "M1-9",
         "M1-10",
         "M1-11",
-        "M1-12"
+        "M1-12",
+        "M1-13"
       ],
       "exposure": {
         "admission": 6,
@@ -1582,7 +1587,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-13. Ordinary controlled opportunity after failed delivery. Try eligible carried ore before digging, separate refusal, capacity and timing. Conditional matched continuation only at a verified productive generation 3. Preserve both prior zero-exposure starts. 0/2.",
+      "next": "Run lw162 alone, conditional matched follow, control first. Enforce the normal generation 3 gate, stop on any alarm and keep all arms. Require observed choice, actual payment, costs, renewed work and cold custody. 0/2.",
       "confirmed": 0,
       "firstBreak": "Unsold finished goods, two real expiries and no subsequent productive change. No missed eligible customer established.",
       "pausedHypotheses": [
@@ -1657,6 +1662,14 @@
         "exposed": 0,
         "adopted": false,
         "scope": "one in-person public inquiry after expiry, consider owned full ore first in a new conditional comparison"
+      },
+      "lateComparison": {
+        "label": "lw162",
+        "common": 2,
+        "order": "forward",
+        "active": "isolated only",
+        "planned": true,
+        "adopted": false
       }
     }
   },
@@ -3375,6 +3388,17 @@
       ],
       "chargesLeft": 29,
       "verifiedRenewals": 0
+    },
+    "M1-13": {
+      "utc": "2026-12-26T01:46:37Z",
+      "summary": "Limit the second block to productive work and prefer ore already carried",
+      "receipts": [],
+      "control": "ordinary",
+      "trial": "eligible held load first",
+      "common": 2,
+      "order": "forward",
+      "trace": "conditional",
+      "adopted": false
     }
   }
 }

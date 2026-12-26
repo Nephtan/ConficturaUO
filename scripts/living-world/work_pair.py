@@ -19,7 +19,8 @@ def identity(frame):
 
 def policy(options):
     if options.get("ore_pair"):
-        assert options["tool_access"] and options["trade_audit"] and options["journey"] and options["common"] == 1
+        assert options["tool_access"] and options["trade_audit"] and options["journey"]
+        assert options["common"] == (2 if options.get("follow_miner") else 1)
         return "outlet"
     if options.get("refill_pair"):
         assert options["tool_access"] and options["trade_audit"] and options["common"] == 1
@@ -30,19 +31,23 @@ def policy(options):
     return "access" if options.get("tool_access") else "recover"
 
 
-def compare(lab, args, meta, env):
+def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()
     env[setting] = "0"
     current = meta["boots"][0]["pair"]
     prior = frames(meta["boots"][0])[1]
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
+    if args.follow_miner:
+        from check_cycle import mining_generation
+        lab.require(flag == "outlet" and args.common == args.periods == 2, "Conditional fork only")
+        mining_generation(meta, meta["boots"][0])
     if args.trade_audit:
         from check_trade_audit import imports, roles, rows
         _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
         lab.require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
 
-    def child(write, parent, closed):
+    def child(write, parent, closed, arm=None):
         lab.require(lab.verify_pair() == parent, "Work source drift")
         index = len(meta["boots"])
         lab.launch(meta, args, env, index, write)
@@ -58,10 +63,21 @@ def compare(lab, args, meta, env):
             previous = event["previous"] = lab.verify_pair(previous=True)
             lab.require(previous == (parent if write else meta["boots"][-2]["previous"]),
                         "Changed previous mining generation")
+        if args.follow_miner and write:
+            history = meta if arm is None else arm_path(meta, arm)
+            mining_generation(history, history["boots"][-1])
         return saved, end
 
     for _ in range(args.common):
         current, prior = child(True, current, prior)
+    last_period = args.periods
+    if args.follow_miner:
+        if not lab.follow_production(meta):
+            # No eligible continuation. Preserve the normal cold reader and no arms.
+            child(False, current, prior)
+            return
+        lab.continuation_room(used)
+        last_period += args.periods
     origin = Parent(lab, current, expected=args.common + 1)
     match = meta["workPair"] = dict(driver=lab.sha(Path(__file__)), parent=origin.pair, arms=[],
                                     files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
@@ -71,26 +87,31 @@ def compare(lab, args, meta, env):
     for i, name in enumerate(order):
         if i:
             origin.restore(lab, current)
+            if args.follow_miner:
+                lab.continuation_room(used)
         env[setting] = str(int(name == flag))
         current, last = origin.pair, prior
         arm = dict(name=name, start=current, indices=[])
         match["arms"].append(arm)
-        for period in range(args.common, args.periods + 1):
+        for period in range(args.common, last_period + 1):
             arm["indices"].append(len(meta["boots"]))
-            current, last = child(period < args.periods, current, last)
+            current, last = child(period < last_period, current, last, arm)
         arm["end"] = current
 
 
-def paths(data):
+def arm_path(data, arm):
     # Each arm includes a common prefix for within-person comparisons only. Never pool the prefix twice.
-    match = data["workPair"]
-    for arm in match["arms"]:
-        events = data["boots"][:data["args"]["common"] + 1]
-        events += [data["boots"][i] for i in arm["indices"] if i < len(data["boots"])]
-        trial = deepcopy({k: v for k, v in data.items() if k not in ("workPair", "boots")})
-        trial["boots"] = deepcopy(events)
-        trial["success"] = data["success"] and "end" in arm
-        for i, event in enumerate(trial["boots"]):
-            event["physicalIndex"] = event["index"]
-            event["index"] = i
-        yield arm["name"], trial
+    events = data["boots"][:data["args"]["common"] + 1]
+    events += [data["boots"][i] for i in arm["indices"] if i < len(data["boots"])]
+    trial = deepcopy({k: v for k, v in data.items() if k not in ("workPair", "boots")})
+    trial["boots"] = deepcopy(events)
+    trial["success"] = data["success"] and "end" in arm
+    for i, event in enumerate(trial["boots"]):
+        event["physicalIndex"] = event["index"]
+        event["index"] = i
+    return trial
+
+
+def paths(data):
+    for arm in data["workPair"]["arms"]:
+        yield arm["name"], arm_path(data, arm)

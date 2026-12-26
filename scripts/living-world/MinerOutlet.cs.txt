@@ -1,4 +1,4 @@
-// Disposable M1 comparison. One extra field visit after an unsuccessful listing.
+// Disposable M1 comparison. Try intact ore in hand before making an extra field visit.
 // A retail shelf is a reason to inquire in person. It is never a buying quote.
 using System;
 using Server.Items;
@@ -16,19 +16,22 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Point3D m_Stand;
         private readonly Item m_Held;
         private readonly Item m_Tool;
-        private readonly long m_CollectAfter;
+        private readonly long m_CollectAfter, m_CollectBy;
         private RoadGraph.Search m_Path;
         private Point3D m_Start;
         private bool m_Checked, m_Walking, m_Returning, m_Browsed;
-        internal bool VisitedField, AtCounter;
+        internal bool CheckLoad, AtCounter;
 
-        private OreOutlet(ExperienceRecord stall, Point3D stand, Item held, Item tool, DateTime now)
+        private OreOutlet(ExperienceRecord stall, Point3D stand, Item held, Item tool, DateTime now, bool carried)
         {
             m_Stall = stall;
             m_Stand = stand;
             m_Held = held;
             m_Tool = tool;
-            m_CollectAfter = now.Ticks;
+            // Existing unprocessed work from this tool visit and a new load are disjoint choices.
+            m_CollectAfter = carried ? stall.SeenUtc : now.Ticks;
+            m_CollectBy = carried ? now.Ticks : stall.ExpiresUtc;
+            CheckLoad = carried;
         }
 
         private static void Report(ResidentMobile body, string detail)
@@ -102,8 +105,9 @@ namespace Server.Custom.Confictura.Shardfolk
             Item tool = FieldWork.Tool(body, true);
             if (tool == null || tool.Serial != toolId || WorkGear.Uses(tool) <= 0)
                 return Decline(body, "tool");
-            if (FieldWork.Loaded(body, person) || FieldWork.Ore(body, person) != null)
-                return Decline(body, "room-or-ore");
+            if (FieldWork.Loaded(body, person))
+                return Decline(body, "room");
+            bool carried = FieldWork.Ore(body, person) != null;
             if (TownTrade.Balance(body) - cost < TradeBook.Reserve(person) ||
                 (long)retail * WorkGear.Uses(tool) <= cost)
                 return Decline(body, "cost");
@@ -111,13 +115,17 @@ namespace Server.Custom.Confictura.Shardfolk
             if (RoadGraph.Distance(body.Location, point) > 2 * DailyLife.WorkRadius ||
                 RoadDanger.Avoid(person, body.Map, point, now) || !RoadGraph.CanVisit(body, body.Map, point))
                 return Decline(body, "distance-or-risk");
-            Report(body, "possible:" + stall.Subject + ":" + toolId + ":" + WorkGear.Uses(tool));
+            OreOutlet inquiry = new OreOutlet(stall, point, goods, tool, now, carried);
+            if (carried && !inquiry.Carrying(body, person))
+                return Decline(body, "ineligible-ore");
+            string load = carried ? "carried" : "field";
+            Report(body, "possible:" + stall.Subject + ":" + toolId + ":" + WorkGear.Uses(tool) + ":" + load);
             if (!Enabled)
                 return null;
             // Spend the lead once, even if the trip is interrupted or the shop refuses.
             person.Memories.Remove(stall);
-            Report(body, "try:" + last.Subject);
-            return new OreOutlet(stall, point, goods, tool, now);
+            Report(body, "try:" + last.Subject + ":" + load);
+            return inquiry;
         }
 
         private static OreOutlet Decline(ResidentMobile body, string why)
@@ -128,14 +136,15 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool CanDig(ResidentMobile body, ResidentRecord person, Item parcel, DateTime now)
         {
-            return !VisitedField && !m_Returning && m_Held == parcel && m_Tool == FieldWork.Tool(body, true) &&
+            return !CheckLoad && !m_Returning && m_Held == parcel && m_Tool == FieldWork.Tool(body, true) &&
                 now.Ticks < m_Stall.ExpiresUtc && body.Map.MapIndex == m_Stall.Value &&
                 !FieldWork.Loaded(body, person) && !RoadDanger.Avoid(person, body.Map, m_Stand, now);
         }
 
         internal bool Raw(ResidentMobile body, WorkLot lot, Item item)
         {
-            return lot.Source == "Gather" && lot.MadeUtc >= m_CollectAfter && WorkLots.Held(body, lot) &&
+            return lot.Source == "Gather" && lot.MadeUtc >= m_CollectAfter && lot.MadeUtc < m_CollectBy &&
+                WorkLots.Held(body, lot) &&
                 item != null && item.GetType() == typeof(IronOre) && item.ItemID == 0x19B9 && item.Amount == lot.Units &&
                 item.Parent == body.Backpack && item.Visible && item.Movable && item.LootType == LootType.Regular &&
                 !item.Insured && !item.Nontransferable && !item.QuestItem && !item.IsLockedDown && !item.IsSecure &&

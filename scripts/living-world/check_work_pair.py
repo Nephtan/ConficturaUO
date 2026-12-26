@@ -28,13 +28,30 @@ def verify(data):
     args = data["args"]
     common = args["common"]
     flag = policy(args)
+    conditional = args.get("follow_miner")
+    end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
-    assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < args["periods"]
+    assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < end
+    if conditional:
+        assert flag == "outlet" and common == args["periods"] == 2 and args["seconds"] == 480
+        assert all(b["access"] for b in data["boots"])
+        if "miningCut" in data:
+            original = {k: v for k, v in data.items() if k != "workPair"}
+            original.update(boots=data["boots"][:common+1], success=False)
+            assert cycle.follow_miner(original) == data["miningCut"]
     prefix = data["boots"][:common+1]
     assert all(b["index"] == i and b["save"] and not b[flag] for i, b in enumerate(prefix))
     if "workPair" not in data:
-        assert not data["success"] and len(prefix) == len(data["boots"])
+        if conditional and "miningCut" in data and not data["miningCut"]["continue"]:
+            if data["success"]:
+                assert cycle.work_blocks(data) == 1 and not data["boots"][-1][flag]
+            else:
+                assert len(data["boots"]) in (common+1, common+2)
+        else:
+            assert not data["success"] and len(prefix) == len(data["boots"])
         return
+    if conditional:
+        assert data["miningCut"]["continue"] and data["miningCut"]["parent"] == prefix[-1]["pair"]
     fork = data["workPair"]
     order = ["control", flag]
     if args["pair_work"] == "reverse":
@@ -53,19 +70,22 @@ def verify(data):
                 break
             b = data["boots"][pos]
             assert b["index"] == pos and b[flag] == (arm["name"] == flag)
-            assert b["save"] == (j + common < args["periods"])
+            assert b["save"] == (j + common < end)
             if "pair" in b:
                 assert b["save"] and b["pair"]["sequence"] == last["sequence"] + 1
                 last = b["pair"]
             cursor += 1
         if "end" in arm:
-            assert last == arm["end"] and len(arm["indices"]) == args["periods"] - common + 1
+            assert last == arm["end"] and len(arm["indices"]) == end - common + 1
             assert not data["boots"][cursor-1]["save"]
         else:
             assert not data["success"]
     assert cursor == len(data["boots"])
     if data["success"]:
         assert len(fork["arms"]) == 2 and all("end" in a for a in fork["arms"])
+        if conditional:
+            for _, trial in paths(data):
+                assert cycle.work_blocks(trial) == 2
         reference = frames(prefix[-1])[1]
         for arm in fork["arms"]:
             start = frames(data["boots"][arm["indices"][0]])[0]
@@ -238,6 +258,8 @@ def report(data):
                    arms=paired, sameElapsed=shared)
     if "workPair" not in data or not data["workPair"]["arms"]:
         summary["beforeFork"] = audit_path(data)
+        if data["success"]:
+            assert not summary["beforeFork"]["gaps"]
         return summary
     arms = dict(paths(data))
     for name, arm in arms.items():

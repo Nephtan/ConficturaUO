@@ -45,7 +45,7 @@ def install(lab, meta):
                 OreOutlet.Expired(offer, now);
             Leave(body);
             return null;"""))
-    # Preserve stock and ordinary buyer priority. Only already-owned, newly extracted large ore is in scope.
+    # Preserve stock and ordinary buyer priority. One eligible load of intact personally worked ore.
     edit("WorkLots",
          ('                return FieldWork.Logger(person) && item is BaseLog;',
           '''                return (FieldWork.Logger(person) && item is BaseLog) ||
@@ -74,7 +74,7 @@ def install(lab, meta):
             {
                 if (!market || work != WorkRoute.Need.Deliver || trip.Choice != 0)
                     trip.Outlet = null;
-                else if (trip.Outlet.VisitedField)
+                else if (trip.Outlet.CheckLoad)
                 {
                     if (trip.Outlet.Advance(body, profile, now))
                     {
@@ -112,4 +112,4 @@ def install(lab, meta):
          (search, opportunity + search), (decision, decide + decision),
          (arrive, arrive + """
                 if (trip.Outlet != null && work == WorkRoute.Need.Mine)
-                    trip.Outlet.VisitedField = true;"""))
+                    trip.Outlet.CheckLoad = true;"""))
