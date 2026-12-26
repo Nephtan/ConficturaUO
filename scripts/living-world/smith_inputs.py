@@ -130,6 +130,95 @@ def allocate(data, lineage=None):
     return dict(acquired=origins, attempts=entries, openIron=inventory, extraction=sources, checkpoints=checks, gaps=gaps)
 
 
-if __name__ == "__main__":
+def supplier_history(folder):
+    """M1 through lw181. Reconcile both ends of each saved peer lot once, including common prefixes."""
+    from check_cycle import mining
+    from work_pair import paths
+    from math import ceil
+    totals, lots, physical = Counter(), {}, {}
+    for n in (151, 152, 153, 155, 156, 158, 159, 160, 161, 162, 163, 167, 171, 174, 180, 181):
+        data = read(folder / ("lw%d.json.gz" % n))
+        # Separate recount in physical order, before the common boots are duplicated.
+        for index, boot in enumerate(data["boots"]):
+            pending = {}
+            for line in boot.get("town", []):
+                r = line.split("\t")
+                if r[1] != "direct" or r[3] != "521":
+                    continue
+                key = tuple(r[2:8])
+                buyer, seller = map(int, r[11:13])
+                units, gold = map(int, r[6:8])
+                if r[8] == "before":
+                    assert key not in pending and r[9:11] == ["False", "True"]
+                    pending[key] = buyer - gold, seller + gold
+                elif r[8] == "paid":
+                    assert pending.pop(key) == (buyer, seller) and r[9:11] == ["True", "False"]
+                    assert r[2] == "530" and r[5] == "IronIngot"
+                    stamp = n, index, int(r[0]), int(r[4])
+                    assert stamp not in physical
+                    physical[stamp] = units, gold
+            assert not pending
+        arms = paths(data) if "workPair" in data else [("life", data)]
+        totals["starts"] += 1
+        for name, trial in arms:
+            account = mining(trial)
+            assert account["saved"] and not account["gaps"] and account["miner"] == 521
+            saved = dict(trial, boots=trial["boots"][:account["saved"]])
+            sales = [s for s in account["sales"] if s["via"] == "peer"]
+            totals["paths"] += 1
+            print(n, name, "saved", len(saved["boots"]), "peer", len(sales),
+                  "net", account["statements"][-1]["netEarned"])
+            if not sales:
+                continue
+            lineage = trace(saved)
+            use = allocate(saved, lineage)
+            assert not lineage["gaps"] and not use["gaps"]
+            assert [(t["gold"], t["uses"]) for t in account["tools"]] == [(12, 50)]
+            assert len({s["item"] for s in sales}) == len(sales)
+            for s in sales:
+                assert s["traced"] and s["buyer"] == 530 and s["product"] == "IronIngot"
+                boot, ms = s["at"]
+                key = n, saved["boots"][boot].get("physicalIndex", boot), ms, s["item"]
+                charges = len(s["extraction"])
+                wear = Fraction(12 * charges, 50)
+                assert wear == Fraction(s["wear"])
+                residual = use["openIron"].get(s["item"])
+                if residual:
+                    assert residual["provider"] == 521 and residual["source"] == "peer"
+                left = residual["units"] if residual else 0
+                outputs = []
+                for r in use["attempts"]:
+                    units = sum(w["consumed"] for w in r["inputs"] if w["source"] == "peer"
+                                and w["provider"] == 521 and w["item"] == s["item"])
+                    if not units:
+                        continue
+                    assert (r["boot"], r["ms"]) >= (boot, ms)
+                    paid = r["settlement"]
+                    assert not paid or (r["completed"] and paid["kind"] == "Sale")
+                    outputs.append((r["product"], units, r["completed"], paid["paid"] if paid else 0))
+                assert sum(x[1] for x in outputs) + left == s["units"]
+                outcome = s["units"], s["gold"], charges, outputs, left
+                if key in lots:
+                    # Reject divergent fates. Never choose the more successful arm.
+                    assert lots[key] == outcome
+                    continue
+                lots[key] = outcome
+                print(key, outcome, "wear", wear)
+                totals.update(dict(units=s["units"], payments=s["gold"], charges=charges, left=left,
+                                   wear=wear, illustration=ceil(wear)+1))
+                for product, consumed, made_id, received in outputs:
+                    totals[product + "/used"] += consumed
+                    totals[product + "/made"] += int(bool(made_id))
+                    totals[product + "/paid"] += received
+                    totals[product + "/failed"] += int(not made_id)
+    assert physical == {key: value[:2] for key, value in lots.items()}
+    assert (len(lots), totals["units"], totals["payments"], totals["charges"], totals["left"]) == (8, 72, 16, 44, 2)
+    print(len(lots), dict(totals))
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--supplier-history"]:
+    from pathlib import Path
+    supplier_history(Path(__file__).resolve().parents[2] / "docs/living-world/evidence")
+elif __name__ == "__main__":
     for name in sys.argv[1:]:
         print(json.dumps(allocate(through_save(read(name))), default=str, indent=2))

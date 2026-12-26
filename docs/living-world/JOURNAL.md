@@ -1177,3 +1177,7 @@ Disposable personal evidence and negative controls in [MINING](MINING.md#m1-24--
 ## 2026-12-26 06:02 UTC · M1-26 · Verify each route at the new P14 cut and retire the unexposed comparison
 
 [lw181](evidence/lw181.json.gz) on c2cae63e ended with seven claims, three releases and four actors still walking. 78 verified steps and no indication of a stuck leg before the unconditional stop. The miner had no tool purchase before the cut. 797 shared creature callbacks per returned sample, no changing contribution to volume here. Two starts without a revisit. [MINING](MINING.md) holds the pivot and the contrary results from previous lives. Zero work saves, no new guard permission.
+
+## 2026-12-26 06:16 UTC · M1-27 · Separate the retail threshold, peer terms and paid production
+
+[Mining evidence](MINING.md#m1-27--how-much-is-the-next-sale-worth) and [lw182](evidence/lw182.json.gz). All 27 sterile controls passed. Retail affects Mine or Forge versus Deliver for an unchanged three, with 2g publication in either case. At 14 lots both carry decisions fail. A real accessible bid still takes priority. Independent direct and production joins agree on eight saved peer transfers of 72 units, 16g paid, 44 attributable charges, 10.56g allocated wear. No new ordinary start or gameplay change. No release credit.

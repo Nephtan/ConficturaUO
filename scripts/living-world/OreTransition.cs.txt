@@ -40,6 +40,10 @@ namespace ConficturaLab
     public static class OreExpired { public static void Rules() { BasketCases.OreTest("OreExpired"); } }
     public static class OreSplit { public static void Rules() { BasketCases.OreTest("OreSplit"); } }
     public static class OreLost { public static void Rules() { BasketCases.OreTest("OreLost"); } }
+    public static class OreValueTwo { public static void Rules() { BasketCases.OreTest("OreValueTwo"); } }
+    public static class OreValueThree { public static void Rules() { BasketCases.OreTest("OreValueThree"); } }
+    public static class OreValueCheap { public static void Rules() { BasketCases.OreTest("OreValueCheap"); } }
+    public static class OreValueBid { public static void Rules() { BasketCases.OreTest("OreValueBid"); } }
 
     public static partial class BasketCases
     {
@@ -50,10 +54,10 @@ namespace ConficturaLab
             public override List<GenericBuyInfo> BuyInfo { get { return m_Rows; } }
             public override IShopSellInfo SellInfo { get { return m_Bids; } }
 
-            public OreBook(bool lead, bool accepts)
+            public OreBook(bool lead, bool accepts, int retail)
             {
                 m_Rows.Add(new GenericBuyInfo(typeof(Shovel), 12, 2, 0xF39, 0));
-                m_Rows.Add(new GenericBuyInfo(typeof(IronIngot), 5, 65, 0x1BF2, 0));
+                m_Rows.Add(new GenericBuyInfo(typeof(IronIngot), retail, 65, 0x1BF2, 0));
                 if (lead)
                     m_Rows.Add(new GenericBuyInfo(typeof(IronOre), 5, 67, 0x19B9, 0));
                 if (accepts)
@@ -70,7 +74,11 @@ namespace ConficturaLab
             protected override List<SBInfo> SBInfos { get { return m_Books; } }
             public override int GetPriceScalar() { return 100; }
             public override bool CheckVendorAccess(Mobile visitor) { return Open && !visitor.Blessed; }
-            public override void InitSBInfo() { m_Books.Add(new OreBook(m_Case != "OreNoLead", m_Case != "OreRefusal")); }
+            public override void InitSBInfo()
+            {
+                m_Books.Add(new OreBook(m_Case != "OreNoLead", m_Case != "OreRefusal",
+                    m_Case == "OreValueCheap" ? 3 : 5));
+            }
             internal OreShop(string name) : base(Serial.NewMobile)
             {
                 m_Case = name;
@@ -79,6 +87,58 @@ namespace ConficturaLab
                 LoadSBInfo();
             }
             public OreShop(Serial serial) : base(serial) {}
+        }
+
+        private static void ValueTest(string name, ResidentMobile miner, ResidentRecord p, OreShop shop,
+            IronIngot parcel, Shovel tool, IronOre fragment)
+        {
+            bool bid = name == "OreValueBid";
+            if (bid)
+                ((GenericSellInfo)shop.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+            int retail = MerchantWork.Ask(typeof(IronIngot));
+            int amount = parcel.Amount;
+            int current = TownTrade.Offer(shop, miner, parcel, amount);
+            long balance = TownTrade.Balance(miner);
+            bool keep = name == "OreValueTwo" || name == "OreValueCheap";
+            Console.WriteLine("value units={0} retail={1} replacement={2} bid={3} funds={4} reserve={5} keep={6}",
+                amount, retail, WorkGear.Replacement(p, tool), current, balance, TradeBook.Reserve(p),
+                WorkRoute.KeepGathering(miner, p, parcel));
+            Check(p.Lots.Count == 1 && WorkRoute.SaleItem(miner, p) == parcel && parcel.Parent == miner.Backpack &&
+                balance > TradeBook.Reserve(p) && !FieldWork.Loaded(miner, p) && FieldWork.Tool(miner, true) == tool &&
+                WorkGear.Replacement(p, tool) == 12 && retail == (name == "OreValueCheap" ? 3 : 5) &&
+                (bid ? current > 0 : current == 0) && WorkRoute.KeepGathering(miner, p, parcel) == keep, "reference");
+            Choices(miner, p, "lot", keep ? WorkRoute.Need.Mine : WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+            bool posted = false;
+            DateTime now = DateTime.UtcNow;
+            ResidentEconomy.OfferStock(miner, p, now, ref posted);
+            ResidentEconomy.StreetOffer offer = ResidentEconomy.OpenOffer(miner, now);
+            Console.WriteLine("value public={0} posted={1} price={2}", ResidentEconomy.PublicStop(miner, shop),
+                posted, offer == null ? 0 : offer.Price);
+            Check(bid ? !posted && offer == null : posted && offer != null && !offer.Mature(now) &&
+                offer.Parcel == parcel && offer.Units == amount && offer.Price == 2, "initial terms");
+            ResidentEconomy.Leave(miner);
+            // Prepared additional loads isolate the next choice. There is no extraction or elapsed offer here.
+            if (!bid)
+            {
+                for (int i = 0; i < 12; ++i)
+                {
+                    IronOre ore = new IronOre(1);
+                    ore.ItemID = 0x19B9;
+                    Own(miner, p, ore, "Gather");
+                    if (i == 0)
+                    {
+                        Check(FieldWork.Ore(miner, p) == ore && !FieldWork.Loaded(miner, p), "processable");
+                        Choices(miner, p, "one", keep ? WorkRoute.Need.Forge : WorkRoute.Need.Deliver,
+                            WorkRoute.Need.Deliver);
+                    }
+                }
+                Own(miner, p, fragment, "Gather");
+                Check(p.Lots.Count == 14 && FieldWork.Loaded(miner, p) && FieldWork.Ore(miner, p) != null &&
+                    !WorkRoute.KeepGathering(miner, p, parcel), "harvest capacity");
+                Choices(miner, p, "loaded", WorkRoute.Need.Deliver, WorkRoute.Need.Deliver);
+            }
+            Check(p.Transactions.Count == 2 && TownTrade.Balance(miner) == balance && parcel.Amount == amount &&
+                parcel.Parent == miner.Backpack && tool.UsesRemaining == 37, "no work or sale");
         }
 
         public static void OreTest(string name)
@@ -112,7 +172,9 @@ namespace ConficturaLab
                 manager.Internalize();
             Static furnace = new Static(4017);
             furnace.MoveToWorld(new Point3D(start.X - 1, start.Y, 0), miner.Map);
-            IronIngot parcel = new IronIngot(name == "OreSplit" ? 10 : 2);
+            bool valueTest = name.StartsWith("OreValue");
+            IronIngot parcel = new IronIngot(name == "OreSplit" ? 10 :
+                name == "OreValueThree" || name == "OreValueCheap" ? 3 : 2);
             IronOre fragment = new IronOre(1);
             fragment.ItemID = 0x19B7;
             List<Item> raw = new List<Item>();
@@ -165,6 +227,13 @@ namespace ConficturaLab
                 Check(TownTrade.Browse(miner, p, site) == shop, "tool access");
                 tool = TownTrade.Buy(miner, p, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
                 Check(tool != null && p.Transactions.Count == 2 && p.Transactions[1].Gold == 12, "tool sale");
+                if (valueTest)
+                {
+                    tool.UsesRemaining = 37;
+                    Own(miner, p, parcel, "Smelt");
+                    ValueTest(name, miner, p, shop, parcel, tool, fragment);
+                    return;
+                }
                 tool.UsesRemaining = 24;
                 if (name == "OreSplit")
                 {
@@ -187,6 +256,11 @@ namespace ConficturaLab
                     Value = 2, Fact = p.Lots[1].MadeUtc.ToString(), SeenUtc = seen.Ticks,
                     ExpiresUtc = seen.AddMinutes(5).Ticks }), "prepared expiry");
             });
+            if (valueTest)
+            {
+                Console.WriteLine(name + " verified");
+                return;
+            }
             if (name == "OreSplit")
             {
                 OreShop other = new OreShop("OreNoLead");
