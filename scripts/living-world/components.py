@@ -15,7 +15,8 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
-def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False):
+def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
+                packing=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
@@ -86,7 +87,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             for case in flow.modes:
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
-    if ore:
+    if ore or packing:
         import iron_ask
         import ore_banks
         import ore_outlet
@@ -103,13 +104,39 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             files[files.index(src)] = dst
         meta["probes"] = {}
         tool_access.install(lab, meta)
-        ore_outlet.install(lab, meta, component=True)
+        if ore:
+            ore_outlet.install(lab, meta, component=True)
         iron_ask.install(lab, meta, component=True)
         ore_banks.install(lab, meta, files)
         files.append(lab.stage / lab.SCRIPT / "LWIronAsk.cs")
         files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
-        files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
+    if packing:
+        import iron_lots
+        lab.require(not ore, "No inquiry comparison during packing")
+        # A real v4 shop read resolves every script type, including the two non-framework references.
+        for name in ("OrbServerSDK.dll", "UOArchitectInterface.dll"):
+            src, dst = lab.root / name, lab.safe(lab.stage / name)
+            lab.require(src.resolve() == src and not lab.git("diff", "--name-only", "HEAD", "--", name)
+                        and lab.git("ls-files", "--", name) == name and not dst.exists(), "Component assembly")
+            shutil.copyfile(src, dst)
+            lab.require(lab.sha(src) == lab.sha(dst), "Assembly mismatch")
+            meta["stages"][name] = lab.sha(dst)
+        iron_lots.install(lab, meta, component=True)
+        # Keep Drive and its six-second timer/release assertion. This distinct fixture interrupts
+        # only after an actual completed swing has both spent a charge and delivered new ore.
+        key = b"                Timer.Slice();"
+        lab.require(inputs["WorkCases"].count(key) == 1, "Unknown harvest wait")
+        inputs["WorkCases"] = inputs["WorkCases"].replace(key, key + b"\n                AfterPackingSlice(body);")
+        inputs["IronLots"] = (lab.here / "IronLots.cs.txt").read_bytes()
+        meta["cases"] = ["Pack" + scenario + mode for scenario in
+                         ("Four", "Six", "Mixed", "Load", "Nine", "Room", "None", "Changed", "Carry",
+                          "Remainder", "Between")
+                         for mode in ("Control", "Loose")]
+        for case in meta["cases"]:
+            expected[case] = case + r" verified"
+    if ore:
+        files.append(lab.stage / lab.SCRIPT / "LWMinerOutlet.cs")
         inputs["OreTransition"] = (lab.here / "OreTransition.cs.txt").read_bytes()
         inputs["OreBankChecks"] = (lab.here / "OreBankChecks.cs.txt").read_bytes()
         meta["cases"] = ["OreControl", "OreNoLead", "OreRefusal", "OreOnce", "OreLoad", "OrePayout",
@@ -162,6 +189,9 @@ def execute(lab, info, compiler, env):
                         "Not sterile")
             enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
+            if "ironLots" in meta:
+                settings["LW_ASK"] = "1"
+                settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"
             if "outlet" in meta:
                 settings["LW_ASK"] = "1" if case.startswith("Iron") and case != "IronControl" else "0"
                 settings["LW_OUTLET"] = "0" if case == "OreControl" else "1"
@@ -171,7 +201,7 @@ def execute(lab, info, compiler, env):
                                creationflags=subprocess.CREATE_NO_WINDOW)
             lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
             passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
-            keep = 50 if "outlet" in meta else 18
+            keep = 50 if "outlet" in meta or "ironLots" in meta else 18
             meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
             if case == "IronWindow" and passed:
                 import work_window

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T16:57:38Z",
-  "resume": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
+  "updated": "2026-12-26T17:21:10Z",
+  "resume": "M1-47 prepared sales verified, lw211 two six-second cases unresolved. Do not repeat until favorable. Register one matched save-first ordinary mining comparison from G1, only ordinary iron packing differs. Preserve actual busy periods, uncharged misses, larger sales and every incomplete outcome. Conditional use of the existing two-block rule, no extra time or pressure exception. M1-44 closed 0/2 and prior 1/3 remain separate. No activation, deployment or rollout.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
+      "next": "M1-47 prepared sales verified, lw211 two six-second cases unresolved. Do not repeat until favorable. Register one matched save-first ordinary mining comparison from G1, only ordinary iron packing differs. Preserve actual busy periods, uncharged misses, larger sales and every incomplete outcome. Conditional use of the existing two-block rule, no extra time or pressure exception. M1-44 closed 0/2 and prior 1/3 remain separate. No activation, deployment or rollout.",
       "reports": [
         "E1",
         "E2",
@@ -270,7 +270,8 @@
         "M1-43",
         "M1-44",
         "M1-45",
-        "M1-46"
+        "M1-46",
+        "M1-47"
       ]
     },
     {
@@ -814,7 +815,8 @@
         "M1-43",
         "M1-44",
         "M1-45",
-        "M1-46"
+        "M1-46",
+        "M1-47"
       ]
     },
     "professionLivelihoods": {
@@ -911,7 +913,8 @@
         "M1-43",
         "M1-44",
         "M1-45",
-        "M1-46"
+        "M1-46",
+        "M1-47"
       ]
     },
     "residentExchange": {
@@ -1256,7 +1259,8 @@
         "M1-43",
         "M1-44",
         "M1-45",
-        "M1-46"
+        "M1-46",
+        "M1-47"
       ]
     },
     "cleanShutdown": {
@@ -1756,7 +1760,8 @@
         "M1-43",
         "M1-44",
         "M1-45",
-        "M1-46"
+        "M1-46",
+        "M1-47"
       ],
       "exposure": {
         "admission": 6,
@@ -1767,7 +1772,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-44 closed. 0 earned renewals, 2 safe closes among two fresh starts. Prior 1/3 separate. No third start. Test whether preserving existing smaller whole lots briefly through the ordinary search can avoid the lw205 and lw206 block. Prove next decision, valuable larger handoffs, mandatory fallback and all gates in a tiny isolated fixture first. No hidden room, split, altered buyer, work limit or P13/P14 change. Keep sole M1 priority and no deployment.",
+      "next": "M1-47 prepared sales verified, lw211 two six-second cases unresolved. Do not repeat until favorable. Register one matched save-first ordinary mining comparison from G1, only ordinary iron packing differs. Preserve actual busy periods, uncharged misses, larger sales and every incomplete outcome. Conditional use of the existing two-block rule, no extra time or pressure exception. M1-44 closed 0/2 and prior 1/3 remain separate. No activation, deployment or rollout.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4578,6 +4583,54 @@
       },
       "renewed": false,
       "pressureStop": null
+    },
+    "M1-47": {
+      "utc": "2026-12-26T17:21:10Z",
+      "summary": "Preserve smaller whole lots without breaking the earlier eight",
+      "receipts": [
+        "lw207.json.gz",
+        "lw207.diff.txt",
+        "lw208.json.gz",
+        "lw208.diff.txt",
+        "lw209.json.gz",
+        "lw209.diff.txt",
+        "lw210.json.gz",
+        "lw210.diff.txt",
+        "lw211.json.gz"
+      ],
+      "source": "ad7ea89fd7471872173442f03256db9b894e260d",
+      "data": "e18b28be45cae4ae2166545a12609f943df58495",
+      "setupFailures": [
+        "lw207",
+        "lw208"
+      ],
+      "prepared": [
+        {
+          "receipt": 209,
+          "passed": 11,
+          "total": 18
+        },
+        {
+          "receipt": 210,
+          "passed": 18,
+          "total": 18
+        },
+        {
+          "receipt": 211,
+          "passed": 20,
+          "total": 22
+        }
+      ],
+      "unresolved": [
+        "PackFourLoose timer completion",
+        "PackSixLoose timer completion"
+      ],
+      "holds": [
+        "ordinary recovery",
+        "earned repeat",
+        "post-use custody",
+        "adoption"
+      ]
     }
   }
 }

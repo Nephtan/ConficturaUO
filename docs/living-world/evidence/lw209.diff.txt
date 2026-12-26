@@ -1,0 +1,124 @@
+--- a/scripts/living-world/components.py
++++ b/scripts/living-world/components.py
+@@ -126,5 +125,0 @@
+-        # Keep Drive and its six-second timer/release assertion. This distinct fixture interrupts
+-        # only after an actual completed swing has both spent a charge and delivered new ore.
+-        key = b"                Timer.Slice();"
+-        lab.require(inputs["WorkCases"].count(key) == 1, "Unknown harvest wait")
+-        inputs["WorkCases"] = inputs["WorkCases"].replace(key, key + b"\n                AfterPackingSlice(body);")
+@@ -133,2 +128 @@
+-                         ("Four", "Six", "Mixed", "Load", "Nine", "Room", "None", "Changed", "Carry",
+-                          "Remainder", "Between")
++                         ("Four", "Six", "Mixed", "Load", "Nine", "Room", "None", "Changed", "Carry")
+--- a/scripts/living-world/IronLots.cs.txt
++++ b/scripts/living-world/IronLots.cs.txt
+@@ -7 +6,0 @@
+-using Server.Engines.Harvest;
+@@ -40,4 +38,0 @@
+-    public static class PackRemainderControl { public static void Rules() { BasketCases.Packing("Remainder", false); } }
+-    public static class PackRemainderLoose { public static void Rules() { BasketCases.Packing("Remainder", true); } }
+-    public static class PackBetweenControl { public static void Rules() { BasketCases.Packing("Between", false); } }
+-    public static class PackBetweenLoose { public static void Rules() { BasketCases.Packing("Between", true); } }
+@@ -47,3 +42 @@
+-        private static Action<ResidentMobile> AfterPackingSlice;
+-
+-        private static Blacksmith IronBuyer(int missing, bool meeting = false)
++        private static Blacksmith IronBuyer(int missing)
+@@ -53 +46 @@
+-            shop.MoveToWorld(meeting ? new Point3D(2681, 3269, 0) : new Point3D(2691, 3267, 0), Map.Sosaria);
++            shop.MoveToWorld(new Point3D(2691, 3267, 0), Map.Sosaria);
+@@ -63,2 +56 @@
+-            if (!meeting)
+-                bids.Add(typeof(ShadowIronIngot), 12);
++            bids.Add(typeof(ShadowIronIngot), 12);
+@@ -83 +75 @@
+-        private static void Rival(Blacksmith buyer, int count, bool paid)
++        private static void Rival(Blacksmith buyer)
+@@ -91 +83 @@
+-            IronIngot lot = new IronIngot(count);
++            IronIngot lot = new IronIngot(4);
+@@ -94,6 +86,3 @@
+-            Check(buyer.AtCounter(rival) && buyer.CheckVendorAccess(rival), "competitor access");
+-            buyer.OnSellItems(rival, new List<SellItemResponse> { new SellItemResponse(lot, count) });
+-            int coins = rival.Backpack.GetAmount(typeof(Gold));
+-            Check(lot.Deleted == paid && (paid || (lot.Parent == rival.Backpack && lot.Amount == count)) &&
+-                coins == (paid ? count : 0) && buyer.IronOrder.Room == 0, "competing sale");
+-            Console.WriteLine("rival offered={0} cash={1} retained={2}", count, coins, paid ? 0 : lot.Amount);
++            Check(buyer.AtCounter(rival) && buyer.OnSellItems(rival, new List<SellItemResponse> {
++                new SellItemResponse(lot, 4) }) && lot.Deleted && rival.Backpack.GetAmount(typeof(Gold)) == 4 &&
++                buyer.IronOrder.Room == 0, "prior competing sale");
+@@ -119,5 +108,3 @@
+-            bool lost = test == "Changed";
+-            bool between = test == "Between";
+-            bool restock = test == "Room" || (between && !loose);
+-            bool small = loose && (four || test == "Six" || between);
+-            bool remnant = test == "Remainder";
++            bool lost = test == "Changed" && loose;
++            bool restock = test == "Room";
++            bool small = loose && (four || test == "Six");
+@@ -125 +112 @@
+-                test == "Nine" || restock || between ? 6 : four || remnant ? 2 : 4;
++                test == "Nine" || restock ? 6 : four ? 2 : 4;
+@@ -132,2 +118,0 @@
+-            if (remnant && loose)
+-                expected = 2;
+@@ -136 +120,0 @@
+-            Blacksmith stop = IronBuyer(0, true);
+@@ -188 +171,0 @@
+-            Check(ResidentEconomy.PublicStop(miner, stop) && stop.IronOrder.Room == 0, "public fallback in reach");
+@@ -190,2 +173,2 @@
+-            int n = 2, units = 0, gold = 0, continued = 0;
+-            bool competitor = false, atField = false, searchEnded = false, interrupted = false;
++            int n = 2, units = 0, gold = 0, continued = 0, notices = 0;
++            bool competitor = false, atField = false;
+@@ -193,16 +175,0 @@
+-            AfterPackingSlice = delegate(ResidentMobile who)
+-            {
+-                if (who != miner || WorkGear.Uses(tool) == uses || interrupted ||
+-                    !who.CanBeginAction(typeof(HarvestSystem)))
+-                    return;
+-                WorkLot ore = person.Lots.Find(l => l.Source == "Gather" && WorkLots.Held(who, l) &&
+-                    World.FindItem(l.Serial) is BaseOre);
+-                Check(ore != null && WorkGear.Uses(tool) < uses, "charged extraction");
+-                Console.WriteLine("field tool={0} remaining={1} ore={2} units={3} position={4} running={5}",
+-                    tool.Serial.Value, WorkGear.Uses(tool), ore.Serial, ore.Units, who.Location, FieldWork.Busy(who));
+-                if (FieldWork.Busy(who))
+-                {
+-                    HarvestLoopController.StopLoop(who);
+-                    interrupted = true;
+-                }
+-            };
+@@ -213 +180 @@
+-                if (what == "alternate" && detail == "2") searchEnded = true;
++                if (what == "market" && detail.StartsWith("posted")) ++notices;
+@@ -219 +186 @@
+-                if (lost && !competitor && (Steps > 0 || searchEnded))
++                if (lost && !competitor && Steps > 0)
+@@ -222,3 +189,2 @@
+-                        (loose ? Steps > 0 && !tail.Deleted && first.Amount == 4 :
+-                        searchEnded && tail.Deleted && first.Amount == 6), "prior to resident settlement");
+-                    Rival(shop, 4, true);
++                        !tail.Deleted && first.Amount == 4, "bid must still be on approach");
++                    Rival(shop);
+@@ -246 +212 @@
+-                                restock ? (!loose ? 6 : units == 0 ? 4 : 2) : remnant ? 2 : baseUnits;
++                                restock ? (!loose ? 6 : units == 0 ? 4 : 2) : baseUnits;
+@@ -253,6 +218,0 @@
+-                        if (between)
+-                        {
+-                            Check(!competitor && n == 3, "one intervention");
+-                            Rival(shop, 2, loose);
+-                            competitor = true;
+-                        }
+@@ -295,4 +255 @@
+-            Console.WriteLine("controlled stop={0} publicRoom={1}", interrupted, stop.IronOrder.Room);
+-            Check(stop.IronOrder.Room == 0 && !FieldWork.Busy(miner) && miner.CanBeginAction(typeof(HarvestSystem)),
+-                "no hidden buyer or unclosed harvest");
+-            Check(competitor == (lost || between) && units == expected && gold == earned && remaining == total - units &&
++            Check(competitor == lost && units == expected && gold == earned && remaining == total - units &&
+@@ -300,4 +257 @@
+-                missing - units - (lost ? 4 : between && loose ? 2 : 0), "exact disposition");
+-            if (remnant && loose)
+-                Check(tail.Deleted && first.Parent == miner.Backpack && first.Amount == 4 &&
+-                    !WorkRoute.KeepGathering(miner, person, first), "still needs a buyer");
++                missing - units - (competitor ? 4 : 0), "exact disposition");

@@ -1,0 +1,327 @@
+// Empty-process decision controls. Inputs are prepared, sales and next actions must be native.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Engines.Harvest;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class Town
+    {
+        internal static readonly bool DistantTools = true;
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class PackFourControl { public static void Rules() { BasketCases.Packing("Four", false); } }
+    public static class PackFourLoose { public static void Rules() { BasketCases.Packing("Four", true); } }
+    public static class PackSixControl { public static void Rules() { BasketCases.Packing("Six", false); } }
+    public static class PackSixLoose { public static void Rules() { BasketCases.Packing("Six", true); } }
+    public static class PackMixedControl { public static void Rules() { BasketCases.Packing("Mixed", false); } }
+    public static class PackMixedLoose { public static void Rules() { BasketCases.Packing("Mixed", true); } }
+    public static class PackLoadControl { public static void Rules() { BasketCases.Packing("Load", false); } }
+    public static class PackLoadLoose { public static void Rules() { BasketCases.Packing("Load", true); } }
+    public static class PackNineControl { public static void Rules() { BasketCases.Packing("Nine", false); } }
+    public static class PackNineLoose { public static void Rules() { BasketCases.Packing("Nine", true); } }
+    public static class PackRoomControl { public static void Rules() { BasketCases.Packing("Room", false); } }
+    public static class PackRoomLoose { public static void Rules() { BasketCases.Packing("Room", true); } }
+    public static class PackNoneControl { public static void Rules() { BasketCases.Packing("None", false); } }
+    public static class PackNoneLoose { public static void Rules() { BasketCases.Packing("None", true); } }
+    public static class PackChangedControl { public static void Rules() { BasketCases.Packing("Changed", false); } }
+    public static class PackChangedLoose { public static void Rules() { BasketCases.Packing("Changed", true); } }
+    public static class PackCarryControl { public static void Rules() { BasketCases.Packing("Carry", false); } }
+    public static class PackCarryLoose { public static void Rules() { BasketCases.Packing("Carry", true); } }
+    public static class PackRemainderControl { public static void Rules() { BasketCases.Packing("Remainder", false); } }
+    public static class PackRemainderLoose { public static void Rules() { BasketCases.Packing("Remainder", true); } }
+    public static class PackBetweenControl { public static void Rules() { BasketCases.Packing("Between", false); } }
+    public static class PackBetweenLoose { public static void Rules() { BasketCases.Packing("Between", true); } }
+
+    public static partial class BasketCases
+    {
+        private static Action<ResidentMobile> AfterPackingSlice;
+
+        private static Blacksmith IronBuyer(int missing, bool meeting = false)
+        {
+            Blacksmith shop = new Blacksmith();
+            shop.CantWalk = true;
+            shop.MoveToWorld(meeting ? new Point3D(2681, 3269, 0) : new Point3D(2691, 3267, 0), Map.Sosaria);
+            RSIngotsMain book = new RSIngotsMain();
+            book.BuyInfo.Clear();
+            book.BuyInfo.Add(new GenericBuyInfo(typeof(IronIngot), 5, 65, 0x1BF2, 0));
+            book.BuyInfo[0].Amount -= missing;
+            book.BuyInfo.Add(new GenericBuyInfo(typeof(Shovel), 12, 3, 0xF39, 0));
+            GenericSellInfo bids = (GenericSellInfo)book.SellInfo;
+            BinaryFileReader empty = new BinaryFileReader(new BinaryReader(new MemoryStream()));
+            bids.ReadCatalog(empty, 0);
+            empty.Close();
+            if (!meeting)
+                bids.Add(typeof(ShadowIronIngot), 12);
+            List<SBInfo> books = new List<SBInfo> { book };
+            MemoryStream stream = new MemoryStream();
+            BinaryFileWriter writer = new BinaryFileWriter(stream, true);
+            ShopShortages.Write(writer, books, null, DateTime.Now);
+            ShopCatalog.Write(writer, books);
+            writer.Close();
+            BinaryFileReader input = new BinaryFileReader(new BinaryReader(new MemoryStream(stream.ToArray())));
+            try
+            {
+                typeof(BaseVendor).GetMethod("BuildSBInfo", BindingFlags.Instance | BindingFlags.NonPublic).
+                    Invoke(shop, new object[] { input, 4 });
+                Check(input.Position == stream.ToArray().Length && shop.IronOrder != null &&
+                    !shop.IronOrder.Standing && shop.IronOrder.Room == missing, "deficit-only controls");
+            }
+            finally { input.Close(); }
+            return shop;
+        }
+
+        private static void Rival(Blacksmith buyer, int count, bool paid)
+        {
+            PlayerMobile rival = new PlayerMobile();
+            rival.Player = true;
+            rival.Body = 400;
+            rival.RawStr = 70;
+            rival.AddItem(new Backpack());
+            rival.MoveToWorld(new Point3D(2690, 3269, 0), buyer.Map);
+            IronIngot lot = new IronIngot(count);
+            rival.Backpack.DropItem(lot);
+            buyer.RefreshShop(rival);
+            Check(buyer.AtCounter(rival) && buyer.CheckVendorAccess(rival), "competitor access");
+            buyer.OnSellItems(rival, new List<SellItemResponse> { new SellItemResponse(lot, count) });
+            int coins = rival.Backpack.GetAmount(typeof(Gold));
+            Check(lot.Deleted == paid && (paid || (lot.Parent == rival.Backpack && lot.Amount == count)) &&
+                coins == (paid ? count : 0) && buyer.IronOrder.Room == 0, "competing sale");
+            Console.WriteLine("rival offered={0} cash={1} retained={2}", count, coins, paid ? 0 : lot.Amount);
+            rival.Internalize();
+        }
+
+        public static void Packing(string test, bool loose)
+        {
+            // The standalone driver loads Scripts.dll directly, before any catalog resolves types.
+            ScriptCompiler.Assemblies = new Assembly[] { typeof(Blacksmith).Assembly };
+            Morning();
+            Check(WorkLots.KeepSmall == loose && IronAsk.Enabled, "isolated mode");
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            Point3D start = new Point3D(2682, 3269, 0);
+            manager.MoveToWorld(start, Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            ResidentRecord person = ResidentRegistry.ActiveProfile(miner);
+            manager.Internalize();
+            bool mixed = test == "Mixed";
+            bool many = test == "Load" || test == "Nine";
+            bool four = test == "Four" || mixed;
+            bool lost = test == "Changed";
+            bool between = test == "Between";
+            bool restock = test == "Room" || (between && !loose);
+            bool small = loose && (four || test == "Six" || between);
+            bool remnant = test == "Remainder";
+            int missing = test == "None" ? 0 : mixed || test == "Load" ? 12 :
+                test == "Nine" || restock || between ? 6 : four || remnant ? 2 : 4;
+            int previous = test == "Load" ? 10 : 9;
+            int baseUnits = four || many ? 2 : 4;
+            int total = baseUnits + 2 + (many ? 10 + previous + 4 : mixed ? 10 : 0);
+            int expected = test == "Load" || mixed ? 10 : restock ? 6 : 0;
+            if (small)
+                expected += baseUnits;
+            if (remnant && loose)
+                expected = 2;
+            int earned = expected + (mixed ? 42 : 0);
+            Blacksmith shop = IronBuyer(missing);
+            Blacksmith stop = IronBuyer(0, true);
+            DateTime clock = shop.LastRestock;
+            GenericBuyInfo shelf = shop.IronOrder.Shelf;
+            Shovel tool = null;
+            IronIngot first = null, bulk = null, second = null, tail = null;
+            ShadowIronIngot shadow = null;
+            BankChest bank = new BankChest();
+            bank.MoveToWorld(new Point3D(2689, 3265, 0), Map.Sosaria);
+            miner.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "grant");
+                Waypoint site = Waypoint.For(shop);
+                Check(TownTrade.Browse(miner, p, site) == shop, "retail access");
+                tool = TownTrade.Buy(miner, p, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
+                Check(tool != null && p.Transactions.Count == 2 && p.Transactions[1].Gold == 12 &&
+                    WorkGear.Replacement(p, tool) == 12 && TownTrade.Balance(miner) == 988, "ordinary tool");
+                if (mixed)
+                {
+                    shadow = new ShadowIronIngot(5);
+                    Own(miner, p, shadow, "Smelt");
+                }
+                if (mixed || many)
+                {
+                    bulk = new IronIngot(10);
+                    Own(miner, p, bulk, "Smelt");
+                }
+                if (many)
+                {
+                    second = new IronIngot(previous);
+                    Own(miner, p, second, "Smelt");
+                }
+                first = new IronIngot(many ? 6 : baseUnits);
+                tail = new IronIngot(2);
+                Own(miner, p, first, "Smelt");
+                Own(miner, p, tail, "Smelt");
+                if (test == "Carry")
+                {
+                    miner.Backpack.MaxItems = miner.Backpack.TotalItems + 2;
+                    Check(FieldWork.Loaded(miner, p), "room pressure");
+                }
+                if (mixed)
+                {
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        WorkLots.Consolidate(miner, p, DateTime.UtcNow, true);
+                        Own(miner, p, new ShadowIronIngot(1), "Smelt");
+                        Check(tail.Deleted == !loose, "iron through further grade processing");
+                    }
+                }
+            });
+            miner.MoveToWorld(start, Map.Sosaria);
+            Check(ResidentEconomy.PublicStop(miner, stop) && stop.IronOrder.Room == 0, "public fallback in reach");
+            int uses = WorkGear.Uses(tool);
+            int n = 2, units = 0, gold = 0, continued = 0;
+            bool competitor = false, atField = false, searchEnded = false, interrupted = false;
+            ResidentEconomy.StreetOffer ad = null;
+            AfterPackingSlice = delegate(ResidentMobile who)
+            {
+                if (who != miner || WorkGear.Uses(tool) == uses || interrupted ||
+                    !who.CanBeginAction(typeof(HarvestSystem)))
+                    return;
+                WorkLot ore = person.Lots.Find(l => l.Source == "Gather" && WorkLots.Held(who, l) &&
+                    World.FindItem(l.Serial) is BaseOre);
+                Check(ore != null && WorkGear.Uses(tool) < uses, "charged extraction");
+                Console.WriteLine("field tool={0} remaining={1} ore={2} units={3} position={4} running={5}",
+                    tool.Serial.Value, WorkGear.Uses(tool), ore.Serial, ore.Units, who.Location, FieldWork.Busy(who));
+                if (FieldWork.Busy(who))
+                {
+                    HarvestLoopController.StopLoop(who);
+                    interrupted = true;
+                }
+            };
+            DailyLife.Observed += delegate(ResidentMobile who, string what, string detail)
+            {
+                if (who != miner) return;
+                if (what == "continue-sale") ++continued;
+                if (what == "alternate" && detail == "2") searchEnded = true;
+            };
+            Console.WriteLine("before {0} loose={1} total={2} first={3} tail={4} gap={5} clock={6} tool={7} uses={8}",
+                test, loose, total, first.Serial.Value, tail.Serial.Value, missing, clock.Ticks, tool.Serial.Value, uses);
+            Drive(miner, delegate
+            {
+                if (lost && !competitor && (Steps > 0 || searchEnded))
+                {
+                    Check(!miner.InRange(shop.Location, 2) && person.Transactions.Count == 2 &&
+                        (loose ? Steps > 0 && !tail.Deleted && first.Amount == 4 :
+                        searchEnded && tail.Deleted && first.Amount == 6), "prior to resident settlement");
+                    Rival(shop, 4, true);
+                    competitor = true;
+                }
+                if (n < person.Transactions.Count)
+                {
+                    SettlementRecord bill = person.Transactions[n++];
+                    Check(bill.State == "Settled" && n == person.Transactions.Count, "single execution");
+                    Console.WriteLine("ticket {0} {1} {2} qty={3} gold={4} shop={5} position={6} stock={7}",
+                        n, bill.Kind, bill.Item, bill.Quantity, bill.Gold, bill.Counterparty, miner.Location, shelf.Amount);
+                    if (bill.Kind == "Sale")
+                    {
+                        bool mineral = mixed && bill.Item == shadow.Serial;
+                        Item sold = mineral ? (Item)shadow : bulk != null && bill.Item == bulk.Serial ?
+                            bulk : bill.Item == tail.Serial ? tail : first;
+                        Check(sold.Serial == bill.Item && sold.Deleted && bill.Counterparty == shop.Serial &&
+                            shop.AtCounter(miner) && TownTrade.Customer(miner, Waypoint.For(shop), false) &&
+                            bill.Quantity > 0 && bill.Gold == bill.Quantity * (mineral ? 6 : 1), "paid at counter");
+                        if (mineral)
+                            Check(n == 3 && bill.Quantity == 7, "first seven shadow");
+                        else
+                        {
+                            int wanted = units == 0 && (many || mixed) ? 10 :
+                                restock ? (!loose ? 6 : units == 0 ? 4 : 2) : remnant ? 2 : baseUnits;
+                            Check(bill.Quantity == wanted, "whole stack");
+                            units += bill.Quantity;
+                        }
+                        gold += (int)bill.Gold;
+                        Check(shelf.Amount == 65 - missing + units && units <= expected &&
+                            TownTrade.Balance(miner) == 988 + gold, "shelf and credit");
+                        if (between)
+                        {
+                            Check(!competitor && n == 3, "one intervention");
+                            Rival(shop, 2, loose);
+                            competitor = true;
+                        }
+                        if (mixed && units <= 10)
+                            Check(loose ? first.Amount == 2 && !tail.Deleted : first.Amount == 4 && tail.Deleted,
+                                "held through earlier sales");
+                    }
+                    else
+                        Check(bill.Kind == "Deposit" && bill.Gold == gold, "normal bank priority");
+                }
+                Check(shop.LastRestock == clock && shop.IronOrder.Remaining == 0, "no refresh or standing change");
+                ad = ResidentEconomy.OpenOffer(miner, DateTime.UtcNow);
+                if (ad != null)
+                    return true;
+                if (WorkGear.Uses(tool) < uses)
+                {
+                    atField = true;
+                    return true;
+                }
+                return restock && units == expected;
+            });
+
+            int remaining = 0, ores = 0;
+            foreach (WorkLot lot in person.Lots)
+            {
+                Check(WorkLots.Held(miner, lot), "custody");
+                Item item = World.FindItem(lot.Serial);
+                Check(item.Amount == lot.Units && item.Parent == miner.Backpack, "held units");
+                if (item is IronIngot)
+                    remaining += item.Amount;
+                else if (item is BaseOre && lot.Source == "Gather")
+                    ++ores;
+                else
+                    Check(!(item is BaseIngot), "unaccounted smelt");
+            }
+            Console.WriteLine("end sold={0} held={1} remainingRoom={2} gold={3} travel={4} continued={5} " +
+                "offer={6} charges={7} ore={8} competitor={9}", units, remaining, shop.IronOrder.Room,
+                TownTrade.Balance(miner), Steps, continued, ad == null ? 0 : ad.Units, uses-WorkGear.Uses(tool),
+                ores, competitor);
+            Console.WriteLine("controlled stop={0} publicRoom={1}", interrupted, stop.IronOrder.Room);
+            Check(stop.IronOrder.Room == 0 && !FieldWork.Busy(miner) && miner.CanBeginAction(typeof(HarvestSystem)),
+                "no hidden buyer or unclosed harvest");
+            Check(competitor == (lost || between) && units == expected && gold == earned && remaining == total - units &&
+                TownTrade.Balance(miner) == 988 + earned && shop.IronOrder.Room ==
+                missing - units - (lost ? 4 : between && loose ? 2 : 0), "exact disposition");
+            if (remnant && loose)
+                Check(tail.Deleted && first.Parent == miner.Backpack && first.Amount == 4 &&
+                    !WorkRoute.KeepGathering(miner, person, first), "still needs a buyer");
+            if (many)
+                Check(first.Parent == miner.Backpack && first.Amount == 8 && tail.Deleted &&
+                    second.Parent == miner.Backpack && second.Amount == previous, "preserve useful eight");
+            if (mixed)
+                Check(continued >= (loose ? 2 : 1), "continued at the same shop");
+            if (small)
+                Check(atField && ad == null && uses > WorkGear.Uses(tool) && ores > 0 && tail.Parent == miner.Backpack &&
+                    tail.Amount == 2 && first.Deleted && Steps > 0, "new charged production with unchanged remnant");
+            else if (restock)
+                Check(!atField && ad == null && first.Deleted && tail.Deleted, "whole payment retained");
+            else
+            {
+                Check(!atField && ad != null && !ad.Buying && ad.Parcel == (many ?
+                    (test == "Load" ? second : bulk) : first) && ad.Units == (many ? 10 : total - expected) &&
+                    ad.Expires == ad.Opened.AddMinutes(5) && !ad.Mature(ad.Opened.AddSeconds(59)) &&
+                    ad.Mature(ad.Opened.AddSeconds(60)), "ordinary fallback and buyer priority");
+                WorkLots.Consolidate(miner, person, DateTime.UtcNow, true);
+                Check(ResidentEconomy.OpenOffer(miner, DateTime.UtcNow) == ad && ad.Parcel.Parent == miner.Backpack &&
+                    ad.Parcel.Amount == ad.Units && WorkGear.Uses(tool) == uses, "open listing held");
+            }
+            Console.WriteLine("Pack" + test + (loose ? "Loose" : "Control") + " verified");
+        }
+    }
+}

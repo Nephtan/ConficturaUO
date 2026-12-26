@@ -1257,3 +1257,7 @@ lw205 at 3d436642. Original shovel still has 33 charges. Two shield payments, an
 ## 2026-12-26 16:57 UTC · M1-46 · Wait reopened actual trade without a second tool
 
 lw206 at 3d436642. Common ten repleted genuine training room. One life, two continuations. Immediate −2g, 18 held. Later +54g including 42g from shadow iron, 22 shovel charges, four held. Two peer payments led to two paid shields and a sample. Both arms cold verified. N=2 closed at two safe, zero renewals, zero surplus exposure. No unchanged extension. Test preservation of a smaller whole lot at the first meaningful search, including several grades and the next choice, before any broader step.
+
+## 2026-12-26 17:21 UTC · M1-47 · Preserve smaller whole lots without breaking the earlier eight
+
+ad7ea89f plus isolated component changes only. Two catalog setup failures. lw209 11/18, lw210 18/18 at an accessible stop through an interrupted first harvest, lw211 20/22. Verified sale and subsequent yield in the mixed case. Both earlier larger peer batches intact. A human could take two after a first handoff. Two repeated six-second cases remain inconclusive after bank deposit. No grant, starter or scale credit. See MINING.md.
