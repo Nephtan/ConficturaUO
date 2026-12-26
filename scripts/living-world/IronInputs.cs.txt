@@ -1,0 +1,117 @@
+// Disposable workshop comparison. No change to item order, work slots or the native consume call.
+using System;
+using System.Collections.Generic;
+using Server.Items;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class WorkshopOrders
+    {
+        internal sealed class Remainder
+        {
+            internal static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_REMNANT") == "1";
+            private readonly List<Item> m_Items = new List<Item>();
+            private readonly List<int> m_Before = new List<int>();
+            internal int Units;
+
+            // Only the buyer's ordinary, traceable, self-smelted pieces are interchangeable.
+            // The candidate parcel must provide a whole recipe independently of these.
+            internal static Remainder Find(ResidentMobile body, ResidentRecord person, int extra, int paid)
+            {
+                if (!Enabled || person.Trade != "Blacksmith" || person.Job != "Crafter" || extra < 1 ||
+                    extra >= TradeBook.DirectLimit)
+                    return null;
+                Remainder result = new Remainder();
+                foreach (WorkLot lot in person.Lots)
+                {
+                    if (lot.Serial == paid || lot.Source != "Smelt" || lot.Cost != 0 ||
+                        lot.Type != typeof(IronIngot).FullName || lot.MadeUtc > DateTime.UtcNow.Ticks)
+                        continue;
+                    Item item = WorkLots.SmallPiece(body, person, lot);
+                    if (item == null || !PlainMaterial(item) || result.m_Items.Contains(item))
+                        continue;
+                    result.m_Items.Add(item);
+                    result.m_Before.Add(item.Amount);
+                    result.Units += item.Amount;
+                }
+                return result.Units == extra ? result : null;
+            }
+
+            internal bool Current(ResidentMobile body, ResidentRecord person, Item parcel, int units, int price)
+            {
+                if (!Enabled || parcel == null || parcel.Deleted || parcel.Parent != body.Backpack ||
+                    parcel.Amount != units || parcel.GetType() != typeof(IronIngot) || !PlainMaterial(parcel) ||
+                    IssuedPiece.Recorded(person, parcel) || InPack(body.Backpack, typeof(IronIngot)) != units + Units)
+                    return false;
+                WorkLot bought = person.Lots.Find(l => l.Serial == parcel.Serial);
+                SettlementRecord bill = person.Transactions.FindLast(t => t.Item == parcel.Serial);
+                if (bought == null || bought.Source != "Listing" || bought.Cost != price || bought.Units != units ||
+                    price <= 0 || !WorkLots.Held(body, bought) || bill == null || bill.Kind != "Listing" ||
+                    bill.State != "Settled" || bill.Gold != price || bill.Quantity < units || bill.CreatedUtc > bought.MadeUtc)
+                    return false;
+                for (int i = 0; i < m_Items.Count; ++i)
+                {
+                    Item item = m_Items[i];
+                    WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
+                    if (lot == null || lot.Source != "Smelt" || lot.Cost != 0 || item.Amount != m_Before[i] ||
+                        item == parcel || WorkLots.SmallPiece(body, person, lot) != item || !PlainMaterial(item))
+                        return false;
+                }
+                return true;
+            }
+
+            // Run only for a successful native product. Verify the measured debit on every
+            // physical stack before moving the paid basis from the lot to the first piece.
+            internal int Allocate(ResidentMobile body, ResidentRecord person, Order order)
+            {
+                int used = order.Recipe.Resources.GetAt(0).Amount;
+                int paid = Debit(body, order.Stock, order.StockUnits);
+                int total = paid;
+                for (int i = 0; i < m_Items.Count; ++i)
+                    total += Debit(body, m_Items[i], m_Before[i]);
+                WorkLot lot = person.Lots.Find(l => l.Serial == order.Stock.Serial);
+                if (total != used || paid < 1 || lot == null || lot.Source != "Listing" || lot.Cost != order.Outlay ||
+                    InPack(body.Backpack, typeof(IronIngot)) != order.StockUnits + Units - used)
+                    throw new InvalidOperationException("Unexpected mixed iron debit.");
+                lot.Cost = 0;
+                return order.Outlay;
+            }
+
+            private static int Debit(ResidentMobile body, Item item, int prior)
+            {
+                if (item.Deleted)
+                    return prior;
+                if (item.Parent != body.Backpack || item.Amount <= 0 || item.Amount > prior)
+                    throw new InvalidOperationException("Iron custody changed during craft.");
+                return prior - item.Amount;
+            }
+        }
+
+        private static bool Fits(ResidentMobile body, ResidentRecord person, Order order, Item stock, int units)
+        {
+            return order.Remainder == null ? InPack(body.Backpack, order.Material) == units :
+                order.Remainder.Current(body, person, stock, units, order.Outlay);
+        }
+
+        // An interrupted craft can outlive its quote. Charge a verified remaining purchase
+        // even if it is later consumed by the ordinary basic recipe.
+        private static bool RecoverIron(ResidentMobile body, ResidentRecord person, Order order, WorkLot lot)
+        {
+            if (!Remainder.Enabled || order.Material != typeof(IronIngot) || lot.Type != order.Material.FullName)
+                return false;
+            int units = order.Recipe.Resources.GetAt(0).Amount;
+            int extra = InPack(body.Backpack, order.Material) - lot.Units;
+            if (extra < 1 || extra >= units)
+                return false;
+            Remainder other = Remainder.Find(body, person, extra, lot.Serial);
+            Item stock = World.FindItem(lot.Serial);
+            if (other == null || !other.Current(body, person, stock, lot.Units, lot.Cost))
+                return false;
+            order.Stock = stock;
+            order.StockUnits = lot.Units;
+            order.Outlay = lot.Cost;
+            order.Remainder = other;
+            return true;
+        }
+    }
+}

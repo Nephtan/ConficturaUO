@@ -16,7 +16,7 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
 
 
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
-                packing=False):
+                packing=False, inputs_check=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
@@ -87,7 +87,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             for case in flow.modes:
                 expected[case] = r"Flow verified [0-9]+ native uses, zero settlement changes"
                 meta["cases"].append(case)
-    if ore or packing:
+    if ore or packing or inputs_check:
         import iron_ask
         import ore_banks
         import ore_outlet
@@ -96,8 +96,9 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         root = Path(lab.SCRIPT) / "Custom/Shardfolk"
         folder = lab.stage / root
         folder.mkdir(parents=True)
+        extra = ("WorkshopOrders", "CraftWork") if inputs_check else ()
         for name in ("BuilderWork", "DailyLife", "ResidentTravel", "RoadGraph", "BankVisit", "Acquaintance",
-                     "TownTrade", "StreetOffers", "WorkLots", "FieldWork", "WorkRoute", "MarketStop"):
+                     "TownTrade", "StreetOffers", "WorkLots", "FieldWork", "WorkRoute", "MarketStop") + extra:
             src = lab.root / root / (name + ".cs")
             dst = folder / src.name
             shutil.copyfile(src, dst)
@@ -111,6 +112,20 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         files.append(lab.stage / lab.SCRIPT / "LWIronAsk.cs")
         files.append(lab.stage / lab.SCRIPT / "LWOreBanks.cs")
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
+    if inputs_check:
+        import iron_inputs
+        lab.require(not ore and not packing, "Separate workshop input comparison")
+        iron_inputs.install(lab, meta)
+        files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
+        fixture = (lab.here / "OreTransition.cs.txt").read_bytes()
+        start = fixture.index(b"        private sealed class OreBook")
+        end = fixture.index(b"        private static void CheckNote", start)
+        tests = (lab.here / "InputChecks.cs.txt").read_bytes()
+        lab.require(tests.count(b"        // Prepared price book.") == 1, "Unexpected workshop fixture")
+        inputs["InputChecks"] = tests.replace(b"        // Prepared price book.", fixture[start:end])
+        meta["cases"] = ["StockControl", "StockBeside"]
+        for case in meta["cases"]:
+            expected[case] = case + r" verified"
     if packing:
         import iron_lots
         lab.require(not ore, "No inquiry comparison during packing")
@@ -189,6 +204,8 @@ def execute(lab, info, compiler, env):
                         "Not sterile")
             enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
+            if "ironInputs" in meta:
+                settings.update(LW_ASK="1", LW_REMNANT="0" if case.endswith("Control") else "1")
             if "ironLots" in meta:
                 settings["LW_ASK"] = "1"
                 settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"

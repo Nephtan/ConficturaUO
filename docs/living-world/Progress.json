@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T18:11:09Z",
-  "resume": "M1-51. Prove the decision and native consumption for a whole profitable iron offer beside only plain self-smelted remnants in a bounded disposable component. Preserve human stall and street access, cost attribution, genuine offers, guards, stops and cold safety. No ordinary enrollment pending proof. No reopening prior series.",
+  "updated": "2026-12-26T18:18:14Z",
+  "resume": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-51. Prove the decision and native consumption for a whole profitable iron offer beside only plain self-smelted remnants in a bounded disposable component. Preserve human stall and street access, cost attribution, genuine offers, guards, stops and cold safety. No ordinary enrollment pending proof. No reopening prior series.",
+      "next": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -275,7 +275,8 @@
         "M1-48",
         "M1-49",
         "M1-50",
-        "M1-51"
+        "M1-51",
+        "M1-52"
       ]
     },
     {
@@ -824,7 +825,8 @@
         "M1-48",
         "M1-49",
         "M1-50",
-        "M1-51"
+        "M1-51",
+        "M1-52"
       ]
     },
     "professionLivelihoods": {
@@ -926,7 +928,8 @@
         "M1-48",
         "M1-49",
         "M1-50",
-        "M1-51"
+        "M1-51",
+        "M1-52"
       ]
     },
     "residentExchange": {
@@ -958,7 +961,8 @@
         "HE2d",
         "M1-9",
         "M1-16",
-        "M1-51"
+        "M1-51",
+        "M1-52"
       ]
     },
     "residentHomeVendors": {
@@ -1784,7 +1788,8 @@
         "M1-48",
         "M1-49",
         "M1-50",
-        "M1-51"
+        "M1-51",
+        "M1-52"
       ],
       "exposure": {
         "admission": 6,
@@ -1795,7 +1800,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-51. Prove the decision and native consumption for a whole profitable iron offer beside only plain self-smelted remnants in a bounded disposable component. Preserve human stall and street access, cost attribution, genuine offers, guards, stops and cold safety. No ordinary enrollment pending proof. No reopening prior series.",
+      "next": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4775,6 +4780,18 @@
       "trainingRefusals": 15,
       "refilled": 36,
       "standingSpend": 0
+    },
+    "M1-52": {
+      "utc": "2026-12-26T18:18:14Z",
+      "summary": "Value the whole iron parcel beside self-smelted stock",
+      "receipts": [
+        "lw214.json.gz"
+      ],
+      "adopted": false,
+      "source": "35ed9b82",
+      "component": 2,
+      "changedPlans": 4,
+      "ordinary": 0
     }
   }
 }

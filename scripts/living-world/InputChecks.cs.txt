@@ -1,0 +1,120 @@
+// Empty process only. Prepared stock and skill, real comparison, no public demand claim.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class Town
+    {
+        internal static readonly bool DistantTools = true;
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class StockControl { public static void Rules() { BasketCases.InputTest(false); } }
+    public static class StockBeside { public static void Rules() { BasketCases.InputTest(true); } }
+
+    public static partial class BasketCases
+    {
+        // Prepared price book.
+
+        private static OreShop InputCounter(Mobile body)
+        {
+            OreShop shop = new OreShop("OreDemand");
+            shop.MoveToWorld(new Point3D(2691, 3267, 0), Map.Sosaria);
+            body.MoveToWorld(new Point3D(2690, 3269, 0), shop.Map);
+            return shop;
+        }
+
+        private static Tongs Outfit(ResidentMobile body, ResidentRecord p, OreShop shop)
+        {
+            Check(ResidentEconomy.Establish(body, p), "allowance");
+            Waypoint site = Waypoint.For(shop);
+            Check(TownTrade.Browse(body, p, site) == shop, "counter");
+            Tongs tongs = TownTrade.Buy(body, p, site, TownTrade.Find(shop, typeof(Tongs)), 1, Deal.Purchase) as Tongs;
+            Check(tongs != null && WorkGear.Replacement(p, tongs) == 13 &&
+                TownTrade.Balance(body) == 987 && MerchantWork.Ask(typeof(IronIngot)) == 5, "paid tool and reference");
+            tongs.UsesRemaining = 23;
+            body.Skills.Blacksmith.Base = 39.4;
+            return tongs;
+        }
+
+        private static void Estimate(ResidentMobile body, ResidentRecord p, OreShop shop, string label, int units,
+            int ask, bool passes)
+        {
+            WorkshopOrders.Order order = WorkshopOrders.CompareParcel(body, p, typeof(IronIngot), units, ask, shop, 1);
+            int prior = body.Backpack.GetAmount(typeof(IronIngot));
+            Console.WriteLine("{0} held={1} lot={2} price={3} plan={4} gain={5:F4}", label, prior, units, ask,
+                order == null ? "-" : order.Recipe.ItemType.Name, order == null ? 0 : order.ExpectedGain);
+            Check((order != null) == passes, label);
+            if (passes)
+                Check(order.Recipe.ItemType == typeof(WoodenKiteShield) && order.Outlay == ask &&
+                    order.StockUnits == units && order.Short == 8 - prior &&
+                    Math.Abs(order.ExpectedGain - (17.0 - ask - 5 * prior - 13.0 / order.Tool.UsesRemaining)) < 0.00001,
+                    "basis " + label);
+        }
+
+        public static void InputTest(bool enabled)
+        {
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile smith = Hire(manager, "blacksmith");
+            manager.Internalize();
+            OreShop shop = InputCounter(smith);
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(WorkshopOrders.Remainder.Enabled == enabled, "comparison mode");
+                Tongs tongs = Outfit(smith, p, shop);
+                Estimate(smith, p, shop, "empty", 10, 10, true);
+                IronIngot one = new IronIngot();
+                smith.Backpack.DropItem(one);
+                Estimate(smith, p, shop, "unrecorded", 10, 10, false);
+                WorkLots.Record(smith, p, one, "Smelt", 0);
+                WorkLot lot = p.Lots.Find(l => l.Serial == one.Serial);
+                Estimate(smith, p, shop, "single", 10, 10, enabled);
+                Estimate(smith, p, shop, "eight", 8, 10, enabled);
+                Estimate(smith, p, shop, "incomplete", 7, 7, false);
+                Estimate(smith, p, shop, "expensive", 10, 12, false);
+                Estimate(smith, p, shop, "boundary", 10, 11, enabled);
+                Estimate(smith, p, shop, "small", 4, 4, false);
+                foreach (string origin in new string[] { "Lesson", "Listing", "Gather", "Home" })
+                {
+                    lot.Source = origin;
+                    Estimate(smith, p, shop, origin, 10, 10, false);
+                }
+                lot.Source = "Smelt";
+                lot.Cost = 1;
+                Estimate(smith, p, shop, "assigned", 10, 10, false);
+                lot.Cost = 0;
+                one.Hue = 1109;
+                Estimate(smith, p, shop, "color", 10, 10, false);
+                one.Hue = 0;
+                shop.Open = false;
+                Estimate(smith, p, shop, "closed", 10, 10, false);
+                shop.Open = true;
+                IronIngot two = new IronIngot();
+                Own(smith, p, two, "Smelt");
+                tongs.UsesRemaining = 28;
+                Estimate(smith, p, shop, "two", 10, 10, false);
+                Estimate(smith, p, shop, "twoCheap", 10, 6, enabled);
+                for (int i = 0; i < CraftWork.AttemptLimit; ++i)
+                    p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                Estimate(smith, p, shop, "saturated", 10, 6, false);
+                Check(p.Transactions.Count == 2 && p.Lots.Count == 2 && TownTrade.Balance(smith) == 987 &&
+                    one.Parent == smith.Backpack && two.Parent == smith.Backpack && one.Amount == 1 && two.Amount == 1 &&
+                    tongs.UsesRemaining == 28 && TownTrade.Find(shop, typeof(IronIngot)).Amount == 65,
+                    "unchanged decisions");
+            });
+            Console.WriteLine(enabled ? "StockBeside verified" : "StockControl verified");
+        }
+    }
+}
