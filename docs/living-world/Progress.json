@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T02:05:13Z",
-  "resume": "Run lw163 alone, identical conditional comparison to lw162 plus mandatory return counts on every completed dispatch. Preserve both sampling strides and stop at first alarm. Reconcile exposure and timed pressure before any further life. 0/2.",
+  "updated": "2026-12-26T03:01:52Z",
+  "resume": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run lw163 alone, identical conditional comparison to lw162 plus mandatory return counts on every completed dispatch. Preserve both sampling strides and stop at first alarm. Reconcile exposure and timed pressure before any further life. 0/2.",
+      "next": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
       "reports": [
         "E1",
         "E2",
@@ -238,7 +238,8 @@
         "M1-12",
         "M1-13",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ]
     },
     {
@@ -750,7 +751,8 @@
         "M1-12",
         "M1-13",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ]
     },
     "professionLivelihoods": {
@@ -815,7 +817,8 @@
         "M1-12",
         "M1-13",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ]
     },
     "residentExchange": {
@@ -845,7 +848,8 @@
         "E31",
         "E32",
         "HE2d",
-        "M1-9"
+        "M1-9",
+        "M1-16"
       ]
     },
     "residentHomeVendors": {
@@ -1044,7 +1048,8 @@
         "M1-8",
         "M1-11",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ]
     },
     "restoreRollback": {
@@ -1125,7 +1130,8 @@
         "M1-12",
         "M1-13",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ]
     },
     "cleanShutdown": {
@@ -1588,7 +1594,8 @@
         "M1-12",
         "M1-13",
         "M1-14",
-        "M1-15"
+        "M1-15",
+        "M1-16"
       ],
       "exposure": {
         "admission": 6,
@@ -1599,9 +1606,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run lw163 alone, identical conditional comparison to lw162 plus mandatory return counts on every completed dispatch. Preserve both sampling strides and stop at first alarm. Reconcile exposure and timed pressure before any further life. 0/2.",
+      "next": "M1 only, 0/2. Prove the 14→13 lot transition in a narrow disposable fixture first. Distinguish harvest headroom from actual walking, checkout and forge gates. Verify no lead, refusal, settled item, next turn, handoff/return and retained goods before any long trial. Preserve all stops and the three-revision ceiling.",
       "confirmed": 0,
-      "firstBreak": "Unsold finished goods, two real expiries and no subsequent productive change. No missed eligible customer established.",
+      "firstBreak": "At 14 lots two old ingots outranked 12 intact ore before saving. Harvest headroom ruled out even considering carried goods.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -1676,10 +1683,13 @@
         "scope": "one in-person public inquiry after expiry, consider owned full ore first in a new conditional comparison"
       },
       "lateComparison": {
-        "label": "lw162",
+        "labels": [
+          "lw162",
+          "lw163"
+        ],
         "common": 2,
         "order": "forward",
-        "status": "Timer cut during second common period. One possible ordinary field inquiry after inherited expiry, zero attempts.",
+        "status": "lw162 timer stop retained. lw163 two fresh enabled expiries and finished refusals, room guard twice. Retire current variant.",
         "adopted": false
       }
     }
@@ -3437,6 +3447,25 @@
       "active": "measurement only",
       "gatesChanged": false,
       "isolated": true
+    },
+    "M1-16": {
+      "utc": "2026-12-26T03:01:52Z",
+      "summary": "The harvest guard blocked a carried inquiry before travel",
+      "receipts": [
+        "lw163.json.gz"
+      ],
+      "source": "7ffbcf100b39fe9875600588eab0c49e55d47000",
+      "label": "lw163",
+      "life": "lw-0/521",
+      "completedBoots": 9,
+      "common": 2,
+      "paid": 12,
+      "cost": 12,
+      "earned": 0,
+      "remaining": 24,
+      "enabledAttempts": 0,
+      "verifiedLivelihoods": 0,
+      "adoption": false
     }
   }
 }

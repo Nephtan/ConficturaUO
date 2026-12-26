@@ -1129,3 +1129,7 @@ Reviewed the independent reconstruction on lw161. Both smiths brought one ingot 
 [Limits and command](MINING.md#M1-15--measure-what-remains-during-ordinary-work). bc4bb947 plus instrumentation only. Enable --queue-audit for the specific conditional four-person fork, preserving rejection on all ordinary early, follow and other Town modes. Validate the clock against Town slices before accepting a boot and again at logical generation checks. No checked-in core or game change. No alarm exception.
 
 check_modes 675 CLI boundaries. Legacy lint using M1-13 with --queue-audit compiled 120 temporary core and 6,768 script inputs. check_queue_audit replays lw117–120 and 137 with their original controls. check_cycle --mining still reconciles lw158. First use in this workload pending.
+
+## 2026-12-26 03:01 UTC · M1-16 · The harvest guard blocked a carried inquiry before travel
+
+[Recount, split clocks, timings and decision](MINING.md#M1-16--a-full-load-and-a-small-unsold-parcel). lw163 on 7ffbcf10 completed nine guarded boots. One life, two common sales covering only the first shovel. The second load stopped warm. Four fresh refusals on the same two ingots in two histories. Enabled trips 0. The next check is a small mechanism fixture only. P14 unchanged. All lab resources released.
