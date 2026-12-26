@@ -50,7 +50,8 @@ def orders(boot, enhanced):
             active[actor] = dict(**item, protected=elapsed < 60*10**7,
                                  inWindow=60*10**7 <= elapsed < 300*10**7, steps=[])
         if tag == "batchstep":
-            assert enhanced and len(v) == 8 and v[3] in ("begin", "basic", "unmixed")
+            phases = ("begin", "basic", "unmixed", "valued") if boot.get("remnant") else ("begin", "basic", "unmixed")
+            assert enhanced and len(v) == 8 and v[3] in phases
             actor, step, product, units, gold, value = int(v[2]), v[3], v[4], *map(int, v[5:])
             if actor not in active:
                 # Other ForParcel/BestBatch callers are not a street price comparison.
@@ -59,7 +60,9 @@ def orders(boot, enhanced):
                 continue
             item = active[actor]
             assert (product, units, gold) == (item["product"], item["units"], item["gold"])
-            assert step == ("begin", "basic", "unmixed")[len(item["steps"])]
+            assert len(item["steps"]) < len(phases) and step == phases[len(item["steps"])]
+            if step == "valued":
+                assert product == "IronIngot" and item["steps"][-1][1] > 0 and value > 0
             item["steps"].append((step, value))
         if tag == "batch":
             end = row(batch, v)
@@ -78,7 +81,9 @@ def orders(boot, enhanced):
                     assert len(values) == 2
                 elif len(values) == 2:
                     result = "earlyGuard"
-                elif values["unmixed"] > 0:
+                elif "valued" in values and end["recipe"] == "-":
+                    result = "noPlanAfterOwnStock"
+                elif values["unmixed"] > 0 and "valued" not in values:
                     result = "alreadyHeld"
                 elif end["recipe"] == "-":
                     result = "noPlanAfterEmpty"

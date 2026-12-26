@@ -145,6 +145,11 @@ with lab.exclusive():
                                 import iron_lots
                                 sys.argv.remove("--pack-iron")
                                 iron_lots.install(lab, meta)
+                            elif "--value-smelt" in sys.argv:
+                                import iron_inputs
+                                sys.argv.remove("--value-smelt")
+                                iron_inputs.install(lab, meta, recorded=True)
+                                files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
                     files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
                 if "--pair-work" in sys.argv:
                     import work_trial

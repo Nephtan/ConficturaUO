@@ -80,12 +80,18 @@ def check():
     tracked = (*follow, "--tool-access")
     assert accepts(*tracked) is True
     pack = (*tracked, "--ore-banks", "--iron-ask", "--pair-work", "forward", "--pack-iron")
+    smelt = (*pack[:-1], "--value-smelt")
+    assert accepts(*smelt) is True and accepts(*smelt, "--pair-work", "reverse") is True
+    assert accepts(*pack, "--value-smelt") is not True
+    assert accepts(*pack[:-3], "--value-smelt") is not True
+    checks += 4
     assert accepts(*pack) is True and accepts(*pack, "--pair-work", "reverse") is True
     checks += 2
     for missing in ("--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner", "--keep-register",
                     "--journey", "--tool-access", "--continuity", "--cold", "--cycle", "--checkout", "--slots"):
         assert accepts(*(v for v in pack if v != missing)) is not True
-        checks += 1
+        assert accepts(*(v for v in smelt if v != missing)) is not True
+        checks += 2
     assert accepts(*pack[:-3], "--pack-iron") is not True
     checks += 1
     for more in (("--return-window", "--common", "2"), ("--common", "1"), ("--request-gate",),
@@ -93,7 +99,8 @@ def check():
                  ("--seconds", "960"), ("--queue-audit",), ("--arm", "disabled"), ("--cpu", "six"),
                  ("--arch", "x64"), ("--world", "empty"), ("--profile",), ("--other-reader",)):
         assert accepts(*pack, *more) is not True
-        checks += 1
+        assert accepts(*smelt, *more) is not True
+        checks += 2
     from iron_lots import observed
     start, end = ("1\tpacking-mode\t" + cut + "\tTrue" for cut in ("opening", "end"))
     marker = "1\tpacking\t521\t101\t4\t102\t2"
@@ -103,6 +110,41 @@ def check():
     assert not observed(dict(lots=False, town=[start, marker, end]), True)
     assert not observed(dict(lots=False, town=[start.replace("True", "False"), marker]), False)
     checks += 5
+    from iron_inputs import observed as smith_mode
+    first, last = (line.replace("packing", "remnant") for line in (start, end))
+    valuation = "1\tbatchstep\t530\tvalued\tIronIngot\t10\t10\t5"
+    assert smith_mode(dict(remnant=True, town=[first, valuation, last]), True)
+    assert smith_mode(dict(remnant=True, town=[first, valuation]), False)
+    assert not smith_mode(dict(remnant=True, town=[first, valuation]), True)
+    assert not smith_mode(dict(remnant=False, town=[first, last]), True)
+    assert not smith_mode(dict(remnant=False, town=[first.replace("True", "False"), valuation]), False)
+    checks += 5
+    for bad in ([first, last, valuation], [valuation, first, last], [first, marker, last],
+                [first, valuation.replace("IronIngot", "Cloth"), last], [last, first],
+                [first, valuation[:-1] + "0", last], [first, valuation[:-2], last],
+                [first, "1\tbatchstep\t530", last]):
+        assert not smith_mode(dict(remnant=True, town=bad), True)
+        checks += 1
+    # One synthetic mature consideration. A price calculation is neither an order nor payment.
+    from check_window import orders
+    compare = "1\tcontact\t530\t521\t1000000\t701000000\tcompare\t915\tIronIngot\t10\t10"
+    steps = [compare] + ["1\tbatchstep\t530\t" + step + "\tIronIngot\t10\t10\t" + value
+                         for step, value in (("begin", "3"), ("basic", "2"), ("unmixed", "1"))]
+    finish = ["1\tbatch\t530\tIronIngot\t10\t10\t3\t-\tFalse", compare.replace("compare", "noorder")]
+    choice = [finish[0].replace("-", "WoodenKiteShield"), finish[1]]
+    buy = [choice[0].replace("False", "True"), choice[1].replace("noorder", "order")]
+    for extra, close, expected in (([], finish, "alreadyHeld"), ([valuation], finish, "noPlanAfterOwnStock"),
+                                   ([valuation], choice, "competingShelf"), ([valuation], buy, "chosen")):
+        report = orders(dict(index=1, remnant=True, town=steps + extra + close), True)
+        assert report["windowCounts"] == {expected: 1} and report["calls"][0]["caller"] == "valuation"
+        checks += 1
+    for active, extra in ((True, []), (False, [valuation]), (True, [valuation, valuation])):
+        try:
+            orders(dict(index=1, remnant=active, town=steps + extra + buy), True)
+        except AssertionError:
+            checks += 1
+        else:
+            raise AssertionError("Accepted a purchase decision with inconsistent stock valuation")
     for bad in ([start, end, marker], [marker, start, end], [start, marker.replace("102", "101"), end],
                 [start, marker.replace("\t4\t", "\t6\t"), end], [start, marker[:-1], end], [end, start]):
         assert not observed(dict(lots=True, town=bad), True)

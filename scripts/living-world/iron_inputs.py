@@ -2,13 +2,31 @@
 from pathlib import Path
 
 
-def install(lab, meta):
+def observed(boot, complete):
+    expected = [["opening", str(boot["remnant"])], ["end", str(boot["remnant"])]]
+    seen = []
+    for line in boot.get("town", []):
+        r = line.split("\t")
+        if len(r) < 2 or (r[1] == "batchstep" and len(r) != 8):
+            return False
+        if r[1] == "remnant-mode":
+            seen.append(r[2:])
+        if r[1] == "batchstep" and r[3] == "valued":
+            if not (boot["remnant"] and seen == expected[:1] and len(r) == 8 and r[4] == "IronIngot"
+                    and all(v.isdigit() and int(v) > 0 for v in (r[2], *r[5:8]))):
+                return False
+        if r[1] in ("packing", "packing-mode"):
+            return False
+    return seen == (expected if complete else expected[:len(seen)])
+
+
+def install(lab, meta, recorded=False):
     proof = meta["ironInputs"] = dict(driver=lab.sha(Path(__file__)))
     lab.install(meta, "IronInputs")
     proof["logic"] = meta["probes"]["IronInputs"]
 
     def edit(name, *pairs):
-        file = lab.safe(lab.stage / lab.SCRIPT / "Custom/Shardfolk" / (name + ".cs"))
+        file = lab.safe(lab.stage / lab.SCRIPT / ("" if name == "LWTown" else "Custom/Shardfolk") / (name + ".cs"))
         original = lab.sha(file)
         content = file.read_text("utf-8-sig")
         for anchor, replacement in pairs:
@@ -48,6 +66,20 @@ def install(lab, meta):
                     return null;
             }
             int replacement"""
+    if recorded:
+        # The market probe moved the original InPack call into this local.
+        # Use the one result. Never repeat a comparison just to observe a decision.
+        prior = prior.replace("InPack(body.Backpack, material)", "measuredInPack")
+        new = new.replace("InPack(body.Backpack, material)", "measuredInPack")
+        new = new.replace("            }\n            int replacement", """                if (!owned)
+                    LW.Town.BatchStep(body, "valued", input, available, price, heldValue);
+            }
+            int replacement""")
+        stamp = 'Add("stamp", kind, DateTime.UtcNow.Ticks);'
+        edit("LWTown", (stamp, stamp + """
+            if (kind == "opening" || kind == "end")
+                Add("remnant-mode", kind, WorkshopOrders.Remainder.Enabled);"""))
+        meta["probes"]["Town"] = proof["LWTown"][-1]
     first = "            return Margin(body, person, order, offer.Price, buyers);"
     edit("WorkshopOrders",
          ("internal static class WorkshopOrders", "internal static partial class WorkshopOrders"),

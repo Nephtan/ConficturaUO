@@ -806,7 +806,7 @@ def retained(data):
         return
     runs = list(paths(data)) if "workPair" in data else [("single", data)]
     for name, trial in runs:
-        if trial["args"].get("return_window") or trial["args"].get("pack_iron"):
+        if trial["args"].get("return_window") or trial["args"].get("pack_iron") or trial["args"].get("value_smelt"):
             from check_cycle import mining
             life = mining(trial)
             print(label, name, "verified generations", life["saved"], "mining gaps", life["gaps"])

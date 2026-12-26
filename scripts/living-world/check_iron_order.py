@@ -106,7 +106,7 @@ def controls():
 
 
 def report(data):
-    assert data["args"].get("return_window") or data["args"].get("pack_iron")
+    assert data["args"].get("return_window") or data["args"].get("pack_iron") or data["args"].get("value_smelt")
     assert "Blacksmith" in data["tradeAudit"]
     verify(data)
     for arm, life in (paths(data) if data.get("workPair", {}).get("arms") else [("prefix", data)]):

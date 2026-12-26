@@ -361,11 +361,15 @@ def prepare(meta, args):
         if args.iron_ask:
             import iron_ask
             iron_ask.install(sys.modules[__name__], meta)
-            env["LW_ASK"] = "1" if args.return_window or args.pack_iron else "0"
+            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt else "0"
             if args.pack_iron:
                 import iron_lots
                 iron_lots.install(sys.modules[__name__], meta)
                 env["LW_LOTS"] = "0"
+            if args.value_smelt:
+                import iron_inputs
+                iron_inputs.install(sys.modules[__name__], meta, recorded=True)
+                env["LW_REMNANT"] = "0"
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
@@ -561,6 +565,7 @@ def town_observations(event, folder):
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tremnant-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking(?:\t[0-9]+){5}", row) or
                     re.fullmatch(r"[0-9]+\task-note\t[0-9]+\t(opening|end)(?:\t[0-9]+){4}", row) or
                     re.fullmatch(r"[0-9]+\tiron-ask(?:\t[0-9]+){10}", row) or
@@ -648,9 +653,10 @@ def launch(meta, args, env, index, write):
             require(event["ask"] and flag == "elapsed", "Different candidate in return window")
         else:
             event[flag] = env["LW_" + flag.upper()] == "1"
-            if args.pack_iron:
+            if args.pack_iron or args.value_smelt:
                 event["ask"] = env["LW_ASK"] == "1"
-                require(event["ask"] and flag == "lots", "Packing requires the same ask on both paths")
+                require(event["ask"] and flag == ("lots" if args.pack_iron else "remnant"),
+                        "The iron comparison requires the same ask on both paths")
         if args.revisit_pair:
             require(flag == "revisit" and env["LW_OUTLET"] == "1", "First visit policy changed")
             event["outlet"] = True
@@ -1026,7 +1032,10 @@ def launch(meta, args, env, index, write):
         if args.pack_iron:
             import iron_lots
             require(iron_lots.observed(event, True), "Changed packing mode or invalid decision witness")
-        if (args.return_window or args.pack_iron) and write:
+        if args.value_smelt:
+            import iron_inputs
+            require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
+        if (args.return_window or args.pack_iron or args.value_smelt) and write:
             from work_window import capture
             capture(sys.modules[__name__], event)
     if args.links:
@@ -1126,6 +1135,7 @@ def main():
     parser.add_argument("--revisit-pair", action="store_true", help="Compare acting on one personally paid visit")
     parser.add_argument("--iron-ask", action="store_true", help="Matched personal iron ask from the same admission")
     parser.add_argument("--pack-iron", action="store_true", help="Compare miner packing with the same personal ask")
+    parser.add_argument("--value-smelt", action="store_true", help="Compare whole iron purchases beside owned smelt")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
@@ -1200,6 +1210,9 @@ def main():
     require(not args.pack_iron or (args.iron_ask and not args.return_window and args.arm == "native"
                                    and not args.reuse_register and __debug__),
             "Compare only packing from a fresh guarded admission")
+    require(not args.value_smelt or (args.iron_ask and not args.return_window and not args.pack_iron and
+                                     args.arm == "native" and not args.reuse_register and __debug__),
+            "Compare only workshop remnants from a fresh guarded admission")
     require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and
                                  args.common == (2 if args.return_window else 0) and
                                  args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and
