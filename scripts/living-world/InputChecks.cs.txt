@@ -118,3 +118,203 @@ namespace ConficturaLab
         }
     }
 }
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class DailyLife
+    {
+        // Isolate the already reached WorkshopSupply counter. Exercise the normal
+        // comparison, appointment, protection and reply without a fresh shop scan.
+        internal static bool InputsHere(ResidentMobile body, ResidentRecord p, BaseVendor shop, bool first)
+        {
+            Outing trip;
+            if (first)
+            {
+                int period;
+                Current(p, out period);
+                trip = new Outing { Work = WorkRoute.Need.WorkshopSupply, Period = period, Epoch = p.IntentEpoch };
+                Days.Add(body, trip);
+            }
+            else
+                trip = Days[body];
+            if (trip.Appointment != null)
+                return VisitMarket(body, p, trip, DateTime.UtcNow);
+            Waypoint stall;
+            return CompareCounter(body, p, trip, DateTime.UtcNow, trip.Work, shop, out stall);
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ParcelControl { public static void Rules() { BasketCases.InputSale(false); } }
+    public static class ParcelBeside { public static void Rules() { BasketCases.InputSale(true); } }
+
+    public static partial class BasketCases
+    {
+        private static void InputPractice(ResidentMobile worker, ResidentRecord p, OreShop shop, IronIngot parcel,
+            IronIngot one, Tongs tongs)
+        {
+            WorkshopOrders.Order current = WorkshopOrders.Select(worker, p);
+            Console.WriteLine("plan remembered={0} selected={1} evidence={2} cost={3}",
+                worker.ToolBatch != null, current == null ? "-" : current.Recipe.ItemType.Name,
+                current != null && current.Remainder != null, current == null ? 0 : current.Outlay);
+            Check(current != null && current.Remainder != null && current.Stock == parcel && current.Short == 0 &&
+                current.Outlay == 10 && current.Recipe.ItemType == typeof(WoodenKiteShield), "paid plan");
+            // Forget only the transient selection and ask Next to reconsider the actual purchase.
+            worker.ToolBatch = null;
+            WorkRoute.Need next = WorkshopOrders.Next(worker, p, 0);
+            Console.WriteLine("reconsider job={0} plan={1} evidence={2}", next, worker.ToolBatch != null,
+                worker.ToolBatch != null && worker.ToolBatch.Remainder != null);
+            Check(next == WorkRoute.Need.Smithy && worker.ToolBatch != null &&
+                worker.ToolBatch.Stock == parcel && worker.ToolBatch.Remainder != null, "reconsider intact paid lot");
+
+            Waypoint bench = null;
+            foreach (Waypoint site in Waypoint.Terrain(worker.Map, 2150, 307))
+                if (site.Purpose == SiteUse.Forge)
+                    bench = site;
+            Check(bench != null, "fixture forge");
+            foreach (Point3D stand in bench.Approaches())
+                if (Waypoint.Workshop(worker.Map, stand))
+                {
+                    worker.MoveToWorld(stand, worker.Map);
+                    break;
+                }
+            Check(Waypoint.Workshop(worker.Map, worker.Location), "bench");
+            int startUses = tongs.UsesRemaining;
+            Make(worker, p, bench, true);
+            Check(!parcel.Deleted && !one.Deleted && one.Amount == 1 && parcel.Amount == 10 &&
+                tongs.UsesRemaining == startUses && p.WorkStarts.Count == 1 &&
+                p.Lots.Exists(l => l.Serial == parcel.Serial && l.Cost == 10), "interruption");
+            Make(worker, p, bench, false);
+            Item shield = WorkRoute.SaleItem(worker, p);
+            WorkLot bill = p.Lots.Find(l => l.Serial == parcel.Serial);
+            int left = worker.Backpack.GetAmount(typeof(IronIngot));
+            Console.WriteLine("craft own={0} bought={1} left={2} uses={3} starts={4} cost={5} result={6}",
+                one.Deleted ? 0 : one.Amount, parcel.Deleted ? 0 : parcel.Amount, left, tongs.UsesRemaining,
+                p.WorkStarts.Count, bill == null ? -1 : bill.Cost, shield == null ? "-" : shield.GetType().Name);
+            Check(shield is WoodenKiteShield && left == 3 && parcel.Parent == worker.Backpack &&
+                parcel.Amount + (one.Deleted ? 0 : one.Amount) == left && tongs.UsesRemaining == startUses - 1 &&
+                p.WorkStarts.Count == 2 && bill != null && bill.Source == "Listing" && bill.Units == parcel.Amount &&
+                bill.Cost == 0 && p.Lots.Exists(l => l.Source == "Craft" && l.Serial == shield.Serial && l.Cost == 10),
+                "native first cost");
+            Point3D forge = worker.Location;
+            worker.MoveToWorld(new Point3D(2690, 3269, 0), worker.Map);
+            Step(worker, delegate(ResidentRecord q)
+            {
+                Check(TownTrade.Browse(worker, p, Waypoint.For(shop)) == shop, "shop reopened");
+                WorkRoute.Deliver(worker, p, Waypoint.For(shop));
+            });
+            SettlementRecord sale = p.Transactions[p.Transactions.Count - 1];
+            Check(sale.Item == shield.Serial && sale.State == "Settled" && sale.Kind == "Sale" &&
+                sale.Gold > 10 && TownTrade.Balance(worker) == 977 + sale.Gold && shield.Deleted,
+                "finished buyer");
+            worker.MoveToWorld(forge, worker.Map);
+            Make(worker, p, bench, false);
+            Item second = WorkRoute.SaleItem(worker, p);
+            Check(p.WorkStarts.Count == 3 && tongs.UsesRemaining == startUses - 2 &&
+                (second == null || (second is Dagger && p.Lots.Exists(l => l.Serial == second.Serial &&
+                    l.Source == "Craft" && l.Cost == 0))) && !p.Lots.Exists(l => l.Cost > 0),
+                "no duplicated cost");
+            Console.WriteLine("paid shield={0} next={1} iron={2} uses={3} cash={4}", sale.Gold,
+                second == null ? "failed" : second.GetType().Name, worker.Backpack.GetAmount(typeof(IronIngot)),
+                tongs.UsesRemaining, TownTrade.Balance(worker));
+        }
+
+        public static void InputSale(bool enabled)
+        {
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            ResidentMobile smith = Hire(manager, "blacksmith");
+            manager.Internalize();
+            smith.Hunger = miner.Hunger = smith.Thirst = miner.Thirst = 20;
+            OreShop first = InputCounter(miner);
+            IronIngot parcel = new IronIngot(10);
+            IronIngot one = new IronIngot(1);
+            ResidentRecord a = ResidentRegistry.ActiveProfile(miner);
+            ResidentRecord b = ResidentRegistry.ActiveProfile(smith);
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "producer");
+                Waypoint site = Waypoint.For(first);
+                Check(TownTrade.Browse(miner, p, site) == first, "supplier");
+                Shovel shovel = TownTrade.Buy(miner, p, site, TownTrade.Find(first, typeof(Shovel)), 1,
+                    Deal.Purchase) as Shovel;
+                Check(shovel != null && TownTrade.Balance(miner) == 988, "shovel");
+                shovel.UsesRemaining = 37;
+                IronIngot earlier = new IronIngot(10);
+                Own(miner, p, earlier, "Smelt");
+                ((GenericSellInfo)first.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+                WorkRoute.Deliver(miner, p, site);
+                Check(earlier.Deleted && TownTrade.Balance(miner) == 998 &&
+                    IronAsk.Reference(p, DateTime.UtcNow) == 1, "prior sale");
+                Own(miner, p, parcel, "Smelt");
+            });
+            first.Internalize();
+            OreShop shop = InputCounter(smith);
+            miner.MoveToWorld(new Point3D(2690, 3268, 0), smith.Map);
+            Tongs tongs = null;
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(WorkshopOrders.Remainder.Enabled == enabled, "mode");
+                tongs = Outfit(smith, p, shop);
+                Own(smith, p, one, "Smelt");
+            });
+            ResidentEconomy.StreetOffer ask = null;
+            Step(miner, delegate(ResidentRecord p)
+            {
+                bool posted = false;
+                DateTime when = DateTime.UtcNow;
+                ResidentEconomy.OfferStock(miner, p, when, ref posted);
+                ask = ResidentEconomy.OpenOffer(miner, when);
+                Check(posted && ask != null && ask.Parcel == parcel && ask.Price == 10 &&
+                    ask.CustomerAllowed(smith) && !ask.Mature(when), "actual publication");
+            });
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(smith, p, Waypoint.For(shop)) == shop, "ordinary browse");
+                bool waiting = DailyLife.InputsHere(smith, p, shop, true);
+                Console.WriteLine("protected waiting={0} buyer={1} owner={2} parcel={3}",
+                    waiting, TownTrade.Balance(smith), TownTrade.Balance(miner), parcel.Serial);
+                Check(waiting == enabled && parcel.Parent == miner.Backpack && a.Transactions.Count == 3 &&
+                    b.Transactions.Count == 2 && !ask.Mature(DateTime.UtcNow), "protected");
+            });
+            while (!ask.Mature(DateTime.UtcNow) && DateTime.UtcNow < ask.Opened.AddSeconds(65))
+                System.Threading.Thread.Sleep(100);
+            Step(smith, delegate(ResidentRecord p)
+            {
+                DateTime now = DateTime.UtcNow;
+                Check(ask.Mature(now) && ask.Current(now), "real elapsed minute");
+                bool settled = DailyLife.InputsHere(smith, p, shop, false);
+                Console.WriteLine("ageMs={0:F3} settled={1} buyer={2} owner={3} lot={4} paid={5}",
+                    (now - ask.Opened).TotalMilliseconds, settled, TownTrade.Balance(smith),
+                    TownTrade.Balance(miner), parcel.Amount, p.Transactions.Count);
+                Check(settled == enabled && TownTrade.Find(shop, typeof(IronIngot)).Amount == 65 &&
+                    one.Parent == smith.Backpack && one.Amount == 1 && parcel.Amount == 10 &&
+                    parcel.Parent == (enabled ? smith : miner).Backpack &&
+                    TownTrade.Balance(smith) == (enabled ? 977 : 987) && TownTrade.Balance(miner) == (enabled ? 1008 : 998) &&
+                    a.Transactions.Count == (enabled ? 4 : 3) && p.Transactions.Count == (enabled ? 3 : 2),
+                    "payment and stock");
+                if (!enabled)
+                {
+                    Check(ask.Current(DateTime.UtcNow), "still listed");
+                    return;
+                }
+                SettlementRecord buy = p.Transactions[2], sell = a.Transactions[3];
+                Check(buy.State == "Settled" && sell.State == "Settled" && buy.Item == parcel.Serial &&
+                    sell.Item == parcel.Serial && buy.Quantity == 10 && sell.Quantity == 10 && buy.Kind == "Listing" &&
+                    sell.Kind == "Sale" && buy.Gold == 10 && sell.Gold == 10 &&
+                    buy.Counterparty == miner.Serial && sell.Counterparty == smith.Serial &&
+                    !ask.Current(DateTime.UtcNow) && !a.Lots.Exists(l => l.Serial == parcel.Serial) &&
+                    p.Lots.Exists(l => l.Serial == parcel.Serial && l.Source == "Listing" && l.Cost == 10),
+                    "both receipts");
+            });
+            if (enabled)
+                InputPractice(smith, b, shop, parcel, one, tongs);
+            Console.WriteLine(enabled ? "ParcelBeside verified" : "ParcelControl verified");
+        }
+    }
+}

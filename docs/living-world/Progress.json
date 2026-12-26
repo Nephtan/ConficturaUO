@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T18:18:14Z",
-  "resume": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
+  "updated": "2026-12-26T18:26:35Z",
+  "resume": "M1-53. Before ordinary exposure challenge changed stock, purchase cost recovery and actual player-stall priority in the disposable comparison. Require complete legal custody, one fee and unique output cost. All stops, no enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
+      "next": "M1-53. Before ordinary exposure challenge changed stock, purchase cost recovery and actual player-stall priority in the disposable comparison. Require complete legal custody, one fee and unique output cost. All stops, no enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -276,7 +276,8 @@
         "M1-49",
         "M1-50",
         "M1-51",
-        "M1-52"
+        "M1-52",
+        "M1-53"
       ]
     },
     {
@@ -826,7 +827,8 @@
         "M1-49",
         "M1-50",
         "M1-51",
-        "M1-52"
+        "M1-52",
+        "M1-53"
       ]
     },
     "professionLivelihoods": {
@@ -929,7 +931,8 @@
         "M1-49",
         "M1-50",
         "M1-51",
-        "M1-52"
+        "M1-52",
+        "M1-53"
       ]
     },
     "residentExchange": {
@@ -962,7 +965,8 @@
         "M1-9",
         "M1-16",
         "M1-51",
-        "M1-52"
+        "M1-52",
+        "M1-53"
       ]
     },
     "residentHomeVendors": {
@@ -1789,7 +1793,8 @@
         "M1-49",
         "M1-50",
         "M1-51",
-        "M1-52"
+        "M1-52",
+        "M1-53"
       ],
       "exposure": {
         "admission": 6,
@@ -1800,7 +1805,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.",
+      "next": "M1-53. Before ordinary exposure challenge changed stock, purchase cost recovery and actual player-stall priority in the disposable comparison. Require complete legal custody, one fee and unique output cost. All stops, no enrollment.",
       "confirmed": 1,
       "firstBreak": "lw192 unsaved P14 cut before further extraction and income. Two peer payments reached a smith and paid production, no renewal. First series 1/3.",
       "pausedHypotheses": [
@@ -4791,6 +4796,28 @@
       "source": "35ed9b82",
       "component": 2,
       "changedPlans": 4,
+      "ordinary": 0
+    },
+    "M1-53": {
+      "utc": "2026-12-26T18:26:35Z",
+      "summary": "Keep the paid iron order intact through the native craft",
+      "receipts": [
+        "lw215.json.gz",
+        "lw216.json.gz"
+      ],
+      "adopted": false,
+      "trial": "only disposable",
+      "control": "no purchase",
+      "firstFailure": "lw215 paid plan",
+      "failedRevisions": 1,
+      "corrected": "lw216",
+      "payment": 10,
+      "consumed": {
+        "own": 1,
+        "bought": 7,
+        "left": 3,
+        "later": 3
+      },
       "ordinary": 0
     }
   }

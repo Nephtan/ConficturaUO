@@ -55,6 +55,8 @@ def install(lab, meta):
          (prior, new),
          ("InPack(body.Backpack, pending.Material) == pending.Stock.Amount",
           "Fits(body, person, pending, pending.Stock, pending.StockUnits)"),
+         ("current.Inventory = pending.Inventory;",
+          "current.Inventory = pending.Inventory;\n                    current.Remainder = pending.Remainder;"),
          ("units > available || (whole", "units > available || units <= extra || (whole"),
          ("* bid - cost - wear;", "* bid - cost - heldValue - wear;"),
          ("plan.Short != (owned ? 0 : units)", "plan.Short != (owned ? 0 : units - extra)"),

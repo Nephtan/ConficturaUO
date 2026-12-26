@@ -123,7 +123,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         tests = (lab.here / "InputChecks.cs.txt").read_bytes()
         lab.require(tests.count(b"        // Prepared price book.") == 1, "Unexpected workshop fixture")
         inputs["InputChecks"] = tests.replace(b"        // Prepared price book.", fixture[start:end])
-        meta["cases"] = ["StockControl", "StockBeside"]
+        meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if packing:
@@ -218,7 +218,7 @@ def execute(lab, info, compiler, env):
                                creationflags=subprocess.CREATE_NO_WINDOW)
             lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
             passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
-            keep = 50 if "outlet" in meta or "ironLots" in meta else 18
+            keep = 50 if "outlet" in meta or "ironLots" in meta or "ironInputs" in meta else 18
             meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
             if case == "IronWindow" and passed:
                 import work_window

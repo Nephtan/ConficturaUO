@@ -1281,3 +1281,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-26 18:18 UTC · M1-52 · Value the whole iron parcel beside self-smelted stock
 
 [Prepared decision only](MINING.md#m1-52--the-smith-can-consider-one-whole-offer) in lw214. Two processes passed. Four changed proposals, no actual parcel payment. 10g beside one at 5g passed, beside two failed. Distinguish missing receipt attribution from a lack of demand. M1-52. Before play check real payment, native consumption, single cost, interruption and surviving custody under the disposable iron input comparison. Keep all rights, P13/P14 and prior holds. No enrollment.
+
+## 2026-12-26 18:26 UTC · M1-53 · Keep the paid iron order intact through the native craft
+
+[Prepared payment](MINING.md#m1-53--payment-survives-an-interruption). lw215 paid but lost its remnant evidence while rebuilding the plan. One focused repair. lw216 four cases passed. Protected minute, 10g transfer, interrupted start, seven paid plus one older into a 17g shield, three more into a dagger. 994g smith, 1,008g miner. No ordinary or restart credit. M1-53. Before ordinary exposure challenge changed stock, purchase cost recovery and actual player-stall priority in the disposable comparison. Require complete legal custody, one fee and unique output cost. All stops, no enrollment.
