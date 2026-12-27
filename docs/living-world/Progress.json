@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:08:51Z",
-  "resume": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
+  "updated": "2026-12-27T16:11:04Z",
+  "resume": "Iron-6. Compare lw273 against lw272 with only the GenericBuy and GenericSell scripts overlaid. Keep definitive trade evidence and await independent price review before broader pilot. One isolated lab and all prior guards.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
+      "next": "Iron-6. Compare lw273 against lw272 with only the GenericBuy and GenericSell scripts overlaid. Keep definitive trade evidence and await independent price review before broader pilot. One isolated lab and all prior guards.",
       "reports": [
         "E1",
         "E2",
@@ -352,7 +352,8 @@
         "Iron-3",
         "M1-123",
         "Iron-4",
-        "Iron-5"
+        "Iron-5",
+        "Iron-6"
       ]
     },
     {
@@ -977,7 +978,8 @@
         "Iron-3",
         "M1-123",
         "Iron-4",
-        "Iron-5"
+        "Iron-5",
+        "Iron-6"
       ]
     },
     "professionLivelihoods": {
@@ -1151,7 +1153,8 @@
         "Iron-3",
         "M1-123",
         "Iron-4",
-        "Iron-5"
+        "Iron-5",
+        "Iron-6"
       ]
     },
     "residentExchange": {
@@ -1240,7 +1243,8 @@
         "Iron-3",
         "M1-123",
         "Iron-4",
-        "Iron-5"
+        "Iron-5",
+        "Iron-6"
       ]
     },
     "residentHomeVendors": {
@@ -2036,7 +2040,8 @@
           "Iron-2",
           "Iron-3",
           "Iron-4",
-          "Iron-5"
+          "Iron-5",
+          "Iron-6"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2258,7 +2263,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
+      "next": "Iron-6. Compare lw273 against lw272 with only the GenericBuy and GenericSell scripts overlaid. Keep definitive trade evidence and await independent price review before broader pilot. One isolated lab and all prior guards.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8270,6 +8275,23 @@
       "credited": 1384,
       "fills": 95,
       "held": "full shelf credit for nearly spent tools",
+      "release": false
+    },
+    "Iron-6": {
+      "utc": "2026-12-27T16:11:04Z",
+      "summary": "Check verifiable tool wear",
+      "receipts": [],
+      "control": "lw272",
+      "overlay": [
+        "GenericBuy",
+        "GenericSell"
+      ],
+      "uses": [
+        50,
+        50,
+        25,
+        25
+      ],
       "release": false
     }
   }

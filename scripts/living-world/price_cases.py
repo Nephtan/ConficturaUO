@@ -127,11 +127,54 @@ def replay(path):
     return audit(boot["tools"])
 
 
+def wear(old, new):
+    # One common condition decision affects both the cash bid and the stock it can replace.
+    from fractions import Fraction
+    import hashlib
+    import subprocess
+
+    assert set(new["edits"]) == {"Data/Scripts/Mobiles/Base/GenericBuy.cs", "Data/Scripts/Mobiles/Base/GenericSell.cs"}
+    assert dict(new["args"], label=old["args"]["label"], overlay=old["args"]["overlay"]) == old["args"]
+    assert subprocess.check_output(["git", "rev-parse", new["head"] + ":Data"], text=True).strip() == new["dataTree"]
+    changed = subprocess.check_output(["git", "diff", "--name-only", old["head"], new["head"], "--", "Data"],
+                                      text=True).splitlines()
+    assert set(changed) == set(old["edits"])
+    for filename, digest in old["edits"].items():
+        raw = subprocess.check_output(["git", "show", new["head"] + ":" + filename])
+        assert hashlib.sha256(raw.replace(b"\n", b"\r\n")).hexdigest() == digest
+    matrix, before, missing, taxes, region = verify(old["boots"][0]["tools"])
+    shelves, after, absent, rates, terms = verify(new["boots"][0]["tools"])
+    assert (matrix, missing, taxes, region) == (shelves, absent, rates, terms)
+    worn, charges = Counter(), Counter()
+    for a, b in zip(before, after, strict=True):
+        for field in "kind seller buyer tool skill rate price scalar paid start debited before reply deleted plain".split():
+            assert getattr(a, field) == getattr(b, field)
+        minimum = 50 if b.tool in ("Shovel", "Pickaxe") else 25
+        assert b.initial >= minimum
+        condition = min(Fraction(1), Fraction(b.uses, minimum))
+        if b.tool == "Pickaxe":
+            condition = min(condition, Fraction(b.hits, b.maximum))
+        if b.kind == "mine":
+            charges[b.tool] += b.initial - b.uses
+        if condition < 1:
+            worn[b.kind] += 1
+            assert a.credited == a.plain and a.after == a.before+1 and b.after == b.before
+            assert b.credited == max(1, int(condition * b.plain)) < a.credited and b.deleted
+        else:
+            assert (b.credited, b.after, b.closing) == (a.credited, a.after, a.closing)
+        assert b.credited < b.paid or b.kind == "premium"
+    assert worn["last"] == 10 and worn["worn"] == 4
+    print("Matched condition cases", len(after), "discounted without fresh stock", dict(worn),
+          "actual charges", dict(charges))
+
+
 def compare(before, after):
     from check_scale import read
     old, new = read(before), read(after)
     assert old["success"] and new["success"] and old["probes"] == new["probes"]
     assert old["args"]["probe"] == new["args"]["probe"] == "PriceCases"
+    if old["edits"]:
+        return wear(old, new)
     assert old["dataTree"] == new["dataTree"] and not old["edits"]
     assert set(new["edits"]) == {"Data/Scripts/Mobiles/Base/BaseVendor.cs", "Data/Scripts/Mobiles/Base/GenericSell.cs"}
     assert dict(new["args"], label=old["args"]["label"], overlay=[]) == old["args"]

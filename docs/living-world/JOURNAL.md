@@ -1585,3 +1585,7 @@ Recorded 99 native purchases and 98 returns in lw271. All four products have a v
 ## 2026-12-27 16:08 UTC · Iron-5 · Shared tool bids at checkout
 
 Second pass confirmed 1,901 debit and 1,384 credit, 25/97→0/97 ordinary nonnegative. Kept one refusal and prepared premium. 16 other payouts lowered. Two changed script hashes matched. Worn items still replaced full shelf stock.
+
+## 2026-12-27 16:11 UTC · Iron-6 · Check verifiable tool wear
+
+Locked the condition comparison and inventory rule. Cold/client and broader pilot remain gated separately.
