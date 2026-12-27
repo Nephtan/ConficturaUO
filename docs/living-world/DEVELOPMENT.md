@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-30](ECONOMY.md#iron-30--one-ordinary-town-on-the-combined-candidate) records the combined compatibility pass and the sole ordinary four-person pilot lw293. Keep the candidate fixed, no population expansion or pressure exceptions. Original strict M1 stays 0/2.
+**Current checkpoint · 27 December 2026.** [Iron-31](ECONOMY.md#iron-31--preserve-the-town-before-admission) records the pre-admission stop on lw293 and the unchanged single town as lw294. Keep the economic candidate and safeguards fixed. No additional enrollment.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

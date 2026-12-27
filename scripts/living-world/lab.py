@@ -1390,7 +1390,7 @@ def main():
             "Personal visits require a matched guarded mining life")
     require(not args.fixed_paid_unit or (args.prepared_window and not args.paid_unit),
             "Fixed paid unit requires the guarded G3 return only")
-    require(not args.work_first or (args.fixed_paid_unit and args.label == "lw293"
+    require(not args.work_first or (args.fixed_paid_unit and args.label == "lw294"
                                     and args.follow_miner and args.world == "frozen" and args.people == 4
                                     and args.cold and args.trade_audit and args.continuity and args.journey
                                     and args.source == "HEAD" and not args.overlay and not args.roster),

@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-30](ECONOMY.md#iron-30--one-ordinary-town-on-the-combined-candidate) records the combined compatibility pass and the sole ordinary four-person pilot lw293. Keep the candidate fixed, no population expansion or pressure exceptions. Original strict M1 stays 0/2.
+**Current checkpoint · 27 December 2026.** [Iron-31](ECONOMY.md#iron-31--preserve-the-town-before-admission) records the pre-admission stop on lw293 and the unchanged single town as lw294. Keep the economic candidate and safeguards fixed. No additional enrollment.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

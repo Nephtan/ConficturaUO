@@ -92,11 +92,22 @@ def lock(lab, meta):
     lab.require(sha256(raw).hexdigest() == "46943bf5d9c4f1c74c6259372ff44ad2e5a012eda7a7078e8413348ae790734c",
                 "Changed reference admission")
     first = json.loads(raw)
+    raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw293.json.gz").read_bytes())
+    lab.require(sha256(raw).hexdigest() == "82c8f392e599a4d8ac7bd6dd287d905c09cd513a5a90d3169d7ebf861d258402",
+                "Changed pre-admission pilot")
+    pilot = json.loads(raw)
+    lab.require(not pilot["boots"] and not pilot["success"] and pilot["failure"] == "RuntimeError" and
+                pilot["args"] == dict(first["args"], label="lw293") and
+                dict(pilot["workFirst"], townDriver=w["townDriver"]) == w and
+                all(pilot[k] == json.loads(json.dumps(meta[k])) for k in ("dataTree", "input", "probes", "tradeAudit", "flow",
+                    "coreInputs", "ironAsk", "ironInputs", "deferSale", "coldGap", "journey", "choices",
+                    "oreBanks", "continuity", "workCost")), "Different pilot since pre-admission")
     lab.require(first["dataTree"] == DATA and meta["dataTree"] == PILOT and first["input"] == meta["input"]
-                and dict(first["args"], label="lw293") == json.loads(json.dumps(meta["args"]))
+                and dict(first["args"], label="lw294") == json.loads(json.dumps(meta["args"]))
                 and dict(first["probes"], Town=w["LWTown"][1]) == meta["probes"]
                 and dict(first["workFirst"], townDriver=w["townDriver"], veto=w["veto"], LWTown=w["LWTown"]) == w
-                and w["LWTown"][0] == first["workFirst"]["LWTown"][0]
+                and meta["tradeAudit"]["LWTown"][0] == first["tradeAudit"]["LWTown"][0]
+                and w["LWTown"][0] == meta["coldGap"]["LWTown"][1]
                 and w["veto"][0] == first["deferSale"]["MarketStop"][1] == meta["deferSale"]["MarketStop"][1]
                 and w["veto"][1] == lab.sha(lab.stage / lab.SCRIPT / "Custom/Shardfolk/MarketStop.cs"),
                 "Match the original crew, selector, inputs and clocks, with the pilot shops and veto recorder")
@@ -121,7 +132,9 @@ def verify(data):
     assert data["args"]["fixed_paid_unit"] and data["head"] == data["source"]
     w = data["workFirst"]
     if "tinkerCatalog" in data:
-        assert data["dataTree"] == PILOT and data["args"]["label"] == "lw293"
+        assert data["dataTree"] == PILOT and data["args"]["label"] in ("lw293", "lw294")
+        if data["args"]["label"] == "lw293":
+            assert not data["boots"] and not data["success"]
         assert data["tinkerCatalog"] == data["armorerCatalog"] == data["tradeAudit"]["ShopCatalog"][0]
         assert w["veto"][0] == data["deferSale"]["MarketStop"][1] and w["veto"][0] != w["veto"][1]
         assert all(b["batchSurplus"] == 10 for b in data["boots"])

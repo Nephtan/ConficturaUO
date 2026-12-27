@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:48:46Z",
-  "resume": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
+  "updated": "2026-12-27T17:51:14Z",
+  "resume": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
+      "next": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
       "reports": [
         "E1",
         "E2",
@@ -377,7 +377,8 @@
         "Iron-27",
         "Iron-28",
         "Iron-29",
-        "Iron-30"
+        "Iron-30",
+        "Iron-31"
       ]
     },
     {
@@ -1027,7 +1028,8 @@
         "Iron-27",
         "Iron-28",
         "Iron-29",
-        "Iron-30"
+        "Iron-30",
+        "Iron-31"
       ]
     },
     "professionLivelihoods": {
@@ -1226,7 +1228,8 @@
         "Iron-27",
         "Iron-28",
         "Iron-29",
-        "Iron-30"
+        "Iron-30",
+        "Iron-31"
       ]
     },
     "residentExchange": {
@@ -1340,7 +1343,8 @@
         "Iron-27",
         "Iron-28",
         "Iron-29",
-        "Iron-30"
+        "Iron-30",
+        "Iron-31"
       ]
     },
     "residentHomeVendors": {
@@ -2161,7 +2165,8 @@
           "Iron-27",
           "Iron-28",
           "Iron-29",
-          "Iron-30"
+          "Iron-30",
+          "Iron-31"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2169,14 +2174,17 @@
         "review": "Iron-5 two-pass accepted by designer and reviewer. Corrected lw272 attempts. 26/97 one-gold spreads and MarketStop.ToolPrice suppression to assess in representative tinker evidence.",
         "ordinary": {
           "registered": [
-            "lw293"
+            "lw294"
           ],
           "dataTree": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
           "crew": "original four",
           "changedRosters": false,
           "pressureExceptions": false,
           "renewal": "prospective paid physical lineage only",
-          "capSeries": false
+          "capSeries": false,
+          "preflight": [
+            "lw293"
+          ]
         }
       }
     },
@@ -2395,7 +2403,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
+      "next": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8877,6 +8885,18 @@
       "shops": 128,
       "P13": true,
       "P14": true,
+      "release": false
+    },
+    "Iron-31": {
+      "utc": "2026-12-27T17:51:14Z",
+      "summary": "Preserve the town before admission",
+      "receipts": [
+        "lw293.json.gz"
+      ],
+      "preAdmission": true,
+      "boots": 0,
+      "registered": "lw294",
+      "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
       "release": false
     }
   }

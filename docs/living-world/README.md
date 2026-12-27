@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-30](ECONOMY.md#iron-30--one-ordinary-town-on-the-combined-candidate) records the combined compatibility pass and the sole ordinary four-person pilot lw293. Keep the candidate fixed, no population expansion or pressure exceptions. Original strict M1 stays 0/2.
+**Current checkpoint · 27 December 2026.** [Iron-31](ECONOMY.md#iron-31--preserve-the-town-before-admission) records the pre-admission stop on lw293 and the unchanged single town as lw294. Keep the economic candidate and safeguards fixed. No additional enrollment.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
