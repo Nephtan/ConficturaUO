@@ -1721,3 +1721,7 @@ Jeremy approved development and verification of the reservation safeguard only. 
 ## 2026-12-27 20:14 UTC · P14-B · Offline reservation replay
 
 Offline only. 78 named controls and 232 individual corruptions matched. Preserved all 12 original growth stops. Reverse join found 14 moving, five arrived and one unproved holder across the five detailed alarms. lw294 530 had only 341 ms on that new claim. All 16 saved comparison periods lack the current intent witness too. Nine have no additional flag. Reject adoption pending adversarial review and prospective evidence. No new lab or gameplay.
+
+## 2026-12-27 20:26 UTC · P14-C · Follow the holder through a redirect
+
+Reproduced eight P14-B counterexamples, including both reviewers’ findings. All now stop. 97 named controls and 232 corruptions passed offline. All 12 historical stops stand. Corrected overlap in saved periods. lw219 tailor 542 completed the same 12-stop circuit twice with 20 refused training purchases at an exhausted 60g limit, 24 actual releases. A repeated commercial miss does not prove leaking reservations. No lab or guard changes.

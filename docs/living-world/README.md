@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-B](ECONOMY.md#p14-b--offline-reservation-replay) retains every prior stop. Four detailed alarms show movement or arrival for all four holders, lw294 lacks a first step for 530. Independent owner evidence is missing throughout. Offline candidate for review only. No lab, roster or policy change.
+**Current checkpoint · 27 December 2026.** [P14-C](ECONOMY.md#p14-c--follow-the-holder-through-a-redirect) addresses reviewer counterexamples in the offline proposal. No active safeguard or market change. All twelve original stops stand. No new starts pending review.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

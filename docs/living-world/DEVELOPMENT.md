@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P14-B](ECONOMY.md#p14-b--offline-reservation-replay) retains every prior stop. Four detailed alarms show movement or arrival for all four holders, lw294 lacks a first step for 530. Independent owner evidence is missing throughout. Offline candidate for review only. No lab, roster or policy change.
+**Current checkpoint · 27 December 2026.** [P14-C](ECONOMY.md#p14-c--follow-the-holder-through-a-redirect) addresses reviewer counterexamples in the offline proposal. No active safeguard or market change. All twelve original stops stand. No new starts pending review.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

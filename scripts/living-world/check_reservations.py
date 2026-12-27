@@ -4,7 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from check_scale import read
-from reservation_watch import Watch, TERM, PULSE, TICKS, NO_STEP, growing
+from reservation_watch import Watch, TERM, PULSE, TICKS, HISTORY, NO_STEP, growing
 
 
 class Four:
@@ -107,6 +107,15 @@ class Four:
             self.leg(i, "interrupted")
         del self.goals[i]
         self.row("lease", i, how, len(self.goals))
+
+    def yield_spot(self, i):
+        self.step(i, dx=0, dy=1)
+        self.edit("walk", 9, False, actor=i)
+        self.row("leg", i, "retry", self.epoch[i], 0, 0, self.steps[i],
+                 *self.position[i], *self.goals[i][1:], False, False, False)
+        self.row("route", i, "yielded", 0)
+        del self.goals[i]
+        self.row("lease", i, "release", len(self.goals))
 
     def read(self):
         return Watch(self.q).replay(self.log)
@@ -249,6 +258,32 @@ def controls():
         t.poll()
         check(f"repeat visit {signal}", t, verdict, "repeated unproductive claims" if signal is None else None)
 
+    for signal in (None, "paid", "product"):
+        t = Four()
+        for trip in range(8):
+            end = 21+trip%4
+            t.claim(1, dest=end)
+            while t.position[1][1] != end:
+                left = end-t.position[1][1]
+                t.step(1, dx=1 if left > 0 else -1, left=abs(left))
+            t.arrive(1, signal if trip % 4 == 2 else None)
+            t.close(1)
+            if trip == 5:
+                t.poll()
+                check(f"unfinished circuit {signal}", t, "CLEAR")
+        t.poll()
+        check(f"two four-stop circuits {signal}", t, "CLEAR" if signal else "STOP",
+              None if signal else "repeated unproductive claims")
+    t = Four()
+    for trip in range(HISTORY):
+        t.claim(1, dest=21+trip)
+        t.step(1, left=1)
+        t.arrive(1)
+        t.close(1)
+        if trip % 4 == 3:
+            t.poll()
+    check("bounded nonrepeating history", t, reason="unresolved itinerary limit")
+
     t = Four()
     for i in range(6):
         t.claim(1, dest=25+i)
@@ -260,8 +295,16 @@ def controls():
     check("hidden by reclaim", t, reason="repeated unproductive claims")
     t = ramp()
     t.redirect(1, 36)
+    u = deepcopy(t)
+    for i in (2, 3, 4):
+        u.close(i)
+    u.poll()
+    stopped = check("stationary redirect under falling pressure", u, reason="redirect without traversal")
+    u.close(1)
+    u.poll(end=True)
+    assert check("late release after redirect", u).stop == stopped.stop
     for i in t.goals:
-        t.step(i, path=2 if i == 1 else 1)
+        t.step(i, path=2 if i == 1 else 1, left=12 if i == 1 else None)
     t.poll()
     assert check("follow redirect", t, "WATCH").watched[1] == 4
     t.redirect(1, 35)
@@ -271,8 +314,8 @@ def controls():
     check("redirect loop", t, reason="redirect loop")
     t = Four()
     t.claim(1)
-    t.step(1)
-    t.step(1, dx=-1)
+    t.step(1, left=17)
+    t.step(1, dx=-1, left=16)
     t.poll()
     check("revisit origin", t, reason="revisited square")
     t = Four()
@@ -298,6 +341,42 @@ def controls():
     u = deepcopy(t)
     u.q[-1][0] += 1
     check("counter after publish", u, reason="missing or unordered sample")
+    u = deepcopy(t)
+    u.edit("spot", 12, 222, actor=4, stage="renew")
+    check("displaced renew", u, reason="claim position")
+    u = deepcopy(t)
+    first = next(i for i, line in enumerate(u.log) if line.split("\t")[1:4] == ["spot", "1", "held"])
+    old = u.log[first].split("\t")
+    old[10] = str(int(old[10])+1000*TICKS)
+    u.log[first] = "\t".join(old)
+    check("backward UTC across polls", u, reason="claim clock")
+    u = deepcopy(t)
+    u.redirect(1, 36)
+    u.edit("spot", 12, 222, actor=1, stage="redirect")
+    u.poll()
+    check("displaced redirect", u, reason="claim position")
+    u = deepcopy(t)
+    u.yield_spot(1)
+    for i in (2, 3, 4):
+        u.step(i)
+    u.poll()
+    assert set(check("verified yield then release", u, "WATCH").watched) == {2, 3, 4}
+    u.edit("route", 3, "other", actor=1, stage="yielded")
+    check("unproved yield then release", u, reason="unproved path")
+    for reason in ("revisited square", "discontinuity", "unplanned"):
+        u = deepcopy(t)
+        if reason == "revisited square":
+            u.step(1, dx=-1, path=2, left=13)
+        elif reason == "discontinuity":
+            u.step(1, left=13)
+        else:
+            u.step(1)
+            u.edit("walk", 9, False, actor=1)
+        u.close(1)
+        for i in (2, 3, 4):
+            u.step(i)
+        u.poll()
+        check(f"{reason} before retirement", u, reason=reason if reason == "revisited square" else "unproved path")
     for row, column, bad, reason in (
             ("owner", 4, 2, "wrong owner or current intent"),
             ("owner", 3, "lw-0", "wrong owner or current intent"),
@@ -308,9 +387,11 @@ def controls():
             ("state", 4, "lw-1", "roster"),
             ("walk", 9, False, "unproved path"),
             ("walk", 25, False, "unproved path"),
-            ("walk", 17, 111, "unproved path"),
+            ("walk", 17, 111, "impossible path length"),
             ("walk", 22, 111, None),
-            ("walk", 8, 0, "unproved path"),
+            ("walk", 8, 1, "impossible path length"),
+            ("walk", 4, 10, "walk sequence"),
+            ("walk", 5, 1, "walk sequence"),
             ("spot", 4, 11, None),
             ("spot", 11, 2, None),
             ("spot", 12, 222, None),
@@ -469,10 +550,33 @@ def at_alarm(boot, pulse):
     return counts
 
 
+def tailor(log):
+    # Independent of Watch. These are 24 actual releases, not 24 stale claims.
+    rows = [r for r in log if r[2] == "542"]
+    assert [int(r[9]) for r in rows if r[1] == "bill" and r[4:6] == ["Training", "Settled"]
+            and int(r[0]) < 84824] == [30, 30]
+    case = [r for r in rows if 84824 <= int(r[0]) <= 302180]
+    assert [r[3] for r in case if r[1] == "lease" and r[3] != "renew"] == ["claim", "release"]*24
+    visits = [r[8:12] for r in case if r[1] == "leg" and r[3] == "arrived"]
+    assert len(visits) == 24 and visits[:12] == visits[12:] and len(set(map(tuple, visits))) == 8
+    assert sum(r[1] == "walk" and r[9] == r[20] == r[25] == "True" for r in case) == 319
+    assert not any(r[1] in ("made", "bill") for r in case)
+    assert Counter(r[10] for r in case if r[1] == "spot" and r[3] == "visit" and r[-1] == "outcome") == {
+        "WorkshopSupply": 20, "None": 4}
+    money = [r for r in case if r[1] == "cash"]
+    assert len(money) == 40
+    for before, after in zip(money[::2], money[1::2]):
+        assert (before[3:5] == ["before", "Training"] and after[3] == "refused" and
+                before[4:] == after[4:] and int(before[9]) > 0)
+    assert Counter(r[5] for r in money[1::2]) == {str(k): 4 for k in (65613, 65620, 65625, 65626, 65634)}
+
+
 def history():
     from check_mining_stop import rising
     root = Path(__file__).resolve().parents[2] / "docs/living-world/evidence"
     outcomes = Counter()
+    surveys, events, banks = Counter(), Counter(), set()
+    landing_checked = False
     for number in OLD + CUT + SAVED + (213,):
         d = read(root / f"lw{number}.json.gz")
         b = d["boots"][1 if number in SAVED else -1]
@@ -500,6 +604,15 @@ def history():
             print(number, "STOP mismatched streams", len(q))
             continue
         assert w.invalid is None
+        log = [line.split("\t") for line in lines]
+        events.update(r[3] for r in log if r[1] == "spot" and r[3] != "visit")
+        for i, r in enumerate(log):
+            if r[1] == "route" and r[3] == "passage":
+                events["passage"] += 1
+                if number == 191 and not landing_checked:
+                    j = next(j for j in range(i+1, len(log)) if log[j][1:3] == ["act", r[2]])
+                    assert Watch(q).replay(lines[:j]+lines[j+1:]).invalid == "missing landing"
+                    landing_checked = True
         if number in CUT:
             assert not w.done
             counts = at_alarm(b, w.pulses[-1])
@@ -511,6 +624,20 @@ def history():
             outcomes["saved pulses"] += len(w.pulses)
             outcomes["saved holds"] += sum(p["count"] for p in w.pulses)
             reason = w.first[2] if w.first else "no further fault"
+            if number == 219:
+                assert reason == "repeated unproductive claims" and w.pulses[w.first[0]]["ms"] == 305245
+                tailor(log)
+            for pulse in w.pulses:
+                for who, why in pulse["faults"]:
+                    if why == "disconnected movement":
+                        banks.add(number)
+                        relevant = [r for r in log if r[2] == str(who) and (r[1] == "lease" or
+                                    r[1] == "notice" and r[3] == "entrance")]
+                        before = [r for r in relevant if int(r[0]) <= pulse["ms"]][-1]
+                        after = next(r for r in relevant if int(r[0]) > pulse["ms"])
+                        assert before[3] == "entrance" and after[3] == "expire"
+                    if why != "unbound lease":
+                        surveys[why] += 1
             outcomes["saved/"+reason] += 1
             print(number, "STOP missing owner in saved period", reason)
         # Rerun exact sealed prefixes. Later evidence cannot resolve prior uncertainty.
@@ -521,6 +648,13 @@ def history():
             early = Watch(q[:count]).replay(lines[:flushes[count-1]+1])
             assert early.pulses == w.pulses[:count] and early.invalid is None
             assert early.pulses[-1]["status"][who] == (NO_STEP if number == 294 else "new")
+    assert landing_checked and banks == {187, 221, 235, 241}
+    assert surveys == {"disconnected movement": 5, "repeated unproductive claims": 6,
+                       "expired or invalid term": 3, NO_STEP: 1}
+    assert (outcomes["cut/walking"], outcomes["cut/arrived"], outcomes["cut/"+NO_STEP]) == (14, 5, 1)
+    assert (outcomes["saved pulses"], outcomes["saved holds"], outcomes["saved/no further fault"]) == (1507, 3251, 8)
+    print("Additional diagnostics across all saved surveys", dict(surveys), "bank periods", sorted(banks))
+    print("Matched streams excluding incomplete lw213", dict(events))
     return outcomes
 
 

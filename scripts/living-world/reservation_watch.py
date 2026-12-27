@@ -14,6 +14,7 @@ TERM = 15000                # StandingSpots.Renew, ms
 PULSE = 5000                # Session.Report, ms
 TICKS = 10000               # DateTime ticks/ms
 RETRIES = 6                 # ResidentTravel.Retry
+HISTORY = 64                # fail closed before forgetting a continuous unresolved itinerary
 PEOPLE = 4                  # Only the bounded Town observer
 NO_STEP = "first step unproved"
 
@@ -49,7 +50,12 @@ class Watch:
         self.goals = {}       # actor -> latest claim or redirect square of departure
         self.fresh = set()    # still waiting for a first step last census
         self.redirects = {}   # changing the selected square never creates a new term
+        self.original = {}    # a redirect isn't a break between two claims
+        self.trail = {}       # visited points across redirects within one lease
         self.until = {}
+        self.spot_time = {}   # UTC can repeat, never regress across flushes
+        self.here = {}        # last physical point of the current trip
+        self.attempt = {}     # local leg and attempts, independent of path IDs
         self.debt = {}        # actor -> bounded unproductive closures
         self.served = set()   # actual in-place transfer or product
         self.watched = {}     # actor -> exact segment at an alarm
@@ -132,13 +138,56 @@ class Watch:
         self.utc = utc
         return states
 
+    def trajectory(self, row):
+        who, tag = int(row[2]), row[3]
+        if row[1] == "leg":
+            point = ints(row[8:12])
+            if tag == "start":
+                self.attempt[who] = (0, 0)
+                self.here[who] = point
+            need(point == self.here[who] and ints(row[5:7]) == self.attempt[who], "leg sequence")
+            if tag == "retry":
+                self.attempt[who] = (int(row[5]), int(row[6])+1)
+        elif row[1] == "route":
+            if tag == "continued":
+                leg, attempts = self.attempt[who]
+                need(int(row[4]) == attempts+1 < RETRIES, "continuation sequence")
+                self.attempt[who] = (leg, attempts+1)
+        else:
+            source = ints(row[10:14])
+            need(source == self.here[who] and ints(row[4:6]) == self.attempt[who]
+                 and int(row[5]) < RETRIES, "walk sequence")
+            # Track a successful sidestep for cleanup, never as planned progress.
+            if row[20] == "True":
+                self.here[who] = ints(row[21:25])
+                if row[9] == row[25] == "True":
+                    n = int(row[8])
+                    need(n >= max(abs(int(row[i])-int(row[i+6])) for i in (11, 12))
+                         and n-1 >= max(abs(int(row[i])-int(row[i+5])) for i in (17, 18)),
+                         "impossible path length")
+
     def positions(self, block, current, states):
         # Optional *independent* observation at the census, tied to this
         # opening instance, not a copy of StandingSpots.Lease.Epoch.
         owners, held = {}, {}
-        last = {}
+        landings = {}
         results, echoes = [], []
         for no, row in enumerate(block):
+            if row[1] in ("leg", "route", "walk", "spot", "lease", "act"):
+                actor = int(row[2])
+                if actor in landings:
+                    need(row[1] == "act" and row[3] == "Travel" and len(row) == 8 and
+                         int(row[4]) == landings.pop(actor), "missing landing")
+                    self.here[actor] = ints(row[4:8])
+            if row[1] == "route" and row[3] == "passage":
+                # ExitReached releases the old square before reporting the
+                # crossing. Re-anchor the next leg, never count a portal step.
+                need(no and block[no-1][1:4] == ["lease", row[2], "release"] and
+                     actor not in self.until, "missing passage release")
+                self.attempt[actor] = (self.attempt[actor][0]+1, 0)
+                landings[actor] = int(row[4])
+            if row[1] in ("leg", "route", "walk"):
+                self.trajectory(row)
             if row[1] == "leg" and row[3] != "retry":
                 results.append((row[2], row[3], None if row[3] == "start" else int(row[7])))
             if row[1] == "route" and row[3] in ("start", "arrived", "interrupted", "no-route"):
@@ -146,11 +195,16 @@ class Watch:
                 echoes.append((row[2], row[3], None if row[3] == "start" else int(row[4])))
             if row[1] == "lease" and row[3] in ("release", "expire"):
                 who = int(row[2])
-                del self.until[who], self.redirects[who], self.goals[who]
+                del self.until[who], self.redirects[who], self.goals[who], self.trail[who]
             if row[1] == "walk" and row[20] == "True":
                 echo = block[no+1]
                 need(echo[1:3] == ["route", row[2]] and echo[3] in ("unobserved", "visible")
                      and int(echo[4]) == int(row[6])+1, "movement echo")
+                if actor in self.trail and row[9] == row[25] == "True":
+                    point = self.here[actor]
+                    if point in self.trail[actor]:
+                        self.issue("revisited square", actor)
+                    self.trail[actor].add(point)
             if row[1] == "owner":
                 actor = int(row[2])
                 need(len(row) == 6 and actor in held and actor not in owners, "owner rows")
@@ -159,8 +213,10 @@ class Watch:
                 continue
             who, tag = int(row[2]), row[3]
             until, now = ints(row[9:11])
-            need(now >= last.get(who, 0), "claim clock")
-            last[who] = now
+            need(now >= self.spot_time.get(who, 0), "claim clock")
+            self.spot_time[who] = now
+            if tag != "held":
+                need(ints(row[11:15]) == self.here[who], "claim position")
             if not 0 < until-now <= TERM*TICKS:
                 self.issue("expired or invalid term", who)
             if row[5] != row[11]:
@@ -169,6 +225,7 @@ class Watch:
                 need(who not in self.until, "unreleased replacement")
                 self.until[who] = until
                 self.redirects[who] = {ints(row[5:9])}
+                self.trail[who] = {self.here[who]}
             elif tag == "renew":
                 if not self.until[who] <= until < self.until[who] + TERM*TICKS:
                     self.issue("invalid renewal", who)
@@ -184,6 +241,7 @@ class Watch:
             if tag == "held":
                 need(who in current and who not in held and now >= self.utc, "held clock or identity")
                 held[who] = row
+        need(not landings, "missing landing")
         need(results == echoes, "leg echo")
         need(held.keys() == current.keys() == self.until.keys(), "incomplete ownership table")
         missing = []
@@ -228,7 +286,23 @@ class Watch:
                         item["shop"] not in ("-", "IronCounter") and item["units"] > 0 and item["gold"] > 0):
                     self.served.add(visit["link"])
 
-    def retire(self, segments, current):
+    @staticmethod
+    def yielded(x, block):
+        # ResidentTravel yields a tile off the planned route and retries.
+        # Only the exact adjacent event chain establishes that cleanup.
+        for i in range(4, len(block)):
+            if block[i][1:4] != ["lease", str(x.actor), "release"] or int(block[i][0]) != x.end:
+                continue
+            move, echo, retry, reason = block[i-4:i]
+            if (all(r[2] == str(x.actor) for r in block[i-4:i]) and move[1] == "walk" and
+                    move[9] == "False" and move[20] == move[25] == "True" and
+                    x.epoch == int(move[3]) and ints(move[17:20]) == x.dest[1:] and
+                    echo[1] == "route" and retry[1] == "leg" and retry[3] == "retry" and
+                    reason[1] == "route" and reason[3] == "yielded"):
+                return True
+        return False
+
+    def retire(self, segments, current, block):
         # Transfer the outstanding obligation through a redirect. A generic
         # Errands message (including browsing) does not clear a failed cycle.
         closed = [x for x in self.live.values() if current.get(x.actor) is not x]
@@ -238,53 +312,62 @@ class Watch:
             who = x.actor
             productive = x.n in self.served
             self.served.discard(x.n)
+            if who in self.watched:
+                cleanup = (x.close == "release" and x.counts["retry"] == 1 and
+                           (not x.counts["unverified"] or
+                            x.counts["unverified"] == 1 and self.yielded(x, block)))
+                fault = self.path_fault(x, cleanup)
+                if fault:
+                    self.issue(fault, who)
             if x.close == "redirect":
+                self.original.setdefault(who, x.opened)
                 continue
             need(x.close in ("release", "expire"), "unreleased replacement")
             self.watched.pop(who, None)
+            opened = self.original.pop(who, x.opened)
             if x.arrival is not None:
                 self.fresh.discard(who)
             if productive:
                 self.debt.pop(who, None)
                 continue
-            recent = self.debt.setdefault(who, deque(maxlen=RETRIES))
-            if recent and x.opened - recent[-1][0] >= TERM:
+            recent = self.debt.setdefault(who, deque(maxlen=HISTORY))
+            if recent and opened - recent[-1][0] >= TERM:
                 recent.clear()
             recent.append((x.end, x.dest, x.arrival is not None))
-            # Use the native retry ceiling across replacement epochs. Retiring
-            # and retrying six times in one poll must not hide behind low counts.
-            if len(recent) == RETRIES:
-                goals = [d for _, d, _ in recent]
-                if (not any(a for _, _, a in recent) or len(set(goals)) <= 2 or
-                        goals[:RETRIES//2] == goals[RETRIES//2:]):
-                    self.issue("repeated unproductive claims", who)
+            if len(recent) < RETRIES:
+                continue
+            goals = [d for _, d, _ in recent]
+            if (not any(a for _, _, a in list(recent)[-RETRIES:]) or
+                    len(set(goals[-RETRIES:])) <= 2 or
+                    any(goals[-2*k:-k] == goals[-k:] for k in range(3, len(goals)//2+1))):
+                self.issue("repeated unproductive claims", who)
+            elif len(recent) == HISTORY:
+                self.issue("unresolved itinerary limit", who)
+
+    @staticmethod
+    def path_fault(x, cleanup=False):
+        stats = x.counts
+        if x.epoch < 0 or stats["late"] or stats["unmatchedEpoch"] or stats["newTrip"]:
+            return "unbound lease"
+        if stats["discontinuity"] or (not cleanup and (stats["retry"] or stats["unverified"])):
+            return "unproved path"
+        if stats["replan"] > 1:
+            return "repeated replan"
+        for before, after in zip(x.edges, x.edges[1:]):
+            if before[1] != after[1] and (before[1][:3] != after[1][:3] or
+                    before[1][3]+1 != after[1][3] or before[3] != after[2] or
+                    before[4]+1 != after[4]):
+                return "disconnected repair"
 
     def holder(self, x, trip, row, alarm):
         who = x.actor
         at = ints(row[8:12])
-        stats = x.counts
-        if x.epoch < 0 or stats["late"] or stats["unmatchedEpoch"] or stats["newTrip"]:
-            return "unbound lease"
-        if any(stats[t] for t in ("retry", "discontinuity", "unverified")):
-            return "unproved path"
+        fault = self.path_fault(x)
+        if fault:
+            return fault
         if x.edges:
             if x.edges[0][2] != self.goals[who] or x.edges[-1][3] != at:
                 return "disconnected movement"
-            # The older walk trace also tags a square visited before this
-            # reservation. Test repeats on this leg, including its origin.
-            points = {self.goals[who]} | {edge[3] for edge in x.edges}
-            if len(points) != len(x.edges)+1:
-                return "revisited square"
-            if stats["replan"]:
-                # A bounded repair is credible only on the same physical leg.
-                # A plan change alone never suffices as the evidence of movement.
-                if stats["replan"] > 1:
-                    return "repeated replan"
-                for before, after in zip(x.edges, x.edges[1:]):
-                    if before[1] != after[1] and (before[1][:3] != after[1][:3] or
-                            before[1][3]+1 != after[1][3] or before[3] != after[2] or
-                            before[4]+1 != after[4]):
-                        return "disconnected repair"
         elif at != self.goals[who]:
             return "untraced displacement"
         if x.arrival is not None:
@@ -302,6 +385,8 @@ class Watch:
             if len(x.edges) == before+1 and before and x.edges[-1][1] != x.edges[before-1][1]:
                 return "unconfirmed repair"
         elif not x.edges:
+            if len(self.redirects[who]) > 1:
+                return "redirect without traversal"
             if alarm or who in self.fresh or self.time-x.opened >= PULSE:
                 return NO_STEP
             return "new"
@@ -314,7 +399,7 @@ class Watch:
         need(count == len(current), "unmatched count")
         missing = self.positions(block, current, states)
         self.services(block, visits)
-        self.retire(segments, current)
+        self.retire(segments, current, block)
         for actor, seg in current.items():
             if alarm or actor in self.watched:
                 self.watched[actor] = seg.n
