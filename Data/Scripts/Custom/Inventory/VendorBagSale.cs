@@ -159,7 +159,7 @@ namespace Server.Custom.Confictura.Inventory
                 Hashtable table = new Hashtable();
                 foreach (Offer offer in offers)
                     table[offer.State.Item] = offer.State;
-                vendor.LimitSaleList(table);
+                vendor.LimitSaleList(table, from);
                 vendor.SendPacksTo(from);
                 from.Send(new VendorSellList(vendor, table));
             }
@@ -167,7 +167,7 @@ namespace Server.Custom.Confictura.Inventory
                 from.SendGump(new VendorBagSale(vendor, bag, offers, 0));
         }
 
-        private static string ProductName(Type product)
+        internal static string ProductName(Type product)
         {
             return System.Text.RegularExpressions.Regex.Replace(product.Name, "([a-z])([A-Z])", "$1 $2").ToLowerInvariant();
         }

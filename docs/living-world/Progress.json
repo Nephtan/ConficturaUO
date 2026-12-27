@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:21:52Z",
-  "resume": "Compare lw287 and lw288, same selected goods and prices. Preserve all custody checks. Change only discovery of differently priced alternatives if confirmed. Keep demand, funding, allowable quantity and customer access unchanged.",
+  "updated": "2026-12-27T17:25:28Z",
+  "resume": "Bound the role surplus against prior actual rates. Compare prepared customer and resident service, cold custody and ClassicUO on the selected terms. Obtain independent challenge before ordinary reproduction. Keep expanded resources off and all pressure stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Compare lw287 and lw288, same selected goods and prices. Preserve all custody checks. Change only discovery of differently priced alternatives if confirmed. Keep demand, funding, allowable quantity and customer access unchanged.",
+      "next": "Bound the role surplus against prior actual rates. Compare prepared customer and resident service, cold custody and ClassicUO on the selected terms. Obtain independent challenge before ordinary reproduction. Keep expanded resources off and all pressure stops.",
       "reports": [
         "E1",
         "E2",
@@ -371,7 +371,8 @@
         "Iron-21",
         "Iron-22",
         "Iron-23",
-        "Iron-24"
+        "Iron-24",
+        "Iron-25"
       ]
     },
     {
@@ -1015,7 +1016,8 @@
         "Iron-21",
         "Iron-22",
         "Iron-23",
-        "Iron-24"
+        "Iron-24",
+        "Iron-25"
       ]
     },
     "professionLivelihoods": {
@@ -1208,7 +1210,8 @@
         "Iron-21",
         "Iron-22",
         "Iron-23",
-        "Iron-24"
+        "Iron-24",
+        "Iron-25"
       ]
     },
     "residentExchange": {
@@ -1316,7 +1319,8 @@
         "Iron-21",
         "Iron-22",
         "Iron-23",
-        "Iron-24"
+        "Iron-24",
+        "Iron-25"
       ]
     },
     "residentHomeVendors": {
@@ -2131,7 +2135,8 @@
           "Iron-21",
           "Iron-22",
           "Iron-23",
-          "Iron-24"
+          "Iron-24",
+          "Iron-25"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2354,7 +2359,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Compare lw287 and lw288, same selected goods and prices. Preserve all custody checks. Change only discovery of differently priced alternatives if confirmed. Keep demand, funding, allowable quantity and customer access unchanged.",
+      "next": "Bound the role surplus against prior actual rates. Compare prepared customer and resident service, cold custody and ClassicUO on the selected terms. Obtain independent challenge before ordinary reproduction. Keep expanded resources off and all pressure stops.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8742,6 +8747,25 @@
         "lw288"
       ],
       "attempts": 4,
+      "release": false
+    },
+    "Iron-25": {
+      "utc": "2026-12-27T17:25:28Z",
+      "summary": "Two tool prices and one sale",
+      "receipts": [
+        "lw287.json.gz",
+        "lw288.json.gz"
+      ],
+      "attempted": [
+        2,
+        4
+      ],
+      "unselectable": [
+        2,
+        0
+      ],
+      "overLimitRefused": 4,
+      "live": false,
       "release": false
     }
   }

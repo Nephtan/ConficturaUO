@@ -283,3 +283,18 @@ The independent backward count found 462 units created and four lost at baseline
 The reviewer identified a hidden-choice risk on a merchant's last surplus place. Register lw287 at current terms and lw288 changing only the shared classic list and bag caller. [SaleChoices](../../scripts/living-world/SaleChoices.cs.txt) uses the prior one-pick Tinker opening, a worn pick and a fresh one, both serial orders and both choices. Two cases put both goods in a bag before direct Sell. Observe the actual table at the native handoff and compile a second [0x9E packet](../../Data/System/Source/Network/Packets.cs) from it. Only attempt a chosen single if displayed. Preserve lack of exposure in control. If both appear require that choosing both cannot pay, reroute custody or spend allowance. Require the selected one to pay 1g or 8g, unchanged full shelf, no second payment and the other tool retained. Keep interchangeable stack limits, mixed refusal, payment custody and save compatibility. Keep the custom bag selection and real ClassicUO check separate. No accounts in this test.
 
 [CatalogCases](../../scripts/living-world/CatalogCases.cs.txt), eight seconds, six processors, x86 empty world with no save. [Replay](../../scripts/living-world/catalog_checks.py) retains the previous controls. The first offline compilation found a duplicate disposable field called customer. Renamed the new field and repeated successfully before registration. No world launched on that error.
+
+## Iron-25 · Two tool prices and one sale
+
+[lw287](evidence/lw287.json.gz) to [lw288](evidence/lw288.json.gz) at `475ebcd7`. Baseline and the two edited production files matched the hashes before the passive table witness. [Verification](../../scripts/living-world/catalog_checks.py) and a separate reverse balance check accounted for four fresh Tinker placements per side. Both stack orders are covered for direct Sell. Both hidden requests happened to be for items inside ordinary bags. These are recursive direct sales, not a bag handoff.
+
+|Worn pick serial|Wanted|Before, shown and paid|Candidate, shown and paid|
+|---|---|---|---|
+|Lower|Worn|1g, paid 1g|1g and 8g, paid 1g|
+|Lower|Fresh|1g, unselectable|1g and 8g, paid 8g|
+|Higher|Worn|8g, unselectable|1g and 8g, paid 1g|
+|Higher|Fresh|8g, paid 8g|1g and 8g, paid 8g|
+
+[BaseVendor.LimitSaleList](../../Data/Scripts/Mobiles/Base/BaseVendor.cs) now shows differently priced equipment as alternatives and sends the customer the shared limit when they conflict. A single price still shares an allocation per product, as do stack quantities. [VendorBagSale.Review](../../Data/Scripts/Custom/Inventory/VendorBagSale.cs) uses that same method for its classic table. The existing custom whole-bag selection and OnSellItems aggregate recheck remain in force. All four over-limit pairs were refused intact, the selected tool then sold once, the other stayed held at a stale attempt, the shelf stayed at one, the allowance ended at zero. Equal-price individual identity and selection of a specifically named object are not proven by this price case.
+
+The eight older control tables matched exactly, including 2,142 catalog checks, 35 invalid records, the 1,664 prepared counter checks, shortage and standing-order controls, stack quantities, refusal and nested payment custody. Fresh x86 startup with 6,765 script inputs. [Client observer](../../scripts/living-world/visit_market.py) aligned to the new bag call and compiled separately with 6,767 inputs. Need real UI verification for the shared limit message, direct Sell and both bag preferences. No account or client in these two boots, no new core or stream change.

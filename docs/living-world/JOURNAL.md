@@ -1661,3 +1661,7 @@ lw285 to lw286, 30 prepared matched services, 122 purchased for 2,094g. New unit
 ## 2026-12-27 17:21 UTC · Iron-24 · Can a player choose between different prices?
 
 Registered two orders and two choices of a worn and a full pick, both independently legal when viewed alone. Demand truthful choice with a shared limit and a real sale only for a displayed item. Duplicate disposable field fixed before launch. Checked 1,239 CLI boundaries, 120 core inputs and 6,765 scripts.
+
+## 2026-12-27 17:25 UTC · Iron-25 · Two tool prices and one sale
+
+Both requested prices reached the classic packet in both serial orders. Two unselectable choices became two paid singles. Four simultaneous choices refused without mutation and four subsequent stale attempts left the other tool. All eight older tables matched. No client visibility claim.

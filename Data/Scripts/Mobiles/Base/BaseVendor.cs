@@ -1387,7 +1387,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                LimitSaleList(table);
+                LimitSaleList(table, from);
                 if (table.Count > 0)
                 {
                     SendPacksTo(from);
@@ -3428,8 +3428,9 @@ namespace Server.Mobiles
             return order == null || (count == item.Amount && count <= order.Available(item));
         }
 
-        // Both classic windows share a single allowance, even when the pack holds many stacks.
-        internal void LimitSaleList(Hashtable table)
+        // Stack quantities share one preview. Separately priced equipment can
+        // compete for the same place. Only the selected basket can spend it.
+        internal void LimitSaleList(Hashtable table, Mobile from = null)
         {
             if (m_Purchases == null)
                 return;
@@ -3440,20 +3441,42 @@ namespace Server.Mobiles
                 if (OrderFor(state.Item.GetType()) != null)
                     lots.Add(state);
             }
+            if (lots.Count == 0)
+                return;
             lots.Sort(delegate(SellItemState a, SellItemState b)
             {
                 return a.Item.Serial.Value.CompareTo(b.Item.Serial.Value);
             });
 
-            ShopShortages.Basket basket = new ShopShortages.Basket();
+            Dictionary<int, ShopShortages.Basket> choices = new Dictionary<int, ShopShortages.Basket>();
+            ShopShortages.Basket combined = new ShopShortages.Basket();
+            Dictionary<Type, bool> warned = new Dictionary<Type, bool>();
             foreach (SellItemState state in lots)
             {
                 Item item = state.Item;
-                int units = basket.Allocate(OrderFor(item.GetType()), item, item.Amount);
+                Type product = item.GetType();
+                ShopShortages.PurchaseOrder order = OrderFor(product);
+                int price = item.Stackable ? 0 : state.Price;
+                ShopShortages.Basket basket;
+                if (!choices.TryGetValue(price, out basket))
+                    choices.Add(price, basket = new ShopShortages.Basket());
+                int units = basket.Allocate(order, item, state.Amount);
                 if (units == 0)
-                    table.Remove(state.Item);
-                else if (units < state.Item.Amount)
-                    table[state.Item] = new SellItemState(state.Item, state.Price, state.Name, units);
+                {
+                    table.Remove(item);
+                    continue;
+                }
+                if (units < state.Amount)
+                    table[item] = new SellItemState(item, state.Price, state.Name, units);
+                if (from != null && combined.Allocate(order, item, units) < units && !warned.ContainsKey(product))
+                {
+                    warned.Add(product, true);
+                    string shared = String.Format("All {0} offers share a limit of {1}.",
+                        VendorBagSale.ProductName(product), order.Room);
+                    if (item is IUsesRemaining && order.Remaining < order.Room)
+                        shared += String.Format(" This includes at most {0} worn.", order.Remaining);
+                    from.SendMessage(shared + " Choose which to sell.");
+                }
             }
         }
 

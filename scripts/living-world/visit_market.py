@@ -49,7 +49,7 @@ def install(lab, meta, iron=False):
                                     "vendor, from, bag, offers.Count, tooLarge.Count != 0);"))
         cut = "                BankWitness.Observe(m, kind, true);"
         extra.append((cut, cut + "\n                VisitMarket.Cursor(m, Snapshots);"))
-        send = "                vendor.LimitSaleList(table);"
+        send = "                vendor.LimitSaleList(table, from);"
         total = "            if (limit != null)"
         drop = "            // The normal rejected handoff returns the bag"
         returned = "            // The player and the returned bag"
