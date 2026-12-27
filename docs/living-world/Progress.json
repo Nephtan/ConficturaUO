@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T00:15:58Z",
-  "resume": "M1-65. Verify the intact four after paid replacement in the prepared mixed load with original two-unit room, unsought copper and fragment. Then gate controlled deadline use and measure remaining feasibility. No new enrollment yet.",
+  "updated": "2026-12-27T00:27:17Z",
+  "resume": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-65. Verify the intact four after paid replacement in the prepared mixed load with original two-unit room, unsought copper and fragment. Then gate controlled deadline use and measure remaining feasibility. No new enrollment yet.",
+      "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
       "reports": [
         "E1",
         "E2",
@@ -289,7 +289,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     {
@@ -852,7 +853,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     "professionLivelihoods": {
@@ -968,7 +970,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     "residentExchange": {
@@ -1014,7 +1017,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     "residentHomeVendors": {
@@ -1231,7 +1235,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     "restoreRollback": {
@@ -1356,7 +1361,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ]
     },
     "cleanShutdown": {
@@ -1876,7 +1882,8 @@
         "M1-62",
         "M1-63",
         "M1-64",
-        "M1-65"
+        "M1-65",
+        "M1-66"
       ],
       "exposure": {
         "admission": 6,
@@ -1887,7 +1894,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-65. Verify the intact four after paid replacement in the prepared mixed load with original two-unit room, unsought copper and fragment. Then gate controlled deadline use and measure remaining feasibility. No new enrollment yet.",
+      "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -2291,8 +2298,8 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "repaired in disposable controls only",
-        "next": "M1-64. Validate a bounded disposable advance of proven cold economic deadlines against lw190, lw206 and lw221 before any new life. Test actual services. No additional unchanged comparison. Retain both P13 and P14.",
+        "state": "prepared mixed load returned to charged work with no new payment",
+        "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
@@ -2340,7 +2347,16 @@
           3,
           12,
           5
-        ]
+        ],
+        "mixed": {
+          "receipts": [
+            "lw232",
+            "lw233"
+          ],
+          "cases": 4,
+          "passed": 4,
+          "renewal": false
+        }
       },
       "currentRenewals": 0
     }
@@ -5364,6 +5380,29 @@
       "artificial": true,
       "wait": false,
       "adoption": false
+    },
+    "M1-66": {
+      "utc": "2026-12-27T00:27:17Z",
+      "summary": "What a replacement opens with an unsold mixed load",
+      "receipts": [
+        "lw232.json.gz",
+        "lw233.json.gz"
+      ],
+      "parent": "5ef2d4e2",
+      "decision": "61c793d4c1d1afc1492ba3d68c3fc05d132bf4db1207925074569072968167c6",
+      "preparedOnly": true,
+      "eligiblePeer": 3,
+      "expired": 1,
+      "paidAfterNewCharges": 0,
+      "oldSmith": {
+        "id": 530,
+        "held": 5,
+        "samples": [
+          80,
+          95
+        ]
+      },
+      "qualification": false
     }
   }
 }

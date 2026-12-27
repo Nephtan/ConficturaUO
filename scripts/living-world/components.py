@@ -126,7 +126,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service"):
+        if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service", "mixed-return", "mixed-work"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
@@ -138,9 +138,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                 meta["cases"] = ["ColdImmediate", "ColdPrepared", "ColdBoundary"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
-    if packing:
-        import iron_lots
-        lab.require(not ore, "No inquiry comparison during packing")
+    if packing or inputs_check in ("mixed-return", "mixed-work"):
         # A real v4 shop read resolves every script type, including the two non-framework references.
         for name in ("OrbServerSDK.dll", "UOArchitectInterface.dll"):
             src, dst = lab.root / name, lab.safe(lab.stage / name)
@@ -149,6 +147,9 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             shutil.copyfile(src, dst)
             lab.require(lab.sha(src) == lab.sha(dst), "Assembly mismatch")
             meta["stages"][name] = lab.sha(dst)
+    if packing:
+        import iron_lots
+        lab.require(not ore, "No inquiry comparison during packing")
         iron_lots.install(lab, meta, component=True)
         # Keep Drive and its six-second timer/release assertion. This distinct fixture interrupts
         # only after an actual completed swing has both spent a charge and delivered new ore.

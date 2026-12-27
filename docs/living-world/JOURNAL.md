@@ -1333,3 +1333,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:15 UTC · M1-65 · Prepare only the old economic deadlines
 
 [M1-65](MINING.md#m1-65--prepare-only-the-old-economic-deadlines). lw230 identified the Practice receipt mismatch, lw231 passed 3/3. Calibrated against three real returns. No extra wait. M1-65. Verify the intact four after paid replacement in the prepared mixed load with original two-unit room, unsought copper and fragment. Then gate controlled deadline use and measure remaining feasibility. No new enrollment yet.
+
+## 2026-12-27 00:27 UTC · M1-66 · What a replacement opens with an unsold mixed load
+
+[M1-66](MINING.md#m1-66--what-a-replacement-opens-with-an-unsold-mixed-load). lw232 and lw233 close four prepared paths after the replacement. One real whole transfer or expiry followed by one break, unchanged iron capacity and no duplicate purchase. Two separate charged returns make fresh goods, zero fresh payment. lw221's smith kept five training ingots in all 175 subsequent samples. No ordinary renewal credit. M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.

@@ -228,6 +228,10 @@ def controls(lab, inputs, suite):
         cases = "ExpiryWalkQuiet ExpiryWalkBuyer ExpiryReprice ExpiryFull WearDepletion".split()
     if suite == "work-rest":
         cases = "ExpiryRestQuiet ExpiryRestBuyer ExpiryRestBid".split()
+    if suite == "mixed-return":
+        cases = "WearMixedExpiry WearMixedBuyer".split()
+    if suite == "mixed-work":
+        cases = "WearMixedOne WearMixedTwo".split()
     text = (lab.here / "DeliveryChecks.cs.txt").read_bytes()
     declarations = b"\n".join(('    public static class ' + c +
         ' { public static void Rules() { BasketCases.DeliveryTest("' + c + '"); } }').encode() for c in cases)

@@ -42,7 +42,8 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
-            choices = ("--delivery", "--replacement", "--work-return", "--work-rest", "--cold-service")
+            choices = ("--delivery", "--replacement", "--work-return", "--work-rest", "--cold-service",
+                       "--mixed-return", "--mixed-work")
             if len(sys.argv) > 1 and sys.argv[1] in choices + (
                     "--workshop", "--h28", "--work-options", "--work-trial", "--work-flow", "--dialogue",
                     "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls"):

@@ -275,6 +275,14 @@ def last_delivery(data):
     assert all(int(v[8])==0 for v in offers)
     assert Counter(v[6] for v in offers) == dict(CopperOre=784,CopperIngot=784,IronIngot=784)
     assert Counter((v[3],v[5],v[7]) for v in offers if v[9]=='insufficientRoom') == {('65610','1073759971','4'):34}
+    # New starts became available. There was no observed open-input buyer for the four.
+    for b, size in zip(bs[6:8], (80, 95)):
+        held = [t for t in samples(rows(b)) if b['index']==7 or t['ms']>75113]
+        assert len(held)==size and b['book']['people']['530']['starts']==[639339217367025194]
+        assert all(t['assets'][1073756260][:5]==('530','pack','1073756260','IronIngot','5')
+                   and t['lots'][1073756260][3:6]==('Lesson','5','25') for t in held)
+        assert not any(v[1:3]==['purpose','530'] and v[4]=='WorkshopSupply' for v in rows(b)
+                       if b['index']==7 or int(v[0])>274868)
     return dict(expiries=delays, primary=118, alternate=112, roomChecks=34, sales=88, replenished=15,
                 surplus=63, peer=10, earned=76, renewal=False)
 
@@ -358,6 +366,54 @@ def rested(base):
         _, shop = fields(r, 'ExpiryRestBid', 'events')
         assert tuple(int(shop[k]) for k in ('cash', 'bank', 'bills', 'stock')) == (998, 0, 3, 1)
     return dict(oldFailures=2, controls=20, preparedOnly=True)
+
+
+def mixed_return(base):
+    expiry, work = [read(base / ('lw%d.json.gz' % i)) for i in (232, 233)]
+    reference = read(base / 'lw229.json.gz')
+    results = {}
+    for r, cases in ((expiry, ('WearMixedExpiry','WearMixedBuyer')), (work, ('WearMixedOne','WearMixedTwo'))):
+        assert r['success'] and not r['dirty'] and r['data']==reference['data']
+        assert r['deferSale']['logic']==reference['deferSale']['logic']
+        assert set(r['cases'])==set(r['attempts'])==set(cases)
+        for case in cases:
+            a = r['attempts'][case]
+            assert a['accepted']
+            def fields(key):
+                line, = [s for s in a['output'] if s.startswith(key+' ')]
+                return dict(re.findall(r'(\w+)=([^ ]+)', line))
+            load, shop, post, room, visit, final = map(fields, ('fixture','replacement','restored','mixed','visit','events'))
+            assert load['unsold']=='4/6/1' and load['iron']==post['posting']
+            assert post['units']==post['ask']=='4' and post['protected']=='True' and post['paid']=='0'
+            assert room['room']=='2' and room['stock']=='65' and room['copperReference']=='0'
+            assert shop['stock']=='2->1' and int(shop['charges'])==50 and visit['bills']=='15/2'
+            liquid = int(load['cash']) + int(load['bank']) - 12
+            assert liquid==1064
+            settled = case!='WearMixedExpiry'
+            assert visit['capacity']==visit['waits']==str(settled)
+            if settled:
+                paid, after = fields('paid'), fields('afterPeer')
+                assert 60000 <= float(paid['ageMs']) < 300000 and paid['owner']=='smith'
+                assert int(paid['iron'],16)==int(load['iron']) and int(paid['amount'])==4
+                assert int(paid['buyer'])==int(after['buyer'])==987-4 and int(paid['seller'])==liquid+4
+                assert int(final['bills'])==17 and after['next']=='bound/Mountain'
+                liquid += 4
+            else:
+                after = fields('afterExpiry')
+                assert int(after['rest'])==1 and int(after['paid'])==48 and int(after['iron'])==4
+                assert int(final['bills'])==16 and not any(s.startswith('paid ') for s in a['output'])
+                liquid += 48
+            assert (after['copper'],after['fragment'],after['uses'])==('6','1','50')
+            assert int(final['cash'])+int(final['bank'])==liquid
+            if r is work:
+                charged, fresh = fields('yield'), fields('resolution')
+                k = cases.index(case)+1
+                assert charged['tool']==shop['tool'] and int(charged['charged'])==50-int(fresh['uses'])==k
+                assert len(set(charged['ore'].split(',')))==len(set(fresh['born'].split(',')))==k
+                assert int(fresh['held'])==2*k and fresh['raw']==fresh['paid']=='0' and fresh['room']=='2'
+                assert fresh['action']==('field' if k==1 else 'advertised') and int(fresh['liquid'])==liquid
+            results[case]=dict(liquid=liquid, peer=4 if settled else 0, freshPaid=0, preparedOnly=True)
+    return results
 
 
 def guided(data):
@@ -448,7 +504,7 @@ def replay(base):
     assert not [v for v in rows(other) if v[1:3]==['made','521'] and v[3]=='1073760820' and int(v[0])<=c['final']]
     witness = [(b['index'],o) for b in cases[221]['boots'] for o in calendar(b)]
     return dict(afterWear=last_delivery(cases[221]), smithOpen=joint_capacity(cases), immediate=out, secondMs=total, depositTimesAndMoves=costs, first=early, later=four,
-                late=c, current=witness, controls=prepared(base), rest=rested(base))
+                late=c, current=witness, controls=prepared(base), rest=rested(base), mixed=mixed_return(base))
 
 
 if __name__ == '__main__':
