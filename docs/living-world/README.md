@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-H](ECONOMY.md#p14-h--decide-from-one-held-publication) retains the passive verdict and checks the decision boundary offline. No synchronized producer has been verified. Keep P13/P14 binding, with all lab work and ordinary starts held pending review.
+**Current checkpoint · 27 December 2026.** [P14-I](ECONOMY.md#p14-i--bind-all-four-appends-and-recheck-at-release) corrects slice binding and release time in the offline proposal. The actual exchange remains unverified. Keep lab and enrollment held, P13/P14 binding, pending coordination through Scout.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

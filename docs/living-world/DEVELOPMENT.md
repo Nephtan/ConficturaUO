@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P14-H](ECONOMY.md#p14-h--decide-from-one-held-publication) retains the passive verdict and checks the decision boundary offline. No synchronized producer has been verified. Keep P13/P14 binding, with all lab work and ordinary starts held pending review.
+**Current checkpoint · 27 December 2026.** [P14-I](ECONOMY.md#p14-i--bind-all-four-appends-and-recheck-at-release) corrects slice binding and release time in the offline proposal. The actual exchange remains unverified. Keep lab and enrollment held, P13/P14 binding, pending coordination through Scout.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

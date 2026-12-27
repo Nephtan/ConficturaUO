@@ -1749,3 +1749,7 @@ lw296 closed. All three forced compiles, 12 channel hashes and 16 publication jo
 ## 2026-12-27 21:31 UTC · P14-H · Decide from one held publication
 
 The incremental decoder matched all 1,610 measured frames and 99 synthetic cases. Four modeled crossings including two overlapping windows stayed watched to release. Missing, stale, retired and late evidence remained stopped. No actual producer handshake or authority to activate. Lab still closed.
+
+## 2026-12-27 21:36 UTC · P14-I · Bind all four appends and recheck at release
+
+Both reviews supported the offline cursor only. Fixed the equal-count slice objection and producer-side expiry race in the model. All 103 same-count substitutions, including four equal-byte cases, were distinguishable. Matched reply required once at release. No further lab launch. Await scope through Scout for a real exchange.

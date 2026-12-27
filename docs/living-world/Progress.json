@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T21:31:38Z",
-  "resume": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
+  "updated": "2026-12-27T21:36:37Z",
+  "resume": "One approved passive pair consumed. Hold all lab work, successor adoption and ordinary enrollment. Await the separate actual producer/consumer verification scope via Scout. No repeated economy or passive pair. P13/P14 unchanged.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
+      "next": "One approved passive pair consumed. Hold all lab work, successor adoption and ordinary enrollment. Await the separate actual producer/consumer verification scope via Scout. No repeated economy or passive pair. P13/P14 unchanged.",
       "reports": [
         "E1",
         "E2",
@@ -391,7 +391,8 @@
         "P14-E",
         "P14-F",
         "P14-G",
-        "P14-H"
+        "P14-H",
+        "P14-I"
       ]
     },
     {
@@ -1260,7 +1261,8 @@
         "P14-E",
         "P14-F",
         "P14-G",
-        "P14-H"
+        "P14-H",
+        "P14-I"
       ]
     },
     "residentExchange": {
@@ -1628,7 +1630,8 @@
         "P14-E",
         "P14-F",
         "P14-G",
-        "P14-H"
+        "P14-H",
+        "P14-I"
       ]
     },
     "restoreRollback": {
@@ -2038,7 +2041,7 @@
         "decision": "one matched sterile passive fixture closed, no enforcement change",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-H",
+        "study": "P14-I",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2054,11 +2057,11 @@
         }
       },
       "candidateReview": {
-        "study": "P14-G",
-        "reviewed": "472ffebb",
-        "designAndIndependent": "Both passed passive evidence and withheld activation. No genuine crossing. Verify bounded contemporaneous decision path first.",
+        "study": "P14-I",
+        "reviewed": "d9492d4a",
+        "designAndIndependent": "Both support offline cursor only. Both required exact slice binding and a real timely producer release check. P14-I addresses the model only.",
         "activation": false,
-        "scope": "One closed passive fixture and offline evidence only"
+        "scope": "No additional lab under the consumed P14-F authority."
       }
     },
     "milestones": {
@@ -2526,7 +2529,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
+      "next": "One approved passive pair consumed. Hold all lab work, successor adoption and ordinary enrollment. Await the separate actual producer/consumer verification scope via Scout. No repeated economy or passive pair. P13/P14 unchanged.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9387,6 +9390,20 @@
       "endEvidence": "lw296 missing issuer at terminal, no live decision",
       "liveHandshake": false,
       "authority": false,
+      "live": false,
+      "release": false
+    },
+    "P14-I": {
+      "utc": "2026-12-27T21:36:37Z",
+      "summary": "Bind all four appends and recheck at release",
+      "receipts": [],
+      "scope": "offline controls only",
+      "equalRecordPairs": 103,
+      "equalBytePairs": 4,
+      "releaseDeadlineRecheck": true,
+      "actualInterlock": false,
+      "reviewed": "d9492d4a",
+      "labReleased": true,
       "live": false,
       "release": false
     }

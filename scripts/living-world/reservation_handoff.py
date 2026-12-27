@@ -5,6 +5,7 @@ identified publication. The clock is producer-relative monotonic milliseconds.
 A missing hold, a late reply or an unchanged past-due prefix stops the model.
 """
 from collections import deque
+from hashlib import sha256
 import re
 import time
 
@@ -18,6 +19,42 @@ LIMIT = 480000 // PULSE + 1
 BYTES = (2048, 256, 65536, 65536)
 LINES = (1, 1, 1024, 4096)
 COLUMNS = ("waiting", "routes")
+
+
+def binding(boot, ordinal, chunks):
+    """Exact four appends in file order, including line endings. Never derive the expected digest at the reader."""
+    need(len(chunks) == 4 and all(type(b) is bytes and len(b) <= n for b, n in zip(chunks, BYTES)),
+         "invalid channel extent")
+    checksum = sha256(f"{boot}\t{ordinal}\n".encode("ascii"))
+    for data in chunks:
+        checksum.update(len(data).to_bytes(4, "little"))
+        checksum.update(data)
+    return checksum.hexdigest()
+
+
+class Pending:
+    """Reference producer rule. No action, including normal end/save, is available on an invalid reply."""
+    def __init__(self, boot, ordinal, digest, elapsed, utc, expiry, terminal):
+        self.identity = (boot, ordinal, digest)
+        self.elapsed, self.utc, self.expiry = elapsed, utc, expiry
+        self.allowed = ("CLOSED",) if terminal else (("OPEN",) if ordinal == 0 else ("CLEAR", "WATCH"))
+        self.used = False
+
+    def take(self, reply, now):
+        if self.used:
+            return "STOP"
+        self.used = True
+        try:
+            need(type(reply) is tuple and len(reply) == 5 and reply[:3] == self.identity and
+                 type(reply[1]) is int and reply[3] in self.allowed and type(reply[4]) is int and
+                 reply[4] == self.expiry, "mismatched reply")
+            # This read belongs at release on the sender, after all reply transport.
+            elapsed, utc = now()
+            need(type(elapsed) is int and type(utc) is int and self.elapsed <= elapsed < self.elapsed+PULSE and
+                 0 < self.utc <= utc and (not self.expiry or utc < self.expiry), "stale receipt")
+            return reply[3]
+        except Exception:
+            return "STOP"
 
 
 class Stream:
@@ -67,14 +104,16 @@ class Decision:
         self.failed = None
         self.closed = False
         self.alarms = []
+        self.digest = self.reply = None
 
     def check(self, ordinal):
         # No matching pending decision if the controller has already exited,
         # moved on, changed boot or failed to supply an independent clock.
         pending = self.status()
         need(pending is not None, "producer absent")
-        token, number, now, utc = pending
+        token, number, now, utc, digest = pending
         need(token == self.token and type(number) is int and ordinal == number, "publication no longer held")
+        need(digest == self.digest, "publication content changed")
         need(type(now) is int and now >= self.last_check, "invalid deadline clock")
         need(type(utc) is int and 0 < utc and utc >= self.utc, "invalid owner clock")
         self.last_check, self.utc = now, utc
@@ -90,6 +129,7 @@ class Decision:
 
     def poll(self, chunks):
         """One append per channel in process, counter, Town, slice order. No catch-up authorizations."""
+        self.reply = None
         if self.failed is not None:
             return "STOP"
         try:
@@ -101,6 +141,7 @@ class Decision:
                 need(now-self.when < 2*PULSE, "stale publication")
                 return "IDLE"
             ordinal = self.sequence+1
+            self.digest = binding(self.token, ordinal, chunks)
             seen = self.check(ordinal)
             need(seen-self.when < 2*PULSE, "missed publication deadline")
             outcome, stamp = self.consume(ordinal, chunks)
@@ -113,6 +154,7 @@ class Decision:
             self.accepted = finished
             self.when, self.sequence = stamp, ordinal
             self.closed = outcome == "CLOSED"
+            self.reply = (self.token, ordinal, self.digest, outcome, min(w.until.values(), default=0))
             return outcome
         except Exception as exc:
             # The first failed publication cannot become eligible on a later poll.

@@ -9,7 +9,7 @@ from check_reservations import SAVED, CUT, controls, Four
 from check_scale import read
 from check_town import times
 from lab import fields
-from reservation_handoff import Decision, Stream, PULSE
+from reservation_handoff import Decision, Stream, PULSE, Pending, binding
 from reservation_watch import Watch, Invalid
 
 ROOT = Path(__file__).resolve().parents[2] / "docs/living-world/evidence"
@@ -46,6 +46,7 @@ def compare(counters, log, reference):
 def archive():
     checks = Counter()
     states, duration, remaining, widths = [], [], [], []
+    equal_count = equal_bytes = 0
     def contrast(t, w):
         compare(t.q, t.log, w)
         checks[w.verdict] += 1
@@ -55,6 +56,22 @@ def archive():
         b = data["boots"][2 if number == 296 else 1 if number in SAVED else -1]
         w = Watch(b["queues"]).replay(b["town"])
         assert (number == 296) == (w.verdict == "CLEAR")
+        last = None
+        offset = 0
+        for n, block in enumerate(blocks(b["town"]), 1):
+            size = int(block[-1][4])
+            chunk = encoded([[x] for x in b["ticks"][offset:offset+size]])
+            offset += size
+            if last and last[0] == size and chunk != last[1]:
+                equal_count += 1
+                equal_bytes += int(len(chunk) == len(last[1]))
+                # These inputs are retained. Only the producer-side commitment is modeled.
+                correct = (b"", b"", b"", chunk)
+                expected = envelope(TOKEN, n, correct)
+                assert binding(TOKEN, n, correct) == expected
+                assert binding(TOKEN, n, (b"", b"", b"", last[1])) != expected
+            last = size, chunk
+        assert offset == len(b["ticks"])
         s = compare(b["queues"], b["town"], w)
         states.append((number, s.cursor.cut, s.cursor.issued))
         if number != 296:
@@ -76,6 +93,8 @@ def archive():
     assert tuple(max(column) for column in zip(*widths)) == (580, 35785, 198)
     counts = [sum(0 < t <= ms*10000 for t in remaining) for ms in (50, 250, 1000)]
     assert len(remaining) == 3412 and sum(t <= 0 for t in remaining) == 3 and counts == [2, 6, 41]
+    assert (equal_count, equal_bytes) == (103, 4)
+    print("Distinguished prior slice blocks with equal counts / bytes", equal_count, equal_bytes)
     print("Positive remaining at most 50/250/1000 ms", counts, "offline decode ms", times(duration))
     print("Synthetic cross-check", dict(checks), "archived pulses and issued segments",
           sum(x[1] for x in states), sum(x[2] for x in states))
@@ -103,16 +122,26 @@ class Model:
     def __init__(self, key=TOKEN, locked=0):
         self.key, self.now, self.age = key, 0, 0
         self.pending = -1
+        self.digest = None
         self.origin = Four().now()
         self.gate = Decision(key, self.status, locked, lambda: self.age * 1000000)
 
     def status(self):
-        return self.key, self.pending, self.now, self.origin + self.now*10000
+        return self.key, self.pending, self.now, self.origin + self.now*10000, self.digest
 
-    def submit(self, publication):
+    def submit(self, publication, sent=None):
         self.pending += 1
         self.now = self.age = int(publication[0].split(b"\t")[1])
+        self.digest = envelope(self.key, self.pending, publication if sent is None else sent)
         return self.gate.poll(publication)
+
+
+def envelope(key, ordinal, parts):
+    # Independent synthetic producer. No such commitment was written by lw296.
+    import hashlib
+    import struct
+    payload = b"".join(struct.pack("<I", len(t))+t for t in parts)
+    return hashlib.sha256(b"%s\t%d\n" % (key.encode("ascii"), ordinal)+payload).hexdigest()
 
 
 def episode(stride=1, lead=0, fresh=False):
@@ -150,6 +179,11 @@ def crossing(stride, lead, slots=0):
     first = lead+4*stride+1
     for i, frame in enumerate(events):
         actual = m.submit(frame)
+        rows = [x.split(b"\t") for x in frame[2].splitlines()]
+        deadline = min((int(r[9]) for r in rows if r[1:2] == [b"spot"] and r[3] == b"held"), default=0)
+        issue = Pending(m.key, i, m.digest, m.now, m.status()[3], deadline, i == len(events)-1)
+        assert actual != "STOP" and issue.take(m.gate.reply, lambda: (m.now, m.status()[3])) == actual
+        assert issue.take(m.gate.reply, lambda: (m.now, m.status()[3])) == "STOP"
         if i < first:
             assert actual == ("OPEN" if not i else "CLEAR"), (i, actual, m.gate.failed)
         elif i < len(events)-1:
@@ -191,8 +225,8 @@ def reject_at_alarm():
                 modified = list(frames[-1])
                 modified[channel] = bad
                 if channel == 3 and bad == frames[-1][channel]:
-                    modified[channel] += b"200\n"
-                result = m.submit(modified)
+                    modified[channel] = b"200\r\n"
+                result = m.submit(modified, sent=frames[-1])
             rejected(m, result)
     for bad in ("changed boot", "dead", "advanced", "slow", "late", "stale", "frozen", "backward",
                 "advertised but missing", "catch up", "expired while deciding"):
@@ -200,6 +234,8 @@ def reject_at_alarm():
         m.pending += 1
         m.now = m.age = 40010
         value = frames[-1]
+        original = m.digest
+        m.digest = envelope(m.key, m.pending, value)
         if bad in ("dead", "advanced", "changed boot", "slow", "expired while deciding"):
             def second():
                 yield m.status()
@@ -226,6 +262,7 @@ def reject_at_alarm():
             value = SILENT
             if bad != "advertised but missing":
                 m.pending -= 1
+                m.digest = original
                 assert m.gate.poll(value) == "IDLE"
                 if bad == "frozen":
                     m.age += PULSE
@@ -321,13 +358,20 @@ def expiry():
             assert m.submit(frame) in ("OPEN", "CLEAR")
         def transition():
             yield m.status()
-            yield m.key, m.pending, m.now+190, expiry_utc+delta
+            yield m.key, m.pending, m.now+190, expiry_utc+delta, m.digest
         replies = transition()
         m.gate.status = lambda: next(replies)
         verdict = m.submit(before[-1])
         assert verdict == ("CLEAR" if delta < 0 else "STOP"), m.gate.failed
         if delta >= 0:
             assert m.gate.failed == (3, "expired at decision")
+        else:
+            # Valid by one UTC tick at the reader. Recheck immediately before the producer could resume.
+            assert m.gate.reply[4] == expiry_utc
+            for tick in (-1, 0, 1):
+                issuer = Pending(TOKEN, 3, m.digest, m.now, m.status()[3], expiry_utc, False)
+                result = issuer.take(m.gate.reply, lambda: (m.now+190, expiry_utc+tick))
+                assert result == ("CLEAR" if tick < 0 else "STOP")
     for declared in (0, 1485, 1487):
         m = Model(locked=declared)
         assert m.submit(before[0]) == "STOP" and m.gate.failed == (0, "unsafe work report")
@@ -335,6 +379,32 @@ def expiry():
     assert m.submit(before[0]) == "OPEN"
     assert m.submit(list(publications(t))[1]) == "STOP"
     print("One tick before, at and after expiry. Four slot-count mismatches rejected")
+
+
+def transit():
+    t = episode(1, 3)
+    m = Model()
+    for frame in publications(t):
+        m.submit(frame)
+    reply = m.gate.reply
+    assert reply == (TOKEN, 8, m.digest, "WATCH", min(t.until.values()))
+    # The reader approved a valid snapshot. The sender has its own fixed deadline.
+    def pending():
+        return Pending(TOKEN, 8, m.digest, m.now, m.status()[3], min(t.until.values()), False)
+    ok = lambda: (m.now+1, m.status()[3]+10000)
+    changed = [("0"*24, *reply[1:]), (TOKEN, 7, *reply[2:]), (TOKEN, 8, "0"*64, *reply[3:]),
+               (*reply[:3], "CLOSED", reply[4]), (*reply[:4], 0), None]
+    for invalid in changed:
+        issued = pending()
+        assert issued.take(invalid, ok) == issued.take(reply, ok) == "STOP"
+    for delay, utc, expected in ((1, reply[4]-1, "WATCH"), (1, reply[4], "STOP"), (1, reply[4]+1, "STOP"),
+                                 (PULSE, m.status()[3]+1, "STOP"), (-1, m.status()[3]+1, "STOP"),
+                                 (1, m.status()[3]-1, "STOP")):
+        assert pending().take(reply, lambda: (m.now+delay, utc)) == expected
+    for invalid in (reply, None):
+        end = Pending(TOKEN, 8, m.digest, m.now, m.status()[3], reply[4], True)
+        assert end.take(invalid, ok) == "STOP"
+    print("Producer rejects stale, duplicate, mismatched, lost or nonterminal replies including transit expiry")
 
 
 def recorded():
@@ -356,6 +426,16 @@ def recorded():
             previous = b["observer"]["marks"][j-2][-1] if j > 1 else 0
             new = b"".join(events[starts[j-2] if j > 1 else 0:end])
             frame = (reports[j], counters[j-1], new, b"".join(slices[previous:stop]))
+            if j == 3:
+                # Substitute all 50 real lines of publication two for the 50 lines of three.
+                from copy import deepcopy
+                altered = deepcopy(producer)
+                altered.gate.status = altered.status
+                altered.gate.monotonic = lambda: altered.age*1000000
+                wrong = b"".join(slices[b["observer"]["marks"][0][-1]:previous])
+                assert len(wrong.splitlines()) == len(frame[3].splitlines()) == 50 and wrong != frame[3]
+                assert altered.submit((*frame[:3], wrong), sent=frame) == "STOP"
+                assert altered.gate.failed == (3, "publication content changed") and altered.gate.reply is None
             if j == len(starts):
                 # In the two child receipts the last complete read came after exit.
                 producer.gate.status = lambda: None
@@ -378,4 +458,5 @@ if __name__ == "__main__":
     reject_at_alarm()
     assert held_and_other_stops() == 8
     expiry()
+    transit()
     recorded()
