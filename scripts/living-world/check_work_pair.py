@@ -106,6 +106,11 @@ def verify(data):
     assert all(b["index"] == i and b["save"] and not b[flag] for i, b in enumerate(prefix))
     if "workPair" not in data:
         if conditional and "miningCut" in data and not data["miningCut"]["continue"]:
+            if flag in ("elapsed", "prepared"):
+                assert "window" not in data
+                if len(data["boots"]) > common+1:
+                    cold = data["boots"][common+1]
+                    assert not cold["save"] and not cold[flag] and cold["workSeconds"] == 8
             if data["success"]:
                 assert cycle.work_blocks(data) == 1 and not data["boots"][-1][flag]
             else:

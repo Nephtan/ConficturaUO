@@ -187,6 +187,114 @@ def hourly(previous, fresh):
     return dict(detached=True, old=[3,spendable], fresh=[3,3])
 
 
+def dispatch(current, stopped, elapsed):
+    """Run the real event selection only. Refuse access to a stage, port or executable."""
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock, patch
+    import lab
+    import machine
+    from check_cycle import follow_miner
+    from check_work_pair import verify
+
+    class BeforePort(Exception):
+        pass
+
+    def select(log, write, env=None):
+        options = SimpleNamespace(**log["args"])
+        config = dict(LW_ASK="1", LW_DEFER="1", LW_ACCESS="1", LW_REMNANT="1", LW_RETURN_CUT="0")
+        config.update(env or {})
+        dry = dict(log, boots=list(log["boots"]))
+        n = len(dry["boots"])
+        with patch.object(lab, "stage", MagicMock(), create=True), patch.object(lab, "safe"), \
+                patch.object(lab.settings, "marker_start"), patch.object(machine, "select"), \
+                patch.object(lab, "headroom"), patch.object(lab, "available", side_effect=BeforePort, create=True), \
+                patch.object(lab.subprocess, "Popen", side_effect=AssertionError("Unexpected start")):
+            try:
+                lab.launch(dry, options, config, n, write)
+            except BeforePort:
+                assert len(dry["boots"]) == n+1 and config["LW_SAVE"] == str(int(write))
+                return dry["boots"][-1]
+        raise AssertionError("Missing offline boundary")
+
+    assert stopped["failure"] == "KeyError" and stopped["miningCut"] == follow_miner(stopped)
+    assert not stopped["miningCut"]["continue"] and "workPair" not in stopped
+    verify(stopped)
+    for false_record in (dict(stopped, success=True), dict(stopped, window={}),
+                         dict(stopped, miningCut=dict(stopped["miningCut"], reason="no extraction"))):
+        try:
+            verify(false_record)
+        except AssertionError:
+            continue
+        raise AssertionError("Changed hold accepted")
+    count = rejected = 0
+    for prepared in (True, False):
+        flag = "prepared" if prepared else "elapsed"
+        trial = dict(stopped, args=dict(stopped["args"], prepared_window=prepared))
+        event = select(trial, False)
+        assert event["index"] == 3 and event["workSeconds"] == 8 and not event["save"]
+        assert event["ask"] and event["remnant"] and event["access"] and not event[flag]
+        if prepared:
+            assert event["defer"] and event["gapCut"] == 0
+        else:
+            assert "gapCut" not in event and "defer" not in event
+        count += 1
+        cut = trial["miningCut"]
+        failures = [(trial, True, {}), (dict(trial, window={}), False, {}),
+                    (dict(trial, miningCut=dict(cut, **{"continue":True})), False, {}),
+                    (dict(trial, miningCut=dict(cut, parent={})), False, {}),
+                    (dict(trial, workPair=dict(arms=[], parent=cut["parent"])), False, {}),
+                    (dict(trial, boots=trial["boots"]+[event]), False, {}),
+                    (trial, False, dict(LW_ASK="0")), (trial, False, dict(LW_REMNANT="0"))]
+        if prepared:
+            failures.extend([(trial, False, dict(LW_DEFER="0")),
+                             (trial, False, dict(LW_RETURN_CUT=str(trial["boots"][2]["book"]["saved"])))])
+        for log, write, env in failures:
+            try:
+                select(log, write, env)
+            except (ValueError, RuntimeError):
+                rejected += 1
+            else:
+                raise AssertionError("Incorrect terminal mode accepted")
+
+        # Reconstruct only metadata available at each launch. No history or event is written back.
+        history = current if prepared else elapsed
+        match = history["workPair"]
+        prefix = dict(history, args=dict(history["args"], prepared_window=prepared, defer_sale=False))
+        del prefix["workPair"], prefix["window"]
+        for i, b in enumerate(history["boots"]):
+            prefix["boots"] = history["boots"][:i]
+            if i >= 3:
+                arms = []
+                for arm in match["arms"]:
+                    if arm["indices"][0] <= i:
+                        part = dict(arm, indices=[j for j in arm["indices"] if j <= i])
+                        if i <= arm["indices"][-1]:
+                            del part["end"]
+                        arms.append(part)
+                prefix["workPair"] = dict(match, arms=arms)
+                prefix["window"] = history["window"]
+            event = select(prefix, b["save"], dict(LW_RETURN_CUT=str(b["gapCut"] if prepared else 0)))
+            assert event[flag] == b[flag] and event["workSeconds"] == b["workSeconds"]
+            if prepared:
+                assert event["gapCut"] == b["gapCut"]
+            count += 1
+            if i == 6:
+                assert "end" in arms[0]
+                incomplete = {k:v for k,v in arms[0].items() if k != "end"}
+                for bad in ([arms[1]], [incomplete, arms[1]], [arms[0], dict(arms[1], indices=[7])],
+                            [arms[0], dict(arms[1], start={})], [arms[0], dict(arms[1], name="control")]):
+                    try:
+                        select(dict(prefix, workPair=dict(match, arms=bad)), b["save"],
+                               dict(LW_RETURN_CUT=str(event.get("gapCut", 0))))
+                    except ValueError as e:
+                        assert str(e) in ("Invalid return arm", "Invalid return period")
+                        rejected += 1
+                    else:
+                        raise AssertionError("Incorrect comparison accepted")
+    assert count == 20 and rejected == 28
+    return dict(launches=count, refused=rejected, refusedHistory=3, servers=0)
+
+
 if __name__ == '__main__':
     assert __debug__
     base = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/living-world/evidence')
@@ -195,3 +303,4 @@ if __name__ == '__main__':
     print(json.dumps(controls(raw(230), raw(231))))
     print(json.dumps(guards(raw(221))))
     print(json.dumps(hourly(raw(231), raw(234))))
+    print(json.dumps(dispatch(raw(235), raw(236), raw(221))))

@@ -1349,3 +1349,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 01:57 UTC · M1-69 · A late sale and an interrupted workshop
 
 [M1-69](MINING.md#m1-69--a-late-sale-and-an-interrupted-workshop). lw235 banked and recovered the same eight, never depleted the tool (+6/+19g). lw236 sold 44 for +32g. G2 missing project closure correctly stopped at G3. Missing arm lookup then failed the cold reader. One safe closure, zero complete renewals. Keep the full denominator. M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.
+
+## 2026-12-27 02:01 UTC · M1-70 · A stopped generation has no comparison arm
+
+[M1-70](MINING.md#m1-70--a-stopped-generation-has-no-comparison-arm). Repaired dispatch for the read-only terminal of a stopped three-generation return. 20 offline selections, 28 refusals and three rejected history changes. lw236 remains failed with no final read. M1-70. Keep the hold on further tuning and gameplay enrollments. Evaluate the remaining paid ingot against ordinary stocks, both lives and the design ceiling. Record the narrowest review decision for Jeremy. No reruns or exception.

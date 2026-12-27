@@ -69,6 +69,39 @@ def visit_mode(boot, complete):
     return boot["outlet"] and actual == (expected if complete else expected[:len(actual)])
 
 
+def return_arm(meta, flag, index, write, seconds):
+    """The terminal read of a stopped common generation has no arm and no elapsed interval."""
+    if flag not in ("elapsed", "prepared") or index != len(meta["boots"]):
+        raise ValueError("Invalid return window")
+    if index <= 2:
+        if not write or "workPair" in meta or "window" in meta:
+            raise ValueError("Invalid common generation")
+        return False
+    cut = meta["miningCut"]
+    parent = meta["boots"][2]["pair"]
+    if cut["parent"] != parent or parent["sequence"] != 3:
+        raise ValueError("Wrong return parent")
+    if "workPair" not in meta:
+        # compare() still reads G3 once when follow_production declines the split.
+        if (index != 3 or write or seconds != 8 or cut["continue"] is not False or
+                "window" in meta or cut["reason"] not in
+                ("reconcile", "no paid tool", "no extraction", "check renewal")):
+            raise ValueError("Expected only the terminal cold read")
+        return False
+    match = meta["workPair"]
+    arms = match["arms"]
+    if (cut["continue"] is not True or "window" not in meta or match["parent"] != parent or
+            [arm["name"] for arm in arms] not in (["control"], ["control", flag]) or
+            arms[-1]["start"] != parent or "end" in arms[-1] or
+            (len(arms) == 2 and ("end" not in arms[0] or arms[0]["indices"] != [3, 4, 5]))):
+        raise ValueError("Invalid return arm")
+    first = 3 * len(arms)
+    if (not first <= index <= first+2 or arms[-1]["indices"] != list(range(first, index+1)) or
+            write != (index < first+2) or seconds != (480 if write else 8)):
+        raise ValueError("Invalid return period")
+    return arms[-1]["name"] == flag
+
+
 def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()

@@ -659,8 +659,9 @@ def launch(meta, args, env, index, write):
         from work_pair import policy
         flag = policy(vars(args))
         if args.return_window:
+            from work_pair import return_arm
             event["ask"] = env["LW_ASK"] == "1"
-            event[flag] = index > args.common and meta["workPair"]["arms"][-1]["name"] == flag
+            event[flag] = return_arm(meta, flag, index, write, seconds)
             require(event["ask"] and flag == ("prepared" if args.prepared_window else "elapsed"),
                     "Different candidate in return window")
             if args.prepared_window:
