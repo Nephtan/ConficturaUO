@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T18:14:02Z",
-  "resume": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
+  "updated": "2026-12-27T18:26:20Z",
+  "resume": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
+      "next": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
       "reports": [
         "E1",
         "E2",
@@ -381,7 +381,8 @@
         "Iron-31",
         "Iron-32",
         "Iron-33",
-        "Iron-34"
+        "Iron-34",
+        "Iron-35"
       ]
     },
     {
@@ -1035,7 +1036,8 @@
         "Iron-31",
         "Iron-32",
         "Iron-33",
-        "Iron-34"
+        "Iron-34",
+        "Iron-35"
       ]
     },
     "professionLivelihoods": {
@@ -1238,7 +1240,8 @@
         "Iron-31",
         "Iron-32",
         "Iron-33",
-        "Iron-34"
+        "Iron-34",
+        "Iron-35"
       ]
     },
     "residentExchange": {
@@ -1356,7 +1359,8 @@
         "Iron-31",
         "Iron-32",
         "Iron-33",
-        "Iron-34"
+        "Iron-34",
+        "Iron-35"
       ]
     },
     "residentHomeVendors": {
@@ -2182,7 +2186,8 @@
           "Iron-31",
           "Iron-32",
           "Iron-33",
-          "Iron-34"
+          "Iron-34",
+          "Iron-35"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2211,7 +2216,8 @@
           "control": "P14",
           "savedWork": 0,
           "repeats": false,
-          "ordinaryVerdict": "unexposed"
+          "ordinaryVerdict": "unexposed",
+          "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run."
         },
         "customer": {
           "id": "lw295",
@@ -2439,7 +2445,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
+      "next": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8981,6 +8987,32 @@
       "missingChecks": 129,
       "stockFilled": 0,
       "paidSurplus": 8,
+      "release": false
+    },
+    "Iron-35": {
+      "utc": "2026-12-27T18:26:20Z",
+      "summary": "Which shops could take the work",
+      "receipts": [],
+      "prior": [
+        "lw267",
+        "lw268"
+      ],
+      "closed": [
+        "lw294",
+        "lw295"
+      ],
+      "historicalIronFilled": 21,
+      "firstLife": {
+        "peerUnits": 32,
+        "usedForPaidOutputs": 26,
+        "usedForHeldDagger": 1,
+        "held": 5,
+        "paidShields": 63,
+        "paidSpikes": 18
+      },
+      "observedLostIncome": null,
+      "extraStarts": 0,
+      "compositionApproved": false,
       "release": false
     }
   }
