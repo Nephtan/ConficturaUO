@@ -1,0 +1,150 @@
+// Empty disposable world only. Advance one shop's already verified due boundary, never game time.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static partial class PriceCases
+    {
+        private static string OtherGoods(BaseVendor shop)
+        {
+            using (SHA256 digest = SHA256.Create())
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream))
+            {
+                foreach (IBuyItemInfo info in shop.GetBuyInfo())
+                {
+                    GenericBuyInfo row = info as GenericBuyInfo;
+                    if (row == null || CommonStock.Retail(row.Type) > 0)
+                        continue;
+                    writer.Write(row.Type == null ? String.Empty : row.Type.FullName);
+                    writer.Write(row.ItemID);
+                    writer.Write(row.Hue);
+                    writer.Write(row.Price);
+                    writer.Write(row.MaxAmount);
+                    writer.Write(row.Amount);
+                }
+                writer.Flush();
+                return Convert.ToBase64String(digest.ComputeHash(stream.ToArray()));
+            }
+        }
+
+        private static int HandBack(BaseVendor shop, PlayerMobile person, Item product)
+        {
+            int coins = GoldInPack(person);
+            int units = product.Amount;
+            bool begging;
+            int rate = shop.SaleBarter(person, out begging);
+            GenericSellInfo terms = shop.OrderFor(product.GetType()).Line;
+            int quote = terms.GetSellPriceFor(product, rate);
+            Require(!begging && rate == 0 && shop.SaleLine(terms, product) &&
+                product.Parent == person.Backpack && quote > 0 &&
+                shop.OnSellItems(person, new List<SellItemResponse> { new SellItemResponse(product, 1) }) &&
+                (units == 1 ? product.Deleted : product.Parent == person.Backpack && product.Amount == units - 1) &&
+                GoldInPack(person) == coins + quote, "one physical handback");
+            return quote;
+        }
+
+        private static void Service(int key, Type product, int mode)
+        {
+            BaseVendor shop = Open(key, Map.Sosaria, 2688);
+            PlayerMobile p = Customer(0, shop, false);
+            GenericBuyInfo line = Find(shop, product);
+            ShopShortages.PurchaseOrder order = shop.OrderFor(product);
+            Require(line != null && order != null && order.Shelf == line &&
+                line.Amount == line.MaxAmount && order.Remaining > 0, "known opening");
+            DateTime opened = shop.LastRestock;
+            int start = line.Amount, allowance = order.Remaining;
+            int n = mode == 0 ? 0 : mode == 2 ? start :
+                product == typeof(IronIngot) || product == typeof(IronOre) ? 12 : 2;
+            Require(mode != 1 || n < start, "partial purchase");
+            Item single = (Item)line.GetEntity();
+            Require(single.Amount == 1 && p.AddToBackpack(single), "prepared supplier");
+            shop.VendorSell(p);
+            int cash = GoldInPack(p);
+            int credit = HandBack(shop, p, single);
+            Require(line.Amount == start && order.Remaining == allowance - 1, "spent surplus");
+
+            shop.VendorBuy(p);
+            int retail = line.Price;
+            if (n > 0)
+                Require(shop.OnBuyItems(p, new List<BuyItemResponse> {
+                    new BuyItemResponse(line.GetDisplayEntity().Serial, n) }), "customer purchase");
+            int pocket = GoldInPack(p);
+            shop.VendorSell(p);
+            int before = line.Amount, left = order.Remaining;
+            int held = p.Backpack.GetAmount(product);
+            Require(opened == shop.LastRestock && line == order.Shelf && held == n &&
+                left == allowance - 1 && before == start - n && pocket == cash + credit - retail * n &&
+                shop.AtCounter(p) && shop.CheckVendorAccess(p), "non-due contact");
+
+            // Identical seed for this shop across all three starting quantities and both arms.
+            bool buy = mode == 1;
+            DateTime due = shop.LastRestock = DateTime.Now - shop.RestockDelay - TimeSpan.FromSeconds(1);
+            long startTicks = DateTime.Now.Ticks;
+            object original = RandomSource.GetValue(null);
+            try
+            {
+                RandomSource.SetValue(null, new System.Random(50000 + key));
+                if (buy)
+                    shop.VendorBuy(p);
+                else
+                    shop.VendorSell(p);
+            }
+            finally { RandomSource.SetValue(null, original); }
+            DateTime served = shop.LastRestock;
+            GenericBuyInfo replacement = Find(shop, product);
+            ShopShortages.PurchaseOrder active = shop.OrderFor(product);
+            Require(served > due && replacement != null && replacement != line && active != null &&
+                active.Shelf == replacement && active.Standing, "real service");
+            int current = replacement.Amount, ceiling = replacement.MaxAmount, renewed = active.Remaining;
+            shop.VendorBuy(p);
+            shop.VendorSell(p);
+            Require(shop.LastRestock == served && Find(shop, product) == replacement &&
+                replacement.Amount == current && active.Remaining == renewed && GoldInPack(p) == pocket &&
+                p.Backpack.GetAmount(product) == n && replacement.Price == retail, "second contact");
+            int paid = 0, serial = 0;
+            if (n > 0)
+            {
+                Item actual = p.Backpack.FindItemByType(product);
+                serial = actual.Serial.Value;
+                paid = HandBack(shop, p, actual);
+            }
+            Write(key, product.Name, mode, shop.Serial.Value, p.Serial.Value, single.Serial.Value, cash, start,
+                allowance, credit, retail, n, pocket, held, before, left, opened.Ticks, due.Ticks, startTicks,
+                shop.RestockDelay.Ticks, buy ? 1 : 0, served.Ticks, current, ceiling, renewed, serial, paid,
+                GoldInPack(p), p.Backpack.GetAmount(product), replacement.Amount, active.Remaining,
+                shop.LastRestock.Ticks, OtherGoods(shop));
+            p.Delete();
+            shop.Delete();
+        }
+
+        static partial void Pilot(string phase)
+        {
+            if (phase == "started" || phase == "end")
+                Guard();
+            if (phase != "started")
+                return;
+            for (int mode = 0; mode < 3; ++mode)
+            {
+                Service(1, typeof(Pickaxe), mode);
+                Service(31, typeof(Shovel), mode);
+                Service(2, typeof(Tongs), mode);
+                Service(41, typeof(SmithHammer), mode);
+                Service(27, typeof(IronOre), mode);
+                Service(73, typeof(IronIngot), mode);
+                Service(57, typeof(Dagger), mode);
+                Service(50, typeof(AssassinSpike), mode);
+                Service(93, typeof(WoodenKiteShield), mode);
+                Service(82, typeof(MetalShield), mode);
+            }
+            File.WriteAllLines("_lw/service.tsv", Receipts.ToArray());
+        }
+    }
+}

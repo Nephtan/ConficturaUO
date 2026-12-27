@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:06:24Z",
-  "resume": "Iron-21. Compare a genuine in-person due refresh with matched full, empty and partially used stock. Bound replacement by real vacancies and turnover. Preserve role draws and movement, prove competition, checkout, save and client terms before advancing.",
+  "updated": "2026-12-27T17:14:15Z",
+  "resume": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-21. Compare a genuine in-person due refresh with matched full, empty and partially used stock. Bound replacement by real vacancies and turnover. Preserve role draws and movement, prove competition, checkout, save and client terms before advancing.",
+      "next": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
       "reports": [
         "E1",
         "E2",
@@ -368,7 +368,8 @@
         "Iron-18",
         "Iron-19",
         "Iron-20",
-        "Iron-21"
+        "Iron-21",
+        "Iron-22"
       ]
     },
     {
@@ -1009,7 +1010,8 @@
         "Iron-18",
         "Iron-19",
         "Iron-20",
-        "Iron-21"
+        "Iron-21",
+        "Iron-22"
       ]
     },
     "professionLivelihoods": {
@@ -1199,7 +1201,8 @@
         "Iron-18",
         "Iron-19",
         "Iron-20",
-        "Iron-21"
+        "Iron-21",
+        "Iron-22"
       ]
     },
     "residentExchange": {
@@ -1304,7 +1307,8 @@
         "Iron-18",
         "Iron-19",
         "Iron-20",
-        "Iron-21"
+        "Iron-21",
+        "Iron-22"
       ]
     },
     "residentHomeVendors": {
@@ -2116,7 +2120,8 @@
           "Iron-18",
           "Iron-19",
           "Iron-20",
-          "Iron-21"
+          "Iron-21",
+          "Iron-22"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2339,7 +2344,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-21. Compare a genuine in-person due refresh with matched full, empty and partially used stock. Bound replacement by real vacancies and turnover. Preserve role draws and movement, prove competition, checkout, save and client terms before advancing.",
+      "next": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8678,6 +8683,18 @@
       ],
       "newFills": 0,
       "policy": "branch only",
+      "release": false
+    },
+    "Iron-22": {
+      "utc": "2026-12-27T17:14:15Z",
+      "summary": "Replenishment after real purchases",
+      "receipts": [],
+      "pair": [
+        "lw285",
+        "lw286"
+      ],
+      "priorPotential": 27197,
+      "standingPotential": 50728,
       "release": false
     }
   }

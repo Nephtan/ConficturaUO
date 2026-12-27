@@ -241,3 +241,25 @@ Compare the same 192 placements under current bounded purchases (lw283) and comp
 [lw283](evidence/lw283.json.gz) and [lw284](evidence/lw284.json.gz), `528c0779` with only [StoreSalesList](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs) changed in the second run. Matched construction, 6,765 scripts, fresh x86 startup, same probes and no accounts. [Replay](../../scripts/living-world/pilot_cases.py) found the same 1,920 placement observations before intervention as lw277. The candidate kept all 9,716 shelf units, prices, old 431 bids and all 1,056 exclusions. It added 433 standing interests. Tinker 55, Miner 47, Blacksmith 143, Weaponsmith 45, IronWorker 110, Armorer 33. Existing buyer draws and ordinary price sources remain in both constructors, including for unrelated vendors. Only eligible real catalog creation completes omitted interests. Old saved terms stay as read until service.
 
 Across both runs the 30 round trips cost 1,268g, paid 933g and filled 30 units. The six originally absent offers paid zero in control. The changed buyers paid 8g for a pick, 1g for ore, 1g for a smith's iron, 5g for a dagger, 1g for an iron worker's iron and 17g for a wooden kite shield. Physical cargo was consumed in all six cases, each allowance fell by one and no shelf was filled. A separate raw recount confirmed these 33g of new currency. The observed ceiling across samples rose from 4,380 to 9,716 units. This does not establish rates of supply, demand, human opportunity or sustainability. Stable interests can suppress [SupplyPrice and ToolPrice](../../Data/Scripts/Custom/Shardfolk/MarketStop.cs) when a usable NPC bid is visible. Carry actual prior offers, visible competition, new spending and later use forward for review. No guaranteed peer buyer. Historical [lw241 reconstruction](../../scripts/living-world/check_local_demand.py) uses its exact original stored Git source so today's shared factories cannot rewrite prior valuation.
+
+## Iron-22 · Replenishment after real purchases
+
+The independent reviewer supports lw282 to lw284 within their bounds. [Reconstruction](../../scripts/living-world/pilot_cases.py) joins the **actual** ordinary full-shelf unit payments for 27 role and product combinations in [lw280](evidence/lw280.json.gz) to the two placement censuses. This gives potential disposal at those rates per initial period across the 192 artificial placements. No shop actually spent these totals.
+
+|Product|Prior gold|Standing gold|
+|---|---:|---:|
+|Pickaxe|2199|4366|
+|Shovel|984|1581|
+|Tongs|657|1809|
+|Smith hammer|1080|2145|
+|Ore|648|1623|
+|Ingot|1320|3542|
+|Dagger|1305|2360|
+|Spike|1565|2645|
+|Wooden kite|4539|8007|
+|Metal shield|12900|22650|
+|Total|27197|50728|
+
+Of 64 Blacksmith and IronWorker openings the counts taking at least 10, 26 and 52 ingots changed from 26/19/12 to 64/53/34. Shields account for 13,218g of 23,531g extra. Reducing shelf creation cannot bound this exposure by itself. Keep separate the pre-publication veto, loss during [TermsUnchanged](../../Data/Scripts/Custom/Shardfolk/StreetOffers.cs) revalidation even in the protected minute, eligible peer contact, transfer, shortage and surplus. Check the size of the allowance before ordinary reproduction. Do not tune for guaranteed employment.
+
+**Registered pair.** [ServiceCases](../../scripts/living-world/ServiceCases.cs.txt) and [replay](../../scripts/living-world/service_cases.py), empty x86, six processors, 12 s, no account, client or save. lw285 baseline, lw286 change only BaseVendor and ShopShortages if viable. Each of ten products uses a prior placement in Sosaria and the same due draw across full, partial and sold-out conditions. First pay one prepared surplus, make real purchases for any depletion, verify non-due contact, then set only this disposable shop's last restock past the verified two-hour boundary. Exercise native Buy or Sell in person, both again immediately, then return one actual purchased unit where available. No claim of elapsed exposure. Preserve all cash, prior terms and unrelated shelf draws. Compare full native replacement with preserving the matching common shelf limit and supplying at most the smaller of the genuine vacancy and the smallest ordinary draw, 10 units of ore or iron or one equipment item. Require no full-shelf quantity change and no second refill, correct stock and allowance after handback. Rejection or missing coverage stays open. Independent of the question of surplus size. No change to public clocks, prices, pressure stops or enrollment.

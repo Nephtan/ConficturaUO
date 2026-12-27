@@ -187,6 +187,26 @@ def interests(before, after):
         assert (x.split("\t")[-2], y.split("\t")[-2]) == ("0", "1")
     print("Additional standing interests", dict(added), "prior and new limits",
           [sum(t.limit for t in s.values() if t.buyers) for s in (stock, common)])
+    # Cross-check sampled room using the ordinary full-shelf payments, not expert quotes.
+    from order_cases import Order, unpack
+    trade = read(Path(__file__).resolve().parents[2] / "docs/living-world/evidence/lw280.json.gz")
+    paid = {}
+    for r in unpack(trade["boots"][0]["orders"]):
+        if isinstance(r, Order) and r.step == "full":
+            tag = (roles[(r.key-1)//16], r.name)
+            rate = (r.end-r.cash)//r.count
+            assert not r.left and r.quote == rate*r.count and rate == paid.setdefault(tag, rate)
+    assert len(paid) == 27
+    for cells in (stock, common):
+        gold = Counter()
+        iron = []
+        for (_, k, product), row in cells.items():
+            if product == "IronIngot" and roles[(k-1)//16] in ("Blacksmith", "IronWorker"):
+                iron.append(row.buyers * row.limit)
+            if row.buyers:
+                gold[product] += row.limit * paid[roles[(k-1)//16], product]
+        print("Potential disposal at sampled ordinary rates", dict(gold), sum(gold.values()),
+              "iron >=10/26/52", [sum(q >= n for q in iron) for n in (10, 26, 52)], "of", len(iron))
 
 
 def compare(before, after):

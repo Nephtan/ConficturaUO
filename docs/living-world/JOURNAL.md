@@ -1649,3 +1649,7 @@ Registered lw283/284 for stable bids at existing role lines. Capped control firs
 ## 2026-12-27 17:06 UTC · Iron-21 · Role bids and six actual payments
 
 lw283/284 same 192 placements, all prior terms held. 433 additional eligible interests and six new payments of 33g, no shelf fill. Pressure guards intact. New nominal surplus is a risk requiring ordinary evidence, not a success criterion. Historical lw241 tied to its actual source and replayed.
+
+## 2026-12-27 17:14 UTC · Iron-22 · Replenishment after real purchases
+
+Recounted 27,197g to 50,728g potential surplus at actual ordinary rates, +13,218g shields. All 64 iron openings could now take ten even if full. Keep publication and invalidation separate. Registered the same thirty ordinary counter services in lw285/286. Compiled 120 core and 6,765 scripts offline, 1,234 mode boundaries.
