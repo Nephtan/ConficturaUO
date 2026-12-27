@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** Jeremy approved [one work-first comparison](MINING.md#m1-118--choose-the-work-before-the-destination) at 07:31 CT. This supersedes the earlier hold. Require independent verification through Scout before fresh four-person play. Keep P13 and P14, one lab and all M1 requirements. No automatic launch, deployment or policy adoption.
+**Current checkpoint · 27 December 2026.** [M1-119](MINING.md#m1-119--one-ordinary-choice-in-a-prepared-market) closes the authorized comparison. Require independent verification through Scout before the fixed-candidate four-person milestone. The lab is free. Keep P13 and P14. No automatic launch, deployment or policy adoption.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

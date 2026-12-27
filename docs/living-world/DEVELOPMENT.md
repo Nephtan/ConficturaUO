@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** Jeremy approved [one work-first comparison](MINING.md#m1-118--choose-the-work-before-the-destination) at 07:31 CT. This supersedes the earlier hold. Require independent verification through Scout before fresh four-person play. Keep P13 and P14, one lab and all M1 requirements. No automatic launch, deployment or policy adoption.
+**Current checkpoint · 27 December 2026.** [M1-119](MINING.md#m1-119--one-ordinary-choice-in-a-prepared-market) closes the authorized comparison. Require independent verification through Scout before the fixed-candidate four-person milestone. The lab is free. Keep P13 and P14. No automatic launch, deployment or policy adoption.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T13:35:40Z",
-  "resume": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
+  "updated": "2026-12-27T13:45:51Z",
+  "resume": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
+      "next": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
       "reports": [
         "E1",
         "E2",
@@ -342,7 +342,8 @@
         "M1-115",
         "M1-116",
         "M1-117",
-        "M1-118"
+        "M1-118",
+        "M1-119"
       ]
     },
     {
@@ -957,7 +958,8 @@
         "M1-115",
         "M1-116",
         "M1-117",
-        "M1-118"
+        "M1-118",
+        "M1-119"
       ]
     },
     "professionLivelihoods": {
@@ -1121,7 +1123,8 @@
         "M1-115",
         "M1-116",
         "M1-117",
-        "M1-118"
+        "M1-118",
+        "M1-119"
       ]
     },
     "residentExchange": {
@@ -1200,7 +1203,8 @@
         "M1-113",
         "M1-114",
         "M1-115",
-        "M1-118"
+        "M1-118",
+        "M1-119"
       ]
     },
     "residentHomeVendors": {
@@ -2172,7 +2176,8 @@
         "M1-115",
         "M1-116",
         "M1-117",
-        "M1-118"
+        "M1-118",
+        "M1-119"
       ],
       "exposure": {
         "admission": 6,
@@ -2183,7 +2188,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
+      "next": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3150,10 +3155,10 @@
         "disposition": "M1-118 work-first comparison approved, independent verification required"
       },
       "workFirst": {
-        "record": "M1-118",
+        "record": "M1-119",
         "comparison": "lw264",
-        "review": "pending",
-        "enrollment": "conditional only",
+        "review": "requested via Scout",
+        "enrollment": "gated on review",
         "noPooling": true
       }
     }
@@ -7961,6 +7966,40 @@
       "base": "387905c2",
       "proposed": "lw264",
       "independentReview": "required before enrollment"
+    },
+    "M1-119": {
+      "utc": "2026-12-27T13:45:51Z",
+      "summary": "One ordinary choice in a prepared market",
+      "receipts": [
+        "lw264.json.gz"
+      ],
+      "state": "prepared only, independent review pending",
+      "source": "7fd78acd67053a7187f916cf10ed135e17dd0846",
+      "raw": "c2d65a89ac19934585d5ecba209c8904352d1432cbf282419c5d2cdf5da8a6bd",
+      "controls": 11,
+      "pairedPurchases": 5,
+      "shieldSales": [
+        21,
+        17,
+        21
+      ],
+      "smithWallets": [
+        1001,
+        997,
+        1001
+      ],
+      "remaining": [
+        1,
+        2,
+        1
+      ],
+      "lossFixture": 1,
+      "interruptions": 1,
+      "alteredRejected": 14,
+      "stageReleased": true,
+      "portReleased": 39274,
+      "enrollment": false,
+      "adopted": false
     }
   }
 }

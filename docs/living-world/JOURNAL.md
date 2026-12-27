@@ -1545,3 +1545,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 13:35 UTC · M1-118 · Choose the work before the destination
 
 [M1-118](MINING.md#m1-118--choose-the-work-before-the-destination). Jeremy approved a bounded work-first comparison after the design hold. No enrollment until independent verification. M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.
+
+## 2026-12-27 13:45 UTC · M1-119 · One ordinary choice in a prepared market
+
+[M1-119](MINING.md#m1-119--one-ordinary-choice-in-a-prepared-market). lw264 at 7fd78acd passed eleven prepared controls. Two or three held enabled a whole purchase, real craft and paid shield. Lost access, interruption and forced loss remain distinct. No ordinary credit. M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.
