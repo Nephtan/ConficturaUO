@@ -1,0 +1,59 @@
+// Disposable economic test only. A single closed interval before returning to service.
+// Receipts, lots and work starts retain their physical UTC dates. No callbacks run here.
+using System;
+using System.IO;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class ColdGap
+    {
+        internal const long Length = 7201L * TimeSpan.TicksPerSecond;
+        internal static long Cut { get; private set; }
+        private static long LocalCut;
+
+        internal static void Begin(long stamp)
+        {
+            DateTime end = new DateTime(stamp, DateTimeKind.Utc);
+            if (Cut != 0 || stamp <= Length || stamp > DateTime.UtcNow.Ticks ||
+                end.ToLocalTime().Ticks + Length != end.AddTicks(Length).ToLocalTime().Ticks)
+                throw new InvalidDataException("Invalid economic deadline preparation.");
+            LocalCut = end.ToLocalTime().Ticks;
+            Cut = stamp;
+        }
+
+        // For an event t at or before the cut, its age has increased by Length.
+        // Later events are on the original clock, even on another cold boot.
+        internal static long Cutoff(long normal)
+        {
+            return Cut != 0 && normal < Cut ? Math.Min(Cut, normal + Length) : normal;
+        }
+
+        internal static TimeSpan Age(DateTime now, DateTime prior)
+        {
+            return Cut != 0 && prior.Ticks <= LocalCut ?
+                now.AddTicks(Length) - prior : now - prior;
+        }
+
+        // Ore caches store an absolute next deadline, not the last visit.
+        // Keep BOTH reads and future assignments on one local time axis.
+        internal static DateTime OreNow(DateTime now)
+        {
+            return Cut == 0 ? now : now.AddTicks(Length);
+        }
+
+        internal static long Opening(ResidentRecord person, long sequence, long saved, long now)
+        {
+            if (Cut == 0 || sequence != 3)
+                return now;
+            if (saved != Cut || now <= Cut)
+                throw new InvalidDataException("Unmatched return.");
+            // Only delays carried into the first opening. Later waits stay intact.
+            if (person.ResumeUtc > Cut)
+                person.ResumeUtc -= Length;
+            if (person.FitAfterUtc > Cut)
+                person.FitAfterUtc -= Length;
+            return now + Length;
+        }
+    }
+}

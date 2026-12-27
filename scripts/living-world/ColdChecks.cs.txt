@@ -1,0 +1,206 @@
+// Sterile components only. Timers run at their ordinary rate in both processes.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Engines.Harvest;
+using Server.Custom.Confictura.Shardfolk;
+using LW;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class ResidentEconomy
+    {
+        internal static decimal NetInCheck(ResidentRecord person)
+        {
+            return m_Book.NetEarned(person);
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ColdImmediate { public static void Rules() { BasketCases.Service(false); } }
+    public static class ColdPrepared { public static void Rules() { BasketCases.Service(true); } }
+    public static class ColdBoundary { public static void Rules() { BasketCases.ClockEdges(); } }
+
+    public static partial class BasketCases
+    {
+        public static void ClockEdges()
+        {
+            DateTime cut = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+            DateTime local = cut.ToLocalTime();
+            TimeSpan ordinary = TimeSpan.FromHours(2), shorter = TimeSpan.FromMinutes(15);
+            ResidentRecord p = new ResidentRecord();
+            for (int i = 0; i < 12; ++i)
+                p.WorkStarts.Add(cut.Ticks - 11 + i);
+            DateTime release = cut.AddHours(2).AddTicks(-11);
+            Check(!CraftWork.TimeLeft(p, release.AddTicks(-1)) && CraftWork.TimeLeft(p, release),
+                "inclusive craft boundary");
+            foreach (TimeSpan duration in new TimeSpan[] { shorter, ordinary })
+                Check(ColdGap.Age(local + duration, local) == duration &&
+                    ColdGap.Age((local + duration).AddTicks(1), local) > duration, "strict normal contact");
+            ColdGap.Begin(cut.Ticks);
+            Check(CraftWork.TimeLeft(p, cut.AddTicks(1)) && p.WorkStarts.Count == 12,
+                "first old start released, history retained");
+            foreach (TimeSpan duration in new TimeSpan[] { shorter, ordinary })
+            {
+                DateTime future = local.AddTicks(1);
+                Check(ColdGap.Age(future, local) > duration && ColdGap.Age(future + duration, future) == duration &&
+                    ColdGap.Age((future + duration).AddTicks(1), future) > duration, "only previous interval");
+            }
+            p.WorkStarts.Clear();
+            for (int i = 1; i <= 12; ++i)
+                p.WorkStarts.Add(cut.Ticks + i);
+            Check(!CraftWork.TimeLeft(p, cut.AddHours(2)) && CraftWork.TimeLeft(p, cut.AddHours(2).AddTicks(1)),
+                "fresh starts do not receive early credit");
+            int checks = 0;
+            foreach (long offset in new long[] { -2, -1, 0, 1, 2, 40000000 })
+                foreach (long delta in new long[] { 1, 600, 7200, 7201, 14000 })
+                    foreach (long seconds in new long[] { 60, 180, 900, 3600, 7200, 10800, 21600 })
+                    {
+                        long eventTime = cut.Ticks + offset;
+                        long when = cut.AddSeconds(delta).Ticks;
+                        long duration = seconds * TimeSpan.TicksPerSecond;
+                        long age = when - eventTime + (offset <= 0 ? ColdGap.Length : 0);
+                        Check((eventTime <= ColdGap.Cutoff(when - duration)) == (age >= duration), "cutoff arithmetic");
+                        ++checks;
+                    }
+            bool failed = false;
+            try { ColdGap.Begin(cut.Ticks); } catch (System.IO.InvalidDataException) { failed = true; }
+            Check(failed, "double advance");
+            Console.WriteLine("edges checked={0} twiceRejected={1}", checks, failed);
+            Console.WriteLine("ColdBoundary verified");
+        }
+
+        public static void Service(bool advanced)
+        {
+            Morning();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile smith = Hire(manager, "blacksmith");
+            manager.Internalize();
+            smith.Hunger = smith.Thirst = 20;
+            OreShop shop = InputCounter(smith);
+            ResidentRecord person = ResidentRegistry.ActiveProfile(smith);
+            Tongs tool = null;
+            Waypoint at = Waypoint.For(shop);
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(smith, p) && TownTrade.Browse(smith, p, at) == shop,
+                    "worker at service");
+                tool = TownTrade.Buy(smith, p, at, TownTrade.Find(shop, typeof(Tongs)), 1, Deal.Practice) as Tongs;
+                Check(tool != null && WorkGear.Payment(p, tool) != null && WorkGear.Payment(p, tool).Gold == 13,
+                    "workshop tool payment");
+                smith.Skills.Blacksmith.Base = 39.4;
+                for (int i = 0; i < 4; ++i)
+                    Check(TownTrade.Buy(smith, p, at, TownTrade.Find(shop, typeof(IronIngot)), 3, Deal.Training) != null,
+                        "first training purchase " + i);
+                Check(TownTrade.Buy(smith, p, at, TownTrade.Find(shop, typeof(IronIngot)), 3, Deal.Training) == null &&
+                    TownTrade.Balance(smith) == 927 && ResidentEconomy.NetInCheck(p) == -73 &&
+                    TownTrade.Find(shop, typeof(IronIngot)).Amount == 53, "saturated allowance");
+                DateTime now = DateTime.UtcNow;
+                for (int i = 0; i < 12; ++i) p.WorkStarts.Add(now.AddSeconds(i - 12).Ticks);
+                DeferredSale.Remember(smith, p, DeferredSale.Expired, tool.Serial, 2, "expired", now, now.AddMinutes(5));
+                p.ResumeUtc = now.AddSeconds(45).Ticks;
+                p.FitAfterUtc = now.AddMinutes(2).Ticks;
+            });
+
+            HarvestDefinition def = Mining.System.OreAndStone;
+            HarvestBank ore = def.GetBank(smith.Map, 2650, 3260);
+            int capacity = ore.Current;
+            ore.Consume(2, smith);
+            long[] banks = HarvestBank.OreCut(3);
+            DateTime prior = shop.LastRestock;
+            string ticket = ResidentEconomy.Next(person);
+            List<SettlementRecord> before = new List<SettlementRecord>(person.Transactions);
+            long[] stamps = before.ConvertAll<long>(x => x.CreatedUtc).ToArray();
+            long cut = DateTime.UtcNow.Ticks;
+            Console.WriteLine("prepared live={0} starts={1} payment={2} cash={3}", before.Count,
+                person.WorkStarts.Count, before[1].Kind, TownTrade.Balance(smith));
+            Check(!CraftWork.TimeLeft(person, DateTime.UtcNow) && person.WorkStarts.Count == 12 &&
+                before.Count == 6 && WorkGear.Payment(person, tool) != null && prior.Ticks <= DateTime.Now.Ticks,
+                "before cold interval");
+            if (advanced)
+                ColdGap.Begin(cut);
+            System.Threading.Thread.Sleep(32);
+            DateTime open = DateTime.UtcNow;
+            Check(open.Ticks > cut && open.Ticks - cut < TimeSpan.TicksPerSecond * 30, "physical gate");
+            Acquaintance.Prune(person, ColdGap.Opening(person, 3, cut, open.Ticks));
+            Check((person.ResumeUtc < open.Ticks) == advanced && (person.FitAfterUtc < open.Ticks) == advanced &&
+                (Acquaintance.Find(person, DeferredSale.Expired, open) == null) == advanced &&
+                CraftWork.TimeLeft(person, open) == advanced && person.WorkStarts.Count == 12 &&
+                person.Transactions.Count == 6 && shop.LastRestock == prior &&
+                TownTrade.Find(shop, typeof(IronIngot)).Amount == 53 && ResidentEconomy.Next(person) == ticket &&
+                TownTrade.Balance(smith) == 927 && ore.RestoredCount == 0, "no new work, payment or remote service");
+            long[] observed = HarvestBank.OreCut(3);
+            Check(banks.Length == observed.Length, "same cells");
+            for (int i = 0; i < observed.Length; ++i)
+                Check(observed[i] == banks[i], "no passive refresh");
+            Check(ore.Current == capacity - (advanced ? 0 : 2) && ore.RestoredCount == (advanced ? 1 : 0), "ore due");
+            ore.Consume(1, smith);
+            Check(ore.Current == capacity - (advanced ? 1 : 3) && ore.RestoredCount == (advanced ? 1 : 0),
+                "second ore access");
+
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(smith, p, at) == shop && (shop.LastRestock > prior) == advanced,
+                    "lawful contact");
+                GenericBuyInfo stock = TownTrade.Find(shop, typeof(IronIngot));
+                DateTime visit = shop.LastRestock;
+                Check(stock.Amount == (advanced ? 65 : 53) && WorkGear.Payment(p, tool) != null &&
+                    p.WorkStarts.Count == 12 && p.Transactions.Count == 6, "contact alone");
+                Item bought = TownTrade.Buy(smith, p, at, stock, 3, Deal.Training);
+                Console.WriteLine("checkout paid={0} units={1} cash={2} live={3} floor={4} net={5}",
+                    bought != null, smith.Backpack.GetAmount(typeof(IronIngot)), TownTrade.Balance(smith),
+                    p.Transactions.Count, TradeBook.Funded(p), ResidentEconomy.NetInCheck(p));
+                Check((bought != null) == advanced && shop.LastRestock == visit &&
+                    stock.Amount == (advanced ? 62 : 53) && TownTrade.Balance(smith) == (advanced ? 912 : 927) &&
+                    smith.Backpack.GetAmount(typeof(IronIngot)) == (advanced ? 15 : 12) &&
+                    ResidentEconomy.NetInCheck(p) == (advanced ? -88 : -73) &&
+                    TradeBook.Funded(p) == 1000 && p.Transactions.Count == (advanced ? 2 : 6) &&
+                    (WorkGear.Payment(p, tool) == null) == advanced, "allowance and physical transfer");
+                for (int i = 0; i < before.Count; ++i)
+                    Check(before[i].CreatedUtc == stamps[i] && before[i].State == "Settled", "unchanged receipt");
+                if (advanced)
+                    Check(p.Transactions[1].Id == ticket && p.Transactions[1].Item == bought.Serial &&
+                        p.Transactions[1].Gold == 15 && p.Transactions[1].CreatedUtc > cut &&
+                        bought.Parent == smith.Backpack, "new physical purchase");
+                Console.WriteLine("contact due={0} uses={1} stock={2} cash={3} net={4} live={5} starts={6} refresh={7}",
+                    advanced, tool.UsesRemaining, stock.Amount, TownTrade.Balance(smith), ResidentEconomy.NetInCheck(p),
+                    p.Transactions.Count, p.WorkStarts.Count, ore.RestoredCount);
+            });
+
+            if (advanced)
+            {
+                Waypoint bench = null;
+                foreach (Waypoint site in Waypoint.Terrain(smith.Map, 2150, 307))
+                    if (site.Purpose == SiteUse.Forge)
+                        bench = site;
+                Check(bench != null, "prepared forge");
+                foreach (Point3D stand in bench.Approaches())
+                    if (Waypoint.Workshop(smith.Map, stand))
+                    {
+                        smith.MoveToWorld(stand, smith.Map);
+                        break;
+                    }
+                int uses = tool.UsesRemaining;
+                Step(smith, delegate(ResidentRecord p)
+                {
+                    Errands.Arrive(smith, p, bench, DateTime.UtcNow, false);
+                    Check(CraftWork.Busy(smith) && p.WorkStarts.Count == 1 && p.WorkStarts[0] > cut, "new action");
+                });
+                WaitCraft(smith);
+                int held = smith.Backpack.GetAmount(typeof(IronIngot));
+                Console.WriteLine("work starts={0} uses={1} held={2} cost={3} cash={4}",
+                    person.WorkStarts.Count, tool.UsesRemaining, held, ResidentEconomy.NetInCheck(person), TownTrade.Balance(smith));
+                Check(held < 15 && tool.UsesRemaining == uses - 1 && person.WorkStarts.Count == 1 &&
+                    ResidentEconomy.NetInCheck(person) == -88 && TownTrade.Balance(smith) == 912, "cost and consumption");
+            }
+            Console.WriteLine((advanced ? "ColdPrepared" : "ColdImmediate") + " verified");
+        }
+    }
+}

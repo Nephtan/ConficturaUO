@@ -1329,3 +1329,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:06 UTC · M1-64 · Open the next ordinary market visit after a break
 
 [M1-64](MINING.md#m1-64--open-the-next-ordinary-market-visit-after-a-break). lw227–229 passed 20 prepared checks. An available buyer paid once. No buyer left the stock untouched. No new ordinary credit. M1-64. Validate a bounded disposable advance of proven cold economic deadlines against lw190, lw206 and lw221 before any new life. Test actual services. No additional unchanged comparison. Retain both P13 and P14.
+
+## 2026-12-27 00:15 UTC · M1-65 · Prepare only the old economic deadlines
+
+[M1-65](MINING.md#m1-65--prepare-only-the-old-economic-deadlines). lw230 identified the Practice receipt mismatch, lw231 passed 3/3. Calibrated against three real returns. No extra wait. M1-65. Verify the intact four after paid replacement in the prepared mixed load with original two-unit room, unsought copper and fragment. Then gate controlled deadline use and measure remaining feasibility. No new enrollment yet.

@@ -126,11 +126,16 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        if inputs_check in ("delivery", "replacement", "work-return", "work-rest"):
+        if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
             meta["cases"] = delivery.controls(lab, inputs, inputs_check)
+            if inputs_check == "cold-service":
+                import cold_gap
+                cold_gap.install(lab, meta, files)
+                inputs["ColdChecks"] = (lab.here / "ColdChecks.cs.txt").read_bytes()
+                meta["cases"] = ["ColdImmediate", "ColdPrepared", "ColdBoundary"]
         for case in meta["cases"]:
             expected[case] = case + r" verified"
     if packing:
