@@ -125,6 +125,7 @@ namespace LW
                 tools.LastRestock == clock && pick.Amount == 0 &&
                 shopper.Backpack.FindItemByType(typeof(Pickaxe)).Serial != display, "deplete a tool");
             OldTools();
+            LegacyShovel(tools);
             Limits();
             InvalidLimits();
         }

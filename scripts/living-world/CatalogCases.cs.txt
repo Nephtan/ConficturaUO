@@ -768,7 +768,7 @@ namespace LW
             try
             {
                 shop.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
-                Check(shop.IronOrder != null && shop.IronOrder.Remaining == shop.IronOrder.Limit,
+                Check(shop.IronOrder != null && shop.IronOrder.Remaining == Math.Min(10, shop.IronOrder.Limit),
                     "first placement");
                 retail.Backpack.DropItem(new Gold(100));
                 RSIngotsMain book = new RSIngotsMain();
@@ -792,7 +792,11 @@ namespace LW
 
                 row = Restore(shop, parent);
                 ReadOrder(shop, 0, null, true);
-                Check(shop.IronOrder.Standing && shop.IronOrder.Room == 16, "legacy standing offer");
+                int imported = shop.IronOrder.Remaining;
+                Check(shop.IronOrder.Standing && imported == 10 && shop.IronOrder.Room == 10, "first bounded import");
+                ReadOrder(shop, 1, 16, true);
+                Check(shop.IronOrder.Room == 16, "saved larger standing offer");
+                facts.Add("legacy\t" + imported + "\t" + shop.IronOrder.Remaining);
                 ReadOrder(shop, 1, -1, false);
                 ReadOrder(shop, 1, 17, false);
                 ReadOrder(shop, 2, null, false);
@@ -854,7 +858,7 @@ namespace LW
                 ReadOrder(shop, 1, 0, true);
                 Check(shop.LastRestock == Prior && shop.AtCounter(b) && shop.CheckVendorAccess(b), "due visit");
                 shop.VendorSell(b);
-                Check(shop.LastRestock > Prior && shop.IronOrder.Remaining == shop.IronOrder.Limit &&
+                Check(shop.LastRestock > Prior && shop.IronOrder.Remaining == Math.Min(10, shop.IronOrder.Limit) &&
                     shop.IronOrder.Room == shop.IronOrder.Remaining, "due contact");
                 facts.Add("due\t" + (shop.IronOrder.Standing ? 1 : 0) + "\t" + shop.IronOrder.Remaining);
                 facts.Add("checks\t" + (Checks - baseline));
@@ -951,7 +955,7 @@ namespace LW
                             ShopShortages.Write(writer, books, null, DateTime.Now);
                             ShopCatalog.Write(writer, books);
                         }));
-                        ReadOrder(shop, 0, null, true);
+                        ReadOrder(shop, 1, 16, true);
                         IronIngot ore = Stack(seller.Backpack, 9);
                         if (mode == 1)
                             seller.Backpack.DropItem(new Gold(5));
@@ -990,7 +994,7 @@ namespace LW
                             ShopShortages.Write(writer, books, null, DateTime.Now);
                             ShopCatalog.Write(writer, books);
                         }));
-                        ReadOrder(shop, 0, null, true);
+                        ReadOrder(shop, 1, 16, true);
                         Container outer;
                         if (mode == 0 || mode == 5)
                             outer = new Bag();
@@ -1079,7 +1083,10 @@ namespace LW
                 ShopShortages.Write(writer, books, null, DateTime.Now);
                 ShopCatalog.Write(writer, books);
             }));
-            ReadOrder(shop, 0, null, true);
+            if (deficit)
+                ReadOrder(shop, 0, null, true);
+            else
+                ReadOrder(shop, 1, 16, true);
             if (deficit)
                 Check(shop.IronOrder != null && !shop.IronOrder.Standing && shop.IronOrder.Room == 0 &&
                     shop.IronOrder.Shelf.Amount == 65 && shop.IronOrder.Shelf.MaxAmount == 65, "full deficit shelf");
@@ -1225,6 +1232,30 @@ namespace LW
                 owner.Backpack.GetAmount(typeof(Gold)), owner.Backpack.GetAmount(typeof(IronIngot)),
                 customer.Backpack.GetAmount(typeof(Gold)), customer.Backpack.GetAmount(typeof(IronIngot)),
                 retained.Serial.Value, retained.Amount, offline ? 1 : 0 }) + Environment.NewLine);
+        }
+
+        // One earlier v5 period had all three shovels left in the purchase budget.
+        // Read that actual suffix shape, including zero, before exercising old balances.
+        private static void LegacyShovel(Tinker seller)
+        {
+            ShopShortages.Orders orders =
+                (ShopShortages.Orders)typeof(BaseVendor).GetField("m_Purchases", Hidden).GetValue(seller);
+            ShopShortages.PurchaseOrder shovel = orders.Find(typeof(Shovel));
+            Check(shovel.Limit == 3 && shovel.Remaining == 1, "fresh shovel budget");
+            foreach (int balance in new int[] { 0, 3 })
+            {
+                shovel.Restore(balance);
+                byte[] data = Encode(delegate(BinaryFileWriter writer) { orders.Write(writer); });
+                shovel.Restore(1);
+                BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(data)));
+                try
+                {
+                    orders.Read(reader);
+                    Check(reader.ReadInt() == Sentinel && reader.Position == data.Length &&
+                        shovel.Remaining == balance, "v5 carried shovel balance");
+                }
+                finally { reader.Close(); }
+            }
         }
 
         static partial void SaleChoices();

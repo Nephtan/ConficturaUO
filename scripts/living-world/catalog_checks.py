@@ -171,7 +171,11 @@ def sterile(data):
         assert bought == fill + chosen and sold - fill == spent == 16 - 11 and income == sold + chosen
         standing, left = orders["due"]
         assert standing in (0, 1) and (left > 0) == bool(standing)
-        assert len(orders) == 7 and orders["checks"][0] >= 35
+        if data["dataTree"] == "aa997a85c1952fa308fd27dc8d7236f1f725f832" and not data["edits"]:
+            assert orders["legacy"] == [10, 16] and orders["due"] == [1, 10]
+            assert len(orders) == 8 and orders["checks"][0] >= 36
+        else:
+            assert len(orders) == 7 and orders["checks"][0] >= 35
         print("Standing interest", orders)
     if "payout" in b:
         payout = [list(map(int, s.split("\t"))) for s in b["payout"]]

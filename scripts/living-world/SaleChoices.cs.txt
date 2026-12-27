@@ -74,6 +74,8 @@ namespace LW
                 PrepareChoice();
                 try
                 {
+                    if (mode == 0)
+                        LegacyShovel(shopkeeper);
                     ShopShortages.PurchaseOrder order = shopkeeper.OrderFor(typeof(Pickaxe));
                     Check(order != null && order.Shelf.Amount == 1 && order.Shelf.MaxAmount == 1 &&
                         order.Remaining == 1 && order.Room == 1 && shopkeeper.AtCounter(pickSeller) &&

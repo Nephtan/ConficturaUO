@@ -1673,3 +1673,7 @@ Plan one cap comparison. Same 432 placements on Sosaria, one scheduled supplier,
 ## 2026-12-27 17:37 UTC · Iron-27 · A resident loses an earlier bid and keeps the goods
 
 Both scheduled resident turns and the competing player-path sale reconciled. One-batch denial retained parcel 1073742653 through cold read. Other parcel paid 10g after service. Four customer returns filled four vacancies despite exhausted surplus. 432 orders differed only as registered. No autonomous livelihood claim.
+
+## 2026-12-27 17:41 UTC · Iron-28 · Protect legacy balances before ordinary play
+
+Registered lw291 one combined isolated regression. Lint 120 core, 6,766 script inputs, CLI 1,246 assertions and old lw287/288 playback passed. Keep pressure guards and one lab.
