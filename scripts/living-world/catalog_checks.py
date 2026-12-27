@@ -100,8 +100,11 @@ def sterile(data):
     a = data["args"]
     assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"]
     if a["overlay"] and a["overlay"][0].startswith("Data/Scripts/"):
-        from lab import IRON_SCRIPTS, PACK_CUSTODY
-        assert tuple(a["overlay"]) in (IRON_SCRIPTS, PACK_CUSTODY) and set(a["overlay"]) == data["edits"].keys()
+        from lab import IRON_SCRIPTS, PACK_CUSTODY, SALE_CHOICES
+        assert tuple(a["overlay"]) in (IRON_SCRIPTS, PACK_CUSTODY, SALE_CHOICES)
+        assert set(a["overlay"]) == data["edits"].keys()
+        if tuple(a["overlay"]) == SALE_CHOICES:
+            assert data["alternatePrices"] and data["saleChoices"][0] == data["edits"][SALE_CHOICES[1]]
         if tuple(a["overlay"]) == PACK_CUSTODY:
             assert data["boots"][0]["nested"] and data["boots"][0]["payout"] and data["boots"][0]["reply"]
         assert data["boots"][0]["ironOrder"]
@@ -116,6 +119,21 @@ def sterile(data):
         assert data["exe"] == data["images"]["x86"]["exe"] and data["boots"][0]["packet"]
     assert a["world"] == "empty" and a["cpu"] == "six" and a["seconds"] == 8 and a["arch"] == "x86"
     b, = data["boots"]
+    if "saleChoices" in data:
+        assert "SaleChoices" in data["probes"] and len(b["choices"]) == 4
+        both = int(data["alternatePrices"])
+        totals = []
+        for i, line in enumerate(b["choices"]):
+            (mode, person, vendor, worn, fresh, bag, low, high, choice, refused, coins, used, new,
+             stock, left, kept) = map(int, line.split("\t"))
+            assert mode == i and person != vendor and bag == (i in (1, 2))
+            assert (worn < fresh) == (i < 2) and worn != fresh and choice == (worn, fresh)[i % 2]
+            assert (low, high) == ((1, 8) if both else ((1, 0) if i < 2 else (0, 8)))
+            assert refused == both and coins == (low, high)[i % 2]
+            assert used == (coins == 1) and new == (coins == 8)
+            assert stock == 1 and left == (coins == 0) and kept == 1 + left
+            totals.append(coins)
+        print("Worn then fresh, both serial orders, paid", totals, "two-item rejections", 4*both)
     assert not b["save"] and b["rows"] and all(not x[k] for x in b["rows"] for k in (
         "clients", "accounts", "bodies", "residents", "carry"))
     rows = [line.split("\t") for line in b["catalog"]]

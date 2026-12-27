@@ -451,6 +451,12 @@ def check():
     iron = tuple(flag for name in lab.IRON_SCRIPTS for flag in ("--overlay", name))
     assert accepts(*sterile, *iron) is True
     checks += 1
+    choices = tuple(flag for name in lab.SALE_CHOICES for flag in ("--overlay", name))
+    assert accepts(*sterile, *choices) is True
+    checks += 1
+    for bad in (choices[:2], choices[2:]+choices[:2], choices+("--cold",), choices+("--world", "frozen")):
+        assert accepts(*sterile, *bad) is not True
+        checks += 1
     paid = tuple("--probe PaidCarry --keep-register --cold".split())
     assert accepts(*paid) is True and accepts(*paid[:-1]) is not True and accepts(*paid[:2], "--cold") is not True
     checks += 3

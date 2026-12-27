@@ -1657,3 +1657,7 @@ Recounted 27,197g to 50,728g potential surplus at actual ordinary rates, +13,218
 ## 2026-12-27 17:17 UTC · Iron-23 · Service follows shelf use
 
 lw285 to lw286, 30 prepared matched services, 122 purchased for 2,094g. New units 462 to 56, losses 4 to 0 and returns filling shortages 0 to 20. Same payments and other shelf digests. No client, human timing or ordinary livelihood inference. No active lab.
+
+## 2026-12-27 17:21 UTC · Iron-24 · Can a player choose between different prices?
+
+Registered two orders and two choices of a worn and a full pick, both independently legal when viewed alone. Demand truthful choice with a shared limit and a real sale only for a displayed item. Duplicate disposable field fixed before launch. Checked 1,239 CLI boundaries, 120 core inputs and 6,765 scripts.

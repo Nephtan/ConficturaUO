@@ -37,6 +37,7 @@ SCRIPT = "Data/Scripts/"
 SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
 SALE_CUSTODY = ("Data/System/Source/Network/PacketHandlers.cs", SCRIPT + "Mobiles/Base/BaseVendor.cs")
 PACK_CUSTODY = (SCRIPT + "Mobiles/Base/BaseVendor.cs",)
+SALE_CHOICES = (SCRIPT + "Custom/Inventory/VendorBagSale.cs",) + PACK_CUSTODY
 TOOL_QUOTES = PACK_CUSTODY + (SCRIPT + "Mobiles/Base/GenericSell.cs",)
 TOOL_CONDITION = (SCRIPT + "Mobiles/Base/GenericBuy.cs", SCRIPT + "Mobiles/Base/GenericSell.cs")
 GOODS_QUOTES = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopShortages.cs",)
@@ -338,6 +339,15 @@ def prepare(meta, args, predecessor=None):
         env["LW_PILOT"] = "1"
     elif args.probe:
         install(meta, args.probe)
+    if args.probe == "CatalogCases":
+        install(meta, "SaleChoices")
+        vendor = safe(stage / PACK_CUSTODY[0])
+        code = vendor.read_bytes()
+        site = b"                    from.Send(new VendorSellList(this, table));"
+        require(code.count(site) == 1, "Classic sale site")
+        atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
+        meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
+        meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
     if args.probe == "PaidCarry":
         import iron_inputs
         iron_inputs.install(sys.modules[__name__], meta)
@@ -1017,6 +1027,10 @@ def launch(meta, args, env, index, write):
         reply = safe(folder / "reply.tsv").read_text("utf-8-sig").splitlines()
         require(reply == ["2\t1\t1\t1\t1"], "Selected items changed")
         event["reply"] = reply
+        choices = safe(folder / "choices.tsv").read_text("utf-8-sig").splitlines()
+        require(len(choices) == 4 and all(re.fullmatch(r"[0-3](?:\t[0-9]{1,10}){15}", row)
+                                          for row in choices), "Physical pick selections")
+        event["choices"] = choices
     if args.probe == "Gardens":
         data = (folder / "plots.tsv").read_text().splitlines()
         require(len(data) == 4 and all(re.fullmatch(r"-?\d+(\t\d+){3}\t[A-F0-9]{64}", row)
@@ -1559,7 +1573,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and args.periods == 1 and
                 not args.other_reader and (not args.overlay or tuple(args.overlay) in
-                                           (SELL_PACKET, SALE_CUSTODY, PACK_CUSTODY, IRON_SCRIPTS)),
+                                           (SELL_PACKET, SALE_CUSTODY, PACK_CUSTODY, IRON_SCRIPTS, SALE_CHOICES)),
                 "Sterile shop catalog cases only")
     if args.probe == "NativeMarket":
         require(args.world == "frozen" and args.cold and 30 <= args.seconds <= 240, "Baseline bounds")

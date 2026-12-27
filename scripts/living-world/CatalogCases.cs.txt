@@ -1227,6 +1227,8 @@ namespace LW
                 retained.Serial.Value, retained.Amount, offline ? 1 : 0 }) + Environment.NewLine);
         }
 
+        static partial void SaleChoices();
+
         private static void Observe(string phase)
         {
             if (phase != "end")
@@ -1249,6 +1251,7 @@ namespace LW
             Standing();
             SettlementRoom();
             SelectedItems();
+            SaleChoices();
         }
     }
 }

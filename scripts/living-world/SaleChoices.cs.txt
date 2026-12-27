@@ -1,0 +1,142 @@
+// Observe the unmodified direct vendor table at its packet handoff, with no connection or account.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static partial class CatalogCases
+    {
+        private static Tinker shopkeeper;
+        private static PlayerMobile pickSeller;
+        private static readonly Dictionary<int, int> prices = new Dictionary<int, int>();
+
+        private static int Word(byte[] data, int at)
+        {
+            return data[at] * 256 + data[at + 1];
+        }
+
+        internal static void Preview(BaseVendor vendor, Mobile actor, Hashtable table)
+        {
+            if (vendor != shopkeeper || actor != pickSeller)
+                return;
+
+            // Compile a second packet from the exact table. The original Send runs normally.
+            Packet packet = new VendorSellList(vendor, table);
+            packet.Acquire();
+            try
+            {
+                int size;
+                byte[] data = packet.Compile(false, out size);
+                Check(data[0] == 0x9E && Word(data, 1) == size && Word(data, 7) == table.Count &&
+                    prices.Count == 0, "choice packet");
+                int at = 9;
+                for (int n = 0; n < table.Count; ++n)
+                {
+                    int serial = (Word(data, at) << 16) | Word(data, at + 2);
+                    Check(Word(data, at + 8) == 1, "individual pick");
+                    prices.Add(serial, Word(data, at + 10));
+                    at += 14 + Word(data, at + 12);
+                }
+                Check(at == size, "choice packet end");
+            }
+            finally { packet.Release(); }
+        }
+
+        private static void PrepareChoice()
+        {
+            FieldInfo random = typeof(Utility).GetField("m_Random", BindingFlags.Static | BindingFlags.NonPublic);
+            object old = random.GetValue(null);
+            try
+            {
+                random.SetValue(null, new Random(27103));
+                shopkeeper = new Tinker();
+                random.SetValue(null, new Random(37203));
+                shopkeeper.MoveToWorld(new Point3D(2688, 3275, 0), Map.Sosaria);
+            }
+            finally { random.SetValue(null, old); }
+            pickSeller = Seller(2689);
+            pickSeller.MoveToWorld(new Point3D(2689, 3275, 0), shopkeeper.Map);
+            prices.Clear();
+        }
+
+        static partial void SaleChoices()
+        {
+            List<string> evidence = new List<string>();
+            for (int mode = 0; mode < 4; ++mode)
+            {
+                PrepareChoice();
+                try
+                {
+                    ShopShortages.PurchaseOrder order = shopkeeper.OrderFor(typeof(Pickaxe));
+                    Check(order != null && order.Shelf.Amount == 1 && order.Shelf.MaxAmount == 1 &&
+                        order.Remaining == 1 && order.Room == 1 && shopkeeper.AtCounter(pickSeller) &&
+                        shopkeeper.CheckVendorAccess(pickSeller), "choice starting terms");
+                    DateTime opened = shopkeeper.LastRestock;
+                    Container pack = pickSeller.Backpack;
+                    if (mode == 1 || mode == 2)
+                    {
+                        Bag bag = new Bag();
+                        pack.DropItem(bag);
+                        pack = bag;
+                    }
+                    Pickaxe a = new Pickaxe(), b = new Pickaxe();
+                    Pickaxe worn = (a.Serial.Value < b.Serial.Value) == (mode < 2) ? a : b;
+                    Pickaxe fresh = worn == a ? b : a;
+                    worn.UsesRemaining = 1;
+                    pack.DropItem(a);
+                    pack.DropItem(b);
+                    Check(fresh.UsesRemaining == 50 && order.Accepts(worn) && order.Accepts(fresh) &&
+                        order.Available(worn) == 1 && order.Available(fresh) == 1, "two lawful choices");
+                    shopkeeper.VendorSell(pickSeller);
+                    int cheap, high;
+                    prices.TryGetValue(worn.Serial.Value, out cheap);
+                    prices.TryGetValue(fresh.Serial.Value, out high);
+                    Check(prices.Count == (cheap == 1 ? 1 : 0) + (high == 8 ? 1 : 0) &&
+                        prices.Count > 0 && shopkeeper.LastRestock == opened, "actual display");
+                    int both = 0;
+                    if (prices.Count == 2)
+                    {
+                        Check(!shopkeeper.OnSellItems(pickSeller, new List<SellItemResponse> {
+                            new SellItemResponse(a, 1), new SellItemResponse(b, 1) }) &&
+                            order.Remaining == 1 && order.Shelf.Amount == 1 && worn.Parent == pack &&
+                            fresh.Parent == pack && pickSeller.Backpack.GetAmount(typeof(Gold)) == 0,
+                            "over-limit refusal");
+                        both = 1;
+                    }
+                    Item selected = mode % 2 == 0 ? worn : fresh;
+                    Item other = selected == worn ? fresh : worn;
+                    int price;
+                    bool shown = prices.TryGetValue(selected.Serial.Value, out price);
+                    if (shown)
+                    {
+                        Check(shopkeeper.OnSellItems(pickSeller, new List<SellItemResponse> {
+                            new SellItemResponse(selected, 1) }) && selected.Deleted &&
+                            !shopkeeper.OnSellItems(pickSeller, new List<SellItemResponse> {
+                            new SellItemResponse(other, 1) }), "one paid, then stale");
+                    }
+                    int coins = pickSeller.Backpack.GetAmount(typeof(Gold));
+                    Check(coins == price && other.Parent == pack && !other.Deleted && order.Shelf.Amount == 1 &&
+                        order.Room == order.Remaining && order.Room == (shown ? 0 : 1) &&
+                        (shown || selected.Parent == pack), "sale custody");
+                    evidence.Add(String.Join("\t", new object[] { mode, pickSeller.Serial.Value, shopkeeper.Serial.Value,
+                        worn.Serial.Value, fresh.Serial.Value, pack == pickSeller.Backpack ? 0 : 1, cheap, high,
+                        selected.Serial.Value, both, coins, worn.Deleted ? 1 : 0, fresh.Deleted ? 1 : 0, order.Shelf.Amount,
+                        order.Remaining, pickSeller.Backpack.GetAmount(typeof(Pickaxe)) }));
+                }
+                finally
+                {
+                    pickSeller.Delete();
+                    shopkeeper.Delete();
+                }
+            }
+            File.WriteAllLines("_lw/choices.tsv", evidence.ToArray());
+        }
+    }
+}
