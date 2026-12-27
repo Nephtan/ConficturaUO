@@ -24,6 +24,8 @@ def install(lab, meta, iron=False):
     start = "            RegenRateHandler mana = Mobile.ManaRegenRateHandler;"
     setup = ""
     extra = []
+    choices = meta.get("args", {}).get("visit_choices")
+    messages = []
     if meta.get("args", {}).get("visit_armor"):
         lab.require(not iron, "Separate Armorer and iron visits")
         setup = "            VisitMarket.Armor = true;\n"
@@ -39,11 +41,22 @@ def install(lab, meta, iron=False):
         meta["probes"]["CatalogCases"] = trace["LWCatalogCases"][1]
         case = "SingleLot" if meta.get("args", {}).get("single_lot") else "IronCustomer"
         setup = "            VisitMarket.Prepare = CatalogCases." + case + ";\n"
-        observe_review = []
         if meta.get("args", {}).get("deficit_only"):
             lab.require(case == "IronCustomer", "Incompatible iron counter")
             setup = ("            VisitMarket.DeficitOnly = true;\n"
                      "            VisitMarket.Prepare = CatalogCases.DeficitOnly;\n")
+    if choices:
+        lab.require(not setup and not iron, "Separate Tinker visit")
+        setup = "            VisitMarket.Choices = true;\n"
+        for line, actor, kind in (
+            ('                    from.SendMessage(shared + " Choose which to sell.");', "from", "shared"),
+            ('                seller.SendMessage("Check the selected items and the merchant\'s current offer. Nothing sold.");',
+             "seller", "refused"),
+        ):
+            messages.append((line, line + '\n                LW.VisitMarket.Message(this, ' + actor + ', "' + kind + '");'))
+    if iron or choices:
+        observe_review = []
+        if choices or meta.get("args", {}).get("deficit_only"):
             reviewed = "            from.CloseGump(typeof(VendorBagSale));"
             observe_review.append((reviewed, reviewed + "\n            LW.VisitMarket.ReviewCount("
                                     "vendor, from, bag, offers.Count, tooLarge.Count != 0);"))
@@ -58,11 +71,11 @@ def install(lab, meta, iron=False):
             (drop, '            LW.VisitMarket.Transfer(from, bag, "drop");\n' + drop),
             (returned, '            LW.VisitMarket.Transfer(from, bag, "return");\n' + returned),
             (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),
-            (total, """            long iron = 0;
+            (total, """            long units = 0;
             foreach (Offer entry in offers)
-                if (entry.Selected && entry.State.Item.GetType() == typeof(IronIngot))
-                    iron += entry.Amount;
-            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, iron, total);
+                if (entry.Selected && entry.State.Item.GetType() == (LW.VisitMarket.Choices ? typeof(Pickaxe) : typeof(IronIngot)))
+                    units += entry.Amount;
+            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, units, total);
 """ + total),
         ])
     patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)] + extra)
@@ -91,6 +104,7 @@ def install(lab, meta, iron=False):
     table = "                if (table.Count > 0)\n                {\n                    SendPacksTo(from);"
     public = "from.Region.IsPartOf(typeof(PublicRegion))"
     patch(paths[1], [
+        *messages,
         around("buy", "UpdateBuyInfo();"), around("sell", "Container pack = from.Backpack;"),
         (public, 'LW.VisitMarket.Public(from, this, ' + public + ')'),
         (retail, retail + "\n                LW.VisitMarket.Retail(this, from, list);"),

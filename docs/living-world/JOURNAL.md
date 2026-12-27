@@ -1693,3 +1693,7 @@ lw293 no boots, no enrollment. Corrected stale pre-audit comparison and locked r
 ## 2026-12-27 17:57 UTC · Iron-32 · Umbra stopped before the miner reached the seller
 
 One observed community, valid P14 at 41.709 s, G1 admission only. Eight claims, four releases, 84 verified movements. Practice consumed three iron, recovery 5g, zero paid mining or peer observations. No inference for or against the new commerce policy. Independent nine-bill and reverse movement checks plus 235 omissions. Stage, process and port clear. No repeat.
+
+## 2026-12-27 18:03 UTC · Iron-33 · A real choice at the Tinker
+
+Registered lw295, same candidate Data, sterile ClassicUO Tinker, full shelf and one discretionary place. Check conflicts in direct Sell, bag review and classic bag, two saves and cold custody. Preflight 1,267 CLI boundaries, both script overlays and lw263 regression passed. No gameplay edit, change to the stopped town or adoption.

@@ -280,13 +280,14 @@ def disconnected_save(boot):
                          state="disconnected save, logout censored")
 
 
-def client_records(data, iron=False, armor=False, tool=False, street=(), deficit=False):
+def client_records(data, iron=False, armor=False, tool=False, street=(), deficit=False, choices=False):
     a, v, boots = data["args"], data["viewer"], data["boots"]
-    assert data["success"] and sum((iron, armor, tool, bool(street))) <= 1
+    assert data["success"] and sum((iron, armor, tool, bool(street), choices)) <= 1
+    assert a.get("visit_choices", False) == choices
     assert a.get("deficit_only", False) == deficit and (not deficit or iron and not a.get("single_lot"))
     assert (a["visit_market"], a.get("visit_iron", False), a.get("visit_armor", False),
             a.get("visit_tool", False), a.get("visit_street", False)) == (
-                not (iron or armor or tool or street), iron, armor, tool, bool(street))
+                not (iron or armor or tool or street or choices), iron, armor, tool, bool(street))
     assert a["world"] == "empty" and a["probe"] == "Visit"
     assert a["cold"] and a["cpu"] == "six" and a["arch"] == "x86" and a["seconds"] == 480
     assert data["port"] == 39274 and not data["edits"] and len(boots) == 3
@@ -305,7 +306,7 @@ def client_records(data, iron=False, armor=False, tool=False, street=(), deficit
         assert counts == [r["bodies"] for r in b["rows"]] == sorted(counts)
         assert set(counts) == ({0, 2} if street and i == 0 else {len(street)})
         complete = any(s.startswith("logout\t") for s in b["visit"])
-        interrupted = tool or street or deficit
+        interrupted = tool or street or deficit or choices
         history, leave = disconnected_save(b) if interrupted and i < 2 and not complete else disconnect(b, complete)
         exits.append(leave)
         if i < 2:
