@@ -269,9 +269,11 @@ def gap(data, first, following):
     print("cold offline seconds", interval["elapsed"])
 
 
-def client_records(data, iron=False):
+def client_records(data, iron=False, armor=False):
     a, v, boots = data["args"], data["viewer"], data["boots"]
-    assert data["success"] and a["visit_market"] != iron and a.get("visit_iron", False) == iron
+    assert data["success"] and not (iron and armor)
+    assert (a["visit_market"], a.get("visit_iron", False), a.get("visit_armor", False)) == (
+        not (iron or armor), iron, armor)
     assert a["world"] == "empty" and a["probe"] == "Visit"
     assert a["cold"] and a["cpu"] == "six" and a["arch"] == "x86" and a["seconds"] == 480
     assert data["port"] == 39274 and not data["edits"] and len(boots) == 3

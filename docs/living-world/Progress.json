@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T05:37:35Z",
-  "resume": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
+  "updated": "2026-12-27T05:55:54Z",
+  "resume": "M1-85. With the Armorer proof closed, follow the existing paid-input failure and residual cost through recovery and cold custody. Await Jeremy on net draw. No new miner, price or choice change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
+      "next": "M1-85. With the Armorer proof closed, follow the existing paid-input failure and residual cost through recovery and cold custody. Await Jeremy on net draw. No new miner, price or choice change.",
       "reports": [
         "E1",
         "E2",
@@ -308,7 +308,8 @@
         "M1-81",
         "M1-82",
         "M1-83",
-        "M1-84"
+        "M1-84",
+        "M1-85"
       ]
     },
     {
@@ -889,7 +890,8 @@
         "M1-81",
         "M1-82",
         "M1-83",
-        "M1-84"
+        "M1-84",
+        "M1-85"
       ]
     },
     "professionLivelihoods": {
@@ -1187,7 +1189,8 @@
         "V11",
         "HE2e",
         "M1-83",
-        "M1-84"
+        "M1-84",
+        "M1-85"
       ]
     },
     "regressionSuites": {
@@ -1459,7 +1462,8 @@
         "M1-81",
         "M1-82",
         "M1-83",
-        "M1-84"
+        "M1-84",
+        "M1-85"
       ]
     },
     "cleanShutdown": {
@@ -1998,7 +2002,8 @@
         "M1-81",
         "M1-82",
         "M1-83",
-        "M1-84"
+        "M1-84",
+        "M1-85"
       ],
       "exposure": {
         "admission": 6,
@@ -2009,7 +2014,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
+      "next": "M1-85. With the Armorer proof closed, follow the existing paid-input failure and residual cost through recovery and cold custody. Await Jeremy on net draw. No new miner, price or choice change.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2831,7 +2836,7 @@
         },
         "rejected": 52,
         "starts": 0,
-        "playerProof": false,
+        "playerProof": "directed only",
         "unrelatedChanges": false,
         "release": false,
         "raw": {
@@ -2841,7 +2846,7 @@
         },
         "client": {
           "study": "M1-83",
-          "state": "registered",
+          "state": "closed after one recovery",
           "candidate": "aa30bbcc7041b95f02f8f46f95572201aba953b7",
           "data": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
           "label": "lw247",
@@ -2879,7 +2884,8 @@
             "enrollments": 0,
             "disposition": "single pre-contact recovery lw248, unchanged",
             "hash": "9fe78a4078651f5f570444ec4c66dae9f42c153011836448987826bf29987572"
-          }
+          },
+          "outcome": "M1-85"
         }
       }
     }
@@ -6554,6 +6560,65 @@
       "enrollments": 0,
       "disposition": "single pre-contact recovery lw248, unchanged",
       "hash": "9fe78a4078651f5f570444ec4c66dae9f42c153011836448987826bf29987572"
+    },
+    "M1-85": {
+      "utc": "2026-12-27T05:55:54Z",
+      "summary": "One paid shield through ClassicUO and two cold reads",
+      "receipts": [
+        "lw248.json.gz"
+      ],
+      "study": "M1-85",
+      "state": "directed player checkout and cold custody verified",
+      "source": "f84ec7f444012fd73cb18a0df21424dd227a6509",
+      "data": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
+      "raw": "4db2c3eef7ac5fc807e7fc13383076e3ac159301a5a2cb4e0f9814c86459b70f",
+      "attempts": [
+        "lw247 before character",
+        "lw248 complete"
+      ],
+      "starts": 0,
+      "role": "Armorer",
+      "id": 3,
+      "lines": 39,
+      "units": [
+        298,
+        297,
+        297
+      ],
+      "price": [
+        80,
+        17
+      ],
+      "cash": [
+        146,
+        66,
+        83
+      ],
+      "display": 1073741873,
+      "received": 1073741913,
+      "shield": 1073741869,
+      "remaining": [
+        1073741870,
+        1073741871
+      ],
+      "uiOnly": {
+        "LeatherArms": 20
+      },
+      "coldReads": 2,
+      "cuts": [
+        93,
+        79,
+        3
+      ],
+      "rejections": 267,
+      "logout": [
+        "censored",
+        "complete",
+        "no client"
+      ],
+      "blinded": false,
+      "renewal": false,
+      "adoption": false
     }
   }
 }

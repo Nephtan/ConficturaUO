@@ -1409,3 +1409,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:37 UTC · M1-84 · Client disconnected before the first character
 
 [M1-84](MINING.md#m1-84--client-disconnected-before-the-first-character). Client handoff failed before a player or merchant existed. Preserve the failed boot and allow one unchanged pre-contact recovery. M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.
+
+## 2026-12-27 05:55 UTC · M1-85 · One paid shield through ClassicUO and two cold reads
+
+[M1-85](MINING.md#m1-85--one-paid-shield-through-classicuo-and-two-cold-reads). lw248 verified the same buyer, 298→297 retail units and 146→66→83g across two saves. Exact shield removal and no shelf fill. Retain the failed pre-character attempt. No livelihood credit. M1-85. With the Armorer proof closed, follow the existing paid-input failure and residual cost through recovery and cold custody. Await Jeremy on net draw. No new miner, price or choice change.
