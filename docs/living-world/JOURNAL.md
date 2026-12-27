@@ -1637,3 +1637,7 @@ lw280 guard and paired replay passed. 347/347 existing units and 27 physical fil
 ## 2026-12-27 16:56 UTC · Iron-18 · Custody and malformed state checks
 
 lw281 passed server packet and custody regressions, due loss of interest only. lw282 extends native persistence with spent surplus, stale mixed sale and invalid limit records. Logged Scout's due-but-unreached distinction.
+
+## 2026-12-27 17:00 UTC · Iron-19 · Exact zero and competing purchases
+
+lw282 v5 native two-generation proof. Worn and shovel balances 0 and 2 in eight cuts, four gold paid on smaller basket, five malformed limits refused. Distinct-priced options need attention in the planned player check.

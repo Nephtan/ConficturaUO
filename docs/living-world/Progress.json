@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:56:45Z",
-  "resume": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
+  "updated": "2026-12-27T17:00:10Z",
+  "resume": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
+      "next": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -365,7 +365,8 @@
         "Iron-15",
         "Iron-16",
         "Iron-17",
-        "Iron-18"
+        "Iron-18",
+        "Iron-19"
       ]
     },
     {
@@ -1003,7 +1004,8 @@
         "Iron-15",
         "Iron-16",
         "Iron-17",
-        "Iron-18"
+        "Iron-18",
+        "Iron-19"
       ]
     },
     "professionLivelihoods": {
@@ -1190,7 +1192,8 @@
         "Iron-15",
         "Iron-16",
         "Iron-17",
-        "Iron-18"
+        "Iron-18",
+        "Iron-19"
       ]
     },
     "residentExchange": {
@@ -1292,7 +1295,8 @@
         "Iron-15",
         "Iron-16",
         "Iron-17",
-        "Iron-18"
+        "Iron-18",
+        "Iron-19"
       ]
     },
     "residentHomeVendors": {
@@ -2101,7 +2105,8 @@
           "Iron-15",
           "Iron-16",
           "Iron-17",
-          "Iron-18"
+          "Iron-18",
+          "Iron-19"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2324,7 +2329,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
+      "next": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8593,6 +8598,24 @@
         "refused",
         "paid"
       ],
+      "release": false
+    },
+    "Iron-19": {
+      "utc": "2026-12-27T17:00:10Z",
+      "summary": "Exact zero and competing purchases",
+      "receipts": [
+        "lw282.json.gz"
+      ],
+      "head": "5ee2c360",
+      "orderBalances": [
+        0,
+        2
+      ],
+      "paid": 4,
+      "cuts": 8,
+      "invalid": 5,
+      "playerGap": "Different prices hidden by serial-based preview",
+      "customerClient": false,
       "release": false
     }
   }
