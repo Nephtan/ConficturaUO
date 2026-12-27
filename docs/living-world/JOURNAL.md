@@ -1741,3 +1741,7 @@ Reconciled 1,603 archived publications by order and loops. Sixty-nine adjacent a
 ## 2026-12-27 21:14 UTC · P14-F · Lock one matched passive verification
 
 Locked lw296 for the single sterile comparison. Fresh mining and tinker enrollment remain held. The offline publication controls rejected all 47 malformed inputs and all 20 terminal or intermediate pressure cases. No change to any gameplay or guard.
+
+## 2026-12-27 21:21 UTC · P14-G · Active owners on the same four walks
+
+lw296 closed. All three forced compiles, 12 channel hashes and 16 publication joins verified. Both arms 90 steps, four arrivals and one valid unclosed arrival. 18 real owner joins. All 72 owner mutations stop. Loop p95 +0.0242%, process CPU +109.375 ms with cause unresolved. No alarm exposure or successor adoption. Lab released. Both reviews passed the sterile mechanism and withheld activation pending an independently verified decision path.
