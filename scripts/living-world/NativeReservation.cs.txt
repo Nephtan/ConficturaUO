@@ -1,0 +1,151 @@
+// Disposable interlock probe on the two matched sterile children only.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using Server;
+
+namespace LW
+{
+    internal static class NativeReservation
+    {
+        private static readonly string[] Names = { "counts", "queues", "people", "slices" };
+        private static readonly int[] Bounds = { 2048, 256, 65536, 65536 };
+        private static readonly long[] Positions = new long[4];
+        private static readonly List<string> Audit = new List<string>(12);
+        private static ReservationExchange exchange;
+        private static Stopwatch clock;
+        private static long started, stamp, earliest;
+        private static int order, loops, owner;
+        private static bool ready;
+        internal static bool Rejected;
+        internal static bool Active { get { return exchange != null; } }
+
+        internal static void Attach(string boot, Stopwatch timer, int limit)
+        {
+            string child = Environment.GetEnvironmentVariable("LW_INDEX");
+            bool guarded = child == "1" || child == "2";
+            if (!guarded && (child == "0" || child == "3"))
+                return;
+            if (!guarded || limit != 32 || Core.Profiling ||
+                Environment.GetEnvironmentVariable("LW_OWNER") != "1" ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_TWICE") != "0" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != "1")
+                throw new InvalidOperationException("Unexpected native decision path");
+
+            clock = timer;
+            owner = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            exchange = new ReservationExchange(boot,
+                new AnonymousPipeClientStream(PipeDirection.In, Environment.GetEnvironmentVariable("LW_IN")),
+                new AnonymousPipeClientStream(PipeDirection.Out, Environment.GetEnvironmentVariable("LW_OUT")),
+                delegate { return clock.ElapsedMilliseconds; }, delegate { return DateTime.UtcNow.Ticks; });
+        }
+
+        internal static void Loop()
+        {
+            ++loops;
+        }
+
+        internal static void Begin()
+        {
+            started = Stopwatch.GetTimestamp();
+            earliest = 0;
+        }
+
+        internal static void Deadline(long expires)
+        {
+            if (earliest == 0 || expires < earliest)
+                earliest = expires;
+        }
+
+        private static byte[][] ReadAppends()
+        {
+            byte[][] data = new byte[4][];
+            for (int i = 0; i < Names.Length; ++i)
+            {
+                if (order == 0 && i > 0)
+                {
+                    data[i] = new byte[0];
+                    continue;
+                }
+                using (FileStream f = File.OpenRead("_lw/" + Names[i] + ".tsv"))
+                {
+                    long size = f.Length - Positions[i];
+                    if (size <= 0 || size > Bounds[i])
+                        throw new InvalidDataException("Unexpected append size");
+                    f.Position = Positions[i];
+                    data[i] = new byte[(int)size];
+                    int count = 0;
+                    while (count < size)
+                    {
+                        int n = f.Read(data[i], count, (int)size - count);
+                        if (n == 0)
+                            throw new EndOfStreamException();
+                        count += n;
+                    }
+                    Positions[i] = f.Position;
+                }
+            }
+            return data;
+        }
+
+        // Terminal authorization occurs inside Write, never when emitting the saved evidence.
+        internal static bool Hold(int ordinal, long at, bool end, int saves)
+        {
+            if (Rejected || ready || ordinal != order || saves != 0 || end != (order == 7) ||
+                Timer.LWCount >= Timer.LWDispatch.GetLength(0) ||
+                System.Threading.Thread.CurrentThread.ManagedThreadId != owner)
+                return false;
+            stamp = at;
+            long before = Stopwatch.GetTimestamp(), callback = 0;
+            int count = Timer.LWCount, prior = loops;
+            string result = exchange.Submit(order, ReadAppends(), end, stamp, earliest,
+                delegate { callback = Stopwatch.GetTimestamp(); });
+            long after = Stopwatch.GetTimestamp();
+            Audit.Add(String.Join("\t", new object[] { "hold", order, count, prior, stamp, earliest,
+                started, before, callback, after, exchange.ReleasedMs, exchange.ReleasedUtc, result, saves, owner }));
+            ++order;
+            if (callback == 0 || count != Timer.LWCount || prior != loops)
+                return false;
+            ready = end;
+            return true;
+        }
+
+        // Check one last time after the handoff, immediately before the one permitted native call.
+        private static long writeMs, writeUtc, writeTick;
+        internal static bool EnterWrite()
+        {
+            if (!ready || Rejected || System.Threading.Thread.CurrentThread.ManagedThreadId != owner)
+                return false;
+            ready = false;
+            writeTick = Stopwatch.GetTimestamp();
+            writeMs = clock.ElapsedMilliseconds;
+            writeUtc = DateTime.UtcNow.Ticks;
+            return writeMs >= exchange.ReleasedMs && writeMs - stamp < 5000 &&
+                writeUtc >= exchange.ReleasedUtc && (earliest == 0 || writeUtc < earliest);
+        }
+
+        internal static void Shutdown(int saves, bool normal)
+        {
+            if (!Active)
+                return;
+            Audit.Add(String.Join("\t", new object[] { "close", order, Timer.LWCount, loops, saves,
+                writeTick, writeMs, writeUtc, Rejected, normal, System.Threading.Thread.CurrentThread.ManagedThreadId }));
+            File.WriteAllLines("_lw/native.tsv", Audit);
+            using (StreamWriter w = new StreamWriter("_lw/dispatch.tsv"))
+            {
+                for (int i = 0; i < Timer.LWCount; ++i)
+                {
+                    w.Write(i + 1);
+                    for (int j = 0; j < Timer.LWDispatch.GetLength(1); ++j)
+                        w.Write("\t" + Timer.LWDispatch[i, j]);
+                    w.WriteLine();
+                }
+            }
+            if (Rejected && !normal)
+                File.WriteAllText("_lw/rejected", "shutdown");
+        }
+    }
+}

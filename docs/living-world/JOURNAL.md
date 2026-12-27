@@ -1761,3 +1761,7 @@ One standalone component verification under the existing approval. Eleven synthe
 ## 2026-12-27 21:48 UTC · P14-K · One verified exchange and the remaining integration boundary
 
 The standalone producer and reader exchanged 108 publications across eleven synthetic cases. All ten stops held. Only one scratch marker was written. Cold opening 14.917 ms, accepted non-opening p95 0.452 ms. No native save or shard. Both reviewer verdicts and separate authority needed for any actual integration.
+
+## 2026-12-27 22:06 UTC · P14-L · Verify the native write boundary once
+
+Both reviewers accepted P14-K for the standalone exercise only. Locked one native sterile comparison after Scout confirmed scope. Invalid terminal first, same-parent success only after exact refusal proof, then cold custody. No guard, economy or enrollment change.

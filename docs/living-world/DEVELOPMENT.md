@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P14-K](ECONOMY.md#p14-k--one-verified-exchange-and-the-remaining-integration-boundary) records a standalone exchange only. Review the actual native save boundary with Scout and both reviewers before further tests. P13/P14 remain binding. No shard, roster launch or adoption.
+**Current checkpoint · 27 December 2026.** [P14-L](ECONOMY.md#p14-l--verify-the-native-write-boundary-once) locks one sterile native write comparison. Keep P13/P14 binding. Check the active stage and receipt before proceeding. No repeat, enrollment or activation.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

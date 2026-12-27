@@ -292,6 +292,9 @@ def prepare(meta, args, predecessor=None):
     env = environment(stage)
     import machine
     logical = machine.profile(sys.modules[__name__], args, meta)
+    if args.probe == "Reservations" and args.label == "lw297":
+        import native_reservation
+        native_reservation.core(sys.modules[__name__], meta)
     if args.queue_audit:
         import queue_audit
         queue_audit.core(sys.modules[__name__], meta)
@@ -305,7 +308,8 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders") or args.trade_audit
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders")
+               or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
         if shop_code.is_file() and "role == typeof(Armorer)" in shop_code.read_text("utf-8-sig"):
@@ -343,7 +347,10 @@ def prepare(meta, args, predecessor=None):
     elif args.probe == "Reservations":
         import reservation_fixture
         install(meta, "Town")
-        reservation_fixture.install(sys.modules[__name__], meta, env)
+        if "nativeGate" in meta:
+            native_reservation.install(sys.modules[__name__], meta, env)
+        else:
+            reservation_fixture.install(sys.modules[__name__], meta, env)
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "CatalogCases":
@@ -709,6 +716,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe in ("Town", "Reservations") and index == 0 else args.seconds
+    if "nativeGate" in meta and index == 3:
+        seconds = 6
     automatic = args.probe == "Cadence" and index == 1
     if args.probe == "Cadence" and not automatic:
         seconds = 8
@@ -728,7 +737,10 @@ def launch(meta, args, env, index, write):
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
     observer = None
-    if args.probe == "Reservations":
+    if "nativeGate" in meta:
+        import native_reservation
+        observer = native_reservation.NativeReader(event, env, write)
+    elif args.probe == "Reservations":
         import reservation_fixture
         require(index in (0, 1, 2) and write == (index == 0), "Unexpected reservation boot")
         observer = reservation_fixture.Publications(event, env)
@@ -807,12 +819,16 @@ def launch(meta, args, env, index, write):
         try:
             set_local(sum(1 << i for i in meta["logical"]))
             flags = ["-service", "-nocache"] + (["-profile"] if args.profile else [])
-            proc = subprocess.Popen([str(stage / "ConficturaServer.exe"), *flags],
-                                    cwd=stage, env=env, stdin=subprocess.DEVNULL, stdout=log,
-                                    stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+            gate = "nativeGate" in meta and observer.owner
+            spawn = observer.spawn if gate else subprocess.Popen
+            proc = spawn([str(stage / "ConficturaServer.exe"), *flags],
+                         cwd=stage, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                         stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         finally:
             set_local(original)
         try:
+            if gate:
+                observer.start(sys.modules[__name__], folder, meta)
             check = 0
             ready = None
             while proc.poll() is None:
@@ -847,6 +863,8 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if gate:
+                observer.collect(folder)
             if event.get("forced") or args.probe in ("Terrain", "CounterSale", "Reservations"):
                 event["watchMs"] = watch
                 event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
@@ -931,6 +949,9 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event, observer, True)
     event["rows"] = rows
+    if gate:
+        observer.confirm(folder)
+        write = event["save"]
     require((folder / "runtime.tsv").is_file(), "Runtime did not reach startup")
     settings.collect(sys.modules[__name__], meta, event, folder)
     if args.probe == "Visit":
@@ -1179,7 +1200,8 @@ def launch(meta, args, env, index, write):
         require(observed and all(re.fullmatch(r"(open|later|snapshot)(\t-?\d+){3}(\t(True|False)){3}(\t-?\d+){5}",
                                               row) for row in observed), "Catalogue evidence format")
         event["books"] = observed
-    require((folder / "done").exists() and (folder / "done").read_text() == "shutdown"
+    marker = "rejected" if gate and observer.invalid else "done"
+    require((folder / marker).exists() and (folder / marker).read_text() == "shutdown"
             and event["audited"] and rows[0]["kind"] == "started"
             and rows[-1]["kind"] == ("saved" if write and not automatic else "end"),
             "Incomplete boot or listener evidence")
@@ -1539,7 +1561,9 @@ def main():
                 "Sterile companion continuity limits")
     if args.probe == "Reservations":
         import reservation_fixture
-        require(__debug__ and sys.argv[1:] == reservation_fixture.COMMAND and args.world == "empty" and
+        import native_reservation
+        require(__debug__ and sys.argv[1:] in (reservation_fixture.COMMAND, native_reservation.COMMAND)
+                and args.world == "empty" and
                 args.arch == "x86" and args.cpu == "six" and args.source == "HEAD" and
                 git("rev-parse", "HEAD:Data") == reservation_fixture.TREE and not git("status", "--porcelain"),
                 "Only the registered sterile reservation pair")
@@ -1680,7 +1704,10 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe == "Reservations":
+            if "nativeGate" in meta:
+                import native_reservation
+                native_reservation.compare(sys.modules[__name__], args, meta, env, used)
+            elif args.probe == "Reservations":
                 import reservation_fixture
                 reservation_fixture.compare(sys.modules[__name__], args, meta, env, used)
             elif args.compare:

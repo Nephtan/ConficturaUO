@@ -163,9 +163,13 @@ class Publications:
                 self.audit["failedHashes"] = [hashlib.sha256(data).hexdigest() for data in raw]
             raise
 
+    def kinds(self):
+        parent = self.event["index"] == 0
+        return ["started"] + ["pulse"] * (1 if parent else 6) + ["end"] + (["saved"] if parent else [])
+
     def join(self, rows, reports, counters, people, ticks, final):
         parent = self.event["index"] == 0
-        kinds = ["started"] + ["pulse"] * (1 if parent else 6) + ["end"] + (["saved"] if parent else [])
+        kinds = self.kinds()
         check([r["kind"] for r in rows] == kinds[:len(rows)] and (not final or len(rows) == len(kinds)),
               "Missing or out of order process report")
         check(all(a["ms"] < b["ms"] for a, b in zip(rows, rows[1:])), "Process clock")
