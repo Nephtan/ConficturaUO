@@ -126,7 +126,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        if inputs_check in ("delivery", "replacement", "work-return"):
+        if inputs_check in ("delivery", "replacement", "work-return", "work-rest"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")

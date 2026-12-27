@@ -1321,3 +1321,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-26 23:32 UTC · M1-62 · One ordinary comparison after shared work
 
 [M1-62](MINING.md#m1-62--one-ordinary-comparison-after-shared-work). One fresh G2 fork registered. Preserve the shorter diagnostic boundary, inherited stops, actual offer clocks and all failures. M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.
+
+## 2026-12-27 00:02 UTC · M1-63 · One late expiry and a missed return to market
+
+[M1-63](MINING.md#m1-63--one-late-expiry-and-a-missed-return-to-market). lw225 ended with a clock mismatch and 3.292 s after last expiry. No exposed intervention. lw226 lost two later advertisements after a break with unchanged possessions. M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.

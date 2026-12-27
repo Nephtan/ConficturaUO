@@ -226,6 +226,8 @@ def controls(lab, inputs, suite):
              "WearControl WearCopper WearIron WearSpare WearNoSeller WearNoProof WearDemand").split()
     if suite == "work-return":
         cases = "ExpiryWalkQuiet ExpiryWalkBuyer ExpiryReprice ExpiryFull WearDepletion".split()
+    if suite == "work-rest":
+        cases = "ExpiryRestQuiet ExpiryRestBuyer ExpiryRestBid".split()
     text = (lab.here / "DeliveryChecks.cs.txt").read_bytes()
     declarations = b"\n".join(('    public static class ' + c +
         ' { public static void Rules() { BasketCases.DeliveryTest("' + c + '"); } }').encode() for c in cases)

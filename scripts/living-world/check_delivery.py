@@ -316,6 +316,68 @@ def prepared(base):
     return dict(passed=23, cases=24, failed='WearDemand', preparedOnly=True)
 
 
+def guided(data):
+    """One prefix, then each physical period in execution order. Never join listings across a restart."""
+    from check_work_pair import verify
+    from check_cycle import mining
+    from check_trade_audit import audit
+    assert data['args']['defer_sale'] and data['args']['common']==1
+    verify(data)
+    result = dict(complete=data['success'], stop=data.get('stop'), cuts=[], arms={})
+    for b in data['boots']:
+        log = rows(b)
+        if not log:
+            result['cuts'].append(dict(boot=b['index'], incomplete=True))
+            continue
+        assert all(v[2]=='0' for v in log if v[1]=='flush')
+        f = list(samples(log))
+        period = dict(boot=b['index'], mode=b['defer'], write=b['save'], generation=b.get('pair',{}).get('sequence'))
+        result['cuts'].append(period)
+        if not f:
+            period['incomplete'] = True
+            continue
+        period['start'] = f[0]['utc']
+        period['last'] = f[-1]['ms']
+        miner = [v for v in log if len(v)>2 and v[2]=='521']
+        period['cash'] = [f[-1]['people'][521][key] for key in ('cash','bank')]
+        period['tools'] = [(k,v[3],int(v[-1])) for k,v in f[-1]['assets'].items()
+                           if v[0]=='521' and v[3] in ('Shovel','Pickaxe')]
+        period['cargo'] = [(k,v[2].split('.')[-1],int(v[4])) for k,v in f[-1]['lots'].items() if v[0]=='521']
+        period['purpose'] = dict(Counter(v[3]+'/'+v[4] for v in miner if v[1]=='purpose' and v[6]=='False'))
+        period['scan'] = [(int(v[0]),v[4]) for v in miner if v[1]=='reason' and v[3]=='sale-choice']
+        period['breaks'] = [int(v[0]) for v in miner if v[1]=='reason' and v[3:5]==['finish','work-break']]
+        period['allCash'] = {i: p['cash'] + p['bank'] for i, p in f[-1]['people'].items()}
+        period['notes'] = [v[3:] for v in miner if v[1]=='defer-note']
+        price = [v for v in miner if v[1]=='ask-note' and v[3]=='opening']
+        assert len(price)<=1
+        if price:
+            period['remainingMs'] = round((int(price[0][-1])-f[0]['utc'])/10000,3)
+        period['offers'] = ads = calendar(b)
+        prices = [v for v in miner if v[1]=='iron-ask']
+        assert len(prices)==len(ads)
+        for ask, v in zip(ads,prices):
+            assert tuple(int(v[i]) for i in (3,4,6,9)) == (ask['item'],ask['quantity'],ask['ask'],ask['opened'])
+            ask.update(floor=int(v[5]), personal=int(v[8]))
+        period['crafts'] = [int(v[0]) for v in log if v[1:4]==['recipe','530','try']]
+        period['charges'] = sum(int(v[4])-int(v[5]) for v in miner if v[1]=='swing')
+    if 'workPair' in data:
+        for name, trial in paths(data):
+            actual = mining(trial)
+            trade = audit(trial)
+            if trial['success']:
+                assert trade['ended'] and trade['unplaced'] == 0 and not actual['gaps']
+            result['arms'][name] = dict(gaps=actual['gaps'], saved=actual['saved'], charged=actual.get('charged'),
+                                        unplaced=trade['unplaced'], end=(actual.get('statements') or [None])[-1])
+            if actual['saved']>=3:
+                b = trial['boots'][2]
+                by = work_overlap(trial['boots'][1], b)
+                ads = result['cuts'][b['physicalIndex']]['offers']
+                assert len(ads) == len(by)
+                for ad, obs in zip(ads, by):
+                    ad['capacityCeilingMs'] = obs[-1]
+    return result
+
+
 def replay(base):
     cases = {i: read(base / ('lw%d.json.gz' % i)) for i in (163, 205, 206, 219, 220, 221)}
     out, calls = histories(cases)
@@ -346,4 +408,8 @@ def replay(base):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--choice']:
+        assert len(sys.argv) == 3
+        print(json.dumps(guided(read(sys.argv[2]))))
+        sys.exit(0)
     print(json.dumps(replay(Path(sys.argv[1] if len(sys.argv)>1 else 'docs/living-world/evidence'))))

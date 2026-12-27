@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-26T23:32:56Z",
-  "resume": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
+  "updated": "2026-12-27T00:02:54Z",
+  "resume": "M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
+      "next": "M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.",
       "reports": [
         "E1",
         "E2",
@@ -286,7 +286,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     {
@@ -846,7 +847,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     "professionLivelihoods": {
@@ -959,7 +961,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     "residentExchange": {
@@ -1002,7 +1005,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     "residentHomeVendors": {
@@ -1216,7 +1220,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     "restoreRollback": {
@@ -1338,7 +1343,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ]
     },
     "cleanShutdown": {
@@ -1855,7 +1861,8 @@
         "M1-59",
         "M1-60",
         "M1-61",
-        "M1-62"
+        "M1-62",
+        "M1-63"
       ],
       "exposure": {
         "admission": 6,
@@ -1866,7 +1873,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
+      "next": "M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -2263,8 +2270,8 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "preregistered",
-        "next": "M1-62. Check for an active stage or retained lw225 before acting. Run the registered comparison once if absent. Audit the earliest differing decision or missing exposure. No further enrollment or deployment.",
+        "state": "two failed returns",
+        "next": "M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
@@ -2280,7 +2287,7 @@
           5
         ],
         "failure": "WearDemand native first replacement charge reached. Subsequent 6 s timer completion failed. New payment unverified.",
-        "ordinary": 0,
+        "ordinary": 1,
         "source": "d6f42a8ee47524f6c9724b2e9312514f2dd4f61ed3ba462af01491beea15834d",
         "return": "lw224",
         "diagnostic": {
@@ -2297,8 +2304,11 @@
           "guard": "Unconditional P13 and P14, no override or rerun",
           "role": "one paired occupational mechanism, no livelihood enrollment",
           "maxStarts": 1,
-          "closed": false
-        }
+          "closed": true,
+          "exposure": 0,
+          "results": "M1-63"
+        },
+        "negative": "lw226"
       },
       "currentRenewals": 0
     }
@@ -5236,6 +5246,42 @@
         "closed": false
       },
       "baseline": "4a66b0ab",
+      "adoption": false
+    },
+    "M1-63": {
+      "utc": "2026-12-27T00:02:54Z",
+      "summary": "One late expiry and a missed return to market",
+      "receipts": [
+        "lw225.json.gz",
+        "lw226.json.gz"
+      ],
+      "comparison": "lw225",
+      "complete": true,
+      "starts": 1,
+      "exposedDiversions": 0,
+      "control": {
+        "net": 6,
+        "tools": 33,
+        "held": [
+          10,
+          3
+        ]
+      },
+      "defer": {
+        "net": 8,
+        "tools": 33,
+        "held": [
+          3
+        ],
+        "observedToFlushMs": 3292
+      },
+      "causal": false,
+      "prepared": "lw226",
+      "passed": 1,
+      "failed": [
+        "ExpiryRestQuiet",
+        "ExpiryRestBuyer"
+      ],
       "adoption": false
     }
   }
