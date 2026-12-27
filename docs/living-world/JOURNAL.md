@@ -1745,3 +1745,7 @@ Locked lw296 for the single sterile comparison. Fresh mining and tinker enrollme
 ## 2026-12-27 21:21 UTC · P14-G · Active owners on the same four walks
 
 lw296 closed. All three forced compiles, 12 channel hashes and 16 publication joins verified. Both arms 90 steps, four arrivals and one valid unclosed arrival. 18 real owner joins. All 72 owner mutations stop. Loop p95 +0.0242%, process CPU +109.375 ms with cause unresolved. No alarm exposure or successor adoption. Lab released. Both reviews passed the sterile mechanism and withheld activation pending an independently verified decision path.
+
+## 2026-12-27 21:31 UTC · P14-H · Decide from one held publication
+
+The incremental decoder matched all 1,610 measured frames and 99 synthetic cases. Four modeled crossings including two overlapping windows stayed watched to release. Missing, stale, retired and late evidence remained stopped. No actual producer handshake or authority to activate. Lab still closed.

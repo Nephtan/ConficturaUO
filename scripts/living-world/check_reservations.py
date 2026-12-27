@@ -141,7 +141,7 @@ def ramp(stride=1, fresh=False):
     return t
 
 
-def controls():
+def controls(observe=None):
     tested = {}
 
     def check(label, trace, verdict="STOP", reason=None):
@@ -150,6 +150,8 @@ def controls():
         assert w.verdict == verdict, (label, w.stop, w.invalid, w.pulses[-1:])
         if reason:
             assert w.stop[2] == reason, (label, w.stop, w.invalid)
+        if observe is not None:
+            observe(trace, w)
         tested[label] = verdict
         return w
 

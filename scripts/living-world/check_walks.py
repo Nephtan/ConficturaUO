@@ -117,17 +117,34 @@ def window(events, edges, point, at, destination, expired):
     return "samePath"
 
 
-def period(log, complete, on_flush=None):
+@dataclass
+class Cursor:
+    """Only live legs and claims cross a publication boundary. IDs never recycle within a boot."""
+    roster: set = field(default_factory=set)
+    current: dict = field(default_factory=dict)
+    trips: dict = field(default_factory=dict)
+    cut: int = 0
+    issued: int = 0
+
+
+def period(log, complete, on_flush=None, cursor=None):
     """Rebuild each lifetime from the edges. Census and public travel events are independent checks."""
     # A prospective observer may see only the already published prefix.
     start = visits = 0
+    if cursor is not None:
+        assert on_flush and log[-1][1] == "flush" and not any(r[1] == "flush" for r in log[:-1])
     opening = log if on_flush is None else log[:next(i for i, r in enumerate(log) if r[1] == "flush")]
-    initial = {int(v[2]) for v in opening if v[1] == "state" and v[3] == "opening"}
+    initial = cursor.roster if cursor and cursor.cut else {
+        int(v[2]) for v in opening if v[1] == "state" and v[3] == "opening"}
     assert len(initial) == 4
     current, trips, calls, held, clocks = {}, {}, {}, {}, {}
     active, totals, echoes = [], Counter(), Counter()
     service, route = [], []
     cut = 0
+    if cursor is not None:
+        current, trips, cut = cursor.current, cursor.trips, cursor.cut
+        active = list(current.values())
+    carried = len(active)
     for pos, v in enumerate(log):
         ms, kind = int(v[0]), v[1]
         if kind == "flush" and on_flush is not None:
@@ -182,7 +199,8 @@ def period(log, complete, on_flush=None):
                     segment.finish("redirect", ms)
                 elif segment:
                     segment.finish("replaced", ms)
-                segment = Segment(len(active), who, ms, epoch, dest, until)
+                number = len(active) if cursor is None else cursor.issued + len(active) - carried
+                segment = Segment(number, who, ms, epoch, dest, until)
                 current[who] = segment
                 active.append(segment)
                 if trip:
@@ -221,7 +239,7 @@ def period(log, complete, on_flush=None):
                 assert (call["site"], call["need"]) == tuple(v[9:11]) and v[-1] in ("none", "outcome")
                 call.update(end=ms, outcome=v[-1], samePersonAndPlace=call["epoch"] == int(v[4]) and
                             call["at"] == ints(v[5:9]))
-                if call["link"] is not None:
+                if call["link"] is not None and cursor is None:
                     active[call["link"]].visits.append(len(service))
                 if on_flush is not None:
                     call["finish"] = pos-start
@@ -295,6 +313,11 @@ def period(log, complete, on_flush=None):
         totals["verified" if verified else "otherMovement"] += 1
     assert not calls and not held
     assert all(echoes[k] == totals["leg/"+k] for k in ("start", "arrived", "no-route", "interrupted"))
+    if cursor is not None:
+        assert cut == cursor.cut+1 and echoes["walk"] == totals["passed"]
+        cursor.roster, cursor.cut = initial, cut
+        cursor.issued += len(active)-carried
+        return
     assert echoes["walk"] == totals["passed"] == sum(t["steps"] for t in route)
     assert totals["verified"] == sum(len(s.edges) for s in active)
     assert totals["passed"] == totals["verified"]+totals["otherMovement"]+totals["outsideLease"]

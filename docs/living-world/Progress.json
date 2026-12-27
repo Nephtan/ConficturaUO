@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T21:21:05Z",
-  "resume": "Both reviewers pass the sterile owner and publication mechanism only. Withhold activation. Develop and verify the bounded incremental decision handoff offline under existing authority, including stale inputs. No lab, adoption or enrollment. P13/P14 remain binding.",
+  "updated": "2026-12-27T21:31:38Z",
+  "resume": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Both reviewers pass the sterile owner and publication mechanism only. Withhold activation. Develop and verify the bounded incremental decision handoff offline under existing authority, including stale inputs. No lab, adoption or enrollment. P13/P14 remain binding.",
+      "next": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
       "reports": [
         "E1",
         "E2",
@@ -390,7 +390,8 @@
         "P14-D",
         "P14-E",
         "P14-F",
-        "P14-G"
+        "P14-G",
+        "P14-H"
       ]
     },
     {
@@ -1258,7 +1259,8 @@
         "P14-D",
         "P14-E",
         "P14-F",
-        "P14-G"
+        "P14-G",
+        "P14-H"
       ]
     },
     "residentExchange": {
@@ -1625,7 +1627,8 @@
         "P14-D",
         "P14-E",
         "P14-F",
-        "P14-G"
+        "P14-G",
+        "P14-H"
       ]
     },
     "restoreRollback": {
@@ -2035,7 +2038,7 @@
         "decision": "one matched sterile passive fixture closed, no enforcement change",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-G",
+        "study": "P14-H",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2523,7 +2526,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Both reviewers pass the sterile owner and publication mechanism only. Withhold activation. Develop and verify the bounded incremental decision handoff offline under existing authority, including stale inputs. No lab, adoption or enrollment. P13/P14 remain binding.",
+      "next": "Provide P14-H to both reviewers. Hold all lab work, enrollment and any replacement. Original P13/P14 bind. Resolve the verified producer handoff and scope for any in-process pilot through Scout.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9362,6 +9365,30 @@
       "release": false,
       "reviews": "Both passive only",
       "enforcement": false
+    },
+    "P14-H": {
+      "utc": "2026-12-27T21:31:38Z",
+      "summary": "Decide from one held publication",
+      "receipts": [],
+      "scope": "offline only",
+      "samples": 1610,
+      "previousControls": 99,
+      "models": {
+        "crossings": [
+          8,
+          13,
+          14,
+          90
+        ],
+        "handoffStops": 27,
+        "physicalStops": 9,
+        "otherPressureStops": 8
+      },
+      "endEvidence": "lw296 missing issuer at terminal, no live decision",
+      "liveHandshake": false,
+      "authority": false,
+      "live": false,
+      "release": false
     }
   }
 }
