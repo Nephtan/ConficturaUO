@@ -1773,3 +1773,5 @@ lw297 failed script compilation before any observer or parent. Isolated reproduc
 ## 2026-12-27 22:16 UTC · P14-M · First native pulse refused before the write boundary
 
 lw298 at 7690773c closed incomplete. The native reader rejected ordinary WATCH at 5.307 s, before terminal injection. All four channels and both decision digests matched. Actor 5’s 32 ms reclaim had no step. Parent opening custody matched. No child save recorded and no post-refusal image. No acceptance or cold proof. Stage, owned processes and port clear. Keep P13/P14 and all holds.
+
+**2026-12-27 22:20 UTC review of P14-M.** Both reviewers confirm the incomplete result at bdc1dccf. Keep the lab closed. The review supports a narrow reader correction and retained-prefix check before any separately scoped comparison.
