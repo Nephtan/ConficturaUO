@@ -1785,3 +1785,7 @@ Offline only. The corrected reader sent WATCH from retained lw298 bytes. One syn
 ## 2026-12-27 22:38 UTC · P14-O · One final sterile comparison with complete timer accounting
 
 Scout confirmed one final native attempt using c22aaeda and original pressure stops. lw299 only. Same seven stage scripts. Timer shutdown evidence now includes selected calls that have not started and a separate count of due but unselected timers. No ordinary enrollment or retry.
+
+## 2026-12-27 22:44 UTC · P14-P · Native refusal and one verified save
+
+lw299 ran once at 82b5d575 on c22aaeda. Native terminal mismatch stopped before Write with 43 files unchanged. One matching CLOSED led to one save, completed drain, prior preserved, cold 66 files and 17 assets exact. 397/397 and 398/399 selected timers started. One waiting at least 119.4662 ms beyond due on acceptance. All 90 steps matched. Both arms had zero growth crossings and no native WATCH. Preserve prior stops and require both independent reviews. No activation or new start.

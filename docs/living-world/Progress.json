@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T22:38:46Z",
-  "resume": "P14-O permits only the final sterile comparison lw299, pinned to c22aaeda. Check the lab and receipt before launch. Keep P13/P14 and the closed lw298 failure. Stop on first missing requirement. No repeat or enrollment. Return the original receipt for both independent reviews before any proposed adoption.",
+  "updated": "2026-12-27T22:44:44Z",
+  "resume": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P14-O permits only the final sterile comparison lw299, pinned to c22aaeda. Check the lab and receipt before launch. Keep P13/P14 and the closed lw298 failure. Stop on first missing requirement. No repeat or enrollment. Return the original receipt for both independent reviews before any proposed adoption.",
+      "next": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
       "reports": [
         "E1",
         "E2",
@@ -399,7 +399,8 @@
         "P14-L1",
         "P14-M",
         "P14-N",
-        "P14-O"
+        "P14-O",
+        "P14-P"
       ]
     },
     {
@@ -1276,7 +1277,8 @@
         "P14-L1",
         "P14-M",
         "P14-N",
-        "P14-O"
+        "P14-O",
+        "P14-P"
       ]
     },
     "residentExchange": {
@@ -1652,7 +1654,8 @@
         "P14-L1",
         "P14-M",
         "P14-N",
-        "P14-O"
+        "P14-O",
+        "P14-P"
       ]
     },
     "restoreRollback": {
@@ -2051,19 +2054,19 @@
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
-        "study": "P14-M",
-        "prior": "P14-G",
+        "study": "P14-P",
+        "prior": "P14-M",
         "fourActorProgress": "18 of 18 active owners on matched sterile walks. No alarm, one still valid at cut with no expiry evidence. Prior 12 stops preserved.",
         "approvalToContinue": false,
-        "native": "Reader refused a fresh WATCH before terminal exposure. No premature save observed, post-image missing."
+        "native": "One terminal refusal, one write and unchanged cold custody. No native WATCH or pressure crossing."
       },
       "pending": {
         "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "Scout 27 December 22:33 UTC authorized one last native comparison on the c22aaeda candidate. No repeat, activation or ordinary trial.",
+        "decision": "Final native attempt complete. Require both independent reviews. No activation or enrollment.",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-O",
+        "study": "P14-P",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2115,21 +2118,29 @@
         "finalNative": {
           "name": "lw299",
           "limit": 1,
-          "closed": false,
+          "closed": true,
           "activation": false,
           "priorFailure": "lw298",
           "source": "c22aaeda",
-          "study": "P14-O"
+          "study": "P14-P",
+          "attempts": 1,
+          "matchedChildren": 2,
+          "completedPairs": 1,
+          "receipt": "lw299",
+          "furtherLaunch": false
         }
       },
       "candidateReview": {
-        "study": "P14-O",
+        "study": "P14-P",
         "reviewed": "c22aaeda",
         "designAndIndependent": "Both pass the offline reader correction only. An unexpected intermediate CLEAR is detectable in replay. The native producer accepts either intermediate label. Native terminal and custody proof remains open.",
         "activation": false,
-        "scope": "One last matched sterile attempt only. Both reviewers must inspect its evidence.",
-        "candidate": "c22aaeda",
-        "awaiting": []
+        "scope": "Sterile native save interlock only. No activation or ordinary launch.",
+        "candidate": "82b5d575",
+        "awaiting": [
+          "design",
+          "independent"
+        ]
       }
     },
     "milestones": {
@@ -2348,7 +2359,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "One approved Umbra tinker roster held pending full native proof, both reviews and successor acceptance. No activation or launch.",
+          "nextEnrollment": "One approved Umbra tinker roster held pending both native reviews and successor acceptance. No activation or launch.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2597,7 +2608,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P14-O permits only the final sterile comparison lw299, pinned to c22aaeda. Check the lab and receipt before launch. Keep P13/P14 and the closed lw298 failure. Stop on first missing requirement. No repeat or enrollment. Return the original receipt for both independent reviews before any proposed adoption.",
+      "next": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9661,6 +9672,48 @@
       "scope": "sterile",
       "priorFailure": "lw298",
       "activation": false,
+      "ordinaryEnrollment": false,
+      "live": false,
+      "release": false
+    },
+    "P14-P": {
+      "utc": "2026-12-27T22:44:44Z",
+      "summary": "Native refusal and one verified save",
+      "receipts": [
+        "lw299.json.gz"
+      ],
+      "head": "82b5d57593fc286c53029d1d3b9da3655b6e7d54",
+      "source": "c22aaeda82457c7ae2d571d4100324d3932b322a",
+      "raw": "a5680c1f72cc8f0699ae534398d988cb04ca654e3fbeec5142d7ac539a05831c",
+      "scope": "sterile",
+      "terminalVerified": true,
+      "nativeWatch": 0,
+      "alarms": 0,
+      "guardedWrites": [
+        0,
+        1
+      ],
+      "files": [
+        43,
+        43,
+        66,
+        66
+      ],
+      "assets": 17,
+      "selected": [
+        397,
+        399
+      ],
+      "started": [
+        397,
+        398
+      ],
+      "waiterDueLowerMs": 119.4662,
+      "unselectedDue": [
+        1,
+        1
+      ],
+      "prospectiveActivation": false,
       "ordinaryEnrollment": false,
       "live": false,
       "release": false

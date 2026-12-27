@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-O](ECONOMY.md#p14-o--one-final-sterile-comparison-with-complete-timer-accounting) Only one final sterile native comparison is authorized. Keep both original stops. No retry, activation or Umbra enrollment.
+**Current checkpoint · 27 December 2026.** [P14-P](ECONOMY.md#p14-p--native-refusal-and-one-verified-save) The final sterile native comparison closed. Both independent reviews are required. No further run, adoption or change to P13/P14. Umbra remains held.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
