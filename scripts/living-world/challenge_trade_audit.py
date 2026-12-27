@@ -30,13 +30,17 @@ def ledger(parent):
     expected = {"Miner": 16, "Blacksmith": 33, "IronWorker": 6}
     if parent["dataTree"] != "32d8a4ccb8216d60beb8b097c9f376842e522862":
         expected["Weaponsmith"] = 32
+    if "armorerCatalog" in parent:
+        expected["Armorer"] = 20
     assert Counter(name for name, _ in rosters.values()) == expected
     assert Counter(uid for uid, _ in shelves) == Counter(declared)
-    assert sum(n for uid, n in declared.items() if rosters[uid][0] != "Weaponsmith") == 2583
+    assert sum(n for uid, n in declared.items() if rosters[uid][0] not in ("Weaponsmith", "Armorer")) == 2583
     essential = dict(Miner={"Shovel"}, Blacksmith={"SmithHammer", "IronIngot"}, IronWorker={"Tongs", "IronIngot"})
     if "Weaponsmith" in expected:
         # This profession may carry a pick. It has no unconditional digging tool guarantee.
         essential["Weaponsmith"] = set()
+    if "Armorer" in expected:
+        essential["Armorer"] = set()  # A buyer of finished goods, never a guaranteed bid.
     products = defaultdict(Counter)
     for (uid, _), (name, available, maximum, _) in shelves.items():
         assert 0 <= available <= maximum

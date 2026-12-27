@@ -11,6 +11,8 @@ namespace LW
     {
         private static readonly string Mode = Environment.GetEnvironmentVariable("LW_CATALOG_FORMAT");
         private static readonly List<string> Rows = new List<string>();
+        [ThreadStatic]
+        internal static BaseVendor Importing;
 
         public static void Initialize()
         {
@@ -19,7 +21,23 @@ namespace LW
             Session.Observed += Finish;
         }
 
-        internal static bool Legacy { get { return Mode == "v3"; } }
+        internal static bool Legacy(BaseVendor shop)
+        {
+            return Mode == "v3" && shop.GetType() == typeof(Armorer);
+        }
+
+        internal static void Position(int index, int missing)
+        {
+            BaseVendor shop = Importing;
+            if (shop == null || !ShopCatalog.Applies(shop))
+                return;
+            lock (Rows)
+            {
+                if (Rows.Count >= 2000)
+                    throw new InvalidOperationException("Too many legacy debits");
+                Rows.Add("position\t" + shop.Serial.Value + "\t" + index + "\t" + missing);
+            }
+        }
 
         internal static void Note(BaseVendor shop, string kind, int version)
         {

@@ -294,6 +294,10 @@ def prepare(meta, args):
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
     measure = args.probe in ("CatalogPair", "IronSave") or args.trade_audit
+    if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
+        shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
+        if shop_code.is_file() and "role == typeof(Armorer)" in shop_code.read_text("utf-8-sig"):
+            meta["armorerCatalog"] = sha(shop_code)
     env["LW_WRITER"] = str(int(measure))
     if measure:
         meta["manualWriter"] = 1
@@ -898,9 +902,9 @@ def launch(meta, args, env, index, write):
         event["ironSave"] = data
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
-        require(len(data) == 13 and all(re.fullmatch(
-            r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner|Weaponsmith)(?:\t[0-9]+){2,5}", x)
-                for x in data[:-1]) and re.fullmatch(r"done\t[0-9]+\t28", data[-1]), "Catalog case evidence")
+        require(len(data) == 16 and all(re.fullmatch(
+            r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner|Weaponsmith|Armorer)(?:\t[0-9]+){2,5}", x)
+            for x in data[:-1]) and re.fullmatch(r"done\t[0-9]+\t35", data[-1]), "Catalog case evidence")
         event["catalog"] = data
         refill = safe(folder / "refill.tsv").read_text("utf-8-sig").split("\t")
         require(len(refill) == 8 and all(re.fullmatch(r"[0-9]+", n) for n in refill), "Refill controls")

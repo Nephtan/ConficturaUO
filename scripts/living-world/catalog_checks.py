@@ -12,6 +12,9 @@ def roles(data):
     if data["dataTree"] not in ("af2564a0a02f340a769e88317710b90a8d0aa227",
                                "32d8a4ccb8216d60beb8b097c9f376842e522862"):
         expected["Weaponsmith"] = 32
+    if "armorerCatalog" in data:
+        assert "Weaponsmith" in expected and len(data["armorerCatalog"]) == 64
+        expected["Armorer"] = 20
     return expected
 
 

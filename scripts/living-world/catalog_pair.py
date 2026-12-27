@@ -1,4 +1,4 @@
-"""Fork from one actual v4 parent. The old arm writes v3 and uses the old deserialize path."""
+"""Fork from one v4 parent. The control downgrades only the newly tested role."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -11,6 +11,7 @@ from vendor_review import independent
 
 
 def install(lab, meta, env):
+    lab.require("armorerCatalog" in meta, "Missing Armorer reader")
     env["LW_CATALOG_FORMAT"] = "parent"
     lab.install(meta, "VendorCensus")
     witness = lab.safe(lab.stage / lab.SCRIPT / "LWVendorCensus.cs")
@@ -26,9 +27,20 @@ def install(lab, meta, env):
 
     select = b"bool restore = reader != null && ShopCatalog.Applies(this);"
     replace(select, b'LW.CatalogPair.Note(this, reader == null ? "build" : "read", version);\n            '+
-            select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy);")
+            select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy(this));")
     select = b"bool catalog = ShopCatalog.Applies(this);"
-    replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy;")
+    replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy(this);")
+    # Bind each legacy address to the actual reader, without seeking in a save.
+    replace(b"            BuildSBInfo(reader, version);", b"""            BaseVendor previous = LW.CatalogPair.Importing;
+            LW.CatalogPair.Importing = this;
+            try
+            {
+                BuildSBInfo(reader, version);
+            }
+            finally
+            {
+                LW.CatalogPair.Importing = previous;
+            }""")
     wrote = b"ShopCatalog.Write(writer, SBInfos);"
     replace(wrote, wrote+b'\n            LW.CatalogPair.Note(this, "write", catalog ? 4 : 3);')
     for signature, kind in ((b"internal void RefreshShop(Mobile from)", b"refresh"),
@@ -39,13 +51,20 @@ def install(lab, meta, env):
         replace(site, site+b'\n            LW.CatalogPair.Note(this, "'+kind+b'", 0);')
     lab.atomic(path, body)
     meta["probes"]["catalogSite"] = lab.sha(path)
+    path = lab.safe(lab.stage / lab.SCRIPT / "Mobiles/Base/ShopShortages.cs")
+    body = path.read_bytes().replace(b"\r\n", b"\n")
+    anchor = b"                int missing = reader.ReadEncodedInt();\n                if (lists == null"
+    replace(anchor, anchor.replace(b"\n", b"\n                LW.CatalogPair.Position(index, missing);\n"))
+    lab.atomic(path, body)
+    meta["probes"]["catalogPosition"] = lab.sha(path)
 
 
 def collect(lab, event, folder):
     vendor_census.collect(event, lab.safe(folder / "vendors.tsv"), "end" if event["save"] else "started")
     lines = lab.safe(folder / "catalog-events.tsv").read_text("utf-8-sig").splitlines()
     lab.require(0 < len(lines) <= 2000 and all(re.fullmatch(
-        r"(?:read|write|build|see|refresh|restock|buy|sell)\t[0-9]+\t[0-4]", row) for row in lines),
+        r"(?:read|write|build|see|refresh|restock|buy|sell)\t[0-9]+\t[0-4]|position\t[0-9]+\t[0-9]+\t[0-9]+", row)
+        for row in lines),
         "Malformed catalog events")
     event["catalogEvents"] = lines
 
@@ -60,21 +79,39 @@ def sample(boot, mode, expected_roles):
     group = pilot(result, expected_roles)
     assert len(group["shops"]) == len(result["shops"])
     stages = {uid: [] for uid in group["shops"]}
+    limited = "Armorer" in expected_roles
+    positions = {}
     for line in boot["catalogEvents"]:
+        if line.startswith("position\t"):
+            uid, address, missing = map(int, line.split("\t")[1:])
+            assert limited and mode == "parent" and stages[uid] == [("read", 1)]
+            assert address > 0 and missing > 0 and (uid, address) not in positions
+            positions[uid, address] = missing
+            continue
         kind, uid, version = line.split("\t")
         stages[int(uid)].append((kind, int(version)))
     versions = Counter()
     for uid, trace in stages.items():
         version = trace[0][1]
         versions[version] += 1
+        shop = group["shops"][uid]
+        old = mode == "v3" and (not limited or shop.name == "Server.Mobiles.Armorer")
         if mode == "parent":
             assert write and version in (0, 1, 2, 3)
+            if limited and version == 1:
+                index = Counter()
+                for row in shop.asks.values():
+                    book = row[0]
+                    key = uid, 1 + book + index[book]*shop.lists
+                    index[book] += 1
+                    assert row[-1] - row[-2] == positions.pop(key, 0), ("legacy deficit", key)
         else:
-            assert version == (4 if write or mode == "v4" else 3)
+            assert version == (3 if not write and old else 4)
         expected = [("read", version), ("see", 0)]
         if write:
-            expected.append(("write", 3 if mode == "v3" else 4))
+            expected.append(("write", 3 if old else 4))
         assert trace == expected, (uid, trace)
+    assert not positions, ("unplaced legacy stock", positions)
     return group, versions
 
 
@@ -115,8 +152,13 @@ def compare(lab, args, meta, env):
                 errors = difference(before, group)
                 print(name, "cold differences", dict(errors), flush=True)
                 lab.require(name != "v4" or not errors, "Catalog persistence failed")
+                lab.require(not difference(existing(before), existing(group)), "Existing pilot drift")
             lab.require(lab.verify_pair() == current, "Catalog closing generation drift")
         arm["end"] = current
+
+
+def existing(cut):
+    return {"shops": {uid: s for uid, s in cut["shops"].items() if s.name != "Server.Mobiles.Armorer"}}
 
 
 def views(data):
@@ -151,6 +193,8 @@ def check(data):
         changes = vendor_census.changes(left, right)
         raw = independent(dict(boots=[before, cold]), changes)
         mismatch = difference(left, right)
+        if "armorerCatalog" in data:
+            assert not difference(existing(left), existing(right))
         print(name, "ordered mismatches", dict(mismatch), "raw", dict(raw), "retail and bid shifts",
               changes["differentActiveRetail"], changes["differentPurchasing"])
         if name == "v4":

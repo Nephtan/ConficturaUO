@@ -13,8 +13,9 @@ namespace Server.Mobiles
         {
             Type role = shop.GetType();
             // Weaponsmiths also sell ordinary pickaxes. A cold load must not roll a different tool offer.
+            // Armorers buy shields made from this iron. Retain absent as well as active bids.
             return role == typeof(Blacksmith) || role == typeof(IronWorker) || role == typeof(Miner) ||
-                role == typeof(Weaponsmith);
+                role == typeof(Weaponsmith) || role == typeof(Armorer);
         }
 
         private static int Count(int value, int limit)
