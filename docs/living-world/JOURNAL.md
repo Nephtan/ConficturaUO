@@ -1601,3 +1601,7 @@ Locked common role comparison. 1,206 CLI checks passed, static compilation for 1
 ## 2026-12-27 16:22 UTC · Iron-9 · Discounted commodity and craft terms
 
 Pilot exposed six additional conditional inversions/ties at the lower authored tax bound only. 30 authentic payments and stock movements. No claim of actual low tax in Umbra. CLI guard passed 1,208 checks.
+
+## 2026-12-27 16:25 UTC · Iron-10 · Protected discounted sale terms
+
+30 matched returns passed incl six lower-tax corrections. 0/30 nonnegative, 1,268 debit and 933 credit. No publication, deployment or term storage change.

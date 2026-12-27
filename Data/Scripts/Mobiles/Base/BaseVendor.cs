@@ -369,7 +369,7 @@ namespace Server.Mobiles
                 IShopSellInfo purchases = sbInfo.SellInfo;
                 GenericSellInfo terms = purchases as GenericSellInfo;
                 if (terms != null)
-                    terms.BindToolPrices(this);
+                    terms.Counter = this;
                 m_ArmorSellInfo.Add(purchases);
                 Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
                 Server.Custom.Confictura.Shardfolk.BuilderWork.IndexOffice(this, sbInfo.BuyInfo);

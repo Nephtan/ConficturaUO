@@ -95,7 +95,9 @@ namespace Server.Mobiles
             }
             if (shelf == null || (standing != null && standing != shelfBuyer))
                 return null;
-            return new IronOrder(shelf, standing, prior);
+            IronOrder order = new IronOrder(shelf, standing, prior);
+            order.Line.Counter = vendor;
+            return order;
         }
 
         private static int Distance(GenericBuyInfo row, Item goods)

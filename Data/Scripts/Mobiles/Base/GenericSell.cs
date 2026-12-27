@@ -9,7 +9,8 @@ namespace Server.Mobiles
         private Dictionary<Type, int> m_Table = new Dictionary<Type, int>();
         private Type[] m_Types;
         private readonly GenericBuyInfo m_Refill;
-        private BaseVendor m_ToolVendor;
+        // Rebound per book on construction and load. Local tax can change without a restock.
+        internal BaseVendor Counter { private get; set; }
 
         public GenericSellInfo() { }
 
@@ -325,33 +326,20 @@ namespace Server.Mobiles
                     price = price2;
             }
 
-            int offer = Offer(item.GetType(), listed, price, barter);
-            int left, full;
-            if (m_ToolVendor != null && price <= listed && GenericBuyInfo.WornTool(item, out left, out full))
-                return Math.Max(1, (int)((long)offer * left / full));
-            return offer;
+            return Offer(item.GetType(), listed, price, barter, item);
         }
 
         // Price the normal, undecorated output without creating a sample in the world.
         internal int PlainWorkshopQuote(Type product, int barter)
         {
             int price;
-            return m_Table.TryGetValue(product, out price) ? Offer(product, price, price, barter) : 0;
+            return m_Table.TryGetValue(product, out price) ? Offer(product, price, price, barter, null) : 0;
         }
 
-        // The book belongs to this counter. Rebind after construction or a catalog read,
-        // so the price follows the local tax without changing saved terms or opening a shop.
-        internal void BindToolPrices(BaseVendor vendor)
-        {
-            if (m_Table.ContainsKey(typeof(Pickaxe)) || m_Table.ContainsKey(typeof(Shovel)) ||
-                m_Table.ContainsKey(typeof(Tongs)) || m_Table.ContainsKey(typeof(SmithHammer)))
-                m_ToolVendor = vendor;
-        }
-
-        private int Offer(Type product, int listed, int value, int barter)
+        private int Offer(Type product, int listed, int value, int barter, Item item)
         {
             int price = AdjustedPrice(value, barter);
-            if (m_ToolVendor == null || value > listed)
+            if (Counter == null || value > listed)
                 return price;
 
             // Lowest ordinary shelf prices in StoreSalesList. Use the same local
@@ -363,23 +351,33 @@ namespace Server.Mobiles
                 retail = 12;
             else if (product == typeof(Tongs))
                 retail = 13;
-            else if (product == typeof(SmithHammer))
+            else if (product == typeof(SmithHammer) || product == typeof(Dagger) || product == typeof(AssassinSpike))
                 retail = 21;
+            else if (product == typeof(IronIngot) || product == typeof(IronOre))
+                retail = RSIngotsMain.IronPrice;
+            else if (product == typeof(WoodenKiteShield))
+                retail = 70;
+            else if (product == typeof(MetalShield))
+                retail = 121;
             else
                 return price;
 
-            int scalar = m_ToolVendor.GetPriceScalar();
+            int scalar = Counter.GetPriceScalar();
             if (scalar > 0 && scalar < 100)
                 retail = (retail * scalar + 50) / 100;
-            if (AdjustedPrice(listed, 100) < retail)
-                return price;
-
-            // Keep the novice bid. Spread the remaining gain over all skill levels
-            // instead of hitting a hard cap partway through Mercantile.
-            int top = Math.Max(1, retail - 1);
-            int start = Math.Min(top, AdjustedPrice(listed, 0));
-            int skill = Math.Max(0, Math.Min(100, barter));
-            return Math.Min(price, start + (top - start) * skill / 100);
+            if (AdjustedPrice(listed, 100) >= retail)
+            {
+                // Keep the novice bid. Spread the remaining gain over all skill levels
+                // instead of hitting a hard cap partway through Mercantile.
+                int top = Math.Max(1, retail - 1);
+                int start = Math.Min(top, AdjustedPrice(listed, 0));
+                int skill = Math.Max(0, Math.Min(100, barter));
+                price = Math.Min(price, start + (top - start) * skill / 100);
+            }
+            int left, full;
+            if (item != null && GenericBuyInfo.WornTool(item, out left, out full))
+                return Math.Max(1, (int)((long)price * left / full));
+            return price;
         }
 
         private static int AdjustedPrice(int price, int barter)

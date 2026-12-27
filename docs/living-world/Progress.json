@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:22:17Z",
-  "resume": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
+  "updated": "2026-12-27T16:25:13Z",
+  "resume": "Iron-10. Stabilize common retail through existing role books at actual creation and service, with zero new stock on legacy import or restart. Compare unchanged products against lw275. Then bound demand before ordinary proof. Keep all safety and scope limits.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
+      "next": "Iron-10. Stabilize common retail through existing role books at actual creation and service, with zero new stock on legacy import or restart. Compare unchanged products against lw275. Then bound demand before ordinary proof. Keep all safety and scope limits.",
       "reports": [
         "E1",
         "E2",
@@ -356,7 +356,8 @@
         "Iron-6",
         "Iron-7",
         "Iron-8",
-        "Iron-9"
+        "Iron-9",
+        "Iron-10"
       ]
     },
     {
@@ -985,7 +986,8 @@
         "Iron-6",
         "Iron-7",
         "Iron-8",
-        "Iron-9"
+        "Iron-9",
+        "Iron-10"
       ]
     },
     "professionLivelihoods": {
@@ -1163,7 +1165,8 @@
         "Iron-6",
         "Iron-7",
         "Iron-8",
-        "Iron-9"
+        "Iron-9",
+        "Iron-10"
       ]
     },
     "residentExchange": {
@@ -1256,7 +1259,8 @@
         "Iron-6",
         "Iron-7",
         "Iron-8",
-        "Iron-9"
+        "Iron-9",
+        "Iron-10"
       ]
     },
     "residentHomeVendors": {
@@ -2056,7 +2060,8 @@
           "Iron-6",
           "Iron-7",
           "Iron-8",
-          "Iron-9"
+          "Iron-9",
+          "Iron-10"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2279,7 +2284,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
+      "next": "Iron-10. Stabilize common retail through existing role books at actual creation and service, with zero new stock on legacy import or restart. Compare unchanged products against lw275. Then bound demand before ordinary proof. Keep all safety and scope limits.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8360,6 +8365,21 @@
       "bidOnly": 118,
       "paid": 30,
       "conditionalRisks": 6,
+      "release": false
+    },
+    "Iron-10": {
+      "utc": "2026-12-27T16:25:13Z",
+      "summary": "Protected discounted sale terms",
+      "receipts": [
+        "lw275.json.gz"
+      ],
+      "raw": "f6da3d732a7395b4f224fc3eea7520b994b2c581342955cb3745752e36b5b643",
+      "base": "ec87a881",
+      "changed": 6,
+      "charged": 1268,
+      "paid": 933,
+      "link": "lw274",
+      "conditionalGain": 0,
       "release": false
     }
   }
