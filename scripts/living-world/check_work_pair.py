@@ -60,7 +60,13 @@ def verify(data):
         else:
             from iron_inputs import observed as mode
             change = data["ironInputs"]
-            assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
+            assert "ironLots" not in data
+            if args.get("work_first"):
+                import work_first_town
+                work_first_town.verify(data)
+                assert change["logic"] == data["coldGap"]["LWIronInputs"][0]
+            else:
+                assert change["logic"] == data["probes"]["IronInputs"]
             assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
         last = change
         if flag in SHORT or flag == "prepared":
@@ -82,7 +88,10 @@ def verify(data):
             for b in data["boots"]:
                 assert delivery.observed(b, "oreWitness" in b)
         assert change["LWTown"][0] == data["ironAsk"]["LWTown"][1]
-        assert last["LWTown"][1] == data["probes"]["Town"]
+        if args.get("work_first"):
+            assert last["LWTown"][1] == data["workFirst"]["LWTown"][0]
+        else:
+            assert last["LWTown"][1] == data["probes"]["Town"]
         for b in data["boots"]:
             if fixed:
                 assert (flag in SHORT or flag in ("elapsed", "prepared")) and b["remnant"] and ("oreWitness" in b or not data["success"])

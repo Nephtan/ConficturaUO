@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T13:45:51Z",
-  "resume": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
+  "updated": "2026-12-27T13:59:49Z",
+  "resume": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
+      "next": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -343,7 +343,8 @@
         "M1-116",
         "M1-117",
         "M1-118",
-        "M1-119"
+        "M1-119",
+        "M1-120"
       ]
     },
     {
@@ -959,7 +960,8 @@
         "M1-116",
         "M1-117",
         "M1-118",
-        "M1-119"
+        "M1-119",
+        "M1-120"
       ]
     },
     "professionLivelihoods": {
@@ -1124,7 +1126,8 @@
         "M1-116",
         "M1-117",
         "M1-118",
-        "M1-119"
+        "M1-119",
+        "M1-120"
       ]
     },
     "residentExchange": {
@@ -1204,7 +1207,8 @@
         "M1-114",
         "M1-115",
         "M1-118",
-        "M1-119"
+        "M1-119",
+        "M1-120"
       ]
     },
     "residentHomeVendors": {
@@ -1439,7 +1443,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-109"
+        "M1-109",
+        "M1-120"
       ]
     },
     "restoreRollback": {
@@ -1603,7 +1608,8 @@
         "M1-108",
         "M1-112",
         "M1-116",
-        "M1-117"
+        "M1-117",
+        "M1-120"
       ]
     },
     "cleanShutdown": {
@@ -2177,7 +2183,8 @@
         "M1-116",
         "M1-117",
         "M1-118",
-        "M1-119"
+        "M1-119",
+        "M1-120"
       ],
       "exposure": {
         "admission": 6,
@@ -2188,7 +2195,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.",
+      "next": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3155,11 +3162,15 @@
         "disposition": "M1-118 work-first comparison approved, independent verification required"
       },
       "workFirst": {
-        "record": "M1-119",
-        "comparison": "lw264",
-        "review": "requested via Scout",
-        "enrollment": "gated on review",
-        "noPooling": true
+        "record": "M1-120",
+        "review": "passed M1-119 only",
+        "enrollment": [
+          "lw265",
+          "lw266"
+        ],
+        "singleCandidate": true,
+        "condition": "two independent completed chains",
+        "adopted": false
       }
     }
   },
@@ -7999,6 +8010,23 @@
       "stageReleased": true,
       "portReleased": 39274,
       "enrollment": false,
+      "adopted": false
+    },
+    "M1-120": {
+      "utc": "2026-12-27T13:59:49Z",
+      "summary": "Two fresh lives with work chosen first",
+      "receipts": [],
+      "state": "registered",
+      "comparison": "lw264",
+      "review": "independent pass via Scout, design no objection",
+      "labels": [
+        "lw265",
+        "lw266"
+      ],
+      "data": "1cb16a5062c18e140eb8b50713b30c10c0c6489b",
+      "command": "--world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2 --fixed-smelt --prepared-window --fixed-paid-unit --work-first",
+      "noPooling": true,
+      "allowance": 2,
       "adopted": false
     }
   }

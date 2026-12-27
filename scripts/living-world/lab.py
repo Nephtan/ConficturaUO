@@ -393,6 +393,9 @@ def prepare(meta, args, predecessor=None):
                 import cold_gap
                 cold_gap.install(sys.modules[__name__], meta, None, bind=True)
                 env["LW_RETURN_CUT"] = "0"
+                if args.work_first:
+                    import work_first_town
+                    work_first_town.install(sys.modules[__name__], meta, env)
             env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner or args.ore_pair else "0"
             if args.ore_pair:
                 import ore_outlet
@@ -688,6 +691,10 @@ def launch(meta, args, env, index, write):
                         seconds == (6 if index == 0 else 480 if write else 8),
                         "Different local demand return")
             event["paid_unit"] = paid
+            if getattr(args, "work_first", False):
+                require(fixed_paid and env.get("LW_WORK_FIRST") == "1" and env.get("LW_REMNANT") == "1"
+                        and env.get("LW_DEFER") == "1", "Work selector mode drift")
+                event["work_first"] = True
             if "termsHeld" in meta["ironInputs"]:
                 event["termsHeld"] = meta["ironInputs"]["termsHeld"]
         if args.return_window:
@@ -1114,6 +1121,9 @@ def launch(meta, args, env, index, write):
         if args.prepared_window:
             import cold_gap
             require(cold_gap.observed(event, True), "Incomplete preparation or inventory witness")
+            if args.work_first:
+                import work_first_town
+                require(work_first_town.observed(event, True), "Unwitnessed work selector")
         from work_window import capture, records_tickets
         if records_tickets(vars(args)) and write:
             capture(sys.modules[__name__], event)
@@ -1224,6 +1234,7 @@ def main():
     parser.add_argument("--paid-unit", action="store_true", help="Compare an expensed iron unit from a fresh G1")
     parser.add_argument("--fixed-paid-unit", action="store_true",
                         help="Keep the expensed iron unit check fixed through both paths from G3")
+    parser.add_argument("--work-first", action="store_true", help="Reviewed M1-119 selector for the two registered lives")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--prepared-window", action="store_true", help="Use one prepared economic return instead of a real wait")
     parser.add_argument("--request-gate", action="store_true")
@@ -1298,6 +1309,11 @@ def main():
             "Personal visits require a matched guarded mining life")
     require(not args.fixed_paid_unit or (args.prepared_window and not args.paid_unit),
             "Fixed paid unit requires the guarded G3 return only")
+    require(not args.work_first or (args.fixed_paid_unit and args.label in ("lw265", "lw266")
+                                    and args.follow_miner and args.world == "frozen" and args.people == 4
+                                    and args.cold and args.trade_audit and args.continuity and args.journey
+                                    and args.source == "HEAD" and not args.overlay and not args.roster),
+            "Only the fixed four-person work-first enrollments")
     require(not args.prepared_window or (args.return_window and args.fixed_smelt and not args.defer_sale and
                                        args.keep_register and args.arch == "x86" and args.cpu == "dual" and
                                        args.periods == 2 and args.seconds == 480 and __debug__),
@@ -1525,6 +1541,9 @@ def main():
                 catalog_tools.compare(sys.modules[__name__], args, meta, used)
             else:
                 env = prepare(meta, args)
+                if args.work_first:
+                    import work_first_town
+                    work_first_town.lock(sys.modules[__name__], meta)
                 meta["stageMiB"] = round(usage([stage])/MiB, 1)
                 require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
                 if args.probe == "Visit":

@@ -1549,3 +1549,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 13:45 UTC · M1-119 · One ordinary choice in a prepared market
 
 [M1-119](MINING.md#m1-119--one-ordinary-choice-in-a-prepared-market). lw264 at 7fd78acd passed eleven prepared controls. Two or three held enabled a whole purchase, real craft and paid shield. Lost access, interruption and forced loss remain distinct. No ordinary credit. M1-119. Prepared comparison closed. Require independent verification through Scout before fixed-candidate four-person starts. No automatic enrollment, overlap or changes to stops.
+
+## 2026-12-27 13:59 UTC · M1-120 · Two fresh lives with work chosen first
+
+[M1-120](MINING.md#m1-120--two-fresh-lives-with-work-chosen-first). Scout relayed independent acceptance of the prepared mechanism. Jeremy’s review condition cleared. Two registered fresh lives, no pooled credit. M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.
