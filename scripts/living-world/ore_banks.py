@@ -107,6 +107,11 @@ def bank_cuts(trial):
         offset = 21600*10**7
         local = [int(v[7]) for v in lines if v[1] == "opened" and v[6] == "Local"]
         assert local and all(0 <= stamps[0][1]-x-offset < 60*10**7 for x in local)
+        if trial["args"].get("prepared_window"):
+            from cold_gap import cut_for, LENGTH
+            if cut_for(b):
+                assert b["gapCut"] == trial["boots"][2]["book"]["saved"] and b["index"] >= 3
+                offset -= LENGTH
         indices = [n for n, _ in stamps]
         fields, active, due_sites = {}, dict(previous), set()
         observations = Counter()

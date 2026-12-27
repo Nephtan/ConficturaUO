@@ -18,6 +18,10 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("prepared_window"):
+        assert options["return_window"] and options["fixed_smelt"] and options["keep_register"]
+        assert options["periods"] == 2 and options["seconds"] == 480 and not options["defer_sale"]
+        assert options["cpu"] == "dual" and options["arch"] == "x86"
     if options.get("defer_sale"):
         assert options["fixed_smelt"] and options["iron_ask"] and not options["return_window"]
         assert options["keep_register"] and options["common"] == 1 and options["pair_work"] == "forward"
@@ -36,7 +40,7 @@ def policy(options):
         assert not any(options[key] for key in ("ore_pair", "refill_pair", "revisit_pair", "request_gate", "queue_audit"))
         if options.get("return_window"):
             assert options["common"] == 2 and options["pair_work"] == "forward" and options["arm"] == "native"
-            return "elapsed"
+            return "prepared" if options.get("prepared_window") else "elapsed"
         if options.get("defer_sale"):
             return "defer"
         assert options["common"] == 0
@@ -68,14 +72,16 @@ def visit_mode(boot, complete):
 def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()
-    if flag != "elapsed":
+    window = flag in ("elapsed", "prepared")
+    audit_order = window or flag in ("lots", "remnant", "defer")
+    if not window:
         env[setting] = "0"
     current = meta["boots"][0]["pair"]
     prior = frames(meta["boots"][0])[1]
     lab.require(len(prior["people"]) == args.people, "Wrong initial cohort")
     if args.follow_miner:
         from check_cycle import mining_generation
-        lab.require((flag in ("outlet", "revisit", "elapsed") and args.common == args.periods == 2) or
+        lab.require((flag in ("outlet", "revisit", "elapsed", "prepared") and args.common == args.periods == 2) or
                     (flag == "defer" and args.common == 1 and args.periods == 2) or
                     (flag in ("ask", "lots", "remnant") and args.common == 0 and args.periods == 2),
                     "Ordinary mining fork only")
@@ -84,7 +90,7 @@ def compare(lab, args, meta, env, used):
         from check_trade_audit import imports, roles, rows
         _, debits = imports(rows(meta["boots"][0]), 1, roles(meta))
         lab.require(not any(x["unplaced"] for x in debits), "Unassigned mining shop debit")
-        if flag in ("elapsed", "lots", "remnant", "defer"):
+        if audit_order:
             from check_trade_audit import iron_orders
             orders = iron_orders(meta["boots"][0], None)
             verified_orders = {current["manifest"]: orders["close"]}
@@ -105,7 +111,7 @@ def compare(lab, args, meta, env, used):
             previous = event["previous"] = lab.verify_pair(previous=True)
             lab.require(previous == (parent if write else meta["boots"][-2]["previous"]),
                         "Changed previous mining generation")
-            if flag in ("elapsed", "lots", "remnant", "defer"):
+            if audit_order:
                 # A sibling inherits its exact saved parent, never the arm run immediately before it.
                 orders = iron_orders(event, verified_orders[parent["manifest"]])
                 if write:
@@ -113,7 +119,7 @@ def compare(lab, args, meta, env, used):
         if args.follow_miner and write:
             history = meta if arm is None else arm_path(meta, arm)
             mining_generation(history, history["boots"][-1])
-            if flag in ("elapsed", "lots", "remnant", "defer"):
+            if audit_order:
                 from work_window import replay
                 replay(history["boots"])
         return saved, end
@@ -132,7 +138,7 @@ def compare(lab, args, meta, env, used):
     match = meta["workPair"] = dict(driver=lab.sha(Path(__file__)), parent=origin.pair, arms=[],
                                     files=len(origin.hashes), bytesHeld=sum(map(len, origin.blocks.values())))
     order = ["control", flag]
-    if flag == "elapsed":
+    if window:
         import work_window
         basis = work_window.opportunity(meta["boots"])
         meta["window"] = dict(basis=basis, anchor=work_window.snapshot(lab), samples=[])
@@ -148,7 +154,10 @@ def compare(lab, args, meta, env, used):
                 lab.continuation_room(used)
         if name == "elapsed":
             work_window.wait(lab, meta, origin, used)
-        elif flag != "elapsed":
+        elif name == "prepared":
+            import cold_gap
+            env["LW_RETURN_CUT"] = str(cold_gap.prepare(lab, meta, origin, used))
+        elif not window:
             env[setting] = str(int(name == flag))
         current, last = origin.pair, prior
         arm = dict(name=name, start=current, indices=[])
@@ -170,6 +179,9 @@ def compare(lab, args, meta, env, used):
         arm["end"] = current
         if flag == "elapsed":
             work_window.check_gap(meta)
+        elif flag == "prepared":
+            import cold_gap
+            cold_gap.validate(meta)
 
 
 def arm_path(data, arm):

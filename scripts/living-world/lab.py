@@ -373,10 +373,14 @@ def prepare(meta, args):
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            if args.defer_sale:
+            if args.defer_sale or args.prepared_window:
                 import delivery
                 delivery.install(sys.modules[__name__], meta, recorded=True)
-                env["LW_DEFER"] = "0"
+                env["LW_DEFER"] = "1" if args.prepared_window else "0"
+            if args.prepared_window:
+                import cold_gap
+                cold_gap.install(sys.modules[__name__], meta, None, bind=True)
+                env["LW_RETURN_CUT"] = "0"
             env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner or args.ore_pair else "0"
             if args.ore_pair:
                 import ore_outlet
@@ -571,6 +575,8 @@ def town_observations(event, folder):
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tremnant-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tgap-mode\t(opening|end)(?:\t[0-9]+){2}", row) or
+                    re.fullmatch(r"[0-9]+\tdefer-match\t[0-9]+\t(opening|end)\t[0-9]+\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tdefer-note\t[0-9]+\t(opening|end)\twork/(expired-offer|last-use)(?:\t[0-9]+){5}", row) or
                     re.fullmatch(r"[0-9]+\tpacking(?:\t[0-9]+){5}", row) or
                     re.fullmatch(r"[0-9]+\task-note\t[0-9]+\t(opening|end)(?:\t[0-9]+){4}", row) or
@@ -653,10 +659,14 @@ def launch(meta, args, env, index, write):
         from work_pair import policy
         flag = policy(vars(args))
         if args.return_window:
-            # The elapsed arm is a real cold interval. No mode switch is passed to the world.
-            event.update(ask=env["LW_ASK"] == "1", elapsed=index > args.common and
-                         meta["workPair"]["arms"][-1]["name"] == "elapsed")
-            require(event["ask"] and flag == "elapsed", "Different candidate in return window")
+            event["ask"] = env["LW_ASK"] == "1"
+            event[flag] = index > args.common and meta["workPair"]["arms"][-1]["name"] == flag
+            require(event["ask"] and flag == ("prepared" if args.prepared_window else "elapsed"),
+                    "Different candidate in return window")
+            if args.prepared_window:
+                event.update(defer=env["LW_DEFER"] == "1", gapCut=int(env["LW_RETURN_CUT"]))
+                expected = meta["boots"][2]["book"]["saved"] if event["prepared"] else 0
+                require(event["defer"] and event["gapCut"] == expected, "Unexpected economic cutoff")
             if args.fixed_smelt:
                 event["remnant"] = env["LW_REMNANT"] == "1"
                 require(event["remnant"], "Workshop input choice changed before return")
@@ -1047,9 +1057,12 @@ def launch(meta, args, env, index, write):
         if args.value_smelt or args.fixed_smelt:
             import iron_inputs
             require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
-        if args.defer_sale:
+        if args.defer_sale or args.prepared_window:
             import delivery
             require(delivery.observed(event, True), "Changed work choice or incomplete delivery evidence")
+        if args.prepared_window:
+            import cold_gap
+            require(cold_gap.observed(event, True), "Incomplete preparation or inventory witness")
         if (args.return_window or args.pack_iron or args.value_smelt or args.defer_sale) and write:
             from work_window import capture
             capture(sys.modules[__name__], event)
@@ -1154,6 +1167,7 @@ def main():
     parser.add_argument("--fixed-smelt", action="store_true", help="Keep the workshop choice fixed on both paths")
     parser.add_argument("--defer-sale", action="store_true", help="Compare work choices after a shared work period")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
+    parser.add_argument("--prepared-window", action="store_true", help="Use one prepared economic return instead of a real wait")
     parser.add_argument("--request-gate", action="store_true")
     parser.add_argument("--skill-locks", action="store_true")
     parser.add_argument("--common", type=int, default=0)
@@ -1221,6 +1235,10 @@ def main():
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.revisit_pair or (args.ore_banks and measured_miner and args.queue_audit and args.pair_work),
             "Personal visits require a matched guarded mining life")
+    require(not args.prepared_window or (args.return_window and args.fixed_smelt and not args.defer_sale and
+                                       args.keep_register and args.arch == "x86" and args.cpu == "dual" and
+                                       args.periods == 2 and args.seconds == 480 and __debug__),
+            "Prepared deadlines require the fixed fresh two-period mining window")
     require(not args.return_window or (args.iron_ask and args.pair_work == "forward" and args.common == 2 and
                                        args.arm == "native" and not args.reuse_register and __debug__),
             "Only the same guarded generation can return after a real work window")

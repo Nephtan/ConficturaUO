@@ -83,6 +83,18 @@ def check():
     smelt = (*pack[:-1], "--value-smelt")
     elapsed = (*pack[:-1], "--common", "2", "--return-window")
     fixed = (*elapsed, "--fixed-smelt")
+    controlled = (*fixed, "--prepared-window")
+    assert accepts(*controlled) is True
+    checks += 1
+    for missing in ("--fixed-smelt", "--return-window", "--keep-register", "--ore-banks", "--trade-audit",
+                    "--continuity", "--iron-ask", "--follow-miner", "--tool-access", "--chain", "--cold"):
+        assert accepts(*(x for x in controlled if x != missing)) is not True, missing
+        checks += 1
+    for extra in (("--defer-sale",), ("--pack-iron",), ("--common", "1"), ("--pair-work", "reverse"),
+                  ("--periods", "1"), ("--seconds", "960"), ("--people", "10"), ("--world", "empty"),
+                  ("--arch", "x64"), ("--cpu", "six"), ("--profile",), ("--overlay", "changed")):
+        assert accepts(*controlled, *extra) is not True, extra
+        checks += 1
     choice = (*pack[:-1], "--common", "1", "--fixed-smelt", "--defer-sale")
     assert accepts(*choice) is True
     checks += 1

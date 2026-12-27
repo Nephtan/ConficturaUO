@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T00:27:17Z",
-  "resume": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
+  "updated": "2026-12-27T00:35:03Z",
+  "resume": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
+      "next": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
       "reports": [
         "E1",
         "E2",
@@ -290,7 +290,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     {
@@ -854,7 +855,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     "professionLivelihoods": {
@@ -971,7 +973,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     "residentExchange": {
@@ -1018,7 +1021,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     "residentHomeVendors": {
@@ -1236,7 +1240,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     "restoreRollback": {
@@ -1362,7 +1367,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ]
     },
     "cleanShutdown": {
@@ -1883,7 +1889,8 @@
         "M1-63",
         "M1-64",
         "M1-65",
-        "M1-66"
+        "M1-66",
+        "M1-67"
       ],
       "exposure": {
         "admission": 6,
@@ -1894,7 +1901,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
+      "next": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -5403,6 +5410,22 @@
         ]
       },
       "qualification": false
+    },
+    "M1-67": {
+      "utc": "2026-12-27T00:35:03Z",
+      "summary": "Make one economic return without sleeping through the interval",
+      "receipts": [
+        "lw234.json.gz"
+      ],
+      "parent": "912000e6",
+      "offline": true,
+      "cases": 3,
+      "passed": 3,
+      "rejections": 24,
+      "cli": 933,
+      "normalClockUntouched": true,
+      "elapsedEvidence": false,
+      "adopted": false
     }
   }
 }

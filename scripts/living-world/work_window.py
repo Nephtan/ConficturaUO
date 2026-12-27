@@ -63,12 +63,12 @@ def archive(receipts):
     return result
 
 
-def extend(history, person, saved):
+def extend(history, person, saved, cut=0):
     """Reconstruct absolute ticket order. An active index can move or be reused on the same visit."""
     old = sum(v[0] for v in person["total"].values())
     assert 0 <= old <= max(0, len(history)-1)
     past = history[1:old+1]
-    assert archive(past) == person["total"] and all(t[-1]+WINDOW <= saved for t in past)
+    assert archive(past) == person["total"] and all(t[-1] <= max(cut, saved-WINDOW) for t in past)
     live = person["live"]
     assert len(live) <= 65 and (live or not history)
     for i, line in enumerate(live):
@@ -113,14 +113,14 @@ def fingerprints(lines):
     return {(i, line[1], "Settled", *map(str, line[2:])) for i, line in enumerate(lines)}
 
 
-def retained_starts(rows, actor, before, after, opening, end, smith):
+def retained_starts(rows, actor, before, after, opening, end, smith, cut=0):
     # CraftWork removes expired starts only when another craft actually begins.
     assert len(after) <= 12 and sorted(after) == after
     if before == after:
         new = []
     else:
         new = [t for t in after if t >= opening]
-        assert new and new[-1] <= end and after == [t for t in before if t > new[0]-WINDOW]+new
+        assert new and new[-1] <= end and after == [t for t in before if t > max(cut, new[0]-WINDOW)]+new
         assert not any(t <= new[-1]-WINDOW for t in after)
     if not smith:
         return
@@ -146,8 +146,17 @@ def retained_starts(rows, actor, before, after, opening, end, smith):
 def replay(path):
     """Verify every saved prefix, including grants and earlier payments that left the active list."""
     from work_pair import frames
+    from cold_gap import cut_for
     history, numbers, prior = {}, {}, {}
+    gap = 0
     for i, boot in enumerate(path):
+        # The controlled gap is longer than the entire retention interval. Only
+        # entries present at G3 count as earlier. Their dates never move.
+        effective = cut_for(boot)
+        if effective or gap:
+            assert 3 <= i <= 4 and effective == path[2]["book"]["saved"]
+            assert (i==3 and gap==0) or gap==effective
+            gap = effective
         cut = boot["book"]
         assert boot["save"] and boot["pair"]["manifest"] == cut["manifest"]
         assert cut["sequence"] == i+1 == boot["pair"]["sequence"]
@@ -163,11 +172,11 @@ def replay(path):
             a, b = first["people"][int(actor)], last["people"][int(actor)]
             assert a["request"] == b["request"] == p["request"] and (not i or old["request"] == p["request"])
             assert a["receipts"] == len(old["live"]) and b["receipts"] == len(p["live"])
-            retained_starts(rows, actor, old["starts"], p["starts"], start, end, a["specialty"] == "Blacksmith")
+            retained_starts(rows, actor, old["starts"], p["starts"], start, end, a["specialty"] == "Blacksmith", gap)
             entries = history.setdefault(actor, [])
             known = len(entries)
             assert sum(r[0] for r in old["total"].values()) <= sum(r[0] for r in p["total"].values())
-            extend(entries, p, cut["saved"])
+            extend(entries, p, cut["saved"], gap)
             for line in entries[known:]:
                 assert start <= line[-1] <= end
                 key = (actor, line[1], "Settled", *map(str, line[2:]))
@@ -219,8 +228,7 @@ def elapsed(first, now):
     return min(times)
 
 
-def wait(lab, meta, origin, used):
-    from matched import stage_files
+def closed_control(meta):
     from work_pair import arm_path
     from check_cycle import mining
     from check_work_pair import audit_path
@@ -233,6 +241,20 @@ def wait(lab, meta, origin, used):
     bank_cuts(trial)
     hold = meta["window"]
     assert opportunity(meta["boots"][:3]) == hold["basis"] and hold["basis"]["eligible"]
+    return hold
+
+
+def verified_parent(lab, meta, origin):
+    from matched import stage_files
+    lab.require(lab.verify_pair() == origin.pair and stage_files(lab) == origin.hashes,
+                "Changed parent before return")
+    lab.require(lab.sha(Path(__file__)) == meta["boots"][2]["book"]["reader"] and
+                lab.git("rev-parse", "HEAD") == meta["source"], "Changed candidate before return")
+
+
+def wait(lab, meta, origin, used):
+    assert not meta["args"].get("prepared_window")
+    hold = closed_control(meta)
     print("Service closed. Holding verified generation 3 until two real hours after the cut.", flush=True)
     while True:
         lab.require(not lab.safe(lab.stage / "halt-window").exists(), "Requested pause")
@@ -246,14 +268,12 @@ def wait(lab, meta, origin, used):
         time.sleep(min(10, (7201000-elapsed_ms)/1000))
     lab.continuation_room(used)
     lab.require(check_gap(meta), "Missing window exposure")
-    lab.require(lab.verify_pair() == origin.pair and stage_files(lab) == origin.hashes,
-                "Changed parent after wait")
-    lab.require(lab.sha(Path(__file__)) == meta["boots"][2]["book"]["reader"] and
-                lab.git("rev-parse", "HEAD") == meta["source"], "Changed candidate after wait")
+    verified_parent(lab, meta, origin)
     print("Verified frozen parent, clocks and reserve. Returning to ordinary service.", flush=True)
 
 
 def check_gap(data):
+    assert not data["args"].get("prepared_window")
     prefix, hold = data["boots"][:3], data["window"]
     assert opportunity(prefix) == hold["basis"]
     anchor = hold["anchor"]

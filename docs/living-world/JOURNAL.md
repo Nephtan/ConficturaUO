@@ -1337,3 +1337,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:27 UTC · M1-66 · What a replacement opens with an unsold mixed load
 
 [M1-66](MINING.md#m1-66--what-a-replacement-opens-with-an-unsold-mixed-load). lw232 and lw233 close four prepared paths after the replacement. One real whole transfer or expiry followed by one break, unchanged iron capacity and no duplicate purchase. Two separate charged returns make fresh goods, zero fresh payment. lw221's smith kept five training ingots in all 175 subsequent samples. No ordinary renewal credit. M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.
+
+## 2026-12-27 00:35 UTC · M1-67 · Make one economic return without sleeping through the interval
+
+[M1-67](MINING.md#m1-67--make-one-economic-return-without-sleeping-through-the-interval). lw234 confirmed 3/3 sterile controls, including the separate hourly peer budget. Offline build 120 core and 6,771 script inputs. Old real clocks replayed. 933 CLI checks and 24 negative reader checks. No world or advancement until enrollment. M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.

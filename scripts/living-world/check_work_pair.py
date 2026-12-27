@@ -33,9 +33,11 @@ def verify(data):
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
     assert args["pair_work"] in ("forward", "reverse") and data["choices"] and 0 <= common < end
-    if flag == "elapsed":
+    if flag in ("elapsed", "prepared"):
         from iron_ask import observed
         from work_window import check_gap, replay
+        if flag == "prepared":
+            from cold_gap import validate as check_gap
         assert data["ironAsk"]["methods"] == data["probes"]["IronAsk"]
         assert data["oreBanks"]["cut"] == data["probes"]["OreBanks"]
         for b in data["boots"]:
@@ -61,25 +63,35 @@ def verify(data):
             assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
             assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
         last = change
-        if flag == "defer":
+        if flag in ("defer", "prepared"):
             import delivery
             last = data["deferSale"]
             assert last["logic"] == data["probes"]["DeferredSale"]
             assert last["LWTown"][0] == change["LWTown"][1]
-            assert "window" not in data
+            if flag == "prepared":
+                from cold_gap import observed as present
+                assert data["coldGap"]["logic"] == data["probes"]["ColdGap"]
+                assert data["coldGap"]["LWTown"][0] == last["LWTown"][1]
+                assert data["coldGap"]["HarvestBank"][0] == data["oreBanks"]["HarvestBank"][1]
+                last = data["coldGap"]
+                for b in data["boots"]:
+                    assert present(b, "oreWitness" in b)
+                    assert b["gapCut"] == (data["boots"][2]["book"]["saved"] if b["prepared"] else 0)
+            else:
+                assert "window" not in data
             for b in data["boots"]:
                 assert delivery.observed(b, "oreWitness" in b)
         assert change["LWTown"][0] == data["ironAsk"]["LWTown"][1]
         assert last["LWTown"][1] == data["probes"]["Town"]
         for b in data["boots"]:
             if fixed:
-                assert flag in ("elapsed", "defer") and b["remnant"] and ("oreWitness" in b or not data["success"])
+                assert flag in ("elapsed", "defer", "prepared") and b["remnant"] and ("oreWitness" in b or not data["success"])
             assert b["ask"] and mode(b, "oreWitness" in b)
             assert not b["save"] or "book" in b or not data["success"]
     elif flag == "elapsed":
         assert "ironInputs" not in data and not any("remnant" in b for b in data["boots"])
     if conditional:
-        assert flag in ("outlet", "revisit", "elapsed") and common == args["periods"] == 2 and args["seconds"] == 480
+        assert flag in ("outlet", "revisit", "elapsed", "prepared") and common == args["periods"] == 2 and args["seconds"] == 480
         if flag == "revisit":
             for b in data["boots"]:
                 assert "oreWitness" in b or not data["success"]
@@ -105,7 +117,7 @@ def verify(data):
         assert data["miningCut"]["continue"] and data["miningCut"]["parent"] == prefix[-1]["pair"]
     fork = data["workPair"]
     order = ["control", flag]
-    if flag == "elapsed" and "window" in data:
+    if flag in ("elapsed", "prepared") and "window" in data:
         if not check_gap(data):
             order = ["control"]
     if args["pair_work"] == "reverse":
@@ -154,7 +166,7 @@ def verify(data):
         if conditional:
             for _, trial in paths(data):
                 assert cycle.work_blocks(trial) == 2
-                if flag == "elapsed":
+                if flag in ("elapsed", "prepared"):
                     assert "window" in data
                     replay(trial["boots"][:-1])
         reference = frames(prefix[-1])[1]

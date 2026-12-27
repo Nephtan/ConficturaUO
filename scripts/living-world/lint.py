@@ -170,6 +170,10 @@ with lab.exclusive():
                         sys.argv.remove("--defer-sale")
                         delivery.install(lab, meta, recorded=True)
                         files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
+                        if "--prepared-window" in sys.argv:
+                            import cold_gap
+                            sys.argv.remove("--prepared-window")
+                            cold_gap.install(lab, meta, files, bind=True)
                     if "--ore-pair" in sys.argv:
                         import ore_outlet
                         sys.argv.remove("--ore-pair")

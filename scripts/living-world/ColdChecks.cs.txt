@@ -119,6 +119,14 @@ namespace ConficturaLab
             List<SettlementRecord> before = new List<SettlementRecord>(person.Transactions);
             long[] stamps = before.ConvertAll<long>(x => x.CreatedUtc).ToArray();
             long cut = DateTime.UtcNow.Ticks;
+            // A detached input to the shopping precheck, never posted or booked.
+            ResidentRecord hourly = new ResidentRecord { Job = "Socialite" };
+            hourly.Transactions.Add(before[0]);
+            SettlementRecord oldBid = new SettlementRecord { Kind = "Listing", State = "Settled",
+                Gold = ResidentEconomy.Terms.Hourly - 3, CreatedUtc = cut };
+            hourly.Transactions.Add(oldBid);
+            Check(!MerchantWork.Occasional(hourly) && MerchantWork.Limit(smith, hourly) == 3,
+                "initial shopping precheck");
             Console.WriteLine("prepared live={0} starts={1} payment={2} cash={3}", before.Count,
                 person.WorkStarts.Count, before[1].Kind, TownTrade.Balance(smith));
             Check(!CraftWork.TimeLeft(person, DateTime.UtcNow) && person.WorkStarts.Count == 12 &&
@@ -129,6 +137,13 @@ namespace ConficturaLab
             System.Threading.Thread.Sleep(32);
             DateTime open = DateTime.UtcNow;
             Check(open.Ticks > cut && open.Ticks - cut < TimeSpan.TicksPerSecond * 30, "physical gate");
+            long limit = MerchantWork.Limit(smith, hourly);
+            Check(MerchantWork.Occasional(hourly) == advanced && limit == (advanced ? 677 : 3),
+                "previous shopping window");
+            oldBid.CreatedUtc = open.Ticks;
+            Check(!MerchantWork.Occasional(hourly) && MerchantWork.Limit(smith, hourly) == 3,
+                "current shopping precheck");
+            Console.WriteLine("hourly before=3 opening={0} recent=3", limit);
             Acquaintance.Prune(person, ColdGap.Opening(person, 3, cut, open.Ticks));
             Check((person.ResumeUtc < open.Ticks) == advanced && (person.FitAfterUtc < open.Ticks) == advanced &&
                 (Acquaintance.Find(person, DeferredSale.Expired, open) == null) == advanced &&

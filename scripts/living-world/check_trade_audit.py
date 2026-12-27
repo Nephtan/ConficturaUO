@@ -52,6 +52,8 @@ def imports(stream, version, pilots):
 
 
 def inspect(boot, clocks, pilots, article_after_sale):
+    from cold_gap import cut_for, LENGTH, LOCAL
+    cut = cut_for(boot)
     stream = rows(boot)
     index = boot["index"]
     shops, charges = imports(stream, 4 if index else 1, pilots)
@@ -101,6 +103,10 @@ def inspect(boot, clocks, pilots, article_after_sale):
                 assert c["facet"] == c["map"] and max(abs(c["x"]-c["sx"]), abs(c["y"]-c["sy"])) <= 10
                 pending = dict(key=key, ms=c["ms"], action=act, region=c["region"], prior=c["prior"],
                                ageTicks=c["now"]-c["prior"], public=None, start=i)
+                if cut:
+                    pending["physicalAgeTicks"] = pending["ageTicks"]
+                    if c["prior"] <= cut-LOCAL:
+                        pending["ageTicks"] += LENGTH
                 if act == "sell":
                     assert arrival and arrival["key"] == key and arrival["selected"]
                     arrival["refresh"] = i

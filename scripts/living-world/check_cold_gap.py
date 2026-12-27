@@ -96,9 +96,102 @@ def controls(first, second):
     return dict(inputs=15-int(work['held']), wear=1, earned=False, prepared=True)
 
 
+def guards(data):
+    """Read-only unit inputs. The retained real-time receipt is never converted or written."""
+    import cold_gap
+    import work_window
+    from check_work_pair import verify
+    from ore_banks import bank_cuts
+    from work_pair import policy
+    verify(data)
+    for _, life in paths(data):
+        bank_cuts(life)
+    assert cold_gap.LENGTH == LENGTH and cold_gap.LOCAL == LOCAL
+    assert policy(data['args']) == 'elapsed'
+    prefix = data['boots'][:3]
+    when = prefix[2]['book']['saved']
+    anchor = data['window']['anchor']
+    clock = data['window']['samples'][0]
+    wait = dict(cut=when, ticks=LENGTH, ready=clock)
+    base = dict(basis=data['window']['basis'], anchor=anchor, samples=[], prepared=wait)
+    cmd = dict(data['args'], prepared_window=True, defer_sale=False)
+    assert policy(cmd)=='prepared'
+    no = 0
+
+    def reject(fn, *args):
+        nonlocal no
+        try:
+            fn(*args)
+        except AssertionError:
+            no += 1
+        else:
+            raise AssertionError('Accepted invalid controlled interval')
+
+    def opening(stamp, cut):
+        times = ['0\tstamp\topening\t%d' % stamp]
+        times.extend('1\tgap-mode\t%s\t%d\t%d' % (k, cut, LENGTH if cut else 0) for k in ('opening','end'))
+        return dict(town=times, prepared=bool(cut), gapCut=cut, book=True, defer=True, oreWitness=True)
+
+    fast = opening(when + 10*TICKS, 0)
+    late = opening(clock[0] + 10*TICKS, when)
+    arms = [dict(name='control',indices=[3],end=True), dict(name='prepared',indices=[4])]
+    model = dict(boots=prefix+[fast,late], args=cmd, success=False, window=base, workPair=dict(arms=arms))
+    assert cold_gap.validate(model)
+    reject(work_window.check_gap,model)
+    reject(cold_gap.validate,data)
+    for interval in (dict(base,samples=[clock]), dict(base,prepared=None),
+                     dict(base,prepared=dict(wait,cut=when-1)), dict(base,prepared=dict(wait,ticks=2*LENGTH)),
+                     dict(base,prepared=dict(wait,ready=anchor)), dict(base,prepared=dict(wait,ready=[clock[0],*anchor[1:]]))):
+        reject(cold_gap.validate,dict(model,window=interval))
+    for before, after in ((late,late),(fast,fast),(fast,opening(clock[0]-1,when)),(fast,opening(clock[0],when-1)),
+                          (fast,dict(late,elapsed=False)), (fast,dict(late,town=late['town'][:-1])),
+                          (fast,dict(late,town=late['town']+late['town'][-1:])),(fast,dict(late,defer=False))):
+        reject(cold_gap.validate,dict(model,boots=prefix+[before,after]))
+    note = '1\tdefer-note\t521\tend\twork/expired-offer\t100\t4\t5\t3000000005\t55'
+    match = '1\tdefer-match\t521\tend\t100\tTrue'
+    assert cold_gap.observed(dict(late,town=late["town"]+[note,match]),True)
+    for lines in ([note], [match], [note,match.replace('521','530')], [note,match.replace('100','101')]):
+        reject(cold_gap.cut_for,dict(late,town=late['town']+lines))
+
+    # Ensure no old ticket/start can push a new one out of the active list.
+    old = [2,'Training',65610,9,3,15,0,when]
+    fresh = [3,'Sale',65610,10,2,2,0,when+1]
+    grant = [1,'Grant',0,0,1000,1000,0,when-1]
+    ledger = dict(live=[grant,fresh], total=archive([old]))
+    work_window.extend([grant,old],ledger,when+2,when)
+    reject(work_window.extend,[grant,old],ledger,when+2)
+    reject(work_window.extend,[grant,old,fresh],dict(live=[grant],total=archive([old,fresh])),when+2,when)
+    work_window.retained_starts([],521,[when],[when+1],when+1,when+2,False,when)
+    reject(work_window.retained_starts,[],521,[when],[when+1],when+1,when+2,False)
+    reject(work_window.retained_starts,[],521,[when+1],[when+2],when+2,when+3,False,when)
+    return dict(rejected=no, dryInputs=True)
+
+
+def hourly(previous, fresh):
+    assert fresh["success"] and not fresh["dirty"] and fresh["data"] == previous["data"]
+    proof = fresh["coldGap"]
+    assert set(proof) == set(previous["coldGap"]) | {"MerchantWork"}
+    assert all(v == previous["coldGap"][key] for key,v in proof.items() if key not in ("MerchantWork","driver"))
+    assert fresh["cases"] == previous["cases"] and all(a["accepted"] for a in fresh["attempts"].values())
+    for i, name in enumerate(fresh["cases"][:2]):
+        rows = fresh["attempts"][name]["output"]
+        def row(tag):
+            line, = [s for s in rows if s.startswith(tag+" ")]
+            return dict(re.findall(r'(\w+)=([^ ]+)', line))
+        before, after = row("prepared"), row("checkout")
+        assert int(before["cash"])==927 and int(after["floor"])==1000
+        spendable = int(before["cash"])-int(after["floor"])//4
+        assert row("hourly")==dict(before="3",opening=str(spendable if i else 3),recent="3")
+        assert int(after["net"]) == int(after["cash"])-1000 == -73 - 15*i
+        assert after["paid"]==str(bool(i)) and int(row("contact")["refresh"])==i
+    return dict(detached=True, old=[3,spendable], fresh=[3,3])
+
+
 if __name__ == '__main__':
     assert __debug__
     base = Path(sys.argv[1] if len(sys.argv) > 1 else 'docs/living-world/evidence')
     raw = lambda n: read(base / ('lw%d.json.gz' % n))
     print(json.dumps({i: reference(raw(i)) for i in (190, 206, 221)}))
     print(json.dumps(controls(raw(230), raw(231))))
+    print(json.dumps(guards(raw(221))))
+    print(json.dumps(hourly(raw(231), raw(234))))
