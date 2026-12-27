@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-3](ECONOMY.md#iron-3--paid-circular-trades) confirms the repeatable pickaxe overpayment in [lw270](evidence/lw270.json.gz). Correct shared terms after matching local tax exposure. No change to M1-122 or pressure stops.
+**Current checkpoint · 27 December 2026.** [Iron-5](ECONOMY.md#iron-5--shared-tool-bids-at-checkout) closed the plain tool round-trip comparison. [Future mixed batches](MINING.md#m1-123--prospective-mixed-production) require traced quantities. Check worn shelf credit next, then independent review before wider changes.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-3](ECONOMY.md#iron-3--paid-circular-trades) confirms the repeatable pickaxe overpayment in [lw270](evidence/lw270.json.gz). Correct shared terms after matching local tax exposure. No change to M1-122 or pressure stops.
+**Current checkpoint · 27 December 2026.** [Iron-5](ECONOMY.md#iron-5--shared-tool-bids-at-checkout) closed the plain tool round-trip comparison. [Future mixed batches](MINING.md#m1-123--prospective-mixed-production) require traced quantities. Check worn shelf credit next, then independent review before wider changes.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

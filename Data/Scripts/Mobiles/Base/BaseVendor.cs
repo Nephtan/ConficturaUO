@@ -366,7 +366,11 @@ namespace Server.Mobiles
             {
                 SBInfo sbInfo = (SBInfo)SBInfos[i];
                 m_ArmorBuyInfo.AddRange(sbInfo.BuyInfo);
-                m_ArmorSellInfo.Add(sbInfo.SellInfo);
+                IShopSellInfo purchases = sbInfo.SellInfo;
+                GenericSellInfo terms = purchases as GenericSellInfo;
+                if (terms != null)
+                    terms.BindToolPrices(this);
+                m_ArmorSellInfo.Add(purchases);
                 Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
                 Server.Custom.Confictura.Shardfolk.BuilderWork.IndexOffice(this, sbInfo.BuyInfo);
             }

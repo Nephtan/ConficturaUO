@@ -1581,3 +1581,7 @@ Jeremy via Scout 09:51 CT approves the paid production link with independently t
 ## 2026-12-27 16:06 UTC · Iron-4 · Match ordinary bids to local retail
 
 Recorded 99 native purchases and 98 returns in lw271. All four products have a verified zero or inverted spread under at least one rate. Independent reconciling of exceptional quality corrected an offline condition assertion. Locked shared price comparison, CLI 1,196.
+
+## 2026-12-27 16:08 UTC · Iron-5 · Shared tool bids at checkout
+
+Second pass confirmed 1,901 debit and 1,384 credit, 25/97→0/97 ordinary nonnegative. Kept one refusal and prepared premium. 16 other payouts lowered. Two changed script hashes matched. Worn items still replaced full shelf stock.

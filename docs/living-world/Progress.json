@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:06:01Z",
-  "resume": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
+  "updated": "2026-12-27T16:08:51Z",
+  "resume": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
+      "next": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
       "reports": [
         "E1",
         "E2",
@@ -351,7 +351,8 @@
         "Iron-2",
         "Iron-3",
         "M1-123",
-        "Iron-4"
+        "Iron-4",
+        "Iron-5"
       ]
     },
     {
@@ -975,7 +976,8 @@
         "Iron-2",
         "Iron-3",
         "M1-123",
-        "Iron-4"
+        "Iron-4",
+        "Iron-5"
       ]
     },
     "professionLivelihoods": {
@@ -1148,7 +1150,8 @@
         "Iron-2",
         "Iron-3",
         "M1-123",
-        "Iron-4"
+        "Iron-4",
+        "Iron-5"
       ]
     },
     "residentExchange": {
@@ -1236,7 +1239,8 @@
         "Iron-2",
         "Iron-3",
         "M1-123",
-        "Iron-4"
+        "Iron-4",
+        "Iron-5"
       ]
     },
     "residentHomeVendors": {
@@ -2031,10 +2035,12 @@
           "Iron-1",
           "Iron-2",
           "Iron-3",
-          "Iron-4"
+          "Iron-4",
+          "Iron-5"
         ],
         "adopted": false,
-        "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained."
+        "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
+        "priceComparison": "Iron-5 bounded script control. No adopted prices or release."
       }
     },
     "mining": {
@@ -2252,7 +2258,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
+      "next": "Iron-5. Check demonstrably spent tools separately, preserve unproven wear, normal prices, premiums and access. Ask Scout for independent review before broadening to catalogs. Hold gameplay enrollment, keep expanded retail off and all stops.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8246,6 +8252,24 @@
       "ordinary": 97,
       "control": "bc94972b",
       "probe": "fa34377a0ecd54428acf12dfe3550a0ff63279660ec526fe20e9ee3244641fbf",
+      "release": false
+    },
+    "Iron-5": {
+      "utc": "2026-12-27T16:08:51Z",
+      "summary": "Shared tool bids at checkout",
+      "receipts": [
+        "lw272.json.gz"
+      ],
+      "base": "2dec9cb2",
+      "control": "lw271",
+      "raw": "701d59d4da8049bcbdcd9c5502a5329c87769f33781aefa02ab01d99ea7f8576",
+      "ordinary": 97,
+      "unprofitable": 97,
+      "otherAffected": 16,
+      "debited": 1901,
+      "credited": 1384,
+      "fills": 95,
+      "held": "full shelf credit for nearly spent tools",
       "release": false
     }
   }
