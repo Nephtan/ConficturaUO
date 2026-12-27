@@ -1757,3 +1757,7 @@ Both reviews supported the offline cursor only. Fixed the equal-count slice obje
 ## 2026-12-27 21:47 UTC · P14-J · Lock a standalone producer check
 
 One standalone component verification under the existing approval. Eleven synthetic cases in one process, no server or ordinary launch. Check the locked controls and stop at the evidence handback for any separate integration dependency.
+
+## 2026-12-27 21:48 UTC · P14-K · One verified exchange and the remaining integration boundary
+
+The standalone producer and reader exchanged 108 publications across eleven synthetic cases. All ten stops held. Only one scratch marker was written. Cold opening 14.917 ms, accepted non-opening p95 0.452 ms. No native save or shard. Both reviewer verdicts and separate authority needed for any actual integration.

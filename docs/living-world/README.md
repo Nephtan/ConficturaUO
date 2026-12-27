@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-J](ECONOMY.md#p14-j--lock-a-standalone-producer-check) locks one offline producer check. No shard, ordinary trial, override or adoption. Preserve the closed passive fixture and every prior stop.
+**Current checkpoint · 27 December 2026.** [P14-K](ECONOMY.md#p14-k--one-verified-exchange-and-the-remaining-integration-boundary) records a standalone exchange only. Review the actual native save boundary with Scout and both reviewers before further tests. P13/P14 remain binding. No shard, roster launch or adoption.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
