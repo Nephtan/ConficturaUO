@@ -140,6 +140,84 @@ def last_ten(trial):
     return charges
 
 
+def shares(sale, births, tools):
+    """Rejoin finished units to paid tool lifetimes. One charge need not make two ingots."""
+    portions, visited = Counter(), set()
+    inputs = set(sale["extraction"])
+    assert len(inputs) == len(sale["extraction"]) and sale["traced"]
+    for ref in inputs:
+        if ref in visited:
+            continue
+        batch = births[ref]
+        group = batch["charged"]
+        assert ref in group and batch["product"] == sale["product"]
+        assert set(group) <= inputs and not set(group) & visited
+        assert all(births[q] is batch for q in group)
+        visited.update(group)
+        assert 0 < batch["units"] <= sale["units"]
+        owners = set()
+        for boot, line, tool, ore in group:
+            lifetime, = [t for t in tools if t["item"] == tool and t["at"][0] <= boot and
+                         ("breakAt" not in t or boot <= t["breakAt"][0])]
+            assert lifetime["at"] < sale["at"] and (boot, line) < (batch["boot"], batch["birth"])
+            assert (batch["boot"], batch["assembledMs"]) <= sale["at"]
+            owners.add(lifetime["index"])
+        if len(owners) == 1:
+            portions[owners.pop()] += 2 * batch["units"]
+        elif len(group) == 2 and batch["units"] == 1:
+            # The only observed combination is two single 0x19B7 fragments.
+            portions.update(owners)
+        else:
+            # Another smelt failure can halve a previous combination before rejoining.
+            # The lost piece has no reliable source across different tool lifetimes.
+            return None
+    assert sum(portions.values()) == 2 * sale["units"] and set(portions) == set(sale["charges"])
+    return portions
+
+
+def resumed_output(trial, life, books):
+    """Prospective paid-production link only. Requires caller's path, trade and cold checks."""
+    from ore_inputs import extraction
+    assert trial["success"] and life["saved"] == len(books) and not life["gaps"]
+    verified = renewal_tickets(books, life)
+    if not verified:
+        return [], []
+    boots = trial["boots"][:life["saved"]]
+    assert len(boots) + 1 == len(trial["boots"]) and not trial["boots"][-1]["save"]
+    births = {}
+    for grade in {s["product"][:-5] for s in life["sales"]}:
+        ore = extraction(dict(trial, boots=boots), life["miner"], grade=grade)
+        assert not ore["gaps"]
+        for batch in ore["ingots"].values():
+            for ref in batch["charged"]:
+                assert ref not in births
+                births[ref] = batch
+    issued = {x[0]: x for book in books for x in book["live"]}
+    purchases = [k for k, x in sorted(issued.items()) if x[1] == "Purchase"]
+    paid = [k for k, x in sorted(issued.items()) if x[1] == "Sale"]
+    result, unresolved = [], []
+    for bill, sale in zip(paid, life["sales"], strict=True):
+        portions = shares(sale, births, life["tools"])
+        if portions is None:
+            unresolved.append(dict(sale=bill, stack=sale["item"], reason="loss across tool lifetimes"))
+            continue
+        # One sale is one economic event. Never multiply its gold by the number of origins.
+        links = []
+        for purchase, tool, funds, cost, strict in verified:
+            i = purchases.index(purchase)
+            if not portions[i]:
+                continue
+            assert bill > purchase and life["tools"][i]["earnedReplacement"] and funds >= cost
+            assert life["tools"][i]["item"] == tool and life["tools"][i]["uses"] > life["tools"][i]["left"]
+            assert (bill in strict) == (len(portions) == 1)
+            links.append(dict(purchase=purchase, tool=tool, newHalfUnits=portions[i],
+                              attributable=sale["gold"] if bill in strict else None))
+        if links:
+            result.append(dict(sale=bill, stack=sale["item"], units=sale["units"], sourceHalfUnits=dict(portions),
+                               goldForStack=sale["gold"], replacements=links))
+    return result, unresolved
+
+
 def reconcile(trial):
     proof = audit_path(trial)
     trade, life = audit(trial), mining(trial)
@@ -165,7 +243,9 @@ def reconcile(trial):
         assert closing["assets"] == opening["assets"] and closing["lots"] == opening["lots"]
     held = [(k, v[3], v[4]) for k, v in closing["assets"].items() if v[0] == "521" and
             (v[3].endswith(("Ingot", "Ore")) or v[3] in ("Pickaxe", "Shovel"))]
+    links, unresolved = resumed_output(trial, life, books) if trial["success"] else ([], [])
     return dict(complete=trial["success"], saved=len(work), net=end["netEarned"], pocket=end["cash"], bank=end["bank"],
+                paidOutputLinks=links, unresolvedProvenance=unresolved,
                 gross=gross, spent=spent, filled=fill, surplus=surplus, charges=life["charged"], renewed=renewed,
                 held=held, postings=adverts, peer=paid, decisions=decisions, smith=smith(work, proof, paid))
 
@@ -204,7 +284,29 @@ def openings(trial):
     return checks
 
 
+def challenge_shares():
+    # A deleted serial may be reused. Split by paid lifetime, never by item ID alone.
+    tools = [dict(index=0, item=41, at=(0, 1), breakAt=(0, 50)), dict(index=1, item=41, at=(1, 1))]
+    old, other, new = (0, 9, 41, 81), (0, 10, 41, 82), (1, 10, 41, 81)
+    batch = dict(product="IronIngot", units=1, boot=1, birth=19, assembledMs=104)
+    sale = dict(batch, traced=True, at=(1, 140), charges={0: 1, 1: 1})
+
+    def share(*refs):
+        part = dict(batch, charged=list(refs))
+        return shares(dict(sale, extraction=list(refs)), {r: part for r in refs}, tools)
+
+    assert share(old, new) == share(new, old) == {0: 1, 1: 1}
+    assert share(old, other, new) is None
+    for refs in ((old, old), (new,), (old, (1, 21, 41, 81))):
+        try:
+            share(*refs)
+        except AssertionError:
+            continue
+        raise AssertionError("Inconsistent provenance accepted")
+
+
 def inspect(folder):
+    challenge_shares()
     runs = {n: receipt(folder, n) for n in DIGEST}
     reference = runs[265]
     for n, data in runs.items():
@@ -222,6 +324,7 @@ def inspect(folder):
         assert list(branches) == (["control", "prepared"] if n == 267 else ["control"])
         for name, trial in branches.items():
             audit = reconcile(trial)
+            assert not audit["unresolvedProvenance"]
             walk = analyze(trial)
             assert len(walk) == 6 and all(w["complete"] for w in walk)
             initial = next(s for s in walk[1]["service"] if s["actor"] == 521 and s["need"] == "DiggingTool")
@@ -234,10 +337,19 @@ def inspect(folder):
                 assert audit["renewed"] == [(12, 1073758394, 33, 22, [])]
                 assert audit["decisions"][3][3:] == ("WoodenKiteShield", 0, 3)
                 assert audit["net"] == 15 and audit["smith"]["earned"] == 83
-                print("Final paid ten by tool", last_ten(trial))
+                reverse = last_ten(trial)
+                link, = audit["paidOutputLinks"]
+                replacement, = link["replacements"]
+                assert replacement["purchase"] == 12 and link["stack"] == 1073758037
+                assert link["goldForStack"] == 2 and replacement["attributable"] is None
+                assert replacement["newHalfUnits"] == 12 and link["sourceHalfUnits"] == {
+                    0: 2*reverse[1073757993], 1: 2*reverse[1073758394]}
+                print("Mixed-stack control only, original strict result unchanged", reverse)
             elif n == 267:
+                assert not audit["paidOutputLinks"]
                 assert not audit["renewed"] and (audit["charges"], audit["net"], audit["smith"]["earned"]) == (41, 30, -26)
             else:
+                assert not audit["paidOutputLinks"]
                 trace = openings(trial)
                 assert [held for period, _, held in trace if period == 2] == [2, 1, 1, 0, 0, 0, 0]
                 assert len(trace) == 15 and max(x[2] for x in trace) == 2

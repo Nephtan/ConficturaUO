@@ -1573,3 +1573,7 @@ lw269 runtime failed at PriceCases.Purchase during prepared tax sensitivity. No 
 ## 2026-12-27 15:59 UTC · Iron-3 · Paid circular trades
 
 Actual cash/stock control passed. Defect confirmed. Two 25→32 pickaxes cycled on an unchanged shelf. An actual charge changed neither pick nor shovel payout. Confirm the remaining model inputs with the same tax controls before touching a tool price.
+
+## 2026-12-27 16:03 UTC · M1-123 · Prospective mixed production
+
+Jeremy via Scout 09:51 CT approves the paid production link with independently traced mixed goods. Updated MINING.md and check_mvp. Corrected a failed assumption about repeated reductions. Both replay suites pass. Four old plus six new, only stack revenue known. Historical result unchanged. No gameplay or test authorization change.
