@@ -1736,3 +1736,18 @@ Preflight verified the one-file build delta, pins and 1,098 CLI checks, includin
 **Challenge.** The 456 ordered-row checks, including eight duplicate key refusals, are part of 2,142 checks. The original 35 malformed-stream cases remain separate from those eight. Hidden positive stock and v2 debt stayed hidden, missing or repeated identity gave no supply, 0/9 stayed empty, repeated imports and v4 round trips matched the full expected stream including every other active row and purchase. Independently recomputed both totals. Perturbing each of eleven fields on each of eight cells caused 88 rejections. [catalog_checks](../../scripts/living-world/catalog_checks.py), check_machine and check_settings passed. The lab released its stage and port. This is synthetic coverage, with no client or fresh mining credit.
 
 **Reviewer disposition.** Recounted [lw250](evidence/lw250.json.gz) by typed row. The nine shield shelves contained 55 units. A shield-only projection on that input leaves 457 other rows holding 2,733 units hidden, including 165 rows and 1,075 units preceding MetalShield. Six old shield buyers disappeared and six others first appeared. The 87 existing v4 merchants cannot demonstrate a v3 tool import. Retain broader migration as a release gap. Both compressed copies and the committed receipt matched the expanded SHA-256 before removing the 9.58 MiB scratch duplicate.
+
+## M1-96 · Match actual import against the former seeded reader
+
+**One reversible comparison.** Run [lab](../../scripts/living-world/lab.py) with `lw252 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout`. [catalog_backout](../../scripts/living-world/catalog_backout.py) fixes the source trees at ae1225bd (prior mixed writer), f923a11b (ordered candidate) and b04b1a1d (former seeded control). Their only differing inputs are ShopCatalog, ShopShortages and StoreSalesList. Each has its own compatibility register. One identical position witness on the old address reader. No active customers, world changes outside disposable copies, shop refresh or account restoration.
+
+| Boot | Source | Input and cut |
+|---|---|---|
+| 0 | Previous | Frozen v1, save G1 with 20 v3 Armorers and 87 v4 merchants |
+| 1 | Ordered | Migrate G1, save G2 |
+| 2 | Ordered | Read G2 before any service |
+| 3 | Ordered | Restore all 43 G1 files and read G1 again |
+| 4 | Seeded | Same exact G1, read only |
+| 5 | Previous | Same exact G1, read only after restoring original scripts and register |
+
+[check_catalog_backout](../../scripts/living-world/check_catalog_backout.py) must reconstruct every corrected field from the control and the original typed shield rows, retaining all other seeded terms and hidden keys. Every recorded amount, clock and every other role must reconcile. Count lost and newly drawn purchase interests separately. A mismatch, extra key, unobserved read, unsupported version, failed release or guard stops acceptance. No shield omitted by the control means no comparative exposure. One new parent, no repeats to find favorable stock. Historical lw250 projects 427 visible and 457 hidden rows on its own input only. No experimental record is read by a game script.

@@ -18,24 +18,50 @@ CURRENT = "e6057ffcfae3a65e9ee9f62278fbb3ccc7d815ef95489ce81d742fdda653713a"
 CSV = "docs/turn-based-combat/compatibility-register.csv"
 
 
-def prior_bytes(lab, meta):
-    head = meta["source"]
-    lab.require(lab.git("rev-parse", "HEAD") == head and meta["dataTree"] == TREE and
-                lab.git("merge-base", PREVIOUS, head) == PREVIOUS and not meta["edits"] and
-                lab.git("diff", "--name-only", PREVIOUS, head, "--", "Data", lab.register, lab.inventory,
-                        "Info/settings.xml", "Info/colors.set", "Spawns", "*.dll") == SHOP, "Different build inputs")
-    data = subprocess.check_output(["git", "archive", "--format=zip", PREVIOUS, SHOP], cwd=lab.root, timeout=30)
+CONTROL = "b04b1a1d5de74c555b9f7759c789483190cacc3e"
+ORDERED_TREE = "1cb16a5062c18e140eb8b50713b30c10c0c6489b"
+ORDERED = "98d02b6ee421d011d344f8a0ef55766f83c70a70aa155cf20bc633c5a63f1171"
+SHORTAGES = "Data/Scripts/Mobiles/Base/ShopShortages.cs"
+SALES = "Data/Scripts/Mobiles/Base/StoreSalesList.cs"
+FILES = (SHOP, SHORTAGES, SALES)
+LEGACY_PAIR = ("355d7ebf8e4cb46f367428de642797edc8d39dd09f8867884bbf94dbeee46596",
+               "6537e29a53971657225139ccbabe02bd4a3eecccb3755f3959bab438e464bf10")
+PINS = {PRIOR: [PRIOR, *LEGACY_PAIR], CURRENT: [CURRENT, *LEGACY_PAIR],
+        ORDERED: [ORDERED, "fcaa5664001ced58b604df14ffb0b128eec093c386e9822c3dfc4608420abfb3",
+                  "8232a655710703b3dcf4fdb38dad328d6b857037c628de83c255a5bbc1005969"]}
+
+
+def archive(lab, source, pin):
+    data = subprocess.check_output(["git", "archive", "--format=zip", source, *FILES], cwd=lab.root, timeout=30)
     with ZipFile(BytesIO(data)) as z:
-        old = z.read(SHOP)
-    lab.require(sha256(old).hexdigest() == PRIOR and meta["armorerCatalog"] == CURRENT, "Catalog pin")
-    return old
+        raw = {key: z.read(key) for key in FILES}
+    raw[SHORTAGES] = pair.positions(lab, raw[SHORTAGES])
+    lab.require([sha256(raw[key]).hexdigest() for key in FILES] == PINS[pin], "Changed catalog archive")
+    return raw
+
+
+def pins(lab):
+    return [lab.sha(lab.safe(lab.stage / key)) for key in FILES]
+
+
+def select(lab, source, pin):
+    lab.available(lab.port)
+    for key, content in archive(lab, source, pin).items():
+        lab.atomic(lab.safe(lab.stage / key), content)
+    lab.require(pins(lab) == PINS[pin], "Unmatched catalog source")
 
 
 def install(lab, meta):
     lab.require(__debug__, "Catalog checks require assertions")
-    old = prior_bytes(lab, meta)
-    target = lab.safe(lab.stage / SHOP)
-    lab.require(lab.sha(target) == CURRENT, "Unexpected reader")
+    head = meta["source"]
+    lab.require(lab.git("rev-parse", "HEAD") == head and meta["dataTree"] == ORDERED_TREE and
+                meta["armorerCatalog"] == ORDERED and pins(lab) == PINS[ORDERED] and
+                lab.git("rev-parse", CONTROL + ":Data") == TREE and not meta["edits"], "Unexpected reader")
+    for base in (PREVIOUS, CONTROL):
+        lab.require(lab.git("merge-base", base, head) == base and
+                    lab.git("diff", "--name-only", base, head, "--", "Data", lab.register, lab.inventory,
+                            "Info/settings.xml", "Info/colors.set", "Spawns", "*.dll").splitlines() == list(FILES),
+                    "Different build inputs")
     # Count the same roles independently of the older code's narrower Applies.
     for name, count in (("VendorCensus", 1), ("CatalogPair", 2)):
         f = lab.safe(lab.stage / lab.SCRIPT / ("LW" + name + ".cs"))
@@ -49,9 +75,10 @@ def install(lab, meta):
             raw = raw.replace(site, b"bool writing = index == 0 || index == 1;")
         lab.atomic(f, raw)
         meta["probes"][name] = lab.sha(f)
-    lab.atomic(target, old)
-    lab.require(lab.sha(target) == PRIOR, "Prior writer not selected")
-    meta["backout"] = dict(driver=lab.sha(Path(__file__)), previous=PREVIOUS, readers=[PRIOR])
+    select(lab, PREVIOUS, PRIOR)
+    meta["probes"]["catalogPosition"] = PINS[PRIOR][1]
+    meta["backout"] = dict(driver=lab.sha(Path(__file__)), previous=PREVIOUS, readers=[PRIOR],
+                           staged=[pins(lab)], control={"source": CONTROL})
 
 
 def ledger(shop):
@@ -82,31 +109,30 @@ def compare(lab, args, meta, env):
     lab.require(versions == {1: 107}, "Unexpected frozen addresses")
     parent = Parent(lab, first["pair"])
     report = meta["backout"]
-    target = lab.safe(lab.stage / SHOP)
     csv = lab.safe(lab.stage / CSV)
-    old, registry = target.read_bytes(), csv.read_bytes()
-    lab.require(sha256(old).hexdigest() == PRIOR and sha256(registry).hexdigest() == meta["register"],
+    registry = csv.read_bytes()
+    lab.require(pins(lab) == PINS[PRIOR] and sha256(registry).hexdigest() == meta["register"],
                 "Unmatched previous build")
     report.update(parent=parent.pair, files=len(parent.hashes), bytesHeld=sum(map(len, parent.blocks.values())))
 
-    def launch(mode, start, write=False):
-        last = mode == "v3"
-        lab.require(lab.verify_pair() == start and (not last or start == parent.pair), "Wrong generation")
-        digest = lab.sha(target)
-        proof = meta if last else report
-        lab.require(digest == (PRIOR if last else CURRENT) and lab.sha(csv) == proof["register"],
+    control = report["control"]
+
+    def launch(mode, start, write=False, digest=ORDERED):
+        lab.require(lab.verify_pair() == start and (digest == ORDERED or
+                    (not write and start == parent.pair and stage_files(lab) == parent.hashes)), "Wrong generation")
+        proof = {PRIOR: meta, ORDERED: report, CURRENT: control}[digest]
+        active = pins(lab)
+        lab.require(active == PINS[digest] and lab.sha(csv) == proof["register"],
                     "Mismatched catalog or compatibility proof")
         report["readers"].append(digest)
+        report["staged"].append(active)
         lab.launch(meta, args, env, len(meta["boots"]), write)
         b = meta["boots"][-1]
         lab.require(lab.verify_pair() == (b["pair"] if write else start), "Changed closing generation")
         return pair.sample(b, mode, group)[0]
 
-    # Only this one file differs between staged script sets. Build a fresh register for the new one.
-    lab.available(lab.port)
-    new = (lab.root / SHOP).read_bytes()
-    lab.require(sha256(new).hexdigest() == CURRENT and lab.verify_pair() == parent.pair, "Candidate changed")
-    lab.atomic(target, new)
+    # Save once with the corrected reader. The other readers can see only the original parent.
+    select(lab, meta["source"], ORDERED)
     register.install(lab, args, report, env)
     lab.require(report["registryProof"]["inputs"] != meta["registryProof"]["inputs"] and
                 report["registryProof"]["files"] == meta["registryProof"]["files"], "Catalog proof unchanged")
@@ -124,13 +150,21 @@ def compare(lab, args, meta, env):
     lab.available(lab.port)
     lab.require(stage_files(lab) == parent.hashes and lab.verify_pair() == parent.pair, "Restored files differ")
     report["matchedFiles"] = len(parent.hashes)
-    lab.atomic(target, old)
+    select(lab, CONTROL, CURRENT)
+    register.install(lab, args, control, env)
+    lab.require(len({p["registryProof"]["inputs"] for p in (meta, report, control)}) == 3 and
+                control["registryProof"]["files"] == meta["registryProof"]["files"], "Control proof unchanged")
+    control["restored"] = lab.verify_pair()
+    baseline = launch("import", parent.pair, digest=CURRENT)
+    control["migration"] = reconcile(original, baseline)
+    lab.require(stage_files(lab) == parent.hashes, "Control changed files")
+    select(lab, PREVIOUS, PRIOR)
     lab.atomic(csv, registry)
     proof = register.proof(lab)
     lab.require(all(meta["registryProof"][k] == v for k, v in proof.items()), "Changed rollback scripts")
     report["restoredInputs"] = proof["inputs"]
     report["restored"] = lab.verify_pair()
-    previous = launch("v3", parent.pair)
+    previous = launch("v3", parent.pair, digest=PRIOR)
     report["legacy"] = reconcile(original, previous, legacy=True)
     lab.require(stage_files(lab) == parent.hashes, "Rollback changed files")
     print("Catalog rollback", report["migration"], report["legacy"], flush=True)

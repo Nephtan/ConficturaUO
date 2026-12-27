@@ -1453,3 +1453,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:03 UTC · M1-95 · Eight prepared shelves through payment
 
 [M1-95](MINING.md#m1-95--eight-prepared-shelves-through-payment). Eight prepared counter purchases for 314g passed. No population credit. M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.
+
+## 2026-12-27 07:06 UTC · M1-96 · Match actual import against the former seeded reader
+
+[M1-96](MINING.md#m1-96--match-actual-import-against-the-former-seeded-reader). Pinned three readers and the same 43-file predecessor. The offline projection rejected all three wrong catalog substitutions. The prior receipt and 1,098 command boundaries still pass. M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.

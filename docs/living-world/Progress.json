@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:03:13Z",
-  "resume": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
+  "updated": "2026-12-27T07:06:10Z",
+  "resume": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
+      "next": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
       "reports": [
         "E1",
         "E2",
@@ -319,7 +319,8 @@
         "M1-92",
         "M1-93",
         "M1-94",
-        "M1-95"
+        "M1-95",
+        "M1-96"
       ]
     },
     {
@@ -911,7 +912,8 @@
         "M1-92",
         "M1-93",
         "M1-94",
-        "M1-95"
+        "M1-95",
+        "M1-96"
       ]
     },
     "professionLivelihoods": {
@@ -1052,7 +1054,8 @@
         "M1-92",
         "M1-93",
         "M1-94",
-        "M1-95"
+        "M1-95",
+        "M1-96"
       ]
     },
     "residentExchange": {
@@ -1503,7 +1506,8 @@
         "M1-92",
         "M1-93",
         "M1-94",
-        "M1-95"
+        "M1-95",
+        "M1-96"
       ]
     },
     "cleanShutdown": {
@@ -2053,7 +2057,8 @@
         "M1-92",
         "M1-93",
         "M1-94",
-        "M1-95"
+        "M1-95",
+        "M1-96"
       ],
       "exposure": {
         "admission": 6,
@@ -2064,7 +2069,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
+      "next": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2983,7 +2988,7 @@
       "toolReferences": "M1-89",
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
-      "catalogBackout": "M1-93",
+      "catalogBackout": "M1-96",
       "catalogCorrection": "M1-95"
     }
   },
@@ -7035,6 +7040,27 @@
         "stillHidden": 2733,
         "lost": 6,
         "gained": 6
+      },
+      "starts": 0,
+      "adoption": false
+    },
+    "M1-96": {
+      "utc": "2026-12-27T07:06:10Z",
+      "summary": "Match actual import against the former seeded reader",
+      "receipts": [],
+      "study": "M1-96",
+      "state": "registered",
+      "run": "lw252 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout",
+      "trees": [
+        "e18b28be45cae4ae2166545a12609f943df58495",
+        "1cb16a5062c18e140eb8b50713b30c10c0c6489b",
+        "e1622e93fc106027a74a32ac0d6e93def7981ce3"
+      ],
+      "candidate": "f923a11b156e21c16ca45e71423c721ae2fe9ba4",
+      "boots": 6,
+      "roles": {
+        "legacy": 20,
+        "current": 87
       },
       "starts": 0,
       "adoption": false

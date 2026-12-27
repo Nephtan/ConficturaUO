@@ -10,6 +10,13 @@ from catalog_checks import pilot, difference, measurements, roles
 from vendor_review import independent
 
 
+def positions(lab, data):
+    body = data.replace(b"\r\n", b"\n")
+    anchor = b"                int missing = reader.ReadEncodedInt();\n                if (lists == null"
+    lab.require(body.count(anchor) == 1, "Catalog comparison site")
+    return body.replace(anchor, anchor.replace(b"\n", b"\n                LW.CatalogPair.Position(index, missing);\n"))
+
+
 def install(lab, meta, env):
     lab.require("armorerCatalog" in meta, "Missing Armorer reader")
     backout = meta["args"]["catalog_order"] == "backout"
@@ -54,10 +61,7 @@ def install(lab, meta, env):
     lab.atomic(path, body)
     meta["probes"]["catalogSite"] = lab.sha(path)
     path = lab.safe(lab.stage / lab.SCRIPT / "Mobiles/Base/ShopShortages.cs")
-    body = path.read_bytes().replace(b"\r\n", b"\n")
-    anchor = b"                int missing = reader.ReadEncodedInt();\n                if (lists == null"
-    replace(anchor, anchor.replace(b"\n", b"\n                LW.CatalogPair.Position(index, missing);\n"))
-    lab.atomic(path, body)
+    lab.atomic(path, positions(lab, path.read_bytes()))
     meta["probes"]["catalogPosition"] = lab.sha(path)
     if backout:
         import catalog_backout
