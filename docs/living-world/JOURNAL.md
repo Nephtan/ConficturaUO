@@ -1381,3 +1381,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 03:25 UTC · M1-77 · What a nine could pay for
 
 [M1-77](MINING.md#m1-77--what-a-nine-could-pay-for). The nine had two own inputs and one expired posting. A 20g required bid exceeds the 17g ordinary line at zero barter. The actual rejected quote is unknown. The 3g allocated input wear is not a new price. M1-77. Keep the valuation and prices. Carry the independently reviewed M1-74 local demand mechanism through a fixed return window, first verifying the two switches and receipt ages separately in offline dispatch. Preserve all failures, full renewal gates, change ceiling and pressure stops. No replay of lw241.
+
+## 2026-12-27 03:28 UTC · M1-78 · Can local orders fund a replacement
+
+[M1-78](MINING.md#m1-78--can-local-orders-fund-a-replacement). Local profitable orders held fixed for the first two independent return-window lives. Earlier cohorts remain closed. Check both flags on every boot and the unaided production chain separately. M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.

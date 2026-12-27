@@ -274,7 +274,34 @@ def dispatch(current, stopped, elapsed):
         except AssertionError:
             continue
         raise AssertionError("Changed hold accepted")
-    count = rejected = 0
+    def fixed_return(log, original):
+        # Use the terminal cut and both complete G3 siblings, stopping before the port check.
+        fixed = dict(log, args=dict(log["args"], fixed_paid_unit=True, paid_unit=False))
+        cut = str(original["gapCut"])
+        settings = dict(LW_PAID_UNIT="1", LW_RETURN_CUT=cut)
+        event = select(fixed, original["save"], settings)
+        assert event["paid_unit"] and event["defer"] and event["remnant"] and event["access"]
+        for key in ("ask", "workSeconds", "save", "gapCut", "prepared"):
+            assert event[key] == original[key]
+        rejected = 0
+        bad = [(fixed, dict(settings, **{"LW_" + key: "0"})) for key in
+               ("ASK", "ACCESS", "REMNANT", "DEFER", "PAID_UNIT")]
+        bad += [(fixed, dict(settings, LW_PAID_UNIT=None)),
+                (fixed, dict(settings, LW_RETURN_CUT="0" if cut != "0" else "1"))]
+        bad += [(dict(fixed, args=dict(fixed["args"], **{key: val})), settings) for key, val in
+                (("fixed_paid_unit", False), ("paid_unit", True), ("prepared_window", False),
+                 ("seconds", 481), ("common", 1), ("periods", 3), ("people", 5))]
+        for attempt, env in bad:
+            try:
+                select(attempt, original["save"], env)
+            except (AssertionError, ValueError, RuntimeError) as error:
+                assert str(error) != "Unexpected start"
+                rejected += 1
+            else:
+                raise AssertionError("Changed fixed demand dispatch accepted")
+        return rejected
+
+    count = rejected = fixed = 0
     for prepared in (True, False):
         flag = "prepared" if prepared else "elapsed"
         trial = dict(stopped, args=dict(stopped["args"], prepared_window=prepared))
@@ -283,6 +310,7 @@ def dispatch(current, stopped, elapsed):
         assert event["ask"] and event["remnant"] and event["access"] and not event[flag]
         if prepared:
             assert event["defer"] and event["gapCut"] == 0
+            fixed += fixed_return(trial, event)
         else:
             assert "gapCut" not in event and "defer" not in event
         count += 1
@@ -325,6 +353,7 @@ def dispatch(current, stopped, elapsed):
             assert event[flag] == b[flag] and event["workSeconds"] == b["workSeconds"]
             if prepared:
                 assert event["gapCut"] == b["gapCut"]
+                fixed += fixed_return(prefix, event)
             count += 1
             if i == 6:
                 assert "end" in arms[0]
@@ -383,7 +412,9 @@ def dispatch(current, stopped, elapsed):
     else:
         raise AssertionError("Extra paid-unit period accepted")
     assert refusals == 64
-    return dict(launches=count, refused=rejected, refusedHistory=3, paidLaunches=7, paidRejected=refusals, servers=0)
+    assert fixed == 140
+    return dict(launches=count, refused=rejected, refusedHistory=3, paidLaunches=7, paidRejected=refusals,
+                fixedLaunches=10, fixedRejected=fixed, servers=0)
 
 
 if __name__ == '__main__':

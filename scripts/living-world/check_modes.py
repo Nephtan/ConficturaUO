@@ -84,6 +84,22 @@ def check():
     elapsed = (*pack[:-1], "--common", "2", "--return-window")
     fixed = (*elapsed, "--fixed-smelt")
     controlled = (*fixed, "--prepared-window")
+    renew = (*controlled, "--fixed-paid-unit")
+    assert accepts(*renew) is True
+    assert accepts(*(v for v in renew if v != "--keep-register"), "--reuse-register", "lw235") is not True
+    checks += 2
+    for missing in ("--fixed-smelt", "--return-window", "--prepared-window", "--keep-register",
+                    "--ore-banks", "--trade-audit", "--continuity", "--iron-ask", "--follow-miner",
+                    "--tool-access", "--chain", "--cold", "--journey", "--cycle", "--checkout", "--slots"):
+        assert accepts(*(x for x in renew if x != missing)) is not True, missing
+        checks += 1
+    for extra in (("--paid-unit",), ("--defer-sale",), ("--pack-iron",), ("--value-smelt",),
+                  ("--common", "1"), ("--pair-work", "reverse"), ("--seconds", "960"), ("--periods", "3"),
+                  ("--arch", "x64"), ("--cpu", "six"), ("--people", "10"), ("--world", "empty"),
+                  ("--queue-audit",), ("--ore-pair",), ("--profile",),
+                  ("--arm", "recording"), ("--other-reader",), ("--overlay", "changed")):
+        assert accepts(*renew, *extra) is not True, extra
+        checks += 1
     assert accepts(*controlled) is True
     checks += 1
     for missing in ("--fixed-smelt", "--return-window", "--keep-register", "--ore-banks", "--trade-audit",

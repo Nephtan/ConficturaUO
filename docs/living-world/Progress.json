@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T03:25:26Z",
-  "resume": "M1-77. Keep the valuation and prices. Carry the independently reviewed M1-74 local demand mechanism through a fixed return window, first verifying the two switches and receipt ages separately in offline dispatch. Preserve all failures, full renewal gates, change ceiling and pressure stops. No replay of lw241.",
+  "updated": "2026-12-27T03:28:41Z",
+  "resume": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-77. Keep the valuation and prices. Carry the independently reviewed M1-74 local demand mechanism through a fixed return window, first verifying the two switches and receipt ages separately in offline dispatch. Preserve all failures, full renewal gates, change ceiling and pressure stops. No replay of lw241.",
+      "next": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
       "reports": [
         "E1",
         "E2",
@@ -301,7 +301,8 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-77"
+        "M1-77",
+        "M1-78"
       ]
     },
     {
@@ -875,7 +876,8 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-77"
+        "M1-77",
+        "M1-78"
       ]
     },
     "professionLivelihoods": {
@@ -1003,7 +1005,8 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-77"
+        "M1-77",
+        "M1-78"
       ]
     },
     "residentExchange": {
@@ -1059,7 +1062,8 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-77"
+        "M1-77",
+        "M1-78"
       ]
     },
     "residentHomeVendors": {
@@ -1285,7 +1289,8 @@
         "M1-73",
         "M1-74",
         "M1-75",
-        "M1-76"
+        "M1-76",
+        "M1-78"
       ]
     },
     "restoreRollback": {
@@ -1421,7 +1426,8 @@
         "M1-73",
         "M1-74",
         "M1-75",
-        "M1-76"
+        "M1-76",
+        "M1-78"
       ]
     },
     "cleanShutdown": {
@@ -1953,7 +1959,8 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-77"
+        "M1-77",
+        "M1-78"
       ],
       "exposure": {
         "admission": 6,
@@ -1964,7 +1971,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-77. Keep the valuation and prices. Carry the independently reviewed M1-74 local demand mechanism through a fixed return window, first verifying the two switches and receipt ages separately in offline dispatch. Preserve all failures, full renewal gates, change ceiling and pressure stops. No replay of lw241.",
+      "next": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2559,7 +2566,40 @@
         "adopted": false,
         "result": "M1-76"
       },
-      "candidateExtension": "M1-77"
+      "candidateExtension": "M1-77",
+      "renewal78": {
+        "series": "M1-78",
+        "state": "registered",
+        "parent": "d6058cd46dfe5f41cb1ff4ee11898044a1fd4cae",
+        "data": "e18b28be45cae4ae2166545a12609f943df58495",
+        "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+        "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+        "command": "python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2 --fixed-smelt --prepared-window --fixed-paid-unit",
+        "enrollments": [
+          "lw242",
+          "lw243"
+        ],
+        "prior": [
+          "M1-44",
+          "M1-58",
+          "M1-68"
+        ],
+        "starts": 2,
+        "substitutions": 0,
+        "ordinaryWorkSeconds": 480,
+        "cutConditions": "M1-68 unchanged, fixed mode across all openings and cold reads",
+        "shopPolicyChanged": false,
+        "proofRequired": 2,
+        "adoption": false,
+        "elapsedCredit": false,
+        "review": "M1-74 controls independently accepted with cutoff and separate flags",
+        "gates": [
+          "P13",
+          "P14",
+          "M1-68",
+          "M1-75"
+        ]
+      }
     }
   },
   "failedRevisions": {
@@ -5908,6 +5948,42 @@
       "actualBid": null,
       "ordinaryRecipesWithinNine": 16,
       "priceChanged": false
+    },
+    "M1-78": {
+      "utc": "2026-12-27T03:28:41Z",
+      "summary": "Can local orders fund a replacement",
+      "receipts": [],
+      "series": "M1-78",
+      "state": "registered",
+      "parent": "d6058cd46dfe5f41cb1ff4ee11898044a1fd4cae",
+      "data": "e18b28be45cae4ae2166545a12609f943df58495",
+      "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+      "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+      "command": "python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2 --fixed-smelt --prepared-window --fixed-paid-unit",
+      "enrollments": [
+        "lw242",
+        "lw243"
+      ],
+      "prior": [
+        "M1-44",
+        "M1-58",
+        "M1-68"
+      ],
+      "starts": 2,
+      "substitutions": 0,
+      "ordinaryWorkSeconds": 480,
+      "cutConditions": "M1-68 unchanged, fixed mode across all openings and cold reads",
+      "shopPolicyChanged": false,
+      "proofRequired": 2,
+      "adoption": false,
+      "elapsedCredit": false,
+      "review": "M1-74 controls independently accepted with cutoff and separate flags",
+      "gates": [
+        "P13",
+        "P14",
+        "M1-68",
+        "M1-75"
+      ]
     }
   }
 }

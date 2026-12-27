@@ -22,6 +22,10 @@ def identity(frame):
 
 
 def policy(options):
+    if options.get("fixed_paid_unit"):
+        assert options["fixed_paid_unit"] is True and options.get("paid_unit") is False
+        assert options["prepared_window"] and options["iron_ask"] and options["people"] == 4
+        assert options["world"] == "frozen" and options["cold"] and options["probe"] == "Town"
     if options.get("prepared_window"):
         assert options["return_window"] and options["fixed_smelt"] and options["keep_register"]
         assert options["periods"] == 2 and options["seconds"] == 480 and not options["defer_sale"]

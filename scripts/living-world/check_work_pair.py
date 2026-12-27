@@ -88,7 +88,11 @@ def verify(data):
                 assert (flag in SHORT or flag in ("elapsed", "prepared")) and b["remnant"] and ("oreWitness" in b or not data["success"])
             if "paid_unit" in args and flag != "lots":
                 from iron_inputs import INPUT_LOGIC, PREPARED_LOGIC
-                assert b["paid_unit"] is (flag == "paid_unit" and b["index"] >= 4)
+                fixed_paid = args.get("fixed_paid_unit", False)
+                assert b["paid_unit"] is (fixed_paid or (flag == "paid_unit" and b["index"] >= 4))
+                if fixed_paid:
+                    assert flag == "prepared" and b["defer"] and b["access"] and change["logic"] == INPUT_LOGIC
+                    assert b["workSeconds"] == (6 if b["index"] == 0 else 480 if b["save"] else 8)
                 if flag == "paid_unit":
                     assert b["defer"] and "coldGap" not in data and change["logic"] == INPUT_LOGIC
                     assert b["workSeconds"] == (6 if b["index"] == 0 else 480 if b["save"] else 8)

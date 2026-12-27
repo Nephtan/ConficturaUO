@@ -370,8 +370,8 @@ def prepare(meta, args):
                 import iron_inputs
                 iron_inputs.install(sys.modules[__name__], meta, recorded=True)
                 env["LW_REMNANT"] = "1" if args.fixed_smelt else "0"
-                env["LW_PAID_UNIT"] = "0"
-                if args.paid_unit:
+                env["LW_PAID_UNIT"] = "1" if args.fixed_paid_unit else "0"
+                if args.paid_unit or args.fixed_paid_unit:
                     require(meta["ironInputs"]["logic"] == iron_inputs.INPUT_LOGIC, "Changed paid input candidate")
         if args.tool_access:
             import tool_access
@@ -664,8 +664,13 @@ def launch(meta, args, env, index, write):
         flag = policy(vars(args))
         if args.fixed_smelt or args.value_smelt:
             from work_pair import paid_arm
-            paid = flag == "paid_unit" and paid_arm(meta, index, write, seconds)
+            fixed_paid = getattr(args, "fixed_paid_unit", False)
+            paid = fixed_paid or (flag == "paid_unit" and paid_arm(meta, index, write, seconds))
             require(env.get("LW_PAID_UNIT") == str(int(paid)), "Paid unit mode drift")
+            if fixed_paid:
+                require(flag == "prepared" and env.get("LW_ACCESS") == "1" and
+                        seconds == (6 if index == 0 else 480 if write else 8),
+                        "Different local demand return")
             event["paid_unit"] = paid
         if args.return_window:
             from work_pair import return_arm
@@ -1181,6 +1186,8 @@ def main():
     parser.add_argument("--fixed-smelt", action="store_true", help="Keep the workshop choice fixed on both paths")
     parser.add_argument("--defer-sale", action="store_true", help="Compare work choices after a shared work period")
     parser.add_argument("--paid-unit", action="store_true", help="Compare an expensed iron unit from a fresh G1")
+    parser.add_argument("--fixed-paid-unit", action="store_true",
+                        help="Keep the expensed iron unit check fixed through both paths from G3")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--prepared-window", action="store_true", help="Use one prepared economic return instead of a real wait")
     parser.add_argument("--request-gate", action="store_true")
@@ -1250,6 +1257,8 @@ def main():
                                  args.roster in ("timber", "mixed")), "Fixed Britain rotation only")
     require(not args.revisit_pair or (args.ore_banks and measured_miner and args.queue_audit and args.pair_work),
             "Personal visits require a matched guarded mining life")
+    require(not args.fixed_paid_unit or (args.prepared_window and not args.paid_unit),
+            "Fixed paid unit requires the guarded G3 return only")
     require(not args.prepared_window or (args.return_window and args.fixed_smelt and not args.defer_sale and
                                        args.keep_register and args.arch == "x86" and args.cpu == "dual" and
                                        args.periods == 2 and args.seconds == 480 and __debug__),
