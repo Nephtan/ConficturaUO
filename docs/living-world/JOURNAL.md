@@ -1625,3 +1625,7 @@ lw278 sold-out counter and customer matched at eight cuts. Prepared legacy 1 act
 ## 2026-12-27 16:45 UTC · Iron-15 · Shared limits before new interests
 
 Registered lw279 current and bounded buying comparison, 27 witnessed pairs plus wear and discount. Empty synthetic only, no expansion. Guard 1,223 checks, lint 120/6,765 inputs.
+
+## 2026-12-27 16:47 UTC · Iron-16 · Measured purchases beyond one shelf
+
+lw279 genuine paid surplus beyond a full shelf on 26/27 counters twice, with 27 refills. Two worn tools financed with one unfilled space. Discounted shortage-only iron paid 3g after 4g purchase. Next bound the existing bids, retaining custody.
