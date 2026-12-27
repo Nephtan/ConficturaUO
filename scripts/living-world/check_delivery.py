@@ -316,6 +316,50 @@ def prepared(base):
     return dict(passed=23, cases=24, failed='WearDemand', preparedOnly=True)
 
 
+def rested(base):
+    first, fixed, common, walk = [read(base / ('lw%d.json.gz' % i)) for i in range(226, 230)]
+    for k in ('driver', 'stages', 'cases', 'choices', 'data', 'ironAsk', 'ironInputs', 'oreBanks'):
+        assert first[k] == fixed[k]
+    assert first['deferSale']['logic'] != fixed['deferSale']['logic']
+    assert {**first['deferSale'], 'logic':fixed['deferSale']['logic']} == fixed['deferSale']
+    for r, size in ((fixed, 3), (common, 12), (walk, 5)):
+        assert r['success'] and not r['dirty'] and r['deferSale'] == fixed['deferSale']
+        assert len(r['cases']) == size and set(r['attempts']) == set(r['cases'])
+        assert all(a['accepted'] for a in r['attempts'].values())
+    assert not first['success'] and not first['dirty'] and first['attempts']['ExpiryRestBid']['accepted']
+
+    def fields(run, case, field):
+        line, = [s for s in run['attempts'][case]['output'] if s.startswith(field + ' ')]
+        return line, dict(re.findall(r'(\w+)=([^ ]+)', line))
+
+    for paid, case in enumerate(('ExpiryRestQuiet', 'ExpiryRestBuyer')):
+        assert not first['attempts'][case]['accepted']
+        assert not any(s.startswith('return ') for s in first['attempts'][case]['output'])
+        for run, rests in ((first, 2), (fixed, 1)):
+            line, close = fields(run, case, 'events')
+            assert line.count('rest/') == rests and int(close['moves']) == 0
+            _, initial = fields(run, case, 'break')
+            assert 44 <= int(initial['seconds']) <= 74 and int(initial['uses']) == 37
+            assert int(close['cash']) == 988
+            assert (int(close['bank']), int(close['bills']), int(close['stock'])) == (
+                (2, 4, 1) if run is fixed and paid else (0, 2, 2))
+        _, ask = fields(fixed, case, 'return')
+        _, result = fields(fixed, case, 'result')
+        assert int(ask['asking']) == 2 and ask['bills'] == '2/2'
+        assert float(result['ageMs']) >= 60000 and float(result['ageMs']) < 300000
+        assert result['paid'] == str(bool(paid)) and int(result['units']) == 10
+        assert result['owner'] == ('smith' if paid else 'miner')
+        assert int(result['seller']) == 988 + 2*paid and int(result['buyer']) == 987 - 2*paid
+        _, trip = fields(walk, case.replace('Rest', 'Walk'), 'events')
+        assert (int(trip['moves']), int(trip['arrivals'])) == (17, 2)
+    _, remaining = fields(fixed, 'ExpiryRestBuyer', 'remaining')
+    assert (int(remaining['quantity']), int(remaining['bank']), int(remaining['liquid'])) == (3, 2, 990)
+    for r in (first, fixed):
+        _, shop = fields(r, 'ExpiryRestBid', 'events')
+        assert tuple(int(shop[k]) for k in ('cash', 'bank', 'bills', 'stock')) == (998, 0, 3, 1)
+    return dict(oldFailures=2, controls=20, preparedOnly=True)
+
+
 def guided(data):
     """One prefix, then each physical period in execution order. Never join listings across a restart."""
     from check_work_pair import verify
@@ -404,7 +448,7 @@ def replay(base):
     assert not [v for v in rows(other) if v[1:3]==['made','521'] and v[3]=='1073760820' and int(v[0])<=c['final']]
     witness = [(b['index'],o) for b in cases[221]['boots'] for o in calendar(b)]
     return dict(afterWear=last_delivery(cases[221]), smithOpen=joint_capacity(cases), immediate=out, secondMs=total, depositTimesAndMoves=costs, first=early, later=four,
-                late=c, current=witness, controls=prepared(base))
+                late=c, current=witness, controls=prepared(base), rest=rested(base))
 
 
 if __name__ == '__main__':

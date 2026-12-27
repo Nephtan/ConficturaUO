@@ -121,6 +121,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class DeliverySearch
         {
             internal string Cargo;
+            internal ExperienceRecord Prior;
             internal bool Blocked, Finished, Held;
             internal int Counters;
         }
@@ -167,6 +168,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (prior == null || prior.Subject != item.Serial || prior.Value != price ||
                     prior.Fact != search.Cargo + "#" + nativeAsk)
                     return false;
+                if (DeferredSale.Enabled)
+                    search.Prior = prior;
             }
             DeferredSale.Observe(body, reason, item.Serial);
             if (!DeferredSale.Enabled)
@@ -198,10 +201,15 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (trip.DeliverySearch == null || !trip.DeliverySearch.Held)
                 return false;
+            ExperienceRecord prior = trip.DeliverySearch.Prior;
             trip.DeliverySearch = null;
             person.Intent = "Rest";
             Wait(person, now, 45 + Trait(person, 15, 30));
             FinishOuting(body, person, "work-break");
+            // Committing to a work break resolves the failed advertisement. A later outing
+            // must still search normally and earn another full public window.
+            if (prior != null)
+                person.Memories.Remove(prior);
             return true;
         }
     }

@@ -1325,3 +1325,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:02 UTC · M1-63 · One late expiry and a missed return to market
 
 [M1-63](MINING.md#m1-63--one-late-expiry-and-a-missed-return-to-market). lw225 ended with a clock mismatch and 3.292 s after last expiry. No exposed intervention. lw226 lost two later advertisements after a break with unchanged possessions. M1-63. Remove the matched expired memory only at deliberate work-break after failed delivery. Run the unchanged work-rest control and regressions in isolation. Keep lw225 closed. No enrollment or adoption.
+
+## 2026-12-27 00:06 UTC · M1-64 · Open the next ordinary market visit after a break
+
+[M1-64](MINING.md#m1-64--open-the-next-ordinary-market-visit-after-a-break). lw227–229 passed 20 prepared checks. An available buyer paid once. No buyer left the stock untouched. No new ordinary credit. M1-64. Validate a bounded disposable advance of proven cold economic deadlines against lw190, lw206 and lw221 before any new life. Test actual services. No additional unchanged comparison. Retain both P13 and P14.
