@@ -18,8 +18,12 @@ def positions(lab, data):
 
 
 def install(lab, meta, env):
-    lab.require("armorerCatalog" in meta, "Missing Armorer reader")
     backout = meta["args"]["catalog_order"] == "backout"
+    tools = meta["args"]["catalog_order"] == "tools"
+    if tools:
+        import catalog_tools
+    writer = tools and meta["source"] == catalog_tools.WRITER
+    lab.require(writer or "armorerCatalog" in meta, "Missing Armorer reader")
     env["LW_CATALOG_FORMAT"] = "parent"
     lab.install(meta, "VendorCensus")
     witness = lab.safe(lab.stage / lab.SCRIPT / "LWVendorCensus.cs")
@@ -33,25 +37,33 @@ def install(lab, meta, env):
         lab.require(body.count(site) == 1, "Catalog comparison site")
         body = body.replace(site, changed)
 
-    select = b"bool restore = reader != null && ShopCatalog.Applies(this);"
-    replace(select, b'LW.CatalogPair.Note(this, reader == null ? "build" : "read", version);\n            '+
-            (select if backout else select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy(this));"))
-    select = b"bool catalog = ShopCatalog.Applies(this);"
-    if not backout:
-        replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy(this);")
+    if writer:
+        original = b"writer.Write((int)3); // version\n            ShopShortages.Write(writer, SBInfos, m_AbsentStock, m_LastRestock);"
+        replace(original, original+b'\n            LW.CatalogPair.Note(this, "write", 3);')
+        select = b"int version = reader.ReadInt();\n            LoadSBInfo();"
+        replace(select, select+b'\n            LW.CatalogPair.Note(this, "read", version);')
+        read = b"m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);"
+    else:
+        select = b"bool restore = reader != null && ShopCatalog.Applies(this);"
+        replace(select, b'LW.CatalogPair.Note(this, reader == null ? "build" : "read", version);\n            '+
+                (select if backout or tools else select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy(this));"))
+        select = b"bool catalog = ShopCatalog.Applies(this);"
+        if not backout and not tools:
+            replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy(this);")
+        wrote = b"ShopCatalog.Write(writer, SBInfos);"
+        replace(wrote, wrote+b'\n            LW.CatalogPair.Note(this, "write", catalog ? 4 : 3);')
+        read = b"BuildSBInfo(reader, version);"
     # Bind each legacy address to the actual reader, without seeking in a save.
-    replace(b"            BuildSBInfo(reader, version);", b"""            BaseVendor previous = LW.CatalogPair.Importing;
+    replace(b"            "+read, b"""            BaseVendor previous = LW.CatalogPair.Importing;
             LW.CatalogPair.Importing = this;
             try
             {
-                BuildSBInfo(reader, version);
+                """+read+b"""
             }
             finally
             {
                 LW.CatalogPair.Importing = previous;
             }""")
-    wrote = b"ShopCatalog.Write(writer, SBInfos);"
-    replace(wrote, wrote+b'\n            LW.CatalogPair.Note(this, "write", catalog ? 4 : 3);')
     for signature, kind in ((b"internal void RefreshShop(Mobile from)", b"refresh"),
                             (b"public virtual void Restock()", b"restock"),
                             (b"public virtual bool OnBuyItems(Mobile buyer, List<BuyItemResponse> list)", b"buy"),
@@ -66,6 +78,8 @@ def install(lab, meta, env):
     if backout:
         import catalog_backout
         catalog_backout.install(lab, meta)
+    elif tools:
+        catalog_tools.observe(lab, meta)
 
 
 def collect(lab, event, folder):
@@ -93,7 +107,7 @@ def sample(boot, mode, expected_roles):
     for line in boot["catalogEvents"]:
         if line.startswith("position\t"):
             uid, address, missing = map(int, line.split("\t")[1:])
-            assert limited and mode in ("parent", "parent3") and stages[uid] == [("read", 1)]
+            assert (limited and mode in ("parent", "parent3") or mode == "tools-parent") and stages[uid] == [("read", 1)]
             assert address > 0 and missing > 0 and (uid, address) not in positions
             positions[uid, address] = missing
             continue
@@ -106,15 +120,18 @@ def sample(boot, mode, expected_roles):
         shop = group["shops"][uid]
         armor = limited and shop.name == "Server.Mobiles.Armorer"
         old = (mode == "v3" and (not limited or armor)) or (mode == "parent3" and armor)
-        if mode in ("parent", "parent3"):
+        if mode in ("parent", "parent3", "tools-parent"):
+            old = old or mode == "tools-parent"
             assert write and version in (0, 1, 2, 3)
-            if limited and version == 1:
+            if (limited or mode == "tools-parent") and version == 1:
                 index = Counter()
                 for row in shop.asks.values():
                     book = row[0]
                     key = uid, 1 + book + index[book]*shop.lists
                     index[book] += 1
                     assert row[-1] - row[-2] == positions.pop(key, 0), ("legacy deficit", key)
+        elif mode == "tools-import":
+            assert version == 3
         elif mode == "import":
             assert version == (3 if armor else 4)
         else:

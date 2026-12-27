@@ -1789,3 +1789,20 @@ Preflight verified the one-file build delta, pins and 1,098 CLI checks, includin
 | SBMetalShields wooden kite shield | 128 | 123 |
 
 Recheck with `catalog_checks.py --rolls` and the two receipts in order. The checker rejected 53 single-field perturbations. Normalized authoring for all four sites matched ed1f5b52, d08944ac and b04b1a1d, then matched the candidate after substituting the one OptionalStock call per site. This protects shared constructors, including the other role paths in M1-98, for these seeds only. No world, player, v3 import, buying decision or new livelihood. The 87 tool merchants in lw253 were v4 already. An actual pre-v4 writer is still required. The complete 43-file parent must come from that writer, never from the observation log.
+
+## M1-100 · One original tool save and two import readers
+
+**Question.** Could a miner lose a previously stocked tool or a nearby smith lose tongs solely by importing a genuine v3 save? Version 4 continuity on lw253 cannot answer this. A human would face the same missing shelf. The first-generation evidence from the original factories is necessary to assess the narrow M1-94 correction. No change to work, prices, buyers or inventory rules.
+
+Run once with `python -B scripts/living-world/lab.py lw256 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order tools`. [The driver](../../scripts/living-world/catalog_tools.py) takes the original 98f9194b tree, including its original core, on the frozen 19-file copy with no imported accounts. Require zero clients and residents, disabled synthetic slots, existing dual approximation, six logical processors, old v1 position checks, release x86 builds, no-cache starts, fresh registers, current isolation and all stops. Five complete builds in sequence under one lease. Never offer the v4 child to the older readers.
+
+| Opening | Source | Input | Write |
+|---|---|---|---|
+| 0 | 98f9194b | Frozen | Native v3 parent |
+| 1 | Current, Data at f923a11b | Exact 43-file parent | Native v4 child |
+| 2 | Same build | Child plus verified predecessor | None |
+| 3 | Rebuilt current | Exact parent | None |
+| 4 | b04b1a1d seeded control | Exact parent | None |
+| 5 | Rebuilt 98f9194b | Exact parent | None |
+
+**Verdict rule.** Match all 33 Blacksmiths, 6 IronWorkers, 16 Miners and 32 Weaponsmiths. Reconstruct the expected current import by inserting only previously active, uniquely typed, well-ordered pickaxes, tongs and wooden kite shields from their authored books into the control. Respect the optional LargeBattleAxe before WarAxe. Require unchanged clocks, limits, purchasing terms and every other active or hidden row versus control. Compare controls to the old parent separately, including buyer losses and gains. Match candidate, cold and repeat exactly. Quantify any legacy restart drift and any inaccessible quantities. A missing exposure gives no recovery credit. Abort on isolation, compatibility, debit, custody, pressure, publication or chronology failure. No selection from multiple parents. This check cannot establish payable quotes, completed purchases, reachability, a second earned renewal or gameplay-equivalent rollback.

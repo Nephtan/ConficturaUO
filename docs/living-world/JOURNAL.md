@@ -1469,3 +1469,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:28 UTC · M1-99 · Ordinary tool and shield rolls preserved
 
 [M1-99](MINING.md#m1-99--ordinary-tool-and-shield-rolls-preserved). All 2,048 paired retail constructions and their subsequent draws matched. Tool imports from an actual v3 save remain open. M1-99. Prepare one shared genuine v3 tool parent with complete source-specific builds and a recovery read. Keep the net draw and new lives on hold.
+
+## 2026-12-27 07:31 UTC · M1-100 · One original tool save and two import readers
+
+[M1-100](MINING.md#m1-100--one-original-tool-save-and-two-import-readers). Registered a six-opening migration and original-source recovery check on the 87 actual tool merchants. The 1,119 CLI boundaries and observer anchors on all three source versions passed before play. M1-100. Run lw256 once under the single lease. Independently reconcile the original parent, both imports, cold custody and the rollback. No new miner, net draw or adoption.

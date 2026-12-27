@@ -50,6 +50,11 @@ class Parent:
                 path = lab.safe(lab.stage / name)
                 lab.require(path.parent == lab.stage and closed.parent == lab.stage, "Invalid stage path")
                 path.rename(lab.safe(closed / name))
+        self.copy_into_empty(lab)
+
+    def copy_into_empty(self, lab):
+        lab.require(not any(lab.safe(lab.stage / root).exists() for root in ("Saves", "ShardfolkState")),
+                    "Occupied sibling destination")
         for relative, digest in self.hashes.items():
             path = lab.safe(lab.stage / relative)
             path.parent.mkdir(parents=True, exist_ok=True)

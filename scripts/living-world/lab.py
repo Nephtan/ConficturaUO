@@ -232,7 +232,7 @@ def command(args, log, env):
         raise RuntimeError("Build or registry failure " + log)
 
 
-def prepare(meta, args):
+def prepare(meta, args, predecessor=None):
     global native_control
     head = git("rev-parse", "HEAD")
     source = git("rev-parse", args.source + "^{commit}")
@@ -500,7 +500,13 @@ def prepare(meta, args):
         meta["probes"]["birthSite"] = sha(path)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
-    if args.world == "frozen":
+    if predecessor is not None:
+        from matched import Parent
+        require(args.world == "frozen" and args.catalog_order == "tools" and
+                isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
+        predecessor.copy_into_empty(sys.modules[__name__])
+        meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
+    elif args.world == "frozen":
         meta["input"] = restore()
     elif args.world == "legacy":
         import legacy_seed
@@ -1184,7 +1190,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
-    parser.add_argument("--catalog-order", choices=["forward", "reverse", "backout"])
+    parser.add_argument("--catalog-order", choices=["forward", "reverse", "backout", "tools"])
     parser.add_argument("--visit-practice", action="store_true")
     parser.add_argument("--visit-party", action="store_true")
     parser.add_argument("--visit-company", action="store_true")
@@ -1453,7 +1459,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and args.periods == 1, "Empty district survey bounds")
     require(bool(args.catalog_order) == (args.probe == "CatalogPair"), "Catalog arm order only for paired census")
-    if args.catalog_order == "backout":
+    if args.catalog_order in ("backout", "tools"):
         require(not args.keep_register and not args.reuse_register,
                 "Backout requires dedicated source-matched registers")
     if args.probe in ("VendorCensus", "CatalogPair"):
@@ -1509,20 +1515,25 @@ def main():
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
         try:
-            env = prepare(meta, args)
-            meta["stageMiB"] = round(usage([stage])/MiB, 1)
-            require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
-            if args.probe == "Visit":
-                import viewer
-                viewer.series(sys.modules[__name__], args, meta, env)
+            if args.catalog_order == "tools":
+                import catalog_tools
+                catalog_tools.compare(sys.modules[__name__], args, meta, used)
             else:
-                launch(meta, args, env, 0, args.cold)
+                env = prepare(meta, args)
+                meta["stageMiB"] = round(usage([stage])/MiB, 1)
+                require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
+                if args.probe == "Visit":
+                    import viewer
+                    viewer.series(sys.modules[__name__], args, meta, env)
+                else:
+                    launch(meta, args, env, 0, args.cold)
             if args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
             elif args.probe == "CatalogPair":
-                import catalog_pair
-                catalog_pair.compare(sys.modules[__name__], args, meta, env)
+                if args.catalog_order != "tools":
+                    import catalog_pair
+                    catalog_pair.compare(sys.modules[__name__], args, meta, env)
             elif args.pair_work:
                 import work_pair
                 work_pair.compare(sys.modules[__name__], args, meta, env, used)
