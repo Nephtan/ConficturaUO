@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:36:45Z",
-  "resume": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
+  "updated": "2026-12-27T03:18:44Z",
+  "resume": "M1-76. Closed lw241 permanently. On existing evidence test the first mature local nine against two self-smelted ingots, current output bids, native chance, wear and displaced use. Separate a fair refusal from a valuation error before further enrollment. No blind repeat or change of prices, work limits, pressure or approval.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
+      "next": "M1-76. Closed lw241 permanently. On existing evidence test the first mature local nine against two self-smelted ingots, current output bids, native chance, wear and displaced use. Separate a fair refusal from a valuation error before further enrollment. No blind repeat or change of prices, work limits, pressure or approval.",
       "reports": [
         "E1",
         "E2",
@@ -299,7 +299,8 @@
         "M1-72",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     {
@@ -871,7 +872,8 @@
         "M1-71",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     "professionLivelihoods": {
@@ -997,7 +999,8 @@
         "M1-72",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     "residentExchange": {
@@ -1051,7 +1054,8 @@
         "M1-71",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     "residentHomeVendors": {
@@ -1276,7 +1280,8 @@
         "M1-71",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     "restoreRollback": {
@@ -1411,7 +1416,8 @@
         "M1-72",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ]
     },
     "cleanShutdown": {
@@ -1941,7 +1947,8 @@
         "M1-72",
         "M1-73",
         "M1-74",
-        "M1-75"
+        "M1-75",
+        "M1-76"
       ],
       "exposure": {
         "admission": 6,
@@ -1952,7 +1959,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
+      "next": "M1-76. Closed lw241 permanently. On existing evidence test the first mature local nine against two self-smelted ingots, current output bids, native chance, wear and displaced use. Separate a fair refusal from a valuation error before further enrollment. No blind repeat or change of prices, work limits, pressure or approval.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2520,7 +2527,7 @@
         "endToEnd": false
       },
       "localDemand": {
-        "state": "one registered G1 mechanism comparison",
+        "state": "closed, no paid-unit exposure",
         "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
         "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
         "origin": "a6a1c60317e1a09469a08c19b0014957551a9930",
@@ -2544,7 +2551,8 @@
         "starts": 1,
         "replacements": 0,
         "renewalEnrollments": 0,
-        "adopted": false
+        "adopted": false,
+        "result": "M1-76"
       }
     }
   },
@@ -5816,6 +5824,67 @@
       "adopted": false,
       "guards": 995,
       "refusals": 64
+    },
+    "M1-76": {
+      "utc": "2026-12-27T03:18:44Z",
+      "summary": "A real sale with a different ingredient",
+      "receipts": [
+        "lw241.json.gz"
+      ],
+      "id": "lw241",
+      "raw": "27391eba10205b754d14fcf207bc955f87b969e7fbe5a48157d338159002e39d",
+      "candidate": "8facf20489781027e901251cb0d3e0a5b9d70b3c",
+      "oneLife": true,
+      "clockSeparationSeconds": 1030.2970144,
+      "exposure": 0,
+      "ordinaryAcceptance": false,
+      "controls": {
+        "earnings": 24,
+        "shovel": 1073757387,
+        "chargesUsed": 27,
+        "remaining": 23,
+        "chargesInSales": 19,
+        "refill": 6,
+        "peer": 30,
+        "held": 10,
+        "receipts": [
+          17,
+          21,
+          17
+        ],
+        "smithNet": -40
+      },
+      "trial": {
+        "earnings": 9,
+        "shovel": 1073757371,
+        "chargesUsed": 27,
+        "remaining": 23,
+        "chargesInSales": 14,
+        "refill": 11,
+        "peer": 10,
+        "held": [
+          9,
+          10
+        ],
+        "receipts": [
+          21
+        ],
+        "smithNet": -58,
+        "declinedTwice": {
+          "item": 1073756215,
+          "owned": "Smelt",
+          "held": 2,
+          "capacity": 2,
+          "ask": 9,
+          "priceGate": "not resolved"
+        }
+      },
+      "walks": [
+        6079,
+        6095
+      ],
+      "closed": true,
+      "remainingIndependentRenewals": 2
     }
   }
 }

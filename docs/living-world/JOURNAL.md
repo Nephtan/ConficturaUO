@@ -1373,3 +1373,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:36 UTC · M1-75 · One early ordinary comparison
 
 [M1-75](MINING.md#m1-75--one-early-ordinary-comparison). Fresh G1 sibling comparison only. Both settings witnessed separately. Same candidate, full costs and actual local customer required. M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.
+
+## 2026-12-27 03:18 UTC · M1-76 · A real sale with a different ingredient
+
+[M1-76](MINING.md#m1-76--a-real-sale-with-a-different-ingredient). Two G3 closures with checked custody. Control +24g, trial +9g. Both keep 23 charges. No eligible purchased remainder. The only one-ingot sale used self-smelted metal. No inferred effect or adoption. M1-76. Closed lw241 permanently. On existing evidence test the first mature local nine against two self-smelted ingots, current output bids, native chance, wear and displaced use. Separate a fair refusal from a valuation error before further enrollment. No blind repeat or change of prices, work limits, pressure or approval.
