@@ -373,12 +373,40 @@ namespace Server.Mobiles
             //return (Item)Activator.CreateInstance( m_Type );
         }
 
+        // New tongs and hammers roll 25..75 uses. Without the original roll,
+        // a tool inside that range cannot be distinguished from a fresh one.
+        internal static bool WornTool(Item item, out int left, out int full)
+        {
+            left = full = 0;
+            Type type = item.GetType();
+            if (type == typeof(Pickaxe) || type == typeof(Shovel))
+                full = 50;
+            else if (type == typeof(Tongs) || type == typeof(SmithHammer))
+                full = 25;
+            else
+                return false;
+
+            left = Math.Max(0, ((IUsesRemaining)item).UsesRemaining);
+            Pickaxe pick = item as Pickaxe;
+            if (pick != null && pick.MaxHitPoints > 0 &&
+                (long)pick.HitPoints * full < (long)left * pick.MaxHitPoints)
+            {
+                left = Math.Max(0, pick.HitPoints);
+                full = pick.MaxHitPoints;
+            }
+            return left < full;
+        }
+
         // Delivery credits replace catalogue units. Never retain the seller's
         // object or instantiate a new display entity to identify it.
         internal virtual bool MatchesDelivery(Item item)
         {
             if (GetType() != typeof(GenericBuyInfo) || item.GetType() != m_Type ||
                 ControlSlots != 0)
+                return false;
+
+            int left, full;
+            if (WornTool(item, out left, out full))
                 return false;
 
             if (m_Args != null && m_Args.Length != 0)

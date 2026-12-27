@@ -124,7 +124,19 @@ def replay(path):
     assert meta["args"]["probe"] == "PriceCases" and meta["args"]["world"] == "empty" and meta["success"]
     boot, = meta["boots"]
     health(boot)
-    return audit(boot["tools"])
+    census, trades = audit(boot["tools"])
+    attempts = [(t.tool, t.initial, t.uses, t.ore, t.credited, t.after-t.before) for t in trades if t.kind == "mine"]
+    label = meta["args"]["label"]
+    witnessed = {
+        "lw270": [("Pickaxe", 50, 49, 1, 32, 1), ("Shovel", 50, 49, 1, 12, 1)],
+        "lw271": [("Pickaxe", 50, 49, 1, 32, 1), ("Shovel", 50, 49, 1, 12, 1)],
+        "lw272": [("Pickaxe", 50, 50, 0, 21, 1), ("Shovel", 50, 50, 0, 11, 1)],
+        "lw273": [("Pickaxe", 50, 49, 1, 20, 0), ("Shovel", 50, 50, 0, 11, 1)],
+    }
+    print(label, "mining attempts (tool, initial, remaining, ore, gold, shelf fill)", attempts)
+    if label in witnessed:
+        assert attempts == witnessed[label]
+    return census, trades
 
 
 def wear(old, new):

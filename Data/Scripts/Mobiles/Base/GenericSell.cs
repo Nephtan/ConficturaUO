@@ -325,7 +325,11 @@ namespace Server.Mobiles
                     price = price2;
             }
 
-            return Offer(item.GetType(), listed, price, barter);
+            int offer = Offer(item.GetType(), listed, price, barter);
+            int left, full;
+            if (m_ToolVendor != null && price <= listed && GenericBuyInfo.WornTool(item, out left, out full))
+                return Math.Max(1, (int)((long)offer * left / full));
+            return offer;
         }
 
         // Price the normal, undecorated output without creating a sample in the world.

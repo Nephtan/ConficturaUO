@@ -1589,3 +1589,7 @@ Second pass confirmed 1,901 debit and 1,384 credit, 25/97→0/97 ordinary nonneg
 ## 2026-12-27 16:11 UTC · Iron-6 · Check verifiable tool wear
 
 Locked the condition comparison and inventory rule. Cold/client and broader pilot remain gated separately.
+
+## 2026-12-27 16:14 UTC · Iron-7 · Verified wear and the catalog handoff
+
+Independent price review cleared the catalog step. Corrected lw272 to two uncharged attempts. Matched charged controls in lw273 received 1g each with no new shelf credit. One real pick charged, actual shovel did not. Verified original files and hashes. Preserve ambiguous partial cases and 26 narrow spreads for later review.
