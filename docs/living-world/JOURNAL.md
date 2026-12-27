@@ -1477,3 +1477,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:40 UTC · M1-101 · A restored pickaxe counter and the limits of rollback
 
 [M1-101](MINING.md#m1-101--a-restored-pickaxe-counter-and-the-limits-of-rollback). lw256 retained all 44 pickaxe sellers. Restored 22 pickaxe lines, ten tongs and eight shield lines. Old software still rerolled after exact file recovery. M1-101. Check the restored tool through a bounded ordinary ClassicUO purchase and cold custody. No enrollment, pricing, net draw, release or wider rollout.
+
+## 2026-12-27 07:44 UTC · M1-102 · One player and the last two pickaxes
+
+[M1-102](MINING.md#m1-102--one-player-and-the-last-two-pickaxes). Registered an ordinary player purchase, final stock depletion and two cold custody checks on a prepared Weaponsmith shelf. M1-102. Perform the registered directed tool checkout lw257. No active pricing change, additional life, net draw, elapsed or adoption claim.

@@ -235,6 +235,9 @@ with lab.exclusive():
                 import visit_market
                 iron = "VisitIron" in sys.argv
                 armor = "VisitArmor" in sys.argv
+                tool = "VisitTool" in sys.argv
+                if tool:
+                    sys.argv.remove("VisitTool")
                 if armor:
                     sys.argv.remove("VisitArmor")
                 if iron:
@@ -243,8 +246,9 @@ with lab.exclusive():
                             "Sterile market overlay only")
                 sys.argv.remove("VisitMarket")
                 sys.argv.remove("Visit")
-                meta = {"probes": {}, "args": {"visit_armor": armor}}
-                for filename in visit_market.paths + (visit_market.bag_paths if iron else ()):
+                meta = {"probes": {}, "args": {"visit_armor": armor, "visit_tool": tool}}
+                extras = visit_market.bag_paths if iron else visit_market.tool_paths if tool else ()
+                for filename in visit_market.paths + extras:
                     source = Path(lab.SCRIPT) / filename
                     target = lab.stage / source
                     target.parent.mkdir(parents=True, exist_ok=True)

@@ -4,6 +4,7 @@ import time
 
 paths = ("Mobiles/Civilized/ShardGreeter.cs", "Mobiles/Base/BaseVendor.cs")
 bag_paths = ("Custom/Inventory/VendorBagSale.cs",)
+tool_paths = ("Mobiles/Base/ShopCatalog.cs",)
 
 
 def install(lab, meta, iron=False):
@@ -26,6 +27,12 @@ def install(lab, meta, iron=False):
     if meta.get("args", {}).get("visit_armor"):
         lab.require(not iron, "Separate Armorer and iron visits")
         setup = "            VisitMarket.Armor = true;\n"
+    if meta.get("args", {}).get("visit_tool"):
+        lab.require(not iron and not setup, "Separate tool visit")
+        setup = "            VisitMarket.Tools = true;\n"
+        line = "            if (!chosen && order == null)"
+        patch(tool_paths[0], [(line, "            if (order != null && product == typeof(Server.Items.Pickaxe))\n"
+                                    "                LW.VisitMarket.Draw(chosen);\n" + line)])
     if iron:
         lab.install(meta, "CatalogCases")
         patch("LWCatalogCases.cs", [("public static void Initialize()", "private static void Unused()")])

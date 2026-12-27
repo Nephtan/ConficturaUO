@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -17,6 +18,7 @@ namespace LW
         private static Mobile Shopper;
         internal static Action<Blacksmith, Mobile> Prepare;
         internal static bool Armor;
+        internal static bool Tools;
         private static BaseVendor[] Counters;
         private static int Index;
 
@@ -33,8 +35,8 @@ namespace LW
 
         internal static void Start(Mobile existing)
         {
-            Verify(!Armor || Prepare == null);
-            Counters = new BaseVendor[Armor || Prepare != null ? 1 : 2];
+            Verify((!Armor || Prepare == null) && (!Tools || (!Armor && Prepare == null)));
+            Counters = new BaseVendor[Armor || Tools || Prepare != null ? 1 : 2];
             Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
             Verify(Core.Service && Index >= 0 && Index <= 2 && (Index == 0) == (existing == null) &&
                 !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
@@ -45,7 +47,7 @@ namespace LW
             {
                 foreach (Mobile m in World.Mobiles.Values)
                 {
-                    if (Armor ? m.GetType() != typeof(Armorer) :
+                    if (Tools ? m.GetType() != typeof(Weaponsmith) : Armor ? m.GetType() != typeof(Armorer) :
                         m.GetType() != typeof(Blacksmith) && m.GetType() != typeof(IronWorker))
                         continue;
                     int place = m is IronWorker ? 1 : 0;
@@ -70,7 +72,10 @@ namespace LW
             };
             Func<bool> ready = Session.EarlyFinish;
             Verify(ready != null);
-            Session.EarlyFinish = delegate { return departed && ready(); };
+            // Tool custody needs a disconnected save. Leave the ordinary Visit completion
+            // predicate intact. Only visits testing logout additionally await the callback.
+            if (!Tools)
+                Session.EarlyFinish = delegate { return departed && ready(); };
             Session.Observed += delegate(string phase)
             {
                 if ((phase == "end" || phase == "saved") && Counters[0] != null)
@@ -111,7 +116,7 @@ namespace LW
                 if (Counters.Length == 1 && m.Map.CanFit(new Point3D(m.X + 2, m.Y - 1, m.Z), 16, true, true))
                     p = new Point3D(m.X + 2, m.Y - 1, m.Z);
                 Verify(m.Map.CanFit(p, 16, true, true));
-                BaseVendor shop = Armor ? (BaseVendor)new Armorer() :
+                BaseVendor shop = Tools ? (BaseVendor)new Weaponsmith() : Armor ? (BaseVendor)new Armorer() :
                     i == 0 ? (BaseVendor)new Blacksmith() : new IronWorker();
                 Counters[i] = shop;
                 shop.Home = p;
@@ -119,6 +124,8 @@ namespace LW
                 shop.MoveToWorld(p, m.Map);
                 if (Prepare != null)
                     Prepare((Blacksmith)shop, m);
+                if (Tools)
+                    PrepareTools(shop);
                 if (Armor)
                 {
                     foreach (Item item in new Item[] { new WoodenKiteShield(), new MetalShield(), new Buckler() })
@@ -129,6 +136,47 @@ namespace LW
                 }
             }
             Both("arrival");
+        }
+
+        private static void PrepareTools(BaseVendor shop)
+        {
+            const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+            Verify(shop.GetType() == typeof(Weaponsmith) && ShopCatalog.Applies(shop) && Index == 0);
+            List<SBInfo> books = (List<SBInfo>)typeof(BaseVendor).GetProperty("SBInfos", Hidden).GetValue(shop, null);
+            SBInfo book = books.Find(delegate(SBInfo b) { return b.GetType() == typeof(SBAxeWeapon); });
+            Verify(book != null);
+            // Only two v3 quantity keys. The importer supplies all terms through the normal factories.
+            DateTime clock = shop.LastRestock;
+            GenericBuyInfo picks = new GenericBuyInfo(typeof(Pickaxe), 22, 9, 0xE86, 0);
+            picks.Amount = 2;
+            book.BuyInfo.Clear();
+            book.BuyInfo.Add(picks);
+            book.BuyInfo.Add(new GenericBuyInfo(typeof(WarAxe), 29, 4, 0x13B0, 0));
+            using (MemoryStream buffer = new MemoryStream())
+            {
+                BinaryFileWriter writer = new BinaryFileWriter(buffer, true);
+                writer.Write(3);
+                ShopShortages.Write(writer, new List<SBInfo> { book }, null, clock);
+                writer.Write(123771338);
+                writer.Close();
+                byte[] data = buffer.ToArray();
+                BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(data)));
+                try
+                {
+                    int version = reader.ReadInt();
+                    typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, version });
+                    Verify(version == 3 && reader.ReadInt() == 123771338 && reader.Position == data.Length &&
+                        shop.LastRestock == clock);
+                }
+                finally { reader.Close(); }
+            }
+            Write("legacy", shop.Serial.Value, clock.Ticks, picks.Amount, picks.MaxAmount);
+        }
+
+        internal static void Draw(bool selected)
+        {
+            Verify(Tools && Index == 0);
+            Write("draw", selected);
         }
 
         private static void Both(string stage)
@@ -193,6 +241,14 @@ namespace LW
                 bank == null ? -1 : bank.GetAmount(typeof(Gold)), stacks, first, units, DateTime.UtcNow.Ticks);
             if (Armor)
                 ArmorState(shop, stage, bag);
+            if (Tools)
+            {
+                Verify(shop.GetType() == typeof(Weaponsmith) && ShopCatalog.Applies(shop));
+                Shelves(shop, stage);
+                foreach (Item item in bag.FindItemsByType(typeof(Pickaxe)))
+                    Write("pick", item.Serial.Value, item.Amount, ((Pickaxe)item).UsesRemaining,
+                        item.Parent == bag, item.RootParent == player);
+            }
             if (Prepare != null)
             {
                 ShopShortages.IronOrder order = shop.IronOrder;
@@ -215,14 +271,19 @@ namespace LW
                 buckler += bids.PlainWorkshopQuote(typeof(Buckler), 0);
             }
             Write("armor", stage, shop.Serial.Value, wood, metal, buckler);
+            Shelves(shop, stage);
+            foreach (Item item in bag.Items)
+                if (!item.Deleted && item is BaseShield)
+                    Write("shield", item.Serial.Value, item.GetType().Name, item.ItemID, item.Hue);
+        }
+
+        private static void Shelves(BaseVendor shop, string stage)
+        {
             List<string> shelves = new List<string>();
             foreach (GenericBuyInfo shelf in shop.GetBuyInfo())
                 shelves.Add(String.Join("_", shelf.Type.Name, shelf.ItemID, shelf.Hue,
                     shelf.BasePrice, shelf.Amount, shelf.MaxAmount));
             Write("shelves", stage, String.Join("\t", shelves));
-            foreach (Item item in bag.Items)
-                if (!item.Deleted && item is BaseShield)
-                    Write("shield", item.Serial.Value, item.GetType().Name, item.ItemID, item.Hue);
         }
 
         internal static void Page(BaseVendor shop, Container bag, int page, int rows, int count, long iron, long total)
@@ -286,7 +347,7 @@ namespace LW
             foreach (BuyItemState row in list)
             {
                 Item shown = World.FindItem(row.MySerial);
-                if (Armor ? shown == null : !(shown is IronIngot))
+                if (Armor || Tools ? shown == null : !(shown is IronIngot))
                     continue;
                 ++count;
                 Write("ask", shop.Serial.Value, row.MySerial.Value, row.Price, row.Amount, row.ItemID, row.Hue);
