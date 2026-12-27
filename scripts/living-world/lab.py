@@ -1016,9 +1016,10 @@ def launch(meta, args, env, index, write):
         event["packet"] = safe(folder / "sell-packet.tsv").read_text("utf-8-sig").splitlines()
         require(event["packet"] == ["9\t9\t3\t2\t2\t2"], "Classic sale quantities")
         order = safe(folder / "iron-order.tsv").read_text("utf-8-sig").splitlines()
-        require(len(order) == 7 and all(re.fullmatch(
-            r"(?:control|bounded|competing|retail|selected|due|checks)(?:\t[0-9]+){1,6}", line)
-            for line in order), "Iron order evidence")
+        names = "control legacy bounded competing retail selected due checks".split()
+        require([line.split("\t", 1)[0] for line in order] == names and
+                order[1] == "legacy\t10\t16" and all(re.fullmatch(
+                    r"[a-z]+(?:\t[0-9]+){1,6}", line) for line in order), "Iron order evidence")
         event["ironOrder"] = order
         room = safe(folder / "payout.tsv").read_text("utf-8-sig").splitlines()
         require(len(room) == 4 and all(re.fullmatch(r"[0-3](?:\t[0-9]+){6}", line) for line in room),

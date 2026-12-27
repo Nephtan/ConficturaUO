@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:41:56Z",
-  "resume": "Run lw291 once, reconcile the combined old/current controls and proceed directly to the fixed four-person Town on the identical Data tree. Distinguish merchant availability, actual use and crowding out.",
+  "updated": "2026-12-27T17:43:52Z",
+  "resume": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run lw291 once, reconcile the combined old/current controls and proceed directly to the fixed four-person Town on the identical Data tree. Distinguish merchant availability, actual use and crowding out.",
+      "next": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
       "reports": [
         "E1",
         "E2",
@@ -375,7 +375,8 @@
         "Iron-25",
         "Iron-26",
         "Iron-27",
-        "Iron-28"
+        "Iron-28",
+        "Iron-29"
       ]
     },
     {
@@ -1023,7 +1024,8 @@
         "Iron-25",
         "Iron-26",
         "Iron-27",
-        "Iron-28"
+        "Iron-28",
+        "Iron-29"
       ]
     },
     "professionLivelihoods": {
@@ -1220,7 +1222,8 @@
         "Iron-25",
         "Iron-26",
         "Iron-27",
-        "Iron-28"
+        "Iron-28",
+        "Iron-29"
       ]
     },
     "residentExchange": {
@@ -1332,7 +1335,8 @@
         "Iron-25",
         "Iron-26",
         "Iron-27",
-        "Iron-28"
+        "Iron-28",
+        "Iron-29"
       ]
     },
     "residentHomeVendors": {
@@ -2151,7 +2155,8 @@
           "Iron-25",
           "Iron-26",
           "Iron-27",
-          "Iron-28"
+          "Iron-28",
+          "Iron-29"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2374,7 +2379,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run lw291 once, reconcile the combined old/current controls and proceed directly to the fixed four-person Town on the identical Data tree. Distinguish merchant availability, actual use and crowding out.",
+      "next": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8830,6 +8835,16 @@
       "candidate": "ce6bf1f8",
       "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
       "registered": "lw291",
+      "release": false
+    },
+    "Iron-29": {
+      "utc": "2026-12-27T17:43:52Z",
+      "summary": "Retain the interrupted evidence collection",
+      "receipts": [
+        "lw291.json.gz"
+      ],
+      "verdict": "incomplete collector",
+      "registered": "lw292",
       "release": false
     }
   }

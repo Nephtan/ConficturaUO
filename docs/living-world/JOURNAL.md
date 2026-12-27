@@ -1677,3 +1677,7 @@ Both scheduled resident turns and the competing player-path sale reconciled. One
 ## 2026-12-27 17:41 UTC · Iron-28 · Protect legacy balances before ordinary play
 
 Registered lw291 one combined isolated regression. Lint 120 core, 6,766 script inputs, CLI 1,246 assertions and old lw287/288 playback passed. Keep pressure guards and one lab.
+
+## 2026-12-27 17:43 UTC · Iron-29 · Retain the interrupted evidence collection
+
+lw291 collection failed on obsolete seven-line check. Retained incomplete evidence and repaired output schema only. Retry the same combined check once as lw292.
