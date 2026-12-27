@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:31:39Z",
-  "resume": "M1-100. Run lw256 once under the single lease. Independently reconcile the original parent, both imports, cold custody and the rollback. No new miner, net draw or adoption.",
+  "updated": "2026-12-27T07:40:42Z",
+  "resume": "M1-101. Check the restored tool through a bounded ordinary ClassicUO purchase and cold custody. No enrollment, pricing, net draw, release or wider rollout.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-100. Run lw256 once under the single lease. Independently reconcile the original parent, both imports, cold custody and the rollback. No new miner, net draw or adoption.",
+      "next": "M1-101. Check the restored tool through a bounded ordinary ClassicUO purchase and cold custody. No enrollment, pricing, net draw, release or wider rollout.",
       "reports": [
         "E1",
         "E2",
@@ -324,7 +324,8 @@
         "M1-97",
         "M1-98",
         "M1-99",
-        "M1-100"
+        "M1-100",
+        "M1-101"
       ]
     },
     {
@@ -921,7 +922,8 @@
         "M1-97",
         "M1-98",
         "M1-99",
-        "M1-100"
+        "M1-100",
+        "M1-101"
       ]
     },
     "professionLivelihoods": {
@@ -1067,7 +1069,8 @@
         "M1-97",
         "M1-98",
         "M1-99",
-        "M1-100"
+        "M1-100",
+        "M1-101"
       ]
     },
     "residentExchange": {
@@ -1523,7 +1526,8 @@
         "M1-97",
         "M1-98",
         "M1-99",
-        "M1-100"
+        "M1-100",
+        "M1-101"
       ]
     },
     "cleanShutdown": {
@@ -2078,7 +2082,8 @@
         "M1-97",
         "M1-98",
         "M1-99",
-        "M1-100"
+        "M1-100",
+        "M1-101"
       ],
       "exposure": {
         "admission": 6,
@@ -2089,7 +2094,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-100. Run lw256 once under the single lease. Independently reconcile the original parent, both imports, cold custody and the rollback. No new miner, net draw or adoption.",
+      "next": "M1-101. Check the restored tool through a bounded ordinary ClassicUO purchase and cold custody. No enrollment, pricing, net draw, release or wider rollout.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -3011,7 +3016,7 @@
       "catalogBackout": "M1-98",
       "catalogCorrection": "M1-95",
       "catalogRolls": "M1-99",
-      "catalogTools": "M1-100"
+      "catalogTools": "M1-101"
     }
   },
   "failedRevisions": {
@@ -7215,6 +7220,68 @@
       ],
       "starts": 0,
       "adoption": false
+    },
+    "M1-101": {
+      "utc": "2026-12-27T07:40:42Z",
+      "summary": "A restored pickaxe counter and the limits of rollback",
+      "receipts": [
+        "lw256.json.gz"
+      ],
+      "state": "source-matched comparison passed, gameplay rollback open",
+      "source": "43b63cdf354323e6b432ecf91d122edb1ff06ae2",
+      "raw": "e9a76284b421d238da30ca26e7f9901821f22ca1bf35ecc68898e90e5bc703e2",
+      "builds": 5,
+      "boots": 6,
+      "unlistedUnchanged": 7,
+      "positions": [
+        [
+          65610,
+          47,
+          1
+        ],
+        [
+          65999,
+          17,
+          1
+        ]
+      ],
+      "parentFiles": 43,
+      "usableCounters": {
+        "original": 51,
+        "seeded": 33,
+        "ordered": 51
+      },
+      "added": {
+        "merchants": 30,
+        "pickaxe": [
+          22,
+          192
+        ],
+        "tongs": [
+          10,
+          87
+        ],
+        "woodenKite": [
+          8,
+          68
+        ]
+      },
+      "hidden": [
+        1590,
+        10494
+      ],
+      "ironInterest": {
+        "left": 15,
+        "entered": 11
+      },
+      "fallbackSoftwareAdded": [
+        1644,
+        10411
+      ],
+      "adoption": false,
+      "release": false,
+      "starts": 0,
+      "rejected": 67
     }
   }
 }

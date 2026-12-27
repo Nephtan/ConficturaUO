@@ -1473,3 +1473,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:31 UTC · M1-100 · One original tool save and two import readers
 
 [M1-100](MINING.md#m1-100--one-original-tool-save-and-two-import-readers). Registered a six-opening migration and original-source recovery check on the 87 actual tool merchants. The 1,119 CLI boundaries and observer anchors on all three source versions passed before play. M1-100. Run lw256 once under the single lease. Independently reconcile the original parent, both imports, cold custody and the rollback. No new miner, net draw or adoption.
+
+## 2026-12-27 07:40 UTC · M1-101 · A restored pickaxe counter and the limits of rollback
+
+[M1-101](MINING.md#m1-101--a-restored-pickaxe-counter-and-the-limits-of-rollback). lw256 retained all 44 pickaxe sellers. Restored 22 pickaxe lines, ten tongs and eight shield lines. Old software still rerolled after exact file recovery. M1-101. Check the restored tool through a bounded ordinary ClassicUO purchase and cold custody. No enrollment, pricing, net draw, release or wider rollout.
