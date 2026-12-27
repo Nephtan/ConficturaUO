@@ -1,0 +1,228 @@
+// Empty processes. Prepared locations, stock and offer age, actual checkout and recipe timers.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class DemandControl { public static void Rules() { BasketCases.LocalDemand("DemandControl"); } }
+    public static class DemandLocal { public static void Rules() { BasketCases.LocalDemand("DemandLocal"); } }
+    public static class DemandDistant { public static void Rules() { BasketCases.LocalDemand("DemandDistant"); } }
+    public static class DemandChanged { public static void Rules() { BasketCases.LocalDemand("DemandChanged"); } }
+
+    public static partial class BasketCases
+    {
+        private static void PriceChecks(ResidentMobile smith, ResidentRecord p, OreShop buyer,
+            IronIngot old, Tongs tongs, bool allow)
+        {
+            WorkLot lot = p.Lots.Find(l => l.Serial == old.Serial);
+            SettlementRecord payment = p.Transactions[2];
+            Check(lot.Source == "Listing" && lot.Cost == 0 && lot.Units == 1 && payment.Quantity == 9 &&
+                payment.Gold == 9 && payment.Item == old.Serial && tongs.UsesRemaining == 18, "paid remnant");
+            Estimate(smith, p, buyer, "paid-one", 10, 10, allow);
+            Estimate(smith, p, buyer, "not-whole", 7, 7, false);
+            Estimate(smith, p, buyer, "six", 6, 6, false);
+            Estimate(smith, p, buyer, "loss", 10, 12, false);
+            tongs.UsesRemaining = 6;
+            Estimate(smith, p, buyer, "wear-loss", 10, 10, false);
+            tongs.UsesRemaining = 7;
+            Estimate(smith, p, buyer, "wear-gain", 10, 10, allow);
+            tongs.UsesRemaining = 18;
+            double skill = smith.Skills.Blacksmith.Base;
+            smith.Skills.Blacksmith.Base = 0;
+            Estimate(smith, p, buyer, "risk", 10, 10, false);
+            smith.Skills.Blacksmith.Base = skill;
+            buyer.Open = false;
+            Estimate(smith, p, buyer, "denied", 10, 10, false);
+            buyer.Open = true;
+            lot.Cost = 9;
+            Estimate(smith, p, buyer, "unassigned", 10, 10, false);
+            lot.Cost = 0;
+            lot.Source = "Lesson";
+            Estimate(smith, p, buyer, "training", 10, 10, false);
+            lot.Source = "Listing";
+            payment.Quantity = 1;
+            Estimate(smith, p, buyer, "never-used", 10, 10, false);
+            payment.Quantity = 9;
+            payment.State = "Pending";
+            Estimate(smith, p, buyer, "pending", 10, 10, false);
+            payment.State = "Settled";
+            long stamp = payment.CreatedUtc;
+            payment.CreatedUtc = DateTime.UtcNow.AddHours(-2).Ticks;
+            Estimate(smith, p, buyer, "folding", 10, 10, false);
+            payment.CreatedUtc = stamp;
+            p.Transactions.RemoveAt(2);
+            Estimate(smith, p, buyer, "missing", 10, 10, false);
+            p.Transactions.Insert(2, payment);
+            p.Transactions.Add(payment.Snapshot());
+            Estimate(smith, p, buyer, "ambiguous", 10, 10, false);
+            p.Transactions.RemoveAt(p.Transactions.Count - 1);
+            long started = p.WorkStarts[0];
+            p.WorkStarts.Clear();
+            Estimate(smith, p, buyer, "no-work", 10, 10, false);
+            p.WorkStarts.Add(started);
+            while (p.WorkStarts.Count < CraftWork.AttemptLimit)
+                p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+            Estimate(smith, p, buyer, "at-limit", 10, 10, false);
+            p.WorkStarts.RemoveRange(1, p.WorkStarts.Count - 1);
+            Estimate(smith, p, buyer, "restored", 10, 10, allow);
+        }
+
+        private static void BuyIron(ResidentMobile miner, ResidentMobile smith, OreShop stop, OreShop buyer,
+            IronIngot parcel, bool first, bool allow, bool distant)
+        {
+            ResidentRecord a = ResidentRegistry.ActiveProfile(miner), b = ResidentRegistry.ActiveProfile(smith);
+            int sellers = a.Transactions.Count, buyers = b.Transactions.Count, n = parcel.Amount;
+            long left = TownTrade.Balance(miner), right = TownTrade.Balance(smith);
+            ResidentEconomy.StreetOffer ad = null;
+            Step(miner, delegate(ResidentRecord p)
+            {
+                DateTime when = DateTime.UtcNow;
+                bool posted = false;
+                ResidentEconomy.OfferStock(miner, p, when, ref posted);
+                ad = ResidentEconomy.OpenOffer(miner, when);
+                Check(posted && ad != null && ad.Parcel == parcel && ad.Stop == stop && ad.Price == n &&
+                    ad.CustomerAllowed(smith) && !ad.Mature(when), "public ask");
+                Boundaries(ad);
+            });
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(smith, p, Waypoint.For(stop)) == stop, "public counter");
+                bool waits = DailyLife.InputsHere(smith, p, stop, first);
+                Console.WriteLine("protected lot={0} n={1} waits={2} seller={3} buyer={4}",
+                    parcel.Serial, n, waits, left, right);
+                Check(waits == (allow || distant) && !ad.Mature(DateTime.UtcNow) && parcel.Parent == miner.Backpack &&
+                    a.Transactions.Count == sellers && b.Transactions.Count == buyers, "no early payment");
+            });
+            DateTime original = ad.Opened;
+            MatureAtCounter(ad, b);
+            for (int i = 0; i < b.WorkStarts.Count; ++i)
+                b.WorkStarts[i] -= (original - ad.Opened).Ticks;
+            if (distant)
+                buyer.MoveToWorld(new Point3D(2663, 3251, 0), smith.Map);
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(ad.Current(DateTime.UtcNow) && ad.Mature(DateTime.UtcNow), "prepared open minute");
+                bool bought = DailyLife.InputsHere(smith, p, stop, false);
+                Console.WriteLine("purchase n={0} distant={1} bought={2} seller={3} buyer={4}",
+                    n, distant, bought, TownTrade.Balance(miner), TownTrade.Balance(smith));
+                Check(bought == allow && TownTrade.Find(stop, typeof(IronIngot)).Amount == 65 &&
+                    a.Transactions.Count == sellers + (allow ? 1 : 0) && p.Transactions.Count == buyers + (allow ? 1 : 0) &&
+                    TownTrade.Balance(miner) == left + (allow ? n : 0) &&
+                    TownTrade.Balance(smith) == right - (allow ? n : 0), "one transaction");
+                if (!allow)
+                {
+                    Check(parcel.Parent == miner.Backpack && ad.Current(DateTime.UtcNow), "kept by seller");
+                    return;
+                }
+                SettlementRecord sale = a.Transactions[sellers], buy = p.Transactions[buyers];
+                Check(sale.Kind == "Sale" && buy.Kind == "Listing" && buy.State == "Settled" && sale.State == "Settled" &&
+                    sale.Counterparty == smith.Serial && buy.Counterparty == miner.Serial && sale.Item == parcel.Serial &&
+                    buy.Item == parcel.Serial && buy.Quantity == n && sale.Quantity == n && sale.Gold == n && buy.Gold == n &&
+                    buy.CreatedUtc == sale.CreatedUtc && buy.CreatedUtc >= ad.Opened.AddMinutes(1).Ticks &&
+                    buy.CreatedUtc < ad.Expires.Ticks && parcel.Parent == smith.Backpack && parcel.Amount == n &&
+                    !a.Lots.Exists(l => l.Serial == parcel.Serial) && p.Lots.Exists(l => l.Serial == parcel.Serial &&
+                        l.Source == "Listing" && l.Units == n && l.Cost == n) && !ad.Current(DateTime.UtcNow) &&
+                    !ResidentEconomy.Answer(smith, p, ad.Notice, DateTime.UtcNow), "paired handoff");
+            });
+        }
+
+        private static void SellShield(ResidentMobile smith, OreShop buyer, Tongs tongs,
+            IronIngot paid, IronIngot old, bool changed)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(smith);
+            int price = paid.Amount, uses = tongs.UsesRemaining, starts = p.WorkStarts.Count;
+            WorkshopOrders.Order plan = WorkshopOrders.Select(smith, p);
+            Check(plan.Stock == paid && plan.Outlay == price && plan.Recipe.ItemType == typeof(WoodenKiteShield) &&
+                (plan.Remainder != null) == (old != null), "paid batch");
+            if (old != null)
+            {
+                smith.ToolBatch = null;
+                Check(WorkshopOrders.Next(smith, p, 0) == WorkRoute.Need.Smithy && smith.ToolBatch != null &&
+                    smith.ToolBatch.Stock == paid && smith.ToolBatch.Remainder != null, "reselected after losing plan");
+            }
+            Point3D counter = smith.Location;
+            Waypoint bench = null;
+            foreach (Waypoint site in Waypoint.Terrain(smith.Map, 2150, 307))
+                if (site.Purpose == SiteUse.Forge)
+                    bench = site;
+            foreach (Point3D stand in bench.Approaches())
+                if (Waypoint.Workshop(smith.Map, stand))
+                {
+                    smith.MoveToWorld(stand, smith.Map);
+                    break;
+                }
+            if (changed)
+            {
+                Step(smith, delegate(ResidentRecord q)
+                {
+                    Errands.Arrive(smith, q, bench, DateTime.UtcNow, false);
+                    Check(CraftWork.Busy(smith), "started before changed proof");
+                });
+                p.Transactions[2].Gold++;
+                WaitCraft(smith);
+                Check(p.WorkStarts.Count == starts+1 && tongs.UsesRemaining == uses && paid.Amount == 10 &&
+                    paid.Parent == smith.Backpack && old.Parent == smith.Backpack && old.Amount == 1 &&
+                    !p.Lots.Exists(l => l.Source == "Craft") && p.Lots.Exists(l => l.Serial == paid.Serial &&
+                    l.Cost == 10), "changed evidence interrupted");
+                Console.WriteLine("interrupted left=11 uses={0} starts={1} pendingCost=10", uses, p.WorkStarts.Count);
+                return;
+            }
+            Make(smith, p, bench, false);
+            Item shield = WorkRoute.SaleItem(smith, p);
+            int prior = old == null || old.Deleted ? 0 : old.Amount;
+            int left = smith.Backpack.GetAmount(typeof(IronIngot));
+            Check(shield is WoodenKiteShield && left == price+(old == null ? 0 : 1)-8 &&
+                paid.Parent == smith.Backpack && paid.Amount + prior == left && p.WorkStarts.Count == starts+1 &&
+                tongs.UsesRemaining == uses-1 && p.Lots.Exists(l => l.Source == "Craft" && l.Serial == shield.Serial &&
+                l.Cost == price) && p.Lots.Exists(l => l.Serial == paid.Serial && l.Source == "Listing" &&
+                l.Cost == 0 && l.Units == paid.Amount) && p.Lots.FindAll(l => l.Cost > 0).Count == 1, "one cost");
+            long balance = TownTrade.Balance(smith);
+            smith.MoveToWorld(counter, smith.Map);
+            Step(smith, delegate(ResidentRecord q)
+            {
+                Waypoint site = Waypoint.For(buyer);
+                Check(TownTrade.Browse(smith, p, site) == buyer, "output counter");
+                WorkRoute.Deliver(smith, p, site);
+            });
+            SettlementRecord sale = p.Transactions[p.Transactions.Count-1];
+            Check(sale.Kind == "Sale" && sale.Counterparty == buyer.Serial && sale.Item == shield.Serial &&
+                sale.Gold > price && shield.Deleted && TownTrade.Balance(smith) == balance+sale.Gold &&
+                !p.Lots.Exists(l => l.Cost > 0), "finished product payment");
+            Console.WriteLine("shield paidLot={0} cost={1} oldLeft={2} paidLeft={3} uses={4} receipt={5} cash={6}",
+                paid.Serial, price, prior, paid.Amount, tongs.UsesRemaining, sale.Gold, TownTrade.Balance(smith));
+        }
+
+        public static void LocalDemand(string name)
+        {
+            Morning();
+            bool trial = name != "DemandControl", far = name == "DemandDistant";
+            Check(WorkshopOrders.Remainder.Enabled && WorkshopOrders.Remainder.PaidUnit == trial &&
+                DeferredSale.Enabled, "fixed baseline");
+            ResidentMobile miner, smith;
+            IronIngot nine = new IronIngot(9);
+            OreShop buyer = InputSupply(nine, out miner, out smith);
+            OreShop stop = new OreShop("OreNoLead");
+            stop.MoveToWorld(new Point3D(2689, 3268, 0), smith.Map);
+            Tongs tool = null;
+            Step(smith, delegate(ResidentRecord p)
+            {
+                tool = Outfit(smith, p, buyer);
+                tool.UsesRemaining = 19;
+                smith.Skills.Blacksmith.Base = 51.1;
+            });
+            BuyIron(miner, smith, stop, buyer, nine, true, true, false);
+            SellShield(smith, buyer, tool, nine, null, false);
+            Step(smith, delegate(ResidentRecord p) { PriceChecks(smith, p, buyer, nine, tool, trial); });
+            IronIngot ten = new IronIngot(10);
+            Step(miner, delegate(ResidentRecord p) { Own(miner, p, ten, "Smelt"); });
+            BuyIron(miner, smith, stop, buyer, ten, false, trial && !far, far);
+            if (trial && !far)
+                SellShield(smith, buyer, tool, ten, nine, name == "DemandChanged");
+            Check(TownTrade.Find(buyer, typeof(IronIngot)).Amount == 65, "no retail substitution");
+            Console.WriteLine(name + " verified");
+        }
+    }
+}

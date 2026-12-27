@@ -5,16 +5,42 @@ using Server.Items;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
+    internal sealed partial class TradeBook
+    {
+        // Allows folds old entries inside payment. Do not rely on one that would be lost there.
+        internal static bool CurrentListing(SettlementRecord row, long now)
+        {
+            return Valid(row) && row.State == "Settled" && row.Kind == "Listing" &&
+                !String.IsNullOrEmpty(row.Id) && ((Serial)row.Counterparty).IsMobile &&
+                row.CreatedUtc > now - Retention && row.CreatedUtc <= now;
+        }
+    }
+
     internal static partial class WorkshopOrders
     {
         internal sealed class Remainder
         {
             internal static readonly bool Enabled = Environment.GetEnvironmentVariable("LW_REMNANT") == "1";
+            internal static readonly bool PaidUnit = Enabled && Environment.GetEnvironmentVariable("LW_PAID_UNIT") == "1";
             private readonly List<Item> m_Items = new List<Item>();
             private readonly List<int> m_Before = new List<int>();
+            private SettlementRecord m_Receipt;
             internal int Units;
 
-            // Only the buyer's ordinary, traceable, self-smelted pieces are interchangeable.
+            // Cost zero is meaningful only after a paid, partly used lot has funded a previous piece.
+            private static SettlementRecord Spent(ResidentRecord person, WorkLot lot, Item item)
+            {
+                if (!PaidUnit || lot.Source != "Listing" || lot.Units != 1 || lot.Cost != 0 ||
+                    lot.MadeUtc > DateTime.UtcNow.Ticks || lot.Type != typeof(IronIngot).FullName)
+                    return null;
+                SettlementRecord bill = person.Transactions.FindLast(r => r.Item == lot.Serial);
+                if (!TradeBook.CurrentListing(bill, DateTime.UtcNow.Ticks) || bill.Counterparty == person.Serial ||
+                    ListedInput(lot, item, bill) != item || !person.WorkStarts.Exists(t => t >= lot.MadeUtc) ||
+                    person.Transactions.Exists(r => r != bill && r.Item == lot.Serial && r.Kind == "Listing"))
+                    return null;
+                return bill;
+            }
+
             // The candidate parcel must provide a whole recipe independently of these.
             internal static Remainder Find(ResidentMobile body, ResidentRecord person, int extra, int paid)
             {
@@ -24,12 +50,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 Remainder result = new Remainder();
                 foreach (WorkLot lot in person.Lots)
                 {
-                    if (lot.Serial == paid || lot.Source != "Smelt" || lot.Cost != 0 ||
+                    if (lot.Serial == paid || lot.Cost != 0 ||
                         lot.Type != typeof(IronIngot).FullName || lot.MadeUtc > DateTime.UtcNow.Ticks)
                         continue;
                     Item item = WorkLots.SmallPiece(body, person, lot);
                     if (item == null || !PlainMaterial(item) || result.m_Items.Contains(item))
                         continue;
+                    if (lot.Source != "Smelt")
+                    {
+                        SettlementRecord bill = extra == 1 ? Spent(person, lot, item) : null;
+                        if (bill == null)
+                            continue;
+                        result.m_Receipt = bill.Snapshot();
+                    }
                     result.m_Items.Add(item);
                     result.m_Before.Add(item.Amount);
                     result.Units += item.Amount;
@@ -53,9 +86,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     Item item = m_Items[i];
                     WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
-                    if (lot == null || lot.Source != "Smelt" || lot.Cost != 0 || item.Amount != m_Before[i] ||
+                    if (lot == null || lot.Cost != 0 || item.Amount != m_Before[i] ||
                         item == parcel || WorkLots.SmallPiece(body, person, lot) != item || !PlainMaterial(item))
                         return false;
+                    if (m_Receipt == null)
+                    {
+                        if (lot.Source != "Smelt")
+                            return false;
+                    }
+                    else
+                    {
+                        SettlementRecord previous = Spent(person, lot, item);
+                        if (previous == null || previous.Id != m_Receipt.Id || previous.Gold != m_Receipt.Gold ||
+                            previous.Quantity != m_Receipt.Quantity || previous.CreatedUtc != m_Receipt.CreatedUtc ||
+                            previous.Counterparty != m_Receipt.Counterparty || previous.Tax != m_Receipt.Tax)
+                            return false;
+                    }
                 }
                 return true;
             }

@@ -126,11 +126,15 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service", "mixed-return", "mixed-work"):
+        if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
+                            "mixed-return", "mixed-work", "local-demand"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
             meta["cases"] = delivery.controls(lab, inputs, inputs_check)
+            if inputs_check == "local-demand":
+                inputs["DemandChecks"] = (lab.here / "DemandChecks.cs.txt").read_bytes()
+                meta["cases"] = ["DemandControl", "DemandLocal", "DemandDistant", "DemandChanged"]
             if inputs_check == "cold-service":
                 import cold_gap
                 cold_gap.install(lab, meta, files)
@@ -218,9 +222,11 @@ def execute(lab, info, compiler, env):
             enabled, limited = meta.get("flow", {}).get("settings", {}).get(case, ("0", "0"))
             settings = dict(env, LW_RECOVER=enabled, LW_LIMIT=limited)
             if "ironInputs" in meta:
-                settings.update(LW_ASK="1", LW_REMNANT="0" if case.endswith("Control") else "1")
+                settings.update(LW_ASK="1", LW_REMNANT="0" if case.endswith("Control") else "1", LW_PAID_UNIT="0")
             if "deferSale" in meta:
                 settings.update(LW_REMNANT="1", LW_DEFER="0" if case.endswith("Control") else "1")
+            if "DemandChecks.cs" in meta["stages"]:
+                settings.update(LW_DEFER="1", LW_PAID_UNIT="0" if case == "DemandControl" else "1")
             if "ironLots" in meta:
                 settings["LW_ASK"] = "1"
                 settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"

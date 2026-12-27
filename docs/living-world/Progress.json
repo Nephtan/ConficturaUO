@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:12:15Z",
-  "resume": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
+  "updated": "2026-12-27T02:21:28Z",
+  "resume": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
+      "next": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
       "reports": [
         "E1",
         "E2",
@@ -296,7 +296,8 @@
         "M1-69",
         "M1-70",
         "M1-71",
-        "M1-72"
+        "M1-72",
+        "M1-73"
       ]
     },
     {
@@ -865,7 +866,8 @@
         "M1-68",
         "M1-69",
         "M1-70",
-        "M1-71"
+        "M1-71",
+        "M1-73"
       ]
     },
     "professionLivelihoods": {
@@ -988,7 +990,8 @@
         "M1-69",
         "M1-70",
         "M1-71",
-        "M1-72"
+        "M1-72",
+        "M1-73"
       ]
     },
     "residentExchange": {
@@ -1039,7 +1042,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-71"
+        "M1-71",
+        "M1-73"
       ]
     },
     "residentHomeVendors": {
@@ -1261,7 +1265,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-71"
+        "M1-71",
+        "M1-73"
       ]
     },
     "restoreRollback": {
@@ -1393,7 +1398,8 @@
         "M1-69",
         "M1-70",
         "M1-71",
-        "M1-72"
+        "M1-72",
+        "M1-73"
       ]
     },
     "cleanShutdown": {
@@ -1920,7 +1926,8 @@
         "M1-69",
         "M1-70",
         "M1-71",
-        "M1-72"
+        "M1-72",
+        "M1-73"
       ],
       "exposure": {
         "admission": 6,
@@ -1931,7 +1938,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
+      "next": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2499,14 +2506,21 @@
         "endToEnd": false
       },
       "localDemand": {
-        "state": "component first",
-        "require": [
-          "proved paid remainder",
-          "intact new parcel",
-          "positive expected value from reachable shop at checkout",
-          "full cost once",
-          "independent review"
-        ]
+        "state": "prepared positive and three controls",
+        "nativePaymentsSecond": [
+          0,
+          10,
+          0,
+          10
+        ],
+        "actualOutputSecond": [
+          0,
+          21,
+          0,
+          0
+        ],
+        "independentReview": "requested",
+        "adopted": false
       }
     }
   },
@@ -5703,6 +5717,20 @@
       "invalid": 420,
       "accepted": 3090,
       "oldStopsRemain": true
+    },
+    "M1-73": {
+      "utc": "2026-12-27T02:21:28Z",
+      "summary": "A paid ingot beside a full batch",
+      "receipts": [
+        "lw237.json.gz",
+        "lw238.json.gz"
+      ],
+      "logic": "2fc7e511996adc5b65d6d7c9b12a6196218fd51697f2b334cdb3eac584062f03",
+      "first": "setup failed",
+      "controls": 4,
+      "passed": 4,
+      "ordinary": 0,
+      "qualified": 0
     }
   }
 }

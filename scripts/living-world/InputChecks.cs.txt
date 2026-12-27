@@ -350,9 +350,8 @@ namespace ConficturaLab
                 tongs.UsesRemaining, TownTrade.Balance(worker));
         }
 
-        public static void InputSale(bool enabled)
+        private static OreShop InputSupply(IronIngot parcel, out ResidentMobile producer, out ResidentMobile worker)
         {
-            Morning();
             PlayerMobile manager = new PlayerMobile();
             manager.AccessLevel = AccessLevel.Administrator;
             manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
@@ -361,10 +360,6 @@ namespace ConficturaLab
             manager.Internalize();
             smith.Hunger = miner.Hunger = smith.Thirst = miner.Thirst = 20;
             OreShop first = InputCounter(miner);
-            IronIngot parcel = new IronIngot(10);
-            IronIngot one = new IronIngot(1);
-            ResidentRecord a = ResidentRegistry.ActiveProfile(miner);
-            ResidentRecord b = ResidentRegistry.ActiveProfile(smith);
             Step(miner, delegate(ResidentRecord p)
             {
                 Check(ResidentEconomy.Establish(miner, p), "producer");
@@ -385,6 +380,20 @@ namespace ConficturaLab
             first.Internalize();
             OreShop shop = InputCounter(smith);
             miner.MoveToWorld(new Point3D(2690, 3268, 0), smith.Map);
+            producer = miner;
+            worker = smith;
+            return shop;
+        }
+
+        public static void InputSale(bool enabled)
+        {
+            Morning();
+            ResidentMobile miner, smith;
+            IronIngot parcel = new IronIngot(10);
+            IronIngot one = new IronIngot(1);
+            OreShop shop = InputSupply(parcel, out miner, out smith);
+            ResidentRecord a = ResidentRegistry.ActiveProfile(miner);
+            ResidentRecord b = ResidentRegistry.ActiveProfile(smith);
             Tongs tongs = null;
             Step(smith, delegate(ResidentRecord p)
             {

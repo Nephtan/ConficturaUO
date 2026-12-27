@@ -1361,3 +1361,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:12 UTC · M1-72 · Keep every charged start across a cut
 
 [M1-72](MINING.md#m1-72--keep-every-charged-start-across-a-cut). The unfinished jobs remain blocked. The per-start verifier passed the native and altered histories. Jeremy approved the bounded new demand approach through Scout. M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.
+
+## 2026-12-27 02:21 UTC · M1-73 · A paid ingot beside a full batch
+
+[M1-73](MINING.md#m1-73--a-paid-ingot-beside-a-full-batch). lw237 failed before setup. lw238 passed four sterile controls. Only a genuine accessible buyer justified the additional intact purchase. Keep original starts and M1 open. M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.
