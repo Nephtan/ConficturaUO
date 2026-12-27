@@ -341,6 +341,78 @@ def productive_returns(trial, work, m, cold):
                 heldCosts=unpaid, heldBirths=origins)
 
 
+def retail_flow(proof, stages, boots):
+    """Bound fungible re-use within a single stock clock. A sale has no retail child ID."""
+    spent = archived = 0
+    refusals, periods, debits = [], {}, {}
+    for b, stage in zip(boots, stages):
+        # Training is a rolling gross limit. Only the prepared child actually folded these bills.
+        if b["prepared"] and b["index"] == 3:
+            assert spent == 60
+            spent, archived = 0, spent
+        stream = rows(b)
+        for x in stream:
+            if x[1:3] != ["cash", "530"] or x[3] == "before" or x[4] != "Training":
+                continue
+            assert x[5] == "65610" and x[7] == "IronIngot" and int(x[9]) == 5 * int(x[8]) and x[10] == "0"
+            total = spent + int(x[9])
+            if x[3] == "refused":
+                assert total > 60
+                refusals.append((b["index"], int(x[0]), spent, int(x[9])))
+            else:
+                assert x[3] == "after" and total <= 60
+                spent = total
+        if b["save"]:
+            book = b["book"]["people"]["530"]
+            assert sum(x[5] for x in book["live"] if x[1] == "Training") == spent
+            assert book["total"].get("Training", [0, 0])[1] == archived
+        state = stage["ironOrder"]
+        for r in state["receipts"]:
+            assert r["shop"] == 65610
+            stamp, mode, stock, capacity, remaining = r["prior"]
+            s = periods.setdefault(stamp, Counter(opening=stock, closing=stock))
+            assert s["closing"] == stock and s["opening"] == capacity
+            s["closing"] = r["after"][2]
+            if r["retail"]:
+                assert r["actor"] == 530 and r["kind"] == "Training" and -r["liquid"] == 5*r["retail"]
+                key = b["index"], r["item"]
+                assert key not in debits
+                possible = min(s["fill"] - s["possible"], r["retail"])
+                s["possible"] += possible
+                s["withdrawn"] += r["retail"]
+                debits[key] = r["retail"], possible, stamp
+            else:
+                assert r["actor"] == 521 and r["kind"] == "Sale"
+                s["fill"] += r["fill"]
+                s["surplus"] += r["surplus"]
+            # These observed withdrawals could all have come from that opening alone.
+            assert s["withdrawn"] <= s["opening"]
+            assert s["opening"] + s["fill"] == s["closing"] + s["withdrawn"]
+
+    for job in proof["consumedBySmith"]["attempts"]:
+        for x in job["inputs"]:
+            if x["source"] != "shop/Training":
+                continue
+            units, possible, stamp = debits.pop((job["boot"], x["item"]))
+            assert x["provider"] == 65610 and units == x["consumed"] == x["units"] and x["basis"] == 5
+            s = periods[stamp]
+            if job["settlement"]:
+                assert job["settlement"]["kind"] == "Recovery" and not possible
+                s["recoveredUnits"] += units
+                s["recoveredGold"] += job["settlement"]["paid"]
+            elif job["completed"]:
+                s["stored"] += units
+                s["possibleStored"] += possible
+            else:
+                s["lost"] += units
+                s["possibleLost"] += possible
+    assert not debits and sum(s["withdrawn"] for s in periods.values()) * 5 == spent + archived
+    for s in periods.values():
+        assert s["recoveredUnits"] + s["stored"] + s["lost"] == s["withdrawn"]
+        assert s["possibleStored"] + s["possibleLost"] == s["possible"]
+    return dict(intervals=list(periods.values()), refusals=refusals)
+
+
 def enrollment(trial):
     """Keep the admission, all paid lots, both cold cuts and the unpaid tail of each path."""
     proof = audit_path(trial)
@@ -391,6 +463,7 @@ def enrollment(trial):
     expected = -43 if trial["args"]["label"] == "lw243" else (-85 if work[3]["prepared"] else -36)
     buyers = customers(proof, work, cold, expected)
     return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
+                retail=retail_flow(proof, t["stages"], trial["boots"]),
                 returns=productive_returns(trial, work, m, cold),
                 workshop=closing_costs(proof, work, cold),
                 shieldPayments=buyers, toolCosts=cost_references(proof, work, cold) if expected == -85 else None,
@@ -505,6 +578,37 @@ def miner_prices(data, number):
     return sorted((reference, price, count) for (reference, price), count in calls.items())
 
 
+def clearance(boots):
+    """What room can this smith's remaining practice alone create for the last whole seven?"""
+    live, held, shops = 0, None, set()
+    calls = Counter()
+    for b in boots:
+        for v in rows(b):
+            if v[1:5] == ["cash", "530", "after", "Training"]:
+                live += int(v[9])
+            if v[1] == "ironorder" and v[3] == "65610":
+                assert v[7] == "deficit" and v[9:11] == ["65", "0"]
+                held = int(v[8])
+            if v[1:3] != ["bid", "521"] or v[5:8] != ["1073756618", "IronIngot", "7"]:
+                continue
+            shops.add(v[3])
+            assert not int(v[8])
+            assert v[9] == ("insufficientRoom" if v[3] == "65610" else "noSellableLine")
+            # Bounds only. The practice limit does not price peer or profitable orders.
+            assert (held, live) in ((64, 50), (63, 55))
+            assert (65 - held) + (60 - live) // 5 == 3
+            calls[b["save"], v[9]] += 1
+    end = next(int(v[3]) for v in rows(boots[-1]) if v[1:3] == ["stamp", "end"])
+    person = boots[-2]["book"]["people"]["530"]
+    stamps = [x[7] for x in person["live"] if x[1] == "Training"]
+    assert "Training" not in person["total"] and len(stamps) == 5 and live == 55
+    assert end - min(stamps + person["starts"]) < 7200*10**7 and len(person["starts"]) == 12
+    assert len(shops) == 24 and calls == {(True, "insufficientRoom"): 218, (True, "noSellableLine"): 563,
+                                          (False, "insufficientRoom"): 1, (False, "noSellableLine"): 11}
+    return dict(shops=len(shops), working=calls[True, "insufficientRoom"] + calls[True, "noSellableLine"],
+                cold=calls[False, "insufficientRoom"] + calls[False, "noSellableLine"], practiceBound=3)
+
+
 def last_parcel(trial):
     """Separate the cost test from a protected offer and an exhausted workshop."""
     work = through_save(trial)["boots"]
@@ -550,7 +654,8 @@ def last_parcel(trial):
     seven = ordinary_lines(7)
     assert len(seven) == 10 and max(seven.values()) == 7
     assert "WoodenKiteShield" not in seven and ordinary_lines(8)["WoodenKiteShield"] == 17
-    return dict(clocks=clocks, startsAtPublication=at_open, calls=calls, unobservedBid=True, replacement=False)
+    return dict(clocks=clocks, startsAtPublication=at_open, calls=calls, unobservedBid=True, replacement=False,
+                room=clearance(trial["boots"]))
 
 
 def approaches(boots, walks):
@@ -675,6 +780,11 @@ def check(folder):
             note["next"] = first_trip(walks[6], boots[6], 1073760320, 22, 357020, 10)
             trial = arms["prepared"]
             other = note["prepared"] = enrollment(trial)
+            assert other["retail"]["intervals"][:1] == control["retail"]["intervals"]
+            assert other["retail"]["refusals"][:2] == control["retail"]["refusals"]
+            assert len(other["retail"]["refusals"]) == 7
+            first, due = other["retail"]["intervals"]
+            assert (first["possible"], due["possible"], due["possibleLost"]) == (2, 7, 3)
             assert (other["net"], other["charges"], other["filled"], other["surplus"]) == (114, 78, 22, 64)
             assert other["prior"] == [(1073756194, 1073772574), (1073756991, 1073756554)]
             assert other["copper"] == 32 and sum(x[2] for x in other["peer"]) == 30
@@ -687,6 +797,9 @@ def check(folder):
             assert len(arms) == 1 and not control["prior"] and control["held"] == {1073756618: 7}
             assert (control["net"], control["charges"], control["filled"], control["surplus"]) == (15, 41, 9, 0)
             assert control["peer"] == [(1073761113, 10, 10), (1073777367, 8, 8)]
+            assert len(control["retail"]["refusals"]) == 3
+            single, = control["retail"]["intervals"]
+            assert single["withdrawn"] == 11 and single["possible"] == single["possibleStored"] == 2
             note["first"] = first_trip(walks[1], boots[1], 1073756646, 12, 75527, 2)
             note["last"] = last_parcel(arms["control"])
     return result

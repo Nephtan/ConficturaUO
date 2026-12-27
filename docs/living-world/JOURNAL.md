@@ -1529,3 +1529,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:24 UTC · M1-114 · The second check at the market
 
 [M1-114](MINING.md#m1-114--the-second-check-at-the-market). lw262, both prepared trips passed. One 2g peer purchase and a 17g shield sale when the outlet remained accessible. Lost outlet left the listing intact and the smith bought one unit at that market for practice. No adoption or new life. M1-114. Reconcile actual shelf withdrawals and downstream use around the lw242 and lw243 mining sales from existing records. Keep shop surplus, fungible fills and paid use distinct. M1-91 remains a decision for Jeremy. No new enrollment, rule change, pressure exception or widening.
+
+## 2026-12-27 09:33 UTC · M1-115 · What generated the iron shortage
+
+[M1-115](MINING.md#m1-115--what-generated-the-iron-shortage). Reconciled 35 paid practice units, 31 actual fills and 64 surplus. Zero to eleven units could have been withdrawn after those fills. No commercial use demonstrated through retail. At seven, even the remaining practice budget could create at most three total places. M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.

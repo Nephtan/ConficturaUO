@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T09:24:26Z",
-  "resume": "M1-114. Reconcile actual shelf withdrawals and downstream use around the lw242 and lw243 mining sales from existing records. Keep shop surplus, fungible fills and paid use distinct. M1-91 remains a decision for Jeremy. No new enrollment, rule change, pressure exception or widening.",
+  "updated": "2026-12-27T09:33:06Z",
+  "resume": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-114. Reconcile actual shelf withdrawals and downstream use around the lw242 and lw243 mining sales from existing records. Keep shop surplus, fungible fills and paid use distinct. M1-91 remains a decision for Jeremy. No new enrollment, rule change, pressure exception or widening.",
+      "next": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
       "reports": [
         "E1",
         "E2",
@@ -338,7 +338,8 @@
         "M1-111",
         "M1-112",
         "M1-113",
-        "M1-114"
+        "M1-114",
+        "M1-115"
       ]
     },
     {
@@ -949,7 +950,8 @@
         "M1-111",
         "M1-112",
         "M1-113",
-        "M1-114"
+        "M1-114",
+        "M1-115"
       ]
     },
     "professionLivelihoods": {
@@ -1109,7 +1111,8 @@
         "M1-111",
         "M1-112",
         "M1-113",
-        "M1-114"
+        "M1-114",
+        "M1-115"
       ]
     },
     "residentExchange": {
@@ -1186,7 +1189,8 @@
         "M1-111",
         "M1-112",
         "M1-113",
-        "M1-114"
+        "M1-114",
+        "M1-115"
       ]
     },
     "residentHomeVendors": {
@@ -2152,7 +2156,8 @@
         "M1-111",
         "M1-112",
         "M1-113",
-        "M1-114"
+        "M1-114",
+        "M1-115"
       ],
       "exposure": {
         "admission": 6,
@@ -2163,7 +2168,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-114. Reconcile actual shelf withdrawals and downstream use around the lw242 and lw243 mining sales from existing records. Keep shop surplus, fungible fills and paid use distinct. M1-91 remains a decision for Jeremy. No new enrollment, rule change, pressure exception or widening.",
+      "next": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3097,7 +3102,8 @@
       "approaches": "M1-109",
       "wholeDebit": "M1-111",
       "productiveReturns": "M1-112",
-      "marketReturn": "M1-114"
+      "marketReturn": "M1-114",
+      "retailUse": "M1-115"
     }
   },
   "failedRevisions": {
@@ -7791,6 +7797,45 @@
       },
       "mutations": 13,
       "renewalCredit": false
+    },
+    "M1-115": {
+      "utc": "2026-12-27T09:33:06Z",
+      "summary": "What generated the iron shortage",
+      "receipts": [],
+      "sources": [
+        242,
+        243
+      ],
+      "retail": 35,
+      "practiceGold": 175,
+      "fill": 31,
+      "surplus": 64,
+      "possibleUse": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "trainingUse": {
+        "recovery": 15,
+        "stored": 14,
+        "lost": 6
+      },
+      "refused": 10,
+      "roomAtSeven": 3,
+      "shops": 24,
+      "working": 781,
+      "cold": 12,
+      "rejections": 35,
+      "ruleChange": false
     }
   }
 }
