@@ -15,7 +15,8 @@ def install(lab, meta, files, bind=False):
         files.append(lab.stage / root / "LWColdGap.cs")
 
     def edit(name, changes):
-        key = root / (name + ".cs" if "/" in name or name == "LWTown" else "Custom/Shardfolk/" + name + ".cs")
+        key = root / (name + ".cs" if "/" in name or name in ("LWTown", "LWIronInputs")
+                      else "Custom/Shardfolk/" + name + ".cs")
         path = lab.safe(lab.stage / key)
         if files is not None and not path.exists():
             original = lab.root / key
@@ -35,6 +36,8 @@ def install(lab, meta, files, bind=False):
         return text, "LW.ColdGap.Cutoff(" + text + ")", count
 
     edit("TradeBook", [cutoff("now - Retention", 4), cutoff("now - Hour", 2)])
+    if "ironInputs" in meta:
+        edit("LWIronInputs", [cutoff("now - Retention")])
     edit("MerchantWork", [cutoff("DateTime.UtcNow.AddHours(-1).Ticks", 2)])
     edit("CraftWork", [cutoff("now.AddHours(-2).Ticks", 2)])
     edit("GatheredCloth", [cutoff("now.AddHours(-2).Ticks")])

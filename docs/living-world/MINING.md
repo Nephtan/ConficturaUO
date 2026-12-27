@@ -1394,3 +1394,26 @@ The miner first acquired a shovel, then sold ten to a different shop to establis
 **Second pass.** Matched both receipt envelopes, script and fixture hashes, rejoined both physical serials, recomputed all balances from 987 and 998 and actual bills, subtracted eight and one use per product. First shield paid 17g in the distant case and 21g elsewhere. Compare the attempted second payment to each opening wallet, never infer a lost profit from that 4g. At a plain 17g bid, one held valued at 5g, 10g new cost, 13/18 wear, conservative expected margin 1.2778g. At seven uses +0.1429, six uses negative. Rejected six, seven, price 12, skill loss, denied access, unfinished cost, training, same quantity, pending, due to fold, missing, duplicate, no prior work and full history. No hidden partial order. No measured population effect.
 
 **Open challenge before any ordinary comparison.** Verify the opposite native debit order, current terms falling below cost at service, and compatibility with both prepared and real historical expiry. [TradeBook](../../Data/Scripts/Custom/Shardfolk/TradeBook.cs) can fold a bill inside payment. The new check must follow that exact cutoff on every staged path. Recheck existing stall and occupational controls. Hold until independent review. Roll back these disposable files to 767b2b4d. No change to Data, old receipts, timers, prices, limits, P13 or P14.
+
+## M1-74 · Pay once and keep the old receipt current
+
+[lw239](evidence/lw239.json.gz) passed nine of nine prepared cases. [lw240](evidence/lw240.json.gz) passed seven of seven compatibility cases. Legacy x86 with 120 core and 6,787 / 6,786 script inputs respectively. Repeat with `python -B scripts/living-world/lint.py --local-demand NEW_LABEL` and `--local-compat` using different fresh numeric lw labels. Sterile processes only. No listener, frozen world, new enrollment or production change. Roll back the disposable study through M1-73 to 767b2b4d if retired.
+
+**Correction.** [IronInputs](../../scripts/living-world/IronInputs.cs.txt) skips unrelated lots before item checks. [cold_gap.py](../../scripts/living-world/cold_gap.py) applies exactly the TradeBook retention cutoff to its prior bill too. Do not use abd453c2 for a prepared return. [ColdChecks](../../scripts/living-world/ColdChecks.cs.txt) distinguishes one tick before and at the native two-hour edge, pre-cut evidence already due at return and post-cut inputs aging normally. 210 deadline cases and rejection of double advance. No elapsed work, payment or new rights. Both receipts pin raw logic `637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc` and the staged prepared version `5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8`. The [runner](../../scripts/living-world/components.py) added an explicit per-case mode map for lw240. In lw239 the Demand cases selected the same settings by name and ColdBoundary only exercised the cutoff.
+
+**Two passes.** [DemandChecks](../../scripts/living-world/DemandChecks.cs.txt) repeats the protected whole nine, paid use and sale before ten. Rejoined lot serials, both bills, transfer and cash from 987/998. Independently debited eight ingots and one charge for each product. With the prior input, 17g plain less the entire 10g, 5g reference and 13/18 wear leaves +1.2778g at full chance. 15g loses. The estimate is distinct from actual settlement. The independent reviewer verified both orders and payment once.
+
+| Second opportunity | New payment | Second shield | Smith / miner cash | Smith's remaining iron and uses |
+|---|---:|---:|---:|---|
+| Original handling | 0 | none | 995 / 1,007 | 1 and 18 |
+| Old first | 10 | 17 | 1,006 / 1,017 | 3 new and 17 |
+| New first | 10 | 21 | 1,010 / 1,017 | 1 old + 2 new and 17 |
+| Paid history changed during work | 10 | interrupted | 989 / 1,017 | all 11 and 18, new basis 10 intact |
+| Counter moved, bid fell to 15 or capacity lost | 0 each | none | 995 / 1,007 | 1 and 18 |
+| Old receipt due to archive | 0 | none | 999 / 1,007 | 1 and 18 |
+
+First shield paid 17 or 21. Refusals kept the ten with the miner and listing open. Both genuine debit orders charged 10 once. The three held after either successful second craft belong to the smith. No evidence here for the miner's next work.
+
+**Compatibility.** Self-smelted stock, personal and taxed vendors, rebuilding after interruption with the 10g still attributed, immediate vs prepared work and mixed cargo all passed. The mixed case kept copper and fragment through a four-iron peer sale and returned to a Mountain objective. No new charged yield inferred. Raw receipt SHA-256 `ec0d5fd0ff4f0bb604ab4974337d9d4680b6419e03a89e6f27e598404be52a70` and `51946ae8b1b962d4feeaad8e51b2df0badb332f81a5d857e5137ed66e9b1eda1`.
+
+**Next condition from independent review.** Separate LW_PAID_UNIT from LW_REMNANT on every boot and cold read. A valued quantity can be self-smelted. Verify the actual prior purchased lot and charged use, then the distinct whole payment and subsequent custody. Preserve both obligations to demonstrate earned tool renewal and further paid output independently.

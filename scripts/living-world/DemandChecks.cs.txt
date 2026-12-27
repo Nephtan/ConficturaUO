@@ -11,6 +11,10 @@ namespace ConficturaLab
     public static class DemandLocal { public static void Rules() { BasketCases.LocalDemand("DemandLocal"); } }
     public static class DemandDistant { public static void Rules() { BasketCases.LocalDemand("DemandDistant"); } }
     public static class DemandChanged { public static void Rules() { BasketCases.LocalDemand("DemandChanged"); } }
+    public static class DemandReverse { public static void Rules() { BasketCases.LocalDemand("DemandReverse"); } }
+    public static class DemandReprice { public static void Rules() { BasketCases.LocalDemand("DemandReprice"); } }
+    public static class DemandSpace { public static void Rules() { BasketCases.LocalDemand("DemandSpace"); } }
+    public static class DemandArchive { public static void Rules() { BasketCases.LocalDemand("DemandArchive"); } }
 
     public static partial class BasketCases
     {
@@ -71,8 +75,10 @@ namespace ConficturaLab
         }
 
         private static void BuyIron(ResidentMobile miner, ResidentMobile smith, OreShop stop, OreShop buyer,
-            IronIngot parcel, bool first, bool allow, bool distant)
+            IronIngot parcel, string test)
         {
+            bool first = test == null;
+            bool allow = first || test == "DemandLocal" || test == "DemandReverse" || test == "DemandChanged";
             ResidentRecord a = ResidentRegistry.ActiveProfile(miner), b = ResidentRegistry.ActiveProfile(smith);
             int sellers = a.Transactions.Count, buyers = b.Transactions.Count, n = parcel.Amount;
             long left = TownTrade.Balance(miner), right = TownTrade.Balance(smith);
@@ -93,21 +99,33 @@ namespace ConficturaLab
                 bool waits = DailyLife.InputsHere(smith, p, stop, first);
                 Console.WriteLine("protected lot={0} n={1} waits={2} seller={3} buyer={4}",
                     parcel.Serial, n, waits, left, right);
-                Check(waits == (allow || distant) && !ad.Mature(DateTime.UtcNow) && parcel.Parent == miner.Backpack &&
+                Check(waits == (test != "DemandControl") && !ad.Mature(DateTime.UtcNow) && parcel.Parent == miner.Backpack &&
                     a.Transactions.Count == sellers && b.Transactions.Count == buyers, "no early payment");
             });
             DateTime original = ad.Opened;
             MatureAtCounter(ad, b);
             for (int i = 0; i < b.WorkStarts.Count; ++i)
                 b.WorkStarts[i] -= (original - ad.Opened).Ticks;
-            if (distant)
+            if (test == "DemandDistant")
                 buyer.MoveToWorld(new Point3D(2663, 3251, 0), smith.Map);
+            if (test == "DemandReprice")
+                ((GenericSellInfo)buyer.GetSellInfo()[0]).Add(typeof(WoodenKiteShield), 30);
+            if (test == "DemandSpace")
+                smith.Backpack.MaxItems = smith.Backpack.TotalItems;
+            if (test == "DemandArchive")
+                LW.ColdGap.Begin(DateTime.UtcNow.AddTicks(-1).Ticks);
             Step(smith, delegate(ResidentRecord p)
             {
                 Check(ad.Current(DateTime.UtcNow) && ad.Mature(DateTime.UtcNow), "prepared open minute");
+                bool local = MerchantWork.Buyers(smith, p).Contains(buyer);
+                int plain = local ? WorkshopOrders.PlainBid(buyer, smith, typeof(WoodenKiteShield)) : 0;
+                bool fits = ResidentEconomy.CanCarry(smith, parcel);
+                bool recent = first || TradeBook.CurrentListing(p.Transactions[2], DateTime.UtcNow.Ticks);
+                Check(local == (test != "DemandDistant") && plain == (!local ? 0 : test == "DemandReprice" ? 15 : 17) &&
+                    fits == (test != "DemandSpace") && recent == (test != "DemandArchive"), "actual changed constraint");
                 bool bought = DailyLife.InputsHere(smith, p, stop, false);
-                Console.WriteLine("purchase n={0} distant={1} bought={2} seller={3} buyer={4}",
-                    n, distant, bought, TownTrade.Balance(miner), TownTrade.Balance(smith));
+                Console.WriteLine("purchase n={0} bid={1} fits={2} recent={3} bought={4} seller={5} buyer={6}",
+                    n, plain, fits, recent, bought, TownTrade.Balance(miner), TownTrade.Balance(smith));
                 Check(bought == allow && TownTrade.Find(stop, typeof(IronIngot)).Amount == 65 &&
                     a.Transactions.Count == sellers + (allow ? 1 : 0) && p.Transactions.Count == buyers + (allow ? 1 : 0) &&
                     TownTrade.Balance(miner) == left + (allow ? n : 0) &&
@@ -198,7 +216,7 @@ namespace ConficturaLab
         public static void LocalDemand(string name)
         {
             Morning();
-            bool trial = name != "DemandControl", far = name == "DemandDistant";
+            bool trial = name != "DemandControl";
             Check(WorkshopOrders.Remainder.Enabled && WorkshopOrders.Remainder.PaidUnit == trial &&
                 DeferredSale.Enabled, "fixed baseline");
             ResidentMobile miner, smith;
@@ -213,14 +231,23 @@ namespace ConficturaLab
                 tool.UsesRemaining = 19;
                 smith.Skills.Blacksmith.Base = 51.1;
             });
-            BuyIron(miner, smith, stop, buyer, nine, true, true, false);
+            BuyIron(miner, smith, stop, buyer, nine, null);
             SellShield(smith, buyer, tool, nine, null, false);
             Step(smith, delegate(ResidentRecord p) { PriceChecks(smith, p, buyer, nine, tool, trial); });
             IronIngot ten = new IronIngot(10);
             Step(miner, delegate(ResidentRecord p) { Own(miner, p, ten, "Smelt"); });
-            BuyIron(miner, smith, stop, buyer, ten, false, trial && !far, far);
-            if (trial && !far)
+            BuyIron(miner, smith, stop, buyer, ten, name);
+            if (name == "DemandReverse")
+            {
+                smith.Backpack.RemoveItem(nine);
+                smith.Backpack.DropItem(nine);
+                Check(nine.Parent == smith.Backpack && nine.Amount == 1 && ten.Amount == 10, "unchanged reverse lots");
+            }
+            if (name == "DemandLocal" || name == "DemandReverse" || name == "DemandChanged")
                 SellShield(smith, buyer, tool, ten, nine, name == "DemandChanged");
+            if (name == "DemandLocal" || name == "DemandReverse")
+                Check(nine.Deleted == (name == "DemandLocal") && ten.Amount == (nine.Deleted ? 3 : 2),
+                    "observed debit order");
             Check(TownTrade.Find(buyer, typeof(IronIngot)).Amount == 65, "no retail substitution");
             Console.WriteLine(name + " verified");
         }

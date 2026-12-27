@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:21:28Z",
-  "resume": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
+  "updated": "2026-12-27T02:30:25Z",
+  "resume": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
+      "next": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
       "reports": [
         "E1",
         "E2",
@@ -297,7 +297,8 @@
         "M1-70",
         "M1-71",
         "M1-72",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     {
@@ -867,7 +868,8 @@
         "M1-69",
         "M1-70",
         "M1-71",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     "professionLivelihoods": {
@@ -991,7 +993,8 @@
         "M1-70",
         "M1-71",
         "M1-72",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     "residentExchange": {
@@ -1043,7 +1046,8 @@
         "M1-68",
         "M1-69",
         "M1-71",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     "residentHomeVendors": {
@@ -1266,7 +1270,8 @@
         "M1-68",
         "M1-69",
         "M1-71",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     "restoreRollback": {
@@ -1399,7 +1404,8 @@
         "M1-70",
         "M1-71",
         "M1-72",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ]
     },
     "cleanShutdown": {
@@ -1927,7 +1933,8 @@
         "M1-70",
         "M1-71",
         "M1-72",
-        "M1-73"
+        "M1-73",
+        "M1-74"
       ],
       "exposure": {
         "admission": 6,
@@ -1938,7 +1945,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.",
+      "next": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2506,20 +2513,10 @@
         "endToEnd": false
       },
       "localDemand": {
-        "state": "prepared positive and three controls",
-        "nativePaymentsSecond": [
-          0,
-          10,
-          0,
-          10
-        ],
-        "actualOutputSecond": [
-          0,
-          21,
-          0,
-          0
-        ],
-        "independentReview": "requested",
+        "state": "prepared checks accepted, ordinary exposure pending",
+        "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+        "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+        "independentReview": "accepted with explicit mode and lot proof condition",
         "adopted": false
       }
     }
@@ -5731,6 +5728,35 @@
       "passed": 4,
       "ordinary": 0,
       "qualified": 0
+    },
+    "M1-74": {
+      "utc": "2026-12-27T02:30:25Z",
+      "summary": "Pay once and keep the old receipt current",
+      "receipts": [
+        "lw239.json.gz",
+        "lw240.json.gz"
+      ],
+      "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+      "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+      "sterile": [
+        9,
+        7
+      ],
+      "physicalDebits": [
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          8
+        ]
+      ],
+      "secondPrice": [
+        17,
+        21
+      ],
+      "adoption": false
     }
   }
 }

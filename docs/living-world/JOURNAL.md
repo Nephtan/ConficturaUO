@@ -1365,3 +1365,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:21 UTC · M1-73 · A paid ingot beside a full batch
 
 [M1-73](MINING.md#m1-73--a-paid-ingot-beside-a-full-batch). lw237 failed before setup. lw238 passed four sterile controls. Only a genuine accessible buyer justified the additional intact purchase. Keep original starts and M1 open. M1-73. Challenge reversed debit order, changed economics and prepared deadline parity, then independent review before an ordinary comparison. No enrollment yet.
+
+## 2026-12-27 02:30 UTC · M1-74 · Pay once and keep the old receipt current
+
+[M1-74](MINING.md#m1-74--pay-once-and-keep-the-old-receipt-current). The reviewer confirmed both debit orders, the one full payment, exact cost, changed-term refusals and the corrected prepared cutoff. Compatibility passed 7/7. No ordinary exposure or enrollment. M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.

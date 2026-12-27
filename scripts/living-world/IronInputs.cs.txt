@@ -7,7 +7,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     internal sealed partial class TradeBook
     {
-        // Allows folds old entries inside payment. Do not rely on one that would be lost there.
+        // TradeBook.Allows can archive the prior receipt during payment.
         internal static bool CurrentListing(SettlementRecord row, long now)
         {
             return Valid(row) && row.State == "Settled" && row.Kind == "Listing" &&
@@ -51,6 +51,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 foreach (WorkLot lot in person.Lots)
                 {
                     if (lot.Serial == paid || lot.Cost != 0 ||
+                        (lot.Source != "Smelt" && (!PaidUnit || extra != 1 || lot.Source != "Listing")) ||
                         lot.Type != typeof(IronIngot).FullName || lot.MadeUtc > DateTime.UtcNow.Ticks)
                         continue;
                     Item item = WorkLots.SmallPiece(body, person, lot);
@@ -58,7 +59,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         continue;
                     if (lot.Source != "Smelt")
                     {
-                        SettlementRecord bill = extra == 1 ? Spent(person, lot, item) : null;
+                        SettlementRecord bill = Spent(person, lot, item);
                         if (bill == null)
                             continue;
                         result.m_Receipt = bill.Snapshot();

@@ -127,22 +127,28 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
-                            "mixed-return", "mixed-work", "local-demand"):
+                            "mixed-return", "mixed-work", "local-demand", "local-compat"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
-            meta["cases"] = delivery.controls(lab, inputs, inputs_check)
-            if inputs_check == "local-demand":
-                inputs["DemandChecks"] = (lab.here / "DemandChecks.cs.txt").read_bytes()
-                meta["cases"] = ["DemandControl", "DemandLocal", "DemandDistant", "DemandChanged"]
-            if inputs_check == "cold-service":
+            meta["cases"] = delivery.controls(lab, inputs, "mixed-return" if inputs_check == "local-compat" else inputs_check)
+            if inputs_check in ("cold-service", "local-demand", "local-compat"):
                 import cold_gap
                 cold_gap.install(lab, meta, files)
                 inputs["ColdChecks"] = (lab.here / "ColdChecks.cs.txt").read_bytes()
                 meta["cases"] = ["ColdImmediate", "ColdPrepared", "ColdBoundary"]
+            if inputs_check == "local-demand":
+                inputs["DemandChecks"] = (lab.here / "DemandChecks.cs.txt").read_bytes()
+                meta["cases"] = ["DemandControl", "DemandLocal", "DemandDistant", "DemandChanged",
+                                 "DemandReverse", "DemandReprice", "DemandSpace", "DemandArchive", "ColdBoundary"]
+            if inputs_check == "local-compat":
+                meta["cases"] = ["StockBeside", "StallBeside", "CityBeside", "RebuildBeside",
+                                 "ColdImmediate", "ColdPrepared", "WearMixedBuyer"]
+            if inputs_check in ("local-demand", "local-compat"):
+                meta["paidUnit"] = {name: name != "DemandControl" for name in meta["cases"]}
         for case in meta["cases"]:
             expected[case] = case + r" verified"
-    if packing or inputs_check in ("mixed-return", "mixed-work"):
+    if packing or inputs_check in ("mixed-return", "mixed-work", "local-compat"):
         # A real v4 shop read resolves every script type, including the two non-framework references.
         for name in ("OrbServerSDK.dll", "UOArchitectInterface.dll"):
             src, dst = lab.root / name, lab.safe(lab.stage / name)
@@ -225,8 +231,8 @@ def execute(lab, info, compiler, env):
                 settings.update(LW_ASK="1", LW_REMNANT="0" if case.endswith("Control") else "1", LW_PAID_UNIT="0")
             if "deferSale" in meta:
                 settings.update(LW_REMNANT="1", LW_DEFER="0" if case.endswith("Control") else "1")
-            if "DemandChecks.cs" in meta["stages"]:
-                settings.update(LW_DEFER="1", LW_PAID_UNIT="0" if case == "DemandControl" else "1")
+            if "paidUnit" in meta:
+                settings.update(LW_DEFER="1", LW_PAID_UNIT=str(int(meta["paidUnit"][case])))
             if "ironLots" in meta:
                 settings["LW_ASK"] = "1"
                 settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"

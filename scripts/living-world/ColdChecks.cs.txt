@@ -38,10 +38,18 @@ namespace ConficturaLab
             DateTime release = cut.AddHours(2).AddTicks(-11);
             Check(!CraftWork.TimeLeft(p, release.AddTicks(-1)) && CraftWork.TimeLeft(p, release),
                 "inclusive craft boundary");
+            SettlementRecord paid = new SettlementRecord { Id = "fixture/3", Counterparty = 5, CreatedUtc = cut.Ticks,
+                Kind = "Listing", State = "Settled", Gold = 9, Quantity = 9 };
+            Check(TradeBook.CurrentListing(paid, cut.AddHours(2).Ticks - 1) &&
+                !TradeBook.CurrentListing(paid, cut.AddHours(2).Ticks), "native receipt deadline");
             foreach (TimeSpan duration in new TimeSpan[] { shorter, ordinary })
                 Check(ColdGap.Age(local + duration, local) == duration &&
                     ColdGap.Age((local + duration).AddTicks(1), local) > duration, "strict normal contact");
             ColdGap.Begin(cut.Ticks);
+            Check(!TradeBook.CurrentListing(paid, cut.Ticks + 1), "old receipt must fold");
+            paid.CreatedUtc++;
+            Check(TradeBook.CurrentListing(paid, cut.AddHours(2).Ticks) &&
+                !TradeBook.CurrentListing(paid, cut.AddHours(2).Ticks + 1), "new receipt unchanged");
             Check(CraftWork.TimeLeft(p, cut.AddTicks(1)) && p.WorkStarts.Count == 12,
                 "first old start released, history retained");
             foreach (TimeSpan duration in new TimeSpan[] { shorter, ordinary })
