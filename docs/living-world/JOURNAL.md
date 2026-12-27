@@ -1353,3 +1353,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:01 UTC · M1-70 · A stopped generation has no comparison arm
 
 [M1-70](MINING.md#m1-70--a-stopped-generation-has-no-comparison-arm). Repaired dispatch for the read-only terminal of a stopped three-generation return. 20 offline selections, 28 refusals and three rejected history changes. lw236 remains failed with no final read. M1-70. Keep the hold on further tuning and gameplay enrollments. Evaluate the remaining paid ingot against ordinary stocks, both lives and the design ceiling. Record the narrowest review decision for Jeremy. No reruns or exception.
+
+## 2026-12-27 02:08 UTC · M1-71 · Where a customer can still buy
+
+[M1-71](MINING.md#m1-71--where-a-customer-can-still-buy). All six payments and ten unpaid postings were inside both geometric limits. The last six in lw236 were outside both. A paid remnant is one evidenced veto in lw235. The design review holds new experiments. M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.

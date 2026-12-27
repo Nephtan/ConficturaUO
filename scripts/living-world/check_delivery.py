@@ -782,6 +782,13 @@ def shelf_room(data):
     assert 217948 < last['published'] < 250021 < last['published']+60000
     coords = {(int(v[9]), int(v[10])) for v in lines if v[1:3] == ['state', '521'] and int(v[0])>250021}
     assert coords == {(2665, 3253)}
+    visit = [p for p in lines if nine['final'] < int(p[0]) < last['published'] and p[2] == '521']
+    assert [(p[3], p[4], p[7], p[9], p[10]) for p in visit if p[1] == 'leg'] == [
+        ('start', '15', '0', '2687', '3273'), ('arrived', '15', '31', '2665', '3253')]
+    steps = [p for p in visit if p[1:4] == ['walk', '521', '15']]
+    assert len(steps) == 31 and all(p[20] == 'True' and p[14:17] == p[22:25] for p in steps)
+    assert any(p[0] == '212468' and p[1:6] == ['counter', '521', '64475', 'Elementalist', 'browse'] for p in visit)
+    assert [p[3:5] for p in visit if p[1] == 'reason'][-2:] == [['sale-choice', 'finished/24'], ['alternate', '2']]
     calls = [v for v in orders(b, True)['calls'] if v['buyer'] == 530 and v['owner'] == 521 and v['opened'] == last['opened']]
     assert [(v['ms'], v['inWindow'], v['result']) for v in calls] == [
         (250020, False, 'alreadyHeld'), (301591, True, 'noPlanAfterEmpty'), (303212, True, 'noPlanAfterEmpty')]
@@ -798,6 +805,54 @@ def shelf_room(data):
         [str(n), str(n-1)] for n in range(50, 40, -1)]
     return dict(postings=1, roomBefore=4, roomLater=6, contact=0, peerComparisons=2,
                 cappedSpend = 60, openMsCeiling=last['ceilingMs'])
+
+
+def market_sites(a, b):
+    """Physical postings, not replicated paths. Range is necessary, never sufficient, for the bid."""
+    from check_window import orders
+
+    result = Counter()
+    for data in (a, b):
+        for boot in data['boots']:
+            offers = calendar(boot)
+            if not offers:
+                continue
+            log = rows(boot)
+            calls = orders(boot, True)['calls']
+            for shop, xy in [('65609', ['2685', '3273']), ('65610', ['2691', '3267'])]:
+                assert [v[4:7] for v in log if v[1:3] == ['shop', shop]] == [['1', *xy]] * 2
+                assert all(v[12:15] == ['1', *xy] for v in log if v[1] == 'counter' and v[3] == shop)
+            for ad in offers:
+                start, end = ad['published'], ad['final']
+                here = [v for v in log if start <= int(v[0]) < end and v[2] == '521']
+                (facet, x, y), = {(p[4], int(p[5]), int(p[6])) for p in here if p[1] == 'act'}
+                assert facet == '1' and {(p[8], int(p[9]), int(p[10])) for p in here if p[1] == 'state'} == {(facet, x, y)}
+                # Together allows at most two tiles on both axes. Include even impassable tiles.
+                bounds = []
+                for sx, sy in [(2685, 3273), (2691, 3267)]:
+                    ranges = [max(abs(px-sx), abs(py-sy)) for px in range(x-2, x+3) for py in range(y-2, y+3)]
+                    distance = max(abs(x-sx), abs(y-sy))
+                    assert (min(ranges), max(ranges)) == (max(0, distance-2), distance+2)
+                    bounds.append((min(ranges), max(ranges)))
+                payments = [p for p in log if start <= int(p[0]) <= end and
+                            p[1:6] == ['direct', '530', '521', str(ad['item']), 'IronIngot'] and p[8] == 'paid']
+                settled = [c for c in calls if c['caller'] == 'settlement' and c['buyer'] == 530 and
+                           c['owner'] == 521 and c['opened'] == ad['opened']]
+                assert len(payments) == len(settled) == ad['payments']
+                if payments:
+                    check, = settled
+                    assert check['inWindow'] and check['result'] == 'chosen' and check['decision']['recipe'] == 'WoodenKiteShield'
+                    assert payments[0][6:8] == [str(ad['quantity']), str(ad['ask'])] and check['ms'] <= int(payments[0][0])
+                if ad['item'] == 1073777086:
+                    assert (x, y) == (2665, 3253) and bounds == [(18, 22), (24, 28)] and not payments
+                    result['outside'] += 1
+                else:
+                    assert max(hi for lo, hi in bounds) <= 12
+                    result['insidePaid' if payments else 'insideUnpaid'] += 1
+                    if ad['item'] == 1073757391:
+                        assert (x, y) == (2684, 3273) and bounds == [(0, 3), (5, 9)]
+    assert result == {'outside': 1, 'insidePaid': 6, 'insideUnpaid': 10}
+    return result
 
 
 def renewal_check(base):
@@ -863,7 +918,7 @@ def renewal_check(base):
     assert result['stopped'] == (27, 30, 23, 23, 6, 38, 32, 6, 84, 1007, 25, 32)
     return dict(audit=result, damaged=reject_prepared(a), cold=recovered(a), input=retained_input(a),
                 late = delayed_customer(b), interruption=saved_attempt(b), unsold=shelf_room(b),
-                safeClosures = 1, qualified=0, enrolled=2)
+                sites=market_sites(a, b), safeClosures=1, qualified=0, enrolled=2)
 
 
 if __name__ == '__main__':

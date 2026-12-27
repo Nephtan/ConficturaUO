@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:01:54Z",
-  "resume": "M1-70. Keep the hold on further tuning and gameplay enrollments. Evaluate the remaining paid ingot against ordinary stocks, both lives and the design ceiling. Record the narrowest review decision for Jeremy. No reruns or exception.",
+  "updated": "2026-12-27T02:08:19Z",
+  "resume": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-70. Keep the hold on further tuning and gameplay enrollments. Evaluate the remaining paid ingot against ordinary stocks, both lives and the design ceiling. Record the narrowest review decision for Jeremy. No reruns or exception.",
+      "next": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
       "reports": [
         "E1",
         "E2",
@@ -294,7 +294,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-70"
+        "M1-70",
+        "M1-71"
       ]
     },
     {
@@ -862,7 +863,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-70"
+        "M1-70",
+        "M1-71"
       ]
     },
     "professionLivelihoods": {
@@ -983,7 +985,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-70"
+        "M1-70",
+        "M1-71"
       ]
     },
     "residentExchange": {
@@ -1033,7 +1036,8 @@
         "M1-66",
         "M1-67",
         "M1-68",
-        "M1-69"
+        "M1-69",
+        "M1-71"
       ]
     },
     "residentHomeVendors": {
@@ -1254,7 +1258,8 @@
         "M1-66",
         "M1-67",
         "M1-68",
-        "M1-69"
+        "M1-69",
+        "M1-71"
       ]
     },
     "restoreRollback": {
@@ -1384,7 +1389,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-70"
+        "M1-70",
+        "M1-71"
       ]
     },
     "cleanShutdown": {
@@ -1909,7 +1915,8 @@
         "M1-67",
         "M1-68",
         "M1-69",
-        "M1-70"
+        "M1-70",
+        "M1-71"
       ],
       "exposure": {
         "admission": 6,
@@ -1920,7 +1927,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-70. Keep the hold on further tuning and gameplay enrollments. Evaluate the remaining paid ingot against ordinary stocks, both lives and the design ceiling. Record the narrowest review decision for Jeremy. No reruns or exception.",
+      "next": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2475,8 +2482,11 @@
           "M1-58",
           "M1-68"
         ],
-        "state": "hold enrollment and review before further tuning",
-        "policyChange": false
+        "state": "asked Jeremy after design and independent review",
+        "question": "local output recheck and expensed input, shared economy first or keep hold",
+        "policyChange": false,
+        "enrollment": false,
+        "renewalsRequired": 2
       },
       "coldDispatch": {
         "lab": "repaired offline",
@@ -5653,6 +5663,19 @@
       "runtimeProof": false,
       "guardChanged": false,
       "adopted": false
+    },
+    "M1-71": {
+      "utc": "2026-12-27T02:08:19Z",
+      "summary": "Where a customer can still buy",
+      "receipts": [],
+      "replay": [
+        "lw235",
+        "lw236"
+      ],
+      "insidePaid": 6,
+      "insideUnpaid": 10,
+      "outsideUnpaid": 1,
+      "qualified": 0
     }
   }
 }
