@@ -1,6 +1,7 @@
 """Follow the actual shield outlet without using a prior price as live demand."""
 from hashlib import sha256
 from pathlib import Path
+import sys
 
 from check_scale import read
 from vendor_census import parse
@@ -61,6 +62,82 @@ def check_pair(a, b):
     return flags, (65609 in l, 65609 in r)
 
 
+def paired(data):
+    from catalog_pair import sample, views
+    from catalog_checks import roles, measurements, difference
+    assert data["armorerCatalog"] == "e6057ffcfae3a65e9ee9f62278fbb3ccc7d815ef95489ce81d742fdda653713a"
+    prior, imports = sample(data["boots"][0], "parent", roles(data))
+    assert imports == {1: 107}
+    first = armor(prior)
+    print(data["args"]["label"], measurements(first))
+    # The legacy position numbers encode a book then a row within the book.
+    # Reconstruct them from the flat first snapshot, independently of sample().
+    cuts = data["boots"][0]
+    recovered = set()
+    for uid, shop in prior["shops"].items():
+        for n in range(shop.lists):
+            group = [item for item in shop.asks.values() if item[0] == n]
+            for row, item in enumerate(group):
+                remaining, maximum = item[-2:]
+                if remaining != maximum:
+                    recovered.add((uid, 1+n+row*shop.lists, maximum-remaining))
+    recorded = [tuple(map(int, v.split("\t")[1:])) for v in cuts["catalogEvents"] if v.startswith("position\t")]
+    assert sorted(recovered) == sorted(recorded)
+    print("positions", sorted(recovered))
+    for name, branch in views(data):
+        _, saved, opened = branch["boots"]
+        before, _ = sample(saved, name, roles(data))
+        after, versions = sample(opened, name, roles(data))
+        assert not difference(prior, before)
+        assert versions == ({4: 87, 3: 20} if name == "v3" else {4: 107})
+        a, b = armor(before), armor(after)
+        change = difference(a, b)
+        assert name == "v3" or not change
+        flags, outlet = check_pair(saved, opened)
+        print(name, dict(change), "kept lost new neither", flags, "local", outlet)
+        for uid in (65609, 65610, 65633):
+            shop = after["shops"][uid]
+            print(uid, [(shop.catalogs[i][0].split(".")[-1], price) for (i, kind), price in shop.bids.items()
+                        if kind == SHIELD])
+    return prior
+
+
+def trials(data):
+    from catalog_pair import sample, views
+    from challenge_catalog import reject
+    from catalog_checks import roles
+    # Shift one real deficit, invent one on the Armorer and change a sole role-specific write.
+    first = data["boots"][0]
+    witness = first["catalogEvents"]
+    index = next(i for i, v in enumerate(witness) if v.startswith("position\t65610\t"))
+    previous = witness[index]
+    witness[index] = previous.rsplit("\t", 1)[0] + "\t2"
+    n = reject(lambda: sample(first, "parent", roles(data)))
+    witness.pop(index)
+    n += reject(lambda: sample(first, "parent", roles(data)))
+    witness.insert(index, previous)
+    at = witness.index("read\t65609\t1") + 1
+    witness.insert(at, "position\t65609\t1\t1")
+    n += reject(lambda: sample(first, "parent", roles(data)))
+    witness.pop(at)
+    for mode, branch in views(data):
+        event = branch["boots"][1]
+        records = event["catalogEvents"]
+        for shop in (65609, 65610):
+            at = next(i for i, v in enumerate(records) if v.startswith("write\t%d\t" % shop))
+            previous = records[at]
+            records[at] = previous[:-1] + ("3" if previous[-1] == "4" else "4")
+            n += reject(lambda: sample(event, mode, roles(data)))
+            records[at] = previous
+        sample(event, mode, roles(data))
+    assert n == 7
+    print("Additional wrong writes and address mutations rejected", n)
+
+
 if __name__ == "__main__":
     assert __debug__
     old(Path("docs/living-world/evidence"))
+    for filename in sys.argv[1:]:
+        data = read(filename)
+        paired(data)
+        trials(data)

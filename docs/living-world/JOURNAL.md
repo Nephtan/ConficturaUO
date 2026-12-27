@@ -1397,3 +1397,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:15 UTC · M1-81 · Which customer can still pay for a shield
 
 [M1-81](MINING.md#m1-81--which-customer-can-still-pay-for-a-shield). Reconstructed all six payments and the failed spike. Five shields depended on Armorer 65609. It lost shield interest across two recorded cold openings at unchanged clocks, with unknown terms in lw243. M1-81. Verify only the witnessed Armorer demand dependency with the existing v4 catalog, sterile controls then matched no-resident saves if eligible. No mining starts. Keep the economic choice pending and M1-78 closed. No changes to native prices, refresh rules, pressure or approval gates.
+
+## 2026-12-27 05:26 UTC · M1-82 · Preserving the Armorer on a cold opening
+
+[M1-82](MINING.md#m1-82--preserving-the-armorer-on-a-cold-opening). aa30bbcc preserved the Armorer's nine books on each of 20 merchants in both orders. Only that profession varied in controls. Held demand and player verification separately. No new miner. M1-82. Stable Armorer terms passed isolated persistence, no further mining starts. Await Jeremy on combined inputs and the inventory valuation scope. Continue independent evidence work on lawful counter use and cold continuity within the mining dependency. Keep M1-78 closed, both independent renewals mandatory, all stops and original failures retained.

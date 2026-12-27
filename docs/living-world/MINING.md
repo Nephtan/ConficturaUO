@@ -1544,3 +1544,30 @@ The two lw242 paths share their prefix. The 2g four in the prepared path lost th
 
 * Require sterile migration including malformed data and an untouched random stream. Compare only Armorer v3 vs v4, both from a common witnessed parent. Other 87 keep v4. Two independent imports in opposite order. Zero residents, no new economic opportunity or restock. Capture actual v1 addresses. Reject lost deficits, clock slips, new stock, changed ordered terms, changed labels, changed original roles, unsafe reads, any guard breach or unverified result. Do not select for a favorable buyer. No population credit or further life. Preserve all pressures and all original starts.
 * Keep broader HE2f–h drafts parked. For the sole lab stream, cleared four ignored expanded duplicates (lw187, 190, 206 and 219) only after both compressed copies matched committed bytes and expanded digests. Rechecked both retained copies. Scratch fell from 2,498.63 to 2,448.26 MiB with the same reserve.
+
+## M1-82 · Preserving the Armorer on a cold opening
+
+**Candidate `aa30bbcc7041b95f02f8f46f95572201aba953b7`.** Only the exact Armorer joins [ShopCatalog.Applies](../../Data/Scripts/Mobiles/Base/ShopCatalog.cs). [BaseVendor](../../Data/Scripts/Mobiles/Base/BaseVendor.cs) writes its existing v4 header, v3 clock and stock ledger, then the ordered terms. The trailing [Armorer](../../Data/Scripts/Mobiles/Civilized/Vendors/Armorer.cs) version remains zero. No new type, project item or core change. Exact type excludes subclasses. No modified item prices, live configuration, demand quantities, human rights or renewed work slots. A legitimately due contact can still replace the catalog. Restoring an older reader requires the corresponding full older snapshot, including its sidecar. The old Armorer reader cannot consume the v4 catalog.
+
+**Reproduce on that checkout.** [lab.py](../../scripts/living-world/lab.py) takes fresh labels instead of occupied ones. Reuse the forward label for the reverse registration. Build Release x86 under six-processor affinity and the existing Dual approximation for frozen worlds. All boots used forced script compilation, compatibility counts 6,764 sterile and 6,766 with the matched observer. The 24-processor host remains distinct from a six-core host. Eleven boots closed, no P13/P14 waiver, residents or clients. No account files copied. All stages and the loopback listener released.
+
+```text
+python -B scripts/living-world/lab.py lw244 --world empty --probe CatalogCases --arch x86 --cpu six --keep-register --seconds 8
+python -B scripts/living-world/lab.py lw245 --world frozen --probe CatalogPair --arch x86 --cpu dual --cold --slots --keep-register --seconds 8 --catalog-order forward
+python -B scripts/living-world/lab.py lw246 --world frozen --probe CatalogPair --arch x86 --cpu dual --cold --slots --reuse-register lw245 --seconds 8 --catalog-order reverse
+```
+
+[The sterile run](evidence/lw244.json.gz) passed 1,662 catalog checks including 331 on the Armorer, 35 malformed records rejected overall. The import RNG sentinel, normal draws, duplicate slots, previous formats and following fields passed their prepared cases, as did existing payout, nested inventory and iron regressions. [Forward](evidence/lw245.json.gz) and [reverse](evidence/lw246.json.gz) each used a verified 43-file common parent. Unlike M1-3, [this v3 control](../../scripts/living-world/catalog_pair.py) changes only Armorer writes and corresponding v3 reads. All other 87 remained on v4 in both arms. No contact, restock, admin rebuild or trade between the immediate pre-write and opening witnesses.
+
+* All 107 imports were v1. The two original position debits were one each, 65610 at 47 and 65999 at 17. Both reconciled. No Armorer deficits here. Address agreement does not recover original item identity. The two parents matched except their original unsaved clocks. Armorer totals were 180 books, 841 retail entries, 5,976 units and 7,163 buyback entries.
+* On both v4 openings all 107 matched, including all twelve Armorers buying wooden kite shields and all eight without that interest. Both 65609 and 65610 had a base 35 line in these imports. That adds a plausible second outlet to the interpretation of the earlier refusal. It does not reconstruct its eligibility, effective bid, travel or checkout.
+* Each v3 opening changed **20 of 20** Armorer retail and buying lists, with six shield bids lost and three added. Local 65609 lost it in forward and retained it in reverse. Respectively 414 and 417 prior retail entries withdrew, 454 and 484 newly appeared. Neither branch changed any of the other 87. Unavailable goods stay possible. Stable terms are not a promise to buy.
+
+**Second pass.** [Recount](../../scripts/living-world/check_armor_buyer.py) resolves raw product indexes, rebuilds the positional deficits from flattened shelves and checks each role version. Seven injected wrong writes or position faults per direction, including deleted and invented charges, plus 19 [existing mutations](../../scripts/living-world/challenge_catalog.py) per direction, all rejected. [Machine checks](../../scripts/living-world/check_machine.py) verified both actual saved generations, treating each cold reader as a read of generation two. Native pause / total drain / matched writer in ms for each saved boot below. Writer can overlap the pause.
+
+| Receipt | Parent | v3 control | v4 |
+|---|---|---|---|
+| lw245 | 385.45 / 578.26 / 193.73 | 387.84 / 592.71 / 205.55 | 366.50 / 562.03 / 196.27 |
+| lw246 | 431.67 / 616.32 / 185.34 | 356.66 / 540.30 / 184.51 | 367.17 / 555.86 / 189.33 |
+
+Recheck with `catalog_checks.py` on lw244, `catalog_pair.py`, `check_armor_buyer.py` and `challenge_catalog.py` on both pair receipts, then `check_machine.py` on all three. Pass the [compressed receipts](evidence/) as paths. No performance advantage, uninterrupted timing, ClassicUO proof or successful smith decision inferred. All prior miner results retain their original candidate identity. M1-78 stays closed.
