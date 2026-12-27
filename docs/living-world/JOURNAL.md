@@ -1779,3 +1779,5 @@ lw298 at 7690773c closed incomplete. The native reader rejected ordinary WATCH a
 ## 2026-12-27 22:29 UTC · P14-N · Preserve a pending movement check through the reader
 
 Offline only. The corrected reader sent WATCH from retained lw298 bytes. One synthetic stationary renewal stopped on the same actor despite a 4→1 count. Unresolved end stopped. Release permitted CLOSED, then the invalid reply was refused. Replay caught a substituted CLEAR. First refusal survived the secondary completeness error. Both original guards stopped before clock queries. Eight staged sources unchanged. No native launch or write.
+
+**2026-12-27 22:32 UTC review of P14-N.** Both reviewers pass c22aaeda offline. Reconciliation detects changed intermediate replies on replay. Native terminal, persistence and timing obligations remain open. No launch or activation.
