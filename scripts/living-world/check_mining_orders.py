@@ -71,6 +71,64 @@ def customers(proof, work, cold, expected):
     return sales
 
 
+def cost_references(proof, work, cold):
+    """Compare execution, a cost allocated per charge, and the decision's own estimate."""
+    tool = 1073756323
+    purchases = [v for b in work for v in rows(b) if v[1:4] == ["cash", "530", "after"] and v[6] == str(tool)]
+    acquired, = purchases
+    assert acquired[4:10] == ["Practice", "65610", str(tool), "Tongs", "1", "13"]
+    price, initial = int(acquired[9]), int(acquired[15])
+    uses = initial
+    for project in proof["projects"]:
+        assert (project["tool"], project["startUses"], project["endUses"]) == (tool, uses, uses - 1)
+        uses -= 1
+    assert (initial, uses) == (55, 31) and sum(not p.get("output") for p in proof["projects"]) == 7
+    assert cold["assets"][tool][3:] == ("Tongs", "1", "4027", "0", str(uses))
+
+    observed = []
+    for b in work:
+        i = b["index"]
+        if i == 0:
+            continue
+        book = b["book"]["people"]["530"]
+        live = [r[:7] for r in book["live"] if r[1] in ("Practice", "Listing") and r[3] == tool]
+        # The prepared period still opens with the receipt. A later book check folds it.
+        details = [v for v in rows(b) if v[1:3] == ["bill", "530"] and v[7] == str(tool)]
+        assert [v[4:11] for v in details] == ([["Practice", "Settled", "65610", str(tool), "1", "13", "0"]]
+                                              if i <= 3 else [])
+        if i in (2, 3):
+            assert int(details[0][0]) < next(int(v[0]) for v in rows(b) if v[1:3] == ["stamp", "pulse"])
+        if i <= 2:
+            assert live == [[2, "Practice", 65610, tool, 1, price, 0]] and "Practice" not in book["total"]
+        else:
+            assert not live and book["total"]["Practice"][:3] == [2, 25, 0]
+        calls = [c for c in orders(b, True)["calls"] if c.get("terms")]
+        if not calls:
+            continue
+        assert [(c["protected"], c["caller"]) for c in calls] == (
+            [(True, "valuation")] * (len(calls) - 2) + [(False, "valuation"), (False, "settlement")])
+        paid, = [t for t in proof["transfers"] if t["boot"] == i and t["seller"] == 521
+                 and t["buyer"] == 530 and (t["units"], t["gold"]) == (8, 8)]
+        posting, = [o for o in calendar(b) if o["item"] == paid["item"] and o["payments"]]
+        assert {c["opened"] for c in calls} == {posting["opened"]}
+        assert posting["payments"] == 1 and posting["final"] == paid["ms"] and calls[-1]["inWindow"]
+        craft, = [p for p in proof["projects"] if p["boot"] == i and p["consumed"].get(paid["item"]) == 7]
+        assert calls[-1]["ms"] <= paid["ms"] < craft["ms"] < craft["endMs"] < craft["sale"]["ms"]
+        assert craft["after"] == {paid["item"]: 1} and sum(craft["consumed"].values()) == 8
+        assert (craft["sale"]["shop"], craft["sale"]["paid"]) == (65609, 21)
+        for c in calls:
+            assert (c["buyer"], c["owner"], c["units"], c["gold"]) == (530, 521, 8, 8)
+            assert c["result"] == "chosen" and dict(c["steps"])["valued"] == 5
+            t, = c["terms"]
+            assert (t["recipe"], t["shop"], t["bid"], t["units"]) == ("WoodenKiteShield", 65609, 17, 8)
+            assert t["chance"] >= 1 and (t["replacement"], t["uses"]) == (price, craft["startUses"])
+            estimate = Fraction(17 - paid["gold"] - 5) - Fraction(price, craft["startUses"])
+            assert abs(t["gain"] - estimate) < 1e-12
+        observed.append((paid["item"], len(calls), bool(details), craft["startUses"], str(estimate)))
+    assert observed == [(1073772574, 10, True, 48, "179/48"), (1073756554, 9, False, 33, "119/33")]
+    return dict(purchase=price, wear=str(Fraction(price, initial)), left=uses, orders=observed)
+
+
 def enrollment(trial):
     """Keep the admission, all paid lots, both cold cuts and the unpaid tail of each path."""
     proof = audit_path(trial)
@@ -121,7 +179,7 @@ def enrollment(trial):
     expected = -43 if trial["args"]["label"] == "lw243" else (-85 if work[3]["prepared"] else -36)
     buyers = customers(proof, work, cold, expected)
     return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
-                shieldPayments=buyers,
+                shieldPayments=buyers, toolCosts=cost_references(proof, work, cold) if expected == -85 else None,
                 prior=sorted(leftovers), charges=m["charged"], notices=published)
 
 

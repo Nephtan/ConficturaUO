@@ -1425,3 +1425,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:13 UTC · M1-88 · Identify the replacement by purchase
 
 [M1-88](MINING.md#m1-88--identify-the-replacement-by-purchase). A synthetic old-stock sale could pass as new after item number reuse. Both historical tool witnesses still stand on separate candidates. Safety results unchanged. M1-88. Verify the cost reference actually available to the smith and miner when paid receipts leave the live book. Current rule and old records only. Await Jeremy on net draw, with no new enrollment.
+
+## 2026-12-27 06:21 UTC · M1-89 · What the smith paid and what the smith expected
+
+[M1-89](MINING.md#m1-89--what-the-smith-paid-and-what-the-smith-expected). Two paid eight-unit orders, nineteen evaluations, two 17g forecasts, two 21g sales. The 13g reference survived loss of receipt detail. No evidence of a tool pricing failure. M1-89. Close the passive evidence gap for existing sufficient parcels with two held inputs. Do not solicit a new quote or change decisions. Keep enrollment closed and await Jeremy on net draw.

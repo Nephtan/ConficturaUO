@@ -1639,3 +1639,18 @@ Both x86 starts compiled the 6,765 staged scripts. Generation one, pause 62.55 m
 
 * For lw190 only the genuine elapsed path shows replacement ticket 16, worn pickaxe 1073759927 and twelve later payments on 78 newly produced ingots.
 * For [lw242](evidence/lw242.json.gz) only the prepared path shows ticket 22, pickaxe 1073760320 and four later payments on 36 newly produced ingots. The reverse check independently agreed with the lifetimes. Different candidates cannot combine. No new enrollment, elapsed time, policy, milestone or release credit.
+
+## M1-89 · What the smith paid and what the smith expected
+
+Run [check_mining_orders.py](../../scripts/living-world/check_mining_orders.py) against the retained pair. In the [lw242](evidence/lw242.json.gz) prepared path, smith 530 paid 13g to 65610 for tongs 1073756323 with 55 uses. All 24 attempts spent one each, including seven without output. The cold tool has 31 left. Allocate 13/55g per charge for wear, or debit 13g once for cash. Adding both would double count.
+
+| Whole parcel from 521 | Protected valuations | Eligible valuation and checkout | Uses before | Expected gain | Paid output |
+|---|---:|---:|---:|---:|---:|
+| 1073772574 | 8 | 1 + 1 | 48 | 179/48g | 1073756244, 21g |
+| 1073756554 | 7 | 1 + 1 | 33 | 119/33g | 1073757390, 21g |
+
+These are two payments by the smith across 19 evaluations. Each 8g purchase used seven bought units and one self-smelted unit with one bought unit left. Both decisions capped chance at one and used a 17g plain bid from 65609 less 8g whole, 5g held reserve and 13g divided by remaining tool uses. The realized shield price was unavailable to the decision. Rechecking from the ending uses, settled bills and native consumption led to the same result. Eight in-memory alterations to bids, reference, uses, folded totals, bill, tool identity, consumption or cold presence failed.
+
+[WorkGear.Payment](../../Data/Scripts/Custom/Shardfolk/WorkGear.cs) looks for the latest matching Practice or Listing payment for one tool. The tongs had one such receipt. It survived the opening of the prepared period. [TradeBook.Allows](../../Data/Scripts/Custom/Shardfolk/TradeBook.cs) folds expired detail into totals during service. By the next opening both Practice payments were in the 25g aggregate and no tongs detail survived. The second 13g is consistent with the only remaining source in [Replacement](../../Data/Scripts/Custom/Shardfolk/WorkGear.cs), the minimum observed simple catalog price in [MerchantWork](../../Data/Scripts/Custom/Shardfolk/MerchantWork.cs). This source attribution is inferred from the two book states and code. The amount is directly recorded. No proof of local supply follows. [Doran and Parberry](https://ianparberry.com/techreports/LARC-2010-03.pdf) likewise distinguish price expectations from resolved trades.
+
+Miner 521's 12g shovel and 22g pickaxe were Purchase entries. Neither qualifies as Practice or Listing. [StoreSalesList](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs) includes 22g and 25g pickaxes. The receipts cannot identify the reference read by [KeepGathering](../../Data/Scripts/Custom/Shardfolk/WorkRoute.cs) on each decision. No demonstrated pricing failure. In [lw243](evidence/lw243.json.gz) the seven cannot reach a shield bid under the existing whole-parcel rule. Even on sufficient parcels the old disposable witness omits terms when two units were already held. Do not infer an unfavorable bid from either absence. No enrollment or change to valuation.
