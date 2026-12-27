@@ -1421,3 +1421,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:09 UTC · M1-87 · Cold inventory preserves the outstanding purchase
 
 [M1-87](MINING.md#m1-87--cold-inventory-preserves-the-outstanding-purchase). lw249 retained all three accounting states across a real save with 330 negative checks. The six historic lots carried no outstanding cost. No new renewal. M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.
+
+## 2026-12-27 06:13 UTC · M1-88 · Identify the replacement by purchase
+
+[M1-88](MINING.md#m1-88--identify-the-replacement-by-purchase). A synthetic old-stock sale could pass as new after item number reuse. Both historical tool witnesses still stand on separate candidates. Safety results unchanged. M1-88. Verify the cost reference actually available to the smith and miner when paid receipts leave the live book. Current rule and old records only. Await Jeremy on net draw, with no new enrollment.

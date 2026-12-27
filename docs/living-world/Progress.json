@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T06:09:03Z",
-  "resume": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
+  "updated": "2026-12-27T06:13:46Z",
+  "resume": "M1-88. Verify the cost reference actually available to the smith and miner when paid receipts leave the live book. Current rule and old records only. Await Jeremy on net draw, with no new enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
+      "next": "M1-88. Verify the cost reference actually available to the smith and miner when paid receipts leave the live book. Current rule and old records only. Await Jeremy on net draw, with no new enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -311,7 +311,8 @@
         "M1-84",
         "M1-85",
         "M1-86",
-        "M1-87"
+        "M1-87",
+        "M1-88"
       ]
     },
     {
@@ -895,7 +896,8 @@
         "M1-84",
         "M1-85",
         "M1-86",
-        "M1-87"
+        "M1-87",
+        "M1-88"
       ]
     },
     "professionLivelihoods": {
@@ -1028,7 +1030,8 @@
         "M1-79",
         "M1-80",
         "M1-81",
-        "M1-82"
+        "M1-82",
+        "M1-88"
       ]
     },
     "residentExchange": {
@@ -1471,7 +1474,8 @@
         "M1-84",
         "M1-85",
         "M1-86",
-        "M1-87"
+        "M1-87",
+        "M1-88"
       ]
     },
     "cleanShutdown": {
@@ -2013,7 +2017,8 @@
         "M1-84",
         "M1-85",
         "M1-86",
-        "M1-87"
+        "M1-87",
+        "M1-88"
       ],
       "exposure": {
         "admission": 6,
@@ -2024,7 +2029,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
+      "next": "M1-88. Verify the cost reference actually available to the smith and miner when paid receipts leave the live book. Current rule and old records only. Await Jeremy on net draw, with no new enrollment.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2938,7 +2943,8 @@
         ],
         "adoption": false,
         "result": "M1-87"
-      }
+      },
+      "paidToolJoin": "M1-88"
     }
   },
   "failedRevisions": {
@@ -6759,6 +6765,53 @@
       },
       "proofOfDemand": false,
       "renewal": false
+    },
+    "M1-88": {
+      "utc": "2026-12-27T06:13:46Z",
+      "summary": "Identify the replacement by purchase",
+      "receipts": [],
+      "study": "M1-88",
+      "state": "corrected offline attribution",
+      "scope": "distinct acquisition per tool",
+      "base": "13ad21ab53179019fbd8463c042e6cf96993a858",
+      "fault": "reused serial credited stale sale",
+      "control": {
+        "sameSerialBefore": [
+          [
+            5
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "sameSerialAfter": [
+          [],
+          [
+            6
+          ]
+        ],
+        "mixed": 2,
+        "negative": 8
+      },
+      "renewals": {
+        "lw190": {
+          "arm": "elapsed",
+          "ticket": 16,
+          "newUnits": 78,
+          "bills": 12
+        },
+        "lw242": {
+          "arm": "prepared",
+          "ticket": 22,
+          "newUnits": 36,
+          "bills": 4
+        }
+      },
+      "sameCandidate": false,
+      "verdictChanges": 0,
+      "starts": 0,
+      "adoption": false
     }
   }
 }

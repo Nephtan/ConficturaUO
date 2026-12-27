@@ -621,6 +621,7 @@ def renewal_tickets(books, life):
     sales, tools = iter(life["sales"]), iter(life["tools"])
     funds = bank = 0
     active, tickets, renewals = {}, {}, []
+    paid_by_purchase, used = {}, set()
     for period, (book, state) in enumerate(zip(books, life["statements"], strict=True)):
         for line in book["live"]:
             key, kind, host, item, units, gold, tax, utc = line
@@ -637,6 +638,7 @@ def renewal_tickets(books, life):
                 bank -= gold
             elif kind == "Purchase":
                 tool = next(tools)
+                assert tool["index"] == len(active)
                 assert units == 1 and (tool["at"][0], tool["shop"], tool["item"], tool["gold"]) == (
                     period, host, item, gold)
                 assert tool["priorEarned"] == funds and sum(tool["liquid"]) == funds+1000
@@ -644,7 +646,8 @@ def renewal_tickets(books, life):
                     previous = active[tool["index"]-1]
                     assert not previous["left"] and previous["breakAt"] < tool["at"]
                     if funds >= gold:
-                        renewals.append((key, item, funds, gold, []))
+                        paid_by_purchase[tool["index"]] = []
+                        renewals.append((key, item, funds, gold, paid_by_purchase[tool["index"]]))
                 active[tool["index"]] = tool
                 funds -= gold
             else:
@@ -653,17 +656,98 @@ def renewal_tickets(books, life):
                 assert sale["product"].endswith("Ingot") and sale["traced"]
                 assert (sale["at"][0], sale["buyer"], sale["item"], sale["units"], sale["gold"]) == (
                     period, host, item, units, gold)
-                assert sale["extraction"] and sale["charges"].keys() <= active.keys()
-                if len(sale["charges"]) == 1:
-                    tool = active[next(iter(sale["charges"]))]
-                    assert tool["at"] < sale["at"] and all(c[2] == tool["item"] for c in sale["extraction"])
-                    if renewals and renewals[-1][1] == tool["item"]:
-                        renewals[-1][-1].append(key)
+                # NewItem may reuse a broken tool's number after a restart. Independently
+                # match each swing to a single paid lifetime, even for delayed or mixed sales.
+                origins = Counter()
+                for boot, line_no, code, ore in sale["extraction"]:
+                    assert (boot, line_no) not in used and boot <= period
+                    used.add((boot, line_no))
+                    possible = [n for n, t in active.items() if t["item"] == code and
+                                t["at"][0] <= boot and ("breakAt" not in t or boot <= t["breakAt"][0])]
+                    assert len(possible) == 1
+                    origins[possible[0]] += 1
+                assert origins and dict(origins) == sale["charges"]
+                assert all(active[n]["at"] < sale["at"] for n in origins)
+                if len(origins) == 1:
+                    purchase = next(iter(origins))
+                    if purchase in paid_by_purchase:
+                        paid_by_purchase[purchase].append(key)
                 funds += gold
         assert state["netEarned"] == funds and state["bank"] == bank
         assert state["cash"]+bank == funds+(1000 if tickets else 0)
     assert next(sales, None) is None and next(tools, None) is None
     return renewals
+
+
+def acquisition_case(reuse, fresh):
+    # Accounting records only. One old batch is sold after the next purchase.
+    code = 1073741900
+    next_code = code if reuse else code+1
+    first = [1, "Grant", 0, 0, 1, 1000, 0, 1]
+    buy = [2, "Purchase", 10, code, 1, 12, 0, 2]
+    fund = [3, "Sale", 11, code+2, 5, 30, 0, 3]
+    replace = [4, "Purchase", 10, next_code, 1, 12, 0, 4]
+    late = [5, "Sale", 11, code+3, 2, 2, 0, 5]
+    paid = [6, "Sale", 11, code+4, 2, 2, 0, 6]
+    receipts = [first, buy, fund]
+    books = [dict(live=receipts), dict(live=receipts+[replace, late]+([paid] if fresh else []))]
+    old = dict(index=0, at=(0, 10), shop=10, item=code, gold=12, priorEarned=0, liquid=(1000, 0),
+               left=0, breakAt=(0, 65))
+    new = dict(index=1, at=(1, 10), shop=10, item=next_code, gold=12, priorEarned=18, liquid=(1018, 0),
+               left=50-int(fresh))
+    sales = [
+        dict(at=(0, 40), buyer=11, item=code+2, product="ShadowIronIngot", traced=True, units=5, gold=30,
+             charges={0: 3}, extraction=[(0, k, code, code+k) for k in (22, 23, 24)]),
+        dict(at=(1, 30), buyer=11, item=code+3, product="IronIngot", traced=True, units=2, gold=2,
+             charges={0: 1}, extraction=[(0, 66, code, code+66)])]
+    if fresh:
+        sales.append(dict(at=(1, 70), buyer=11, item=code+4, product="IronIngot", traced=True, units=2, gold=2,
+                          charges={1: 1}, extraction=[(1, 45, next_code, code+45)]))
+    balances = [dict(netEarned=net, cash=1000+net, bank=0) for net in (18, 8+2*int(fresh))]
+    return books, dict(statements=balances, tools=[old, new], sales=sales)
+
+
+def check_acquisitions():
+    for reuse in (False, True):
+        for fresh in (False, True):
+            books, life = acquisition_case(reuse, fresh)
+            found, = renewal_tickets(books, life)
+            assert found == (4, life["tools"][1]["item"], 18, 12, [6] if fresh else [])
+
+        # Two charges in the same finished parcel, one from each purchase. Neither
+        # alone can take credit for a payment on wholly new output.
+        books, life = acquisition_case(reuse, True)
+        batch = life["sales"][-1]
+        batch["charges"][0] = 1
+        batch["extraction"].append((0, 39, life["tools"][0]["item"], 1073741984))
+        assert renewal_tickets(books, life)[0][-1] == []
+
+    for fault in ("wrong purchase", "both possible", "same swing", "before", "future", "index", "count", "missing"):
+        books, life = acquisition_case(True, True)
+        old, new = life["tools"]
+        later = life["sales"][-1]
+        if fault == "wrong purchase":
+            life["sales"][1]["charges"] = {1: 1}
+        elif fault == "both possible":
+            old["breakAt"] = (1, 5)
+        elif fault == "same swing":
+            life["sales"][1]["extraction"] = life["sales"][0]["extraction"][:1]
+        elif fault == "before":
+            later["extraction"][0] = (0, 44, old["item"], 1073741984)
+        elif fault == "future":
+            later["extraction"][0] = (2, 44, new["item"], 1073741984)
+        elif fault == "index":
+            new["index"] = 0
+        elif fault == "count":
+            later["charges"][1] += 1
+        else:
+            later["extraction"] = []
+        try:
+            renewal_tickets(books, life)
+        except AssertionError:
+            continue
+        raise AssertionError("Accepted inconsistent extraction " + fault)
+    print("Tool identity: four delayed sales, two mixed batches, eight malformed joins rejected")
 
 
 def challenge_renewal(books, life):
@@ -885,6 +969,8 @@ def retained(data):
 
 
 if __name__ == "__main__":
+    assert __debug__
+    check_acquisitions()
     raw_sales()
     cold_ore()
     combine()
