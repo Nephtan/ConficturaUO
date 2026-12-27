@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T00:35:03Z",
-  "resume": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
+  "updated": "2026-12-27T00:35:51Z",
+  "resume": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
+      "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
       "reports": [
         "E1",
         "E2",
@@ -291,7 +291,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     {
@@ -856,7 +857,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     "professionLivelihoods": {
@@ -974,7 +976,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     "residentExchange": {
@@ -1022,7 +1025,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     "residentHomeVendors": {
@@ -1241,7 +1245,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     "restoreRollback": {
@@ -1368,7 +1373,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ]
     },
     "cleanShutdown": {
@@ -1890,7 +1896,8 @@
         "M1-64",
         "M1-65",
         "M1-66",
-        "M1-67"
+        "M1-67",
+        "M1-68"
       ],
       "exposure": {
         "admission": 6,
@@ -1901,7 +1908,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.",
+      "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
       "confirmed": 1,
       "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
       "pausedHypotheses": [
@@ -2305,8 +2312,8 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "prepared mixed load returned to charged work with no new payment",
-        "next": "M1-66. Gate the prepared G3 economic deadline comparison with parent, clock, cold recognition, inventory and replay checks. Use the changed candidate only after controls and registration. No unchanged enrollment, pressure exception or second jump.",
+        "state": "prepared controls verified, two complete lives registered",
+        "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
@@ -2363,9 +2370,37 @@
           "cases": 4,
           "passed": 4,
           "renewal": false
-        }
+        },
+        "registration": "M1-68"
       },
-      "currentRenewals": 0
+      "currentRenewals": 0,
+      "renewal68": {
+        "ids": [
+          "lw235",
+          "lw236"
+        ],
+        "minimum": 2,
+        "maximum": 2,
+        "adopted": false,
+        "closed": false,
+        "parent": "63b1a8babe01d0646835e70c7f3c8379e9de0f64",
+        "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
+        "logic": "61c793d4c1d1afc1492ba3d68c3fc05d132bf4db1207925074569072968167c6",
+        "inputLogic": "8169e0dff86e0e4ff93bd659a52aa1fb8d468dfe1086a9746c18cd2a6b2a0ce5",
+        "gapLogic": "1e07d05a673c86c340d4930f3ad4ce2eb85aac6b4615cd9b6ec6cd2691c0d8e5",
+        "command": "python -B scripts/living-world/lab.py LABEL --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --return-window --common 2 --fixed-smelt --prepared-window",
+        "cut": "Production on common G3 before either continuation. Only 12 current smith starts plus intact carried published iron, exact G3 restoration and completed control allow one prepared economic return. No choice based on earnings.",
+        "order": [
+          "control",
+          "prepared"
+        ],
+        "unconditionalP14": true,
+        "unconditionalP13": true,
+        "elapsedCredit": false,
+        "ordinaryOffers": true,
+        "noReplacements": true,
+        "results": {}
+      }
     }
   },
   "failedRevisions": {
@@ -5425,6 +5460,19 @@
       "cli": 933,
       "normalClockUntouched": true,
       "elapsedEvidence": false,
+      "adopted": false
+    },
+    "M1-68": {
+      "utc": "2026-12-27T00:35:51Z",
+      "summary": "Can the worker renew after a failed opportunity",
+      "receipts": [],
+      "ids": [
+        "lw235",
+        "lw236"
+      ],
+      "maximum": 2,
+      "gate": "M1-58 and M1-67",
+      "mode": "controlled return",
       "adopted": false
     }
   }

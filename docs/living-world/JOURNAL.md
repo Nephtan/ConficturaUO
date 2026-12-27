@@ -1341,3 +1341,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:35 UTC · M1-67 · Make one economic return without sleeping through the interval
 
 [M1-67](MINING.md#m1-67--make-one-economic-return-without-sleeping-through-the-interval). lw234 confirmed 3/3 sterile controls, including the separate hourly peer budget. Offline build 120 core and 6,771 script inputs. Old real clocks replayed. 933 CLI checks and 24 negative reader checks. No world or advancement until enrollment. M1-67. Register two independent lives on the repaired occupational candidate with one conditional prepared return. Keep its original 60 s protection, the ordinary shop and both pressure stops. No qualification or release yet.
+
+## 2026-12-27 00:35 UTC · M1-68 · Can the worker renew after a failed opportunity
+
+[M1-68](MINING.md#m1-68--can-the-worker-renew-after-a-failed-opportunity). Predeclared two ordinary enrollments with the occupational choice fixed. Immediate service and at most one controlled return. Keep every failure. M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.
