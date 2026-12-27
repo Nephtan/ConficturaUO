@@ -392,6 +392,13 @@ def check():
         checks += 1
     from market_window import manual_cut
     tools = tuple("--world empty --probe PriceCases --seconds 12 --cpu six --keep-register".split())
+    goods = tuple("PilotCases" if s == "PriceCases" else s for s in tools)
+    assert accepts(*goods) is True and accepts(*goods, "--overlay", lab.TOOL_QUOTES[-1]) is True
+    checks += 2
+    for bad in (("--world", "frozen"), ("--cold",), ("--people", "4"), ("--overlay", lab.TOOL_QUOTES[0]),
+                ("--slots",), ("--periods", "2"), ("--source", "d08944ac"), ("--profile",)):
+        assert accepts(*goods, *bad) is not True
+        checks += 1
     assert accepts(*tools) is True and accepts(*tools[:-1]) is not True
     checks += 2
     for inputs in (lab.TOOL_QUOTES, lab.TOOL_CONDITION):

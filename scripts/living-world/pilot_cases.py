@@ -1,0 +1,100 @@
+"""Reconcile the common iron pilot's shop identities and physical retail returns."""
+from collections import Counter, namedtuple
+from pathlib import Path
+import re
+import sys
+
+from check_scale import read, health
+from price_cases import products as tools, roles, Trade
+
+roles += ("IronWorker", "Armorer")
+products = tools + ("IronOre", "IronIngot", "Dagger", "AssassinSpike", "WoodenKiteShield", "MetalShield")
+cases = {"base": (0, 0, 100), "expert": (0, 100, 100), "neutral": (1, 100, 100),
+         "low": (1, 100, 70), "high": (1, 100, 150)}
+Shelf = namedtuple("Shelf", "listings buyers offer visible price amount limit art")
+
+
+def parse(lines):
+    assert __debug__ and len(lines) == 1951 and lines[-1] == "done\t1950"
+    stock, attempted = {}, {}
+    for line in lines[:-1]:
+        p = line.split("\t")
+        assert len(line) < 250 and line.isascii()
+        if p[0] == "stock":
+            assert len(p) == 12 and all(re.fullmatch("[0-9]{1,6}", a) for a in p[1:])
+            market, key, i = map(int, p[1:4])
+            assert (market, key, i) == (len(stock)//960, len(stock)//10 % 96 + 1, len(stock) % 10)
+            stock[market, key, products[i]] = Shelf(*map(int, p[4:]))
+        else:
+            assert p[0] in ("sale", "absent") and p[1] in cases and p[4] in products[4:]
+            assert len(p) == (29 if p[0] == "sale" else 5)
+            assert all(re.fullmatch("[0-9]{1,10}", v) for v in p[2:4] + p[5:])
+            assert (p[1], p[4]) not in attempted
+            if p[0] == "absent":
+                assert p[2:4] == ["0", "0"]
+                attempted[p[1], p[4]] = None
+            else:
+                attempted[p[1], p[4]] = Trade(p[1], int(p[2]), int(p[3]), p[4], *map(int, p[5:]))
+    assert len(stock) == 1920 and len(attempted) == 30
+    return stock, attempted
+
+
+def collect(path):
+    assert __debug__ and path.stat().st_size <= 180000
+    lines = path.read_text("utf-8-sig").splitlines()
+    parse(lines)
+    return lines
+
+
+def replay(path):
+    data = read(path)
+    assert data["success"] and data["args"]["probe"] == "PilotCases" and data["args"]["world"] == "empty"
+    b, = data["boots"]
+    assert not b.get("forced") and not b["save"] and b["configuration"]["matched"] == 91
+    health(b)
+    stock, attempts = parse(b["goods"])
+    limits = Counter()
+    for (market, key, name), row in stock.items():
+        assert row.listings <= 1 and row.buyers <= 1 and row.amount <= row.limit
+        assert (row.price > 0) == bool(row.listings) and (row.offer > 0) == bool(row.buyers)
+        assert not row.visible or row.amount > 0
+        role = roles[(key-1)//16]
+        if row.listings or row.buyers:
+            limits[market, role, name] += 1
+    print(data["args"]["label"], "visible/standing/both of 16, by facet")
+    for role in roles:
+        for name in products:
+            cells = []
+            for market in (0, 1):
+                group = [s for (m, key, k), s in stock.items()
+                         if (m, roles[(key-1)//16], k) == (market, role, name)]
+                cells.append((sum(s.visible for s in group), sum(s.buyers for s in group),
+                              sum(s.visible and s.buyers for s in group)))
+            if any(limits[m, role, name] for m in (0, 1)):
+                print(role, name, *cells)
+    for (kind, name), x in attempts.items():
+        market, skill, rate = cases[kind]
+        first = next((k for k in range(1, 97) if stock[market, k, name].visible and stock[market, k, name].buyers), 0)
+        if not x:
+            assert first == 0
+            continue
+        s = stock[market, first, name]
+        assert x.seller == x.buyer == first and x.serial > 0 and x.rate == x.skill == skill
+        assert (x.scalar, x.price, x.start, x.coins) == (rate, s.price, s.amount, 500)
+        assert x.paid == x.coins-x.prior == (rate*s.price+50)//100 > 0
+        assert x.quote == x.credited == x.end-x.prior and x.deleted == int(x.credited > 0)
+        assert x.start == x.debited+1 and x.debited == x.before and x.after == x.closing
+        assert 0 <= x.after-x.before <= x.deleted
+        if x.rate == 100 and x.scalar == 100:
+            assert x.plain == s.offer
+    for name in products[4:]:
+        print(name, *["%s %s" % (k, ("%s %d>%d fill %d" % (roles[(x.buyer-1)//16], x.paid, x.credited,
+                                                            x.after-x.before)) if x else "absent")
+                      for k in cases for x in (attempts[k, name],)])
+    return data, stock, attempts
+
+
+if __name__ == "__main__":
+    if not __debug__ or len(sys.argv) != 2:
+        raise SystemExit("pilot_cases.py receipt.json[.gz]")
+    replay(Path(sys.argv[1]))

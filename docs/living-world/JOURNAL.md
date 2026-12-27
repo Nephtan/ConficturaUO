@@ -1593,3 +1593,7 @@ Locked the condition comparison and inventory rule. Cold/client and broader pilo
 ## 2026-12-27 16:14 UTC · Iron-7 · Verified wear and the catalog handoff
 
 Independent price review cleared the catalog step. Corrected lw272 to two uncharged attempts. Matched charged controls in lw273 received 1g each with no new shelf credit. One real pick charged, actual shovel did not. Verified original files and hashes. Preserve ambiguous partial cases and 26 narrow spreads for later review.
+
+## 2026-12-27 16:19 UTC · Iron-8 · Merchant roles before availability changes
+
+Locked common role comparison. 1,206 CLI checks passed, static compilation for 120 core and 6,765 scripts. Only six mapped roles and ten product types. No enrollment.

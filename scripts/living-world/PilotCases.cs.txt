@@ -1,0 +1,104 @@
+// Shared economic pilot. Only selected in a sterile, non-saving PriceCases boot.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using FactionTown = Server.Factions.Town;
+
+namespace LW
+{
+    public static partial class PriceCases
+    {
+        private static readonly Type[] Products = { typeof(Pickaxe), typeof(Shovel), typeof(Tongs),
+            typeof(SmithHammer), typeof(IronOre), typeof(IronIngot), typeof(Dagger),
+            typeof(AssassinSpike), typeof(WoodenKiteShield), typeof(MetalShield) };
+
+        // Actual placement in each facet. No public quote, shop service, refresh, or RNG call by the witness.
+        private static int[] Location(int facet, Map map)
+        {
+            int[] matches = new int[Products.Length];
+            for (int key = 1; key <= Roles.Length * 16; ++key)
+            {
+                BaseVendor shop = Open(key, map, 2688);
+                for (int i = 0; i < Products.Length; ++i)
+                {
+                    Type type = Products[i];
+                    GenericBuyInfo shelf = null;
+                    int retail = 0, buyers = 0, price = 0;
+                    foreach (IBuyItemInfo entry in shop.GetBuyInfo())
+                    {
+                        GenericBuyInfo row = entry as GenericBuyInfo;
+                        if (row != null && row.Type == type)
+                        {
+                            ++retail;
+                            shelf = row;
+                        }
+                    }
+                    foreach (IShopSellInfo line in shop.GetSellInfo())
+                    {
+                        GenericSellInfo offer = line as GenericSellInfo;
+                        if (offer != null && offer.IsInList(type))
+                        {
+                            ++buyers;
+                            price = offer.PlainWorkshopQuote(type, 100);
+                        }
+                    }
+                    bool visible = shelf != null && Find(shop, type) == shelf;
+                    Write("stock", facet, key, i, retail, buyers, price, visible ? 1 : 0,
+                        shelf == null ? 0 : shelf.BasePrice, shelf == null ? 0 : shelf.Amount,
+                        shelf == null ? 0 : shelf.MaxAmount, shelf == null ? 0 : shelf.ItemID);
+                    if (matches[i] == 0 && visible && retail == 1 && buyers == 1)
+                        matches[i] = key;
+                }
+                shop.Delete();
+            }
+            return matches;
+        }
+
+        private static void Sales(string kind, int[] keys, Map map, int skill)
+        {
+            for (int i = Tools.Length; i < Products.Length; ++i)
+                Basket(kind, keys[i], keys[i], Products[i], skill, map);
+        }
+
+        private static void Goods()
+        {
+            // Separate the ordinary population from an isolated tax sensitivity.
+            int[] home = Location(0, Map.Sosaria);
+            Sales("base", home, Map.Sosaria, 0);
+            Sales("expert", home, Map.Sosaria, 100);
+            FactionTown town = FactionTown.Towns.Find(delegate(FactionTown t) { return t.Definition.Region == "Montor"; });
+            Require(town != null && town.Tax == 0, "original faction terms");
+            Region region = new Region(town.Definition.Region, Map.Lodor, 1000, new Rectangle2D(2685, 3272, 8, 8));
+            region.Register();
+            try
+            {
+                Require(FactionTown.FromRegion(Region.Find(new Point3D(2688, 3275, 0), Map.Lodor)) == town,
+                    "native tax region");
+                int[] local = Location(1, Map.Lodor);
+                Sales("neutral", local, Map.Lodor, 100);
+                town.Tax = -30;
+                Sales("low", local, Map.Lodor, 100);
+                town.Tax = 50;
+                Sales("high", local, Map.Lodor, 100);
+            }
+            finally
+            {
+                town.Tax = 0;
+                region.Unregister();
+            }
+            Write("done", Receipts.Count);
+            File.WriteAllLines("_lw/goods.tsv", Receipts.ToArray());
+        }
+
+        static partial void Pilot(string phase)
+        {
+            if (phase == "started" || phase == "end")
+                Guard();
+            if (phase == "started")
+                Goods();
+        }
+    }
+}

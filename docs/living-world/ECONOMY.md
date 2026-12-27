@@ -138,3 +138,18 @@ The reviewer's correction to Iron-5/6 is confirmed against both Git evidence and
 **Review and next comparison.** Designer and independent reviewer supported Iron-5 at 8ca306d5 for the isolated common catalog step. First separate ordinary essentials from regional or rare options in the existing books. Preserve old saves exactly on read. Establish reliable roles on a legitimate catalog change without adding duplicate lines, increasing stock on restart or reactivating an exhausted allowance. Keep expanded resource retail off. The M1-123 rule covers verified whole stacks only. An untraced partial remains open. Even with intact history, absent a precise draw order only `max(0, units sold − available older units)` newer units can be guaranteed. Require exact residual custody and independent attribution before changing that guard.
 
 **Peer opportunity risk.** 26/97 ordinary lw272 returns had just 1g between paid and credited, with no whole-gold intermediate price. [MarketStop.ToolPrice](../../Data/Scripts/Custom/Shardfolk/MarketStop.cs) suppresses the public ask if an eligible visible nearby shop offers more than the lot's cost. A reliable merchant could suppress otherwise useful direct exchange. Follow kit, cost, actual shop choice, protected window, sale, buyer savings and use in the later representative comparison. No additional study, intervention or forced demand on this observation.
+
+## Iron-8 · Merchant roles before availability changes
+
+Run lw274 with `--world empty --probe PilotCases --arch x86 --cpu six --seconds 12 --keep-register`. Keep the same 16 fixed placements per role per facet and the first visible same-shop standing match, including absences, in the [shared sterile harness](../../scripts/living-world/PilotCases.cs.txt). [Reconcile](../../scripts/living-world/pilot_cases.py) membership, actual retail, price and payment before any steady supply. No resident test, account, save edit or free replenishment. Use ordinary opening and reply for a single unit. Keep zero and full skill separate. Reuse the default and prepared lower and higher tax region to check local round trips. Stop on a misplaced role, mismatched cash, ownership, changed clock or unclosed case. A gain or tie on an eligible plain item requires a shared correction before promoting its availability. No premium or regional repricing.
+
+| Exact role | Existing common retail / interest paths under study |
+| --- | --- |
+| Miner | SBMiner digging tools and RSOreMain ordinary ore |
+| Blacksmith | SBBlacksmith tongs and hammer, SBAxeWeapon pickaxe, RSIngotsMain ingots, SBKnifeWeapon and SBMetalShields |
+| IronWorker | SBSmithTools tongs, SBAxeWeapon pickaxe, RSIngotsMain ingots, SBKnifeWeapon and SBMetalShields |
+| Weaponsmith | SBAxeWeapon pickaxe and SBKnifeWeapon |
+| Armorer | SBMetalShields |
+| Tinker shop | SBTinker pickaxe, shovel, smith hammer and tongs |
+
+The output families in this pilot are dagger, assassin spike, wooden kite shield and metal shield from [DefBlacksmithy](../../Data/Scripts/Trades/Crafting/DefBlacksmithy.cs). Include their [authored retail and purchase terms](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs) without assuming a viable recipe. No new role or buyer. Keep special, guild, rare and regional books distinct. A vendor role is unrelated to enrolling the proposed resident tinker. Compare common access without granting a stocked unit on load. Reuse existing v3 quantity and v4 catalog logic, preserve standing versus refill-only demand until ordinary service, then assess finite quantities before releasing any change.

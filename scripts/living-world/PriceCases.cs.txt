@@ -13,9 +13,10 @@ using FactionTown = Server.Factions.Town;
 
 namespace LW
 {
-    public static class PriceCases
+    public static partial class PriceCases
     {
-        private static readonly Type[] Roles = { typeof(Tinker), typeof(Miner), typeof(Blacksmith), typeof(Weaponsmith) };
+        private static readonly Type[] Roles = { typeof(Tinker), typeof(Miner), typeof(Blacksmith), typeof(Weaponsmith),
+            typeof(IronWorker), typeof(Armorer) };
         private static readonly Type[] Tools = { typeof(Pickaxe), typeof(Shovel), typeof(Tongs), typeof(SmithHammer) };
         private static readonly List<string> Receipts = new List<string>();
         private static readonly List<Trip> MiningTrips = new List<Trip>();
@@ -96,7 +97,7 @@ namespace LW
 
         private static void Census()
         {
-            for (int role = 0; role < Roles.Length; ++role)
+            for (int role = 0; role < First.GetLength(0); ++role)
             {
                 for (int i = 1; i <= 16; ++i)
                 {
@@ -193,7 +194,7 @@ namespace LW
                 item.Serial != display && row.Amount == trip.Stock - 1 && trip.Paid == row.Price && row.Price > 0,
                 "physical purchase");
             trip.Tool = item;
-            trip.Uses = ((IUsesRemaining)item).UsesRemaining;
+            trip.Uses = item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0;
             trip.OfferStock = Stock(trip.Buyer, type);
         }
 
@@ -204,9 +205,10 @@ namespace LW
             Item item = trip.Tool;
             Type product = item.GetType();
             int serial = item.Serial.Value;
-            int uses = ((IUsesRemaining)item).UsesRemaining;
+            int uses = item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0;
             Require(shop.AtCounter(p) && shop.CheckVendorAccess(p) && item.Parent == p.Backpack &&
-                !item.Deleted && uses > 0 && trip.Coins - GoldInPack(p) == trip.Paid, "carried tool");
+                !item.Deleted && item.Amount == 1 && (!(item is IUsesRemaining) || uses > 0) &&
+                trip.Coins - GoldInPack(p) == trip.Paid, "carried purchase");
             shop.VendorSell(p);
             bool begging;
             int rate = shop.SaleBarter(p, out begging);
@@ -272,7 +274,7 @@ namespace LW
 
         private static void Variations()
         {
-            for (int role = 0; role < Roles.Length; ++role)
+            for (int role = 0; role < First.GetLength(0); ++role)
             {
                 for (int tool = 0; tool < Tools.Length; ++tool)
                 {
@@ -385,8 +387,15 @@ namespace LW
             HarvestLoopController.StopLoop(p);
         }
 
+        static partial void Pilot(string phase);
+
         private static void Observe(string phase)
         {
+            if (Environment.GetEnvironmentVariable("LW_PILOT") == "1")
+            {
+                Pilot(phase);
+                return;
+            }
             if (phase == "started")
             {
                 Guard();
