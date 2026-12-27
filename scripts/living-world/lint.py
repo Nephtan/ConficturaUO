@@ -215,6 +215,17 @@ with lab.exclusive():
                     lab.install(meta, "Session")
                     queue_audit.script(lab, meta, intervals=True)
                     files.extend(lab.stage / lab.SCRIPT / name for name in ("LWSession.cs", "LWQueueAudit.cs"))
+            if "PaidCarry" in sys.argv:
+                import iron_inputs
+                lab.require(sys.argv[1:] == ["Session", "PaidCarry"], "Unexpected paid carry combination")
+                for name in ("CraftWork", "WorkLots", "WorkshopOrders"):
+                    src = Path(lab.SCRIPT) / "Custom/Shardfolk" / (name + ".cs")
+                    dst = lab.stage / src
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / src, dst)
+                    files[files.index(lab.root / src)] = dst
+                iron_inputs.install(lab, {"probes": {}})
+                files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
             if "VisitMarket" in sys.argv:
                 import visit_market
                 iron = "VisitIron" in sys.argv

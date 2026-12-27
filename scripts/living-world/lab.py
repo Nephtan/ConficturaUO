@@ -293,7 +293,7 @@ def prepare(meta, args):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = args.probe in ("CatalogPair", "IronSave") or args.trade_audit
+    measure = args.probe in ("CatalogPair", "IronSave", "PaidCarry") or args.trade_audit
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
         if shop_code.is_file() and "role == typeof(Armorer)" in shop_code.read_text("utf-8-sig"):
@@ -323,6 +323,11 @@ def prepare(meta, args):
         env["LW_IRON_SAVE"] = "1"
     elif args.probe:
         install(meta, args.probe)
+    if args.probe == "PaidCarry":
+        import iron_inputs
+        iron_inputs.install(sys.modules[__name__], meta)
+        require(meta["ironInputs"]["logic"] == iron_inputs.INPUT_LOGIC, "Paid carry input drift")
+        env.update(LW_REMNANT="1", LW_PAID_UNIT="1")
     if args.probe == "CatalogPair":
         import catalog_pair
         catalog_pair.install(sys.modules[__name__], meta, env)
@@ -895,6 +900,15 @@ def launch(meta, args, env, index, write):
     if args.prepare_gardens:
         size, ticks = map(int, (folder / "gardens.tsv").read_text().split("\t"))
         event["preparation"] = dict(ilBytes=size, ticks=ticks)
+    if args.probe == "PaidCarry":
+        data = safe(folder / "paid-carry.tsv").read_text("utf-8-sig").splitlines()
+        require(len(data) == (9 if write else 6) and all(re.fullmatch(
+            r"(?:started|end|saved)\t(?:loss|spent|interruption)(?:\t[0-9]{1,19}){16}\t-2\t(?:True|False)\tTrue\tTrue",
+            line) for line in data), "Incomplete residual cost cut")
+        event["paidCarry"] = data
+        first = [line.partition("\t")[2] for line in meta["boots"][0]["paidCarry"][:3]]
+        require(all(line.partition("\t")[2] == first[i % 3] for i, line in enumerate(data)),
+                "Paid stock differs across cuts")
     if args.probe == "IronSave":
         data = safe(folder / "iron-save.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == (2 if index == 2 else 3) and all(re.fullmatch(
@@ -1175,7 +1189,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave"])
+                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1462,6 +1476,11 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 675 and args.periods == 2 and
                 args.cpu == "six" and args.arch == "x86" and args.source == "HEAD" and not args.overlay and
                 args.people == 0, "Sterile automatic save bounds")
+    elif args.probe == "PaidCarry":
+        require(args.world == "empty" and args.cold and args.periods == 1 and args.seconds == 8 and
+                args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and args.keep_register and
+                not any((args.people, args.slots, args.layout, args.twice, args.profile, args.color_audit,
+                         args.other_reader, args.overlay, args.drain)), "Sterile paid inventory only")
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and

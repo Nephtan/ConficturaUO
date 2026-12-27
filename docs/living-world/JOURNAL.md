@@ -1413,3 +1413,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:55 UTC · M1-85 · One paid shield through ClassicUO and two cold reads
 
 [M1-85](MINING.md#m1-85--one-paid-shield-through-classicuo-and-two-cold-reads). lw248 verified the same buyer, 298→297 retail units and 146→66→83g across two saves. Exact shield removal and no shelf fill. Retain the failed pre-character attempt. No livelihood credit. M1-85. With the Armorer proof closed, follow the existing paid-input failure and residual cost through recovery and cold custody. Await Jeremy on net draw. No new miner, price or choice change.
+
+## 2026-12-27 06:04 UTC · M1-86 · Which purchased ingots survive a failed craft
+
+[M1-86](MINING.md#m1-86--which-purchased-ingots-survive-a-failed-craft). Cold controls for a 2g purchase after prepared loss, expenditure or interruption. Static and CLI checks passed. M1-86. Run the single sterile paid-stock cut lw249, compare both sides and the unchanged decision on readback. No fresh life or new combination rule.

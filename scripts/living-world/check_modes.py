@@ -373,6 +373,14 @@ def check():
     iron = tuple(flag for name in lab.IRON_SCRIPTS for flag in ("--overlay", name))
     assert accepts(*sterile, *iron) is True
     checks += 1
+    paid = tuple("--probe PaidCarry --keep-register --cold".split())
+    assert accepts(*paid) is True and accepts(*paid[:-1]) is not True and accepts(*paid[:2], "--cold") is not True
+    checks += 3
+    for bad in (packet, iron, ("--world", "frozen"), ("--people", "4"), ("--cpu", "dual"), ("--twice",),
+                ("--periods", "2"), ("--seconds", "9"), ("--arch", "x64"), ("--profile",), ("--slots",),
+                ("--layout", "town"), ("--source", "d08944ac"), ("--drain",), ("--fixed-paid-unit",)):
+        assert accepts(*paid, *bad) is not True
+        checks += 1
     cold_iron = tuple("--world empty --probe IronSave --seconds 8 --cold --periods 2 --cpu six".split())
     assert accepts(*cold_iron) is True and accepts(*cold_iron, *iron) is True
     checks += 2

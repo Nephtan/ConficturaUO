@@ -1,0 +1,170 @@
+// Sterile cut only. Actual cash and item transfer. Prepare the three observed classes of post-start stock.
+// No decision, elapsed craft, buyer approach, yield or sale of the output is inferred from this fixture.
+using System;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class ResidentEconomy
+    {
+        internal static TradeBook CarryBook { get { return m_Book; } }
+    }
+
+    public static class PaidCarry
+    {
+        private const string FileName = "_lw/paid-carry.tsv";
+        private static readonly string[] Cases = { "loss", "spent", "interruption" };
+        private static int Boot;
+
+        private static void Require(bool ok, string reason)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Paid carry " + reason);
+        }
+
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Require(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                (Boot == 0 || Boot == 1) && (Boot == 0) == (Environment.GetEnvironmentVariable("LW_SAVE") == "1") &&
+                WorkshopOrders.Remainder.Enabled && WorkshopOrders.Remainder.PaidUnit && !File.Exists(FileName),
+                "configuration");
+            LW.Session.Observed += Observe;
+        }
+
+        private static ResidentMobile Actor(string name)
+        {
+            ResidentMobile result = null;
+            foreach (ResidentMobile m in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(m);
+                if (p.Request != name)
+                    continue;
+                Require(result == null && m.NetState == null && m.Account == null && m.Alive &&
+                    m.Backpack.Parent == m && m.FindBankNoCreate().Parent == m &&
+                    (name == "sender" ? p.Job == "Miner" : p.Trade == "Blacksmith"), "identity");
+                result = m;
+            }
+            Require(result != null, "missing fixture");
+            return result;
+        }
+
+        private static void Fund(ResidentMobile m)
+        {
+            TradeBook book = ResidentEconomy.CarryBook;
+            ResidentRecord p = ResidentRegistry.ActiveProfile(m);
+            int grant = book.Due(p);
+            Require(grant == 1000 && p.Transactions.Count == 0 && TownTrade.Balance(m) == 0 &&
+                book.Apply(p, book.GrantTicket(p), Deal.Grant, 0, 0, 1, grant, 0, DateTime.UtcNow.Ticks,
+                delegate
+                {
+                    Gold cash = new Gold(grant);
+                    Require(ResidentEconomy.CanCarry(m, cash), "pack");
+                    m.Backpack.DropItem(cash);
+                    return cash.Parent == m.Backpack;
+                }), "synthetic starting purse");
+        }
+
+        private static void Prepare()
+        {
+            Require(ResidentRegistry.Count == 0 && World.Mobiles.Count == 0, "empty first boot");
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(2683, 3269, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Require(ResidentRegistry.Create(staff, "Miner", "sender").StartsWith("Created."), "sender");
+                foreach (string name in Cases)
+                    Require(ResidentRegistry.Create(staff, "blacksmith", name).StartsWith("Created."), "smith");
+                ResidentRegistry.Pause(true);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            ResidentMobile seller = Actor("sender");
+            TradeBook book = ResidentEconomy.CarryBook;
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller);
+            Fund(seller);
+            foreach (string name in Cases)
+            {
+                ResidentMobile smith = Actor(name);
+                ResidentRecord b = ResidentRegistry.ActiveProfile(smith);
+                Fund(smith);
+                IronIngot iron = new IronIngot(4);
+                seller.Backpack.DropItem(iron);
+                WorkLots.Record(seller, a, iron, "Smelt", 0);
+                BandageDelivery move = BandageDelivery.Plan(smith, seller, iron, 4, 2);
+                Require(move != null && book.Direct(b, smith.Serial, book.Next(b), a, seller.Serial, book.Next(a),
+                    iron.Serial, 4, 2, DateTime.UtcNow.Ticks, move.Move) && !move.Move(), "single transfer");
+                WorkLot lot = b.Lots.Find(x => x.Serial == iron.Serial);
+                Require(lot.Source == "Listing" && lot.Cost == 2 && lot.Units == 4 &&
+                    iron.Parent == smith.Backpack && !a.Lots.Exists(x => x.Serial == iron.Serial), "paid lot");
+                // Starting here only the cut state is under test. No extra charge or elapsed time.
+                b.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                if (name != "interruption")
+                    iron.Consume(3);
+                if (name == "spent")
+                {
+                    AssassinSpike sample = new AssassinSpike();
+                    smith.Backpack.DropItem(sample);
+                    lot.Cost = 0;
+                    WorkLots.Record(smith, b, sample, "Craft", 2);
+                }
+                WorkLots.Reconcile(smith, b);
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut != "started" && cut != "end" && cut != "saved")
+                return;
+            if (Boot == 0 && cut == "started")
+                Prepare();
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 4,
+                "population");
+            ResidentMobile seller = Actor("sender");
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller);
+            TradeBook book = ResidentEconomy.CarryBook;
+            Require(a.Transactions.Count == 4 && a.Lots.Count == 0 && a.WorkStarts.Count == 0 &&
+                TownTrade.Balance(seller) == 1006 && book.NetEarned(a) == 6, "seller");
+            for (int i = 0; i < Cases.Length; ++i)
+            {
+                string name = Cases[i];
+                ResidentMobile smith = Actor(name);
+                ResidentRecord b = ResidentRegistry.ActiveProfile(smith);
+                WorkLots.Validate(b);
+                Require(b.WorkStarts.Count == 1 && b.Transactions.Count == 2 && b.Lots.Count ==
+                    (name == "spent" ? 2 : 1) && TownTrade.Balance(smith) == 998 && book.NetEarned(b) == -2,
+                    "outlay");
+                SettlementRecord sale = a.Transactions[1+i], debit = b.Transactions[1];
+                Require(sale.State == "Settled" && sale.Kind == "Sale" && sale.Counterparty == smith.Serial &&
+                    debit.State == "Settled" && debit.Kind == "Listing" && debit.Counterparty == seller.Serial &&
+                    sale.Gold == 2 && debit.Gold == 2 && sale.Quantity == 4 && debit.Quantity == 4 &&
+                    sale.Item == debit.Item && sale.CreatedUtc == debit.CreatedUtc, "matched bills");
+                WorkLot lot = b.Lots.Find(x => x.Serial == debit.Item);
+                WorkLot product = b.Lots.Find(x => x.Source == "Craft");
+                int allocated = product == null ? 0 : product.Cost;
+                Require(lot != null && lot.Source == "Listing" && lot.Units == (i == 2 ? 4 : 1) &&
+                    lot.MadeUtc >= debit.CreatedUtc && b.WorkStarts[0] >= lot.MadeUtc &&
+                    lot.Cost + allocated == 2 && allocated == (i == 1 ? 2 : 0) && WorkLots.Held(smith, lot) &&
+                    smith.Backpack.GetAmount(typeof(IronIngot)) == lot.Units &&
+                    (product == null || (product.Type == typeof(AssassinSpike).FullName &&
+                    product.Units == 1 && WorkLots.Held(smith, product))), "material and product");
+                bool recognized = WorkshopOrders.Remainder.Find(smith, b, lot.Units, 0) != null;
+                Require(recognized == (i == 1), "recognized only spent single");
+                File.AppendAllText(FileName, String.Join("\t", new object[] { cut, name,
+                    seller.Serial.Value, smith.Serial.Value, smith.Backpack.Serial.Value, sale.Item,
+                    sale.Quantity, debit.Gold, sale.CreatedUtc, lot.MadeUtc, b.WorkStarts[0], lot.Units, lot.Cost,
+                    product == null ? 0 : product.Serial, allocated, TownTrade.Balance(seller), TownTrade.Balance(smith),
+                    book.NetEarned(a), book.NetEarned(b), recognized, WorkshopOrders.Remainder.Enabled,
+                    WorkshopOrders.Remainder.PaidUnit }) + Environment.NewLine);
+            }
+        }
+    }
+}
