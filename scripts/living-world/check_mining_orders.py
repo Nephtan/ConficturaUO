@@ -269,6 +269,28 @@ def first_trip(walk, boot, tool, price, first, sale):
     return history
 
 
+def miner_prices(data, number):
+    """Price calls can repeat. Count the shared prefix once, and compare to actual tool purchases."""
+    receipts, calls = {}, Counter()
+    for boot in data["boots"]:
+        for row in rows(boot):
+            if row[1:5] == ["cash", "521", "after", "Purchase"]:
+                assert row[7] in ("Shovel", "Pickaxe") and row[8] == "1" and row[6] not in receipts
+                receipts[row[6]] = int(row[9])
+            if row[1:3] != ["price", "521"]:
+                continue
+            cost, tool, uses, reference, price = map(int, row[7:12])
+            assert 0 < uses <= 50 and receipts[str(tool)] == reference and cost == 0
+            assert price == cost + (reference + uses - 1) // uses + 1
+            if number == 243:
+                assert (row[3] == "1073756618") == (price == 3)
+                if price == 3:
+                    assert (row[4], row[5], uses) == ("IronIngot", "7", 9)
+            calls[reference, price] += 1
+    assert calls == ({(12, 2): 620, (22, 2): 102} if number == 242 else {(12, 2): 76, (12, 3): 212})
+    return sorted((reference, price, count) for (reference, price), count in calls.items())
+
+
 def last_parcel(trial):
     """Separate the cost test from a protected offer and an exhausted workshop."""
     work = through_save(trial)["boots"]
@@ -278,13 +300,14 @@ def last_parcel(trial):
     assert (shovel["item"], shovel["gold"], shovel["uses"], shovel["left"]) == (1073756646, 12, 50, 9)
     assert [s["netEarned"] for s in m["statements"]][-3:] == [15, 15, 15]
     assert not any(v[1:3] == ["swing", "521"] and int(v[4]) > int(v[5]) for b in work[3:] for v in rows(b))
-    calls, clocks = [], []
+    calls, clocks, at_open = [], [], []
     for b in work[2:]:
         starts = b["book"]["people"]["530"]["starts"]
         for offer in calendar(b):
             if offer["item"] != 1073756618:
                 continue
             assert not offer["payments"] and offer["quantity"] == 7
+            at_open.append(sum(t <= offer["opened"] for t in starts))
             clocks.append((offer["ask"], offer["end"], round(offer["ceilingMs"])))
             for c in orders(b, True)["calls"]:
                 if (c["owner"], c["buyer"], c["opened"]) != (521, 530, offer["opened"]):
@@ -297,6 +320,7 @@ def last_parcel(trial):
                               sum(t <= c["clock"] for t in starts)))
     assert [v[2] for v in clocks] == [179121, 240000, 21374, 240000, 89717]
     assert [v[0] for v in clocks] == [7, 7, 7, 7, 3] and sum(v[1] == "expired" for v in clocks) == 2
+    assert at_open == [7, 10, 12, 12, 12]
     assert calls == [(343599, 3, 0, None, 8), (345631, 3, 0, None, 8), (115691, 1, 2, 10, 11)]
     # The shop visit consumed the final start on a real sample. No later bid can be imputed.
     lines = rows(work[3])
@@ -312,7 +336,7 @@ def last_parcel(trial):
     seven = ordinary_lines(7)
     assert len(seven) == 10 and max(seven.values()) == 7
     assert "WoodenKiteShield" not in seven and ordinary_lines(8)["WoodenKiteShield"] == 17
-    return dict(clocks=clocks, calls=calls, unobservedBid=True, replacement=False)
+    return dict(clocks=clocks, startsAtPublication=at_open, calls=calls, unobservedBid=True, replacement=False)
 
 
 def check(folder):
@@ -336,6 +360,7 @@ def check(folder):
         arms = dict(paths(data))
         control = enrollment(arms["control"])
         note = result[number] = dict(immediate=control, steps=[counts["verified"], counts["passed"]])
+        note["priceCalls"] = miner_prices(data, number)
         if number == 242:
             assert basis["starts"] == 12 and basis["eligible"] and basis["held"] == [[1073756543, 4]]
             assert (control["net"], control["charges"], control["held"]) == (50, 26, {1073756543: 4})

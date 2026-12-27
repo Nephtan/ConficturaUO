@@ -1489,3 +1489,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:59 UTC · M1-104 · Distinguish an excluded recipe from a losing offer
 
 [M1-104](MINING.md#m1-104--distinguish-an-excluded-recipe-from-a-losing-offer). Registered two isolated direct comparisons against the existing whole-parcel rule. No change to gameplay. M1-104. Verify lw258 then lw259 on the existing rule, with source and receipt comparison. Keep all owner holds, no additional ordinary start.
+
+## 2026-12-27 08:07 UTC · M1-105 · Seven units exclude the shield before price
+
+[M1-105](MINING.md#m1-105--seven-units-exclude-the-shield-before-price). Existing observer matched seven decisions. Four actual fixture quotes, zero inferred historical bids. All 1,010 miner price calls matched tool cost. M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.

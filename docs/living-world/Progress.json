@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:59:52Z",
-  "resume": "M1-104. Verify lw258 then lw259 on the existing rule, with source and receipt comparison. Keep all owner holds, no additional ordinary start.",
+  "updated": "2026-12-27T08:07:27Z",
+  "resume": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-104. Verify lw258 then lw259 on the existing rule, with source and receipt comparison. Keep all owner holds, no additional ordinary start.",
+      "next": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
       "reports": [
         "E1",
         "E2",
@@ -328,7 +328,8 @@
         "M1-101",
         "M1-102",
         "M1-103",
-        "M1-104"
+        "M1-104",
+        "M1-105"
       ]
     },
     {
@@ -929,7 +930,8 @@
         "M1-101",
         "M1-102",
         "M1-103",
-        "M1-104"
+        "M1-104",
+        "M1-105"
       ]
     },
     "professionLivelihoods": {
@@ -1079,7 +1081,8 @@
         "M1-101",
         "M1-102",
         "M1-103",
-        "M1-104"
+        "M1-104",
+        "M1-105"
       ]
     },
     "residentExchange": {
@@ -1146,7 +1149,8 @@
         "M1-89",
         "M1-90",
         "M1-91",
-        "M1-104"
+        "M1-104",
+        "M1-105"
       ]
     },
     "residentHomeVendors": {
@@ -2098,7 +2102,8 @@
         "M1-101",
         "M1-102",
         "M1-103",
-        "M1-104"
+        "M1-104",
+        "M1-105"
       ],
       "exposure": {
         "admission": 6,
@@ -2109,9 +2114,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-104. Verify lw258 then lw259 on the existing rule, with source and receipt comparison. Keep all owner holds, no additional ordinary start.",
+      "next": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
       "confirmed": 1,
-      "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
+      "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -3033,7 +3038,11 @@
       "catalogRolls": "M1-99",
       "catalogTools": "M1-101",
       "toolVisit": "M1-103",
-      "termsFixture": "M1-104"
+      "termsFixture": "M1-105",
+      "priorFirstBreak": {
+        "series": "M1-68",
+        "text": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six."
+      }
     }
   },
   "failedRevisions": {
@@ -7386,6 +7395,40 @@
       "starts": 11,
       "ordinaryStarts": 0,
       "adoption": false
+    },
+    "M1-105": {
+      "utc": "2026-12-27T08:07:27Z",
+      "summary": "Seven units exclude the shield before price",
+      "receipts": [
+        "lw258.json.gz",
+        "lw259.json.gz"
+      ],
+      "state": "existing decision controls passed",
+      "source": "8ae62306709d80c378d2db4885a90b085fd24acd",
+      "raw": [
+        "24a54d2408afcfa13e057804a61b368d3bb6e36ab461575c07497750248fabe3",
+        "04fec29b6d1e93ac40dff68794b0bab70c13754d534986dc126377d915fea930"
+      ],
+      "recorderMatches": 7,
+      "reachedMargins48": {
+        "8@7": -13,
+        "8@6": 35,
+        "9@9": -109,
+        "10@2": 227
+      },
+      "minerPriceCalls": [
+        722,
+        288
+      ],
+      "lw243StartsAtPosting": [
+        7,
+        10,
+        12,
+        12,
+        12
+      ],
+      "adopted": false,
+      "ordinaryStarts": 0
     }
   }
 }

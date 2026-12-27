@@ -1859,3 +1859,20 @@ Preflight passed 1,137 CLI boundaries and the isolated `lint.py Session VisitMar
 Run one [sterile comparison](../../scripts/living-world/TermsChecks.cs.txt) with the existing M1-78 valuation unchanged. Use `lint.py --terms-before lw258` then `lint.py --terms-after lw259` under the lab lock. No server, field life, client, listing, clock advance or new policy. Use the [same Estimate](../../scripts/living-world/InputChecks.cs.txt) with a single two-unit Smelt stack, a prepared local 35-base shield line, 11 occupied craft starts, 48 remaining tongs charges at a 13g replacement reference, and both existing remnant switches on. This is a synthetic choice test only. The second build adds [the ordinary observation hooks](../../scripts/living-world/market_window.py) and [two-unit recorder](../../scripts/living-world/iron_inputs.py) with a direct fixture output sink. No invented contacts.
 
 Require the same seven decisions, held stock, shelf, tool, cash and no pending order after comparison. With a plain 17g bid and capped success, the seven at 7g cannot reach the shield. Eight at 7g can reach it and still lose 13/48g. Eight at 6g and ten at 2g should pass. Nine at 9g should lose. The covered eight should fail after access is removed or starts are exhausted. Require a quoted buyer and correct wear for each covered shield calculation. Retain any mismatch and keep a missing quote distinct from a rejected price. This only calibrates the observer, with no authority to combine lots, rerate purchases, enroll a life or infer a missed sale.
+
+## M1-105 · Seven units exclude the shield before price
+
+**Existing rule.** On `8ae62306709d80c378d2db4885a90b085fd24acd`, [lw258](evidence/lw258.json.gz) and [lw259](evidence/lw259.json.gz) match on all seven direct choices with observation off and on. Each sterile x86 compile covered 120 core and 6,783 script inputs. No server startup, contact, payment for the offered goods or timing proof. The smith retained two self-smelted units, 987g, two transactions and 48 tongs uses. Stock stayed at 65. No pending order. The fixture alone provided access and a shield line.
+
+| Whole offer | Existing shield test | Outcome |
+|---|---|---|
+| Seven for 7g | Excluded before quote | No order |
+| Eight for 7g | −13/48g | No order |
+| Eight for 6g | +35/48g | Shield |
+| Nine for 9g | −109/48g | No order |
+| Ten for 2g | +227/48g | Shield |
+| Eight for 6g without access or with twelve starts used | Both stop before input valuation | Neither orders |
+
+**Countercheck.** [check_terms.py](../../scripts/living-world/check_terms.py) compares setup, modes, stages, quotes, plan and outcome. The four reached quotes have buyer 3 at 17g. Reversing the saved doubles gives (39.4 + 15.2) / 50 = 1.092 before capping. The margin numerators are 48 × (17 − whole ask − 10) − 13. All 86 single omissions or appended-field changes to the recorded event and decision rows failed the check. Never apply this constructed bid to the seven in [lw243](evidence/lw243.json.gz). A real customer might lose access on approach, pay a different price or fail to make or sell the output.
+
+**Seller.** Rechecked [MarketStop.SupplyPrice](../../Data/Scripts/Custom/Shardfolk/MarketStop.cs) with [check_mining_orders.py](../../scripts/living-world/check_mining_orders.py). Counting shared rows once, [lw242](evidence/lw242.json.gz) has 620 calls on the 12g shovel and 102 on the 22g pickaxe. All gave 2g before the personal ask. In lw243, 76 gave 2g and 212 gave 3g, the latter all on seven 1073756618 with nine shovel uses. Every recorded replacement reference matched actual purchase. These are repeated calls, not customers or evidence of every other valuation. At the five publications 7/7/7/7/3g, 530 had used 7/10/12/12/12 starts. Only the first two postings reached this smith. Nothing establishes that 3g would clear the stock. Keep the paid single, self-smelt, bid and price distinctions. [M1-91](#m1-91--which-shield-price-can-inform-a-decision) stays an owner decision. No new start, changed rule or adoption.
