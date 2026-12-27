@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T23:33:36Z",
-  "resume": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
+  "updated": "2026-12-27T23:51:33Z",
+  "resume": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
+      "next": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
       "reports": [
         "E1",
         "E2",
@@ -401,7 +401,8 @@
         "P14-N",
         "P14-O",
         "P14-P",
-        "Iron-37"
+        "Iron-37",
+        "Iron-38"
       ]
     },
     {
@@ -1280,7 +1281,8 @@
         "P14-N",
         "P14-O",
         "P14-P",
-        "Iron-37"
+        "Iron-37",
+        "Iron-38"
       ]
     },
     "residentExchange": {
@@ -1658,7 +1660,8 @@
         "P14-N",
         "P14-O",
         "P14-P",
-        "Iron-37"
+        "Iron-37",
+        "Iron-38"
       ]
     },
     "restoreRollback": {
@@ -2066,10 +2069,10 @@
       "pending": {
         "via": "Jeremy via Scout 27 December 17:22 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "Jeremy reordered one Umbra observation ahead of successor acceptance. Original P13 and P14 remain unconditional.",
-        "enrollmentHeld": false,
+        "decision": "One approved ordinary observation completed with all original thresholds intact. No successor adoption or new run.",
+        "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "Iron-37",
+        "study": "Iron-38",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2362,11 +2365,11 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
+          "nextEnrollment": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
-            "study": "Iron-37",
+            "study": "Iron-38",
             "count": 1,
             "town": "Umbra",
             "roles": [
@@ -2375,7 +2378,7 @@
               "Tailor",
               "Tinker"
             ],
-            "started": false,
+            "started": true,
             "permanent": false,
             "exceptions": false,
             "priorHold": [
@@ -2383,11 +2386,22 @@
               "verified successor acceptance"
             ],
             "decisionUTC": "2026-12-27T23:22:00Z",
-            "hold": [],
+            "hold": [
+              "No further enrollment"
+            ],
             "label": "lw300",
             "beforeSuccessor": true,
             "seconds": 480,
-            "prepared": false
+            "prepared": false,
+            "registration": "Iron-37",
+            "closed": true,
+            "attempts": 1,
+            "savedWork": 1,
+            "cold": true,
+            "receipt": "lw300.json.gz",
+            "pressureStops": 0,
+            "renewals": 0,
+            "review": "Both independent verdicts pass one ordinary observation only."
           }
         },
         "customer": {
@@ -2617,7 +2631,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
+      "next": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9774,6 +9788,44 @@
       "controls": 20,
       "pressure": "P13/P14 original, each endpoint at strides 1 and 3",
       "successor": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-38": {
+      "utc": "2026-12-27T23:51:33Z",
+      "summary": "Paid iron and the first missing links",
+      "receipts": [
+        "lw300.json.gz"
+      ],
+      "authority": "Jeremy via Scout 27 December 17:22 CT",
+      "source": "ee914f332259b777e164fa904bf4a67b66b94c9d",
+      "label": "lw300",
+      "enrolled": 1,
+      "closed": 1,
+      "prepared": false,
+      "alarm": false,
+      "observedGrowthWindows": 868,
+      "activeOwnerPairs": 211,
+      "loadedAssets": 39,
+      "loadedLots": 11,
+      "workerNet": {
+        "521": 17,
+        "530": -72,
+        "542": 0,
+        "547": -67
+      },
+      "iron": {
+        "stocked": 19,
+        "soldToPeer": 10,
+        "peerConsumed": 10,
+        "remaining": 8,
+        "secondPossibleSeconds": 1.0268399
+      },
+      "workerRenewals": 0,
+      "adopted": false,
+      "successor": false,
+      "review": "Design and independent review each pass the protected chain and cold custody only. No M1 credit.",
+      "labReleased": true,
       "live": false,
       "release": false
     }

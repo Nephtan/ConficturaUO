@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-37](ECONOMY.md#iron-37--one-ordinary-umbra-work-period) Jeremy approved one ordinary four-profession trial before the safeguard decision. Use only lw300, all original stops and one clean cold check. No retry.
+**Current checkpoint · 27 December 2026.** [Iron-38](ECONOMY.md#iron-38--paid-iron-and-the-first-missing-links) One ordinary Umbra period closed with a paid iron chain and verified cold inventory. No earned tool renewal. Both reviewers concur. Lab released. Hold all further starts and keep the original pressure stops.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

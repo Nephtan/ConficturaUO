@@ -1795,3 +1795,7 @@ lw299 ran once at 82b5d575 on c22aaeda. Native terminal mismatch stopped before 
 ## 2026-12-27 23:33 UTC · Iron-37 · One ordinary Umbra work period
 
 Jeremy reordered the ordinary trial under original P13 and P14. Reserved lw300 only, independent G1, one tinker substitution, one period and clean cold check only. Verified 20 crossing controls, quiet control and retained lw294 stop. Trial results pending.
+
+## 2026-12-27 23:51 UTC · Iron-38 · Paid iron and the first missing links
+
+Closed the single ordinary Umbra period under original P13/P14 at ee914f33. All 868 windows clear. Matched G2 and cold custody, 39 assets and 11 work lots. Miner +17g, smith −72g, tailor flat, tinker −67g. 19 ingots replenished 65610 and ten entered a paid peer transaction, followed by a paid shield and a banked dagger. Tinker consumed 12 retail iron and ran out of work starts before the first posting. Corrected the nominal second-window estimate to at most 1.027s after protection. The first offline shelf assertion included neighbouring unrelated snapshots, now reconciled by actual event. Both reviewers passed this observation alone. No M1 renewal. Lab released and enrollment closed.
