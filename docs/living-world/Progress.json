@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T09:11:18Z",
-  "resume": "M1-112. Check the ordinary smith's return to a lawful counter after a failed market trip. Start from existing traces and the shared comparison path. No new enrollment, changed eligibility, prices or P13/P14 exception. Keep M1-91 pending.",
+  "updated": "2026-12-27T09:19:54Z",
+  "resume": "M1-113. Run the registered empty-process market return comparison once. Preserve each result and verify payment or refusal through actual next service. No new enrollment, selector or P13/P14 change. Keep M1-91 pending.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-112. Check the ordinary smith's return to a lawful counter after a failed market trip. Start from existing traces and the shared comparison path. No new enrollment, changed eligibility, prices or P13/P14 exception. Keep M1-91 pending.",
+      "next": "M1-113. Run the registered empty-process market return comparison once. Preserve each result and verify payment or refusal through actual next service. No new enrollment, selector or P13/P14 change. Keep M1-91 pending.",
       "reports": [
         "E1",
         "E2",
@@ -336,7 +336,8 @@
         "M1-109",
         "M1-110",
         "M1-111",
-        "M1-112"
+        "M1-112",
+        "M1-113"
       ]
     },
     {
@@ -945,7 +946,8 @@
         "M1-109",
         "M1-110",
         "M1-111",
-        "M1-112"
+        "M1-112",
+        "M1-113"
       ]
     },
     "professionLivelihoods": {
@@ -1103,7 +1105,8 @@
         "M1-109",
         "M1-110",
         "M1-111",
-        "M1-112"
+        "M1-112",
+        "M1-113"
       ]
     },
     "residentExchange": {
@@ -1178,7 +1181,8 @@
         "M1-109",
         "M1-110",
         "M1-111",
-        "M1-112"
+        "M1-112",
+        "M1-113"
       ]
     },
     "residentHomeVendors": {
@@ -2142,7 +2146,8 @@
         "M1-109",
         "M1-110",
         "M1-111",
-        "M1-112"
+        "M1-112",
+        "M1-113"
       ],
       "exposure": {
         "admission": 6,
@@ -2153,7 +2158,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-112. Check the ordinary smith's return to a lawful counter after a failed market trip. Start from existing traces and the shared comparison path. No new enrollment, changed eligibility, prices or P13/P14 exception. Keep M1-91 pending.",
+      "next": "M1-113. Run the registered empty-process market return comparison once. Preserve each result and verify payment or refusal through actual next service. No new enrollment, selector or P13/P14 change. Keep M1-91 pending.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3086,7 +3091,8 @@
       "streetPriority": "M1-108",
       "approaches": "M1-109",
       "wholeDebit": "M1-111",
-      "productiveReturns": "M1-112"
+      "productiveReturns": "M1-112",
+      "marketReturn": "M1-113"
     }
   },
   "failedRevisions": {
@@ -7720,6 +7726,27 @@
         3
       ],
       "negativeRejects": 6,
+      "renewalCredit": false
+    },
+    "M1-113": {
+      "utc": "2026-12-27T09:19:54Z",
+      "summary": "After the smith leaves the counter",
+      "receipts": [],
+      "state": "registered",
+      "candidate": "2f0797e3",
+      "command": "lint.py --market-return lw262",
+      "retained": {
+        "captures": 37,
+        "nonemptyBoots": 191,
+        "approaches": 26,
+        "early": 15,
+        "leg": 22,
+        "qualifiedPaid": 26
+      },
+      "variants": [
+        "MarketKept",
+        "MarketLost"
+      ],
       "renewalCredit": false
     }
   }

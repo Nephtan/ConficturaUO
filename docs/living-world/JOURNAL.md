@@ -1521,3 +1521,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:11 UTC · M1-112 · What the next charged work produced
 
 [M1-112](MINING.md#m1-112--what-the-next-charged-work-produced). lw243 had three renewed work groups after payment. All seven last charges contributed to the unpaid stock, including losses from earlier work. lw242 prepared ended with 20 unsold from ten further pickaxe uses. No unexplained metal. M1-112. Check the ordinary smith's return to a lawful counter after a failed market trip. Start from existing traces and the shared comparison path. No new enrollment, changed eligibility, prices or P13/P14 exception. Keep M1-91 pending.
+
+## 2026-12-27 09:19 UTC · M1-113 · After the smith leaves the counter
+
+[M1-113](MINING.md#m1-113--after-the-smith-leaves-the-counter). 26/26 outbound comparison signals joined to a qualified paid lot. No failed historical trip there. Registered a sterile ordinary movement and next-service check with output access removed after departure. M1-113. Run the registered empty-process market return comparison once. Preserve each result and verify payment or refusal through actual next service. No new enrollment, selector or P13/P14 change. Keep M1-91 pending.

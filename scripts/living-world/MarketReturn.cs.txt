@@ -1,0 +1,157 @@
+// Sterile workshop trip with prepared stock, market age and initial comparison.
+// Drive shortens decision waits. Movement, checkout and the next service use ordinary actions.
+using System;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class MarketKept { public static void Rules() { BasketCases.MarketWalk(false); } }
+    public static class MarketLost { public static void Rules() { BasketCases.MarketWalk(true); } }
+
+    public static partial class BasketCases
+    {
+        public static void MarketWalk(bool lost)
+        {
+            Morning();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            Check(IronAsk.Enabled && DeferredSale.Enabled && WorkshopOrders.Remainder.Enabled &&
+                WorkshopOrders.Remainder.PaidUnit, "comparison modes");
+            IronIngot stock = new IronIngot(8);
+            IronIngot own = new IronIngot(2);
+            ResidentMobile seller, smith;
+            OreShop outlet = InputSupply(stock, out seller, out smith, false);
+            OreShop origin = new OreShop("OreNoLead");
+            OreShop market = new OreShop("OreNoLead");
+            origin.MoveToWorld(new Point3D(2690, 3268, 0), smith.Map);
+            market.MoveToWorld(new Point3D(2685, 3273, 0), smith.Map);
+            new SmallForgeAddon().MoveToWorld(new Point3D(2684, 3268, 0), smith.Map);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(2685, 3268, 0), smith.Map);
+            seller.MoveToWorld(new Point3D(2684, 3273, 0), smith.Map);
+            smith.MoveToWorld(new Point3D(2689, 3269, 0), smith.Map);
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller);
+            ResidentRecord p = ResidentRegistry.ActiveProfile(smith);
+            Tongs tool = null;
+            Step(smith, delegate(ResidentRecord q)
+            {
+                tool = Outfit(smith, p, outlet);
+                tool.UsesRemaining = 48;
+                Own(smith, p, own, "Smelt");
+            });
+            ResidentEconomy.StreetOffer offer = null;
+            Step(seller, delegate(ResidentRecord q)
+            {
+                bool posted = false;
+                DateTime now = DateTime.UtcNow;
+                ResidentEconomy.OfferStock(seller, q, now, ref posted);
+                offer = ResidentEconomy.OpenOffer(seller, now);
+                Check(posted && offer != null && offer.Stop == market && offer.Price == 2 && offer.Units == 8 &&
+                    offer.Parcel == stock && !smith.InRange(seller, 2), "available public parcel");
+                Boundaries(offer);
+            });
+            string answer = null, finish = null;
+            int departures = 0;
+            DailyLife.Observed += delegate(ResidentMobile body, string tag, string detail)
+            {
+                if (body != smith) return;
+                if (tag == "market")
+                {
+                    if (detail.StartsWith("depart|")) ++departures;
+                    if (detail == "missed" || detail == "bought-or-sold" || detail == "interrupted") answer = detail;
+                }
+                if (tag == "finish") finish = detail;
+                if (tag == "market" || tag == "finish" || tag == "bound")
+                    Console.WriteLine("signal {0} {1} x={2} y={3} bills={4}", tag, detail, smith.X, smith.Y, p.Transactions.Count);
+            };
+            ResidentTravel.Progress += delegate(ResidentMobile body, string tag, int value)
+            {
+                if (body == smith && (tag == "unobserved" || tag == "arrived" || tag == "no-route"))
+                    Console.WriteLine("leg {0} n={1} x={2} y={3}", tag, value, smith.X, smith.Y);
+            };
+            Console.WriteLine("sites start={0} market={1} outlet={2} stock={3} own={4} smith={5} miner={6}",
+                origin.Serial.Value, market.Serial.Value, outlet.Serial.Value, stock.Serial.Value, own.Serial.Value,
+                smith.Serial.Value, seller.Serial.Value);
+            Step(smith, delegate(ResidentRecord q)
+            {
+                Check(TownTrade.Browse(smith, q, Waypoint.For(origin)) == origin &&
+                    WorkshopOrders.PlainBid(outlet, smith, typeof(WoodenKiteShield)) == 17, "initial counter and output");
+                Check(DailyLife.InputsHere(smith, q, origin, true) && ResidentTravel.Busy(smith) &&
+                    departures == 1 && !offer.Mature(DateTime.UtcNow), "chosen trip");
+            });
+            Drive(smith, delegate { return Steps > 0 || !ResidentTravel.Busy(smith); });
+            Check(Steps == 1 && !smith.InRange(seller, 2) && ResidentTravel.Busy(smith), "first ordinary step");
+            outlet.Open = !lost;
+            Console.WriteLine("access open={0} steps={1} left={2} right={3}", outlet.Open, Steps,
+                TownTrade.Balance(seller), TownTrade.Balance(smith));
+            Drive(smith, delegate { return !ResidentTravel.Busy(smith); });
+            Check(Arrivals == 1 && Glitches == 0 && smith.InRange(seller, 2) && offer.CustomerAllowed(smith) &&
+                stock.Parent == seller.Backpack &&
+                p.Transactions.Count == 2 && a.Transactions.Count == 2 && !offer.Mature(DateTime.UtcNow),
+                "protected arrival without payment");
+            MatureAtCounter(offer, p);
+            DateTime start = offer.Opened;
+            Drive(smith, delegate { return answer != null || finish != null || p.Transactions.Count > 2; });
+            Console.WriteLine("arrival answer={0} steps={1} current={2} before={3} after={4} seller={5} smith={6}",
+                answer, Steps, offer.Current(DateTime.UtcNow), start.Ticks, DateTime.UtcNow.Ticks,
+                TownTrade.Balance(seller), TownTrade.Balance(smith));
+            Check(answer == (lost ? "missed" : "bought-or-sold") && departures == 1 &&
+                a.Transactions.Count == (lost ? 2 : 3) && TownTrade.Balance(seller) == (lost ? 988 : 990) &&
+                stock.Parent == (lost ? seller.Backpack : smith.Backpack) && stock.Amount == 8 &&
+                own.Parent == smith.Backpack && own.Amount == 2 && offer.Current(DateTime.UtcNow) == lost,
+                "in-person outcome");
+            if (!lost)
+            {
+                SettlementRecord buy = p.Transactions[2], sale = a.Transactions[2];
+                Check(p.Transactions.Count == 3 && buy.Kind == "Listing" && sale.Kind == "Sale" &&
+                    buy.State == "Settled" && sale.State == "Settled" && buy.Item == stock.Serial &&
+                    sale.Item == buy.Item && buy.Quantity == 8 && sale.Quantity == 8 &&
+                    sale.Gold == 2 && buy.Gold == 2 && buy.Counterparty == seller.Serial && sale.Counterparty == smith.Serial &&
+                    buy.CreatedUtc == sale.CreatedUtc && sale.CreatedUtc >= start.AddMinutes(1).Ticks &&
+                    sale.CreatedUtc < offer.Expires.Ticks && TownTrade.Balance(smith) == 985, "one paid transfer");
+                Console.WriteLine("matched lot={0} bought={1} sold={2}", buy.Item, buy.CreatedUtc, sale.CreatedUtc);
+            }
+            int count = lost ? 2 : 3;
+            Item shield = null;
+            Drive(smith, delegate
+            {
+                if (shield == null)
+                {
+                    shield = smith.Backpack.FindItemByType(typeof(WoodenKiteShield));
+                    if (shield != null)
+                        Console.WriteLine("shield {0} x={1} y={2}", shield.Serial.Value, smith.X, smith.Y);
+                }
+                return p.Transactions.Count > count || finish != null || departures > 1 || Glitches > 0;
+            });
+            SettlementRecord last = p.Transactions[p.Transactions.Count-1];
+            Console.WriteLine("follow bills={0} kind={1} shop={2} item={3} qty={4} gold={5} wallet={6} starts={7} uses={8} left={9}",
+                p.Transactions.Count, last.Kind, last.Counterparty, last.Item, last.Quantity, last.Gold,
+                TownTrade.Balance(smith), p.WorkStarts.Count, tool.UsesRemaining, smith.Backpack.GetAmount(typeof(IronIngot)));
+            Console.WriteLine("shelves start={0} market={1} outlet={2} trips={3} steps={4} arrived={5} ended={6}",
+                TownTrade.Find(origin, typeof(IronIngot)).Amount, TownTrade.Find(market, typeof(IronIngot)).Amount,
+                TownTrade.Find(outlet, typeof(IronIngot)).Amount, departures, Steps, Arrivals, finish ?? "-");
+            Check(p.Transactions.Count == count+1 && last.State == "Settled" && departures == 1 && Glitches == 0 &&
+                a.Transactions.Count == (lost ? 2 : 3), "one ordinary next service");
+            if (lost)
+            {
+                OreShop counter = last.Counterparty == market.Serial ? market : origin;
+                Check(last.Counterparty == counter.Serial && smith.InRange(counter, 2) && last.Kind == "Training" &&
+                    last.Quantity == 1 && last.Gold == 5 && p.WorkStarts.Count == 0 && tool.UsesRemaining == 48 &&
+                    TownTrade.Balance(smith) == 982 && stock.Parent == seller.Backpack && own.Parent == smith.Backpack &&
+                    TownTrade.Find(counter, typeof(IronIngot)).Amount == 64 &&
+                    p.Lots.Exists(l => l.Serial == last.Item && l.Source == "Lesson" && l.Cost == 5 && WorkLots.Held(smith, l)),
+                    "independent retail service");
+            }
+            else
+                Check(shield != null && shield.Deleted && last.Item == shield.Serial && last.Kind == "Sale" &&
+                    last.Counterparty == outlet.Serial && last.Quantity == 1 && p.Lots.Count == 1 &&
+                    p.Lots[0].Units == 2 && WorkLots.Held(smith, p.Lots[0]) &&
+                    (last.Gold == 17 || last.Gold == 21) && p.WorkStarts.Count == 1 && tool.UsesRemaining == 47 &&
+                    TownTrade.Balance(smith) == 985 + last.Gold && smith.InRange(outlet, 2) &&
+                    smith.Backpack.GetAmount(typeof(IronIngot)) == 2 && !p.Lots.Exists(l => l.Cost > 0),
+                    "paid work at reachable buyer");
+            Console.WriteLine((lost ? "MarketLost" : "MarketKept") + " verified");
+        }
+    }
+}
