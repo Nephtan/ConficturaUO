@@ -1669,3 +1669,7 @@ Both requested prices reached the classic packet in both serial orders. Two unse
 ## 2026-12-27 17:32 UTC · Iron-26 · One ordinary batch of surplus
 
 Plan one cap comparison. Same 432 placements on Sosaria, one scheduled supplier, real competing player-path purchase, before and after due contact, customer withdrawal and refill, cold proof. Ceiling comparison only. Pressure and authorization limits unchanged.
+
+## 2026-12-27 17:37 UTC · Iron-27 · A resident loses an earlier bid and keeps the goods
+
+Both scheduled resident turns and the competing player-path sale reconciled. One-batch denial retained parcel 1073742653 through cold read. Other parcel paid 10g after service. Four customer returns filled four vacancies despite exhausted surplus. 432 orders differed only as registered. No autonomous livelihood claim.

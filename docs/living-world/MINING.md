@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-25](ECONOMY.md#iron-25--two-tool-prices-and-one-sale) preserves the full shelf and lets customers choose a 1g or 8g pick within one shared allowance in server controls. Resolve surplus exposure and customer/resident coverage before ordinary reproduction. The original M1-122 stays 0/2. Expanded resource retail stays off. P13 and P14 remain unconditional.
+**Current checkpoint · 27 December 2026.** [Iron-27](ECONOMY.md#iron-27--a-resident-loses-an-earlier-bid-and-keeps-the-goods) records actual competing player and resident receipts with one batch of surplus. Confirm the combined candidate, then proceed directly to representative gameplay subject to review. No more cap alternatives. No retrospective M1-122 credit. Keep expanded resources off, P13 and P14 unconditional.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

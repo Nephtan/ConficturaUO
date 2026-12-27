@@ -31,6 +31,13 @@ namespace Server.Mobiles
             // interest, but gives no evidence of a larger surplus budget.
             internal int Limit { get { return Standing ? (Shelf == null ? 1 : Shelf.MaxAmount) : 0; } }
 
+            // Limit also validates balances issued by older saves. Never replace an
+            // existing remainder on load. New periods allow one batch of surplus.
+            internal void Renew()
+            {
+                Restore(Shelf == null ? Limit : Math.Min(Limit, Batch(Shelf.Type)));
+            }
+
             internal int Room
             {
                 get
@@ -175,7 +182,7 @@ namespace Server.Mobiles
             internal void Renew()
             {
                 foreach (PurchaseOrder order in m_Orders.Values)
-                    order.Restore(order.Limit);
+                    order.Renew();
             }
 
             // Blacksmith v1 continues to own its iron field, including zero.
@@ -359,6 +366,11 @@ namespace Server.Mobiles
             }
         }
 
+        private static int Batch(Type product)
+        {
+            return product == typeof(IronIngot) || product == typeof(IronOre) ? 10 : 1;
+        }
+
         // Only a due, in-person opening can produce a new batch. Keep the exact
         // shelf identity and ceiling across the native draw for the rest of the shop.
         internal static void Replenish(List<SBInfo> previous, Dictionary<string, Shelf> absent, List<SBInfo> books)
@@ -377,8 +389,7 @@ namespace Server.Mobiles
                     row.MaxAmount = old.Limit;
                     held = old.Amount;
                 }
-                int batch = row.Type == typeof(IronIngot) || row.Type == typeof(IronOre) ? 10 : 1;
-                row.Amount = held + Math.Min(batch, row.MaxAmount - held);
+                row.Amount = held + Math.Min(Batch(row.Type), row.MaxAmount - held);
             }
         }
 
