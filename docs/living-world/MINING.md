@@ -1582,3 +1582,9 @@ Recheck with `catalog_checks.py` on lw244, `catalog_pair.py`, `check_armor_buyer
 * CLI controls passed 1,048 boundaries. Legacy static compile with `lint.py Session VisitMarket VisitArmor Visit BankWitness` passed 120 core and 6,766 script inputs. The ordinary startup and client tests are still pending.
 
 The reviewer's M1-80 qualification is accepted. A recipe that draws on only one held unit differs from a policy that revalues **all** eligible combinations. Compare six through nine at equal total and at ordinary unit prices if approved. No change to those rules or authority for a new miner here.
+
+## M1-84 · Client disconnected before the first character
+
+[lw247](evidence/lw247.json.gz) failed on becb537e. A fresh x86 build and compile reached the listener. The automatic local handoff disconnected within its first second. A transient server log classified the disconnection as encrypted. No raw login log retained, no root cause established. No security or connection settings changed. The client remained on its initial screen after the server recorded disconnection. Closed that window at 05:37 UTC. Client exit 0, supervisor correctly refused it and ended its own server. No save or second boot.
+
+Recount the first and only boot. All 117 client audits lacked an established session. All 25 independent server surveys through 123,035 ms had zero clients, mobiles, residents and saves. Only started and pulse callbacks. No character, merchant, menu, market or sample. Hash `9fe78a4078651f5f570444ec4c66dae9f42c153011836448987826bf29987572` on the raw receipt. Original stage released. One recovery with the unchanged M1-83 command under label lw248 is appropriate because no role or item was ever generated. A second pre-contact failure ends this route for diagnosis. Keep every genuine shop draw.

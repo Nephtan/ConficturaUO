@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T05:33:34Z",
-  "resume": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
+  "updated": "2026-12-27T05:37:35Z",
+  "resume": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
+      "next": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
       "reports": [
         "E1",
         "E2",
@@ -307,7 +307,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-83"
+        "M1-83",
+        "M1-84"
       ]
     },
     {
@@ -887,7 +888,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-83"
+        "M1-83",
+        "M1-84"
       ]
     },
     "professionLivelihoods": {
@@ -1184,7 +1186,8 @@
         "V9",
         "V11",
         "HE2e",
-        "M1-83"
+        "M1-83",
+        "M1-84"
       ]
     },
     "regressionSuites": {
@@ -1455,7 +1458,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-83"
+        "M1-83",
+        "M1-84"
       ]
     },
     "cleanShutdown": {
@@ -1993,7 +1997,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-83"
+        "M1-83",
+        "M1-84"
       ],
       "exposure": {
         "admission": 6,
@@ -2004,7 +2009,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
+      "next": "M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2858,7 +2863,23 @@
           ],
           "synthetic": true,
           "adoption": false,
-          "enrollments": 0
+          "enrollments": 0,
+          "failure": {
+            "study": "M1-84",
+            "state": "failed before character",
+            "attempt": "lw247",
+            "forced": true,
+            "market": false,
+            "client": {
+              "polls": 117,
+              "established": 0,
+              "exit": 0
+            },
+            "saves": 0,
+            "enrollments": 0,
+            "disposition": "single pre-contact recovery lw248, unchanged",
+            "hash": "9fe78a4078651f5f570444ec4c66dae9f42c153011836448987826bf29987572"
+          }
         }
       }
     }
@@ -6512,6 +6533,27 @@
       "synthetic": true,
       "adoption": false,
       "enrollments": 0
+    },
+    "M1-84": {
+      "utc": "2026-12-27T05:37:35Z",
+      "summary": "Client disconnected before the first character",
+      "receipts": [
+        "lw247.json.gz"
+      ],
+      "study": "M1-84",
+      "state": "failed before character",
+      "attempt": "lw247",
+      "forced": true,
+      "market": false,
+      "client": {
+        "polls": 117,
+        "established": 0,
+        "exit": 0
+      },
+      "saves": 0,
+      "enrollments": 0,
+      "disposition": "single pre-contact recovery lw248, unchanged",
+      "hash": "9fe78a4078651f5f570444ec4c66dae9f42c153011836448987826bf29987572"
     }
   }
 }

@@ -1405,3 +1405,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:33 UTC · M1-83 · Directed shield sale across one restart
 
 [M1-83](MINING.md#m1-83--directed-shield-sale-across-one-restart). Scoped one player encounter at the existing mining outlet with three fixed samples, no catalog changes. M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.
+
+## 2026-12-27 05:37 UTC · M1-84 · Client disconnected before the first character
+
+[M1-84](MINING.md#m1-84--client-disconnected-before-the-first-character). Client handoff failed before a player or merchant existed. Preserve the failed boot and allow one unchanged pre-contact recovery. M1-84. Check lw248 and the single stage. One recovery for the failed client handoff only. No new mining enrollment or combined-input choice while awaiting Jeremy.
