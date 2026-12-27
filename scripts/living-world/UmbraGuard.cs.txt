@@ -1,0 +1,96 @@
+// Disposable Town observer. A veto duplicates the existing host limits on the same values.
+// No movement credit, extra grace, new permission to save, or consultation of the successor.
+using System;
+using System.IO;
+using Server;
+
+namespace LW
+{
+    internal static class UmbraGuard
+    {
+        private static readonly int[,] History = new int[5, 13];
+        private static readonly string[] Metrics = { "queue", "handles", "waiting", "routes", "reserved" };
+        private static int process, town, holders;
+        private static int waiting, routes, reserved, rows, slices, drops;
+        private static long previous;
+        private static bool published, invalid, stopped, terminal;
+
+        internal static void Owner(bool same)
+        {
+            ++holders;
+            invalid |= !same;
+        }
+
+        internal static void Census(int w, int r, int h, int lines, int ticks, int lost)
+        {
+            invalid |= published;
+            published = true;
+            waiting = w;
+            routes = r;
+            reserved = h;
+            rows = lines;
+            slices = ticks;
+            drops = lost;
+        }
+
+        private static bool Growth(int field, int sample, int value)
+        {
+            History[field, sample % 13] = value;
+            for (int stride = 1; stride <= 3; stride += 2)
+            {
+                int start = sample - stride * 4;
+                if (start < 0)
+                    continue;
+                int i = start;
+                while (i < sample && History[field, i % 13] < History[field, (i + stride) % 13])
+                    i += stride;
+                if (i == sample)
+                    return true;
+            }
+            return false;
+        }
+
+        internal static void Record(object[] line)
+        {
+            string kind = (string)line[0];
+            long ms = (long)line[1];
+            bool poll = kind == "pulse" || kind == "end";
+            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };
+            string fault = "-";
+            for (int field = 0; field < (poll ? 5 : 2); ++field)
+                if (Growth(field, field < 2 ? process : town, values[field]) && fault == "-")
+                    fault = Metrics[field];
+
+            if (fault == "-" && (stopped || invalid || published != poll || drops != 0 ||
+                (poll && (rows < 1 || holders != reserved || slices != (int)line[20] || ms - previous > 20000)) ||
+                (process == 0) != (kind == "started") || terminal != (kind == "saved") ||
+                (int)line[11] != (terminal ? 1 : 0) || (int)line[23] != 0 ||
+                (int)line[4] != Session.Locked || (int)line[5] != 0 || (string)line[10] != "True" ||
+                (long)line[14] + 256L * 1024 * 1024 >= 2147483648L))
+                fault = "incomplete";
+
+            File.AppendAllText("_lw/umbra.tsv", String.Join("\t", new object[] {
+                Environment.GetEnvironmentVariable("LW_INDEX"), process, kind, ms, values[0], values[1],
+                waiting, routes, reserved, holders, rows, slices, drops, fault }) + Environment.NewLine);
+            if (fault != "-")
+            {
+                stopped = true;
+                Core.Kill(false);
+                throw new InvalidOperationException("Original Town stop");
+            }
+            if (poll)
+                ++town;
+            ++process;
+            terminal = kind == "end";
+            previous = ms;
+            published = false;
+            waiting = routes = reserved = holders = rows = slices = drops = 0;
+        }
+
+        internal static void BeforeWrite(string name)
+        {
+            if (stopped || !terminal || name != "save")
+                throw new InvalidOperationException("No clean terminal observation");
+        }
+    }
+}

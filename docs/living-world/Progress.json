@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T22:48:37Z",
-  "resume": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
+  "updated": "2026-12-27T23:33:36Z",
+  "resume": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
+      "next": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
       "reports": [
         "E1",
         "E2",
@@ -400,7 +400,8 @@
         "P14-M",
         "P14-N",
         "P14-O",
-        "P14-P"
+        "P14-P",
+        "Iron-37"
       ]
     },
     {
@@ -1278,7 +1279,8 @@
         "P14-M",
         "P14-N",
         "P14-O",
-        "P14-P"
+        "P14-P",
+        "Iron-37"
       ]
     },
     "residentExchange": {
@@ -1655,7 +1657,8 @@
         "P14-M",
         "P14-N",
         "P14-O",
-        "P14-P"
+        "P14-P",
+        "Iron-37"
       ]
     },
     "restoreRollback": {
@@ -2061,12 +2064,12 @@
         "native": "One terminal refusal, one write and unchanged cold custody. No native WATCH or pressure crossing."
       },
       "pending": {
-        "via": "Jeremy via Scout 27 December 13:53 CT",
+        "via": "Jeremy via Scout 27 December 17:22 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "Both reviews pass the sterile write mechanism. No successor approval. No further run or activation.",
-        "enrollmentHeld": true,
+        "decision": "Jeremy reordered one Umbra observation ahead of successor acceptance. Original P13 and P14 remain unconditional.",
+        "enrollmentHeld": false,
         "policyChanged": false,
-        "study": "P14-P",
+        "study": "Iron-37",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2359,11 +2362,11 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "One approved Umbra tinker roster held for successor decision. No new start or adoption.",
+          "nextEnrollment": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
-            "study": "P14-E",
+            "study": "Iron-37",
             "count": 1,
             "town": "Umbra",
             "roles": [
@@ -2372,13 +2375,19 @@
               "Tailor",
               "Tinker"
             ],
-            "hold": [
+            "started": false,
+            "permanent": false,
+            "exceptions": false,
+            "priorHold": [
               "separate passive verification",
               "verified successor acceptance"
             ],
-            "started": false,
-            "permanent": false,
-            "exceptions": false
+            "decisionUTC": "2026-12-27T23:22:00Z",
+            "hold": [],
+            "label": "lw300",
+            "beforeSuccessor": true,
+            "seconds": 480,
+            "prepared": false
           }
         },
         "customer": {
@@ -2608,7 +2617,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
+      "next": "Execute the single Iron-37 registration once if no lw300 artifact exists. Respect P13/P14, quarantine any uncertain cut and stop after one trial for both reviewers.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9744,6 +9753,29 @@
         ],
         "activation": false
       }
+    },
+    "Iron-37": {
+      "utc": "2026-12-27T23:33:36Z",
+      "summary": "One ordinary Umbra work period",
+      "receipts": [],
+      "authority": "Jeremy via Scout 2026-12-27 17:22 CT",
+      "label": "lw300",
+      "limit": 1,
+      "world": "frozen",
+      "roster": [
+        "Miner",
+        "Blacksmith",
+        "Tailor",
+        "Tinker"
+      ],
+      "seconds": 480,
+      "prepared": false,
+      "adoption": false,
+      "controls": 20,
+      "pressure": "P13/P14 original, each endpoint at strides 1 and 3",
+      "successor": false,
+      "live": false,
+      "release": false
     }
   }
 }

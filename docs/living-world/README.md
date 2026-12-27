@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-P](ECONOMY.md#p14-p--native-refusal-and-one-verified-save) Both independent reviews passed the sterile save interlock only. P13/P14 remain binding. Keep the lab and Umbra enrollment closed pending the successor decision.
+**Current checkpoint · 27 December 2026.** [Iron-37](ECONOMY.md#iron-37--one-ordinary-umbra-work-period) Jeremy approved one ordinary four-profession trial before the safeguard decision. Use only lw300, all original stops and one clean cold check. No retry.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

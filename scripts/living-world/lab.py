@@ -409,7 +409,7 @@ def prepare(meta, args, predecessor=None):
         if args.iron_ask:
             import iron_ask
             iron_ask.install(sys.modules[__name__], meta)
-            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt or args.defer_sale or args.paid_unit else "0"
+            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt or args.defer_sale or args.paid_unit or "umbra" in meta else "0"
             if args.pack_iron:
                 import iron_lots
                 iron_lots.install(sys.modules[__name__], meta)
@@ -424,11 +424,11 @@ def prepare(meta, args, predecessor=None):
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            if args.defer_sale or args.prepared_window or args.paid_unit:
+            if args.defer_sale or args.prepared_window or args.paid_unit or "umbra" in meta:
                 import delivery
                 delivery.install(sys.modules[__name__], meta, recorded=True)
-                env["LW_DEFER"] = "1" if args.prepared_window or args.paid_unit else "0"
-            if args.prepared_window:
+                env["LW_DEFER"] = "1" if args.prepared_window or args.paid_unit or "umbra" in meta else "0"
+            if args.prepared_window or "umbra" in meta:
                 import cold_gap
                 cold_gap.install(sys.modules[__name__], meta, None, bind=True)
                 env["LW_RETURN_CUT"] = "0"
@@ -540,6 +540,9 @@ def prepare(meta, args, predecessor=None):
             body = body.replace(line, line + b"\n            LW.Progression.Identity(this, " + starting + b");")
         atomic(path, body)
         meta["probes"]["birthSite"] = sha(path)
+    if "umbra" in meta:
+        import umbra
+        umbra.install(sys.modules[__name__], meta, env)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if "nativeGate" in meta:
@@ -630,7 +633,8 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        windows = (counters[:end] for end in range(1, len(counters)+1)) if stamped is not None else (counters,)
+        every = stamped is not None or "umbra" in meta
+        windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
                 sustained_growth(window, i, key, dual_cadence)
@@ -748,6 +752,9 @@ def launch(meta, args, env, index, write):
         observer = reservation_fixture.Publications(event, env)
     if "tinkerCatalog" in meta:
         event["batchSurplus"] = 10
+    if "umbra" in meta:
+        import umbra
+        umbra.pin(meta, event, env, seconds)
     if args.turns:
         event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
     if args.pair_work:
@@ -865,6 +872,10 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if "umbra" in meta:
+                umbra.retain(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+                event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
             if gate:
                 observer.collect(folder)
                 native_reservation.collect_cut(event, folder)
@@ -1244,17 +1255,17 @@ def launch(meta, args, env, index, write):
         if args.value_smelt or args.fixed_smelt:
             import iron_inputs
             require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
-        if args.defer_sale or args.prepared_window or args.paid_unit:
+        if args.defer_sale or args.prepared_window or args.paid_unit or "umbra" in meta:
             import delivery
             require(delivery.observed(event, True), "Changed work choice or incomplete delivery evidence")
-        if args.prepared_window:
+        if args.prepared_window or "umbra" in meta:
             import cold_gap
             require(cold_gap.observed(event, True), "Incomplete preparation or inventory witness")
             if args.work_first:
                 import work_first_town
                 require(work_first_town.observed(event, True), "Unwitnessed work selector")
         from work_window import capture, records_tickets
-        if records_tickets(vars(args)) and write:
+        if (records_tickets(vars(args)) or "umbra" in meta) and write:
             capture(sys.modules[__name__], event)
     if args.links:
         import boundaries
@@ -1301,6 +1312,9 @@ def follow_production(meta):
 
 
 def main():
+    if sys.argv[1:] == ["lw300", "--umbra"]:
+        import umbra
+        return umbra.run(sys.modules[__name__])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

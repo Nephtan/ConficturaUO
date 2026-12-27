@@ -1,0 +1,317 @@
+"""One ordinary Umbra work period. No fork, prepared clock, pressure exemption or retry."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from check_cycle import difference, mining_generation
+from check_trade_audit import imports, iron_orders, roles, rows
+from matched import Parent, stage_files
+from work_pair import frames, identity
+from work_window import replay
+
+REFERENCE = "cef0bbe45452c42a1728d359a3cca1a870bdd6f343149f7290e2dbcdce2487b9"
+# The passive fixtures extracted chain.lease_sites since lw294. Pin the new driver
+# separately and require every before/after hash it produces to match the old one.
+CHAIN = "5c4a2f85d48eb10a3fa759e667a47b3f14d5fc10acea65553c4ed4ede88b3e84"
+STAGED = {"LWSession": "c73ec00997f27d5d7ebebfbe0e035dca8ea67458bbb78eec70e068cb4a24b502",
+          "LWTown": "9923120ddefeda0749c779cd87c210e1b194e9cc2a715e21800dca9abfd1f5ff",
+          "StandingSpots": "43e34b23791bb83b35b8c445db98d7f002f45a81eeaca85802e886e5cb3adb0b"}
+GUARD = "36cb508dc67622e586d5bc958e0da4c065bac78780cc31d8c609e79f1b31639b"
+JOBS = ["Miner", "blacksmith", "tailor", "tinker"]
+CREW = [("Miner", "-"), ("Crafter", "Blacksmith"), ("Crafter", "Tailoring"), ("Crafter", "Tinkering")]
+MODES = ("ACCESS", "ASK", "DEFER", "REMNANT", "PAID_UNIT", "WORK_FIRST")
+LOCK = ("dataTree", "probes", "tradeAudit", "flow", "coreInputs", "ironAsk", "ironInputs",
+        "deferSale", "coldGap", "journey", "choices", "oreBanks", "continuity", "workCost",
+        "workFirst", "changes", "tinkerCatalog", "armorerCatalog", "addressLimit", "manualWriter")
+
+
+def require(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+
+def reference():
+    source = Path(__file__).resolve().parents[2] / "docs/living-world/evidence/lw294.json.gz"
+    raw = gzip.decompress(source.read_bytes())
+    require(hashlib.sha256(raw).hexdigest() == REFERENCE, "Unknown economic reference")
+    return json.loads(raw)
+
+
+def options(original):
+    return dict(original["args"], label="lw300", roster="umbra", periods=1, pair_work=None,
+                common=0, prepared_window=False, return_window=False)
+
+
+def expected(meta, key):
+    return dict(meta[key], driver=CHAIN) if key == "flow" else meta[key]
+
+
+def one(text, anchor, replacement):
+    require(text.count(anchor) == 1, "Ordinary observation anchor drift")
+    return text.replace(anchor, replacement)
+
+
+def session(src):
+    # Feed the actual recorded values into the stop check without a second process read.
+    src = one(src, 'File.AppendAllText("_lw/counts.tsv", String.Join("\\t", new object[] {',
+              'object[] observed = new object[] {')
+    src = one(src, 'p.Threads.Count }) + Environment.NewLine);', r'''p.Threads.Count };
+                File.AppendAllText("_lw/counts.tsv", String.Join("\t", observed) + Environment.NewLine);
+                UmbraGuard.Record(observed);''')
+    anchor = "            int before = saves;"
+    return one(src, anchor, "            UmbraGuard.BeforeWrite(name);\n" + anchor)
+
+
+def town(src, fragment):
+    # Reuse only the identity observer. Journey already registers the four actors.
+    start = fragment.index("        private static readonly Dictionary<int, Origin>")
+    end = fragment.index("        private static readonly int[] Distances")
+    witness = one(fragment[start:end], "            Cohort.Add(body.Serial.Value);", "")
+    witness = one(witness, '            Add("owner",', '            UmbraGuard.Owner(same);\n            Add("owner",')
+    anchor = "        public static void Initialize()"
+    src = one(src, anchor, witness + anchor)
+    site = "                int id = body.Serial.Value, decisions;"
+    src = one(src, site, site + '\n                if (kind == "opening")\n                    RememberOpening(body, person);')
+    site = '            Flush();\n        }\n\n        private static void Flush()'
+    src = one(src, site, '            UmbraGuard.Census(waiting, pending, reserved, Rows.Count, Slices.Count, drops);\n' + site)
+    return one(src, '"Miner", "blacksmith", "tailor", "Adventurer",',
+               '"Miner", "blacksmith", "tailor", "tinker",')
+
+
+def claims(src):
+    site = '                LW.Town.Position(pair.Key, "held", l.Until, l.Map, l.Position, l.Epoch);'
+    return one(src, site, site + "\n                LW.Town.CaptureOwner(pair.Key);")
+
+
+def install(lab, meta, env):
+    original = reference()
+    require(meta["args"] == options(original) and meta["head"] == meta["source"] and not meta["edits"]
+            and all(json.loads(json.dumps(meta[k])) == expected(original, k) for k in LOCK),
+            "Different pilot before observation")
+    trace = meta["umbra"]
+    fragment = lab.here / "ReservationProbe.cs.txt"
+    trace.update(origin=REFERENCE, roster=JOBS, fragment=lab.sha(fragment))
+    folder = lab.stage / lab.SCRIPT
+    for file, edit, digest in (
+            ("LWSession", session, meta["probes"]["Session"]),
+            ("LWTown", lambda s: town(s, fragment.read_text("utf-8-sig")), meta["probes"]["Town"]),
+            ("Custom/Shardfolk/StandingSpots", claims, meta["journey"]["StandingSpots"][1])):
+        path = lab.safe(folder / (file + ".cs"))
+        require(lab.sha(path) == digest, "Changed observer input")
+        updated = edit(path.read_text("utf-8-sig"))
+        require("PreparedWalks" not in updated and "ReservationExchange" not in updated, "No prepared activity")
+        lab.atomic(path, updated.encode())
+        trace[path.stem] = [digest, lab.sha(path)]
+        require(trace[path.stem][1] == STAGED[path.stem], "Changed passive observer")
+    for file, digest in (("WorkshopOrders", meta["workFirst"]["terms"][1]),
+                         ("MarketStop", meta["workFirst"]["veto"][1])):
+        require(lab.sha(folder / "Custom/Shardfolk" / (file + ".cs")) == digest, "Pilot source drift")
+    lab.install(meta, "UmbraGuard")
+    require(meta["probes"]["UmbraGuard"] == GUARD, "Changed original stop mirror")
+    for key in ("Session", "Town"):
+        meta["probes"][key] = trace["LW" + key][1]
+    env["LW_OWNER"] = "1"
+
+
+def pin(meta, event, env, seconds):
+    index = event["index"]
+    require(index == len(meta["boots"]) and 0 <= index <= 2 and event["save"] == (index < 2)
+            and seconds == (6, 480, 8)[index] and event["batchSurplus"] == 10
+            and all(env.get("LW_" + k) == "1" for k in MODES)
+            and all(env.get("LW_" + key) == value for key, value in dict(
+                OWNER="1", RETURN_CUT="0", PEOPLE="4", ROSTER="umbra", CYCLE="1", TWICE="0",
+                STERILE="0", WRITER="1", LOCKED="1", ARCH="x86").items()), "Ordinary boot boundary")
+    event.update(ask=True, remnant=True, paid_unit=True, work_first=True, defer=True, gapCut=0,
+                 prepared=False, termsHeld=meta["ironInputs"]["termsHeld"], workSeconds=seconds,
+                 observer={"active": True, "passive": True})
+
+
+def retain(lab, event, folder):
+    # Capture the entire closed numeric prefix even if the host stopped at an earlier alarm.
+    event["writeReturned"] = (folder / "save.tsv").is_file()
+    event["guard"] = []
+    for key, file, pattern in (
+        ("guard", "umbra", r"\d+\t\d+\t(?:started|pulse|end|saved)(?:\t\d+){10}\t(?:-|queue|handles|waiting|routes|reserved|incomplete)"),
+        ("queues", "queues", r"\d+(?:\t\d+){3}"),
+        ("closedCounts", "counts", r"(?:started|pulse|end|saved)(?:\t\d+){9}\t(?:True|False)(?:\t\d+){18}")):
+        path = lab.safe(folder / (file + ".tsv"))
+        if path.exists():
+            raw = path.read_text("utf-8-sig")
+            lines = raw.splitlines()
+            accepted = [s for s in lines if re.fullmatch(pattern, s)]
+            if len(accepted) != len(lines) or not raw.endswith("\n"):
+                event["incomplete"] = True
+            event[key] = [list(map(int, s.split("\t"))) for s in accepted] if key == "queues" else accepted
+
+
+def alarms(boot):
+    # Independent forward scan. Every endpoint, including the last, counts on each stride.
+    for records, fields in ((boot["rows"], {"queue": "queue", "handles": "handles"}),
+                            (boot["queues"], {"waiting": 1, "routes": 2, "reserved": 3})):
+        for name, key in fields.items():
+            for step in (1, 3):
+                for end in range(4 * step, len(records)):
+                    window = [records[i] for i in range(end - 4*step, end + 1, step)]
+                    values = [v[key] for v in window]
+                    if all(a < b for a, b in zip(values, values[1:])):
+                        yield dict(metric=name, end=end, stride=step, values=values)
+
+
+def evidence(lab, boot, clean=True):
+    index, counters = boot["index"], boot["queues"]
+    stream = rows(boot)
+    guard = [s.split("\t") for s in boot["guard"]]
+    process = boot["rows"]
+    require(not boot.get("incomplete") and process and len(guard) == len(process) and
+            ["\t".join(str(r[k]) for k in lab.fields) for r in process] == boot["closedCounts"],
+            "Uncertain process history")
+    kinds = [r["kind"] for r in process]
+    expected = ["started"] + ["pulse"]*kinds.count("pulse") + ["end"] + ["saved"]*int(boot["save"])
+    require(kinds == (expected if clean else expected[:len(kinds)]), "Uncertain boot order")
+    at = seen = tick = owners = different = 0
+    crew = None
+    for seq, (r, mark) in enumerate(zip(process, guard)):
+        require(mark[:6] == list(map(str, (index, seq, r["kind"], r["ms"], r["queue"], r["handles"])))
+                and (mark[-1] == "-" or not clean and seq == len(guard)-1), "Unmatched pressure witness")
+        if r["kind"] not in ("pulse", "end"):
+            require(mark[6:13] == ["0"]*7, "Unexpected census")
+            continue
+        ms, w, p, h = counters[seen]
+        n = int(mark[10])
+        block = stream[at:at+n]
+        seal = stream[at+n]
+        require(mark[6:10] == list(map(str, (w, p, h, h))) and mark[11:13] == [str(r["loops"]), "0"] and
+                seal[1:3] == ["flush", "0"] and seal[4:] == [str(r["loops"]), str(r["kind"] == "end")],
+                "Counter or slice mismatch")
+        queues = [s for s in block if s[1] == "queues"]
+        require(len(queues) == 1 and int(queues[0][0]) <= ms <= int(seal[0])
+                and queues[0][2:9] == [str(w), str(p), str(h), "4", str(index == 0), "0", "True"],
+                "Counter does not describe this crew")
+        stamps = [s[2] for s in block if s[1] == "stamp"]
+        require(stamps == (["opening"] if seen == 0 else []) + [r["kind"]], "Missing census")
+        for state in stamps:
+            actors = [s for s in block if s[1] == "state" and s[3] == state]
+            current = {s[2]: s[4] for s in actors}
+            require(len(actors) == len(current) == 4 and (not crew or current == crew) and
+                    sorted((s[4], s[5], s[6]) for s in actors) ==
+                    [("lw-"+str(i), *role) for i, role in enumerate(CREW)], "Changed roster")
+            crew = current
+        held = [i for i, s in enumerate(block) if s[1] == "spot" and s[3] == "held"]
+        require(len(held) == len({block[i][2] for i in held}) == h == sum(s[1] == "owner" for s in block),
+                "Incomplete passive ownership")
+        for i in held:
+            spot, owner = block[i:i+2]
+            require(owner[1:4] == ["owner", spot[2], crew[spot[2]]] and owner[5:] == ["True"]
+                    and int(spot[0]) <= int(owner[0]) <= ms, "Missing active identity")
+            owners += 1
+            different += owner[4] != spot[4]  # Keep real epoch changes visible. No pressure exemption.
+        seen += 1
+        tick += r["loops"]
+        at += n+1
+    require(at == len(stream) and seen == len(counters) and tick == len(boot["ticks"]),
+            "Unaccounted observation")
+    require([s[2:] for s in stream if s[1] == "admission"] ==
+            ([[str(i), job, "True"] for i, job in enumerate(JOBS)] if not index else []),
+            "Unverified admission")
+    if clean:
+        require(boot["save"] == boot["writeReturned"] and not list(alarms(boot)) and
+                all(m[-1] == "-" for m in guard) and seen > 0, "Suspect Town cut")
+    return dict(people=crew, reports=len(guard), surveys=seen, owners=owners, epochDifferences=different,
+                slices=tick, drops=0)
+
+
+def seal(parent):
+    require(all(hashlib.sha256(block).hexdigest() == digest for digest, block in parent.blocks.items())
+            and set(parent.hashes.values()) == set(parent.blocks), "Independent admission changed")
+    return dict(files=len(parent.hashes), manifest=parent.pair["manifest"],
+                image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
+
+
+def run(lab):
+    require(__debug__, "Assertions required")
+    original = reference()
+    args = argparse.Namespace(**options(original))
+    lab.preflight()
+    out = lab.scratch / (args.label + ".json")
+    require(not list(lab.scratch.glob(args.label + ".*")) and
+            not (lab.root / "docs/living-world/evidence/lw300.json.gz").exists(), "Spent admission")
+    meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
+                boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
+    study = meta["umbra"]
+    with lab.exclusive() as used:
+        meta["otherMiB"] = round(used/lab.MiB, 1)
+        parent = None
+        # Allocate the only identifier before preparation. An interrupted command cannot retry.
+        with out.open("x", encoding="utf8") as receipt:
+            try:
+                env = lab.prepare(meta, args)
+                require(meta["input"] == original["input"], "Different admission")
+                meta["stageMiB"] = round(lab.usage([lab.stage])/lab.MiB, 1)
+                lab.continuation_room(used)
+                previous = close = orders = None
+                for index in range(3):
+                    if index:
+                        lab.continuation_room(used)
+                        require(lab.verify_pair() == previous and seal(parent) == study["admission"],
+                                "Unverified generation")
+                        if index == 1:
+                            require(stage_files(lab) == parent.hashes, "Admission files changed")
+                        else:
+                            require(study.get("workClean") and previous["sequence"] == 2, "No cold authority")
+                            work_image = stage_files(lab)
+                            require(len(work_image) == 66, "Work image incomplete")
+                    lab.launch(meta, args, env, index, index < 2)
+                    boot = meta["boots"][-1]
+                    boot["verified"] = evidence(lab, boot)
+                    require(boot["locked"] == original["locked"], "Unexpected synthetic slots")
+                    opening, end = frames(boot)
+                    if index:
+                        boot["previous"] = lab.verify_pair(previous=True)
+                        delta = boot["coldDelta"] = difference(close, opening)
+                        require(boot["previous"] == parent.pair and identity(close) == identity(opening) and
+                                not any(n for k, n in delta.items() if k not in ("outings", "resting")),
+                                "Cold custody mismatch")
+                    else:
+                        _, debits = imports(rows(boot), 1, roles(meta))
+                        require(not any(x["unplaced"] for x in debits), "Unassigned admission debit")
+                    orders = iron_orders(boot, orders)["close"]
+                    if index < 2:
+                        mining_generation(meta, boot)
+                        replay(meta["boots"])
+                        previous = boot["pair"]
+                        require(lab.verify_pair() == previous, "Unverified save")
+                        close = end
+                        if index == 0:
+                            parent = Parent(lab, previous)
+                            study["admission"] = seal(parent)
+                        else:
+                            study["workClean"] = True
+                    else:
+                        require(lab.verify_pair() == previous and stage_files(lab) == work_image,
+                                "Cold verification wrote data")
+                        study["coldFiles"] = len(work_image)
+                meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
+            except Exception as ex:
+                meta["failure"] = type(ex).__name__
+                if isinstance(ex, RuntimeError) and re.fullmatch("[a-zA-Z -]{1,80}", str(ex)):
+                    meta["stop"] = str(ex)
+                if meta["boots"]:
+                    boot = meta["boots"][-1]
+                    study.update(blockedAt=boot["index"], suspect=True, custodyCredit=False)
+                    if "rows" in boot and "queues" in boot:
+                        study["alarms"] = list(alarms(boot))
+                    if parent:
+                        study["originalIntact"] = seal(parent) == study["admission"]
+                        study["unchangedOnDisk"] = stage_files(lab) == parent.hashes
+                lab.diagnostics()
+                raise
+            finally:
+                meta["end"] = lab.utc()
+                json.dump(meta, receipt, indent=2)
+                receipt.write("\n")
+    require(not lab.stage.exists(), "Stage remains")
+    lab.available(lab.port)
+    print("Closed one work period and released stage and port", flush=True)

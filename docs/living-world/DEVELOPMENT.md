@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P14-P](ECONOMY.md#p14-p--native-refusal-and-one-verified-save) Both independent reviews passed the sterile save interlock only. P13/P14 remain binding. Keep the lab and Umbra enrollment closed pending the successor decision.
+**Current checkpoint · 27 December 2026.** [Iron-37](ECONOMY.md#iron-37--one-ordinary-umbra-work-period) Jeremy approved one ordinary four-profession trial before the safeguard decision. Use only lw300, all original stops and one clean cold check. No retry.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
