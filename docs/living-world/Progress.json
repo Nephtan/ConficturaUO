@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T22:44:44Z",
-  "resume": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
+  "updated": "2026-12-27T22:48:37Z",
+  "resume": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
+      "next": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
       "reports": [
         "E1",
         "E2",
@@ -2063,7 +2063,7 @@
       "pending": {
         "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "Final native attempt complete. Require both independent reviews. No activation or enrollment.",
+        "decision": "Both reviews pass the sterile write mechanism. No successor approval. No further run or activation.",
         "enrollmentHeld": true,
         "policyChanged": false,
         "study": "P14-P",
@@ -2127,20 +2127,20 @@
           "matchedChildren": 2,
           "completedPairs": 1,
           "receipt": "lw299",
-          "furtherLaunch": false
+          "furtherLaunch": false,
+          "reviewed": "9692d5da",
+          "design": "pass sterile only",
+          "independent": "pass sterile only"
         }
       },
       "candidateReview": {
         "study": "P14-P",
-        "reviewed": "c22aaeda",
-        "designAndIndependent": "Both pass the offline reader correction only. An unexpected intermediate CLEAR is detectable in replay. The native producer accepts either intermediate label. Native terminal and custody proof remains open.",
+        "reviewed": "9692d5da",
+        "designAndIndependent": "Both pass the sterile native interlock only. No actual growth or native WATCH, no 13-sample or ordinary path, incremental performance unresolved.",
         "activation": false,
         "scope": "Sterile native save interlock only. No activation or ordinary launch.",
         "candidate": "82b5d575",
-        "awaiting": [
-          "design",
-          "independent"
-        ]
+        "awaiting": []
       }
     },
     "milestones": {
@@ -2359,7 +2359,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "One approved Umbra tinker roster held pending both native reviews and successor acceptance. No activation or launch.",
+          "nextEnrollment": "One approved Umbra tinker roster held for successor decision. No new start or adoption.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2608,7 +2608,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P14-P sterile comparison closed once. No more launches, adoption, ordinary trial or change to P13/P14. Both reviewers must assess lw299 at 82b5d575 before considering any successor. The short sterile reader cannot be substituted into an ordinary boot.",
+      "next": "P14-P passed both independent reviews for the sterile write mechanism. Keep original P13/P14 binding and all prior stops. Hold for the successor decision. No further run, ordinary enrollment or activation.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9716,7 +9716,34 @@
       "prospectiveActivation": false,
       "ordinaryEnrollment": false,
       "live": false,
-      "release": false
+      "release": false,
+      "reviews": {
+        "design": "pass sterile only",
+        "independent": "pass sterile only",
+        "intermediateNearestRankP50Ms": [
+          7.9224,
+          8.274
+        ],
+        "intermediateMedianMs": [
+          8.43275,
+          8.45395
+        ],
+        "dispatchedReturns": [
+          396,
+          397
+        ],
+        "nonemptySlices": [
+          267,
+          264
+        ],
+        "queueBehindPulseMs": [
+          15.3021,
+          16.7174,
+          16.4465,
+          17.7913
+        ],
+        "activation": false
+      }
     }
   }
 }

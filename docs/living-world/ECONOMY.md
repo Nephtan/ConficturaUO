@@ -692,13 +692,13 @@ Raw SHA-256 `5eff2fe0bbca17d309554b7ac17678fb2e4acaf0dd1cc01b828cdd567b3f0b32`. 
 | Boundary | Refusal child | Acceptance child |
 |---|---|---|
 | Actual terminal response | Deliberately changed CLOSED to CLEAR | Exact CLOSED |
-| Terminal action | Mismatch, zero release callbacks, no Write entry | One Write check 0.1429 ms after release callback, 6,688.2437 ms left on earliest lease |
+| Terminal action | Write wrapper reached, mismatch, zero release callbacks, no EnterWrite or World.Save | One Write check 0.1429 ms after release callback, 6,688.2437 ms left on earliest lease |
 | At shutdown | Dispatch 397, 294 completed loops, zero saves and no following dispatch or loop | Dispatch 398, 291 completed loops, one parallel save, matching generation 2 |
 | Files and custody | All 43 file hashes unchanged against parent | Prior generation verified. All 66 file hashes identical after cold return |
 | Process / game thread CPU from opening sample through pre-terminal sample | 250 / 140.625 ms | 218.75 / 187.5 ms |
 | Process CPU through shutdown census from opening sample | 250 ms | 359.375 ms |
 | Terminal exchange / including report work | 7.4157 / 15.3472 ms | 8.4360 / 15.9563 ms |
-| Intermediate exchange median / maximum over six | 7.922 / 9.441 ms | 8.274 / 9.114 ms |
+| Intermediate exchange nearest-rank p50 / maximum over six | 7.922 / 9.441 ms | 8.274 / 9.114 ms |
 | Next dispatch gap after pulse return, maximum | 187.810 ms | 184.370 ms |
 | Due to callback start p50 / p95 / maximum | 4.761 / 990.743 / 5,571.609 ms | 5.033 / 923.309 / 5,693.678 ms |
 
@@ -709,3 +709,7 @@ The accepted World.Save paused 52.6314 ms, with 136.6267 ms through completed dr
 All 90 actual movement rows match apart from timestamps, with 4, 7, 26 and 53 steps for actors 2–5. Both show 18 owner observations, five claims, one retry release and three expiries, leaving one arrived claim at end. Held counts were 4/4/4/2/2/1/1. Four people, four skill records, all 17 assets and all busy flags reconcile between child ends and cold opening. Comparing every field also exposed a per-boot counter difference. [Town.LastState](../../scripts/living-world/Town.cs.txt) logged one extra Rest for the smith in the longer acceptance boot, 13 decisions versus 12. All decision counters reset at cold opening. No later claim expiry or ordinary commerce was observed.
 
 **Limits.** Keep [lw298](#p14-m--first-native-pulse-refused-before-the-write-boundary) failed. This proves the sterile write boundary. The genuine WATCH relay has [offline evidence](#p14-n--preserve-a-pending-movement-check-through-the-reader) only. Neither a native growth crossing nor ordinary activity occurred. The fixture retains its seven-counter limit. No production activation, pressure exemption or ordinary enrollment follows from this entry. Lab cleared. Send both reviewers the unchanged original evidence. Raw SHA-256 `a5680c1f72cc8f0699ae534398d988cb04ca654e3fbeec5142d7ac539a05831c`. Gzip SHA-256 `6967450b17d873ea836004c57acfaa79efb94778f98d0e77e21e9131b8ab0864`.
+
+**Independent verdicts on 9692d5da.** Design and research passed the sterile mechanism only. A recount of the six intermediate exchanges gives conventional medians 8.433 / 8.454 ms. The table uses the nearest-rank convention of [times](../../scripts/living-world/check_town.py). The 267 / 264 nonempty dispatch slices have 396 / 397 recorded callback returns. The terminating callbacks did not return. Both largest gaps to the next dispatch followed empty queues. In the four cases with a next callback already queued, the next start came 0.0013–0.0022 ms after the pulse returned, but 15.3021–17.7913 ms after queue entry. The two overdue priority-6 timers had future scan times 539.6819 / 511.9184 ms beyond the cut.
+
+The [native save guard](../../scripts/living-world/NativeReservation.cs.txt) and the ordinary pressure decision remain separate. No ordinary route, 13-sample window for stride three, actual crossing, native WATCH or incremental cost comparison was demonstrated. The seven-counter fixture cannot supervise a normal 480-second period. Keep both original stops until a successor decision addresses complete ordinary observations, the outstanding movement obligation and the impact on player-visible dispatch. No repeat or activation.
