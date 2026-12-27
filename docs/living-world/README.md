@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [M1-120](MINING.md#m1-120--two-fresh-lives-with-work-chosen-first) registers lw265 and lw266 on one candidate after independent review. No additional enrollment or reroll. Keep P13 and P14. No adoption or deployment.
+**Current checkpoint · 27 December 2026.** [M1-121](MINING.md#m1-121--admission-recorder-recovery) retains two interrupted startup receipts. Use lw267 and lw268 for the two authorized lives with the same server candidate and corrected offline reader. No gameplay rerolls or changes to P13/P14.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

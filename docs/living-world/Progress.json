@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T13:59:49Z",
-  "resume": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
+  "updated": "2026-12-27T14:06:34Z",
+  "resume": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
+      "next": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -344,7 +344,8 @@
         "M1-117",
         "M1-118",
         "M1-119",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     {
@@ -961,7 +962,8 @@
         "M1-117",
         "M1-118",
         "M1-119",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     "professionLivelihoods": {
@@ -1127,7 +1129,8 @@
         "M1-117",
         "M1-118",
         "M1-119",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     "residentExchange": {
@@ -1208,7 +1211,8 @@
         "M1-115",
         "M1-118",
         "M1-119",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     "residentHomeVendors": {
@@ -1444,7 +1448,8 @@
         "M1-81",
         "M1-82",
         "M1-109",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     "restoreRollback": {
@@ -1609,7 +1614,8 @@
         "M1-112",
         "M1-116",
         "M1-117",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ]
     },
     "cleanShutdown": {
@@ -2184,7 +2190,8 @@
         "M1-117",
         "M1-118",
         "M1-119",
-        "M1-120"
+        "M1-120",
+        "M1-121"
       ],
       "exposure": {
         "admission": 6,
@@ -2195,7 +2202,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.",
+      "next": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3162,11 +3169,15 @@
         "disposition": "M1-118 work-first comparison approved, independent verification required"
       },
       "workFirst": {
-        "record": "M1-120",
-        "review": "passed M1-119 only",
-        "enrollment": [
+        "record": "M1-121",
+        "review": "passed M1-119",
+        "interruptedAdmissions": [
           "lw265",
           "lw266"
+        ],
+        "enrollment": [
+          "lw267",
+          "lw268"
         ],
         "singleCandidate": true,
         "condition": "two independent completed chains",
@@ -8028,6 +8039,34 @@
       "noPooling": true,
       "allowance": 2,
       "adopted": false
+    },
+    "M1-121": {
+      "utc": "2026-12-27T14:06:34Z",
+      "summary": "Admission recorder recovery",
+      "receipts": [
+        "lw265.json.gz",
+        "lw266.json.gz"
+      ],
+      "state": "admission recorder corrected, no work exposure yet",
+      "earlier": "0219e501dd4a502db828370a7538e96ba1ba85ce",
+      "raw": [
+        "ef8ccd1e96ceb28daba6acfc7b3e0c691097dd54b92528240a6b2d170a113a2a",
+        "46c34f4aee78009bd8a8e5759986b5d1d08ef5abf2bac78478e012ae4c1b41e6"
+      ],
+      "stops": [
+        "Missing or extra listener",
+        "Unexpected observation"
+      ],
+      "workBoots": 0,
+      "verifiedAdmissions": 0,
+      "earlierRows": 381,
+      "rejections": 10,
+      "cliChecks": 1175,
+      "pressureStop": false,
+      "recoveredLabels": [
+        "lw267",
+        "lw268"
+      ]
     }
   }
 }

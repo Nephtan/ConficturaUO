@@ -596,6 +596,8 @@ def town_observations(event, folder):
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tterms-mode\t(opening|end)\t2", row) or
+                    (event.get("work_first") is True and
+                     re.fullmatch(r"[0-9]+\twork-first\t(opening|end)\tTrue\t9", row)) or
                     re.fullmatch(r"[0-9]+\tbatchterms(?:\t[0-9]+){3}\t[A-Za-z0-9_]+(?:\t[0-9]+){6}", row) or
                     re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tgap-mode\t(opening|end)(?:\t[0-9]+){2}", row) or
@@ -1309,7 +1311,7 @@ def main():
             "Personal visits require a matched guarded mining life")
     require(not args.fixed_paid_unit or (args.prepared_window and not args.paid_unit),
             "Fixed paid unit requires the guarded G3 return only")
-    require(not args.work_first or (args.fixed_paid_unit and args.label in ("lw265", "lw266")
+    require(not args.work_first or (args.fixed_paid_unit and args.label in ("lw267", "lw268")
                                     and args.follow_miner and args.world == "frozen" and args.people == 4
                                     and args.cold and args.trade_audit and args.continuity and args.journey
                                     and args.source == "HEAD" and not args.overlay and not args.roster),
@@ -1544,6 +1546,10 @@ def main():
                 if args.work_first:
                     import work_first_town
                     work_first_town.lock(sys.modules[__name__], meta)
+                    # The admission recorder failed before a work period. Keep every staged
+                    # candidate hash identical, including the two censored startup receipts.
+                    import check_work_activation
+                    check_work_activation.lock(sys.modules[__name__], meta)
                 meta["stageMiB"] = round(usage([stage])/MiB, 1)
                 require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
                 if args.probe == "Visit":

@@ -1553,3 +1553,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 13:59 UTC · M1-120 · Two fresh lives with work chosen first
 
 [M1-120](MINING.md#m1-120--two-fresh-lives-with-work-chosen-first). Scout relayed independent acceptance of the prepared mechanism. Jeremy’s review condition cleared. Two registered fresh lives, no pooled credit. M1-120. Run registered lw265 then lw266 once on one locked candidate, preserving all stops and both starts. Reconcile independently before verdict. No other enrollment.
+
+## 2026-12-27 14:06 UTC · M1-121 · Admission recorder recovery
+
+[M1-121](MINING.md#m1-121--admission-recorder-recovery). lw265 failed the external listener check. lw266 failed the admission receipt reader. Both had zero verified work periods. Keep both failures. Correct only the host reader and compare staged hashes. M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.
