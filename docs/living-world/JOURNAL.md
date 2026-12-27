@@ -1461,3 +1461,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:12 UTC · M1-97 · Incomplete sixth read and observer correction
 
 [M1-97](MINING.md#m1-97--incomplete-sixth-read-and-observer-correction). Observer rejected index 5. Keep lw252 failed with no rollback credit and seven shield rows recovered in the completed prefix. M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.
+
+## 2026-12-27 07:18 UTC · M1-98 · Matched shield access and rollback limits
+
+[M1-98](MINING.md#m1-98--matched-shield-access-and-rollback-limits). All six observations passed on the new parent. Ordered import retained seven additional shelves with 45 units. The legacy application still rerolls after exact file recovery. M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.

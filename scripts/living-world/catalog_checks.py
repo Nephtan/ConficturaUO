@@ -226,8 +226,36 @@ def iron_save(data):
           "seller gold", [r[8] for r in snapshots], "retained", snapshots[-1][-2:])
 
 
+def rolls(a, b):
+    import re
+    from catalog_backout import CONTROL, TREE, CURRENT, ORDERED_TREE, ORDERED, FILES, PINS
+    assert (a["data"], b["data"], a["source"], b["source"]) == (TREE, ORDERED_TREE, CONTROL, b["head"])
+    assert all(a[k] == b[k] for k in ("head", "driver", "compiler", "probe", "common"))
+    assert a["sources"] != b["sources"] and a["source"] != b["source"]
+    families = ("SBAxeWeapon", "SBMiner", "SBBlacksmith", "SBMetalShields")
+    for sample, version, raw in (
+            (a, CURRENT, "80a7ef65991b8996a56b11068abe9d0912d69a86e9b760a1c37857587f149f62"),
+            (b, ORDERED, "408c2a5c33686c6908093efd05b5152a9e5203073b0f578d90664905d3d2ed83")):
+        assert sample["success"] and sample["scripts"] == 6762 and sample["cases"] == ["CatalogRolls"]
+        assert sample["delta"] == dict(zip(FILES, [version, raw, PINS[version][2]]))
+        trial = sample["attempts"]["CatalogRolls"]
+        assert trial["accepted"] and trial["exit"] == 0
+        rows = trial["output"]
+        assert len(rows) == 9 and rows[-1] == "2048 catalog constructions"
+        for i, line in enumerate(rows[:-1]):
+            family, mode, included, length, digest = line.split()
+            assert family == families[i % 4] and mode == ("ordinary" if i < 4 else "import")
+            assert 0 < int(included) < 256 and int(length) > 0 and re.fullmatch("[0-9A-F]{64}", digest)
+    assert a["attempts"] == b["attempts"]
+    print("Matching whole catalogs and following draws", [int(s.split()[2]) for s in rows[:-1]])
+
+
 if __name__ == "__main__":
     assert __debug__
+    if sys.argv[1:2] == ["--rolls"]:
+        assert len(sys.argv) == 4
+        rolls(read(sys.argv[2]), read(sys.argv[3]))
+        sys.exit(0)
     for path in sys.argv[1:]:
         data = read(path)
         if data["args"]["probe"] == "VendorCensus":

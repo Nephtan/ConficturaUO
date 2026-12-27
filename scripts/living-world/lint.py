@@ -42,6 +42,11 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if len(sys.argv) > 1 and sys.argv[1] in ("--stock-before", "--stock-after"):
+                import components
+                lab.require(len(sys.argv) == 3, "Expected one receipt name")
+                suite = components.catalog_rolls(lab, sys.argv[2], files, sys.argv[1] == "--stock-before")
+                del sys.argv[1:]
             choices = ("--delivery", "--replacement", "--work-return", "--work-rest", "--cold-service",
                        "--mixed-return", "--mixed-work", "--local-demand", "--local-compat")
             if len(sys.argv) > 1 and sys.argv[1] in choices + (

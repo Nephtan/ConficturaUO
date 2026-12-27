@@ -15,6 +15,43 @@ expected = {"TrainingLimit": r"skill limit checks \d+", "TrainingCounter": r"cou
             "AllowanceCases": r"commerce-cases\t\d+", "BudgetCases": r"budget=16"}
 
 
+def catalog_rolls(lab, label, files, control):
+    from catalog_backout import CONTROL, TREE, ORDERED_TREE, FILES
+    from io import BytesIO
+    from zipfile import ZipFile
+    lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
+    dest = lab.scratch / (label + ".json")
+    lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
+    head = lab.git("rev-parse", "HEAD")
+    source = CONTROL if control else head
+    lab.require(not lab.git("diff", "--name-only", "HEAD", "--", "Data") and
+                lab.git("rev-parse", "HEAD:Data") == ORDERED_TREE and lab.git("rev-parse", CONTROL+":Data") == TREE and
+                lab.git("diff", "--name-only", CONTROL, head, "--", "Data").splitlines() == list(FILES),
+                "Verify catalog source delta")
+    manifest = {p.relative_to(lab.root).as_posix(): lab.sha(p) for p in files}
+    lab.require(set(manifest) == {s for s in lab.git("ls-tree", "-r", "-z", "--name-only", head, "Data/Scripts").split("\0")
+                                  if s.lower().endswith(".cs")}, "Different script inventory")
+    packet = subprocess.check_output(["git", "archive", "--format=zip", source, *FILES], cwd=lab.root, timeout=30)
+    with ZipFile(BytesIO(packet)) as archive:
+        for key in FILES:
+            path = lab.safe(lab.stage / key)
+            path.parent.mkdir(exist_ok=True, parents=True)
+            lab.atomic(path, archive.read(key))
+            files[files.index(lab.root / key)] = path
+            manifest[key] = lab.sha(path)
+    probe = lab.safe(lab.stage / "CatalogRolls.cs")
+    lab.atomic(probe, (lab.here / "CatalogRolls.cs.txt").read_bytes())
+    files.append(probe)
+    expected["CatalogRolls"] = "2048 catalog constructions"
+    common = {k: v for k, v in manifest.items() if k not in FILES}
+    return dict(label=label, started=lab.utc(), head=head, source=source, data=lab.git("rev-parse", source+":Data"),
+                driver=lab.sha(Path(__file__)), compiler=lab.sha(lab.here / "lint.py"),
+                sources=hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest(),
+                common=hashlib.sha256(json.dumps(common, sort_keys=True).encode()).hexdigest(), scripts=len(manifest),
+                delta={k: manifest[k] for k in FILES}, probe=lab.sha(probe), cases=["CatalogRolls"],
+                attempts={}, success=False), dest
+
+
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
                 packing=False, inputs_check=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")

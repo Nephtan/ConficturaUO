@@ -1,0 +1,76 @@
+// Disposable .NET 4.8 component. No World, new actors, vendor service or game clocks.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace ConficturaLab
+{
+    public static class CatalogRolls
+    {
+        private static readonly FieldInfo WorldDraw = typeof(Utility).GetField("m_Random",
+            BindingFlags.NonPublic | BindingFlags.Static);
+
+        private static void Compare(Type family, Type target, bool seeded)
+        {
+            int present = 0;
+            ConstructorInfo[] constructors = typeof(StockRoll).GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance);
+            if (constructors.Length != 1)
+                throw new InvalidOperationException("Random constructor drift");
+            using (MemoryStream stream = new MemoryStream())
+            {
+                BinaryFileWriter w = new BinaryFileWriter(stream, true);
+                for (int i = 0; i < 256; ++i)
+                {
+                    WorldDraw.SetValue(null, new Random(10000 + i));
+                    object[] args = constructors[0].GetParameters().Length == 1 ?
+                        new object[] { i } : new object[] { i, false };
+                    using (IDisposable roll = seeded ? (IDisposable)constructors[0].Invoke(args) : null)
+                    {
+                        SBInfo book = (SBInfo)Activator.CreateInstance(family);
+                        if (book.BuyInfo.Exists(delegate(GenericBuyInfo x) { return x.Type == target; }))
+                            ++present;
+                        List<SBInfo> books = new List<SBInfo> { book };
+                        ShopShortages.Write(w, books, null, new DateTime(2000, 1, 1));
+                        ShopCatalog.Write(w, books);
+                        w.Write(StockRoll.Random(1000000));
+                    }
+                    int next = Utility.Random(1000000);
+                    if (seeded && next != new Random(10000 + i).Next(1000000))
+                        throw new InvalidOperationException("Advanced shared draw");
+                    w.Write(next);
+                }
+                w.Close();
+                if (present == 0 || present == 256)
+                    throw new InvalidOperationException("Unexposed");
+                using (SHA256 digest = SHA256.Create())
+                {
+                    byte[] bytes = stream.ToArray();
+                    Console.WriteLine("{0} {1} {2} {3} {4}", family.Name, seeded ? "import" : "ordinary",
+                        present, bytes.Length, BitConverter.ToString(digest.ComputeHash(bytes)).Replace("-", ""));
+                }
+            }
+        }
+
+        public static void Rules()
+        {
+            object original = WorldDraw.GetValue(null);
+            try
+            {
+                foreach (bool seeded in new bool[] { false, true })
+                {
+                    Compare(typeof(SBAxeWeapon), typeof(Pickaxe), seeded);
+                    Compare(typeof(SBMiner), typeof(Pickaxe), seeded);
+                    Compare(typeof(SBBlacksmith), typeof(Tongs), seeded);
+                    Compare(typeof(SBMetalShields), typeof(WoodenKiteShield), seeded);
+                }
+                Console.WriteLine("2048 catalog constructions");
+            }
+            finally { WorldDraw.SetValue(null, original); }
+        }
+    }
+}

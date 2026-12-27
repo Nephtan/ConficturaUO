@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:12:12Z",
-  "resume": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
+  "updated": "2026-12-27T07:18:35Z",
+  "resume": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
+      "next": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
       "reports": [
         "E1",
         "E2",
@@ -321,7 +321,8 @@
         "M1-94",
         "M1-95",
         "M1-96",
-        "M1-97"
+        "M1-97",
+        "M1-98"
       ]
     },
     {
@@ -915,7 +916,8 @@
         "M1-94",
         "M1-95",
         "M1-96",
-        "M1-97"
+        "M1-97",
+        "M1-98"
       ]
     },
     "professionLivelihoods": {
@@ -1058,7 +1060,8 @@
         "M1-94",
         "M1-95",
         "M1-96",
-        "M1-97"
+        "M1-97",
+        "M1-98"
       ]
     },
     "residentExchange": {
@@ -1511,7 +1514,8 @@
         "M1-94",
         "M1-95",
         "M1-96",
-        "M1-97"
+        "M1-97",
+        "M1-98"
       ]
     },
     "cleanShutdown": {
@@ -2063,7 +2067,8 @@
         "M1-94",
         "M1-95",
         "M1-96",
-        "M1-97"
+        "M1-97",
+        "M1-98"
       ],
       "exposure": {
         "admission": 6,
@@ -2074,7 +2079,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
+      "next": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2993,7 +2998,7 @@
       "toolReferences": "M1-89",
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
-      "catalogBackout": "M1-97",
+      "catalogBackout": "M1-98",
       "catalogCorrection": "M1-95"
     }
   },
@@ -7098,6 +7103,46 @@
       },
       "rollback": false,
       "run": "lw253 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout",
+      "starts": 0,
+      "adoption": false
+    },
+    "M1-98": {
+      "utc": "2026-12-27T07:18:35Z",
+      "summary": "Matched shield access and rollback limits",
+      "receipts": [
+        "lw253.json.gz"
+      ],
+      "study": "M1-98",
+      "state": "bounded v3 shield access, file recovery only",
+      "source": "67269f02801d07a02149fd80f85daa0b87e06946",
+      "raw": "66040c923910857a39d65ebcdaad9ed4fead67766f093d5484522665ad94e99e",
+      "complete": 6,
+      "attempts": 6,
+      "matched": 43,
+      "registries": 3,
+      "recovered": [
+        7,
+        45
+      ],
+      "hidden": [
+        476,
+        2793
+      ],
+      "changedBuyers": {
+        "lost": 4,
+        "entered": 7
+      },
+      "oldSoftwareAdded": [
+        460,
+        2599
+      ],
+      "fileRollback": true,
+      "gameplayRollback": false,
+      "corruptions": 23,
+      "component": [
+        "--stock-before lw254",
+        "--stock-after lw255"
+      ],
       "starts": 0,
       "adoption": false
     }
