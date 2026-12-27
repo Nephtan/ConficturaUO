@@ -16,6 +16,8 @@ from check_walks import analyze, distance
 from check_window import orders
 from check_work_pair import audit_path, verify
 from iron_inputs import observed
+from ore_inputs import extraction
+from stock import ore
 from work_pair import paths
 
 
@@ -212,6 +214,133 @@ def cost_references(proof, work, cold):
     return dict(purchase=price, wear=str(Fraction(price, initial)), left=uses, orders=observed)
 
 
+def productive_returns(trial, work, m, cold):
+    """Group each charge by the last payment before it. Match sold outputs by their actual origins."""
+    charges, stock, sold, batches = {}, {}, set(), {}
+    transitions, carry, total = Counter(), Counter(), Counter()
+    payments = {sale["at"]: sale for sale in m["sales"]}
+    ticket = 0
+    for b in work:
+        log = rows(b)
+        frames = iter(samples(log))
+        active = None
+        for pos, v in enumerate(log):
+            at = b["index"], int(v[0])
+            if v[1] == "stamp":
+                cut = next(frames)
+                assert cut["ms"] == at[1] and stock == {k: int(a[4]) for k, a in cut["assets"].items()
+                                                        if a[0] == "521" and a[3].endswith("Ingot")}
+            if v[1:3] == ["swing", "521"]:
+                if v[4] == v[5]:
+                    assert v[10] == "True"
+                    total["misses"] += 1
+                    continue
+                assert int(v[4]) - int(v[5]) == 1 and v[10] == "False"
+                charges[b["index"], pos] = (ticket, int(v[3]))
+                carry[sum(stock.values())] += 1
+                if ticket not in batches:
+                    assert not stock
+                    batches[ticket] = dict(first=(b["physicalIndex"], at[1]), tool=int(v[3]), charged=0,
+                                           assigned=0, gold=0, units=0)
+                assert batches[ticket]["tool"] == int(v[3])
+                batches[ticket]["charged"] += 1
+            if v[1:3] == ["made", "521"]:
+                if v[7] == "Gather":
+                    assert v[4].endswith("Ore") and v[5:7] == ["1", "6585"]
+                    total["rawHalf"] += ore(v[6], v[5])
+                elif v[7] == "Smelt":
+                    assert active is not None and int(v[3]) not in stock and not made
+                    made = stock[int(v[3])] = int(v[5])
+                    total["produced"] += made
+            if v[1:3] == ["merge", "521"] and v[8].endswith("Ingot"):
+                stock[int(v[3])] += stock.pop(int(v[5]))
+                assert stock[int(v[3])] == int(v[9])
+            if v[1:3] == ["combine", "521"]:
+                total["paired"] += 1
+            if v[1:4] == ["use", "521", "ore"]:
+                if v[4] == "before":
+                    assert active is None
+                    active, made = v, 0
+                else:
+                    assert v[4] == "after" and active[5:7] == v[5:7]
+                    before, after = ore(active[8], active[7]), ore(v[8], v[7])
+                    lost = before - after - 2 * made
+                    assert lost >= 0 and (lost > 0) != (made > 0)
+                    transitions[int(active[8]), made, lost] += 1
+                    total["lossHalf"] += lost
+                    active = None
+            if not (v[1:5] == ["cash", "521", "after", "Sale"] or
+                    (v[1] == "direct" and v[3] == "521" and v[8] == "paid")):
+                continue
+            ticket += 1
+            sale = payments.pop(at)
+            assert sale["traced"] and stock.pop(sale["item"]) == sale["units"]
+            total["clear"] += int(not stock)
+            origins = set()
+            for n, row, tool, item in sale["extraction"]:
+                assert (n, row) not in sold and charges[n, row][1] == tool
+                sold.add((n, row))
+                origins.add(charges[n, row][0])
+            origin, = origins  # These receipts have no sale spanning two charge groups.
+            assert origin < ticket
+            batches[origin]["gold"] += sale["gold"]
+            batches[origin]["units"] += sale["units"]
+            batches[origin]["assigned"] += len(sale["extraction"])
+        assert active is None
+    raw = sum(ore(a[5], a[4]) for a in cold["assets"].values() if a[0] == "521" and a[3].endswith("Ore"))
+    assert not payments and len(charges) == m["charged"] and len(sold) == m["chargesInSales"]
+    assert total["rawHalf"] == len(charges)*4 == total["lossHalf"] + total["produced"]*2 + raw
+    assert total["produced"] == sum(stock.values()) + sum(s["units"] for s in m["sales"])
+    if m["world"] == "lw243":
+        assert transitions == {(6585, 2, 0): 12, (6585, 0, 2): 29, (6584, 1, 0): 7,
+                               (6584, 0, 1): 22, (6583, 1, 0): 3, (6583, 0, 1): 16}
+        assert total["paired"] == 19 and total["clear"] == 4 and carry == {0: 29, 2: 12}
+        assert list(batches) == [0, 2, 4, 5] and [x["charged"] for x in batches.values()] == [14, 15, 5, 7]
+        assert [x["gold"] for x in batches.values()] == [12, 10, 5, 0]
+    else:
+        assert transitions == {(6585, 2, 0): len(charges)-1, (6585, 0, 2): 1, (6584, 0, 1): 1}
+        assert raw == 1 and total["clear"] == len(batches)-1
+        assert carry == ({0: 71, 4: 7} if work[3]["prepared"] else {0: 26})
+    # Unwind the unsold iron from the cold pack, including the costs of failed fragment merges.
+    iron = extraction(dict(trial, boots=work), 521)
+    assert not (iron["gaps"] or iron["missingLinks"] or iron["remainingOre"])
+    held = stock.copy()
+    unpaid, origins = Counter(), []
+    for b in reversed(work):
+        log = rows(b)
+        for pos in range(len(log)-1, -1, -1):
+            v = log[pos]
+            if not held or v[2] != "521" or v[1] not in ("made", "merge") or int(v[3]) not in held:
+                continue
+            key = int(v[3])
+            if v[1] == "merge":
+                old, other, count = map(int, v[4:7])
+                assert old + count == held[key] and other not in held
+                held[key], held[other] = old, count
+                continue
+            lot = iron["ingots"][b["index"], pos]
+            assert held.pop(key) == lot["units"] and lot["item"] == key
+            assert lot["lostHalfIngots"] + 2*lot["units"] == 4*len(lot["charged"])
+            origins.append((key, lot["units"], len(lot["charged"]), lot["lostHalfIngots"]))
+            for n, row, tool, raw_item in lot["charged"]:
+                assert (n, row) not in sold and charges[n, row][1] == tool
+                sold.add((n, row))
+                unpaid[charges[n, row][0]] += 1
+    assert not held and len(charges) - len(sold) == int(raw == 1)
+    if raw:
+        copper = extraction(dict(trial, boots=work), 521, grade="DullCopper")
+        assert not (copper["gaps"] or copper["missingLinks"])
+        fragment, = copper["remainingOre"].values()
+        n, row, tool, key = fragment["charged"][0]
+        assert charges.keys() - sold == {(n, row)} and tool == charges[n, row][1]
+        assert fragment["loss"] == 3 and key == 1073758026
+    if m["world"] == "lw243":
+        assert unpaid == {0: 4, 2: 8, 4: 2, 5: 7}
+        assert (1073756636, 1, 16, 62) in origins and sum(z[3] for z in origins) == 70
+    return dict(totals=total, carried=carry, rawHalfLeft=raw, afterPayment=batches,
+                heldCosts=unpaid, heldBirths=origins)
+
+
 def enrollment(trial):
     """Keep the admission, all paid lots, both cold cuts and the unpaid tail of each path."""
     proof = audit_path(trial)
@@ -262,6 +391,7 @@ def enrollment(trial):
     expected = -43 if trial["args"]["label"] == "lw243" else (-85 if work[3]["prepared"] else -36)
     buyers = customers(proof, work, cold, expected)
     return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
+                returns=productive_returns(trial, work, m, cold),
                 workshop=closing_costs(proof, work, cold),
                 shieldPayments=buyers, toolCosts=cost_references(proof, work, cold) if expected == -85 else None,
                 prior=sorted(leftovers), charges=m["charged"], notices=published)

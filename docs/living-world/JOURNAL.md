@@ -1517,3 +1517,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:03 UTC · M1-111 · Two paid shields and different remaining stock
 
 [M1-111](MINING.md#m1-111--two-paid-shields-and-different-remaining-stock). lw261 passed both native debit orders, the charged interruption and prior regression. The next comparison differs by remaining source. Across 365 historical decisions all 14 with two expensed bought units were protected. No demonstrated missed payment. M1-111. Locate the earliest return to productive work after paid clearance in the retained ordinary pair and determine whether any independent verification gap remains on that path. No new miner, combination rule, residual search or policy. Keep P13/P14 and one prepared renewal.
+
+## 2026-12-27 09:11 UTC · M1-112 · What the next charged work produced
+
+[M1-112](MINING.md#m1-112--what-the-next-charged-work-produced). lw243 had three renewed work groups after payment. All seven last charges contributed to the unpaid stock, including losses from earlier work. lw242 prepared ended with 20 unsold from ten further pickaxe uses. No unexplained metal. M1-112. Check the ordinary smith's return to a lawful counter after a failed market trip. Start from existing traces and the shared comparison path. No new enrollment, changed eligibility, prices or P13/P14 exception. Keep M1-91 pending.
