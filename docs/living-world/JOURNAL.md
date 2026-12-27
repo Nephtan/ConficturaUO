@@ -1681,3 +1681,7 @@ Registered lw291 one combined isolated regression. Lint 120 core, 6,766 script i
 ## 2026-12-27 17:43 UTC · Iron-29 · Retain the interrupted evidence collection
 
 lw291 collection failed on obsolete seven-line check. Retained incomplete evidence and repaired output schema only. Retry the same combined check once as lw292.
+
+## 2026-12-27 17:48 UTC · Iron-30 · One ordinary town on the combined candidate
+
+Closed combined server checks on lw292. Registered only lw293, same four-person ordinary configuration, capped common shops, established input and work flags. Lint compiled 120 core and 6,772 script inputs. Passed CLI guards, receipt playback including original lw265–268, 97 negative allowance controls, exact arguments, five wrong labels, ten missing protections and conditional veto marker. No adoption.

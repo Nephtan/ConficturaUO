@@ -1,20 +1,29 @@
 """Enroll only the reviewed selector in a guarded Town. No component controls or timing hooks."""
 from pathlib import Path
+from hashlib import sha256
+import gzip
 import json
 
 import work_first
 
 
 DATA = "1cb16a5062c18e140eb8b50713b30c10c0c6489b"
+PILOT = "aa997a85c1952fa308fd27dc8d7236f1f725f832"
 DRIVER = "abb3769e1b084bfd341a370d70711b7f6b475be69a94360544a86a752f80bdc9"
 LOGIC = "8ec12e84d80b549987baead2d3699e1f9b523789d8eb94ad09c6b2399cb6260e"
 BASIS = "c1037ac8f8a22435533c911cbb9aa3accf94dbcd5d008cdf4b73dd13ab2d87c4"
 
 
 def install(lab, meta, env):
-    lab.require(meta["source"] == meta["head"] and meta["dataTree"] == DATA and not meta["edits"]
+    lab.require(meta["source"] == meta["head"] and meta["dataTree"] == PILOT and not meta["edits"]
+                and meta["tinkerCatalog"] == meta["armorerCatalog"] == meta["tradeAudit"]["ShopCatalog"][0]
                 and not lab.git("status", "--porcelain", "--", "Data", "scripts/living-world"),
                 "Pin one clean work candidate")
+    materialize(lab, meta)
+    env["LW_WORK_FIRST"] = "1"
+
+
+def materialize(lab, meta):
     lab.require(lab.sha(Path(work_first.__file__)) == DRIVER, "Different work selector")
     root = lab.stage / lab.SCRIPT
     craft = "Trades/Core/CraftItem.cs"
@@ -49,14 +58,29 @@ def install(lab, meta, env):
     witness("Custom/Shardfolk/WorkshopOrders", "terms", [
         (space + "\n" + basic, basic + "\n" + space),
         ("(extra == 1 || extra == 2) &&", "(compare || extra == 1 || extra == 2) &&")])
+    # Record only the existing positive merchant branch. The immediately preceding bid
+    # gives its price. A current listing's terms failure is already recorded separately.
+    veto = []
+    for kind, test in (("tool", "1) > lot.Cost"), ("material", "item.Amount) > 0")):
+        site = "TownTrade.Offer(shop, body, item, " + test + ")\n                    return 0;"
+        veto.append((site, site.replace("return 0;", 'return LW.Town.ShopVeto(body, shop, item, "' + kind + '");')))
+    witness("Custom/Shardfolk/MarketStop", "veto", veto)
     mode = 'Add("terms-mode", kind, 2);'
+    price = '        internal static void Price('
     witness("LWTown", "LWTown", [
+        (price, """        internal static int ShopVeto(ResidentMobile body, BaseVendor shop, Item item, string kind)
+        {
+            if (Cycle && Synthetic(body))
+                Add("shop-veto", body.Serial.Value, shop.Serial.Value, item.Serial.Value, kind);
+            return 0;
+        }
+
+""" + price),
         (mode, mode + '\n                Add("work-first", kind, WorkshopOrders.WorkFirst, 9);'),
         ('tag == "sale-choice" ||', 'tag == "work-compare" || tag == "sale-choice" ||')])
     lab.require(w["terms"][0] == w["WorkshopOrders"][1] and w["LWTown"][0] == meta["probes"]["Town"],
                 "Unexpected prior recorder")
     meta["probes"]["Town"] = w["LWTown"][1]
-    env["LW_WORK_FIRST"] = "1"
 
 
 def lock(lab, meta):
@@ -64,12 +88,18 @@ def lock(lab, meta):
     lab.require(w["LWTown"][1] == meta["probes"]["Town"] and w["terms"][1] ==
                 lab.sha(lab.stage / lab.SCRIPT / "Custom/Shardfolk/WorkshopOrders.cs"),
                 "Final work staging changed")
-    if meta["args"]["label"] == "lw266":
-        first = json.loads((lab.scratch / "lw265.json").read_bytes())
-        lab.require(first["head"] == meta["head"] and first["dataTree"] == DATA and first["workFirst"] == w
-                    and first["probes"] == meta["probes"]
-                    and dict(first["args"], label="lw266") == json.loads(json.dumps(meta["args"])),
-                    "Match the first locked candidate before admitting another life")
+    raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw268.json.gz").read_bytes())
+    lab.require(sha256(raw).hexdigest() == "46943bf5d9c4f1c74c6259372ff44ad2e5a012eda7a7078e8413348ae790734c",
+                "Changed reference admission")
+    first = json.loads(raw)
+    lab.require(first["dataTree"] == DATA and meta["dataTree"] == PILOT and first["input"] == meta["input"]
+                and dict(first["args"], label="lw293") == json.loads(json.dumps(meta["args"]))
+                and dict(first["probes"], Town=w["LWTown"][1]) == meta["probes"]
+                and dict(first["workFirst"], townDriver=w["townDriver"], veto=w["veto"], LWTown=w["LWTown"]) == w
+                and w["LWTown"][0] == first["workFirst"]["LWTown"][0]
+                and w["veto"][0] == first["deferSale"]["MarketStop"][1] == meta["deferSale"]["MarketStop"][1]
+                and w["veto"][1] == lab.sha(lab.stage / lab.SCRIPT / "Custom/Shardfolk/MarketStop.cs"),
+                "Match the original crew, selector, inputs and clocks, with the pilot shops and veto recorder")
 
 
 def observed(boot, complete):
@@ -88,8 +118,15 @@ def observed(boot, complete):
 
 
 def verify(data):
-    assert data["args"]["fixed_paid_unit"] and data["head"] == data["source"] and data["dataTree"] == DATA
+    assert data["args"]["fixed_paid_unit"] and data["head"] == data["source"]
     w = data["workFirst"]
+    if "tinkerCatalog" in data:
+        assert data["dataTree"] == PILOT and data["args"]["label"] == "lw293"
+        assert data["tinkerCatalog"] == data["armorerCatalog"] == data["tradeAudit"]["ShopCatalog"][0]
+        assert w["veto"][0] == data["deferSale"]["MarketStop"][1] and w["veto"][0] != w["veto"][1]
+        assert all(b["batchSurplus"] == 10 for b in data["boots"])
+    else:
+        assert data["dataTree"] == DATA and "veto" not in w
     assert "fixtureOnly" not in w and w["driver"] == DRIVER and w["termsHeld"] == 9
     assert w["craftItem"] == "f15d5991944aaf26102e22a9630a5f878a4b2fbf88444b9acb0d86cad94117e1"
     assert w["logic"] == data["probes"]["WorkFirst"] == LOGIC

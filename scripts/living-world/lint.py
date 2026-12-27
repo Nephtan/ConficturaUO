@@ -180,6 +180,16 @@ with lab.exclusive():
                             import cold_gap
                             sys.argv.remove("--prepared-window")
                             cold_gap.install(lab, meta, files, bind=True)
+                            if "--pilot-town" in sys.argv:
+                                import work_first_town
+                                sys.argv.remove("--pilot-town")
+                                source = Path(lab.SCRIPT) / "Trades/Core/CraftItem.cs"
+                                target = lab.stage / source
+                                target.parent.mkdir(parents=True, exist_ok=True)
+                                shutil.copyfile(lab.root / source, target)
+                                files[files.index(lab.root / source)] = target
+                                work_first_town.materialize(lab, meta)
+                                files.append(lab.stage / lab.SCRIPT / "LWWorkFirst.cs")
                     if "--ore-pair" in sys.argv:
                         import ore_outlet
                         sys.argv.remove("--ore-pair")

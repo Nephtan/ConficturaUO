@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:43:52Z",
-  "resume": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
+  "updated": "2026-12-27T17:48:46Z",
+  "resume": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
+      "next": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
       "reports": [
         "E1",
         "E2",
@@ -376,7 +376,8 @@
         "Iron-26",
         "Iron-27",
         "Iron-28",
-        "Iron-29"
+        "Iron-29",
+        "Iron-30"
       ]
     },
     {
@@ -1025,7 +1026,8 @@
         "Iron-26",
         "Iron-27",
         "Iron-28",
-        "Iron-29"
+        "Iron-29",
+        "Iron-30"
       ]
     },
     "professionLivelihoods": {
@@ -1223,7 +1225,8 @@
         "Iron-26",
         "Iron-27",
         "Iron-28",
-        "Iron-29"
+        "Iron-29",
+        "Iron-30"
       ]
     },
     "residentExchange": {
@@ -1336,7 +1339,8 @@
         "Iron-26",
         "Iron-27",
         "Iron-28",
-        "Iron-29"
+        "Iron-29",
+        "Iron-30"
       ]
     },
     "residentHomeVendors": {
@@ -2156,12 +2160,24 @@
           "Iron-26",
           "Iron-27",
           "Iron-28",
-          "Iron-29"
+          "Iron-29",
+          "Iron-30"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
         "priceComparison": "Iron-5 bounded script control. No adopted prices or release.",
-        "review": "Iron-5 two-pass accepted by designer and reviewer. Corrected lw272 attempts. 26/97 one-gold spreads and MarketStop.ToolPrice suppression to assess in representative tinker evidence."
+        "review": "Iron-5 two-pass accepted by designer and reviewer. Corrected lw272 attempts. 26/97 one-gold spreads and MarketStop.ToolPrice suppression to assess in representative tinker evidence.",
+        "ordinary": {
+          "registered": [
+            "lw293"
+          ],
+          "dataTree": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
+          "crew": "original four",
+          "changedRosters": false,
+          "pressureExceptions": false,
+          "renewal": "prospective paid physical lineage only",
+          "capSeries": false
+        }
       }
     },
     "mining": {
@@ -2379,7 +2395,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Close combined controls on lw292, no additional cap comparison. Use the fixed Data tree for ordinary Town.",
+      "next": "Run only registered lw293 on the fixed combined candidate. Keep every failed or unsaved case. Reconcile the first break, sales and peer opportunity, actual capacity, cold custody and performance before further action.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8845,6 +8861,22 @@
       ],
       "verdict": "incomplete collector",
       "registered": "lw292",
+      "release": false
+    },
+    "Iron-30": {
+      "utc": "2026-12-27T17:48:46Z",
+      "summary": "One ordinary town on the combined candidate",
+      "receipts": [
+        "lw292.json.gz"
+      ],
+      "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
+      "combined": "lw292",
+      "ordinary": "lw293",
+      "prior": "lw268",
+      "members": 4,
+      "shops": 128,
+      "P13": true,
+      "P14": true,
       "release": false
     }
   }

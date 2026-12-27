@@ -15,6 +15,9 @@ def roles(data):
     if "armorerCatalog" in data:
         assert "Weaponsmith" in expected and len(data["armorerCatalog"]) == 64
         expected["Armorer"] = 20
+    if "tinkerCatalog" in data:
+        assert data["tinkerCatalog"] == data["armorerCatalog"] and data["args"]["trade_audit"]
+        expected["Tinker"] = 21
     return expected
 
 

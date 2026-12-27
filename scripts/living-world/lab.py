@@ -310,6 +310,8 @@ def prepare(meta, args, predecessor=None):
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
         if shop_code.is_file() and "role == typeof(Armorer)" in shop_code.read_text("utf-8-sig"):
             meta["armorerCatalog"] = sha(shop_code)
+            if args.trade_audit and "role == typeof(Tinker)" in shop_code.read_text("utf-8-sig"):
+                meta["tinkerCatalog"] = meta["armorerCatalog"]
     env["LW_WRITER"] = str(int(measure))
     if measure:
         meta["manualWriter"] = 1
@@ -624,6 +626,8 @@ def town_observations(event, folder):
                     re.fullmatch(r"[0-9]+\tterms-mode\t(opening|end)\t2", row) or
                     (event.get("work_first") is True and
                      re.fullmatch(r"[0-9]+\twork-first\t(opening|end)\tTrue\t9", row)) or
+                    (event.get("batchSurplus") == 10 and
+                     re.fullmatch(r"[0-9]+\tshop-veto(?:\t[0-9]+){3}\t(tool|material)", row)) or
                     re.fullmatch(r"[0-9]+\tbatchterms(?:\t[0-9]+){3}\t[A-Za-z0-9_]+(?:\t[0-9]+){6}", row) or
                     re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tgap-mode\t(opening|end)(?:\t[0-9]+){2}", row) or
@@ -704,6 +708,8 @@ def launch(meta, args, env, index, write):
     env["LW_ARCH"] = arch
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
+    if "tinkerCatalog" in meta:
+        event["batchSurplus"] = 10
     if args.turns:
         event.update(observe=env["LW_TURNS"] == "1", share=env["LW_SHARE"] == "1")
     if args.pair_work:
@@ -1309,7 +1315,7 @@ def main():
     parser.add_argument("--paid-unit", action="store_true", help="Compare an expensed iron unit from a fresh G1")
     parser.add_argument("--fixed-paid-unit", action="store_true",
                         help="Keep the expensed iron unit check fixed through both paths from G3")
-    parser.add_argument("--work-first", action="store_true", help="Reviewed M1-119 selector for the two registered lives")
+    parser.add_argument("--work-first", action="store_true", help="Reviewed selector on the registered four-person pilot")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--prepared-window", action="store_true", help="Use one prepared economic return instead of a real wait")
     parser.add_argument("--request-gate", action="store_true")
@@ -1384,7 +1390,7 @@ def main():
             "Personal visits require a matched guarded mining life")
     require(not args.fixed_paid_unit or (args.prepared_window and not args.paid_unit),
             "Fixed paid unit requires the guarded G3 return only")
-    require(not args.work_first or (args.fixed_paid_unit and args.label in ("lw267", "lw268")
+    require(not args.work_first or (args.fixed_paid_unit and args.label == "lw293"
                                     and args.follow_miner and args.world == "frozen" and args.people == 4
                                     and args.cold and args.trade_audit and args.continuity and args.journey
                                     and args.source == "HEAD" and not args.overlay and not args.roster),
@@ -1635,10 +1641,6 @@ def main():
                 if args.work_first:
                     import work_first_town
                     work_first_town.lock(sys.modules[__name__], meta)
-                    # The admission recorder failed before a work period. Keep every staged
-                    # candidate hash identical, including the two censored startup receipts.
-                    import check_work_activation
-                    check_work_activation.lock(sys.modules[__name__], meta)
                 meta["stageMiB"] = round(usage([stage])/MiB, 1)
                 require(used + (meta["stageMiB"]+600)*MiB < 4*GiB, "Insufficient save room")
                 if args.probe == "Visit":

@@ -56,7 +56,9 @@ def inspect(boot, clocks, pilots, article_after_sale):
     cut = cut_for(boot)
     stream = rows(boot)
     index = boot["index"]
-    shops, charges = imports(stream, 4 if index else 1, pilots)
+    saved_version = 5 if "Tinker" in pilots else 4
+    assert ("Tinker" in pilots) == ("batchSurplus" in boot)
+    shops, charges = imports(stream, saved_version if index else 1, pilots)
     if clocks:
         assert clocks == shops, "Unaccounted restock change across cold opening"
     clocks.update(shops)
@@ -160,6 +162,8 @@ def inspect(boot, clocks, pilots, article_after_sale):
 # A truncated terminal generation never produces a closed parent or a renewal.
 def iron_orders(boot, parent, complete=True):
     from check_chain import leg, shelf
+    allowance = boot.get("batchSurplus")
+    assert "batchSurplus" not in boot or allowance == 10
     stream = rows(boot)
     old = parent or {}
     state, opening, close = {}, {}, {}
@@ -210,6 +214,7 @@ def iron_orders(boot, parent, complete=True):
         else:
             assert 0 <= stock <= limit and 0 <= left <= (limit if mode == "standing" else 0)
         current = clock, mode, stock, limit, left
+        issued = min(limit, allowance) if allowance else limit
         if phase == "read":
             assert not actor and ms == 0 and key not in state and clock == historical[key]
             assert stream[idx-1][1:4] == ["opened", v[3], "Blacksmith"]
@@ -217,7 +222,7 @@ def iron_orders(boot, parent, complete=True):
             if parent is not None:
                 assert old[key] == current, ("changed cold order", key, old[key], current)
             elif mode == "standing":
-                assert left == limit
+                assert left == issued
             state[key] = opening[key] = current
             continue
         assert key in state and key not in close and version == -1
@@ -234,7 +239,7 @@ def iron_orders(boot, parent, complete=True):
             if prior[0] == clock:
                 assert prior == current
             else:
-                assert mode != "standing" or left == limit
+                assert mode != "standing" or left == issued
                 contacts.append((ms, actor, key, prior, current))
             state[key] = current
             continue

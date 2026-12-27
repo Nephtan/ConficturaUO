@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-27](ECONOMY.md#iron-27--a-resident-loses-an-earlier-bid-and-keeps-the-goods) records actual competing player and resident receipts with one batch of surplus. Confirm the combined candidate, then proceed directly to representative gameplay subject to review. No more cap alternatives. No retrospective M1-122 credit. Keep expanded resources off, P13 and P14 unconditional.
+**Current checkpoint · 27 December 2026.** [Iron-30](ECONOMY.md#iron-30--one-ordinary-town-on-the-combined-candidate) records the combined compatibility pass and the sole ordinary four-person pilot lw293. Keep the candidate fixed, no population expansion or pressure exceptions. Original strict M1 stays 0/2.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

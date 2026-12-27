@@ -86,7 +86,21 @@ def controls():
     rejects(dict(ended, book={}), r["close"], False)
     rejects(dict(ended, town=short["town"][:-1]+third["town"][-1:]), r["close"], False)
     rejects(dict(ended, rows=third["rows"]), r["close"], False)
-    count = 17
+    # New periods change only issuance. A previously saved, larger balance remains valid.
+    start = (99, "standing", 16, 10)
+    legacy = (99, "standing", 16, 16)
+    probe = lambda boot: dict(boot, batchSurplus=10)
+    fresh = iron_orders(probe(cut(0, start, [], start)), None)
+    assert fresh["close"][56][-1] == 10
+    earned = iron_orders(probe(cut(1, c, [service[0], witness("refresh", start)], start)), p["close"])
+    assert earned["close"] == fresh["close"]
+    before = iron_orders(cut(0, legacy, [], legacy), None)["close"]
+    assert iron_orders(probe(cut(1, legacy, [], legacy)), before)["close"] == before
+    rejects(probe(cut(0, legacy, [], legacy)), None)
+    rejects(probe(second), p["close"])
+    rejects(probe(cut(1, start, [], start)), before)
+    rejects(dict(first, batchSurplus=9), None)
+    count = 21
     for source, parent in [(first, None), (second, p["close"]), (kept, s["close"])]:
         for i, line in enumerate(source["town"]):
             broken = list(source["town"])
