@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:03:19Z",
-  "resume": "M1-123. Iron-3 complete through sterile lw271. Preserve strict M1-122 0/2. Retain lw271 and correct the proven tool pricing defect. No enrollment, one lab, expanded resource retail off and pressure rules unchanged.",
+  "updated": "2026-12-27T16:06:01Z",
+  "resume": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-123. Iron-3 complete through sterile lw271. Preserve strict M1-122 0/2. Retain lw271 and correct the proven tool pricing defect. No enrollment, one lab, expanded resource retail off and pressure rules unchanged.",
+      "next": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
       "reports": [
         "E1",
         "E2",
@@ -350,7 +350,8 @@
         "Iron-1",
         "Iron-2",
         "Iron-3",
-        "M1-123"
+        "M1-123",
+        "Iron-4"
       ]
     },
     {
@@ -973,7 +974,8 @@
         "Iron-1",
         "Iron-2",
         "Iron-3",
-        "M1-123"
+        "M1-123",
+        "Iron-4"
       ]
     },
     "professionLivelihoods": {
@@ -1145,7 +1147,8 @@
         "Iron-1",
         "Iron-2",
         "Iron-3",
-        "M1-123"
+        "M1-123",
+        "Iron-4"
       ]
     },
     "residentExchange": {
@@ -1232,7 +1235,8 @@
         "Iron-1",
         "Iron-2",
         "Iron-3",
-        "M1-123"
+        "M1-123",
+        "Iron-4"
       ]
     },
     "residentHomeVendors": {
@@ -2026,7 +2030,8 @@
           "M1-122",
           "Iron-1",
           "Iron-2",
-          "Iron-3"
+          "Iron-3",
+          "Iron-4"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained."
@@ -2247,7 +2252,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-123. Iron-3 complete through sterile lw271. Preserve strict M1-122 0/2. Retain lw271 and correct the proven tool pricing defect. No enrollment, one lab, expanded resource retail off and pressure rules unchanged.",
+      "next": "Iron-4. Implement the two-file ordinary tool payout curve and run the identical lw272. Separate remaining wear/restock issues. No broadening without independent review, expanded resource retail off, P13/P14 absolute.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8221,6 +8226,26 @@
       "oldUnits": 4,
       "stackGross": 2,
       "attributable": null,
+      "release": false
+    },
+    "Iron-4": {
+      "utc": "2026-12-27T16:06:01Z",
+      "summary": "Match ordinary bids to local retail",
+      "receipts": [
+        "lw271.json.gz"
+      ],
+      "raw": "b3e267328c4a9e040649281f9d53052074364b8e18083ec06b981e03a7370d6a",
+      "nominal": [
+        22,
+        12,
+        13,
+        21
+      ],
+      "inverted": 14,
+      "equal": 11,
+      "ordinary": 97,
+      "control": "bc94972b",
+      "probe": "fa34377a0ecd54428acf12dfe3550a0ff63279660ec526fe20e9ee3244641fbf",
       "release": false
     }
   }

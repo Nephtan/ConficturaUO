@@ -102,7 +102,12 @@ def audit(lines):
         elif t.kind != "again":
             assert census[t.seller, t.tool][:2] == (t.price, t.start)
             assert census[t.buyer, t.tool][2] == t.deleted
-        assert t.uses == (1 if t.kind == "last" else t.initial) or t.kind == "mine"
+        if t.kind == "mine":
+            assert t.initial - t.uses in (0, 1)
+        elif t.kind == "premium":
+            assert t.tool == "Pickaxe" and t.uses == 2*t.initial and t.quote > t.plain
+        else:
+            assert t.uses == (1 if t.kind == "last" else t.initial)
         assert t.ore == 0 or t.kind == "mine"
         assert t.plain == t.quote or t.kind in ("last", "worn", "premium", "mine")
         assert t.hits == 1 if t.kind == "worn" else t.hits == t.maximum
@@ -122,7 +127,58 @@ def replay(path):
     return audit(boot["tools"])
 
 
+def compare(before, after):
+    from check_scale import read
+    old, new = read(before), read(after)
+    assert old["success"] and new["success"] and old["probes"] == new["probes"]
+    assert old["args"]["probe"] == new["args"]["probe"] == "PriceCases"
+    assert old["dataTree"] == new["dataTree"] and not old["edits"]
+    assert set(new["edits"]) == {"Data/Scripts/Mobiles/Base/BaseVendor.cs", "Data/Scripts/Mobiles/Base/GenericSell.cs"}
+    assert dict(new["args"], label=old["args"]["label"], overlay=[]) == old["args"]
+    c, first, a, t, z = verify(old["boots"][0]["tools"])
+    assert (c, a, t, z) == tuple(verify(new["boots"][0]["tools"])[i] for i in (0, 2, 3, 4))
+    second = verify(new["boots"][0]["tools"])[1]
+    changed, prime, breaches = Counter(), Counter(), Counter()
+    for x, y in zip(first, second, strict=True):
+        for field in ("kind", "seller", "buyer", "tool", "skill", "rate", "price", "scalar", "paid",
+                      "start", "debited", "closing", "before", "after", "deleted", "reply"):
+            assert getattr(x, field) == getattr(y, field), (field, x, y)
+        if not x.deleted:
+            assert x.kind == "missing" and x.credited == y.credited == 0
+            continue
+        # Factory bids on the selected ordinary lines before quality and skill.
+        role = roles[(x.buyer-1)//16]
+        base = {"Pickaxe": {"Tinker": 8, "Miner": 6}.get(role, 5),
+                "Shovel": 3, "Tongs": 3, "SmithHammer": 5}[x.tool]
+        assert x.plain == int(base*(1+0.03*x.rate))
+        lowest = min(p for (_, tool), (p, _, _) in c.items() if tool == x.tool and p)
+        ceiling = (lowest * min(x.scalar, 100) + 50)//100 - 1
+        expected = x.plain
+        if 4*base > ceiling:
+            expected = (base*(100-x.rate) + ceiling*x.rate)//100
+        assert y.plain == expected and y.credited == (x.credited if x.kind == "premium" else expected)
+        if x.kind == "premium":
+            assert x.credited == 40
+            continue
+        assert y.credited < y.paid and y.credited <= x.credited
+        if x.credited >= x.paid:
+            breaches[x.tool] += 1
+        if y.credited != x.credited:
+            changed[x.tool] += 1
+        if x.kind in ("plain", "first"):
+            prime[role, x.tool, x.rate] = y.credited
+    for role, product, rate in prime:
+        if rate == 100:
+            progression = [prime[role, product, i] for i in (0, 50, 70, 71, 100)]
+            assert progression == sorted(progression) and len(set(progression)) >= 4
+    print("Matched exchanges", len(first), "changed", dict(changed), "old nonnegative", dict(breaches),
+          "ordinary nonnegative remaining", 0)
+
+
 if __name__ == "__main__":
-    if not __debug__ or len(sys.argv) != 2:
-        raise SystemExit("price_cases.py receipt.json[.gz]")
-    replay(Path(sys.argv[1]))
+    if not __debug__ or len(sys.argv) not in (2, 3):
+        raise SystemExit("price_cases.py receipt.json[.gz] [candidate.json[.gz]]")
+    for path in sys.argv[1:]:
+        replay(Path(path))
+    if len(sys.argv) == 3:
+        compare(*sys.argv[1:])

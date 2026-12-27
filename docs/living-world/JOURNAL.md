@@ -1577,3 +1577,7 @@ Actual cash/stock control passed. Defect confirmed. Two 25→32 pickaxes cycled 
 ## 2026-12-27 16:03 UTC · M1-123 · Prospective mixed production
 
 Jeremy via Scout 09:51 CT approves the paid production link with independently traced mixed goods. Updated MINING.md and check_mvp. Corrected a failed assumption about repeated reductions. Both replay suites pass. Four old plus six new, only stack revenue known. Historical result unchanged. No gameplay or test authorization change.
+
+## 2026-12-27 16:06 UTC · Iron-4 · Match ordinary bids to local retail
+
+Recorded 99 native purchases and 98 returns in lw271. All four products have a verified zero or inverted spread under at least one rate. Independent reconciling of exceptional quality corrected an offline condition assertion. Locked shared price comparison, CLI 1,196.

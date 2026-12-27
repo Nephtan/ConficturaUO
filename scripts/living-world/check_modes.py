@@ -394,6 +394,12 @@ def check():
     tools = tuple("--world empty --probe PriceCases --seconds 12 --cpu six --keep-register".split())
     assert accepts(*tools) is True and accepts(*tools[:-1]) is not True
     checks += 2
+    for inputs in (lab.TOOL_QUOTES, lab.TOOL_CONDITION):
+        overlay = tuple(a for filename in inputs for a in ("--overlay", filename))
+        assert accepts(*tools, *overlay) is True
+        for wrong in (overlay[:2], overlay[2:] + overlay[:2], overlay + overlay[:2], ("--overlay", lab.SELL_PACKET[0])):
+            assert accepts(*tools, *wrong) is not True
+        checks += 5
     for bad in (("--world", "frozen"), ("--seconds", "8"), ("--cold",), ("--cpu", "dual"), ("--people", "4"),
                 ("--slots",), ("--periods", "2"), ("--source", "d08944ac"), ("--profile",)):
         assert accepts(*tools, *bad) is not True

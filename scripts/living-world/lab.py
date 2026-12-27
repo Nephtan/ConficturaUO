@@ -37,6 +37,8 @@ SCRIPT = "Data/Scripts/"
 SELL_PACKET = ("Data/System/Source/BaseVendor.cs", "Data/System/Source/Network/Packets.cs")
 SALE_CUSTODY = ("Data/System/Source/Network/PacketHandlers.cs", SCRIPT + "Mobiles/Base/BaseVendor.cs")
 PACK_CUSTODY = (SCRIPT + "Mobiles/Base/BaseVendor.cs",)
+TOOL_QUOTES = PACK_CUSTODY + (SCRIPT + "Mobiles/Base/GenericSell.cs",)
+TOOL_CONDITION = (SCRIPT + "Mobiles/Base/GenericBuy.cs", SCRIPT + "Mobiles/Base/GenericSell.cs")
 IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
     "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
@@ -1497,7 +1499,8 @@ def main():
     if args.probe == "PriceCases":
         require(args.world == "empty" and args.seconds == 12 and args.cpu == "six" and args.arch == "x86"
                 and args.periods == 1 and args.source == "HEAD" and args.keep_register and __debug__
-                and not any((args.cold, args.slots, args.people, args.profile, args.overlay, args.compare,
+                and tuple(args.overlay) in ((), TOOL_QUOTES, TOOL_CONDITION)
+                and not any((args.cold, args.slots, args.people, args.profile, args.compare,
                              args.color_audit, args.reuse_register, args.other_reader, args.queue_audit, args.layout)),
                 "Sterile tool exchange only")
     if args.probe == "CatalogCases":
