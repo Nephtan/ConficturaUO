@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T03:28:41Z",
-  "resume": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
+  "updated": "2026-12-27T05:05:26Z",
+  "resume": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
+      "next": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
       "reports": [
         "E1",
         "E2",
@@ -302,7 +302,9 @@
         "M1-75",
         "M1-76",
         "M1-77",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     {
@@ -877,7 +879,9 @@
         "M1-75",
         "M1-76",
         "M1-77",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     "professionLivelihoods": {
@@ -1006,7 +1010,9 @@
         "M1-75",
         "M1-76",
         "M1-77",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     "residentExchange": {
@@ -1063,7 +1069,9 @@
         "M1-75",
         "M1-76",
         "M1-77",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     "residentHomeVendors": {
@@ -1290,7 +1298,9 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     "restoreRollback": {
@@ -1427,7 +1437,9 @@
         "M1-74",
         "M1-75",
         "M1-76",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ]
     },
     "cleanShutdown": {
@@ -1960,7 +1972,9 @@
         "M1-75",
         "M1-76",
         "M1-77",
-        "M1-78"
+        "M1-78",
+        "M1-79",
+        "M1-80"
       ],
       "exposure": {
         "admission": 6,
@@ -1971,7 +1985,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.",
+      "next": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2436,7 +2450,7 @@
         },
         "registration": "M1-68"
       },
-      "currentRenewals": 0,
+      "currentRenewals": 1,
       "renewal68": {
         "ids": [
           "lw235",
@@ -2569,7 +2583,7 @@
       "candidateExtension": "M1-77",
       "renewal78": {
         "series": "M1-78",
-        "state": "registered",
+        "state": "closed incomplete",
         "parent": "d6058cd46dfe5f41cb1ff4ee11898044a1fd4cae",
         "data": "e18b28be45cae4ae2166545a12609f943df58495",
         "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
@@ -2598,7 +2612,151 @@
           "P14",
           "M1-68",
           "M1-75"
-        ]
+        ],
+        "candidate": "8de8c41272ca45b0b1942b96a96e9a251c6f37ba",
+        "results": {
+          "lw242": {
+            "id": "lw242",
+            "raw": "2ca6966d63ee2d047077c8641e7ec9e7295fdd4040739b112b059f583a4fe46a",
+            "revision": "8de8c41272ca45b0b1942b96a96e9a251c6f37ba",
+            "actors": [
+              521,
+              530,
+              542,
+              547
+            ],
+            "start": 1,
+            "closed": true,
+            "ordinaryFulfilled": false,
+            "preparedFulfilled": true,
+            "attributable": false,
+            "extraPaidUnits": 0,
+            "control": {
+              "net": 50,
+              "charges": 26,
+              "left": 24,
+              "held": 4
+            },
+            "prepared": {
+              "net": 114,
+              "cash": 976,
+              "bank": 138,
+              "shopCopper": 32,
+              "shopIron": {
+                "fill": 22,
+                "surplus": 64
+              },
+              "peer": {
+                "gold": 30,
+                "units": 40,
+                "shields": 30,
+                "daggers": 7,
+                "spikeFailed": 3
+              },
+              "original": 1073756577,
+              "broken": 291696,
+              "replacement": 1073760320,
+              "ticket": 22,
+              "cost": 22,
+              "priorEarned": 100,
+              "used": 28,
+              "held": 20,
+              "remaining": 22,
+              "paidUnits": 36,
+              "sold": [
+                23,
+                24,
+                26,
+                27
+              ]
+            },
+            "traversal": [
+              7213,
+              7239
+            ],
+            "noDataChange": true,
+            "adopted": false
+          },
+          "lw243": {
+            "id": "lw243",
+            "raw": "9b6bd0aeeb8c36c3c486c3bb93cd194047b0f505d09edf84a6d032fe4dd05c03",
+            "revision": "8de8c41272ca45b0b1942b96a96e9a251c6f37ba",
+            "actors": [
+              521,
+              530,
+              542,
+              547
+            ],
+            "start": 2,
+            "closed": true,
+            "ordinaryFulfilled": false,
+            "preparedFulfilled": null,
+            "attributable": false,
+            "extraPaidUnits": 0,
+            "control": {
+              "net": 15,
+              "cash": 988,
+              "bank": 27,
+              "charges": 41,
+              "left": 9,
+              "shovel": 1073756646,
+              "held": 7,
+              "item": 1073756618,
+              "startsAtG3": 10,
+              "eligibleForReturn": false,
+              "shopIron": {
+                "fill": 9,
+                "surplus": 0
+              },
+              "peer": {
+                "units": 18,
+                "gold": 18,
+                "shields": 16,
+                "daggers": 2,
+                "shieldPayments": [
+                  17,
+                  21
+                ]
+              },
+              "buyer": {
+                "smithComparisons": 3,
+                "withOwn": 1,
+                "prices": [
+                  7,
+                  7,
+                  7,
+                  7,
+                  3
+                ],
+                "expiry": 2,
+                "openCeilingMs": [
+                  179121,
+                  240000,
+                  21374,
+                  240000,
+                  89717
+                ],
+                "observedShieldBidAtSeven": null,
+                "spentLastStart": "two owned plus one training into banked sample"
+              }
+            },
+            "traversal": [
+              4931,
+              4940
+            ],
+            "noDataChange": true,
+            "adopted": false
+          }
+        },
+        "safeClosures": 2,
+        "renewals": 1,
+        "ordinaryRenewals": 0,
+        "preparedRenewals": 1,
+        "unconditionalStops": true,
+        "fullLifeRepeatsAllowed": 0,
+        "purchasedSingleExposure": 0,
+        "eligibility": "unchanged, net draw requires owner review",
+        "checker": "scripts/living-world/check_mining_orders.py"
       }
     }
   },
@@ -5984,6 +6142,148 @@
         "M1-68",
         "M1-75"
       ]
+    },
+    "M1-79": {
+      "utc": "2026-12-27T04:24:21Z",
+      "summary": "A paid replacement after the market opens",
+      "receipts": [
+        "lw242.json.gz"
+      ],
+      "id": "lw242",
+      "raw": "2ca6966d63ee2d047077c8641e7ec9e7295fdd4040739b112b059f583a4fe46a",
+      "revision": "8de8c41272ca45b0b1942b96a96e9a251c6f37ba",
+      "actors": [
+        521,
+        530,
+        542,
+        547
+      ],
+      "start": 1,
+      "closed": true,
+      "ordinaryFulfilled": false,
+      "preparedFulfilled": true,
+      "attributable": false,
+      "extraPaidUnits": 0,
+      "control": {
+        "net": 50,
+        "charges": 26,
+        "left": 24,
+        "held": 4
+      },
+      "prepared": {
+        "net": 114,
+        "cash": 976,
+        "bank": 138,
+        "shopCopper": 32,
+        "shopIron": {
+          "fill": 22,
+          "surplus": 64
+        },
+        "peer": {
+          "gold": 30,
+          "units": 40,
+          "shields": 30,
+          "daggers": 7,
+          "spikeFailed": 3
+        },
+        "original": 1073756577,
+        "broken": 291696,
+        "replacement": 1073760320,
+        "ticket": 22,
+        "cost": 22,
+        "priorEarned": 100,
+        "used": 28,
+        "held": 20,
+        "remaining": 22,
+        "paidUnits": 36,
+        "sold": [
+          23,
+          24,
+          26,
+          27
+        ]
+      },
+      "traversal": [
+        7213,
+        7239
+      ],
+      "noDataChange": true,
+      "adopted": false
+    },
+    "M1-80": {
+      "utc": "2026-12-27T05:05:26Z",
+      "summary": "Seven unsold after two successful orders",
+      "receipts": [
+        "lw243.json.gz"
+      ],
+      "id": "lw243",
+      "raw": "9b6bd0aeeb8c36c3c486c3bb93cd194047b0f505d09edf84a6d032fe4dd05c03",
+      "revision": "8de8c41272ca45b0b1942b96a96e9a251c6f37ba",
+      "actors": [
+        521,
+        530,
+        542,
+        547
+      ],
+      "start": 2,
+      "closed": true,
+      "ordinaryFulfilled": false,
+      "preparedFulfilled": null,
+      "attributable": false,
+      "extraPaidUnits": 0,
+      "control": {
+        "net": 15,
+        "cash": 988,
+        "bank": 27,
+        "charges": 41,
+        "left": 9,
+        "shovel": 1073756646,
+        "held": 7,
+        "item": 1073756618,
+        "startsAtG3": 10,
+        "eligibleForReturn": false,
+        "shopIron": {
+          "fill": 9,
+          "surplus": 0
+        },
+        "peer": {
+          "units": 18,
+          "gold": 18,
+          "shields": 16,
+          "daggers": 2,
+          "shieldPayments": [
+            17,
+            21
+          ]
+        },
+        "buyer": {
+          "smithComparisons": 3,
+          "withOwn": 1,
+          "prices": [
+            7,
+            7,
+            7,
+            7,
+            3
+          ],
+          "expiry": 2,
+          "openCeilingMs": [
+            179121,
+            240000,
+            21374,
+            240000,
+            89717
+          ],
+          "observedShieldBidAtSeven": null,
+          "spentLastStart": "two owned plus one training into banked sample"
+        }
+      },
+      "traversal": [
+        4931,
+        4940
+      ],
+      "noDataChange": true,
+      "adopted": false
     }
   }
 }

@@ -1,0 +1,256 @@
+"""Offline reconstruction of M1-78. A sibling can demonstrate capability, never independence."""
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+import gzip
+import json
+
+from check_cycle import mining, samples, through_save
+from check_delivery import calendar, rows
+from check_local_demand import exchange, ordinary_lines
+from check_provenance import renewal_tickets
+from check_scale import read
+from check_trade_audit import audit
+from check_walks import analyze
+from check_window import orders
+from check_work_pair import audit_path, verify
+from iron_inputs import observed
+from work_pair import paths
+
+
+ORIGINAL = "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc"
+PREPARED = "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8"
+RECEIPTS = {
+    242: "2ca6966d63ee2d047077c8641e7ec9e7295fdd4040739b112b059f583a4fe46a",
+    243: "9b6bd0aeeb8c36c3c486c3bb93cd194047b0f505d09edf84a6d032fe4dd05c03",
+}
+
+
+def enrollment(trial):
+    """Keep the admission, all paid lots, both cold cuts and the unpaid tail of each path."""
+    proof = audit_path(trial)
+    t, m = audit(trial), mining(trial)
+    work = through_save(trial)["boots"]
+    assert trial["success"] and len(work) == 5 and not (proof["gaps"] or t["unplaced"] or m["gaps"])
+    bought, published, leftovers = [], [], set()
+    for b in work:
+        assert b["publication"]["sequence"] == b["book"]["sequence"] == b["pair"]["sequence"]
+        frames = list(samples(rows(b)))
+        calls = orders(b, True)
+        assert not calls["unknown"]
+        for offer in calendar(b):
+            published.append((offer["item"], offer["quantity"], offer["ask"], offer["end"]))
+            paid = exchange(b, offer)
+            if paid:
+                bought.append((paid["serial"], paid["units"], paid["gold"]))
+            for c in calls["calls"]:
+                if (c["buyer"], c["owner"], c["opened"]) != (530, 521, offer["opened"]):
+                    continue
+                gates = dict(c["steps"])
+                if gates.get("unmixed") != 1 or not gates.get("valued"):
+                    continue
+                f = next(s for s in reversed(frames) if s["ms"] < c["ms"])
+                single, = [k for k, v in f["assets"].items() if v[:2] == ("530", "pack") and v[3] == "IronIngot"]
+                assert f["lots"][single][3:] == ("Smelt", "1", "0", "1", "True", "False")
+                leftovers.add((single, offer["item"]))
+    end = frames[-1]
+    cold = next(samples(rows(trial["boots"][-1])))
+    assert end["assets"] == cold["assets"] and end["lots"] == cold["lots"]
+    held = {k: int(v[4]) for k, v in cold["assets"].items() if v[0] == "521" and v[3] == "IronIngot"}
+    shop = [x for w in t["stages"] for x in w["ironOrder"]["receipts"] if x["actor"] == 521]
+    assert all(x["liquid"] == x["units"] == x["fill"] + x["surplus"] for x in shop)
+    mined = m["sales"]
+    assert [(x["item"], x["units"], x["gold"]) for x in mined if x["buyer"] == 530] == bought
+    copper = sum(x["gold"] for x in mined if x["product"] == "DullCopperIngot")
+    fill, beyond = (sum(x[k] for x in shop) for k in ("fill", "surplus"))
+    gross = fill + beyond + copper + sum(p[2] for p in bought)
+    assert gross == sum(x["gold"] for x in mined)
+    net = m["statements"][-1]
+    assert net["netEarned"] == net["cash"] + net["bank"] - 1000 == gross - sum(x["gold"] for x in m["tools"])
+    assert sum(p["fromPeer"] for p in proof["projects"]) == sum(p[1] for p in bought)
+    if trial["args"]["label"] == "lw243":
+        project, = [p for p in proof["projects"] if p["boot"] == 3 and p["ms"] == 116908]
+        assert project["consumed"] == {1073756403: 2, 1073756405: 1} and project["classification"] == "Sample"
+        assert project["output"] == 1073756535 and not project.get("sale")
+        assert (project["tool"], project["startUses"], project["endUses"]) == (1073756406, 48, 47)
+    return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
+                prior=sorted(leftovers), charges=m["charged"], notices=published)
+
+
+def backwards(trial):
+    """Trace cold and paid products back to physical extractions, bounded by actual purchase."""
+    books = [b["book"]["people"]["521"] for b in trial["boots"][:-1]]
+    life = mining(trial)
+    assert not life["gaps"] and len(books) == 5
+    assert renewal_tickets(books, life) == [(22, 1073760320, 100, 22, [23, 24, 26, 27])]
+    parent, pick = life["tools"]
+    assert parent["breakAt"] == (3, 291696) and pick["liquid"] == (998, 102) and pick["left"] == 22
+    assert pick["shelfChange"] == parent["shelfChange"] == -1
+    assert pick["at"] == (3, 348655) and pick["afterBreak"] and pick["earnedReplacement"]
+    opening = next(samples(rows(trial["boots"][-1])))
+    assets = opening["assets"]
+    current = {i: int(t[4]) for i, t in assets.items() if t[0] == "521" and t[3] == "IronIngot"}
+    assert current == {1073759472: 10, 1073759834: 10}
+    assert assets[pick["item"]][7] == "22" and parent["item"] not in assets
+    assert assets[1073758026][3:6] == ("DullCopperOre", "1", "6583")
+    for key, amount in (("pack", 976), ("bank", 138)):
+        assert sum(int(t[4]) for t in assets.values() if t[:2] == ("521", key) and t[3] == "Gold") == amount
+    used, goods = Counter(), Counter()
+    first = None
+    for idx in (4, 3):
+        marks = {s["item"]: s for s in life["sales"] if s["at"][0] == idx and s["charges"].keys() == {1}}
+        assert len(marks) == 2
+        sink = {key: ("held", qty) for key, qty in current.items()} if idx == 4 else {}
+        for key, s in marks.items():
+            assert key not in sink
+            sink[key] = (s["item"], s["units"])
+        # Serial 1073759834 also belonged to a shovel product. Never join across births.
+        log = [r for r in rows(trial["boots"][idx]) if r[2:3] == ["521"] and
+               (idx == 4 or int(r[0]) > pick["at"][1])]
+        origin = {}
+        for j in range(len(log)-1, -1, -1):
+            r = log[j]
+            if r[1] == "merge":
+                a, n, b, m = map(int, r[3:7])
+                source, total = sink.pop(a)
+                assert total == n+m == int(r[9]) and b not in sink and r[7:9] == ["Smelt", "IronIngot"]
+                sink[a], sink[b] = (source, n), (source, m)
+            if r[1] == "made" and r[7] == "Smelt":
+                source, n = sink.pop(int(r[3]))
+                assert r[4:6] == ["IronIngot", str(n)] and n == 2
+                prior = next(t for t in reversed(log[:j]) if t[1] == "use")
+                after = next(t for t in log[j+1:] if t[1] == "use")
+                assert prior[4] == "before" and after[4] == "after" and prior[5] == after[5]
+                assert prior[6:9] == ["IronOre", "1", "6585"] and after[7] == "0"
+                ore = int(prior[5])
+                assert ore not in origin
+                origin[ore] = source
+            if r[1] == "made" and r[7] == "Gather":
+                ore = int(r[3])
+                source = origin.pop(ore)
+                assert r[4:7] == ["IronOre", "1", "6585"]
+                depletion, swing = log[j+1:j+3]
+                assert depletion[1] == "deplete" and swing[1] == "swing" and 0 <= int(swing[0])-int(r[0]) <= 1
+                assert int(swing[3]) == pick["item"] and int(swing[4]) == int(swing[5])+1
+                if source != "held":
+                    assert [ore] == [c[3] for c in marks[source]["extraction"] if c[3] == ore and c[2] == pick["item"]]
+                used[int(swing[4])] += 1
+                goods[source] += 2
+                first = (int(swing[0]), ore, source)
+        assert not origin and not sink
+    assert first == (357020, 1073760327, 1073760376) and used == Counter(range(23, 51))
+    assert goods == {"held": 20, 1073760376: 10, 1073760659: 8, 1073756206: 10, 1073756554: 8}
+    return goods
+
+
+def first_trip(walk, boot, tool, price, first, sale):
+    """Only link a service to a leg with measured progress and the same epoch and arrival."""
+    enter = -1
+    history = []
+    for kind, payment in [("DiggingTool", ("Purchase", price)), ("Mine", None),
+                          ("Forge", None), ("Deliver", ("Sale", sale))]:
+        service = next(v for v in walk["service"] if v["actor"] == 521 and v["ms"] > enter
+                       and v["need"] == kind and (payment is None or payment in v["payments"]))
+        leg, = [s for s in walk["segments"] if s["serial"] == service["link"]]
+        assert service["samePersonAndPlace"] and leg["goal"] == service["at"]
+        assert leg["actor"] == 521 and leg["epoch"] == service["epoch"]
+        assert enter < leg["first"] < leg["arrived"] <= service["ms"] and leg["counts"]["traversed"] > 0
+        enter = service["ms"]
+        history.append((kind, enter, leg["counts"]["traversed"]))
+    swing = next(v for v in rows(boot) if v[1:4] == ["swing", "521", str(tool)] and int(v[4]) > int(v[5]))
+    assert history[1][1] < int(swing[0]) == first < history[2][1]
+    assert swing[4:6] == ["50", "49"]
+    return history
+
+
+def last_parcel(trial):
+    """Separate the cost test from a protected offer and an exhausted workshop."""
+    work = through_save(trial)["boots"]
+    m = mining(trial)
+    assert not renewal_tickets([b["book"]["people"]["521"] for b in work], m)
+    shovel, = m["tools"]
+    assert (shovel["item"], shovel["gold"], shovel["uses"], shovel["left"]) == (1073756646, 12, 50, 9)
+    assert [s["netEarned"] for s in m["statements"]][-3:] == [15, 15, 15]
+    assert not any(v[1:3] == ["swing", "521"] and int(v[4]) > int(v[5]) for b in work[3:] for v in rows(b))
+    calls, clocks = [], []
+    for b in work[2:]:
+        starts = b["book"]["people"]["530"]["starts"]
+        for offer in calendar(b):
+            if offer["item"] != 1073756618:
+                continue
+            assert not offer["payments"] and offer["quantity"] == 7
+            clocks.append((offer["ask"], offer["end"], round(offer["ceilingMs"])))
+            for c in orders(b, True)["calls"]:
+                if (c["owner"], c["buyer"], c["opened"]) != (521, 530, offer["opened"]):
+                    continue
+                assert c["inWindow"] and c["decision"]["recipe"] == "-" and c["funds"] == 907
+                assert c["caller"] == "valuation" and c["gold"] == 7 and c["units"] == 7
+                steps = dict(c["steps"])
+                assert steps["begin"] == 3
+                calls.append((c["ms"], steps["basic"], steps["unmixed"], steps.get("valued"),
+                              sum(t <= c["clock"] for t in starts)))
+    assert [v[2] for v in clocks] == [179121, 240000, 21374, 240000, 89717]
+    assert [v[0] for v in clocks] == [7, 7, 7, 7, 3] and sum(v[1] == "expired" for v in clocks) == 2
+    assert calls == [(343599, 3, 0, None, 8), (345631, 3, 0, None, 8), (115691, 1, 2, 10, 11)]
+    # The shop visit consumed the final start on a real sample. No later bid can be imputed.
+    lines = rows(work[3])
+    frame = next(x for x in reversed(list(samples(lines))) if x["ms"] < 115691)
+    assert frame["assets"][1073756406][3:] == ("Tongs", "1", "4027", "0", "48")
+    assert frame["lots"][1073756403][3:] == ("Smelt", "2", "0", "2", "True", "False")
+    assert any(v[1:10] == ["cash", "530", "after", "Training", "65610", "1073756405", "IronIngot",
+                           "1", "5"] and v[0] == "115696" for v in lines)
+    cold = next(samples(rows(trial["boots"][-1])))
+    assert cold["assets"][1073756535][:2] == ("530", "bank") and cold["assets"][1073756535][3] == "Dagger"
+    assert cold["assets"][1073756646][7] == "9" and len(starts) == 12
+    # Even an in-skill recipe at full success needs a positive spread after wear.
+    seven = ordinary_lines(7)
+    assert len(seven) == 10 and max(seven.values()) == 7
+    assert "WoodenKiteShield" not in seven and ordinary_lines(8)["WoodenKiteShield"] == 17
+    return dict(clocks=clocks, calls=calls, unobservedBid=True, replacement=False)
+
+
+def check(folder):
+    result = {}
+    for number, digest in RECEIPTS.items():
+        path = folder / ("lw%d.json.gz" % number)
+        assert sha256(gzip.decompress(path.read_bytes())).hexdigest() == digest
+        data = read(path)
+        assert data["source"] == "8de8c41272ca45b0b1942b96a96e9a251c6f37ba"
+        assert data["dataTree"] == "e18b28be45cae4ae2166545a12609f943df58495"
+        assert data["success"] and data["args"]["fixed_paid_unit"] and data["args"]["fixed_smelt"]
+        assert data["ironInputs"]["logic"] == ORIGINAL and data["coldGap"]["LWIronInputs"] == [ORIGINAL, PREPARED]
+        verify(data)
+        boots = data["boots"]
+        assert all(b["paid_unit"] and b["remnant"] and observed(b, True) for b in boots)
+        assert [b["prepared"] for b in boots] == [False]*6 + [True]*(3 if number == 242 else 0)
+        walks = analyze(data)
+        assert all(w["complete"] for w in walks)
+        counts = sum((w["totals"] for w in walks), Counter())
+        basis = data["window"]["basis"]
+        arms = dict(paths(data))
+        control = enrollment(arms["control"])
+        note = result[number] = dict(immediate=control, steps=[counts["verified"], counts["passed"]])
+        if number == 242:
+            assert basis["starts"] == 12 and basis["eligible"] and basis["held"] == [[1073756543, 4]]
+            assert (control["net"], control["charges"], control["held"]) == (50, 26, {1073756543: 4})
+            note["first"] = first_trip(walks[1], boots[1], 1073756577, 12, 73782, 24)
+            note["next"] = first_trip(walks[6], boots[6], 1073760320, 22, 357020, 10)
+            trial = arms["prepared"]
+            other = note["prepared"] = enrollment(trial)
+            assert (other["net"], other["charges"], other["filled"], other["surplus"]) == (114, 78, 22, 64)
+            assert other["prior"] == [(1073756194, 1073772574), (1073756991, 1073756554)]
+            assert other["copper"] == 32 and sum(x[2] for x in other["peer"]) == 30
+            note["reconstructed"] = backwards(trial)
+        else:
+            assert basis["starts"] == 10 and not basis["eligible"] and basis["held"] == [[1073756618, 7]]
+            assert len(arms) == 1 and not control["prior"] and control["held"] == {1073756618: 7}
+            assert (control["net"], control["charges"], control["filled"], control["surplus"]) == (15, 41, 9, 0)
+            assert control["peer"] == [(1073761113, 10, 10), (1073777367, 8, 8)]
+            note["first"] = first_trip(walks[1], boots[1], 1073756646, 12, 75527, 2)
+            note["last"] = last_parcel(arms["control"])
+    return result
+
+
+if __name__ == "__main__":
+    assert __debug__
+    print(json.dumps(check(Path("docs/living-world/evidence"))))

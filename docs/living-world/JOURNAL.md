@@ -1385,3 +1385,11 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 03:28 UTC · M1-78 · Can local orders fund a replacement
 
 [M1-78](MINING.md#m1-78--can-local-orders-fund-a-replacement). Local profitable orders held fixed for the first two independent return-window lives. Earlier cohorts remain closed. Check both flags on every boot and the unaided production chain separately. M1-78. Run lw242 once on the registration revision. After safe close, recount its earliest break and evaluate continuation conditions before lw243. No other enrollments, retries, adoption, changed clocks or alarm exceptions.
+
+## 2026-12-27 04:24 UTC · M1-79 · A paid replacement after the market opens
+
+[M1-79](MINING.md#m1-79--a-paid-replacement-after-the-market-opens). One closed life, earned replacement and four new-output payments on the prepared sibling only. The control kept four ingots and 24 charges. No evidence for a causal improvement from a paid remainder. M1-79. lw242 passed one prepared renewal and is closed. Run only lw243 once at 8de8c412 as registered, after checking the single stream. If a receipt or stage already exists reconcile it, never rerun. Retain both starts, no extension, no adoption. Preserve M1-78 and P13/P14.
+
+## 2026-12-27 05:05 UTC · M1-80 · Seven unsold after two successful orders
+
+[M1-80](MINING.md#m1-80--seven-unsold-after-two-successful-orders). Two safe closures, one earned renewal only with a prepared return. No second chain. lw243 had +15g, nine shovel uses, seven held, no further mining or sales. A real 7+2 consideration preceded a banked sample, with no observed plain shield bid. M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.
