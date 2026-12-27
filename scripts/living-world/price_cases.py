@@ -8,13 +8,13 @@ roles = ("Tinker", "Miner", "Blacksmith", "Weaponsmith")
 products = ("Pickaxe", "Shovel", "Tongs", "SmithHammer")
 kinds = ("plain", "first", "again", "last", "worn", "guild", "cross", "missing", "mine")
 local = ("neutral", "low", "high", "crosslow")
-kinds += local
+kinds += local + ("miner", "premium")
 Trade = namedtuple("Trade", "kind seller buyer tool serial skill rate price scalar paid initial uses ore quote "
                    "credited coins prior end start debited closing before after reply deleted plain hits maximum")
 
 
 def verify(lines):
-    assert __debug__ and 258 <= len(lines) <= 450 and lines[-1] == "done\t%d" % (len(lines) - 1)
+    assert __debug__ and 258 <= len(lines) <= 500 and lines[-1] == "done\t%d" % (len(lines) - 1)
     census, trades, absent, taxes, lodor = {}, [], [], [], {}
     for line in lines[:-1]:
         assert len(line) <= 250 and line.isascii()
@@ -23,7 +23,14 @@ def verify(lines):
         if tag == "local":
             assert len(fields) == 5 and all(re.fullmatch("[0-9]{1,5}", x) for x in fields[1:])
             assert int(fields[1]) == len(lodor) + (1 if len(lodor) < 16 else 33) and fields[4] in ("0", "1")
-            lodor[int(fields[1])] = tuple(map(int, fields[2:]))
+            lodor[int(fields[1]), "Pickaxe"] = tuple(map(int, fields[2:]))
+            continue
+        if tag == "facet":
+            n = len(lodor)
+            assert len(fields) == 6 and fields[1:3] == ([str(n//4+1), products[n % 4]] if n < 64 else
+                                                        [str(n-15), "Pickaxe"])
+            assert all(re.fullmatch("[0-9]{1,5}", x) for x in fields[3:]) and fields[5] in ("0", "1")
+            lodor[int(fields[1]), fields[2]] = tuple(map(int, fields[3:]))
             continue
         if tag == "tax":
             assert len(fields) == 3 and fields[1] in ("value", "absent", "restored")
@@ -47,7 +54,7 @@ def verify(lines):
         assert len(fields) == 29 and fields[1] in kinds
         assert all(re.fullmatch("[0-9]{1,10}", x) for x in fields[5:])
         trades.append(Trade(fields[1], int(fields[2]), int(fields[3]), fields[4], *map(int, fields[5:])))
-    assert len(census) == 256 and (len(taxes), len(lodor)) in ((1, 0), (4, 32))
+    assert len(census) == 256 and (len(taxes), len(lodor)) in ((1, 0), (4, 32), (4, 80))
     return census, trades, absent, taxes, lodor
 
 
@@ -91,14 +98,15 @@ def audit(lines):
         else:
             assert t.coins == 500
         if t.kind in local:
-            assert lodor[t.seller][:2] == (t.price, t.start) and lodor[t.buyer][2] == t.deleted
+            assert lodor[t.seller, t.tool][:2] == (t.price, t.start) and lodor[t.buyer, t.tool][2] == t.deleted
         elif t.kind != "again":
             assert census[t.seller, t.tool][:2] == (t.price, t.start)
             assert census[t.buyer, t.tool][2] == t.deleted
         assert t.uses == (1 if t.kind == "last" else t.initial) or t.kind == "mine"
         assert t.ore == 0 or t.kind == "mine"
+        assert t.plain == t.quote or t.kind in ("last", "worn", "premium", "mine")
         assert t.hits == 1 if t.kind == "worn" else t.hits == t.maximum
-        if t.kind != "plain":
+        if t.kind in ("first", "cross", "mine", "miner", "low", "crosslow", "premium"):
             print(t.kind, t.seller, t.buyer, t.tool, "rate", t.rate, "paid/credit", t.paid, t.credited,
                   "net", t.end - t.coins, "uses", t.initial, t.uses, "ore", t.ore, "fill", t.after - t.before)
         previous = t

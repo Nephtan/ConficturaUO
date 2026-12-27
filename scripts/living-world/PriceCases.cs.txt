@@ -259,6 +259,8 @@ namespace LW
                 ((IUsesRemaining)trip.Tool).UsesRemaining = 1;
             if (kind == "worn")
                 ((BaseWeapon)trip.Tool).HitPoints = 1;
+            if (kind == "premium")
+                ((BaseWeapon)trip.Tool).Quality = WeaponQuality.Exceptional;
             Return(trip, kind, 0);
             if (kind == "first" && trip.Tool.Deleted && trip.Line.Amount > 0)
             {
@@ -292,6 +294,8 @@ namespace LW
             }
             int origin = Retail[3, 0] > 0 ? Retail[3, 0] : Retail[2, 0];
             Basket("cross", origin, First[0, 0], typeof(Pickaxe), 100, Map.Sosaria);
+            Basket("miner", origin, First[1, 0], typeof(Pickaxe), 100, Map.Sosaria);
+            Basket("premium", First[0, 0], First[0, 0], typeof(Pickaxe), 100, Map.Sosaria);
             Basket("missing", NoBid, NoBid, typeof(Pickaxe), 100, Map.Sosaria);
         }
 
@@ -313,29 +317,35 @@ namespace LW
                 Require(FactionTown.FromRegion(Region.Find(new Point3D(2688, 3275, 0), Map.Lodor)) == town,
                     "native tax region");
                 // Placement on another facet can rebuild a different catalog even for the same seed.
-                int counter = 0, other = 0;
+                int[] counters = new int[Tools.Length];
+                int other = 0;
                 for (int key = 1; key <= 64; ++key)
                 {
                     if (key > 16 && key <= 48)
                         continue;
                     BaseVendor local = Open(key, Map.Lodor, 2688);
-                    GenericBuyInfo row = Find(local, typeof(Pickaxe));
-                    bool bid = Interest(local, typeof(Pickaxe));
-                    Write("local", key, row == null ? 0 : row.BasePrice, row == null ? 0 : row.Amount, bid ? 1 : 0);
-                    if (row != null && key <= 16 && bid && counter == 0)
-                        counter = key;
-                    if (row != null && key > 48 && other == 0)
-                        other = key;
+                    for (int i = 0; i < (key <= 16 ? Tools.Length : 1); ++i)
+                    {
+                        GenericBuyInfo row = Find(local, Tools[i]);
+                        bool bid = Interest(local, Tools[i]);
+                        Write("facet", key, Tools[i].Name, row == null ? 0 : row.BasePrice,
+                            row == null ? 0 : row.Amount, bid ? 1 : 0);
+                        if (row != null && key <= 16 && bid && counters[i] == 0)
+                            counters[i] = key;
+                        if (row != null && key > 48 && other == 0)
+                            other = key;
+                    }
                     local.Delete();
                 }
                 foreach (int value in new int[] { 0, -30, 50 })
                 {
                     town.Tax = value;
                     Write("tax", "value", value);
-                    Basket(value < 0 ? "low" : value > 0 ? "high" : "neutral",
-                        counter, counter, typeof(Pickaxe), 100, Map.Lodor);
+                    for (int i = 0; i < Tools.Length; ++i)
+                        Basket(value < 0 ? "low" : value > 0 ? "high" : "neutral",
+                            counters[i], counters[i], Tools[i], 100, Map.Lodor);
                     if (value < 0)
-                        Basket("crosslow", other, counter, typeof(Pickaxe), 100, Map.Lodor);
+                        Basket("crosslow", other, counters[0], typeof(Pickaxe), 100, Map.Lodor);
                 }
             }
             finally

@@ -75,3 +75,22 @@ A loop requires both cash movements, physical custody and a nonnegative result a
 ## Iron-2 · Match the tax counter before checkout
 
 [lw269](evidence/lw269.json.gz) reached the sterile tax cases, then stopped at row count 346 in the combined visible-retail assertion. No complete observations, cash or timer credit. The settings collector correctly rejected the missing end cut. No pressure exception. The prior assertion combined stock, price scalar, clock and prior custody, so the specific cause is unresolved. The fixture borrowed a shop key from Sosaria. [OnMapChange](../../Data/Scripts/Mobiles/Base/BaseVendor.cs) changes appearance before rebuilding the books and neither a seed nor a profession proves a shelf on Lodor. Verify all 16 Tinker and 16 Weaponsmith local pickaxe draws there before choosing the first available matches. Preserve an absent match. Add the same local zero-tax comparison. Separate errors by gate. Keep the initial Sosaria control unchanged and use lw270 with the same arguments. No change to actual shops, guard or costs.
+
+## Iron-3 · Paid circular trades
+
+[lw270](evidence/lw270.json.gz), head `37572b6d`. Fresh x86 runtime compilation, zero accounts, clients, saves or forced exits. The missing case is visible. Sosaria key 49 showed a pickaxe for 22g, Lodor key 49 had a purchase interest only. Key 50 was the first Lodor Weaponsmith seller. This explains why carrying a key across facets was unsafe. The exact lw269 subcondition was unlogged.
+
+| First ordinary matched shop | Price paid | Paid back at 100 | Customer net |
+| --- | ---: | ---: | ---: |
+| Tinker pickaxe | 25 | 32 | +7 |
+| Miner pickaxe | 25 | 24 | −1 |
+| Blacksmith or Weaponsmith pickaxe | 22 | 20 | −2 |
+| Tinker or Miner shovel | 12 | 12 | 0 |
+| Tinker or Blacksmith tongs | 13 | 12 | −1 |
+| Tinker / Blacksmith hammer | 23 / 21 | 20 | −3 / −1 |
+
+Of 256 role/tool draws on Sosaria, ten of sixteen role/tool combinations had a match. Retain the six absent combinations. Of 88 directed purchases at real terms, 87 sold back. 85 returned a shelf unit. Ten trades gained and ten broke even, including deliberate repeats and condition tests. These are selected exposures. No prevalence or town-profit inference. A true refusal returned success from the routine at key 1 but credited zero, left tool 1073745655 in the pack and reduced the shelf from four to three.
+
+**Second pass.** Reading the purse columns independently gives 1,700g spent and 1,398g received. Tinker key 2, distinct tools 1073742565 and 1073742567, took the same customer 500→475→507→482→514. Each transaction moved the shelf 5→4→5. First pickaxe payouts at effective 0/50/70/71/100 were 8/20/24/25/32g. Matching guild at zero skill gave 32. A 22g purchase at another counter returned 32 without increasing a full shelf. At local scalars 70/100/150 Tinker retail became 18/25/38g, payout stayed 32g. Low local cross-shop cost was 15g. No evidence of those taxes in Umbra. A purchased pickaxe and shovel each consumed one charge for one ore and still returned 32g and 12g. The one-charge controls and 1/58 weapon durability did not change the pickaxe bid or shelf credit.
+
+The shared [price calculation](../../Data/Scripts/Mobiles/Base/GenericSell.cs) halves the book amount before applying the Mercantile factor, while [retail](../../Data/Scripts/Mobiles/Base/GenericBuy.cs) uses a separate rounded tax scalar. [Delivery](../../Data/Scripts/Mobiles/Base/ShopShortages.cs) can credit a unit for a used item. No resident decision was required. This is a shared rule defect. Preserve authored premiums and legitimate regional transportation. Before a selective correction use lw271 on the same control, adding the other three tools at those same tax bounds, the 22g pickaxe to the Miner and an explicitly prepared exceptional pickaxe. Classify the latter separately from ordinary resale. Use the same enhanced controls on the correction.

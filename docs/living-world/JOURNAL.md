@@ -1569,3 +1569,7 @@ Registered a sterile shared merchant control. Static compile passed for 120 core
 ## 2026-12-27 15:54 UTC · Iron-2 · Match the tax counter before checkout
 
 lw269 runtime failed at PriceCases.Purchase during prepared tax sensitivity. No certified trades. Separate the gates and observe both facets before settlement. Retain raw failure.
+
+## 2026-12-27 15:59 UTC · Iron-3 · Paid circular trades
+
+Actual cash/stock control passed. Defect confirmed. Two 25→32 pickaxes cycled on an unchanged shelf. An actual charge changed neither pick nor shovel payout. Confirm the remaining model inputs with the same tax controls before touching a tool price.
