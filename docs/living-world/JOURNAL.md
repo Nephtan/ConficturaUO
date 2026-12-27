@@ -1449,3 +1449,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:59 UTC · M1-94 · Preserve confirmed mining shelves on first import
 
 [M1-94](MINING.md#m1-94--preserve-confirmed-mining-shelves-on-first-import). Four historical catalog checks support the ordering rule. Legacy compilation with Session and CatalogCases passed on 120 core and 6,764 script inputs, with 1,098 mode boundaries. M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.
+
+## 2026-12-27 07:03 UTC · M1-95 · Eight prepared shelves through payment
+
+[M1-95](MINING.md#m1-95--eight-prepared-shelves-through-payment). Eight prepared counter purchases for 314g passed. No population credit. M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.

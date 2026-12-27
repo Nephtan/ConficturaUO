@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T06:59:42Z",
-  "resume": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
+  "updated": "2026-12-27T07:03:13Z",
+  "resume": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
+      "next": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
       "reports": [
         "E1",
         "E2",
@@ -318,7 +318,8 @@
         "M1-91",
         "M1-92",
         "M1-93",
-        "M1-94"
+        "M1-94",
+        "M1-95"
       ]
     },
     {
@@ -909,7 +910,8 @@
         "M1-91",
         "M1-92",
         "M1-93",
-        "M1-94"
+        "M1-94",
+        "M1-95"
       ]
     },
     "professionLivelihoods": {
@@ -1049,7 +1051,8 @@
         "M1-91",
         "M1-92",
         "M1-93",
-        "M1-94"
+        "M1-94",
+        "M1-95"
       ]
     },
     "residentExchange": {
@@ -1499,7 +1502,8 @@
         "M1-88",
         "M1-92",
         "M1-93",
-        "M1-94"
+        "M1-94",
+        "M1-95"
       ]
     },
     "cleanShutdown": {
@@ -2048,7 +2052,8 @@
         "M1-91",
         "M1-92",
         "M1-93",
-        "M1-94"
+        "M1-94",
+        "M1-95"
       ],
       "exposure": {
         "admission": 6,
@@ -2059,7 +2064,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
+      "next": "M1-95. Compare the ordered reader and prior seeded reader from one new genuine v3 Armorer generation, verify v4 continuity and restore the entire parent before the previous source. No new mining starts.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2979,7 +2984,7 @@
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
       "catalogBackout": "M1-93",
-      "catalogCorrection": "M1-94"
+      "catalogCorrection": "M1-95"
     }
   },
   "failedRevisions": {
@@ -7006,6 +7011,33 @@
       "run": "lw251 --world empty --probe CatalogCases --seconds 8 --cpu six --arch x86 --keep-register",
       "starts": 0,
       "authority": "mining dependency migration only"
+    },
+    "M1-95": {
+      "utc": "2026-12-27T07:03:13Z",
+      "summary": "Eight prepared shelves through payment",
+      "receipts": [
+        "lw251.json.gz"
+      ],
+      "study": "M1-95",
+      "state": "prepared only",
+      "source": "f923a11b156e21c16ca45e71423c721ae2fe9ba4",
+      "hash": "e23e2167fdbf30fba81dfb1e4ddfdeee63725dadbb365bddd3bbeec3b0203c67",
+      "registered": 6764,
+      "cells": 8,
+      "total": 2142,
+      "ordered": 456,
+      "corrupted": 88,
+      "omitted": 4,
+      "purchases": 8,
+      "paid": 314,
+      "review250": {
+        "units": 55,
+        "stillHidden": 2733,
+        "lost": 6,
+        "gained": 6
+      },
+      "starts": 0,
+      "adoption": false
     }
   }
 }

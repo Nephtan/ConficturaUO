@@ -89,7 +89,7 @@ def ordered(rows):
         assert (role, family) in cells and expected[family][:2] == (item, price)
         cells.remove((role, family))
         assert chosen in (0, 1) and paid == quote > 0 and (left, maximum, rejected) == (2, 9, 1)
-        assert checks >= 50
+        assert checks == 57
         draws[chosen] += 1
         total += paid
     assert not cells and set(draws) == {0, 1}
@@ -131,6 +131,8 @@ def sterile(data):
         failed += int(checks[3])
     assert rows[-1] == ["done", str(passed), str(failed)]
     print(a["label"], "checks", passed, "negative cases", failed)
+    if data["dataTree"] == "1cb16a5062c18e140eb8b50713b30c10c0c6489b":
+        assert len(b["catalogOrder"]) == 8
     if "catalogOrder" in b:
         ordered(b["catalogOrder"])
     if "packet" in b:
