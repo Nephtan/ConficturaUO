@@ -9,6 +9,25 @@ from check_work_pair import rows
 
 
 def replay(stopped, other):
+    if stopped["args"]["label"] == "lw294":
+        result = pilot_cut(stopped, other)
+        # Omit one independent witness at a time without altering the retained data.
+        first, last = stopped["boots"]
+        log = last["town"]
+        rejected = 0
+        for i, v in enumerate(rows(last)):
+            if v[1] not in ("cash", "bill", "walk", "lease", "queues") and not (
+                    v[1] == "spot" and v[3] == "held"):
+                continue
+            changed = dict(last, town=log[:i] + log[i+1:])
+            try:
+                pilot_cut(dict(stopped, boots=[first, changed]), other)
+            except (AssertionError, KeyError, IndexError, StopIteration, ValueError):
+                rejected += 1
+            else:
+                raise AssertionError(("Missing pilot witness accepted", i))
+        assert rejected == 235
+        return dict(result, omissionsRejected=rejected)
     if stopped["args"]["label"] == "lw218":
         return remnant_cut(stopped, other)
     if stopped["args"]["label"] == "lw212":
@@ -141,6 +160,112 @@ def rising(samples, keys):
                 if sorted(set(values)) == values:
                     alarms.append((stride, first, key, values))
     return alarms
+
+
+def pilot_cut(data, preflight):
+    """Follow the four-person shop pilot up to P14. Nothing after G1 is persistent."""
+    from check_chain import moves
+    from check_cycle import difference, mining_generation, samples
+    from check_trade_audit import audit, imports, iron_orders, roles
+    from check_walks import analyze
+    from check_work_pair import verify
+    from work_first_town import verify as selector
+
+    assert __debug__ and not preflight["success"] and preflight["boots"] == []
+    assert preflight["args"]["label"] == "lw293" and dict(preflight["args"], label="lw294") == data["args"]
+    selector(preflight)
+    verify(data)
+    for key in ("dataTree", "input", "probes", "tradeAudit", "coreInputs", "ironInputs", "flow", "deferSale"):
+        assert data[key] == preflight[key]
+    assert not data["success"] and data["stop"] == "Growth of reserved" and "workPair" not in data
+    first, b = data["boots"]
+    mining_generation(data, first)
+    assert b["forced"] and not b["cuts"] and not any(r["saves"] for r in b["rows"])
+    assert not set(b).intersection(("pair", "publication", "book"))
+    assert b["rows"][-1]["ms"] == 41723 and not any(r["carry"] for r in b["rows"])
+    assert not rising(b["rows"], ("handles", "queue"))
+    assert rising(b["queues"], (1, 2, 3)) == [(1, 3, 3, [0, 1, 2, 3, 4])]
+    assert [q[0] for q in b["queues"][-5:]] == [20811, 26049, 31293, 36406, 41709]
+    log = rows(b)
+    assert log[-1][0:3] == ["41710", "flush", "0"] and log[-1][-1] == "False"
+    assert [list(map(int, (v[0], *v[2:5]))) for v in log if v[1] == "queues"] == b["queues"]
+    opening = list(samples(rows(first)))[-1]
+    frames = list(samples(log))
+    assert not any(difference(opening, frames[0]).values())
+    old, charges = imports(rows(first), 1, roles(data))
+    new, later = imports(log, 5, roles(data))
+    assert old == new and len(old) == 128 and len(charges) == 2 and not later
+    closed, = audit(data)["stages"]
+    assert not any(c["unplaced"] for c in charges)
+    orders = iron_orders(b, closed["ironOrder"]["close"], False)
+    assert not orders["close"] and not orders["refresh"] and not orders["evaluations"]
+    assert Counter((s[1], s[-1]) for s in orders["opening"].values()) == {
+        ("standing", 10): 15, ("deficit", 0): 18}
+    training, = orders["receipts"]
+    assert training["prior"][2:] == (65, 65, 0) and training["after"][2:] == (62, 65, 0)
+    assert training["liquid"] == -15 and training["retail"] == 3
+    assert all(v[5] == v[6] for v in log if v[1] == "refresh")
+
+    path = analyze(data)[1]
+    assert not path["complete"] and path["polls"] == 8 and path["totals"]["verified"] == 84
+    assert path["exits"] == {"open": 4, "release": 4}
+    # Walk back from the last held census. Only one of the previous three is the same lease.
+    held = {int(v[2]) for v in log if v[1] == "spot" and v[3] == "held" and v[0] == "41709"}
+    assert held == {521, 530, 542, 547}
+    latest = {v["actor"]: (v["epoch"], v["first"], v["counts"]["traversed"], v["arrived"])
+              for v in path["segments"] if v["close"] == "open"}
+    assert latest == {521: (3, 40554, 2, None), 530: (6, 41368, 0, None),
+                      542: (4, 39746, 3, 40975), 547: (3, 24137, 41, None)}
+    counts = Counter()
+    for v in reversed(log):
+        if int(v[0]) <= 36406:
+            break
+        if v[1] == "walk":
+            assert v[20] == v[25] == "True" and v[14:17] == v[22:25]
+            counts["step"] += 1
+        if v[1] == "lease":
+            assert int(v[4]) == len(held)
+            if v[3] == "claim":
+                held.remove(int(v[2]))
+                counts["claim"] += 1
+            elif v[3] == "release":
+                assert int(v[2]) not in held
+                held.add(int(v[2]))
+                counts["release"] += 1
+            else:
+                assert v[3] == "renew" and int(v[2]) in held
+    assert held == {530, 542, 547} and counts == {"step": 24, "claim": 5, "release": 4}
+    assert all(s["samePersonAndPlace"] and s["link"] is not None for s in path["service"])
+    assert not any(v[1] in ("listing", "direct", "shop-veto", "swing", "deplete", "battle") for v in log)
+
+    # Physical lines, both cash locations and recorded receipts, independent of service labels.
+    gaps, pending, costs = [], Counter(), Counter()
+    trade = []
+    for start, paid, change, room, lines in moves(log, gaps, True):
+        assert paid
+        actor = start["id"]
+        pending[tuple(start[k] for k in ("id", "kind", "counterparty", "item", "units", "gold", "tax"))] += 1
+        if start["kind"] == "Grant":
+            assert start["gold"] == 1000
+            continue
+        costs[actor] += start["gold"] * (-1 if start["kind"] == "Recovery" else 1)
+        trade.append((actor, start["product"], start["units"], start["gold"], change, lines))
+    assert not gaps
+    assert trade == [(530, "Tongs", 1, 13, -1, 1), (530, "IronIngot", 3, 15, -3, 1),
+                     (542, "SewingKit", 1, 3, -1, 1), (530, "AssassinSpike", 1, 5, 0, 0),
+                     (542, "UncutCloth", 6, 18, -6, 1)]
+    bills = Counter((int(v[2]), v[4], *map(int, v[6:11])) for v in log if v[1] == "bill" and v[5] == "Settled")
+    assert pending == bills and sum(bills.values()) == 9 and costs == {530: 23, 542: 21}
+    assert all(s["cash"] + s["bank"] == 1000-costs[k] for k, s in frames[-1]["people"].items())
+    assert Counter((v[0], int(v[4])) for v in frames[-1]["assets"].values() if v[3] == "Gold") == {
+        ("521", 1000): 1, ("530", 977): 1, ("542", 979): 1, ("547", 1000): 1}
+    assert [v[3:] for v in log if v[1] == "recipe"] == [
+        ["try", "AssassinSpike", "1073756561", "31", "1073756562", "3", "3", "15"],
+        ["end", "AssassinSpike", "1073756561", "30", "1073756562", "3", "0", "15"]]
+    assert any(v[1:9] == ["made", "530", "1073756563", "AssassinSpike", "1", "9844", "Sample", "15"] for v in log)
+    assert bills[530, "Recovery", 65610, 1073756563, 1, 5, 0] == 1
+    return dict(guard=data["stop"], closed=1, unsaved=True, finalInterval=counts, claims=latest,
+                steps=path["totals"]["verified"], observed=trade, costs=costs, renewal=False)
 
 
 def observed_legs(stopped, other):

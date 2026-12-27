@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:51:14Z",
-  "resume": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
+  "updated": "2026-12-27T17:57:29Z",
+  "resume": "Keep lw294 closed and request independent checkpoint review via Scout. Retain P13/P14. Complete the approved human terms and custody check on the same Data tree. No ordinary repeat, role change, tuning series or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
+      "next": "Keep lw294 closed and request independent checkpoint review via Scout. Retain P13/P14. Complete the approved human terms and custody check on the same Data tree. No ordinary repeat, role change, tuning series or deployment.",
       "reports": [
         "E1",
         "E2",
@@ -378,7 +378,8 @@
         "Iron-28",
         "Iron-29",
         "Iron-30",
-        "Iron-31"
+        "Iron-31",
+        "Iron-32"
       ]
     },
     {
@@ -1029,7 +1030,8 @@
         "Iron-28",
         "Iron-29",
         "Iron-30",
-        "Iron-31"
+        "Iron-31",
+        "Iron-32"
       ]
     },
     "professionLivelihoods": {
@@ -1229,7 +1231,8 @@
         "Iron-28",
         "Iron-29",
         "Iron-30",
-        "Iron-31"
+        "Iron-31",
+        "Iron-32"
       ]
     },
     "residentExchange": {
@@ -1344,7 +1347,8 @@
         "Iron-28",
         "Iron-29",
         "Iron-30",
-        "Iron-31"
+        "Iron-31",
+        "Iron-32"
       ]
     },
     "residentHomeVendors": {
@@ -2166,7 +2170,8 @@
           "Iron-28",
           "Iron-29",
           "Iron-30",
-          "Iron-31"
+          "Iron-31",
+          "Iron-32"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2184,7 +2189,18 @@
           "capSeries": false,
           "preflight": [
             "lw293"
-          ]
+          ],
+          "enrolled": [
+            "lw294"
+          ],
+          "censored": [
+            "lw294"
+          ],
+          "closed": true,
+          "control": "P14",
+          "savedWork": 0,
+          "repeats": false,
+          "ordinaryVerdict": "unexposed"
         }
       }
     },
@@ -2403,7 +2419,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run lw294 as the only registered replacement of the zero-boot preflight. Retain all ordinary play, pressure stops and unfinished work. Do not retry an outcome.",
+      "next": "Keep lw294 closed and request independent checkpoint review via Scout. Retain P13/P14. Complete the approved human terms and custody check on the same Data tree. No ordinary repeat, role change, tuning series or deployment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8897,6 +8913,27 @@
       "boots": 0,
       "registered": "lw294",
       "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
+      "release": false
+    },
+    "Iron-32": {
+      "utc": "2026-12-27T17:57:29Z",
+      "summary": "Umbra stopped before the miner reached the seller",
+      "receipts": [
+        "lw294.json.gz"
+      ],
+      "head": "016a53343be3a037495ac369cb9c4ae38a7242b2",
+      "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
+      "pressure": "P14",
+      "durationMs": 41709,
+      "savedWork": 0,
+      "savedAdmission": 1,
+      "exchanges": 0,
+      "claims": 8,
+      "releases": 4,
+      "steps": 84,
+      "exposure": "none before tool contact",
+      "renewals": 0,
+      "censored": 1,
       "release": false
     }
   }

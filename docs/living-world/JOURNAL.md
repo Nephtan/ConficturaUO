@@ -1689,3 +1689,7 @@ Closed combined server checks on lw292. Registered only lw293, same four-person 
 ## 2026-12-27 17:51 UTC · Iron-31 · Preserve the town before admission
 
 lw293 no boots, no enrollment. Corrected stale pre-audit comparison and locked recovery to the actual staged pilot. Offline test rejected eight altered admission inputs plus five wrong labels and ten missing gates. Same ordinary objective and one life only.
+
+## 2026-12-27 17:57 UTC · Iron-32 · Umbra stopped before the miner reached the seller
+
+One observed community, valid P14 at 41.709 s, G1 admission only. Eight claims, four releases, 84 verified movements. Practice consumed three iron, recovery 5g, zero paid mining or peer observations. No inference for or against the new commerce policy. Independent nine-bill and reverse movement checks plus 235 omissions. Stage, process and port clear. No repeat.
