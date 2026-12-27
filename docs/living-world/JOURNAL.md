@@ -1501,3 +1501,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:31 UTC · M1-107 · Can a real visitor buy first and lose a later race safely
 
 [M1-107](MINING.md#m1-107--can-a-real-visitor-buy-first-and-lose-a-later-race-safely). Registered a player-first visit and a competing checkout on a second posted eight, with the same shield and remnant controls. One synthetic ClassicUO pair plus two cold reads. No new ordinary livelihood. M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.
+
+## 2026-12-27 08:44 UTC · M1-108 · Two customers and one payment per stack
+
+[M1-108](MINING.md#m1-108--two-customers-and-one-payment-per-stack). ClassicUO secured the first eight within protection, kept that exact property after restart, then lost the second eight to the smith after 60.885 s. No duplicate debit. 75 player observations reconciled and 23 altered receipts rejected. M1-108. Reconcile the outstanding movement exclusions and actual approach and payment on the closed lw242/lw243 mining paths. Retained evidence only. No new enrollment, combination or adoption. Preserve P13/P14.

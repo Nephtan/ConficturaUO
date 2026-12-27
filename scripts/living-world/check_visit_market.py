@@ -269,8 +269,8 @@ def gap(data, first, following):
     print("cold offline seconds", interval["elapsed"])
 
 
-def tool_disconnect(boot):
-    # Only the tool visit leaves Visit.EarlyFinish intact. This cut never verifies logout.
+def disconnected_save(boot):
+    # The tool and street visits leave Visit.EarlyFinish intact. This cut never verifies logout.
     history = inspect_sequence(boot, True, ["connect", "login", "disconnect"])
     left, end, saved = [unique(history, phase) for phase in ("disconnect", "end", "saved")]
     assert point(left) == point(end) == point(saved) == (1, 2999, 1030, 0)
@@ -280,24 +280,31 @@ def tool_disconnect(boot):
                          state="disconnected save, logout censored")
 
 
-def client_records(data, iron=False, armor=False, tool=False):
+def client_records(data, iron=False, armor=False, tool=False, street=()):
     a, v, boots = data["args"], data["viewer"], data["boots"]
-    assert data["success"] and sum((iron, armor, tool)) <= 1
+    assert data["success"] and sum((iron, armor, tool, bool(street))) <= 1
     assert (a["visit_market"], a.get("visit_iron", False), a.get("visit_armor", False),
-            a.get("visit_tool", False)) == (not (iron or armor or tool), iron, armor, tool)
+            a.get("visit_tool", False), a.get("visit_street", False)) == (
+                not (iron or armor or tool or street), iron, armor, tool, bool(street))
     assert a["world"] == "empty" and a["probe"] == "Visit"
     assert a["cold"] and a["cpu"] == "six" and a["arch"] == "x86" and a["seconds"] == 480
     assert data["port"] == 39274 and not data["edits"] and len(boots) == 3
     assert v["engine"] == viewer.engine_pin and v["assets"] == viewer.assets_pin
     assert (v["access"], v["count"], v["files"], v["originalProfiles"], v["authoritative"], v["plugins"]) == (
         "Player", 282, 270, 0, 22, 0)
-    assert "VisitMarket" in data["probes"] and data["marketVisit"]["BaseVendor"][0] != data["marketVisit"]["BaseVendor"][1]
-    histories, inventories, exits = [], [], []
+    if street:
+        assert "VisitStreet" in data["probes"] and len(street) == len(set(street)) == 2
+    else:
+        assert "VisitMarket" in data["probes"] and data["marketVisit"]["BaseVendor"][0] != data["marketVisit"]["BaseVendor"][1]
+    histories, inventories, exits, personal = [], [], [], []
     equipped = None
     for i, b in enumerate(boots):
-        assert b["index"] == i and all(not r["residents"] and not r["bodies"] for r in b["rows"])
+        assert b["index"] == i
+        counts = [r["residents"] for r in b["rows"]]
+        assert counts == [r["bodies"] for r in b["rows"]] == sorted(counts)
+        assert set(counts) == ({0, 2} if street and i == 0 else {len(street)})
         complete = any(s.startswith("logout\t") for s in b["visit"])
-        history, leave = tool_disconnect(b) if tool and i < 2 and not complete else disconnect(b, complete)
+        history, leave = disconnected_save(b) if (tool or street) and i < 2 and not complete else disconnect(b, complete)
         exits.append(leave)
         if i < 2:
             assert b["save"] and b["pair"]["sequence"] == i+1 and not b["nativeLogout"]
@@ -311,7 +318,8 @@ def client_records(data, iron=False, armor=False, tool=False):
             assert not history[0]["slots"] and point(unique(history, "login")) == (1, 3579, 3423, 0)
         if i == 1:
             assert point(unique(histories[0], "disconnect")) == point(unique(history, "login"))
-        _, inventory = belongings(b, history, set())
+        visitor, inventory = belongings(b, history, set(street))
+        personal.append(visitor)
         if i:
             assert inventories[-1][len(histories[-1])] == inventory[1]
         for items in inventory.values():
@@ -322,7 +330,7 @@ def client_records(data, iron=False, armor=False, tool=False):
         histories.append(history)
         inventories.append(inventory)
     print("logout", exits)
-    return histories, verify_boxes(boots, histories, inventories)
+    return histories, verify_boxes(personal, histories, inventories)
 
 
 def verify(data):

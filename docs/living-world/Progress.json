@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T08:31:35Z",
-  "resume": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
+  "updated": "2026-12-27T08:44:25Z",
+  "resume": "M1-108. Reconcile the outstanding movement exclusions and actual approach and payment on the closed lw242/lw243 mining paths. Retained evidence only. No new enrollment, combination or adoption. Preserve P13/P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
+      "next": "M1-108. Reconcile the outstanding movement exclusions and actual approach and payment on the closed lw242/lw243 mining paths. Retained evidence only. No new enrollment, combination or adoption. Preserve P13/P14.",
       "reports": [
         "E1",
         "E2",
@@ -331,7 +331,8 @@
         "M1-104",
         "M1-105",
         "M1-106",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ]
     },
     {
@@ -935,7 +936,8 @@
         "M1-104",
         "M1-105",
         "M1-106",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ]
     },
     "professionLivelihoods": {
@@ -1088,7 +1090,8 @@
         "M1-104",
         "M1-105",
         "M1-106",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ]
     },
     "residentExchange": {
@@ -1158,7 +1161,8 @@
         "M1-104",
         "M1-105",
         "M1-106",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ]
     },
     "residentHomeVendors": {
@@ -1552,7 +1556,8 @@
         "M1-101",
         "M1-102",
         "M1-103",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ]
     },
     "cleanShutdown": {
@@ -2114,7 +2119,8 @@
         "M1-104",
         "M1-105",
         "M1-106",
-        "M1-107"
+        "M1-107",
+        "M1-108"
       ],
       "exposure": {
         "admission": 6,
@@ -2125,7 +2131,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
+      "next": "M1-108. Reconcile the outstanding movement exclusions and actual approach and payment on the closed lw242/lw243 mining paths. Retained evidence only. No new enrollment, combination or adoption. Preserve P13/P14.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3055,7 +3061,7 @@
         "text": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six."
       },
       "customerCosts": "M1-106",
-      "streetPriority": "M1-107"
+      "streetPriority": "M1-108"
     }
   },
   "failedRevisions": {
@@ -7499,6 +7505,44 @@
       "sterile": true,
       "live": false,
       "ordinaryEnrollment": false
+    },
+    "M1-108": {
+      "utc": "2026-12-27T08:44:25Z",
+      "summary": "Two customers and one payment per stack",
+      "receipts": [
+        "lw260.json.gz"
+      ],
+      "revision": "3cb00f4c0be3c964b9511dee21f23c1b3fee80ab",
+      "sterile": true,
+      "raw": "228d14eff883756cc1a58d4f74f0c8014c78fe1f391cd0757b889c9b110a4792",
+      "player": 1,
+      "seller": 4,
+      "smith": 6,
+      "gold": [
+        131,
+        992,
+        985
+      ],
+      "stacks": [
+        1073741886,
+        1073741887
+      ],
+      "paidSeconds": [
+        16.43224,
+        60.8854485
+      ],
+      "stale": 68.9434512,
+      "propertyCuts": [
+        44,
+        28,
+        3
+      ],
+      "negatives": 23,
+      "logout": [
+        false,
+        false
+      ],
+      "renewalCredit": false
     }
   }
 }
