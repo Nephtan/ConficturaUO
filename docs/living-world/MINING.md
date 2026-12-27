@@ -1776,3 +1776,16 @@ Preflight verified the one-file build delta, pins and 1,098 CLI checks, includin
 **Recovery limit.** Preserve the complete matching native world, resident sidecar, predecessor, markers, build, scripts, compatibility register and settings as an offline set before migration. Stop on a missing or changed file, different reader, partial publication or unresolved account origin. Restore that whole set in a fresh isolated stage. Never point an older reader at the child. Compare holdings, clocks and availability before permitting action. The old software itself introduced 460 new lines and 2,599 units on restart. File-level recovery is verified here. Gameplay-equivalent reversal is open. No deployment or adoption.
 
 **Shared-path regression next.** The four changed constructors occur at eight covered role/book sites plus [Garth](../../Data/Scripts/Mobiles/Civilized/Special/Garth.cs) twice, [WarriorGuildmaster](../../Data/Scripts/Mobiles/Civilized/Guilds/WarriorGuildmaster.cs) twice and [Fighter](../../Data/Scripts/Mobiles/Civilized/Vendors/Fighter.cs) in four of eight cases. These last three never enter the exact-role migration. Verify the common ordinary draw and seeded initial path with [CatalogRolls](../../scripts/living-world/CatalogRolls.cs.txt). Run `lint.py --stock-before lw254` and then `lint.py --stock-after lw255` on the same clean worktree. Only the three archived scripts may differ. Four actual books, 256 fixed seeds each, two modes, same ordered quantities, terms and following random draws. Reject either an unexposed outcome or any mismatch. These are empty-process component checks, no new world or mining start.
+
+## M1-99 · Ordinary tool and shield rolls preserved
+
+[lw254](evidence/lw254.json.gz) and [lw255](evidence/lw255.json.gz) at 2da1f2feb8b0426ed3b1adc6d9a9da88e3a6086c compare the [four actual books](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs) before and after M1-94. The archived b04b1a1d and current f923a11b Data trees differ in three scripts. The other 6,759 scripts and the [probe](../../scripts/living-world/CatalogRolls.cs.txt) match. Both isolated compilations passed. Each mode covered 256 fixed seeds per book. All 2,048 paired constructions matched on the ordered catalog stream and subsequent draws.
+
+| Optional row present | Ordinary | Seeded initial build |
+|---|---:|---:|
+| SBAxeWeapon pickaxe | 140 | 129 |
+| SBMiner pickaxe | 130 | 118 |
+| SBBlacksmith tongs | 127 | 127 |
+| SBMetalShields wooden kite shield | 128 | 123 |
+
+Recheck with `catalog_checks.py --rolls` and the two receipts in order. The checker rejected 53 single-field perturbations. Normalized authoring for all four sites matched ed1f5b52, d08944ac and b04b1a1d, then matched the candidate after substituting the one OptionalStock call per site. This protects shared constructors, including the other role paths in M1-98, for these seeds only. No world, player, v3 import, buying decision or new livelihood. The 87 tool merchants in lw253 were v4 already. An actual pre-v4 writer is still required. The complete 43-file parent must come from that writer, never from the observation log.

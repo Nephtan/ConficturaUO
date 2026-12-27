@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:18:35Z",
-  "resume": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
+  "updated": "2026-12-27T07:28:12Z",
+  "resume": "M1-99. Prepare one shared genuine v3 tool parent with complete source-specific builds and a recovery read. Keep the net draw and new lives on hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
+      "next": "M1-99. Prepare one shared genuine v3 tool parent with complete source-specific builds and a recovery read. Keep the net draw and new lives on hold.",
       "reports": [
         "E1",
         "E2",
@@ -322,7 +322,8 @@
         "M1-95",
         "M1-96",
         "M1-97",
-        "M1-98"
+        "M1-98",
+        "M1-99"
       ]
     },
     {
@@ -917,7 +918,8 @@
         "M1-95",
         "M1-96",
         "M1-97",
-        "M1-98"
+        "M1-98",
+        "M1-99"
       ]
     },
     "professionLivelihoods": {
@@ -1061,7 +1063,8 @@
         "M1-95",
         "M1-96",
         "M1-97",
-        "M1-98"
+        "M1-98",
+        "M1-99"
       ]
     },
     "residentExchange": {
@@ -1515,7 +1518,8 @@
         "M1-95",
         "M1-96",
         "M1-97",
-        "M1-98"
+        "M1-98",
+        "M1-99"
       ]
     },
     "cleanShutdown": {
@@ -2068,7 +2072,8 @@
         "M1-95",
         "M1-96",
         "M1-97",
-        "M1-98"
+        "M1-98",
+        "M1-99"
       ],
       "exposure": {
         "admission": 6,
@@ -2079,7 +2084,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.",
+      "next": "M1-99. Prepare one shared genuine v3 tool parent with complete source-specific builds and a recovery read. Keep the net draw and new lives on hold.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2999,7 +3004,8 @@
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
       "catalogBackout": "M1-98",
-      "catalogCorrection": "M1-95"
+      "catalogCorrection": "M1-95",
+      "catalogRolls": "M1-99"
     }
   },
   "failedRevisions": {
@@ -7144,6 +7150,36 @@
         "--stock-after lw255"
       ],
       "starts": 0,
+      "adoption": false
+    },
+    "M1-99": {
+      "utc": "2026-12-27T07:28:12Z",
+      "summary": "Ordinary tool and shield rolls preserved",
+      "receipts": [
+        "lw254.json.gz",
+        "lw255.json.gz"
+      ],
+      "state": "shared constructors only",
+      "source": "2da1f2feb8b0426ed3b1adc6d9a9da88e3a6086c",
+      "raw": [
+        "6e8d6e9d6132bc0d8e80344bcddcf075f8d748425909a272bdf53df6a7b22569",
+        "7ea49d57dde1e812c4798903dd94d619088526ec572cec66515888b4de3d05c9"
+      ],
+      "paired": 2048,
+      "ordinary": [
+        140,
+        130,
+        127,
+        128
+      ],
+      "seeded": [
+        129,
+        118,
+        127,
+        123
+      ],
+      "rejected": 53,
+      "worlds": 0,
       "adoption": false
     }
   }

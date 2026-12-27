@@ -1465,3 +1465,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:18 UTC · M1-98 · Matched shield access and rollback limits
 
 [M1-98](MINING.md#m1-98--matched-shield-access-and-rollback-limits). All six observations passed on the new parent. Ordered import retained seven additional shelves with 45 units. The legacy application still rerolls after exact file recovery. M1-98. Verify normal and seeded constructor equality on the original and corrected scripts. Hold net draw, policy adoption and new starts.
+
+## 2026-12-27 07:28 UTC · M1-99 · Ordinary tool and shield rolls preserved
+
+[M1-99](MINING.md#m1-99--ordinary-tool-and-shield-rolls-preserved). All 2,048 paired retail constructions and their subsequent draws matched. Tool imports from an actual v3 save remain open. M1-99. Prepare one shared genuine v3 tool parent with complete source-specific builds and a recovery read. Keep the net draw and new lives on hold.
