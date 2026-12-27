@@ -1,5 +1,6 @@
 // Only installed in the empty, two-cut IronSave fixture.
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -124,8 +125,100 @@ namespace LW
                 tools.LastRestock == clock && pick.Amount == 0 &&
                 shopper.Backpack.FindItemByType(typeof(Pickaxe)).Serial != display, "deplete a tool");
             OldTools();
+            Limits();
+            InvalidLimits();
         }
 
+        private static bool SellTools(PlayerMobile seller, params Item[] pack)
+        {
+            List<SellItemResponse> offers = new List<SellItemResponse>();
+            foreach (Item item in pack)
+                offers.Add(new SellItemResponse(item, 1));
+            return tools.OnSellItems(seller, offers);
+        }
+
+        private static void Limits()
+        {
+            PlayerMobile supplier = Seller(2687);
+            try
+            {
+                supplier.MoveToWorld(new Point3D(2687, 3275, 0), tools.Map);
+                Pickaxe one = new Pickaxe(), two = new Pickaxe();
+                one.UsesRemaining = two.UsesRemaining = 1;
+                Shovel shovel = new Shovel();
+                supplier.Backpack.DropItem(one);
+                supplier.Backpack.DropItem(two);
+                supplier.Backpack.DropItem(shovel);
+                tools.VendorSell(supplier);
+                ShopShortages.PurchaseOrder pick = tools.OrderFor(typeof(Pickaxe));
+                ShopShortages.PurchaseOrder dig = tools.OrderFor(typeof(Shovel));
+                Check(pick.Room == 2 && pick.Remaining == 1 && dig.Room == 3 && dig.Remaining == 3 &&
+                    pick.Accepts(one) && pick.Accepts(two) && dig.Accepts(shovel), "purchase state");
+                Hashtable preview = new Hashtable();
+                preview[one] = new SellItemState(one, 1, "pick");
+                preview[two] = new SellItemState(two, 1, "pick");
+                preview[shovel] = new SellItemState(shovel, 3, "shovel");
+                tools.LimitSaleList(preview);
+                Check(preview.Count == 2 && preview.ContainsKey(shovel) && preview.ContainsKey(one) !=
+                    preview.ContainsKey(two), "one worn preview");
+                Check(!SellTools(supplier, shovel, one, two) && supplier.Backpack.GetAmount(typeof(Gold)) == 0 &&
+                    one.Parent == supplier.Backpack && two.Parent == supplier.Backpack && shovel.Parent == supplier.Backpack &&
+                    pick.Room == 2 && dig.Room == 3, "refused mixed overdraw");
+                Check(SellTools(supplier, one, shovel) && one.Deleted && shovel.Deleted && !two.Deleted &&
+                    supplier.Backpack.GetAmount(typeof(Gold)) == 4 && pick.Room == 1 && pick.Remaining == 0 &&
+                    dig.Room == 2 && dig.Remaining == 2, "one worn plus shovel");
+                Check(!SellTools(supplier, two) && two.Parent == supplier.Backpack &&
+                    supplier.Backpack.GetAmount(typeof(Gold)) == 4 && !pick.Accepts(two) && pick.Shelf.Amount == 0,
+                    "stale tool reply");
+                File.WriteAllText("_lw/tool-mix.tsv", String.Join("\t", new object[] { one.Serial.Value,
+                    two.Serial.Value, shovel.Serial.Value, preview.Count, supplier.Backpack.GetAmount(typeof(Gold)),
+                    pick.Shelf.Amount, pick.Remaining, pick.Room, dig.Shelf.Amount, dig.Remaining }));
+            }
+            finally { supplier.Delete(); }
+        }
+
+        private static void InvalidLimits()
+        {
+            List<Type> products = new List<Type>();
+            foreach (Type type in new Type[] { typeof(Pickaxe), typeof(Shovel), typeof(Tongs), typeof(SmithHammer) })
+                if (tools.OrderFor(type) != null)
+                    products.Add(type);
+            Check(products.Count >= 3, "observed interests");
+            int invalid = 0;
+            for (int test = 0; test <= 5; ++test)
+            {
+                byte[] data = Encode(delegate(BinaryFileWriter writer)
+                {
+                    writer.WriteEncodedInt(products.Count - (test == 1 ? 1 : 0));
+                    for (int i = 0; i < products.Count; ++i)
+                    {
+                        Type product = products[i];
+                        if (test == 2 && i == 1)
+                            product = products[0];
+                        if (test == 3 && i == 0)
+                            product = typeof(IronIngot);
+                        writer.Write(product.FullName);
+                        writer.Write(i == 0 && test == 4 ? -1 : i == 0 && test == 5 ? Int32.MaxValue : 0);
+                    }
+                });
+                BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(data)));
+                try
+                {
+                    ShopShortages.Orders orders = new ShopShortages.Orders(tools, Books(tools), null);
+                    orders.Read(reader);
+                    Check(test == 0 && reader.ReadInt() == Sentinel && reader.Position == data.Length,
+                        "zero state and sentinel");
+                }
+                catch (InvalidDataException)
+                {
+                    Check(test > 0, "rejected valid state");
+                    ++invalid;
+                }
+                finally { reader.Close(); }
+            }
+            Check(invalid == 5, "invalid remainders");
+            File.WriteAllText("_lw/tool-limits.tsv", products.Count + "\t" + invalid);
+        }
         static partial void Roles(int index, string phase)
         {
             if (phase == "started")
@@ -163,6 +256,16 @@ namespace LW
                     quantity += row.Amount;
             }
             byte[] snapshot = Record(4, books, null);
+            ShopShortages.PurchaseOrder picks = tools.OrderFor(typeof(Pickaxe));
+            ShopShortages.PurchaseOrder shovels = tools.OrderFor(typeof(Shovel));
+            Check(picks != null && picks.Remaining == 0 && picks.Room == 1 &&
+                shovels != null && shovels.Remaining == 2 && shovels.Room == 2, "unchanged purchase state");
+            byte[] limits = Encode(delegate(BinaryFileWriter w)
+            {
+                ((ShopShortages.Orders)typeof(BaseVendor).GetField("m_Purchases", Hidden).GetValue(tools)).Write(w);
+            });
+            File.AppendAllText("_lw/order-save.tsv", String.Join("\t", new object[] { phase,
+                picks.Remaining, picks.Room, shovels.Remaining, shovels.Room, Fingerprint(limits) }) + Environment.NewLine);
             File.AppendAllText("_lw/role-save.tsv", String.Join("\t", new object[] { phase,
                 tools.Serial.Value, shopper.Serial.Value, item.Serial.Value, tools.LastRestock.Ticks, pick.MaxAmount,
                 pick.Amount, pick.BasePrice, purse, item.UsesRemaining, books.Count, n, bids, quantity,

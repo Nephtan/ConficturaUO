@@ -1633,3 +1633,7 @@ lw279 genuine paid surplus beyond a full shelf on 26/27 counters twice, with 27 
 ## 2026-12-27 16:53 UTC · Iron-17 · One shared purchase allowance
 
 lw280 guard and paired replay passed. 347/347 existing units and 27 physical fills held, excess receipts removed. All seven hashes match. Native v5 and interface behavior still open. Legacy catalog lint passed. A visitor lint invocation omitted VisitMarket and looked for a nonexistent standalone VisitIron.cs.txt. Correct invocation with VisitMarket and DeficitOnly passed 120/6,767, no client played.
+
+## 2026-12-27 16:56 UTC · Iron-18 · Custody and malformed state checks
+
+lw281 passed server packet and custody regressions, due loss of interest only. lw282 extends native persistence with spent surplus, stale mixed sale and invalid limit records. Logged Scout's due-but-unreached distinction.

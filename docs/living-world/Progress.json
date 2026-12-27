@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:53:57Z",
-  "resume": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
+  "updated": "2026-12-27T16:56:45Z",
+  "resume": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
+      "next": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
       "reports": [
         "E1",
         "E2",
@@ -364,7 +364,8 @@
         "Iron-14",
         "Iron-15",
         "Iron-16",
-        "Iron-17"
+        "Iron-17",
+        "Iron-18"
       ]
     },
     {
@@ -1001,7 +1002,8 @@
         "Iron-14",
         "Iron-15",
         "Iron-16",
-        "Iron-17"
+        "Iron-17",
+        "Iron-18"
       ]
     },
     "professionLivelihoods": {
@@ -1187,7 +1189,8 @@
         "Iron-14",
         "Iron-15",
         "Iron-16",
-        "Iron-17"
+        "Iron-17",
+        "Iron-18"
       ]
     },
     "residentExchange": {
@@ -1288,7 +1291,8 @@
         "Iron-14",
         "Iron-15",
         "Iron-16",
-        "Iron-17"
+        "Iron-17",
+        "Iron-18"
       ]
     },
     "residentHomeVendors": {
@@ -2096,7 +2100,8 @@
           "Iron-14",
           "Iron-15",
           "Iron-16",
-          "Iron-17"
+          "Iron-17",
+          "Iron-18"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2319,7 +2324,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
+      "next": "Iron-18. Verify lw282 two native saves and the Tinker mixed limit. Follow any real defect before stable common interests. Keep closed lives and protections.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8566,6 +8571,28 @@
       ],
       "persistence": "v5 pending",
       "client": false,
+      "release": false
+    },
+    "Iron-18": {
+      "utc": "2026-12-27T16:56:45Z",
+      "summary": "Custody and malformed state checks",
+      "receipts": [
+        "lw281.json.gz"
+      ],
+      "revision": "923f546e",
+      "checks": 2142,
+      "invalid": 35,
+      "containerCases": 11,
+      "planned": "lw282",
+      "conditions": "--world empty --probe IronSave --seconds 8 --cold --periods 2 --cpu six --arch x86 --keep-register",
+      "saleVisibility": [
+        "unsupported",
+        "sold out not due",
+        "due not reached",
+        "in-person refresh",
+        "refused",
+        "paid"
+      ],
       "release": false
     }
   }

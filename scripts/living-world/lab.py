@@ -955,6 +955,18 @@ def launch(meta, args, env, index, write):
             event["legacyRole"] = legacy
         before = meta["boots"][0]["roleSave"][0].partition("\t")[2]
         require(all(line.partition("\t")[2] == before for line in roles), "Saved role terms or goods changed")
+        balance = safe(folder / "order-save.tsv").read_text("utf-8-sig").splitlines()
+        require(len(balance) == len(roles) and all(re.fullmatch(
+            r"(?:started|end|saved)\t0\t1\t2\t2\t[A-F0-9]{64}", line) for line in balance), "Order balances")
+        event["orderSave"] = balance
+        if index == 0:
+            mixed = safe(folder / "tool-mix.tsv").read_text("utf-8-sig").strip()
+            limits = safe(folder / "tool-limits.tsv").read_text("utf-8-sig").strip()
+            require(re.fullmatch(r"(?:[0-9]{1,10}\t){3}2\t4\t0\t0\t1\t3\t2", mixed) and
+                    limits in ("3\t5", "4\t5"), "Tool mix and invalid save limits")
+            event.update(toolMix=mixed, toolLimits=limits)
+        first = meta["boots"][0]["orderSave"][0].partition("\t")[2]
+        require(all(line.partition("\t")[2] == first for line in balance), "Changed saved purchase limits")
     if args.probe == "PriceCases":
         import price_cases
         event["tools"] = price_cases.collect(safe(folder / "tools.tsv"))

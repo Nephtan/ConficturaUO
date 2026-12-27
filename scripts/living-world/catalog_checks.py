@@ -237,6 +237,17 @@ def iron_save(data):
         assert len(set(row[:3])) == 3 and row[3] > 0 and row[4:10] == [1, 0, 25, 45, 50, 2]
         assert len(row) == 13 and min(row[10:]) > 0
         print("Tinker sales and bought tool", row, "legacy rows active/hidden", active, hidden)
+    if "orderSave" in first:
+        limits = []
+        for b in data["boots"]:
+            assert [s.split("\t")[0] for s in b["orderSave"]] == [s.split("\t")[0] for s in b["roleSave"]]
+            limits.extend(tuple(s.split("\t")[1:]) for s in b["orderSave"])
+        assert len(set(limits)) == 1 and limits[0][:4] == ("0", "1", "2", "2") and len(limits[0][-1]) == 64
+        mix = list(map(int, first["toolMix"].split("\t")))
+        assert len(set(mix[:3])) == 3 and mix[3:] == [2, 4, 0, 0, 1, 3, 2]
+        count, refused = map(int, first["toolLimits"].split("\t"))
+        assert 3 <= count <= 4 and refused == 5
+        print("Worn, duplicate and shovel serials", mix[:3], "gold", mix[4], "saved order count", count)
 
 
 def rolls(a, b):
