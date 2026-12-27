@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T18:32:25Z",
-  "resume": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
+  "updated": "2026-12-27T18:40:08Z",
+  "resume": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
+      "next": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
       "reports": [
         "E1",
         "E2",
@@ -2007,6 +2007,13 @@
         "prior": "Iron-32",
         "fourActorProgress": "Saved historical periods show turnover and delivery. Four detailed stops leave all 16 final closures unobserved. Keep the stop.",
         "approvalToContinue": false
+      },
+      "pending": {
+        "via": "Scout 27 December 2026 18:39 UTC",
+        "action": "Develop and verify a more discriminating safeguard",
+        "decision": "pending",
+        "enrollmentHeld": true,
+        "policyChanged": false
       }
     },
     "milestones": {
@@ -2224,7 +2231,8 @@
           "repeats": false,
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
-          "review": "Both support preserving the closed P14 stop at Iron-32."
+          "review": "Both support preserving the closed P14 stop at Iron-32.",
+          "nextEnrollment": "Held. The separate roster question does not clear the P14 decision."
         },
         "customer": {
           "id": "lw295",
@@ -2453,7 +2461,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
+      "next": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [

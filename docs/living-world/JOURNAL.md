@@ -1709,3 +1709,7 @@ Reconciled lw267 and lw268 with check_mvp and separate reverse cash, input and c
 ## 2026-12-27 18:32 UTC · Iron-36 · Follow the claims behind a full count
 
 Both reviewers accept lw295 in its directed scope and support retaining the lw294 pressure censoring. Read-only first-work census, four residents with iron asks. Across 16 previously saved periods all 64 first-full claims eventually arrived and closed. Across every full sample, 246 of 272 unique segments arrived, with three still open. Twenty-two released without recorded arrival, three redirected and one remained in transit. Reverse joins agreed on all endpoints. The four fully instrumented P14 stops retain 16 unresolved closures. No change to P14, P13 or the pilot, no resumption or new enrollment.
+
+## 2026-12-27 18:40 UTC · Producer checkpoint after Iron-36
+
+All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed. Both reviewers accept the directed checkout. All 29 tracked pilot receipts from lw267 to lw295 match local originals and their recorded Data trees. Fifty boots, five incomplete or unsuccessful receipts. No stage, client, server or listener remains. Candidate and stop behavior unchanged.
