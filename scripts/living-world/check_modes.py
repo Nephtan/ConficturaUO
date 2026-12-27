@@ -441,7 +441,10 @@ def check():
     assert accepts(*pair) is not True
     assert accepts(*vendors, "--slots", "--catalog-order", "forward") is not True
     checks += 2
-    for order in ("forward", "reverse"):
+    assert accepts(*pair, "--catalog-order", "backout", "--keep-register") is not True
+    assert accepts(*pair, "--catalog-order", "backout", "--reuse-register", "lw245") is not True
+    checks += 2
+    for order in ("forward", "reverse", "backout"):
         assert accepts(*pair, "--catalog-order", order) is True
         checks += 1
         for flags in (("--people", "1"), ("--seconds", "16"), ("--periods", "2"), ("--world", "empty"),

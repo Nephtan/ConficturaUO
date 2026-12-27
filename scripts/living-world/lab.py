@@ -1179,7 +1179,7 @@ def main():
     parser.add_argument("--source", default="HEAD")
     parser.add_argument("--overlay", action="append", default=[])
     parser.add_argument("--visit-report", action="store_true")
-    parser.add_argument("--catalog-order", choices=["forward", "reverse"])
+    parser.add_argument("--catalog-order", choices=["forward", "reverse", "backout"])
     parser.add_argument("--visit-practice", action="store_true")
     parser.add_argument("--visit-party", action="store_true")
     parser.add_argument("--visit-company", action="store_true")
@@ -1448,6 +1448,9 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and args.periods == 1, "Empty district survey bounds")
     require(bool(args.catalog_order) == (args.probe == "CatalogPair"), "Catalog arm order only for paired census")
+    if args.catalog_order == "backout":
+        require(not args.keep_register and not args.reuse_register,
+                "Backout requires dedicated source-matched registers")
     if args.probe in ("VendorCensus", "CatalogPair"):
         require(args.world == "frozen" and args.cold and args.seconds == 8 and not args.overlay and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and

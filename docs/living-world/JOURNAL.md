@@ -1437,3 +1437,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:32 UTC · M1-91 · Which shield price can inform a decision
 
 [M1-91](MINING.md#m1-91--which-shield-price-can-inform-a-decision). For Scout, design and review. Confirm the valuation decision affects both short and sufficient lots. Keep the 17g forecast conditional. Native crafting uses one success gate and a separate quality draw. M1-91. No further enrollment, pricing or stock rule changes. Check the indispensable Armorer rollback boundary against retained M1 snapshots while awaiting Jeremy on net draw.
+
+## 2026-12-27 06:39 UTC · M1-92 · Restore the reader and the pre-migration Armorer world
+
+[M1-92](MINING.md#m1-92--restore-the-reader-and-the-pre-migration-armorer-world). Predeclare one gated zero-resident recovery of an actual v3 parent, a v4 migration and a source-matched reversal. M1-92. Run lw250 once under the registered backout profile, then audit all cuts. Do not repeat after a pressure stop. Await Jeremy on pricing. No miner enrollment.

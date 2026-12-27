@@ -12,6 +12,7 @@ from vendor_review import independent
 
 def install(lab, meta, env):
     lab.require("armorerCatalog" in meta, "Missing Armorer reader")
+    backout = meta["args"]["catalog_order"] == "backout"
     env["LW_CATALOG_FORMAT"] = "parent"
     lab.install(meta, "VendorCensus")
     witness = lab.safe(lab.stage / lab.SCRIPT / "LWVendorCensus.cs")
@@ -27,9 +28,10 @@ def install(lab, meta, env):
 
     select = b"bool restore = reader != null && ShopCatalog.Applies(this);"
     replace(select, b'LW.CatalogPair.Note(this, reader == null ? "build" : "read", version);\n            '+
-            select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy(this));")
+            (select if backout else select[:-1]+b" && !(version == 3 && LW.CatalogPair.Legacy(this));"))
     select = b"bool catalog = ShopCatalog.Applies(this);"
-    replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy(this);")
+    if not backout:
+        replace(select, select[:-1]+b" && !LW.CatalogPair.Legacy(this);")
     # Bind each legacy address to the actual reader, without seeking in a save.
     replace(b"            BuildSBInfo(reader, version);", b"""            BaseVendor previous = LW.CatalogPair.Importing;
             LW.CatalogPair.Importing = this;
@@ -57,6 +59,9 @@ def install(lab, meta, env):
     replace(anchor, anchor.replace(b"\n", b"\n                LW.CatalogPair.Position(index, missing);\n"))
     lab.atomic(path, body)
     meta["probes"]["catalogPosition"] = lab.sha(path)
+    if backout:
+        import catalog_backout
+        catalog_backout.install(lab, meta)
 
 
 def collect(lab, event, folder):
@@ -84,7 +89,7 @@ def sample(boot, mode, expected_roles):
     for line in boot["catalogEvents"]:
         if line.startswith("position\t"):
             uid, address, missing = map(int, line.split("\t")[1:])
-            assert limited and mode == "parent" and stages[uid] == [("read", 1)]
+            assert limited and mode in ("parent", "parent3") and stages[uid] == [("read", 1)]
             assert address > 0 and missing > 0 and (uid, address) not in positions
             positions[uid, address] = missing
             continue
@@ -95,8 +100,9 @@ def sample(boot, mode, expected_roles):
         version = trace[0][1]
         versions[version] += 1
         shop = group["shops"][uid]
-        old = mode == "v3" and (not limited or shop.name == "Server.Mobiles.Armorer")
-        if mode == "parent":
+        armor = limited and shop.name == "Server.Mobiles.Armorer"
+        old = (mode == "v3" and (not limited or armor)) or (mode == "parent3" and armor)
+        if mode in ("parent", "parent3"):
             assert write and version in (0, 1, 2, 3)
             if limited and version == 1:
                 index = Counter()
@@ -105,6 +111,8 @@ def sample(boot, mode, expected_roles):
                     key = uid, 1 + book + index[book]*shop.lists
                     index[book] += 1
                     assert row[-1] - row[-2] == positions.pop(key, 0), ("legacy deficit", key)
+        elif mode == "import":
+            assert version == (3 if armor else 4)
         else:
             assert version == (3 if not write and old else 4)
         expected = [("read", version), ("see", 0)]
@@ -122,6 +130,9 @@ def order(data):
 
 
 def compare(lab, args, meta, env):
+    if args.catalog_order == "backout":
+        import catalog_backout
+        return catalog_backout.compare(lab, args, meta, env)
     first = meta["boots"][0]
     prior, imports = sample(first, "parent", roles(meta))
     origin = Parent(lab, first["pair"])

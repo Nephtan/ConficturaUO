@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T06:32:19Z",
-  "resume": "M1-91. No further enrollment, pricing or stock rule changes. Check the indispensable Armorer rollback boundary against retained M1 snapshots while awaiting Jeremy on net draw.",
+  "updated": "2026-12-27T06:39:28Z",
+  "resume": "M1-92. Run lw250 once under the registered backout profile, then audit all cuts. Do not repeat after a pressure stop. Await Jeremy on pricing. No miner enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-91. No further enrollment, pricing or stock rule changes. Check the indispensable Armorer rollback boundary against retained M1 snapshots while awaiting Jeremy on net draw.",
+      "next": "M1-92. Run lw250 once under the registered backout profile, then audit all cuts. Do not repeat after a pressure stop. Await Jeremy on pricing. No miner enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -315,7 +315,8 @@
         "M1-88",
         "M1-89",
         "M1-90",
-        "M1-91"
+        "M1-91",
+        "M1-92"
       ]
     },
     {
@@ -903,7 +904,8 @@
         "M1-88",
         "M1-89",
         "M1-90",
-        "M1-91"
+        "M1-91",
+        "M1-92"
       ]
     },
     "professionLivelihoods": {
@@ -1040,7 +1042,8 @@
         "M1-88",
         "M1-89",
         "M1-90",
-        "M1-91"
+        "M1-91",
+        "M1-92"
       ]
     },
     "residentExchange": {
@@ -1487,7 +1490,8 @@
         "M1-85",
         "M1-86",
         "M1-87",
-        "M1-88"
+        "M1-88",
+        "M1-92"
       ]
     },
     "cleanShutdown": {
@@ -2033,7 +2037,8 @@
         "M1-88",
         "M1-89",
         "M1-90",
-        "M1-91"
+        "M1-91",
+        "M1-92"
       ],
       "exposure": {
         "admission": 6,
@@ -2044,7 +2049,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-91. No further enrollment, pricing or stock rule changes. Check the indispensable Armorer rollback boundary against retained M1 snapshots while awaiting Jeremy on net draw.",
+      "next": "M1-92. Run lw250 once under the registered backout profile, then audit all cuts. Do not repeat after a pressure stop. Await Jeremy on pricing. No miner enrollment.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2962,7 +2967,8 @@
       "paidToolJoin": "M1-88",
       "toolReferences": "M1-89",
       "termsProbe": "M1-90",
-      "priceDecision": "M1-91"
+      "priceDecision": "M1-91",
+      "catalogBackout": "M1-92"
     }
   },
   "failedRevisions": {
@@ -6898,6 +6904,26 @@
         209,
         92,
         121
+      ],
+      "starts": 0,
+      "adoption": false
+    },
+    "M1-92": {
+      "utc": "2026-12-27T06:39:28Z",
+      "summary": "Restore the reader and the pre-migration Armorer world",
+      "receipts": [],
+      "study": "M1-92",
+      "status": "registered",
+      "label": "lw250",
+      "command": "lw250 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout",
+      "previous": "ae1225bda5f1910256825806bedd2115cc3515a0",
+      "tree": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
+      "boots": [
+        "write v3",
+        "import and write v4",
+        "open v4",
+        "reimport v3",
+        "read restored v3 with previous build"
       ],
       "starts": 0,
       "adoption": false

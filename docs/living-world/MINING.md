@@ -1681,3 +1681,17 @@ The prior logger emitted selected price candidates and qualified shield terms on
 | 9 | +9.729 | +7.729 | 54.534% | 12.1 |
 
 Rechecked exact fractions by stepping tenths independently. For effective skill in tenths x and total purchase plus reserve C, require 17 × min(500, x + 152) × 48 > (48C + 13) × 500. This tests one margin only. The [lw242](evidence/lw242.json.gz) terms 1.010 and 1.016 invert to 35.3 and 35.6, capped at one. In [lw243](evidence/lw243.json.gz), base values 46.4 and 46.5 bracket the 115.691 s comparison. Neither gives [effective skill](../../Data/System/Source/Skills.cs) at that instant. No same-call bid, elapsed checkout, replacement or adoption follows. No new life.
+
+## M1-92 · Restore the reader and the pre-migration Armorer world
+
+**Missing path.** The lw245 and lw246 common parents were already v4. The actual [pre-change source](../../scripts/living-world/catalog_backout.py) at ae1225bda5f1910256825806bedd2115cc3515a0 handles Armorers via [ShopShortages.Read](../../Data/Scripts/Mobiles/Base/ShopShortages.cs), which rejects version 4. Never test rollback by giving it a newer save. The old purchase interests are unknown at a v3 cut. Legacy opening can introduce unbacked keys. Applying the migration test to the two legacy control reads refused 454 and 484 additions respectively. Both v4 reads passed.
+
+**One recovery rehearsal.** Run `python -B scripts/living-world/lab.py lw250 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout`. [Guard](../../scripts/living-world/lab.py) and [observer](../../scripts/living-world/catalog_pair.py) use the isolated eight-second zero-resident profile and five serial cold boots. Approved fixture excluding accounts. No players, trading, reselection, wait, restock, arrival or new enrollment. All ordinary limits and stops apply. Exact prior and current archived ShopCatalog bytes, otherwise identical Data and other build inputs, same observation hooks, two freshly generated compatibility registers. The operator change between releases is the whole matching build, settings, register and snapshot.
+
+1. Write generation one with the previous catalog code. Confirm the frozen addresses and actual v3 writes on the 20 Armorers. Keep all 43 parent files.
+2. Migrate that world on the candidate and save generation two. No new keys or changed quantities. Preserve unmatched typed amounts as absent. Retain all 87 existing shops exactly.
+3. Open the v4 child read-only. Require every observed shop term, order, absence, quantity and clock unchanged.
+4. Restore the complete original parent with [Parent.restore](../../scripts/living-world/matched.py). Reopen v3 with the candidate read-only and require the exact first import. No inference about unknown legacy bids.
+5. Require all parent hashes, generation, script and register inputs before loading the previous reader. Open read-only. Separate original quantities and clocks from new or lost opportunities through legacy behavior. Reject any lost debt, changed known quantity, unverified source, pressure cut or unmatched generation. Rollback may restore previously randomized behavior. It cannot promise undocumented membership. No roll-forward of changes made after the rollback point.
+
+Preflight verified the one-file build delta, pins and 1,098 CLI checks, including refusal of external register reuse. Rechecked [both earlier pairs](../../scripts/living-world/check_armor_buyer.py). No release acceptance or change to M1-78.
