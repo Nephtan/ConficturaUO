@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-36](ECONOMY.md#iron-36--follow-the-claims-behind-a-full-count) records the evidence behind P14. **Hold new enrollments.** Scout is handling Jeremy’s decision on safeguard development. If approved, resolve it first with P14 still in force. Keep the working tinker question separate. No duplicate prompts.
+**Current checkpoint · 27 December 2026.** [P14-A](ECONOMY.md#p14-a--prove-progress-before-changing-the-alarm) records approval to develop and verify a reservation safeguard offline. Both pressure alarms stay binding. No fresh starts. Roster decision separate.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

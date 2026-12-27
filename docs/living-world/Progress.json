@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T18:40:08Z",
-  "resume": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
+  "updated": "2026-12-27T19:58:42Z",
+  "resume": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
+      "next": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
       "reports": [
         "E1",
         "E2",
@@ -383,7 +383,8 @@
         "Iron-33",
         "Iron-34",
         "Iron-35",
-        "Iron-36"
+        "Iron-36",
+        "P14-A"
       ]
     },
     {
@@ -1244,7 +1245,8 @@
         "Iron-33",
         "Iron-34",
         "Iron-35",
-        "Iron-36"
+        "Iron-36",
+        "P14-A"
       ]
     },
     "residentExchange": {
@@ -1604,7 +1606,8 @@
         "M1-120",
         "M1-121",
         "M1-122",
-        "Iron-36"
+        "Iron-36",
+        "P14-A"
       ]
     },
     "restoreRollback": {
@@ -2009,11 +2012,12 @@
         "approvalToContinue": false
       },
       "pending": {
-        "via": "Scout 27 December 2026 18:39 UTC",
+        "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "pending",
+        "decision": "offline development and verification approved only",
         "enrollmentHeld": true,
-        "policyChanged": false
+        "policyChanged": false,
+        "study": "P14-A"
       }
     },
     "milestones": {
@@ -2232,7 +2236,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Held. The separate roster question does not clear the P14 decision."
+          "nextEnrollment": "Held pending P14 review. Roster approval is separate."
         },
         "customer": {
           "id": "lw295",
@@ -2461,7 +2465,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed.",
+      "next": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9078,6 +9082,16 @@
       "arrivals": 246,
       "observedOpen": 4,
       "approvalToContinue": false,
+      "release": false
+    },
+    "P14-A": {
+      "utc": "2026-12-27T19:58:42Z",
+      "summary": "Prove progress before changing the alarm",
+      "receipts": [],
+      "candidate": "offline only",
+      "prior": "Iron-36",
+      "authorized": "19:53 UTC",
+      "live": false,
       "release": false
     }
   }

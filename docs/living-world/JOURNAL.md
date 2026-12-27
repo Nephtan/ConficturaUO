@@ -1713,3 +1713,7 @@ Both reviewers accept lw295 in its directed scope and support retaining the lw29
 ## 2026-12-27 18:40 UTC · Producer checkpoint after Iron-36
 
 All new enrollments held. Await Jeremy’s separate P14 decision through Scout before any work on the safeguard. If approved, resolve it first under the current unconditional stop. The working tinker question is pending separately. No duplicate prompts or new starts. Resume only as directed. Both reviewers accept the directed checkout. All 29 tracked pilot receipts from lw267 to lw295 match local originals and their recorded Data trees. Fifty boots, five incomplete or unsuccessful receipts. No stage, client, server or listener remains. Candidate and stop behavior unchanged.
+
+## 2026-12-27 19:58 UTC · P14-A · Prove progress before changing the alarm
+
+Jeremy approved development and verification of the reservation safeguard only. Predeclare offline controls and prefix replays, both independent reviews required before acceptance. Preserve all prior pressure stops, market candidate and pending roster question. No lab launch.

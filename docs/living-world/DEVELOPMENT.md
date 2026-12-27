@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-36](ECONOMY.md#iron-36--follow-the-claims-behind-a-full-count) records the evidence behind P14. **Hold new enrollments.** Scout is handling Jeremy’s decision on safeguard development. If approved, resolve it first with P14 still in force. Keep the working tinker question separate. No duplicate prompts.
+**Current checkpoint · 27 December 2026.** [P14-A](ECONOMY.md#p14-a--prove-progress-before-changing-the-alarm) records approval to develop and verify a reservation safeguard offline. Both pressure alarms stay binding. No fresh starts. Roster decision separate.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
