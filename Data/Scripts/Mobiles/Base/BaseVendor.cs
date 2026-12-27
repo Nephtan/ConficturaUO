@@ -1086,6 +1086,8 @@ namespace Server.Mobiles
 
         internal void RefreshShop(Mobile from)
         {
+            if (m_Purchases != null && !AtCounter(from))
+                return;
             if (
                 DateTime.Now - m_LastRestock > RestockDelay
                 || (
@@ -1095,7 +1097,12 @@ namespace Server.Mobiles
                 || (this is BaseGuildmaster && DateTime.Now - m_LastRestock > RestockDelay)
             )
             {
+                List<SBInfo> previous = m_Purchases != null && !MyServerSettings.SoldResource()
+                    ? new List<SBInfo>(SBInfos) : null;
+                Dictionary<string, ShopShortages.Shelf> absent = m_AbsentStock;
                 Restock();
+                if (previous != null)
+                    ShopShortages.Replenish(previous, absent, SBInfos);
                 // A catalog rebuild alone (including staff restock or relocation) is not a new period.
                 if (m_Purchases != null && AtCounter(from))
                     m_Purchases.Renew();

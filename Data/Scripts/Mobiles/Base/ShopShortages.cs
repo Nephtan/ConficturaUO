@@ -312,6 +312,11 @@ namespace Server.Mobiles
         // Hash the typed factory inputs. Never create a display entity during save or world loading.
         private static IEnumerable<KeyValuePair<string, GenericBuyInfo>> Products(List<SBInfo> lists)
         {
+            return StockKeys(lists, false);
+        }
+
+        private static IEnumerable<KeyValuePair<string, GenericBuyInfo>> StockKeys(List<SBInfo> lists, bool commonOnly)
+        {
             if (lists == null)
                 yield break;
 
@@ -323,11 +328,13 @@ namespace Server.Mobiles
                 foreach (SBInfo list in lists)
                 {
                     List<GenericBuyInfo> offers = list.BuyInfo;
-                    if (offers == null)
+                    if (offers == null || (commonOnly && CommonStock.Lines(list) == null))
                         continue;
 
                     foreach (GenericBuyInfo offer in offers)
                     {
+                        if (commonOnly && CommonStock.Retail(offer.Type) == 0)
+                            continue;
                         buffer.SetLength(0);
                         key.Write(list.GetType().FullName);
                         key.Write(offer.GetType().FullName);
@@ -349,6 +356,29 @@ namespace Server.Mobiles
                         yield return new KeyValuePair<string, GenericBuyInfo>(variant, offer);
                     }
                 }
+            }
+        }
+
+        // Only a due, in-person opening can produce a new batch. Keep the exact
+        // shelf identity and ceiling across the native draw for the rest of the shop.
+        internal static void Replenish(List<SBInfo> previous, Dictionary<string, Shelf> absent, List<SBInfo> books)
+        {
+            Dictionary<string, Shelf> active = new Dictionary<string, Shelf>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, GenericBuyInfo> entry in StockKeys(previous, true))
+                active.Add(entry.Key, new Shelf(entry.Value.MaxAmount, entry.Value.Amount));
+            foreach (KeyValuePair<string, GenericBuyInfo> entry in StockKeys(books, true))
+            {
+                GenericBuyInfo row = entry.Value;
+                Shelf old;
+                int held = 0;
+                if ((active.TryGetValue(entry.Key, out old) ||
+                    (absent != null && absent.TryGetValue(entry.Key, out old))) && old.Limit > 0)
+                {
+                    row.MaxAmount = old.Limit;
+                    held = old.Amount;
+                }
+                int batch = row.Type == typeof(IronIngot) || row.Type == typeof(IronOre) ? 10 : 1;
+                row.Amount = held + Math.Min(batch, row.MaxAmount - held);
             }
         }
 

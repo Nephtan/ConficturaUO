@@ -1653,3 +1653,7 @@ lw283/284 same 192 placements, all prior terms held. 433 additional eligible int
 ## 2026-12-27 17:14 UTC · Iron-22 · Replenishment after real purchases
 
 Recounted 27,197g to 50,728g potential surplus at actual ordinary rates, +13,218g shields. All 64 iron openings could now take ten even if full. Keep publication and invalidation separate. Registered the same thirty ordinary counter services in lw285/286. Compiled 120 core and 6,765 scripts offline, 1,234 mode boundaries.
+
+## 2026-12-27 17:17 UTC · Iron-23 · Service follows shelf use
+
+lw285 to lw286, 30 prepared matched services, 122 purchased for 2,094g. New units 462 to 56, losses 4 to 0 and returns filling shortages 0 to 20. Same payments and other shelf digests. No client, human timing or ordinary livelihood inference. No active lab.

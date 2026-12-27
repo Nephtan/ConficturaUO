@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:14:15Z",
-  "resume": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
+  "updated": "2026-12-27T17:17:58Z",
+  "resume": "Correct shared player choice at the two classic vendor menus. Keep finite aggregate revalidation, custom bag selection and ordinary commissioning separate. Evaluate the size of the shared surplus before the ordinary comparison and obtain the team challenge.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
+      "next": "Correct shared player choice at the two classic vendor menus. Keep finite aggregate revalidation, custom bag selection and ordinary commissioning separate. Evaluate the size of the shared surplus before the ordinary comparison and obtain the team challenge.",
       "reports": [
         "E1",
         "E2",
@@ -369,7 +369,8 @@
         "Iron-19",
         "Iron-20",
         "Iron-21",
-        "Iron-22"
+        "Iron-22",
+        "Iron-23"
       ]
     },
     {
@@ -1011,7 +1012,8 @@
         "Iron-19",
         "Iron-20",
         "Iron-21",
-        "Iron-22"
+        "Iron-22",
+        "Iron-23"
       ]
     },
     "professionLivelihoods": {
@@ -1202,7 +1204,8 @@
         "Iron-19",
         "Iron-20",
         "Iron-21",
-        "Iron-22"
+        "Iron-22",
+        "Iron-23"
       ]
     },
     "residentExchange": {
@@ -1308,7 +1311,8 @@
         "Iron-19",
         "Iron-20",
         "Iron-21",
-        "Iron-22"
+        "Iron-22",
+        "Iron-23"
       ]
     },
     "residentHomeVendors": {
@@ -2121,7 +2125,8 @@
           "Iron-19",
           "Iron-20",
           "Iron-21",
-          "Iron-22"
+          "Iron-22",
+          "Iron-23"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2344,7 +2349,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run lw285 on the clean service fixture, then compare bounded in-person replenishment alone. Address selectable customer terms and limited purchasing before ordinary reproduction, following independent review.",
+      "next": "Correct shared player choice at the two classic vendor menus. Keep finite aggregate revalidation, custom bag selection and ordinary commissioning separate. Evaluate the size of the shared surplus before the ordinary comparison and obtain the team challenge.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8695,6 +8700,32 @@
       ],
       "priorPotential": 27197,
       "standingPotential": 50728,
+      "release": false
+    },
+    "Iron-23": {
+      "utc": "2026-12-27T17:17:58Z",
+      "summary": "Service follows shelf use",
+      "receipts": [
+        "lw285.json.gz",
+        "lw286.json.gz"
+      ],
+      "pairs": 30,
+      "created": [
+        462,
+        56
+      ],
+      "lost": [
+        4,
+        0
+      ],
+      "filled": [
+        0,
+        20
+      ],
+      "bought": 122,
+      "spent": 2094,
+      "customerReturns": 156,
+      "prepared": true,
       "release": false
     }
   }
