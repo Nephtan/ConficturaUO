@@ -14,6 +14,10 @@ def observed(boot, complete):
         if type(boot["paid_unit"]) is not bool or (boot["paid_unit"] and not boot["remnant"]):
             return False
         modes.append(("paid-mode", boot["paid_unit"]))
+    if "termsHeld" in boot:
+        if "paid_unit" not in boot or boot["termsHeld"] != 2:
+            return False
+        modes.append(("terms-mode", 2))
     expected = [[key, kind, str(value)] for kind in ("opening", "end") for key, value in modes]
     opening = expected[:len(modes)]
     seen = []
@@ -21,7 +25,7 @@ def observed(boot, complete):
         r = line.split("\t")
         if len(r) < 2 or (r[1] == "batchstep" and len(r) != 8):
             return False
-        if r[1] in ("remnant-mode", "paid-mode"):
+        if r[1] in ("remnant-mode", "paid-mode", "terms-mode"):
             seen.append(r[1:])
         if r[1] == "batchterms" and (not boot["remnant"] or seen != opening or "paid_unit" not in boot):
             return False
@@ -82,6 +86,7 @@ def install(lab, meta, recorded=False):
             int replacement"""
     terms = []
     if recorded:
+        proof["termsHeld"] = 2
         # The market probe moved the original InPack call into this local.
         # Use the one result. Never repeat a comparison just to observe a decision.
         prior = prior.replace("InPack(body.Backpack, material)", "measuredInPack")
@@ -97,6 +102,7 @@ def install(lab, meta, recorded=False):
             {
                 Add("remnant-mode", kind, WorkshopOrders.Remainder.Enabled);
                 Add("paid-mode", kind, WorkshopOrders.Remainder.PaidUnit);
+                Add("terms-mode", kind, 2);
             }"""), (marker, """        internal static void BatchTerms(ResidentMobile body, int available, int cost, Type product,
             int units, int customer, int bid, double chance, int replacement, int uses)
         {
@@ -124,7 +130,7 @@ def install(lab, meta, recorded=False):
                         customer = book.Customer;
                     bid = Math.Max(bid, currentBid);
                 }"""),
-            ("                if (profit <= gain ||", """                if (!owned && prior != null && extra == 1 &&
+            ("                if (profit <= gain ||", """                if (!owned && prior != null && (extra == 1 || extra == 2) &&
                     (profit > gain || recipe.ItemType == typeof(WoodenKiteShield)))
                     LW.Town.BatchTerms(body, available, cost, recipe.ItemType, units, customer, bid,
                         chance, replacement, usesLeft);

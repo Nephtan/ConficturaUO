@@ -89,6 +89,7 @@ def verify(data):
             if "paid_unit" in args and flag != "lots":
                 from iron_inputs import INPUT_LOGIC, PREPARED_LOGIC
                 fixed_paid = args.get("fixed_paid_unit", False)
+                assert b.get("termsHeld") == change.get("termsHeld")
                 assert b["paid_unit"] is (fixed_paid or (flag == "paid_unit" and b["index"] >= 4))
                 if fixed_paid:
                     assert flag == "prepared" and b["defer"] and b["access"] and change["logic"] == INPUT_LOGIC

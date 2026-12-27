@@ -586,6 +586,7 @@ def town_observations(event, folder):
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tterms-mode\t(opening|end)\t2", row) or
                     re.fullmatch(r"[0-9]+\tbatchterms(?:\t[0-9]+){3}\t[A-Za-z0-9_]+(?:\t[0-9]+){6}", row) or
                     re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tgap-mode\t(opening|end)(?:\t[0-9]+){2}", row) or
@@ -681,6 +682,8 @@ def launch(meta, args, env, index, write):
                         seconds == (6 if index == 0 else 480 if write else 8),
                         "Different local demand return")
             event["paid_unit"] = paid
+            if "termsHeld" in meta["ironInputs"]:
+                event["termsHeld"] = meta["ironInputs"]["termsHeld"]
         if args.return_window:
             from work_pair import return_arm
             event["ask"] = env["LW_ASK"] == "1"

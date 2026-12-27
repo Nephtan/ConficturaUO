@@ -14,10 +14,18 @@ from work_pair import paths
 
 def orders(boot, enhanced):
     active, calls, other, refresh, unknown = {}, [], [], [], []
+    # Receipt formats before the second witness recorded quotes only for one held unit.
+    covered = boot.get("termsHeld", 1)
+    assert "termsHeld" not in boot or (covered == 2 and "paid_unit" in boot)
+    if covered == 2:
+        from iron_inputs import observed
+        assert observed(boot, not boot.get("forced"))
     prior = None
     for line in boot.get("town", []):
         v = line.split("\t")
         ms, tag = int(v[0]), v[1]
+        if tag == "terms-mode":
+            assert covered == 2
         item, prior = prior, None
         if tag == "batchstep" and v[3] == "settlement":
             assert enhanced and len(v) == 8
@@ -73,6 +81,8 @@ def orders(boot, enhanced):
             used, shop, bid, bits, replacement, uses = map(int, v[6:])
             chance, = struct.unpack(">d", struct.pack(">q", bits))
             assert math.isfinite(chance) and chance > 0 and 1 < used <= available
+            if product == "WoodenKiteShield":
+                assert used == 8  # The explicit losing-bid witness in DefBlacksmithy.
             assert min(cost, replacement, uses) > 0 and 0 <= bid <= 60000 and (bid > 0) == (shop > 0)
             if actor not in active:
                 # Vendor or other non-street consideration, kept only in the raw ledger.
@@ -80,7 +90,8 @@ def orders(boot, enhanced):
             item = active[actor]
             gates = dict(item["steps"])
             assert (item["product"], item["units"], item["gold"]) == ("IronIngot", available, cost)
-            assert gates["unmixed"] == 1 and gates["valued"] > 0
+            held = gates["unmixed"]
+            assert 1 <= held <= covered and held < used and gates["valued"] > 0 and gates["valued"] % held == 0
             gain = min(chance, 1.0) * bid - cost - gates["valued"] - replacement/uses
             item.setdefault("terms", []).append(dict(ms=ms, recipe=product, units=used, shop=shop, bid=bid,
                                                      chance=chance, replacement=replacement, uses=uses, gain=gain))
@@ -111,7 +122,7 @@ def orders(boot, enhanced):
                     result = "chosen" if end["preferred"] == "True" else "competingShelf"
                 if result not in ("chosen", "competingShelf"):
                     assert end["recipe"] == "-" and end["preferred"] == "False"
-                elif "paid_unit" in boot and "valued" in values and values["unmixed"] == 1:
+                elif "paid_unit" in boot and "valued" in values and 1 <= values["unmixed"] <= covered:
                     # Qualified bids can still fail Plan. Only score the actual recipe.
                     assert any(t["recipe"] == end["recipe"] and t["gain"] > 0 for t in item.get("terms", []))
             else:

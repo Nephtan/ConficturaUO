@@ -254,6 +254,40 @@ def check():
             checks += 1
         else:
             raise AssertionError("Missing or inconsistent local demand terms")
+    # A two-unit holding was not covered by the original witness. Keep old receipts readable.
+    twice = steps[:-1] + [steps[-1][:-1]+"2", valuation[:-1]+"10"]
+    old = dict(index=1, remnant=True, paid_unit=True, town=twice+finish)
+    assert "terms" not in orders(old, True)["calls"][0]
+    opening = [first, "1\tpaid-mode\topening\tTrue", "1\tterms-mode\topening\t2"]
+    closing = [last, "1\tpaid-mode\tend\tTrue", "1\tterms-mode\tend\t2"]
+    covered = dict(old, termsHeld=2, town=opening+twice+[terms]+finish+closing)
+    gain = orders(covered, True)["calls"][0]["terms"][0]["gain"]
+    assert abs(gain - (17-10-10-13/18)) < 1e-9
+    # A cheaper intact lot at the same bid can qualify. No actual payment is implied.
+    cheap = [row.replace("\t10\t10", "\t10\t4", 1) for row in twice+[terms]+buy]
+    report = orders(dict(covered, town=opening+cheap+closing), True)
+    assert report["windowCounts"] == {"chosen": 1}
+    assert abs(report["calls"][0]["terms"][0]["gain"] - (17-4-10-13/18)) < 1e-9
+    short = [row.replace("\t10\t10", "\t7\t7", 1) for row in twice+finish]
+    assert "terms" not in orders(dict(covered, town=opening+short+closing), True)["calls"][0]
+    assert smith_mode(dict(covered, town=opening+twice), False)
+    checks += 6
+    wrong_recipe = terms.replace("\t10\t10", "\t7\t7").replace("\t8\t65609", "\t7\t65609")
+    for bad in (dict(old, town=twice+[terms]+finish), dict(covered, town=twice+[terms]+finish),
+                dict(covered, town=opening+twice+[terms]+finish+closing[:-1]),
+                dict(covered, town=opening+twice+[terms]+buy+closing),
+                dict(covered, town=opening+cheap[:5]+cheap[6:]+closing),
+                dict(covered, town=opening+short[:-2]+[terms.replace("\t10\t10", "\t7\t7")]+short[-2:]+closing),
+                dict(covered, town=opening+short[:-2]+[wrong_recipe]+short[-2:]+closing),
+                dict(covered, town=opening+twice+[terms.replace("\t8\t65609", "\t2\t65609")]+finish+closing),
+                dict(covered, town=opening+twice[:-1]+[valuation, terms]+finish+closing),
+                dict(covered, termsHeld=3), dict(old, town=covered["town"])):
+        try:
+            orders(bad, True)
+        except AssertionError:
+            checks += 1
+        else:
+            raise AssertionError("Accepted invalid held-stock terms")
     for active, extra in ((True, []), (False, [valuation]), (True, [valuation, valuation])):
         try:
             orders(dict(index=1, remnant=active, town=steps + extra + buy), True)

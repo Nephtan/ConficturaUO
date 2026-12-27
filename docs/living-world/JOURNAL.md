@@ -1429,3 +1429,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:21 UTC · M1-89 · What the smith paid and what the smith expected
 
 [M1-89](MINING.md#m1-89--what-the-smith-paid-and-what-the-smith-expected). Two paid eight-unit orders, nineteen evaluations, two 17g forecasts, two 21g sales. The 13g reference survived loss of receipt detail. No evidence of a tool pricing failure. M1-89. Close the passive evidence gap for existing sufficient parcels with two held inputs. Do not solicit a new quote or change decisions. Keep enrollment closed and await Jeremy on net draw.
+
+## 2026-12-27 06:28 UTC · M1-90 · Observe the existing bid when two units are held
+
+[M1-90](MINING.md#m1-90--observe-the-existing-bid-when-two-units-are-held). Added passive coverage on two held units without changing eligibility. The earlier sibling with a paid ten still retained three and made no new swing. M1-90. While the net-draw decision is pending, check whether plain shield value and success risk match native blacksmith output. Existing records and code only. No enrollment or rule change.
