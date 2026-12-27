@@ -218,13 +218,16 @@ with lab.exclusive():
             if "VisitMarket" in sys.argv:
                 import visit_market
                 iron = "VisitIron" in sys.argv
+                armor = "VisitArmor" in sys.argv
+                if armor:
+                    sys.argv.remove("VisitArmor")
                 if iron:
                     sys.argv.remove("VisitIron")
                 lab.require(set(sys.argv[1:]) == {"Session", "VisitMarket", "Visit", "BankWitness"},
                             "Sterile market overlay only")
                 sys.argv.remove("VisitMarket")
                 sys.argv.remove("Visit")
-                meta = {"probes": {}}
+                meta = {"probes": {}, "args": {"visit_armor": armor}}
                 for filename in visit_market.paths + (visit_market.bag_paths if iron else ()):
                     source = Path(lab.SCRIPT) / filename
                     target = lab.stage / source

@@ -1,4 +1,4 @@
-"""Instrument only a sterile local ClassicUO session. Let the actual wall clock reach the native deadline."""
+"""Instrument a sterile local ClassicUO session. Only the due-service case uses a cold interval."""
 from pathlib import Path
 import time
 
@@ -23,6 +23,9 @@ def install(lab, meta, iron=False):
     start = "            RegenRateHandler mana = Mobile.ManaRegenRateHandler;"
     setup = ""
     extra = []
+    if meta.get("args", {}).get("visit_armor"):
+        lab.require(not iron, "Separate Armorer and iron visits")
+        setup = "            VisitMarket.Armor = true;\n"
     if iron:
         lab.install(meta, "CatalogCases")
         patch("LWCatalogCases.cs", [("public static void Initialize()", "private static void Unused()")])

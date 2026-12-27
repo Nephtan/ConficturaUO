@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T05:26:19Z",
-  "resume": "M1-82. Stable Armorer terms passed isolated persistence, no further mining starts. Await Jeremy on combined inputs and the inventory valuation scope. Continue independent evidence work on lawful counter use and cold continuity within the mining dependency. Keep M1-78 closed, both independent renewals mandatory, all stops and original failures retained.",
+  "updated": "2026-12-27T05:33:34Z",
+  "resume": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-82. Stable Armorer terms passed isolated persistence, no further mining starts. Await Jeremy on combined inputs and the inventory valuation scope. Continue independent evidence work on lawful counter use and cold continuity within the mining dependency. Keep M1-78 closed, both independent renewals mandatory, all stops and original failures retained.",
+      "next": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
       "reports": [
         "E1",
         "E2",
@@ -306,7 +306,8 @@
         "M1-79",
         "M1-80",
         "M1-81",
-        "M1-82"
+        "M1-82",
+        "M1-83"
       ]
     },
     {
@@ -885,7 +886,8 @@
         "M1-79",
         "M1-80",
         "M1-81",
-        "M1-82"
+        "M1-82",
+        "M1-83"
       ]
     },
     "professionLivelihoods": {
@@ -1181,7 +1183,8 @@
         "V8",
         "V9",
         "V11",
-        "HE2e"
+        "HE2e",
+        "M1-83"
       ]
     },
     "regressionSuites": {
@@ -1451,7 +1454,8 @@
         "M1-79",
         "M1-80",
         "M1-81",
-        "M1-82"
+        "M1-82",
+        "M1-83"
       ]
     },
     "cleanShutdown": {
@@ -1988,7 +1992,8 @@
         "M1-79",
         "M1-80",
         "M1-81",
-        "M1-82"
+        "M1-82",
+        "M1-83"
       ],
       "exposure": {
         "admission": 6,
@@ -1999,7 +2004,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-82. Stable Armorer terms passed isolated persistence, no further mining starts. Await Jeremy on combined inputs and the inventory valuation scope. Continue independent evidence work on lawful counter use and cold continuity within the mining dependency. Keep M1-78 closed, both independent renewals mandatory, all stops and original failures retained.",
+      "next": "M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2828,6 +2833,32 @@
           "lw244": "5bafdc42ef3d98e6088328bd06cf0442cde9205019d07ced6fbdb00e2d090714",
           "lw245": "e90d4c97d8b73c5a89d87005bc36770c1a0a6a8880ed715a12bcd78ed7bc5845",
           "lw246": "ee83bfc07bfe3a309b50733755219751f09d94d57744b83d2b15bd780b272e32"
+        },
+        "client": {
+          "study": "M1-83",
+          "state": "registered",
+          "candidate": "aa30bbcc7041b95f02f8f46f95572201aba953b7",
+          "data": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
+          "label": "lw247",
+          "mode": "Visit",
+          "samples": [
+            "WoodenKiteShield",
+            "MetalShield",
+            "Buckler"
+          ],
+          "order": [
+            "arrival",
+            "buy",
+            "preview",
+            "save",
+            "read",
+            "sell",
+            "save",
+            "read"
+          ],
+          "synthetic": true,
+          "adoption": false,
+          "enrollments": 0
         }
       }
     }
@@ -6452,6 +6483,35 @@
         "lw245": "e90d4c97d8b73c5a89d87005bc36770c1a0a6a8880ed715a12bcd78ed7bc5845",
         "lw246": "ee83bfc07bfe3a309b50733755219751f09d94d57744b83d2b15bd780b272e32"
       }
+    },
+    "M1-83": {
+      "utc": "2026-12-27T05:33:34Z",
+      "summary": "Directed shield sale across one restart",
+      "receipts": [],
+      "study": "M1-83",
+      "state": "registered",
+      "candidate": "aa30bbcc7041b95f02f8f46f95572201aba953b7",
+      "data": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
+      "label": "lw247",
+      "mode": "Visit",
+      "samples": [
+        "WoodenKiteShield",
+        "MetalShield",
+        "Buckler"
+      ],
+      "order": [
+        "arrival",
+        "buy",
+        "preview",
+        "save",
+        "read",
+        "sell",
+        "save",
+        "read"
+      ],
+      "synthetic": true,
+      "adoption": false,
+      "enrollments": 0
     }
   }
 }

@@ -1401,3 +1401,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:26 UTC · M1-82 · Preserving the Armorer on a cold opening
 
 [M1-82](MINING.md#m1-82--preserving-the-armorer-on-a-cold-opening). aa30bbcc preserved the Armorer's nine books on each of 20 merchants in both orders. Only that profession varied in controls. Held demand and player verification separately. No new miner. M1-82. Stable Armorer terms passed isolated persistence, no further mining starts. Await Jeremy on combined inputs and the inventory valuation scope. Continue independent evidence work on lawful counter use and cold continuity within the mining dependency. Keep M1-78 closed, both independent renewals mandatory, all stops and original failures retained.
+
+## 2026-12-27 05:33 UTC · M1-83 · Directed shield sale across one restart
+
+[M1-83](MINING.md#m1-83--directed-shield-sale-across-one-restart). Scoped one player encounter at the existing mining outlet with three fixed samples, no catalog changes. M1-83. Check lw247 before any action. One directed ClassicUO counter, two logins and a final read. No duplicate job. Combined inputs and net valuation still await Jeremy. Keep M1-78 closed and all pressure stops.

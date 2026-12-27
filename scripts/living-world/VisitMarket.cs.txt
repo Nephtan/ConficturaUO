@@ -1,4 +1,4 @@
-// Sterile ClassicUO encounter. No authority over the customer's menu, pack, prices, timing or movement.
+// Sterile ClassicUO encounter. Initial fixtures only. No menu, price, payment or movement overrides.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -16,6 +16,7 @@ namespace LW
         private const string Log = "_lw/market.tsv";
         private static Mobile Shopper;
         internal static Action<Blacksmith, Mobile> Prepare;
+        internal static bool Armor;
         private static BaseVendor[] Counters;
         private static int Index;
 
@@ -32,7 +33,8 @@ namespace LW
 
         internal static void Start(Mobile existing)
         {
-            Counters = new BaseVendor[Prepare == null ? 2 : 1];
+            Verify(!Armor || Prepare == null);
+            Counters = new BaseVendor[Armor || Prepare != null ? 1 : 2];
             Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
             Verify(Core.Service && Index >= 0 && Index <= 2 && (Index == 0) == (existing == null) &&
                 !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
@@ -43,9 +45,10 @@ namespace LW
             {
                 foreach (Mobile m in World.Mobiles.Values)
                 {
-                    if (m.GetType() != typeof(Blacksmith) && m.GetType() != typeof(IronWorker))
+                    if (Armor ? m.GetType() != typeof(Armorer) :
+                        m.GetType() != typeof(Blacksmith) && m.GetType() != typeof(IronWorker))
                         continue;
-                    int place = m is Blacksmith ? 0 : 1;
+                    int place = m is IronWorker ? 1 : 0;
                     Verify(Counters[place] == null);
                     Counters[place] = (BaseVendor)m;
                 }
@@ -100,21 +103,30 @@ namespace LW
         {
             Verify(Index == 0 && page == 1 && Shopper == m && m.Map == Map.Sosaria &&
                 m.Location == new Point3D(2999, 1030, 0) && Counters[0] == null);
-            // A fixed pair of ordinary public fixtures, created once, before knowing either inventory.
+            // Fixed roles and sample types before inspecting any offer. One roll per fixture.
             for (int i = 0; i < Counters.Length; ++i)
             {
                 int shift = i == 0 ? 2 : -2;
                 Point3D p = new Point3D(m.X + shift - 1, m.Y - shift - 1, m.Z);
-                if (Prepare != null && m.Map.CanFit(new Point3D(m.X + 2, m.Y - 1, m.Z), 16, true, true))
+                if (Counters.Length == 1 && m.Map.CanFit(new Point3D(m.X + 2, m.Y - 1, m.Z), 16, true, true))
                     p = new Point3D(m.X + 2, m.Y - 1, m.Z);
                 Verify(m.Map.CanFit(p, 16, true, true));
-                BaseVendor shop = i == 0 ? (BaseVendor)new Blacksmith() : new IronWorker();
+                BaseVendor shop = Armor ? (BaseVendor)new Armorer() :
+                    i == 0 ? (BaseVendor)new Blacksmith() : new IronWorker();
                 Counters[i] = shop;
                 shop.Home = p;
                 shop.RangeHome = 1;
                 shop.MoveToWorld(p, m.Map);
                 if (Prepare != null)
                     Prepare((Blacksmith)shop, m);
+                if (Armor)
+                {
+                    foreach (Item item in new Item[] { new WoodenKiteShield(), new MetalShield(), new Buckler() })
+                    {
+                        Verify(m.AddToBackpack(item) && item.Parent == m.Backpack);
+                        Write("sample", item.Serial.Value, item.GetType().Name, item.ItemID, item.Hue);
+                    }
+                }
             }
             Both("arrival");
         }
@@ -179,6 +191,8 @@ namespace LW
                 player.Region == null ? "-" : player.Region.GetType().Name,
                 player.NetState != null, bag.Serial.Value, bag.GetAmount(typeof(Gold)),
                 bank == null ? -1 : bank.GetAmount(typeof(Gold)), stacks, first, units, DateTime.UtcNow.Ticks);
+            if (Armor)
+                ArmorState(shop, stage, bag);
             if (Prepare != null)
             {
                 ShopShortages.IronOrder order = shop.IronOrder;
@@ -188,6 +202,27 @@ namespace LW
                 foreach (Item item in bag.FindItemsByType(typeof(IronIngot)))
                     Write("lot", item.Serial.Value, item.Amount, ((Item)item.Parent).Serial.Value);
             }
+        }
+
+        private static void ArmorState(BaseVendor shop, string stage, Container bag)
+        {
+            Verify(shop.GetType() == typeof(Armorer) && ShopCatalog.Applies(shop));
+            int wood = 0, metal = 0, buckler = 0;
+            foreach (GenericSellInfo bids in shop.GetSellInfo())
+            {
+                wood += bids.PlainWorkshopQuote(typeof(WoodenKiteShield), 0);
+                metal += bids.PlainWorkshopQuote(typeof(MetalShield), 0);
+                buckler += bids.PlainWorkshopQuote(typeof(Buckler), 0);
+            }
+            Write("armor", stage, shop.Serial.Value, wood, metal, buckler);
+            List<string> shelves = new List<string>();
+            foreach (GenericBuyInfo shelf in shop.GetBuyInfo())
+                shelves.Add(String.Join("_", shelf.Type.Name, shelf.ItemID, shelf.Hue,
+                    shelf.BasePrice, shelf.Amount, shelf.MaxAmount));
+            Write("shelves", stage, String.Join("\t", shelves));
+            foreach (Item item in bag.Items)
+                if (!item.Deleted && item is BaseShield)
+                    Write("shield", item.Serial.Value, item.GetType().Name, item.ItemID, item.Hue);
         }
 
         internal static void Page(BaseVendor shop, Container bag, int page, int rows, int count, long iron, long total)
@@ -251,7 +286,7 @@ namespace LW
             foreach (BuyItemState row in list)
             {
                 Item shown = World.FindItem(row.MySerial);
-                if (!(shown is IronIngot))
+                if (Armor ? shown == null : !(shown is IronIngot))
                     continue;
                 ++count;
                 Write("ask", shop.Serial.Value, row.MySerial.Value, row.Price, row.Amount, row.ItemID, row.Hue);
@@ -269,8 +304,8 @@ namespace LW
             int count = 0;
             foreach (DictionaryEntry pair in list)
             {
-                IronIngot item = pair.Key as IronIngot;
-                if (item == null)
+                Item item = pair.Key as Item;
+                if (item == null || (Armor ? !(item is BaseShield) : !(item is IronIngot)))
                     continue;
                 ++count;
                 Write("bid", shop.Serial.Value, item.Serial.Value, ((SellItemState)pair.Value).Price,

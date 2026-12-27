@@ -1168,6 +1168,7 @@ def main():
     parser.add_argument("--visit-company", action="store_true")
     parser.add_argument("--visit-market", action="store_true")
     parser.add_argument("--visit-iron", action="store_true")
+    parser.add_argument("--visit-armor", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
@@ -1243,8 +1244,9 @@ def main():
             "One sterile party observer only")
     require(not args.visit_company or args.visit_party, "Company requires the sterile party fixture")
     require(not args.single_lot or args.visit_iron, "Single remaining stack needs the sterile iron visitor")
-    require(not (args.visit_market or args.visit_iron) or
-            (args.probe == "Visit" and args.visit_market != args.visit_iron and not args.visit_party and
+    markets = sum((args.visit_market, args.visit_iron, args.visit_armor))
+    require(not markets or
+            (args.probe == "Visit" and markets == 1 and not args.visit_party and
              not args.visit_report and not args.visit_practice and not args.profile),
             "Dedicated sterile ClassicUO market only")
     require((args.probe == "Passing") == bool(args.passage), "A single passage control is required")
@@ -1396,7 +1398,7 @@ def main():
                 not args.profile, "Sterile practice limits")
     if args.probe == "Visit":
         require(args.world == "empty" and args.cold and
-                args.seconds == (480 if args.visit_party or args.visit_market or args.visit_iron else 300) and
+                args.seconds == (480 if args.visit_party or markets else 300) and
                 args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
                 args.periods == 1 and not args.slots, "Sterile player visit only")

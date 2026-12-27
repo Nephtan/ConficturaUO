@@ -21,7 +21,7 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
-    if meta["args"].get("visit_market") or meta["args"].get("visit_iron"):
+    if any(meta["args"].get(key) for key in ("visit_market", "visit_iron", "visit_armor")):
         import visit_market
         visit_market.install(lab, meta, meta["args"].get("visit_iron", False))
     if meta["args"].get("visit_party"):
@@ -257,7 +257,7 @@ def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
                                  ("lift", "cursor|drop|return|inside", 1800),
                                  ("market", "guide|state|ask|retail|bid|purchase|public|request|offer|"
-                                  "iron|lot|selected|window|visible", 1800),
+                                  "iron|lot|selected|window|visible|shield|armor|shelves|sample", 1800),
                                  ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved|"
                                   "offered|answered|declining|entry|decision", 2600),
                                  ("origin", "start|forest|guide|walk|seat|card|town|logout", 1550),
@@ -300,6 +300,12 @@ def series(lab, args, meta, env):
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
         lab.launch(meta, args, env, i, i < 2)
+        if i == 0 and args.visit_armor:
+            events = meta["boots"][0].get("market", [])
+            lab.require(sum(s.startswith("sample\t") for s in events) == 3 and
+                        sum(s.startswith("armor\tarrival\t") for s in events) == 1 and
+                        sum(s.startswith("armor\tsaved\t") for s in events) == 1 and
+                        any(s.startswith("purchase\t") for s in events), "No witnessed first Armorer visit")
         if i == 0 and args.visit_iron:
             events = meta["boots"][0].get("market", [])
             lab.require(sum(s.startswith("iron\tarrival\t") for s in events) == 1 and
