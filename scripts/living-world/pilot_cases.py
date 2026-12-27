@@ -1,7 +1,9 @@
 """Reconcile the common iron pilot's shop identities and physical retail returns."""
 from collections import Counter, namedtuple
+import hashlib
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 from check_scale import read, health
@@ -12,6 +14,11 @@ products = tools + ("IronOre", "IronIngot", "Dagger", "AssassinSpike", "WoodenKi
 cases = {"base": (0, 0, 100), "expert": (0, 100, 100), "neutral": (1, 100, 100),
          "low": (1, 100, 70), "high": (1, 100, 150)}
 Shelf = namedtuple("Shelf", "listings buyers offer visible price amount limit art")
+# Independent of the candidate's declarations. Each product must already occur in this role's native books.
+books = {"Tinker": tools, "Miner": ("Pickaxe", "Shovel", "IronOre"),
+         "Blacksmith": ("Pickaxe", "Tongs", "SmithHammer") + products[5:],
+         "IronWorker": ("Pickaxe", "Tongs") + products[5:],
+         "Weaponsmith": ("Pickaxe", "Dagger", "AssassinSpike"), "Armorer": products[8:]}
 
 
 def parse(lines):
@@ -94,9 +101,54 @@ def replay(path):
     return data, stock, attempts
 
 
+def prior(old, new):
+    assert old["probes"] == new["probes"]
+    assert dict(new["args"], label=old["args"]["label"], overlay=old["args"]["overlay"]) == old["args"]
+    assert subprocess.check_output(["git", "rev-parse", new["head"] + ":Data"], text=True).strip() == new["dataTree"]
+    changed = subprocess.check_output(["git", "diff", "--name-only", old["head"], new["head"], "--", "Data"],
+                                      text=True).splitlines()
+    assert set(changed) == set(old["edits"])
+    for filename, digest in old["edits"].items():
+        raw = subprocess.check_output(["git", "show", new["head"] + ":" + filename])
+        assert hashlib.sha256(raw.replace(b"\n", b"\r\n")).hexdigest() == digest
+
+
+def supply(before, after):
+    old, stock, a = before
+    new, common, b = after
+    prior(old, new)
+    assert sorted(new["edits"]) == [
+        "Data/Scripts/Mobiles/Base/" + f + ".cs" for f in ("BaseVendor", "GenericSell", "ShopCatalog", "StoreSalesList")]
+    added, existing, other = Counter(), 0, 0
+    for key, x in stock.items():
+        market, number, item = key
+        role = roles[(number-1)//16]
+        y = common[key]
+        if item not in books[role]:
+            assert x == y and not (y.listings or y.buyers)
+            other += 1
+        elif x.listings:
+            assert x == y and y.visible
+            existing += 1
+        else:
+            (price, art), = {(r.price, r.art) for (m, k, i), r in stock.items() if r.visible and
+                             (m, roles[(k-1)//16], i) == (market, role, item)}
+            assert y == Shelf(1, x.buyers, x.offer, 1, price, 1, 1, art), (key, role, x, y)
+            added[role] += 1
+    assert (sum(added.values()), existing, other) == (252, 612, 1056)
+    for key, x in a.items():
+        y = b[key]
+        assert y and y.deleted == y.after-y.before == 1 and 0 < y.credited == y.plain < y.paid
+        assert (x.price, x.scalar, x.rate, x.paid, x.credited) == (y.price, y.scalar, y.rate, y.paid, y.credited)
+    print("Retained", existing, "excluded", other, "new single units", dict(added),
+          "different first sellers", sum(a[k].seller != b[k].seller for k in a))
+
+
 def compare(before, after):
     old, stock, a = before
     new, common, b = after
+    if old["edits"]:
+        return supply(before, after)
     assert stock == common and old["probes"] == new["probes"] and old["dataTree"] == new["dataTree"]
     assert not old["edits"] and sorted(new["edits"]) == [
         "Data/Scripts/Mobiles/Base/" + f + ".cs" for f in ("BaseVendor", "GenericSell", "ShopShortages")]

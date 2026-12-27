@@ -1605,3 +1605,7 @@ Pilot exposed six additional conditional inversions/ties at the lower authored t
 ## 2026-12-27 16:25 UTC · Iron-10 · Protected discounted sale terms
 
 30 matched returns passed incl six lower-tax corrections. 0/30 nonnegative, 1,268 debit and 933 credit. No publication, deployment or term storage change.
+
+## 2026-12-27 16:30 UTC · Iron-11 · Common shelves before new demand
+
+Bounded lw276 registration against lw275. Approved by scope, no new cohort. Guard replay passed 1,214 checks and lw274/275. Do not award migration, buying or play from this pilot.
