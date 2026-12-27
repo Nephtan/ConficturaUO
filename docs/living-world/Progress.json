@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:44:12Z",
-  "resume": "M1-102. Perform the registered directed tool checkout lw257. No active pricing change, additional life, net draw, elapsed or adoption claim.",
+  "updated": "2026-12-27T07:55:40Z",
+  "resume": "M1-103. Return to the seven-unit break. Check existing terms evidence and its two-held-unit coverage within the unchanged screen. No combined rule, new life or adoption pending owner decision.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-102. Perform the registered directed tool checkout lw257. No active pricing change, additional life, net draw, elapsed or adoption claim.",
+      "next": "M1-103. Return to the seven-unit break. Check existing terms evidence and its two-held-unit coverage within the unchanged screen. No combined rule, new life or adoption pending owner decision.",
       "reports": [
         "E1",
         "E2",
@@ -326,7 +326,8 @@
         "M1-99",
         "M1-100",
         "M1-101",
-        "M1-102"
+        "M1-102",
+        "M1-103"
       ]
     },
     {
@@ -925,7 +926,8 @@
         "M1-99",
         "M1-100",
         "M1-101",
-        "M1-102"
+        "M1-102",
+        "M1-103"
       ]
     },
     "professionLivelihoods": {
@@ -1073,7 +1075,8 @@
         "M1-99",
         "M1-100",
         "M1-101",
-        "M1-102"
+        "M1-102",
+        "M1-103"
       ]
     },
     "residentExchange": {
@@ -1531,7 +1534,8 @@
         "M1-99",
         "M1-100",
         "M1-101",
-        "M1-102"
+        "M1-102",
+        "M1-103"
       ]
     },
     "cleanShutdown": {
@@ -2088,7 +2092,8 @@
         "M1-99",
         "M1-100",
         "M1-101",
-        "M1-102"
+        "M1-102",
+        "M1-103"
       ],
       "exposure": {
         "admission": 6,
@@ -2099,7 +2104,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-102. Perform the registered directed tool checkout lw257. No active pricing change, additional life, net draw, elapsed or adoption claim.",
+      "next": "M1-103. Return to the seven-unit break. Check existing terms evidence and its two-held-unit coverage within the unchanged screen. No combined rule, new life or adoption pending owner decision.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -3022,7 +3027,7 @@
       "catalogCorrection": "M1-95",
       "catalogRolls": "M1-99",
       "catalogTools": "M1-101",
-      "toolVisit": "M1-102"
+      "toolVisit": "M1-103"
     }
   },
   "failedRevisions": {
@@ -7303,6 +7308,54 @@
       "usesAfter": "must equal actual at checkout",
       "ordinaryStarts": 0,
       "adoption": false
+    },
+    "M1-103": {
+      "utc": "2026-12-27T07:55:40Z",
+      "summary": "Two paid pickaxes and an empty shelf",
+      "receipts": [
+        "lw257.json.gz"
+      ],
+      "state": "directed checkout and cold custody passed, original roll positive",
+      "source": "3f900ae7b8dd101f8f264b943670fa7fdd3846dc",
+      "raw": "0c298c374a2146cf2e6e40343b38a3c4f7e060618b48b3c6c3024617a45cdc63",
+      "draw": true,
+      "goods": [
+        1073741873,
+        1073741898
+      ],
+      "charges": [
+        50,
+        50
+      ],
+      "balances": [
+        110,
+        88,
+        66
+      ],
+      "pickaxes": [
+        2,
+        1,
+        0
+      ],
+      "warAxes": [
+        4,
+        4,
+        4
+      ],
+      "cuts": [
+        58,
+        18,
+        3
+      ],
+      "secondsToSaved": [
+        9.9243794,
+        6.9302698
+      ],
+      "logouts": 0,
+      "rejected": 127,
+      "ordinaryStarts": 0,
+      "adoption": false,
+      "release": false
     }
   }
 }

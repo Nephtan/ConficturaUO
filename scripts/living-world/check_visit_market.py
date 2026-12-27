@@ -3,7 +3,7 @@ import sys
 from datetime import datetime
 
 from check_party import disconnect, belongings
-from check_visit import point, fields, unique, verify_boxes
+from check_visit import point, fields, unique, verify_boxes, inspect_sequence
 from check_scale import row, read
 import viewer
 
@@ -269,11 +269,22 @@ def gap(data, first, following):
     print("cold offline seconds", interval["elapsed"])
 
 
-def client_records(data, iron=False, armor=False):
+def tool_disconnect(boot):
+    # Only the tool visit leaves Visit.EarlyFinish intact. This cut never verifies logout.
+    history = inspect_sequence(boot, True, ["connect", "login", "disconnect"])
+    left, end, saved = [unique(history, phase) for phase in ("disconnect", "end", "saved")]
+    assert point(left) == point(end) == point(saved) == (1, 2999, 1030, 0)
+    assert end["clients"] == saved["clients"] == 0
+    assert 6*second <= end["utc"]-left["utc"] <= saved["utc"]-left["utc"] < 300*second
+    return history, dict(completed=False, seconds=(saved["utc"]-left["utc"])/second,
+                         state="disconnected save, logout censored")
+
+
+def client_records(data, iron=False, armor=False, tool=False):
     a, v, boots = data["args"], data["viewer"], data["boots"]
-    assert data["success"] and not (iron and armor)
-    assert (a["visit_market"], a.get("visit_iron", False), a.get("visit_armor", False)) == (
-        not (iron or armor), iron, armor)
+    assert data["success"] and sum((iron, armor, tool)) <= 1
+    assert (a["visit_market"], a.get("visit_iron", False), a.get("visit_armor", False),
+            a.get("visit_tool", False)) == (not (iron or armor or tool), iron, armor, tool)
     assert a["world"] == "empty" and a["probe"] == "Visit"
     assert a["cold"] and a["cpu"] == "six" and a["arch"] == "x86" and a["seconds"] == 480
     assert data["port"] == 39274 and not data["edits"] and len(boots) == 3
@@ -286,7 +297,7 @@ def client_records(data, iron=False, armor=False):
     for i, b in enumerate(boots):
         assert b["index"] == i and all(not r["residents"] and not r["bodies"] for r in b["rows"])
         complete = any(s.startswith("logout\t") for s in b["visit"])
-        history, leave = disconnect(b, complete)
+        history, leave = tool_disconnect(b) if tool and i < 2 and not complete else disconnect(b, complete)
         exits.append(leave)
         if i < 2:
             assert b["save"] and b["pair"]["sequence"] == i+1 and not b["nativeLogout"]

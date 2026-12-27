@@ -1481,3 +1481,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:44 UTC · M1-102 · One player and the last two pickaxes
 
 [M1-102](MINING.md#m1-102--one-player-and-the-last-two-pickaxes). Registered an ordinary player purchase, final stock depletion and two cold custody checks on a prepared Weaponsmith shelf. M1-102. Perform the registered directed tool checkout lw257. No active pricing change, additional life, net draw, elapsed or adoption claim.
+
+## 2026-12-27 07:55 UTC · M1-103 · Two paid pickaxes and an empty shelf
+
+[M1-103](MINING.md#m1-103--two-paid-pickaxes-and-an-empty-shelf). lw257 paid 22g twice, retained both tools at 50 uses and removed the sold-out listing. Positive ordinary draw. Both logouts censored. M1-103. Return to the seven-unit break. Check existing terms evidence and its two-held-unit coverage within the unchanged screen. No combined rule, new life or adoption pending owner decision.

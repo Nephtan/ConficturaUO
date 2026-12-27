@@ -1835,3 +1835,19 @@ Reproduce with [check_catalog_tools.py](../../scripts/living-world/check_catalog
 Buy one from the ordinary client menu. Disconnect, save and rejoin. Verify the item, charges, shelf, gold, comparison item and seller. Buy the last pick if still available. Reopen Buy to check removal. Disconnect and verify the second save on a clientless cold read. Require exactly two purchases, full native quotes and debits, no extra product, no automatic refill or intervening due change. Preserve a missed, partial or changed opportunity. Each client opening is bounded by 480 seconds. The ordinary [Visit](../../scripts/living-world/Visit.cs.txt) close predicate allows a disconnected save after six seconds. No separate wait for logout, no clock advance, no logout claim without its callback. Cadence, pressure and isolation limits stand.
 
 Preflight passed 1,137 CLI boundaries and the isolated `lint.py Session VisitMarket VisitTool Visit BankWitness` compile on 120 core and 6,766 script inputs. The expanded lw256 scratch duplicate was removed after checking both compressed copies and the committed receipt byte for byte. This is a prepared accessibility check only. No new mining enrollment or change to M1 policy.
+
+## M1-103 · Two paid pickaxes and an empty shelf
+
+[lw257](evidence/lw257.json.gz) on 3f900ae7b8dd101f8f264b943670fa7fdd3846dc. Raw SHA-256 `0c298c374a2146cf2e6e40343b38a3c4f7e060618b48b3c6c3024617a45cdc63`. One prepared Weaponsmith, one synthetic player, standard ClassicUO, greeter route from the camp to Britain. The importer drew **True** for the pickaxe. This exercises the retained shelf, customer access and actual native checkout. Credit for restoring a missing line remains with the matched M1-101 import comparison. No extra roll.
+
+| Visit | Pickaxes shown at 22g | Display number | Carried after payment | Backpack gold |
+|---|---:|---:|---|---:|
+| First Buy | 2 | 1073741870 | 1073741873 | 110 → 88 |
+| Cold return and Buy | 1 | 1073741896 | 1073741873 and 1073741898 | 88 → 66 |
+| Reopened Buy | absent | none | both | 66 |
+
+**Visible and physical result.** The customer selected one in each bill and received a 22g confirmation twice. All three menus showed four war axes at 29g. A third cold opening without a client matched the second save. Both transfers created separate owned tools, each with 50 uses, directly in the same pack. The internal row went 2/9 → 1/9 → 0/9 with the same merchant and clock. No due refresh or bank payment. Starting resources funded both tools. No extraction, natural earnings, customer competition or M1 credit.
+
+**Independent challenge.** Reconstructed the 16 original contents in reverse using only the child records. Across 58 + 18 + 3 observed cuts the only changes were the two specific arrivals and the 22g reductions on the same gold stack. Empty bank boxes turned over at Cleanup.Run and login. Two disconnections, saves at +9.9243794 and +6.9302698 s. Both logout observations censored. [The shared client check](../../scripts/living-world/check_visit_market.py) distinguishes this registration's six-second disconnect predicate from the other arms' timeout or actual logout. [Check the tool receipt](../../scripts/living-world/check_visit_tool.py) with `--controls`. It rejected 127 damaged variants. Replays passed on lw147, lw204 and lw248 including their previous disconnect limits. All three forced x86 runtime compiles, six processor assignment, machine and settings checks passed. Pauses 61.8549 and 66.5218 ms, totals through drain 140.241 and 144.8079 ms. Client, isolated shard, port and stage released.
+
+**Next decision.** Return to the exact seven-unit gap. Verify whether existing same-call evidence can distinguish the quantity gate from an actual losing bid. Keep the current policy, original failed starts and holds. No restart of lw243, enrollment, alternative valuation or wider catalog work.
