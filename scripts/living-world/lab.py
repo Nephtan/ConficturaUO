@@ -44,6 +44,7 @@ GOODS_QUOTES = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopShortages.cs",)
 ROLE_STOCK = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopCatalog.cs", SCRIPT + "Mobiles/Base/StoreSalesList.cs")
 ROLE_BIDS = (SCRIPT + "Mobiles/Base/StoreSalesList.cs",)
 SERVICE_STOCK = (SCRIPT + "Mobiles/Base/BaseVendor.cs", SCRIPT + "Mobiles/Base/ShopShortages.cs")
+SURPLUS = (SCRIPT + "Mobiles/Base/ShopShortages.cs", SCRIPT + "Mobiles/Civilized/Vendors/Blacksmith.cs")
 BUY_LIMITS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Mobiles/Base/BaseVendor", "Mobiles/Base/GenericSell",
     "Mobiles/Base/ShopCatalog", "Mobiles/Base/ShopShortages", "Mobiles/Base/StoreSalesList",
@@ -304,7 +305,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = args.probe in ("CatalogPair", "IronSave", "PaidCarry") or args.trade_audit
+    measure = args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders") or args.trade_audit
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
         if shop_code.is_file() and "role == typeof(Armorer)" in shop_code.read_text("utf-8-sig"):
@@ -333,7 +334,7 @@ def prepare(meta, args, predecessor=None):
         install(meta, "CatalogCases")
         install(meta, "RoleSave")
         env["LW_IRON_SAVE"] = "1"
-    elif args.probe in ("PilotCases", "OrderCases", "ServiceCases"):
+    elif args.probe in ("PilotCases", "OrderCases", "ServiceCases", "CounterOrders"):
         install(meta, "PriceCases")
         install(meta, args.probe)
         env["LW_PILOT"] = "1"
@@ -995,6 +996,9 @@ def launch(meta, args, env, index, write):
     if args.probe == "ServiceCases":
         import service_cases
         event["service"] = service_cases.collect(safe(folder / "service.tsv"))
+    if args.probe == "CounterOrders":
+        import counter_orders
+        event["supplier"] = counter_orders.collect(safe(folder / "supplier.tsv"), index)
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == 16 and all(re.fullmatch(
@@ -1286,7 +1290,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1586,6 +1590,12 @@ def main():
         require(args.world == "frozen" and args.cold and args.people in (0, 1, 4, 10) and
                 1 <= args.periods <= 4 and (15 <= args.seconds <= 240 or args.continuity or args.request_gate),
                 "Town bounds")
+    elif args.probe == "CounterOrders":
+        require(args.world == "empty" and args.cold and args.people == args.periods == 1 and args.seconds == 45
+                and args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and args.keep_register
+                and not any((args.slots, args.profile, args.color_audit, args.other_reader, args.compare,
+                             args.queue_audit, args.reuse_register, args.layout))
+                and tuple(args.overlay) in ((), SURPLUS) and __debug__, "One sterile supplier only")
     elif args.probe == "CounterSale":
         require(args.world == "frozen" and args.cold and args.seconds == 480 and args.periods == 2 and
                 args.source == "HEAD" and not args.overlay and args.arch == "x86" and args.cpu == "dual" and

@@ -1665,3 +1665,7 @@ Registered two orders and two choices of a worn and a full pick, both independen
 ## 2026-12-27 17:25 UTC · Iron-25 · Two tool prices and one sale
 
 Both requested prices reached the classic packet in both serial orders. Two unselectable choices became two paid singles. Four simultaneous choices refused without mutation and four subsequent stale attempts left the other tool. All eight older tables matched. No client visibility claim.
+
+## 2026-12-27 17:32 UTC · Iron-26 · One ordinary batch of surplus
+
+Plan one cap comparison. Same 432 placements on Sosaria, one scheduled supplier, real competing player-path purchase, before and after due contact, customer withdrawal and refill, cold proof. Ceiling comparison only. Pressure and authorization limits unchanged.

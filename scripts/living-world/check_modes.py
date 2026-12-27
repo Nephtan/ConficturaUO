@@ -413,6 +413,13 @@ def check():
         assert accepts(*orders, *bad) is not True
     checks += 9
     calls = tuple("ServiceCases" if s == "PriceCases" else s for s in tools)
+    supplier = tuple("--world empty --probe CounterOrders --seconds 45 --cold --people 1 --cpu six --keep-register".split())
+    budget = tuple(a for name in lab.SURPLUS for a in ("--overlay", name))
+    assert accepts(*supplier) is True and accepts(*supplier, *budget) is True
+    checks += 2
+    for bad in (budget[:2], budget[2:] + budget[:2], ("--periods", "2"), ("--world", "frozen"), ("--people", "4")):
+        assert accepts(*supplier, *bad) is not True
+        checks += 1
     due = tuple(a for name in lab.SERVICE_STOCK for a in ("--overlay", name))
     assert accepts(*calls) is True and accepts(*calls, *due) is True
     checks += 2

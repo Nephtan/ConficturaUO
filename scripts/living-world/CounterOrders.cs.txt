@@ -1,0 +1,227 @@
+// One prepared supplier in an empty world. All resident actions use admitted work turns.
+// The two initial lots are fixture inventory. They are not evidence of production or earnings.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static partial class PriceCases
+    {
+        private static ResidentMobile Supplier;
+        private static PlayerMobile Rival;
+        private static BaseVendor Counter;
+        private static IronIngot FirstLot, LaterLot;
+        private static int Turn;
+        private static readonly string Report = "_lw/supplier.tsv";
+
+        private static ShopShortages.PurchaseOrder Iron { get { return Counter.OrderFor(typeof(IronIngot)); } }
+
+        private static void Snapshot(string when)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Supplier);
+            Require(p != null && p.Job == "Miner" && Supplier.Account == null && Rival.Account == null &&
+                Supplier.NetState == null && Rival.NetState == null && Iron.Standing, "identity");
+            int units = 0, serial = 0;
+            foreach (WorkLot lot in p.Lots)
+            {
+                Require(lot.Source == "Smelt" && WorkLots.Held(Supplier, lot) && lot.Units == 10, "held lot");
+                serial = lot.Serial;
+                units += lot.Units;
+            }
+            Require(Supplier.Backpack.GetAmount(typeof(IronIngot)) == units, "pack balance");
+            Write(when, Supplier.Serial.Value, Rival.Serial.Value, Counter.Serial.Value, Counter.LastRestock.Ticks,
+                Iron.Shelf.Amount, Iron.Shelf.MaxAmount, Iron.Remaining, Iron.Room, TownTrade.Balance(Supplier),
+                GoldInPack(Rival), Rival.Backpack.GetAmount(typeof(IronIngot)), units, serial, p.Transactions.Count);
+            foreach (SettlementRecord ticket in p.Transactions)
+            {
+                Require(ticket.State == "Settled" && (ticket.Kind == "Grant" || ticket.Kind == "Sale"), "receipt");
+                Write(ticket.Kind, ticket.Counterparty, ticket.Item, ticket.Quantity, ticket.Gold, ticket.CreatedUtc);
+            }
+            File.WriteAllLines(Report, Receipts.ToArray());
+        }
+
+        private static void BeginCounter()
+        {
+            // Census physical ceilings without creating or repricing an item.
+            for (int key = 1; key <= 96; ++key)
+            {
+                BaseVendor vendor = Open(key, Map.Sosaria, 2688);
+                foreach (IBuyItemInfo offer in vendor.GetBuyInfo())
+                {
+                    GenericBuyInfo row = offer as GenericBuyInfo;
+                    if (row == null || CommonStock.Retail(row.Type) == 0)
+                        continue;
+                    ShopShortages.PurchaseOrder order = vendor.OrderFor(row.Type);
+                    Require(order != null && order.Standing && order.Shelf == row && row.Amount == row.MaxAmount &&
+                        order.Room == order.Remaining, "common opening");
+                    Write("limit", key, row.Type.Name, row.Amount, order.Remaining);
+                }
+                vendor.Delete();
+            }
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Require(ResidentRegistry.Create(staff, "Miner", "counter-supplier").StartsWith("Created."), "admit");
+            }
+            finally { staff.Delete(); }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                Supplier = body;
+            Require(Supplier != null && ResidentRegistry.Count == 1 && !ResidentRegistry.Paused, "single actor");
+            Supplier.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            ActorRoutine.Planning += PlanCounter;
+        }
+
+        private static void PlanCounter(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            Require(body == Supplier && ActorRoutine.Offer(body, ActorRoutine.Activity.Work, CounterStep), "work owner");
+        }
+
+        private static IronIngot LoadLot(ResidentRecord p)
+        {
+            IronIngot parcel = new IronIngot(10);
+            Require(ResidentEconomy.CanCarry(Supplier, parcel), "can carry");
+            Supplier.Backpack.DropItem(parcel);
+            WorkLots.Record(Supplier, p, parcel, "Smelt", 0);
+            return parcel;
+        }
+
+        private static bool VendorSale(Item goods, int units)
+        {
+            Counter.VendorSell(Rival);
+            return Counter.OnSellItems(Rival, new List<SellItemResponse> { new SellItemResponse(goods, units) });
+        }
+
+        private static void Sale(ResidentRecord p, IronIngot goods, int firstQuote, long previous)
+        {
+            int prior = p.Transactions.Count, left = Iron.Remaining, value = Iron.Shelf.Amount;
+            long balance = TownTrade.Balance(Supplier);
+            Waypoint site = Waypoint.For(Counter);
+            Require(TownTrade.AtCounter(Supplier, p, site) && TownTrade.Customer(Supplier, site, false) &&
+                ActorRoutine.OwnsStep(Supplier) && goods.Parent == Supplier.Backpack &&
+                WorkLots.ForSale(Supplier, p, goods, 10, 10), "lawful sale");
+            int quote = TownTrade.Offer(Counter, Supplier, goods, 10);
+            bool accepted = TownTrade.Sell(Supplier, p, site, goods, 10);
+            Require(accepted == (quote > 0) && p.Transactions.Count == prior + (accepted ? 1 : 0) &&
+                (accepted ? goods.Deleted : goods.Parent == Supplier.Backpack && goods.Amount == 10) &&
+                TownTrade.Balance(Supplier) == balance + quote && value == Iron.Shelf.Amount &&
+                Iron.Remaining == left - (accepted ? 10 : 0), "actual resident disposition");
+            Write("try", Turn, goods.Serial.Value, firstQuote, quote, accepted ? 1 : 0, balance,
+                TownTrade.Balance(Supplier), left, Iron.Remaining, previous, Counter.LastRestock.Ticks);
+        }
+
+        private static bool CounterStep(ResidentMobile body, ResidentRecord p, DateTime now)
+        {
+            if (Turn == 3 || !DailyLife.Started(p, DateTime.UtcNow) || p.ResumeUtc > DateTime.UtcNow.Ticks)
+                return false;
+            Require(body == Supplier && ActorRoutine.OwnsStep(body), "scheduled actor");
+            if (Turn == 0)
+            {
+                Require(ResidentEconomy.Establish(body, p) && TownTrade.Balance(body) == 1000, "initial grant");
+                Counter = Open(41, Map.Sosaria, 2688);
+                Rival = Customer(0, Counter, false);
+                Counter.MoveToWorld(new Point3D(2691, 3267, 0), Map.Sosaria);
+                Counter.Home = Counter.Location;
+                Counter.RangeHome = 0;
+                Rival.MoveToWorld(new Point3D(2690, 3268, 0), Map.Sosaria);
+                Require(Iron.Standing && Iron.Shelf.Amount == 20 && Iron.Room == Iron.Remaining, "opening");
+                FirstLot = LoadLot(p);
+                LaterLot = LoadLot(p);
+                Write("start", FirstLot.Serial.Value, LaterLot.Serial.Value, Iron.Shelf.Amount, Iron.Remaining,
+                    Counter.LastRestock.Ticks, (int)body.Skills[SkillName.Mercantile].Value);
+            }
+            else if (Turn == 1)
+            {
+                long before = Counter.LastRestock.Ticks;
+                Require(TownTrade.Browse(body, p, Waypoint.For(Counter)) == Counter, "first visit");
+                int quote = TownTrade.Offer(Counter, body, FirstLot, 10);
+                IronIngot stock = new IronIngot(10);
+                Rival.Backpack.DropItem(stock);
+                Require(quote > 0 && VendorSale(stock, 10) && stock.Deleted && GoldInPack(Rival) == 510 &&
+                    Iron.Shelf.Amount == 20 && Counter.LastRestock.Ticks == before, "prior visitor");
+                Write("prior", stock.Serial.Value, GoldInPack(Rival), Iron.Remaining);
+                Sale(p, FirstLot, quote, before);
+            }
+            else
+            {
+                Require(Iron.Room == 0, "no double spending");
+                Counter.LastRestock = DateTime.Now - Counter.RestockDelay - TimeSpan.FromSeconds(1);
+                long before = Counter.LastRestock.Ticks;
+                int quote = TownTrade.Offer(Counter, body, LaterLot, 10);
+                long checkedAt = DateTime.Now.Ticks;
+                object original = RandomSource.GetValue(null);
+                try
+                {
+                    RandomSource.SetValue(null, new Random(50041));
+                    Require(quote == 0 && Counter.LastRestock.Ticks == before &&
+                        TownTrade.Browse(body, p, Waypoint.For(Counter)) == Counter, "due browse");
+                }
+                finally { RandomSource.SetValue(null, original); }
+                Write("due", checkedAt, Iron.Shelf.Amount, Iron.Shelf.MaxAmount, Iron.Room);
+                Sale(p, LaterLot, quote, before);
+                Require(LaterLot.Deleted, "renewed purchase");
+                int prior = Iron.Remaining;
+                Counter.VendorBuy(Rival);
+                Serial display = Iron.Shelf.GetDisplayEntity().Serial;
+                Require(Counter.OnBuyItems(Rival, new List<BuyItemResponse> { new BuyItemResponse(display, 4) }) &&
+                    GoldInPack(Rival) == 490 && Iron.Shelf.Amount == 16 && Iron.Room == prior + 4, "four withdrawn");
+                Item purchase = Rival.Backpack.FindItemByType(typeof(IronIngot));
+                Require(purchase != null && purchase.Amount == 4 && purchase.Serial != display &&
+                    VendorSale(purchase, 4) && purchase.Deleted && Iron.Shelf.Amount == 20 &&
+                    Iron.Remaining == prior && GoldInPack(Rival) == 494, "four replaced");
+                Write("replacement", purchase.Serial.Value, prior, Iron.Remaining, GoldInPack(Rival));
+            }
+            ++Turn;
+            return true;
+        }
+
+        static partial void Pilot(string phase)
+        {
+            bool opening = Environment.GetEnvironmentVariable("LW_INDEX") == "0";
+            Require(!World.Loading && !World.Saving && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (opening ? "1" : "0"), "counter isolation");
+            if (phase == "started")
+            {
+                if (opening)
+                {
+                    Require(ResidentRegistry.Count == 0, "empty fixture");
+                    BeginCounter();
+                }
+                else
+                {
+                    foreach (Mobile actor in World.Mobiles.Values)
+                    {
+                        if (actor is ResidentMobile)
+                            Supplier = (ResidentMobile)actor;
+                        else if (actor is Blacksmith)
+                            Counter = (Blacksmith)actor;
+                        else if (actor is PlayerMobile)
+                            Rival = (PlayerMobile)actor;
+                    }
+                    Require(ResidentRegistry.Count == 1 && ResidentRegistry.Paused && Counter != null &&
+                        Rival != null && Supplier != null, "cold read");
+                    Snapshot("cold");
+                }
+                Session.EarlyFinish = delegate { return !opening || Turn == 3; };
+            }
+            if (phase == "end" || phase == "saved")
+            {
+                Require(!opening || Turn == 3, "unfinished counter");
+                if (opening && phase == "end")
+                    ResidentRegistry.Pause(true);
+                Require(ResidentRegistry.Paused, "closed actor");
+                Snapshot(phase);
+            }
+        }
+    }
+}
