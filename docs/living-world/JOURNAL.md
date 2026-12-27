@@ -1597,3 +1597,7 @@ Independent price review cleared the catalog step. Corrected lw272 to two unchar
 ## 2026-12-27 16:19 UTC · Iron-8 · Merchant roles before availability changes
 
 Locked common role comparison. 1,206 CLI checks passed, static compilation for 120 core and 6,765 scripts. Only six mapped roles and ten product types. No enrollment.
+
+## 2026-12-27 16:22 UTC · Iron-9 · Discounted commodity and craft terms
+
+Pilot exposed six additional conditional inversions/ties at the lower authored tax bound only. 30 authentic payments and stock movements. No claim of actual low tax in Umbra. CLI guard passed 1,208 checks.

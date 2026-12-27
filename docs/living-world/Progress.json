@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:19:31Z",
-  "resume": "Iron-8. Run lw274 before common access changes. Verify the identity roster, actual terms and shadow of tax. Preserve scope, one lab, expanded resource retail off, no enrollment or pressure exception.",
+  "updated": "2026-12-27T16:22:17Z",
+  "resume": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-8. Run lw274 before common access changes. Verify the identity roster, actual terms and shadow of tax. Preserve scope, one lab, expanded resource retail off, no enrollment or pressure exception.",
+      "next": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
       "reports": [
         "E1",
         "E2",
@@ -355,7 +355,8 @@
         "Iron-5",
         "Iron-6",
         "Iron-7",
-        "Iron-8"
+        "Iron-8",
+        "Iron-9"
       ]
     },
     {
@@ -983,7 +984,8 @@
         "Iron-5",
         "Iron-6",
         "Iron-7",
-        "Iron-8"
+        "Iron-8",
+        "Iron-9"
       ]
     },
     "professionLivelihoods": {
@@ -1160,7 +1162,8 @@
         "Iron-5",
         "Iron-6",
         "Iron-7",
-        "Iron-8"
+        "Iron-8",
+        "Iron-9"
       ]
     },
     "residentExchange": {
@@ -1252,7 +1255,8 @@
         "Iron-5",
         "Iron-6",
         "Iron-7",
-        "Iron-8"
+        "Iron-8",
+        "Iron-9"
       ]
     },
     "residentHomeVendors": {
@@ -2051,7 +2055,8 @@
           "Iron-5",
           "Iron-6",
           "Iron-7",
-          "Iron-8"
+          "Iron-8",
+          "Iron-9"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2274,7 +2279,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-8. Run lw274 before common access changes. Verify the identity roster, actual terms and shadow of tax. Preserve scope, one lab, expanded resource retail off, no enrollment or pressure exception.",
+      "next": "Iron-9. Close the discounted cases with lw275 before the catalog comparison. Keep actual production terms outside the six risks, all enrollment and safety restrictions.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8340,6 +8345,21 @@
       "products": 10,
       "perRoleFacet": 16,
       "claims": "in-person sterile transaction and membership only",
+      "release": false
+    },
+    "Iron-9": {
+      "utc": "2026-12-27T16:22:17Z",
+      "summary": "Discounted commodity and craft terms",
+      "receipts": [
+        "lw274.json.gz"
+      ],
+      "raw": "b30e8a0d7e4c0683e2bcc886b466c35916c253acc012dbb94ebbb148fcb983f8",
+      "observations": 1920,
+      "both": 313,
+      "shelfOnly": 299,
+      "bidOnly": 118,
+      "paid": 30,
+      "conditionalRisks": 6,
       "release": false
     }
   }

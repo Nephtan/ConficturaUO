@@ -94,7 +94,29 @@ def replay(path):
     return data, stock, attempts
 
 
+def compare(before, after):
+    old, stock, a = before
+    new, common, b = after
+    assert stock == common and old["probes"] == new["probes"] and old["dataTree"] == new["dataTree"]
+    assert not old["edits"] and sorted(new["edits"]) == [
+        "Data/Scripts/Mobiles/Base/" + f + ".cs" for f in ("BaseVendor", "GenericSell", "ShopShortages")]
+    assert dict(new["args"], label=old["args"]["label"], overlay=[]) == old["args"]
+    for key in a:
+        x, y = a[key], b[key]
+        assert x and y and x.deleted == y.deleted == x.after-x.before == y.after-y.before == 1
+        assert (x.seller, x.price, x.scalar, x.rate, x.paid, x.start) == (
+            y.seller, y.price, y.scalar, y.rate, y.paid, y.start)
+        assert y.credited == y.plain < y.paid
+        if key[0] == "low":
+            assert x.credited >= x.paid and y.credited == x.paid-1
+        else:
+            assert x.credited == y.credited
+    print("Matched", len(stock), "role/product observations and", len(a), "transactions")
+
+
 if __name__ == "__main__":
-    if not __debug__ or len(sys.argv) != 2:
-        raise SystemExit("pilot_cases.py receipt.json[.gz]")
-    replay(Path(sys.argv[1]))
+    if not __debug__ or len(sys.argv) not in (2, 3):
+        raise SystemExit("pilot_cases.py receipt.json[.gz] [candidate.json[.gz]]")
+    runs = [replay(Path(name)) for name in sys.argv[1:]]
+    if len(runs) == 2:
+        compare(*runs)

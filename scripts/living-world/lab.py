@@ -39,6 +39,7 @@ SALE_CUSTODY = ("Data/System/Source/Network/PacketHandlers.cs", SCRIPT + "Mobile
 PACK_CUSTODY = (SCRIPT + "Mobiles/Base/BaseVendor.cs",)
 TOOL_QUOTES = PACK_CUSTODY + (SCRIPT + "Mobiles/Base/GenericSell.cs",)
 TOOL_CONDITION = (SCRIPT + "Mobiles/Base/GenericBuy.cs", SCRIPT + "Mobiles/Base/GenericSell.cs")
+GOODS_QUOTES = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopShortages.cs",)
 IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
     "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
@@ -1507,7 +1508,7 @@ def main():
         require(args.world == "empty" and args.seconds == 12 and args.cpu == "six" and args.arch == "x86"
                 and args.periods == 1 and args.source == "HEAD" and args.keep_register and __debug__
                 and tuple(args.overlay) in (((), TOOL_QUOTES, TOOL_CONDITION) if args.probe == "PriceCases"
-                                            else ((), TOOL_QUOTES[1:]))
+                                            else ((), GOODS_QUOTES))
                 and not any((args.cold, args.slots, args.people, args.profile, args.compare,
                              args.color_audit, args.reuse_register, args.other_reader, args.queue_audit, args.layout)),
                 "Sterile tool exchange only")
