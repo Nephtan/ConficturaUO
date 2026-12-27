@@ -224,6 +224,19 @@ def iron_save(data):
         assert x[6] - y[6] == sold - bought and y[7] == y[6] + y[5] - y[4]
     print(a["label"], "native reload", snapshots[0][:4], "surplus", [r[6] for r in snapshots],
           "seller gold", [r[8] for r in snapshots], "retained", snapshots[-1][-2:])
+    if "RoleSave" in data["probes"]:
+        active, hidden, total, token = first["legacyRole"].split("\t")
+        assert int(active) + int(hidden) == 2 and total == "3" and len(token) == 64
+        cuts = []
+        for b in data["boots"]:
+            lines = [s.split("\t") for s in b["roleSave"]]
+            assert [v[0] for v in lines] == (["started", "end", "saved"] if b["save"] else ["started", "end"])
+            cuts.extend(tuple(v[1:]) for v in lines)
+        assert len(cuts) == 8 and len(set(cuts)) == 1 and len(cuts[0][-1]) == 64
+        row = list(map(int, cuts[0][:-1]))
+        assert len(set(row[:3])) == 3 and row[3] > 0 and row[4:10] == [1, 0, 25, 45, 50, 2]
+        assert len(row) == 13 and min(row[10:]) > 0
+        print("Tinker sales and bought tool", row, "legacy rows active/hidden", active, hidden)
 
 
 def rolls(a, b):

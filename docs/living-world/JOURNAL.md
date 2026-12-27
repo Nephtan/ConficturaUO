@@ -1613,3 +1613,7 @@ Bounded lw276 registration against lw275. Approved by scope, no new cohort. Guar
 ## 2026-12-27 16:35 UTC · Iron-12 · Wider availability at ordinary prices
 
 lw276 failed before startup. lw277 after changing collection type passed exactly 252 added, 612 existing and 1,056 excluded. Seven changed seller keys, unchanged payments. No new starts. Role persistence and capacity still open.
+
+## 2026-12-27 16:38 UTC · Iron-13 · One tool and two native saves
+
+lw278 adds the tinker to existing sterile two-cut verification. Probe-only compile passed 120 core and 6,765 runtime inputs. No change to gameplay, settings, migration or residents.

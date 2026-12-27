@@ -13,7 +13,7 @@ using Shelf = Server.Mobiles.ShopShortages.Shelf;
 
 namespace LW
 {
-    public static class CatalogCases
+    public static partial class CatalogCases
     {
         private const int Sentinel = 123771338;
         private const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -1164,6 +1164,8 @@ namespace LW
                 }
         }
 
+        static partial void Roles(int index, string phase);
+
         private static void IronSave(string phase)
         {
             if (phase != "started" && phase != "end" && phase != "saved")
@@ -1175,6 +1177,7 @@ namespace LW
                 (Environment.GetEnvironmentVariable("LW_SAVE") == "1") == (index < 2), "sterile iron saves only");
             if (phase == "started")
                 Opening(index);
+            Roles(index, phase);
             ShopShortages.IronOrder order = savedShop.IronOrder;
             Check(order != null && order.Standing, "saved standing line");
             Check(retained != null && !retained.Deleted && retained.Parent == owner.Backpack, "saved iron owner");

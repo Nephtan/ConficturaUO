@@ -324,6 +324,7 @@ def prepare(meta, args, predecessor=None):
         install(meta, args.probe)
     elif args.probe == "IronSave":
         install(meta, "CatalogCases")
+        install(meta, "RoleSave")
         env["LW_IRON_SAVE"] = "1"
     elif args.probe == "PilotCases":
         install(meta, "PriceCases")
@@ -940,6 +941,16 @@ def launch(meta, args, env, index, write):
         require(len(data) == (2 if index == 2 else 3) and all(re.fullmatch(
             r"(?:started|end|saved)(?:\t[0-9]+){15}", line) for line in data), "Iron save evidence")
         event["ironSave"] = data
+        roles = safe(folder / "role-save.tsv").read_text("utf-8-sig").splitlines()
+        require(len(roles) == (2 if index == 2 else 3) and all(re.fullmatch(
+            r"(?:started|end|saved)(?:\t[0-9]{1,19}){13}\t[A-F0-9]{64}", line) for line in roles), "Role save evidence")
+        event["roleSave"] = roles
+        if index == 0:
+            legacy = safe(folder / "legacy-role.tsv").read_text("utf-8-sig").strip()
+            require(bool(re.fullmatch(r"[0-9]+\t[0-9]+\t[0-9]+\t[A-F0-9]{64}", legacy)), "Role import evidence")
+            event["legacyRole"] = legacy
+        before = meta["boots"][0]["roleSave"][0].partition("\t")[2]
+        require(all(line.partition("\t")[2] == before for line in roles), "Saved role terms or goods changed")
     if args.probe == "PriceCases":
         import price_cases
         event["tools"] = price_cases.collect(safe(folder / "tools.tsv"))

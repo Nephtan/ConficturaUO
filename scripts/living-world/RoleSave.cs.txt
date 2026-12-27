@@ -1,0 +1,172 @@
+// Only installed in the empty, two-cut IronSave fixture.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Shelf = Server.Mobiles.ShopShortages.Shelf;
+
+namespace LW
+{
+    public static partial class CatalogCases
+    {
+        private static Tinker tools;
+        private static PlayerMobile shopper;
+
+        private static string Fingerprint(byte[] data)
+        {
+            using (SHA256 digest = SHA256.Create())
+                return BitConverter.ToString(digest.ComputeHash(data)).Replace("-", "");
+        }
+
+        private static List<SBInfo> Books(BaseVendor shop)
+        {
+            return (List<SBInfo>)typeof(BaseVendor).GetProperty("SBInfos", Hidden).GetValue(shop, null);
+        }
+
+        // Sparse prepared v3 ledger. There is no evidence that this counter ever carried a pick.
+        private static void OldTools()
+        {
+            Tinker old = new Tinker();
+            try
+            {
+                List<SBInfo> books = Books(old);
+                books.Clear();
+                SBInfo tinker = new SBTinker();
+                tinker.BuyInfo.Clear();
+                GenericBuyInfo shovel = CommonStock.TinkerShovel.Stock(4);
+                shovel.Amount = 0;
+                GenericBuyInfo tongs = CommonStock.TinkerTongs.Stock(5);
+                tongs.Amount = 3;
+                tinker.BuyInfo.Add(shovel);
+                tinker.BuyInfo.Add(tongs);
+                books.Add(tinker);
+                books.Add(new SBBuyArtifacts());
+                string empty = Key(books, 0), partialKey = Key(books, 1);
+                byte[] input = Record(3, books, null);
+                byte[] output = null;
+                int hidden = 0, active = 0;
+                for (int i = 0; i < 2; ++i)
+                {
+                    Dictionary<string, Shelf> carry = Decode(old, books, input);
+                    hidden = carry == null ? 0 : carry.Count;
+                    active = 0;
+                    foreach (SBInfo book in books)
+                        active += book.BuyInfo.Count;
+                    Check(active + hidden == 2, "no unbacked imported stock");
+                    byte[] legacy = Record(3, books, carry);
+                    BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(legacy)));
+                    try
+                    {
+                        DateTime clock = DateTime.MinValue;
+                        Dictionary<string, Shelf> all = ShopShortages.Read(reader, reader.ReadInt(), null, ref clock);
+                        Check(all != null && all.Count == 2 && all[empty].Limit == 4 && all[empty].Amount == 0 &&
+                            all[partialKey].Limit == 5 && all[partialKey].Amount == 3 && clock == Prior &&
+                            reader.ReadInt() == Sentinel && reader.Position == legacy.Length, "exact old inventory");
+                    }
+                    finally { reader.Close(); }
+                    byte[] now = Record(4, books, carry);
+                    Check(output == null || Same(output, now), "repeated role import");
+                    output = now;
+                }
+                Dictionary<string, Shelf> absent = Decode(old, books, output);
+                Check(Same(output, Record(4, books, absent)), "migrated roster alignment");
+                File.WriteAllText("_lw/legacy-role.tsv", String.Join("\t", new object[] {
+                    active, hidden, 3, Fingerprint(output) }));
+            }
+            finally { old.Delete(); }
+        }
+
+        private static GenericBuyInfo PickRow()
+        {
+            GenericBuyInfo pick = null;
+            foreach (GenericBuyInfo row in tools.GetBuyInfo())
+            {
+                if (row.Type == typeof(Pickaxe))
+                {
+                    Check(pick == null, "one retail pick");
+                    pick = row;
+                }
+            }
+            Check(pick != null && pick.BasePrice == 25 && pick.MaxAmount == 1, "single ordinary tool");
+            return pick;
+        }
+
+        private static void PlaceTools()
+        {
+            FieldInfo random = typeof(Utility).GetField("m_Random", BindingFlags.Static | BindingFlags.NonPublic);
+            object held = random.GetValue(null);
+            try
+            {
+                // Same construction and placement draw as PilotCases merchant 3 on Sosaria.
+                random.SetValue(null, new Random(27103));
+                tools = new Tinker();
+                random.SetValue(null, new Random(37203));
+                tools.MoveToWorld(new Point3D(2688, 3275, 0), Map.Sosaria);
+            }
+            finally { random.SetValue(null, held); }
+            tools.Home = tools.Location;
+            tools.RangeHome = 1;
+            shopper = Seller(2689);
+            shopper.MoveToWorld(new Point3D(2689, 3275, 0), tools.Map);
+            shopper.Backpack.DropItem(new Gold(70));
+            DateTime clock = tools.LastRestock;
+            GenericBuyInfo pick = PickRow();
+            Check(pick.Amount == 1 && tools.AtCounter(shopper) && tools.CheckVendorAccess(shopper) &&
+                shopper.Backpack.FindItemByType(typeof(Pickaxe)) == null, "ordinary tool access");
+            tools.VendorBuy(shopper);
+            Serial display = pick.GetDisplayEntity().Serial;
+            Check(tools.OnBuyItems(shopper, new List<BuyItemResponse> { new BuyItemResponse(display, 1) }) &&
+                tools.LastRestock == clock && pick.Amount == 0 &&
+                shopper.Backpack.FindItemByType(typeof(Pickaxe)).Serial != display, "deplete a tool");
+            OldTools();
+        }
+
+        static partial void Roles(int index, string phase)
+        {
+            if (phase == "started")
+            {
+                if (index == 0)
+                    PlaceTools();
+                else
+                {
+                    foreach (Mobile mobile in World.Mobiles.Values)
+                    {
+                        if (mobile.GetType() == typeof(Tinker))
+                        {
+                            Check(tools == null, "unique tool merchant");
+                            tools = (Tinker)mobile;
+                        }
+                        if (mobile.GetType() == typeof(PlayerMobile) && mobile.X == 2689)
+                            shopper = (PlayerMobile)mobile;
+                    }
+                }
+            }
+            Check(tools != null && shopper != null && shopper.Account == null &&
+                (index == 0 || shopper.Map == Map.Internal), "shopper ownership");
+            Pickaxe item = shopper.Backpack.FindItemByType(typeof(Pickaxe)) as Pickaxe;
+            int purse = shopper.Backpack.GetAmount(typeof(Gold));
+            GenericBuyInfo pick = PickRow();
+            Check(pick.Amount == 0 && item != null && item.Parent == shopper.Backpack && item.UsesRemaining == 50 &&
+                purse == 45 && shopper.Backpack.GetAmount(typeof(Pickaxe)) == 1, "empty without a gift");
+            List<SBInfo> books = Books(tools);
+            int n = 0, bids = 0, quantity = 0;
+            foreach (SBInfo book in books)
+            {
+                n += book.BuyInfo.Count;
+                bids += book.SellInfo.Types.Length;
+                foreach (GenericBuyInfo row in book.BuyInfo)
+                    quantity += row.Amount;
+            }
+            byte[] snapshot = Record(4, books, null);
+            File.AppendAllText("_lw/role-save.tsv", String.Join("\t", new object[] { phase,
+                tools.Serial.Value, shopper.Serial.Value, item.Serial.Value, tools.LastRestock.Ticks, pick.MaxAmount,
+                pick.Amount, pick.BasePrice, purse, item.UsesRemaining, books.Count, n, bids, quantity,
+                Fingerprint(snapshot) }) + Environment.NewLine);
+        }
+    }
+}

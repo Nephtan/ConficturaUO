@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:35:16Z",
-  "resume": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
+  "updated": "2026-12-27T16:38:27Z",
+  "resume": "Iron-13. Run lw278 with two native saves, compare the restored role to purchase and retained iron. Continue finite demand and replenishment within the pilot.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
+      "next": "Iron-13. Run lw278 with two native saves, compare the restored role to purchase and retained iron. Continue finite demand and replenishment within the pilot.",
       "reports": [
         "E1",
         "E2",
@@ -359,7 +359,8 @@
         "Iron-9",
         "Iron-10",
         "Iron-11",
-        "Iron-12"
+        "Iron-12",
+        "Iron-13"
       ]
     },
     {
@@ -991,7 +992,8 @@
         "Iron-9",
         "Iron-10",
         "Iron-11",
-        "Iron-12"
+        "Iron-12",
+        "Iron-13"
       ]
     },
     "professionLivelihoods": {
@@ -1172,7 +1174,8 @@
         "Iron-9",
         "Iron-10",
         "Iron-11",
-        "Iron-12"
+        "Iron-12",
+        "Iron-13"
       ]
     },
     "residentExchange": {
@@ -1268,7 +1271,8 @@
         "Iron-9",
         "Iron-10",
         "Iron-11",
-        "Iron-12"
+        "Iron-12",
+        "Iron-13"
       ]
     },
     "residentHomeVendors": {
@@ -2071,7 +2075,8 @@
           "Iron-9",
           "Iron-10",
           "Iron-11",
-          "Iron-12"
+          "Iron-12",
+          "Iron-13"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2294,7 +2299,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
+      "next": "Iron-13. Run lw278 with two native saves, compare the restored role to purchase and retained iron. Continue finite demand and replenishment within the pilot.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8424,6 +8429,15 @@
       "firstChanged": 7,
       "priceChanges": 0,
       "clients": false,
+      "release": false
+    },
+    "Iron-13": {
+      "utc": "2026-12-27T16:38:27Z",
+      "summary": "One tool and two native saves",
+      "receipts": [],
+      "planned": "lw278",
+      "conditions": "--world empty --probe IronSave --seconds 8 --cold --periods 2 --cpu six --arch x86 --keep-register",
+      "candidate": "b2b7de7e",
       "release": false
     }
   }
