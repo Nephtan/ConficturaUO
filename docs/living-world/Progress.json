@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T22:20:05Z",
-  "resume": "P14-M hold. Both reviewers independently confirm the incomplete native comparison. Scout has the handback. Preserve lw298, P13/P14 and every prior stop. Await separate scope before another comparison. No activation or Umbra enrollment.",
+  "updated": "2026-12-27T22:29:26Z",
+  "resume": "P14-N offline reader correction only. Original lw298 failed. Keep the lab closed, no activation, rerun or Umbra enrollment. Request independent review of the corrected reader and retained prefix. Any native comparison requires separate scope with P13/P14 unchanged.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P14-M hold. Both reviewers independently confirm the incomplete native comparison. Scout has the handback. Preserve lw298, P13/P14 and every prior stop. Await separate scope before another comparison. No activation or Umbra enrollment.",
+      "next": "P14-N offline reader correction only. Original lw298 failed. Keep the lab closed, no activation, rerun or Umbra enrollment. Request independent review of the corrected reader and retained prefix. Any native comparison requires separate scope with P13/P14 unchanged.",
       "reports": [
         "E1",
         "E2",
@@ -397,7 +397,8 @@
         "P14-K",
         "P14-L",
         "P14-L1",
-        "P14-M"
+        "P14-M",
+        "P14-N"
       ]
     },
     {
@@ -1272,7 +1273,8 @@
         "P14-K",
         "P14-L",
         "P14-L1",
-        "P14-M"
+        "P14-M",
+        "P14-N"
       ]
     },
     "residentExchange": {
@@ -1646,7 +1648,8 @@
         "P14-K",
         "P14-L",
         "P14-L1",
-        "P14-M"
+        "P14-M",
+        "P14-N"
       ]
     },
     "restoreRollback": {
@@ -2054,10 +2057,10 @@
       "pending": {
         "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "One native comparison consumed. Both reviews confirm the early refusal. Hold for Scout. No reroll or activation.",
+        "decision": "Scout 27 December 22:24 UTC authorized offline correction only. Native attempt remains closed and incomplete. Hold for both reviews and separate scope.",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-M",
+        "study": "P14-N",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2096,16 +2099,25 @@
           "terminalTrials": 0,
           "study": "P14-M",
           "furtherLaunch": false
+        },
+        "reader": {
+          "study": "P14-N",
+          "scope": "Retained prefix and offline controls only",
+          "executed": true,
+          "nativeAuthorized": false
         }
       },
       "candidateReview": {
-        "study": "P14-M",
+        "study": "P14-N",
         "reviewed": "bdc1dccf",
         "designAndIndependent": "Both confirm lw298 is incomplete and support a narrow correction to the reader, collector and replay. Keep WATCH unresolved until genuine evidence. Only CLOSED can authorize the final save.",
         "activation": false,
-        "scope": "Failed native attempt. No terminal exposure, no new launch.",
-        "candidate": "7690773c",
-        "awaiting": []
+        "scope": "Offline correction only. Native comparison not authorized.",
+        "candidate": "See P14-N commit and LF hashes",
+        "awaiting": [
+          "design",
+          "independent"
+        ]
       }
     },
     "milestones": {
@@ -2324,7 +2336,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "One approved Umbra tinker roster. Passive and standalone verification closed. Native comparison incomplete. No activation or launch.",
+          "nextEnrollment": "One approved Umbra tinker roster. Native comparison incomplete. No activation or launch.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2573,7 +2585,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P14-M hold. Both reviewers independently confirm the incomplete native comparison. Scout has the handback. Preserve lw298, P13/P14 and every prior stop. Await separate scope before another comparison. No activation or Umbra enrollment.",
+      "next": "P14-N offline reader correction only. Original lw298 failed. Keep the lab closed, no activation, rerun or Umbra enrollment. Request independent review of the corrected reader and retained prefix. Any native comparison requires separate scope with P13/P14 unchanged.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9575,6 +9587,42 @@
         "verifiedNative": false,
         "supportsCorrection": true,
         "nextLaunch": false
+      }
+    },
+    "P14-N": {
+      "utc": "2026-12-27T22:29:26Z",
+      "summary": "Preserve a pending movement check through the reader",
+      "receipts": [],
+      "prior": "P14-M",
+      "retained": "lw298.json.gz",
+      "raw": "5eff2fe0bbca17d309554b7ac17678fb2e4acaf0dd1cc01b828cdd567b3f0b32",
+      "offlineOnly": true,
+      "check": "scripts/living-world/check_native_reader.py",
+      "ordinal": 1,
+      "reply": "WATCH",
+      "fresh": [
+        5
+      ],
+      "syntheticMotionless": "STOP",
+      "syntheticUnresolvedEnd": "STOP",
+      "syntheticReleasedEnd": "CLOSED",
+      "wrongTerminal": "STOP",
+      "phaseLabelChecks": 64,
+      "pressureBeforePoll": [
+        "queue",
+        "reserved"
+      ],
+      "originalStopsPreserved": true,
+      "launches": 0,
+      "writes": 0,
+      "activation": false,
+      "nativeVerified": false,
+      "live": false,
+      "release": false,
+      "sourceSha256Lf": {
+        "native_reservation.py": "5b5a9d9ce9ae7a2235b1a47d6d755e1573305069f10cb3261b96ea44859a1437",
+        "check_native_gate.py": "ba855883818dd0d9d7be911573778dfb32e5a8360eb722ea3bd165507bdaac4c",
+        "check_native_reader.py": "4c6ba0a232b8d2099a27cc6a9f7c44dc12a5db1b42472bf6c2b147b49b40af57"
       }
     }
   }

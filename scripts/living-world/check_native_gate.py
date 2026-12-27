@@ -101,6 +101,22 @@ def channels(event):
     assert stop == len(slices) and at == len(town)
 
 
+def replay(reader, j, parts, evidence):
+    """Match one recorded publication to the original reader state and exact reply."""
+    from native_reservation import valid_verdict
+    polls = iter(evidence["polls"])
+    reader.status = lambda: next(polls)
+    result = reader.poll(parts)
+    assert result == evidence["outcome"] and valid_verdict(j, result)
+    assert next(polls, None) is None and len(evidence["polls"]) == 2 and not reader.alarms
+    assert evidence["boot"] == reader.token and evidence["ordinal"] == j and not evidence["failed"]
+    digest = binding(reader.token, j, parts)
+    assert digest == evidence["digest"] and reader.reply == tuple(evidence["reply"])
+    if j != 7:
+        assert tuple(evidence["sent"]) == reader.reply
+    return result, digest
+
+
 def held(event):
     rejected = event["index"] == 1
     key = event["observer"]["boot"]
@@ -134,14 +150,7 @@ def held(event):
             assert index == len(dispatch) if end else after <= timer[9] <= dispatch[index][8]
         else:
             assert index == 0
-        polls = iter(evidence["polls"])
-        reader.status = lambda: next(polls)
-        result = reader.poll(parts)
-        assert result == evidence["outcome"] == ("OPEN" if not j else "CLOSED" if end else "CLEAR")
-        assert next(polls, None) is None and len(evidence["polls"]) == 2 and not reader.alarms
-        assert evidence["boot"] == key and evidence["ordinal"] == j and not evidence["failed"]
-        digest = binding(key, j, parts)
-        assert digest == evidence["digest"] and reader.reply == tuple(evidence["reply"])
+        result, digest = replay(reader, j, parts, evidence)
         assert expires == reader.reply[4] and evidence["elapsedNs"] > 0
         response = tuple(evidence["sent"])
         permit = Pending(key, j, digest, at, evidence["polls"][0][3], expires, end)

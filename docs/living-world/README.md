@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-M](ECONOMY.md#p14-m--first-native-pulse-refused-before-the-write-boundary) Both independent reviews confirm lw298 ended before its terminal comparison. Keep the lab closed, original P13/P14 binding and the approved Umbra roster held pending further scope.
+**Current checkpoint · 27 December 2026.** [P14-N](ECONOMY.md#p14-n--preserve-a-pending-movement-check-through-the-reader) The offline correction preserves WATCH and rejects stationary renewal. Native verification remains incomplete. Keep both original stops, the lab and Umbra enrollment held pending review and separate scope.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

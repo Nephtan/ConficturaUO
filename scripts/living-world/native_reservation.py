@@ -184,6 +184,19 @@ def compiler_check(lab, meta, env):
     print("Compiled all staged scripts before startup", len(files), flush=True)
 
 
+def valid_verdict(ordinal, result):
+    # An intermediate WATCH continues the same Decision. It never authorizes a write.
+    return ((ordinal == 0 and result == "OPEN") or
+            (1 <= ordinal <= 6 and result in ("CLEAR", "WATCH")) or
+            (ordinal == 7 and result == "CLOSED"))
+
+
+def reason(error):
+    if isinstance(error, RuntimeError) and re.fullmatch(r"[a-zA-Z -]{1,80}", str(error)):
+        return str(error)
+    return type(error).__name__
+
+
 class NativeReader(Publications):
     """Drain the inherited pipes independently of the host's existing socket and memory checks."""
     def __init__(self, event, env, write):
@@ -253,8 +266,8 @@ class NativeReader(Publications):
                       zip(self.last, old, parts, strict=True)), "Published bytes differ from disk")
                 result = decision.poll(parts)
                 observation.update(outcome=result, failed=decision.failed, reply=decision.reply)
-                check(result == ("OPEN" if not ordinal else "CLOSED" if ordinal == 7 else "CLEAR")
-                      and decision.digest == observation["digest"], "Native decision refused")
+                check(valid_verdict(ordinal, result) and not decision.alarms and
+                      decision.digest == observation["digest"], "Native decision refused")
                 reply = decision.reply
                 if ordinal == 7 and self.invalid:
                     # The only experimental difference. Same native save request and real approved terminal cut.
@@ -264,6 +277,7 @@ class NativeReader(Publications):
                 observation.update(sent=reply, elapsedNs=time.perf_counter_ns()-started)
                 self.completed = rows, time.monotonic_ns()
         except Exception as failure:
+            self.audit["firstRefusal"] = [ordinal, reason(failure)]
             self.error = failure
             try:
                 self.writer.write(b"STOP\n")
@@ -271,8 +285,19 @@ class NativeReader(Publications):
                 pass
 
     def sample(self, lab, folder, meta, final=False):
-        if not self.owner or final:
+        if not self.owner:
             return super().sample(lab, folder, meta, final)
+        if final:
+            try:
+                rows = super().sample(lab, folder, meta, True)
+            except Exception as failure:
+                if self.error is None:
+                    raise
+                self.audit["finalFailure"] = reason(failure)
+                raise self.error from failure
+            if self.error is not None:
+                raise self.error
+            return rows
         if self.error is not None:
             raise self.error
         current = self.completed
@@ -292,7 +317,7 @@ class NativeReader(Publications):
             if file.is_file():
                 lines = file.read_text("utf-8-sig").splitlines()
                 check(0 < len(lines) <= 1024 and all(re.fullmatch(
-                    r"(?:hold|close|\d+)(?:\t(?:[0-9]+|OPEN|CLEAR|CLOSED|mismatch|refused|expired|timeout|"
+                    r"(?:hold|close|\d+)(?:\t(?:[0-9]+|OPEN|CLEAR|WATCH|CLOSED|age|latched|mismatch|refused|expired|timeout|"
                     r"True|False)){1,14}", line) for line in lines), "Unexpected dispatch evidence")
                 self.event[name] = lines
 

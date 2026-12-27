@@ -1775,3 +1775,7 @@ lw297 failed script compilation before any observer or parent. Isolated reproduc
 lw298 at 7690773c closed incomplete. The native reader rejected ordinary WATCH at 5.307 s, before terminal injection. All four channels and both decision digests matched. Actor 5’s 32 ms reclaim had no step. Parent opening custody matched. No child save recorded and no post-refusal image. No acceptance or cold proof. Stage, owned processes and port clear. Keep P13/P14 and all holds.
 
 **2026-12-27 22:20 UTC review of P14-M.** Both reviewers confirm the incomplete result at bdc1dccf. Keep the lab closed. The review supports a narrow reader correction and retained-prefix check before any separately scoped comparison.
+
+## 2026-12-27 22:29 UTC · P14-N · Preserve a pending movement check through the reader
+
+Offline only. The corrected reader sent WATCH from retained lw298 bytes. One synthetic stationary renewal stopped on the same actor despite a 4→1 count. Unresolved end stopped. Release permitted CLOSED, then the invalid reply was refused. Replay caught a substituted CLEAR. First refusal survived the secondary completeness error. Both original guards stopped before clock queries. Eight staged sources unchanged. No native launch or write.
