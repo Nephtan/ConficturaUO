@@ -200,8 +200,41 @@ def challenge(data, cuts):
     print("Rejected", refused)
 
 
+def interrupted(data):
+    # No rollback or full settings credit. Accept only the five closed observations.
+    assert not data["success"] and data["stop"] == "Settings missing cut" and data["args"]["label"] == "lw252"
+    assert data["source"] == "deddd5eac5c1ebf66fc562e57235c1d7eb57ba32" and data["dataTree"] == ORDERED_TREE
+    boots, job = data["boots"], data["backout"]
+    assert [b["index"] for b in boots] == list(range(6)) and "legacy" not in job
+    assert boots[5]["exit"] == 0xe0434352 and not boots[5]["save"] and not boots[5]["rows"]
+    assert "vendors" not in boots[5] and "configuration" not in boots[5]
+    readers = [PRIOR, ORDERED, ORDERED, ORDERED, CURRENT, PRIOR]
+    assert job["readers"] == readers and job["staged"] == [PINS[k] for k in readers]
+    assert job["restored"] == job["parent"] == job["previousPair"] == boots[0]["pair"] == job["control"]["restored"]
+    assert job["matchedFiles"] == 43 and job["child"] == boots[1]["pair"]
+    assert [b["save"] for b in boots] == [True, True, False, False, False, False]
+    assert all(published(b) for b in boots[:2])
+    assert all(b["forceCompile"] and b["exit"] == 0xffffffff and manual_cut(b) and
+               b["configuration"]["matched"] == 91 and not b.get("forced") for b in boots[:5])
+    modes = ("parent3", "import", "v4", "import", "import")
+    cuts = [sample(b, mode, roles(data))[0] for b, mode in zip(boots[:5], modes)]
+    assert all(not difference(cuts[1], cuts[i]) for i in (2, 3))
+    assert reconcile(cuts[0], cuts[1]) == job["migration"]
+    assert reconcile(cuts[0], cuts[4]) == job["control"]["migration"]
+    gained = recover(cuts[0], cuts[4], cuts[1])
+    assert gained
+    methods = [shield(b["vendors"], armor(x)) for b, x in zip(boots, cuts)]
+    assert methods[1] == methods[2] == methods[3] == methods[4]
+    print("INCOMPLETE, no rollback read", len(gained), sum(gained.values()), "shield rows/units")
+    print("lost and gained buyers", len(methods[0]-methods[1]), len(methods[1]-methods[0]))
+    print([measurements(armor(cuts[i])) for i in (0, 4, 1)])
+
+
 if __name__ == "__main__":
     assert __debug__ and len(sys.argv) > 1
     for path in sys.argv[1:]:
         data = read(path)
+        if not data["success"]:
+            interrupted(data)
+            sys.exit(1)
         challenge(data, verify(data))

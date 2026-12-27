@@ -437,6 +437,21 @@ def check():
         assert accepts(*sterile, *flags) is not True
         checks += 1
     vendors = tuple("--world frozen --cold --probe VendorCensus --seconds 8 --cpu dual".split())
+    import catalog_backout
+    observer = (lab.here / "VendorCensus.cs.txt").read_bytes()
+    section = observer.split(b"private static void Observe(string phase)")[1].split(b"#else")[0]
+    assert b"const int last = 4;" in section and b"index == 3;" in section
+    changed = catalog_backout.census(lab, observer)
+    assert changed == observer.replace(b" || index == 3;", b";").replace(b"const int last = 4;", b"const int last = 5;")
+    assert [(m, w) for m, _, w in catalog_backout.SCHEDULE] == [
+        ("parent3", True), ("import", True), ("v4", False), ("import", False), ("import", False), ("v3", False)]
+    for wrong in (observer*2, observer.replace(b"last = 4", b"last = 5"), observer.replace(b"index == 3", b"index == 2")):
+        try:
+            catalog_backout.census(lab, wrong)
+        except RuntimeError:
+            continue
+        raise AssertionError("Unexpected catalog observer accepted")
+    checks += 6
     pair = tuple("--world frozen --cold --probe CatalogPair --seconds 8 --cpu dual --slots".split())
     assert accepts(*pair) is not True
     assert accepts(*vendors, "--slots", "--catalog-order", "forward") is not True

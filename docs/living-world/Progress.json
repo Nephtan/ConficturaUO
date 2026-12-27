@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T07:06:10Z",
-  "resume": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
+  "updated": "2026-12-27T07:12:12Z",
+  "resume": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
+      "next": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
       "reports": [
         "E1",
         "E2",
@@ -320,7 +320,8 @@
         "M1-93",
         "M1-94",
         "M1-95",
-        "M1-96"
+        "M1-96",
+        "M1-97"
       ]
     },
     {
@@ -913,7 +914,8 @@
         "M1-93",
         "M1-94",
         "M1-95",
-        "M1-96"
+        "M1-96",
+        "M1-97"
       ]
     },
     "professionLivelihoods": {
@@ -1055,7 +1057,8 @@
         "M1-93",
         "M1-94",
         "M1-95",
-        "M1-96"
+        "M1-96",
+        "M1-97"
       ]
     },
     "residentExchange": {
@@ -1507,7 +1510,8 @@
         "M1-93",
         "M1-94",
         "M1-95",
-        "M1-96"
+        "M1-96",
+        "M1-97"
       ]
     },
     "cleanShutdown": {
@@ -2058,7 +2062,8 @@
         "M1-93",
         "M1-94",
         "M1-95",
-        "M1-96"
+        "M1-96",
+        "M1-97"
       ],
       "exposure": {
         "admission": 6,
@@ -2069,7 +2074,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.",
+      "next": "M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2988,7 +2993,7 @@
       "toolReferences": "M1-89",
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
-      "catalogBackout": "M1-96",
+      "catalogBackout": "M1-97",
       "catalogCorrection": "M1-95"
     }
   },
@@ -7062,6 +7067,37 @@
         "legacy": 20,
         "current": 87
       },
+      "starts": 0,
+      "adoption": false
+    },
+    "M1-97": {
+      "utc": "2026-12-27T07:12:12Z",
+      "summary": "Incomplete sixth read and observer correction",
+      "receipts": [
+        "lw252.json.gz"
+      ],
+      "study": "M1-97",
+      "state": "failed observer, valid prefix",
+      "source": "deddd5eac5c1ebf66fc562e57235c1d7eb57ba32",
+      "raw": "ea9f1d05c22aa5c686871aef782ced40385c291b4f91b5390ac15ba622096fb3",
+      "complete": 5,
+      "attempts": 6,
+      "stop": "observer 5 > 4",
+      "newSchedule": "886a48b5c2f21d0b0c0a3275590de7c339ad09fd29bfc64f13786e16043a50c1",
+      "recovered": [
+        7,
+        54
+      ],
+      "hidden": [
+        479,
+        2922
+      ],
+      "changedBuyers": {
+        "lost": 4,
+        "entered": 7
+      },
+      "rollback": false,
+      "run": "lw253 --world frozen --cold --probe CatalogPair --cpu dual --arch x86 --seconds 8 --slots --catalog-order backout",
       "starts": 0,
       "adoption": false
     }

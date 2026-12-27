@@ -1457,3 +1457,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:06 UTC · M1-96 · Match actual import against the former seeded reader
 
 [M1-96](MINING.md#m1-96--match-actual-import-against-the-former-seeded-reader). Pinned three readers and the same 43-file predecessor. The offline projection rejected all three wrong catalog substitutions. The prior receipt and 1,098 command boundaries still pass. M1-96. Execute one ordered v3 Armorer migration comparison. Do not infer tool coverage from v4 merchants or reopen any ordinary start.
+
+## 2026-12-27 07:12 UTC · M1-97 · Incomplete sixth read and observer correction
+
+[M1-97](MINING.md#m1-97--incomplete-sixth-read-and-observer-correction). Observer rejected index 5. Keep lw252 failed with no rollback credit and seven shield rows recovered in the completed prefix. M1-97. One corrected migration comparison to finish the old-reader check. Stop on any further unresolved failure. Net draw and any new enrollment stay on hold.

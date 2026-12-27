@@ -17,7 +17,6 @@ PRIOR = "e9269f8df6df93cb428abc755ec7c68b5b5aa3a32d854be09cf1defba1d8ccb2"
 CURRENT = "e6057ffcfae3a65e9ee9f62278fbb3ccc7d815ef95489ce81d742fdda653713a"
 CSV = "docs/turn-based-combat/compatibility-register.csv"
 
-
 CONTROL = "b04b1a1d5de74c555b9f7759c789483190cacc3e"
 ORDERED_TREE = "1cb16a5062c18e140eb8b50713b30c10c0c6489b"
 ORDERED = "98d02b6ee421d011d344f8a0ef55766f83c70a70aa155cf20bc633c5a63f1171"
@@ -29,6 +28,19 @@ LEGACY_PAIR = ("355d7ebf8e4cb46f367428de642797edc8d39dd09f8867884bbf94dbeee46596
 PINS = {PRIOR: [PRIOR, *LEGACY_PAIR], CURRENT: [CURRENT, *LEGACY_PAIR],
         ORDERED: [ORDERED, "fcaa5664001ced58b604df14ffb0b128eec093c386e9822c3dfc4608420abfb3",
                   "8232a655710703b3dcf4fdb38dad328d6b857037c628de83c255a5bbc1005969"]}
+SCHEDULE = (("parent3", PRIOR, True), ("import", ORDERED, True), ("v4", ORDERED, False),
+            ("import", ORDERED, False), ("import", CURRENT, False), ("v3", PRIOR, False))
+
+
+def census(lab, raw):
+    # Only this comparison has a sixth boot. Keep ordinary five-boot forks untouched.
+    tests = " || ".join("index == " + str(i) for i, (_, _, write) in enumerate(SCHEDULE) if write)
+    for old, new in ((b"bool writing = index == 0 || index == 1 || index == 3;",
+                      ("bool writing = " + tests + ";").encode()),
+                     (b"const int last = 4;", ("const int last = %d;" % (len(SCHEDULE)-1)).encode())):
+        lab.require(raw.count(old) == 1, "Census schedule")
+        raw = raw.replace(old, new)
+    return raw
 
 
 def archive(lab, source, pin):
@@ -70,9 +82,7 @@ def install(lab, meta):
         lab.require(raw.count(site) == count, "Census scope")
         raw = raw.replace(site, b"(!ShopCatalog.Applies(shop) && shop.GetType() != typeof(Armorer))")
         if name == "VendorCensus":
-            site = b"bool writing = index == 0 || index == 1 || index == 3;"
-            lab.require(raw.count(site) == 1, "Census schedule")
-            raw = raw.replace(site, b"bool writing = index == 0 || index == 1;")
+            raw = census(lab, raw)
         lab.atomic(f, raw)
         meta["probes"][name] = lab.sha(f)
     select(lab, PREVIOUS, PRIOR)
@@ -118,6 +128,7 @@ def compare(lab, args, meta, env):
     control = report["control"]
 
     def launch(mode, start, write=False, digest=ORDERED):
+        lab.require(SCHEDULE[len(meta["boots"])] == (mode, digest, write), "Unregistered catalog opening")
         lab.require(lab.verify_pair() == start and (digest == ORDERED or
                     (not write and start == parent.pair and stage_files(lab) == parent.hashes)), "Wrong generation")
         proof = {PRIOR: meta, ORDERED: report, CURRENT: control}[digest]
