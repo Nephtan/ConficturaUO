@@ -1,0 +1,157 @@
+// Standalone local component. No server references, timer, commands or world access.
+using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+
+namespace LW
+{
+    internal sealed class ReservationExchange
+    {
+        private const int Interval = 5000;
+        private static readonly int[] Bounds = { 2048, 256, 65536, 65536 };
+        private readonly string boot;
+        private readonly Stream input, output;
+        private readonly Func<long> elapsed, utc;
+        private int next;
+        private bool stopped, closed;
+
+        internal ReservationExchange(string identity, Stream replies, Stream requests,
+            Func<long> milliseconds, Func<long> utcTicks)
+        {
+            boot = identity;
+            input = replies;
+            output = requests;
+            elapsed = milliseconds;
+            utc = utcTicks;
+        }
+
+        // Only the thread owning the publication may call this. Any error closes the boot.
+        internal string Submit(int ordinal, byte[][] parts, bool terminal, long stamp, long expiry, Action advance)
+        {
+            if (stopped || closed || ordinal != next || ordinal > 97)
+            {
+                stopped = true;
+                return "latched";
+            }
+            stopped = true;
+            Pending request = new Pending(this, ordinal, parts);
+            long remaining = stamp + Interval - elapsed();
+            if (remaining <= 0 || remaining > Interval)
+                return "age";
+
+            // A stuck pipe can block writes as well as reads. Bound the entire exchange.
+            using (ManualResetEvent done = new ManualResetEvent(false))
+            {
+                if (!ThreadPool.QueueUserWorkItem(request.Transfer, done) || !done.WaitOne((int)remaining))
+                    return "timeout";
+            }
+            string answer = request.Reply;
+            if (answer == null || answer == "STOP")
+                return "refused";
+            string[] row = answer.Split('\t');
+            if (row.Length != 5 || row[0] != boot || row[1] != ordinal.ToString() ||
+                row[2] != request.Digest || row[4] != expiry.ToString() ||
+                !(terminal ? row[3] == "CLOSED" : ordinal == 0 ? row[3] == "OPEN" :
+                    row[3] == "CLEAR" || row[3] == "WATCH"))
+                return "mismatch";
+
+            // The consumer can have answered before a lease expired in transit.
+            ReleasedMs = elapsed();
+            ReleasedUtc = utc();
+            if (ReleasedMs < request.LastMs || ReleasedMs - stamp >= Interval ||
+                ReleasedUtc < request.LastUtc || (expiry > 0 && ReleasedUtc >= expiry))
+                return "expired";
+            advance();
+            ++next;
+            closed = terminal;
+            stopped = false;
+            return row[3];
+        }
+
+        internal long ReleasedMs, ReleasedUtc;
+        private sealed class Pending
+        {
+            private readonly ReservationExchange gate;
+            private readonly string id;
+            private readonly byte[][] data;
+            internal string Digest, Reply;
+            internal long LastMs, LastUtc;
+
+            internal Pending(ReservationExchange owner, int ordinal, byte[][] parts)
+            {
+                gate = owner;
+                id = owner.boot + "\t" + ordinal;
+                data = parts;
+                owner.ReleasedMs = owner.ReleasedUtc = 0;
+            }
+
+            private void Send(string text)
+            {
+                byte[] bytes = Encoding.ASCII.GetBytes(text + "\n");
+                gate.output.Write(bytes, 0, bytes.Length);
+            }
+
+            private string Read()
+            {
+                StringBuilder text = new StringBuilder();
+                while (text.Length < 144)
+                {
+                    int b = gate.input.ReadByte();
+                    if (b == 10)
+                        return text.ToString();
+                    if (b != 9 && (b < 32 || b > 126))
+                        throw new InvalidDataException();
+                    text.Append((char)b);
+                }
+                throw new InvalidDataException();
+            }
+
+            // No game objects cross this boundary. Only the sealed bytes and clocks are visible.
+            internal void Transfer(object signal)
+            {
+                try
+                {
+                    if (data.Length != Bounds.Length)
+                        return;
+                    using (MemoryStream envelope = new MemoryStream())
+                    using (BinaryWriter writer = new BinaryWriter(envelope))
+                    using (SHA256 hash = SHA256.Create())
+                    {
+                        writer.Write(Encoding.ASCII.GetBytes(id + "\n"));
+                        for (int i = 0; i < data.Length; ++i)
+                        {
+                            if (data[i].Length > Bounds[i])
+                                return;
+                            writer.Write(data[i].Length);
+                            writer.Write(data[i]);
+                        }
+                        byte[] bytes = envelope.ToArray();
+                        Digest = BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+                        Send(id + "\t" + Digest + "\t" + bytes.Length);
+                        gate.output.Write(bytes, 0, bytes.Length);
+                    }
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        if (Read() != "?")
+                            return;
+                        LastMs = gate.elapsed();
+                        LastUtc = gate.utc();
+                        Send(id + "\t" + LastMs + "\t" + LastUtc + "\t" + Digest);
+                    }
+                    Reply = Read();
+                }
+                catch (Exception)
+                {
+                    Reply = null;
+                }
+                finally
+                {
+                    try { ((ManualResetEvent)signal).Set(); }
+                    catch (ObjectDisposedException) { } // A timed-out boot has already stopped.
+                }
+            }
+        }
+    }
+}

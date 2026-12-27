@@ -1753,3 +1753,7 @@ The incremental decoder matched all 1,610 measured frames and 99 synthetic cases
 ## 2026-12-27 21:36 UTC · P14-I · Bind all four appends and recheck at release
 
 Both reviews supported the offline cursor only. Fixed the equal-count slice objection and producer-side expiry race in the model. All 103 same-count substitutions, including four equal-byte cases, were distinguishable. Matched reply required once at release. No further lab launch. Await scope through Scout for a real exchange.
+
+## 2026-12-27 21:47 UTC · P14-J · Lock a standalone producer check
+
+One standalone component verification under the existing approval. Eleven synthetic cases in one process, no server or ordinary launch. Check the locked controls and stop at the evidence handback for any separate integration dependency.

@@ -1,0 +1,86 @@
+// Offline synthetic driver. "Save" is an append to a disposable marker file.
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Threading;
+
+namespace LW
+{
+    internal static class ExchangeProof
+    {
+        private static int Main(string[] args)
+        {
+            Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
+            if (args.Length != 2 || IntPtr.Size != 4 || File.Exists("markers"))
+                return 2;
+            using (Stream input = new AnonymousPipeClientStream(PipeDirection.In, args[0]))
+            using (Stream output = new AnonymousPipeClientStream(PipeDirection.Out, args[1]))
+            using (BinaryReader frames = new BinaryReader(File.OpenRead("synthetic.bin")))
+            {
+                Console.WriteLine("{0}\t{1}\t{2}", Stopwatch.Frequency, IntPtr.Size, Environment.Version);
+                int count = frames.ReadInt32();
+                if (count < 1 || count > 16)
+                    return 3;
+                for (int i = 0; i < count; ++i)
+                    Run(frames, input, output);
+                return frames.BaseStream.Position == frames.BaseStream.Length ? 0 : 4;
+            }
+        }
+
+        private static void Run(BinaryReader frames, Stream input, Stream output)
+        {
+            string boot = Encoding.ASCII.GetString(frames.ReadBytes(24));
+            int count = frames.ReadInt32(), advanced = 0, saved = 0;
+            long stamp = 0, anchor = 0, begin = 0;
+            if (count < 1 || count > 98)
+                throw new InvalidDataException();
+            // Synthetic intervals between publications. During each hold use real elapsed and UTC deltas.
+            ReservationExchange gate = new ReservationExchange(boot, input, output,
+                delegate { return stamp + (Stopwatch.GetTimestamp() - begin) * 1000 / Stopwatch.Frequency; },
+                delegate { return 638000000000000000L + stamp * 10000 + (DateTime.UtcNow.Ticks - anchor); });
+
+            for (int n = 0; n < count; ++n)
+            {
+                stamp = frames.ReadInt64();
+                long expiry = frames.ReadInt64();
+                bool end = frames.ReadBoolean();
+                byte[][] data = new byte[4][];
+                for (int j = 0; j < data.Length; ++j)
+                {
+                    int length = frames.ReadInt32();
+                    if (length < 0 || length > 65536)
+                        throw new InvalidDataException();
+                    data[j] = frames.ReadBytes(length);
+                    if (data[j].Length != length)
+                        throw new EndOfStreamException();
+                }
+                long crossed = 0;
+                Action resume = delegate
+                {
+                    crossed = Stopwatch.GetTimestamp();
+                    if (end)
+                    {
+                        File.AppendAllText("markers", boot + "\n");
+                        ++saved;
+                    }
+                    else
+                        ++advanced;
+                };
+                anchor = DateTime.UtcNow.Ticks;
+                begin = Stopwatch.GetTimestamp();
+                string verdict = gate.Submit(n, data, end, stamp, expiry, resume);
+                long finish = Stopwatch.GetTimestamp();
+                string repeat = "-";
+                if (n == count - 1)
+                    repeat = gate.Submit(n, data, end, stamp, expiry, resume);
+                Console.WriteLine(String.Join("\t", new object[] { boot, n, verdict, advanced, saved,
+                    anchor, DateTime.UtcNow.Ticks, begin, crossed, finish, gate.ReleasedMs, gate.ReleasedUtc, repeat }));
+                if (n + 1 < count && (end || advanced != n + 1))
+                    throw new InvalidDataException("No further input after a refusal");
+            }
+        }
+    }
+}
