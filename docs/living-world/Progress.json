@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T08:07:27Z",
-  "resume": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
+  "updated": "2026-12-27T08:17:25Z",
+  "resume": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
+      "next": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
       "reports": [
         "E1",
         "E2",
@@ -329,7 +329,8 @@
         "M1-102",
         "M1-103",
         "M1-104",
-        "M1-105"
+        "M1-105",
+        "M1-106"
       ]
     },
     {
@@ -931,7 +932,8 @@
         "M1-102",
         "M1-103",
         "M1-104",
-        "M1-105"
+        "M1-105",
+        "M1-106"
       ]
     },
     "professionLivelihoods": {
@@ -1082,7 +1084,8 @@
         "M1-102",
         "M1-103",
         "M1-104",
-        "M1-105"
+        "M1-105",
+        "M1-106"
       ]
     },
     "residentExchange": {
@@ -1150,7 +1153,8 @@
         "M1-90",
         "M1-91",
         "M1-104",
-        "M1-105"
+        "M1-105",
+        "M1-106"
       ]
     },
     "residentHomeVendors": {
@@ -2103,7 +2107,8 @@
         "M1-102",
         "M1-103",
         "M1-104",
-        "M1-105"
+        "M1-105",
+        "M1-106"
       ],
       "exposure": {
         "admission": 6,
@@ -2114,7 +2119,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.",
+      "next": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3042,7 +3047,8 @@
       "priorFirstBreak": {
         "series": "M1-68",
         "text": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six."
-      }
+      },
+      "customerCosts": "M1-106"
     }
   },
   "failedRevisions": {
@@ -7429,6 +7435,53 @@
       ],
       "adopted": false,
       "ordinaryStarts": 0
+    },
+    "M1-106": {
+      "utc": "2026-12-27T08:17:25Z",
+      "summary": "What the paid shields actually covered",
+      "receipts": [],
+      "source": "37528dd310c6680205ac2171926581b59a026c61",
+      "receiptsReused": [
+        "lw242",
+        "lw243"
+      ],
+      "paths": [
+        "lw242 immediate",
+        "lw242 prepared",
+        "lw243 immediate"
+      ],
+      "liquid": [
+        -36,
+        -85,
+        -43
+      ],
+      "allocatedShieldGains": [
+        "11399/275",
+        "15118/275",
+        "1272/59"
+      ],
+      "failed": [
+        3,
+        7,
+        0
+      ],
+      "unpaidPieces": [
+        4,
+        11,
+        7
+      ],
+      "charged": [
+        22,
+        43,
+        19
+      ],
+      "lostHalfIngots": [
+        65,
+        115,
+        42
+      ],
+      "rejected": 13,
+      "adopted": false
     }
   }
 }

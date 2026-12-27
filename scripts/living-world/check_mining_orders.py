@@ -65,10 +65,93 @@ def customers(proof, work, cold, expected):
         assert debits == [(3, Fraction(1, 2)), (1, Fraction(1, 2))]
         frame = next(f for f in samples(rows(work[3])) if 82074 < f["ms"] < 87483)
         assert frame["lots"][1073756543][3:6] == ("Listing", "1", "2")
+        assert [(x["item"], x["source"], x["consumed"]) for x in sample["inputs"]] == [
+            (1073756543, "peer", 1), (1073756253, "shop/Training", 2)]
+        assert failed["allocatedIronAndTools"] + sample["allocatedIronAndTools"] == 2 + 10 + Fraction(26, 55)
+        assert not {1073756543, 1073756253}.intersection(cold["lots"])
+        assert [row[1:6] for row in work[-1]["book"]["people"]["530"]["live"]
+                if row[3] in (1073756543, 1073756253)] == [
+            ["Listing", 521, 1073756543, 4, 2], ["Training", 65610, 1073756253, 2, 10]]
     elif expected == -43:
         assert sales == [(65609, 17, 8), (65609, 21, 8)]
         assert (outgoing["Training"], outgoing["Recovery"], listings) == (55, 17, 18)
     return sales
+
+
+def closing_costs(proof, work, cold):
+    """Partition every smith charge once across paid, failed, stored and remaining inputs."""
+    money = work[-1]["book"]["people"]["530"]
+    flow = Counter({kind: record[1] for kind, record in money["total"].items()})
+    for _, kind, _, _, _, gold, tax, _ in money["live"]:
+        assert tax == 0
+        flow[kind] += gold
+    assert set(flow) == {"Grant", "Listing", "Sale", "Practice", "Training", "Recovery", "Deposit"}
+    balance = cold["people"][530]
+    net = flow["Sale"] + flow["Recovery"] - flow["Listing"] - flow["Training"] - flow["Practice"]
+    assert flow["Recovery"] <= flow["Training"] and flow["Deposit"] == balance["bank"]
+    assert net == balance["cash"] + balance["bank"] - flow["Grant"] == proof["throughLastSave"][530]["netEarned"]
+
+    events = [v for b in work for v in rows(b) if v[2:3] == ["530"]]
+    tools = [v for v in events if v[1] == "cash" and v[3:5] == ["after", "Practice"]]
+    assert [v[7] for v in tools] == ["Tongs", "Shovel"] and sum(int(v[9]) for v in tools) == flow["Practice"]
+    unused = Fraction()
+    for v in tools:
+        bag = cold["assets"][int(v[6])]
+        assert bag[:2] == ("530", "pack") and bag[3] == v[7]
+        unused += Fraction(int(bag[-1]) * int(v[9]), int(v[15]))
+    hits = [r for r in events if r[1] == "swing" and r[10] == "False"]
+    assert all(r[3] == tools[1][6] and int(r[4]) == int(r[5]) + 1 for r in hits)
+    assert all(r[4] == r[5] for r in events if r[1] == "swing" and r[10] != "False")
+    demand = proof["consumedBySmith"]
+    ore = demand["extraction"]
+    assert not demand["openIron"] and not ore["rawSales"] and not demand["gaps"]
+    charges = [(b["index"], j) for b in work for j, v in enumerate(rows(b))
+               if v[1:3] == ["swing", "530"] and v[10] == "False"]
+    used = [x[:2] for s in ore["ingots"] + list(ore["remainingOre"].values()) for x in s["charged"]]
+    assert sorted(used) == sorted(charges)
+    fragment = sum(s["wear"] for s in ore["remainingOre"].values())
+    assert all((s["n"], s["art"]) == (1, 0x19B7) for s in ore["remainingOre"].values())
+    lost = sum(s["loss"] for s in ore["remainingOre"].values()) + sum(s["lostHalfIngots"] for s in ore["ingots"])
+    # All of these smiths' charged yields were single large iron. Loss is in half ingots.
+    births = [v for v in events if v[1] == "made" and v[7] == "Gather"]
+    assert len(births) == len(hits) and all(v[4:7] == ["IronOre", "1", "6585"] for v in births)
+    assert 4*len(hits) == lost + 2*demand["acquired"]["own"] + len(ore["remainingOre"])
+
+    costs, count, consumed, proceeds, held = Counter(), Counter(), Counter(), Counter(), set()
+    basis = Counter()
+    assert len(demand["attempts"]) == len(proof["projects"])
+    for a, job in zip(demand["attempts"], proof["projects"]):
+        assert a["state"] == "end" and a["wearUnits"] == 1 and a["tool"] == int(tools[0][6])
+        assert (a["boot"], a["ms"], a["completed"]) == (job["boot"], job["ms"], job.get("output"))
+        item, payment = a["completed"], a["settlement"]
+        if payment:
+            kind = payment["kind"]
+            assert (kind, job["classification"]) in (("Sale", "Craft"), ("Recovery", "Sample"))
+            assert payment["item"] == item and payment["actor"] == 530 and payment["units"] == 1
+            proceeds[kind] += payment["paid"]
+        elif item:
+            assert item not in held and cold["assets"][item][:2] == ("530", "bank")
+            assert cold["lots"][item][3] == job["classification"]
+            held.add(item)
+            kind = "held" + job["classification"]
+        else:
+            assert a["inputs"]
+            kind = "failure"
+        charge = Fraction(int(tools[0][9]), int(tools[0][15]))
+        for x in a["inputs"]:
+            consumed[x["source"]] += x["consumed"]
+            basis[x["source"]] += x["basis"] * x["consumed"]
+            charge += x["basis"] * x["consumed"]
+        assert charge == a["allocatedIronAndTools"]
+        count[kind] += 1
+        costs[kind] += a["allocatedIronAndTools"]
+    assert held == {k for k, v in cold["lots"].items() if v[0] == "530" and v[3] in ("Sample", "Craft")}
+    assert consumed == demand["acquired"] and proceeds == {k: flow[k] for k in ("Sale", "Recovery")}
+    assert basis["peer"] == flow["Listing"] and basis["shop/Training"] == flow["Training"]
+    assert basis["own"] + fragment == Fraction(len(hits) * int(tools[1][9]), int(tools[1][15]))
+    assert sum(costs.values()) + unused + fragment == flow["Listing"] + flow["Practice"] + flow["Training"]
+    return dict(net=net, charged=len(hits), lostHalfIngots=lost, count=count, unspent=str(unused), fragment=str(fragment),
+                cost={k: str(x) for k, x in costs.items()}, shieldsLessAllocatedInputs=str(flow["Sale"]-costs["Sale"]))
 
 
 def cost_references(proof, work, cold):
@@ -179,6 +262,7 @@ def enrollment(trial):
     expected = -43 if trial["args"]["label"] == "lw243" else (-85 if work[3]["prepared"] else -36)
     buyers = customers(proof, work, cold, expected)
     return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
+                workshop=closing_costs(proof, work, cold),
                 shieldPayments=buyers, toolCosts=cost_references(proof, work, cold) if expected == -85 else None,
                 prior=sorted(leftovers), charges=m["charged"], notices=published)
 

@@ -1493,3 +1493,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:07 UTC · M1-105 · Seven units exclude the shield before price
 
 [M1-105](MINING.md#m1-105--seven-units-exclude-the-shield-before-price). Existing observer matched seven decisions. Four actual fixture quotes, zero inferred historical bids. All 1,010 miner price calls matched tool cost. M1-105. Trace lw242 failed paid input into the next sample under current rules. No combination change or new enrollment. Retain 1/2 prepared only, P13/P14 and all holds.
+
+## 2026-12-27 08:17 UTC · M1-106 · What the paid shields actually covered
+
+[M1-106](MINING.md#m1-106--what-the-paid-shields-actually-covered). Reconciled both workshop ledgers and each remaining charge. Paid shield margins positive, all three paths cash-negative. Failed spike and sample purchased costs survived. M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.
