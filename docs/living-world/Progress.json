@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T06:49:50Z",
-  "resume": "M1-93. Isolate a v3-only correction for provably active mining counters. Keep unidentified terms, unrelated roles, clocks, buyer decisions and enrollment unchanged. Net draw awaits Jeremy.",
+  "updated": "2026-12-27T06:59:42Z",
+  "resume": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-93. Isolate a v3-only correction for provably active mining counters. Keep unidentified terms, unrelated roles, clocks, buyer decisions and enrollment unchanged. Net draw awaits Jeremy.",
+      "next": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
       "reports": [
         "E1",
         "E2",
@@ -317,7 +317,8 @@
         "M1-90",
         "M1-91",
         "M1-92",
-        "M1-93"
+        "M1-93",
+        "M1-94"
       ]
     },
     {
@@ -907,7 +908,8 @@
         "M1-90",
         "M1-91",
         "M1-92",
-        "M1-93"
+        "M1-93",
+        "M1-94"
       ]
     },
     "professionLivelihoods": {
@@ -1046,7 +1048,8 @@
         "M1-90",
         "M1-91",
         "M1-92",
-        "M1-93"
+        "M1-93",
+        "M1-94"
       ]
     },
     "residentExchange": {
@@ -1495,7 +1498,8 @@
         "M1-87",
         "M1-88",
         "M1-92",
-        "M1-93"
+        "M1-93",
+        "M1-94"
       ]
     },
     "cleanShutdown": {
@@ -2043,7 +2047,8 @@
         "M1-90",
         "M1-91",
         "M1-92",
-        "M1-93"
+        "M1-93",
+        "M1-94"
       ],
       "exposure": {
         "admission": 6,
@@ -2054,7 +2059,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-93. Isolate a v3-only correction for provably active mining counters. Keep unidentified terms, unrelated roles, clocks, buyer decisions and enrollment unchanged. Net draw awaits Jeremy.",
+      "next": "M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2973,7 +2978,8 @@
       "toolReferences": "M1-89",
       "termsProbe": "M1-90",
       "priceDecision": "M1-91",
-      "catalogBackout": "M1-93"
+      "catalogBackout": "M1-93",
+      "catalogCorrection": "M1-94"
     }
   },
   "failedRevisions": {
@@ -6967,6 +6973,39 @@
       "legacyAdded": 2735,
       "adoption": false,
       "starts": 0
+    },
+    "M1-94": {
+      "utc": "2026-12-27T06:59:42Z",
+      "summary": "Preserve confirmed mining shelves on first import",
+      "receipts": [],
+      "state": "registered",
+      "study": "M1-94",
+      "scope": [
+        "SBAxeWeapon",
+        "SBMiner",
+        "SBBlacksmith",
+        "SBMetalShields"
+      ],
+      "history": [
+        140,
+        142,
+        245,
+        250
+      ],
+      "required": 179,
+      "active": [
+        88,
+        98,
+        86,
+        88
+      ],
+      "projectionOnly": [
+        50,
+        25
+      ],
+      "run": "lw251 --world empty --probe CatalogCases --seconds 8 --cpu six --arch x86 --keep-register",
+      "starts": 0,
+      "authority": "mining dependency migration only"
     }
   }
 }

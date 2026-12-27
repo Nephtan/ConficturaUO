@@ -133,7 +133,7 @@ namespace Server.Mobiles
             // The initial terms of legacy shops were never saved. Use one stable
             // initialization per serial. A new shop or an actual restock still
             // uses the original draws. The v4 stream supplies the terms itself.
-            using (new StockRoll(shop.Serial.Value))
+            using (StockRoll roll = new StockRoll(shop.Serial.Value, version == 3))
             {
                 if (version < 3)
                 {
@@ -141,9 +141,13 @@ namespace Server.Mobiles
                     return ShopShortages.Read(reader, version, books, ref lastRestock);
                 }
 
-                Dictionary<string, ShopShortages.Shelf> ledger = ShopShortages.Read(reader, 3, null, ref lastRestock);
+                Dictionary<string, ShopShortages.Shelf> ledger =
+                    ShopShortages.Read(reader, 3, null, ref lastRestock, roll.Order);
                 if (version == 3)
+                {
                     shop.InitSBInfo();
+                    roll.Order.Resolve(ledger, books);
+                }
                 else
                     Read(reader, books);
                 return ShopShortages.Restore(ledger, books, version == 3);
@@ -156,14 +160,19 @@ namespace Server.Mobiles
     internal sealed class StockRoll : IDisposable
     {
         [ThreadStatic]
-        private static System.Random m_Import;
+        private static StockRoll m_Import;
 
-        private readonly System.Random m_Previous;
+        private readonly StockRoll m_Previous;
+        private readonly System.Random m_Draw;
+        internal readonly ShopShortages.LegacyOrder Order;
 
-        internal StockRoll(int serial)
+        internal StockRoll(int serial, bool recover)
         {
             m_Previous = m_Import;
-            m_Import = new System.Random(serial);
+            m_Draw = new System.Random(serial);
+            if (recover)
+                Order = new ShopShortages.LegacyOrder();
+            m_Import = this;
         }
 
         public void Dispose()
@@ -171,16 +180,30 @@ namespace Server.Mobiles
             m_Import = m_Previous;
         }
 
+        // An omitted v3 candidate occupies its authored position only during import.
+        // Never draw a quantity for it or publish it without a witnessed shelf.
+        internal static void OptionalStock(List<GenericBuyInfo> rows, bool chosen, Type product, int price,
+            int art, Type requiredAfter)
+        {
+            ShopShortages.LegacyOrder order = m_Import == null ? null : m_Import.Order;
+            if (!chosen && order == null)
+                return;
+            GenericBuyInfo row = new GenericBuyInfo(product, price, chosen ? Random(1, 15) : 0, art, 0);
+            rows.Add(row);
+            if (order != null)
+                order.Following.Add(row, requiredAfter);
+        }
+
         internal static int Random(int count)
         {
-            return m_Import == null ? Utility.Random(count) : m_Import.Next(count);
+            return m_Import == null ? Utility.Random(count) : m_Import.m_Draw.Next(count);
         }
 
         internal static int Random(int first, int count)
         {
             if (m_Import == null)
                 return Utility.Random(first, count);
-            return count == 0 ? first : count > 0 ? first + m_Import.Next(count) : first - m_Import.Next(-count);
+            return count == 0 ? first : count > 0 ? first + m_Import.m_Draw.Next(count) : first - m_Import.m_Draw.Next(-count);
         }
 
         internal static int RandomMinMax(int min, int max)
@@ -188,17 +211,17 @@ namespace Server.Mobiles
             if (m_Import == null)
                 return Utility.RandomMinMax(min, max);
             int first = Math.Min(min, max);
-            return min == max ? min : first + m_Import.Next(Math.Max(min, max) - first + 1);
+            return min == max ? min : first + m_Import.m_Draw.Next(Math.Max(min, max) - first + 1);
         }
 
         internal static bool RandomBool()
         {
-            return m_Import == null ? Utility.RandomBool() : m_Import.Next(2) == 0;
+            return m_Import == null ? Utility.RandomBool() : m_Import.m_Draw.Next(2) == 0;
         }
 
         internal static int RandomList(params int[] choices)
         {
-            return m_Import == null ? Utility.RandomList(choices) : choices[m_Import.Next(choices.Length)];
+            return m_Import == null ? Utility.RandomList(choices) : choices[m_Import.m_Draw.Next(choices.Length)];
         }
 
         internal static int RandomDyedHue()

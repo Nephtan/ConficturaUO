@@ -184,6 +184,22 @@ namespace LW
 
             // A v3 writer had no active flag. A previously unseen retail key must
             // not be supplied as a side effect of migration.
+            // Use one unconditional entry for the one-key record. OrderedShelf
+            // separately tests an optional entry without its required neighbor.
+            Type required = vendor is Miner ? typeof(Shovel) : vendor is Armorer ? typeof(MetalShield) :
+                vendor is Blacksmith ? typeof(SmithHammer) : typeof(WarAxe);
+            int offset = 0;
+            foreach (SBInfo book in books)
+            {
+                int at = book.BuyInfo.FindIndex(delegate(GenericBuyInfo x) { return x.Type == required; });
+                if (at >= 0)
+                {
+                    offset += at;
+                    break;
+                }
+                offset += book.BuyInfo.Count;
+            }
+            key = Key(books, offset);
             byte[] partial = Encode(delegate(BinaryFileWriter w)
             {
                 w.Write(3);
@@ -299,6 +315,117 @@ namespace LW
             Decode(merchant, books, current);
         }
 
+        private static readonly List<string> OrderLog = new List<string>();
+
+        private static void OrderedShelf(BaseVendor shop, List<SBInfo> books, Type family, Type product,
+            int price, int art, Type following)
+        {
+            int start = Checks;
+            byte[] empty = Encode(delegate(BinaryFileWriter w) { w.Write(0); });
+            Decode(shop, books, empty);
+            SBInfo book = books.Find(delegate(SBInfo b) { return b.GetType() == family; });
+            if (book == null)
+                return;
+            typeof(Utility).GetField("m_Random", BindingFlags.Static | BindingFlags.NonPublic)
+                .SetValue(null, new Random(31991));
+
+            // Use complete seeded terms as an independent oracle, changing only this one
+            // known row. Preserve even the adjacent optional LargeBattleAxe if present.
+            List<GenericBuyInfo> rows = book.BuyInfo;
+            int rolled = rows.RemoveAll(delegate(GenericBuyInfo x) { return x.Type == product; });
+            int at = rows.FindIndex(delegate(GenericBuyInfo x) { return x.Type == following; });
+            Check(at >= 0 && rolled <= 1, "unconditional successor");
+            if (family == typeof(SBAxeWeapon) && at > 0 && rows[at - 1].Type == typeof(LargeBattleAxe))
+                --at;
+            GenericBuyInfo line = new GenericBuyInfo(product, price, 9, art, 0);
+            rows.Insert(at, line);
+            string key = Key(new List<SBInfo> { book }, at);
+            List<SBInfo> source = new List<SBInfo>(books);
+            int rejected = 0;
+            DateTime clock = DateTime.Now.AddMinutes(-1);
+            Dictionary<string, Shelf> carry;
+            foreach (int amount in new int[] { 0, 9, 3 })
+            {
+                line.Amount = amount;
+                byte[] prior = Record(3, source, null);
+                byte[] expected = Record(4, source, null);
+                for (int turn = 0; turn < 3; ++turn)
+                {
+                    carry = Decode(shop, books, turn == 1 ? expected : prior);
+                    Check(carry == null && Same(expected, Record(4, books, carry)), "v3 membership or terms");
+                }
+            }
+            byte[] fresh = Encode(delegate(BinaryFileWriter w)
+            {
+                w.Write(3);
+                ShopShortages.Write(w, source, null, clock);
+            });
+            Dictionary<string, Shelf> hidden = new Dictionary<string, Shelf>();
+            hidden.Add(key, new Shelf(9, 3));
+            try
+            {
+                Decode(shop, books, Record(3, source, hidden));
+                throw new InvalidOperationException("repeated stock key");
+            }
+            catch (InvalidDataException) { ++rejected; }
+            Check(rejected == 1, "duplicate accepted");
+            Dictionary<string, Shelf> second = new Dictionary<string, Shelf>();
+            second.Add(key + ".1", new Shelf(5, 1));
+            carry = Decode(shop, books, Record(3, source, second));
+            Check(carry != null && carry.Count == 2 && carry[key].Amount == 3 &&
+                carry[key + ".1"].Amount == 1, "repeated variant treated as unique");
+            rows.RemoveAt(at);
+            Check(Decode(shop, books, Record(3, source, null)) == null &&
+                Same(Record(4, source, null), Record(4, books, null)), "absent shelf supplied");
+            foreach (Shelf held in new Shelf[] { new Shelf(9, 3), new Shelf(-1, 4) })
+            {
+                hidden[key] = held;
+                byte[] expected = Record(4, source, hidden);
+                carry = Decode(shop, books, Record(3, source, hidden));
+                Check(carry != null && Same(expected, Record(4, books, carry)), "hidden became active");
+                carry = Decode(shop, books, expected);
+                Check(carry != null && Same(expected, Record(4, books, carry)), "hidden cold");
+            }
+
+            // Without the expected successor the observation is ambiguous.
+            rows.RemoveAll(delegate(GenericBuyInfo x) { return x.Type == following; });
+            rows.Insert(at, line);
+            carry = Decode(shop, books, Record(3, source, null));
+            rows.RemoveAt(at);
+            hidden[key] = new Shelf(9, 3);
+            Check(carry != null && Same(Record(4, source, hidden), Record(4, books, carry)), "missing successor");
+            Check(Utility.Random(1000000) == new Random(31991).Next(1000000), "v3 advanced world RNG");
+            PlayerMobile buyer = Seller(2681);
+            try
+            {
+                shop.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+                buyer.Backpack.DropItem(new Gold(500));
+                BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(fresh)));
+                try
+                {
+                    int version = reader.ReadInt();
+                    typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, version });
+                    Check(version == 3 && reader.ReadInt() == Sentinel && reader.Position == fresh.Length, "framing");
+                }
+                finally { reader.Close(); }
+                Check(shop.AtCounter(buyer) && shop.CheckVendorAccess(buyer), "access");
+                shop.VendorBuy(buyer);
+                book = books.Find(delegate(SBInfo b) { return b.GetType() == family; });
+                GenericBuyInfo stock = book.BuyInfo[at];
+                Check(shop.LastRestock == clock && stock.Type == product && stock.BasePrice == price &&
+                    stock.Amount == 3 && stock.MaxAmount == 9 && buyer.Backpack.GetAmount(product) == 0, "opening");
+                IEntity sample = stock.GetDisplayEntity();
+                int cost = stock.Price;
+                bool bought = shop.OnBuyItems(buyer, new List<BuyItemResponse> { new BuyItemResponse(sample.Serial, 1) });
+                int paid = 500 - buyer.Backpack.GetAmount(typeof(Gold));
+                Check(bought && stock.Amount == 2 && cost > 0 && paid == cost &&
+                    buyer.Backpack.GetAmount(product) == 1 && shop.LastRestock == clock, "purchase");
+                OrderLog.Add(String.Join("\t", new object[] { shop.GetType().Name, family.Name, product.Name,
+                    rolled, price, cost, paid, stock.Amount, stock.MaxAmount, rejected, Checks - start }));
+            }
+            finally { buyer.Delete(); }
+        }
+
         private static void Exercise(BaseVendor vendor)
         {
             FieldInfo global = typeof(Utility).GetField("m_Random", BindingFlags.Static | BindingFlags.NonPublic);
@@ -314,6 +441,10 @@ namespace LW
                 Check(Utility.Random(1000000) == expected.Next(1000000), "migration touched world random");
                 Current(vendor, books);
                 Check(Rejected - invalid == 7, "missing negative");
+                OrderedShelf(vendor, books, typeof(SBAxeWeapon), typeof(Pickaxe), 22, 0xE86, typeof(WarAxe));
+                OrderedShelf(vendor, books, typeof(SBMiner), typeof(Pickaxe), 25, 0xE86, typeof(Shovel));
+                OrderedShelf(vendor, books, typeof(SBBlacksmith), typeof(Tongs), 13, 0xFBB, typeof(SmithHammer));
+                OrderedShelf(vendor, books, typeof(SBMetalShields), typeof(WoodenKiteShield), 70, 0x1B78, typeof(MetalShield));
                 Check(typeof(StockRoll).GetField("m_Import", BindingFlags.Static | BindingFlags.NonPublic)
                     .GetValue(null) == null, "leaked roll");
                 global.SetValue(null, new Random(3137));
@@ -1090,6 +1221,7 @@ namespace LW
             Exercise(new Armorer());
             Log.Add("done\t" + Checks + "\t" + Rejected);
             File.WriteAllLines("_lw/catalog.tsv", Log.ToArray());
+            File.WriteAllLines("_lw/catalog-order.tsv", OrderLog.ToArray());
             Refill();
             SaleLimit();
             Standing();

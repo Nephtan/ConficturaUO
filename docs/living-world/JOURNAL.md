@@ -1445,3 +1445,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:49 UTC · M1-93 · Rollback preserved the files but changed player access
 
 [M1-93](MINING.md#m1-93--rollback-preserved-the-files-but-changed-player-access). World files and known amounts restored, player availability did not. Nine of ten shield sellers disappeared on the v3 upgrade. Preserve the adverse result. M1-93. Isolate a v3-only correction for provably active mining counters. Keep unidentified terms, unrelated roles, clocks, buyer decisions and enrollment unchanged. Net draw awaits Jeremy.
+
+## 2026-12-27 06:59 UTC · M1-94 · Preserve confirmed mining shelves on first import
+
+[M1-94](MINING.md#m1-94--preserve-confirmed-mining-shelves-on-first-import). Four historical catalog checks support the ordering rule. Legacy compilation with Session and CatalogCases passed on 120 core and 6,764 script inputs, with 1,098 mode boundaries. M1-94. Run the eight isolated ordered-stock controls once. Require the original source and full state on rollback before any adoption. Net draw remains an owner decision.

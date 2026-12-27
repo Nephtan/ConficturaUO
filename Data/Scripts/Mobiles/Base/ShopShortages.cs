@@ -235,8 +235,48 @@ namespace Server.Mobiles
             writer.Write((string)null);
         }
 
+        // The v3 writer emitted all active shelves in book order, then hidden keys.
+        // An optional line preceding a mandatory one in the same book can therefore
+        // be recovered even if a fresh roll would omit it. The reverse is a carryover.
+        internal sealed class LegacyOrder
+        {
+            internal readonly Dictionary<GenericBuyInfo, Type> Following = new Dictionary<GenericBuyInfo, Type>();
+            internal readonly Dictionary<string, int> Positions = new Dictionary<string, int>(StringComparer.Ordinal);
+
+            internal void Resolve(Dictionary<string, Shelf> saved, List<SBInfo> books)
+            {
+                if (saved == null || Following.Count == 0)
+                    return;
+
+                Dictionary<GenericBuyInfo, int> known = new Dictionary<GenericBuyInfo, int>();
+                foreach (KeyValuePair<string, GenericBuyInfo> pair in Products(books))
+                {
+                    Shelf shelf;
+                    if (saved.TryGetValue(pair.Key, out shelf) && shelf.Limit >= 0 &&
+                        pair.Key.IndexOf('.') < 0 && !saved.ContainsKey(pair.Key + ".1"))
+                        known.Add(pair.Value, Positions[pair.Key]);
+                }
+
+                foreach (SBInfo book in books)
+                {
+                    List<GenericBuyInfo> rows = book.BuyInfo;
+                    for (int i = rows.Count - 1; i >= 0; --i)
+                    {
+                        Type required;
+                        if (!Following.TryGetValue(rows[i], out required))
+                            continue;
+                        int before, after;
+                        int next = rows.FindIndex(i + 1, delegate(GenericBuyInfo row) { return row.Type == required; });
+                        if (next < 0 || !known.TryGetValue(rows[i], out before) ||
+                            !known.TryGetValue(rows[next], out after) || before >= after)
+                            rows.RemoveAt(i);
+                    }
+                }
+            }
+        }
+
         internal static Dictionary<string, Shelf> Read(GenericReader reader, int version, List<SBInfo> lists,
-            ref DateTime lastRestock)
+            ref DateTime lastRestock, LegacyOrder order = null)
         {
             if (version == 0)
                 return null;
@@ -257,7 +297,11 @@ namespace Server.Mobiles
                 lastRestock = new DateTime(ticks, DateTimeKind.Local);
                 string key;
                 while ((key = reader.ReadString()) != null)
+                {
                     Add(saved, key, new Shelf(reader.ReadEncodedInt(), reader.ReadEncodedInt()));
+                    if (order != null)
+                        order.Positions.Add(key, saved.Count);
+                }
             }
             else
             {

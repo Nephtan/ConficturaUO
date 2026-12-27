@@ -73,6 +73,29 @@ def survey(data, original=False):
     return pilot(cuts[0], expected)
 
 
+def ordered(rows):
+    expected = {
+        "SBAxeWeapon": ("Pickaxe", 22, {"Blacksmith", "IronWorker", "Weaponsmith"}),
+        "SBMiner": ("Pickaxe", 25, {"Miner"}),
+        "SBBlacksmith": ("Tongs", 13, {"Blacksmith"}),
+        "SBMetalShields": ("WoodenKiteShield", 70, {"Armorer", "Blacksmith", "IronWorker"}),
+    }
+    cells = {(role, family) for family, (_, _, roles) in expected.items() for role in roles}
+    draws = Counter()
+    total = 0
+    for line in rows:
+        role, family, item, *values = line.split("\t")
+        chosen, price, quote, paid, left, maximum, rejected, checks = map(int, values)
+        assert (role, family) in cells and expected[family][:2] == (item, price)
+        cells.remove((role, family))
+        assert chosen in (0, 1) and paid == quote > 0 and (left, maximum, rejected) == (2, 9, 1)
+        assert checks >= 50
+        draws[chosen] += 1
+        total += paid
+    assert not cells and set(draws) == {0, 1}
+    print("v3 recovered", draws[0], "already selected", draws[1], "checkout", total)
+
+
 def sterile(data):
     a = data["args"]
     assert a["probe"] == "CatalogCases" and data["success"] and not a["cold"]
@@ -108,6 +131,8 @@ def sterile(data):
         failed += int(checks[3])
     assert rows[-1] == ["done", str(passed), str(failed)]
     print(a["label"], "checks", passed, "negative cases", failed)
+    if "catalogOrder" in b:
+        ordered(b["catalogOrder"])
     if "packet" in b:
         assert b["packet"] == ["9\t9\t3\t2\t2\t2"]
         print("Classic sale quantities", b["packet"][0])

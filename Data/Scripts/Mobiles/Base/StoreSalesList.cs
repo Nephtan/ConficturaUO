@@ -4915,18 +4915,8 @@ namespace Server.Mobiles
                         )
                     );
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(WoodenKiteShield),
-                            70,
-                            Utility.Random(1, 15),
-                            0x1B78,
-                            0
-                        )
-                    );
-                }
+                Utility.OptionalStock(this, MyServerSettings.SellChance(), typeof(WoodenKiteShield), 70,
+                    0x1B78, typeof(MetalShield));
                 if (1 > 0)
                 {
                     Add(
@@ -6623,10 +6613,7 @@ namespace Server.Mobiles
                 {
                     Add(new GenericBuyInfo(typeof(DoubleAxe), 52, Utility.Random(1, 15), 0xF4B, 0));
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Pickaxe), 22, Utility.Random(1, 15), 0xE86, 0));
-                }
+                Utility.OptionalStock(this, MyServerSettings.SellChance(), typeof(Pickaxe), 22, 0xE86, typeof(WarAxe));
                 if (MyServerSettings.SellChance())
                 {
                     Add(
@@ -12757,10 +12744,7 @@ namespace Server.Mobiles
                         )
                     );
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Tongs), 13, Utility.Random(1, 15), 0xFBB, 0));
-                }
+                Utility.OptionalStock(this, MyServerSettings.SellChance(), typeof(Tongs), 13, 0xFBB, typeof(SmithHammer));
                 if (1 > 0)
                 {
                     Add(
@@ -21475,10 +21459,7 @@ namespace Server.Mobiles
                 {
                     Add(new GenericBuyInfo(typeof(Lantern), 2, Utility.Random(1, 15), 0xA25, 0));
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Pickaxe), 25, Utility.Random(1, 15), 0xE86, 0));
-                }
+                Utility.OptionalStock(this, MyServerSettings.SellChance(), typeof(Pickaxe), 25, 0xE86, typeof(Shovel));
                 if (1 > 0)
                 {
                     Add(new GenericBuyInfo(typeof(Shovel), 12, Utility.Random(1, 15), 0xF39, 0));

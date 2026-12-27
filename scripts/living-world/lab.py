@@ -923,6 +923,11 @@ def launch(meta, args, env, index, write):
             r"(?:legacy|checks|round)\t(?:Blacksmith|IronWorker|Miner|Weaponsmith|Armorer)(?:\t[0-9]+){2,5}", x)
             for x in data[:-1]) and re.fullmatch(r"done\t[0-9]+\t35", data[-1]), "Catalog case evidence")
         event["catalog"] = data
+        order = safe(folder / "catalog-order.tsv").read_text("utf-8-sig").splitlines()
+        require(len(order) == 8 and all(re.fullmatch(
+            r"(?:Blacksmith|IronWorker|Miner|Weaponsmith|Armorer)\tSB[A-Za-z]+\t(?:Pickaxe|Tongs|WoodenKiteShield)"
+            r"(?:\t[0-9]+){8}", row) for row in order), "Ordered legacy shelf evidence")
+        event["catalogOrder"] = order
         refill = safe(folder / "refill.tsv").read_text("utf-8-sig").split("\t")
         require(len(refill) == 8 and all(re.fullmatch(r"[0-9]+", n) for n in refill), "Refill controls")
         event["refill"] = list(map(int, refill))
