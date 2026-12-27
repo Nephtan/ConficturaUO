@@ -1781,3 +1781,7 @@ lw298 at 7690773c closed incomplete. The native reader rejected ordinary WATCH a
 Offline only. The corrected reader sent WATCH from retained lw298 bytes. One synthetic stationary renewal stopped on the same actor despite a 4→1 count. Unresolved end stopped. Release permitted CLOSED, then the invalid reply was refused. Replay caught a substituted CLEAR. First refusal survived the secondary completeness error. Both original guards stopped before clock queries. Eight staged sources unchanged. No native launch or write.
 
 **2026-12-27 22:32 UTC review of P14-N.** Both reviewers pass c22aaeda offline. Reconciliation detects changed intermediate replies on replay. Native terminal, persistence and timing obligations remain open. No launch or activation.
+
+## 2026-12-27 22:38 UTC · P14-O · One final sterile comparison with complete timer accounting
+
+Scout confirmed one final native attempt using c22aaeda and original pressure stops. lw299 only. Same seven stage scripts. Timer shutdown evidence now includes selected calls that have not started and a separate count of due but unselected timers. No ordinary enrollment or retry.

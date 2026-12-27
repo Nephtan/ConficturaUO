@@ -292,7 +292,7 @@ def prepare(meta, args, predecessor=None):
     env = environment(stage)
     import machine
     logical = machine.profile(sys.modules[__name__], args, meta)
-    if args.probe == "Reservations" and args.label == "lw298":
+    if args.probe == "Reservations" and args.label == "lw299":
         import native_reservation
         native_reservation.core(sys.modules[__name__], meta)
     if args.queue_audit:
@@ -867,6 +867,7 @@ def launch(meta, args, env, index, write):
             event.update(exit=proc.returncode, end=utc())
             if gate:
                 observer.collect(folder)
+                native_reservation.collect_cut(event, folder)
             if event.get("forced") or args.probe in ("Terrain", "CounterSale", "Reservations"):
                 event["watchMs"] = watch
                 event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
@@ -1564,9 +1565,10 @@ def main():
     if args.probe == "Reservations":
         import reservation_fixture
         import native_reservation
-        require(__debug__ and sys.argv[1:] in (reservation_fixture.COMMAND, native_reservation.COMMAND)
+        require(__debug__ and ((sys.argv[1:] == reservation_fixture.COMMAND and args.source == "HEAD") or
+                (sys.argv[1:] == native_reservation.COMMAND and args.source == native_reservation.SOURCE))
                 and args.world == "empty" and
-                args.arch == "x86" and args.cpu == "six" and args.source == "HEAD" and
+                args.arch == "x86" and args.cpu == "six" and
                 git("rev-parse", "HEAD:Data") == reservation_fixture.TREE and not git("status", "--porcelain"),
                 "Only the registered sterile reservation pair")
     if args.probe == "Leases":

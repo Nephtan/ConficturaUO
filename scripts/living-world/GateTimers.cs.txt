@@ -1,0 +1,53 @@
+            // Disposable shutdown census. Never take the dispatch queue lock from this lock.
+            private static readonly object lwCensus = new object();
+            private static Timer lwWaiting;
+            private static int lwEligible;
+
+            public TimerThread()
+            {
+                if (System.Environment.GetEnvironmentVariable("LW_OWNER") == "1" &&
+                    System.Environment.GetEnvironmentVariable("LW_STERILE") == "1")
+                    EventSink.Shutdown += LWClose;
+            }
+
+            private static void LWPending(List<string> rows, string state, Timer t)
+            {
+                rows.Add(String.Join("\t", new object[] { state, t.lwOrder, t.lwDue, t.lwCheck,
+                    t.lwTry, state == "queued" ? t.lwIn : 0 }));
+            }
+
+            private static void LWClose(ShutdownEventArgs args)
+            {
+                if (!Monitor.IsEntered(m_Queue) || !Monitor.TryEnter(lwCensus, 100))
+                    return;
+                List<string> rows = new List<string>();
+                try
+                {
+                    long now = DateTime.Now.Ticks, tick = Stopwatch.GetTimestamp();
+                    rows.Add(String.Join("\t", new object[] { "cut", now, tick, lwEligible, LWCount,
+                        m_Queue.Count, lwOrderErrors, m_ChangeQueue.Count }));
+                    foreach (Timer t in m_Queue)
+                        LWPending(rows, "queued", t);
+                    if (lwWaiting != null)
+                        LWPending(rows, "waiting", lwWaiting);
+                    // Due under the clock but not yet selected by TimerMain. Keep these separate.
+                    for (int i = 0; i < m_Timers.Length; ++i)
+                    {
+                        foreach (Timer t in m_Timers[i])
+                        {
+                            if (!t.m_Queued && now > t.m_Next.Ticks)
+                                rows.Add(String.Join("\t", new object[] { "due", i, t.m_Next.Ticks,
+                                    m_NextPriorities[i].Ticks, t.m_Running ? 1 : 0 }));
+                            if (rows.Count > 1024)
+                                return;
+                        }
+                    }
+                }
+                finally
+                {
+                    Monitor.Exit(lwCensus);
+                }
+                using (Process process = Process.GetCurrentProcess())
+                    rows.Add("cpu\t" + process.TotalProcessorTime.Ticks);
+                File.WriteAllLines("_lw/pending.tsv", rows);
+            }

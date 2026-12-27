@@ -70,6 +70,7 @@ def controls():
     assert 'kind == "started" || kind == "pulse"' in session
     assert session.index('Write("save")') < session.index('Report("saved")')
     assert 'if (NativeReservation.Active' in session and session.count("Core.Kill(false)") == 2
+    pending_controls()
     print("One command, nine refusals, staged hashes", {p.name: digest(p) for p in copies})
     return {p.name: digest(p) for p in copies}
 
@@ -115,6 +116,53 @@ def replay(reader, j, parts, evidence):
     if j != 7:
         assert tuple(evidence["sent"]) == reader.reply
     return result, digest
+
+
+def at_shutdown(event, calls):
+    # FIFO issues may still be in the queue or waiting to enter its lock at the terminal cut.
+    # The last callback has already begun. A scan is not a dispatch.
+    records = [r.split("\t") for r in event["timerCut"]]
+    first, *rest, last = records
+    assert first[0] == "cut" and last[0] == "cpu" and len(last) == 2
+    now, tick, eligible, entered, queued, errors, changes = map(int, first[1:])
+    assert entered == len(calls) and queued == calls[-1][6] and errors == 0
+    assert entered+queued <= eligible <= min(entered+queued+1, 1024)
+    assert now >= calls[-1][7] and tick >= calls[-1][8]
+    assert int(last[1]) >= event["rows"][-1]["processorTicks"]
+    remaining, due = rest[:eligible-entered], rest[eligible-entered:]
+    assert len(remaining) == eligible-entered
+    censored = []
+    for i, r in enumerate(remaining, entered+1):
+        order, when, checked, attempted, inside = map(int, r[1:])
+        assert i == order and 0 < when < checked <= now and 0 < attempted <= tick
+        if i <= entered+queued:
+            assert r[0] == "queued" and attempted <= inside <= calls[-1][8]
+        else:
+            assert r[0] == "waiting" and inside == 0
+        censored.append((r[0], (now-when)/10000))
+    for r in due:
+        priority, when, next_scan, running = map(int, r[1:])
+        assert r[0] == "due" and 0 <= priority <= 7 and 0 < when < now
+        assert next_scan >= 0 and running in (0, 1)
+    return censored, [(int(r[1]), (now-int(r[2]))/10000, int(r[4])) for r in due], changes
+
+
+def pending_controls():
+    # Local clock ticks are 100 ns. Stopwatch readings are for ordering here.
+    calls = [[1, 20000, 40000, 4, 5, 2, 0, 60000, 9, 0]]
+    event = dict(timerCut=["cut\t100000\t15\t1\t1\t0\t0\t0", "cpu\t30"], rows=[dict(processorTicks=20)])
+    assert at_shutdown(event, calls) == ([], [], 0)
+    calls[0][6] = 1
+    event["timerCut"] = ["cut\t100000\t15\t3\t1\t1\t0\t0",
+                         "queued\t2\t30000\t40000\t6\t7", "waiting\t3\t50000\t80000\t11\t0",
+                         "due\t2\t90000\t110000\t1", "cpu\t30"]
+    assert at_shutdown(event, calls) == ([("queued", 7.0), ("waiting", 5.0)], [(2, 1.0, 1)], 0)
+    del event["timerCut"][2]
+    try:
+        at_shutdown(event, calls)
+    except (AssertionError, ValueError):
+        return
+    raise AssertionError("Omitted eligible timer")
 
 
 def held(event):
@@ -163,6 +211,8 @@ def held(event):
             assert response == reader.reply and h[12] == permit.take(response, lambda: (ms, utc)) == result
     assert reader.closed and tail[:5] == ["close", "8", str(index), str(loops), str(int(not rejected))]
     assert tail[8:10] == [str(rejected), str(not rejected)]
+    at_shutdown(event, dispatch)
+    assert int(event["timerCut"][0].split("\t")[2]) >= after
     enter, write_ms, write_utc = map(int, tail[5:8])
     if rejected:
         assert not any((enter, write_ms, write_utc)) and len(event["rows"]) == 8
@@ -200,11 +250,17 @@ def stats(event):
           "reserved", [r[3] for r in event["queues"]])
     print("Process / game ms from open sample to pre-terminal exchange",
           [tick(event["rows"][7][k]-event["rows"][0][k]) for k in ("processorTicks", "gameTicks")])
+    print("Process ms through shutdown census",
+          tick(int(event["timerCut"][-1].split("\t")[1])-event["rows"][0]["processorTicks"]))
+    print("Unstarted eligible lower bounds ms, unselected due by priority/age/running, change count",
+          at_shutdown(event, calls))
 
 
 def verify(data):
     from native_reservation import PINS
-    assert data["args"]["label"] == "lw298" and data["args"]["world"] == "empty" and machine(data)
+    from native_reservation import COMMAND, SOURCE
+    assert data["args"]["label"] == COMMAND[0] and data["source"] == SOURCE
+    assert data["args"]["world"] == "empty" and machine(data)
     check = data["nativeGate"]["compile"]
     assert check["scripts"] == 6766 and check["original"] != check["staged"] and len(check["output"]) == 64
     assert data["nativeGate"]["pins"] == PINS and data["coreInputs"]["Timer.cs"] == PINS["Timer.cs"]

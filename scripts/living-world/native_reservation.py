@@ -15,11 +15,13 @@ from reservation_fixture import Publications, check, one, install as passive
 from reservation_handoff import Decision, PULSE
 
 
-COMMAND = ["lw298", "--probe", "Reservations", "--cold", "--seconds", "32"]
+SOURCE = "c22aaeda82457c7ae2d571d4100324d3932b322a"
+COMMAND = ["lw299", "--source", SOURCE, "--probe", "Reservations", "--cold", "--seconds", "32"]
+BEFORE_TIMER = "fba15a395dee2870a748f80c73ecddba5193b12be4787fd64435d720d3fef208"
 PINS = {
     "LWSession.cs": "ec5d8db23763add33f6f4aa59618fa5548785616768fd7779b63dc5559ef6b5c",
     "LWTown.cs": "7c17f28c69b9aa619fd34a30a627791171dffd3bc44140e6bb04bb2234f7ecd4",
-    "Timer.cs": "fba15a395dee2870a748f80c73ecddba5193b12be4787fd64435d720d3fef208",
+    "Timer.cs": "9a959f4d41c59a38ef78c5e781f65f49857e8c0a6c633965a90be6f5f82e209c",
     "StandingSpots.cs": "845da0441d488ec80944e5417351b7c94eb6213a5a753476c420848a3ce6c467",
     "ResidentTravel.cs": "7c8593c4d4463a5ac5ade3b24296626ee7aa079730f01f88aa20df73c6a96932",
     "Errands.cs": "2bc918a7bc86875e6665a068ee7545fe479dc74fc8b82af8c70eaf6bb55bfd23",
@@ -62,10 +64,40 @@ def dispatch(source):
                         LWDispatch[slot, 8] = System.Diagnostics.Stopwatch.GetTimestamp();""")
 
 
+def measure(source):
+    original = dispatch(source)
+    check(sha256(original.encode()).hexdigest() == BEFORE_TIMER, "Changed dispatch measurement")
+    fragment = Path(__file__).with_name("GateTimers.cs.txt").read_text("utf8").rstrip()
+    code = one(original, "            public TimerThread() { }", fragment)
+    code = one(code, "        public static int LWCount;", """        public static int LWCount;
+        private static int lwOrderErrors;
+        private int lwOrder;""")
+    code = one(code, "                    ProcessChangeQueue();", """                    lock (lwCensus)
+                        ProcessChangeQueue();""")
+    code = one(code, """                                t.m_Queued = true;
+
+                                t.lwDue = t.m_Next.Ticks;
+                                t.lwCheck = now.Ticks;
+                                t.lwTry = System.Diagnostics.Stopwatch.GetTimestamp();""", """                                lock (lwCensus)
+                                {
+                                    t.m_Queued = true;
+                                    t.lwDue = t.m_Next.Ticks;
+                                    t.lwCheck = now.Ticks;
+                                    t.lwOrder = ++lwEligible;
+                                    lwWaiting = t;
+                                    t.lwTry = System.Diagnostics.Stopwatch.GetTimestamp();
+                                }""")
+    code = one(code, "                                    m_Queue.Enqueue(t);", """                                    m_Queue.Enqueue(t);
+                                    lwWaiting = null;""")
+    return one(code, "                    int slot = LWCount++;", """                    int slot = LWCount++;
+                    if (t.lwOrder != slot + 1)
+                        ++lwOrderErrors;""")
+
+
 def core(lab, meta):
     path = lab.safe(lab.stage / "Data/System/Source/Timer.cs")
     start = lab.sha(path)
-    lab.atomic(path, dispatch(path.read_text("utf-8-sig")).encode("utf-8"))
+    lab.atomic(path, measure(path.read_text("utf-8-sig")).encode("utf-8"))
     meta["nativeGate"] = dict(timer=[start, lab.sha(path)], code=lab.sha(Path(__file__)),
                               scope="sterile", command=COMMAND, children=["invalid", "accept"])
 
@@ -161,7 +193,9 @@ def compiler_check(lab, meta, env):
     check(sha256(raw).hexdigest() == "d385eefb8f1c0a6fd4a6b7be6c82fc8fb2519917947f3b9eb4da14c55ce30d2e",
           "Unexpected compiler evidence")
     prior = json.loads(raw)
-    check(prior["coreInputs"] == meta["coreInputs"] and prior["nativeGate"]["pins"] == PINS and
+    check(meta["source"] == SOURCE and prior["coreInputs"]["Timer.cs"] == BEFORE_TIMER and
+          (prior["coreInputs"] | {"Timer.cs": PINS["Timer.cs"]}) == meta["coreInputs"] and
+          prior["nativeGate"]["pins"] == (PINS | {"Timer.cs": BEFORE_TIMER}) and
           prior["registryProof"]["inputs"] == meta["registryProof"]["inputs"], "Candidate input drift")
     cfg = lab.safe(lab.stage/"Data/System/CFG/Assemblies.cfg")
     original = cfg.read_bytes()
@@ -339,6 +373,16 @@ class NativeReader(Publications):
             self.event.update(save=False, refused=True)
 
 
+def collect_cut(event, folder):
+    file = folder / "pending.tsv"
+    if file.is_file():
+        rows = file.read_text("utf-8-sig").splitlines()
+        check(2 <= len(rows) <= 1025 and all(re.fullmatch(
+            r"(?:cut|queued|waiting|due|cpu)(?:\t[0-9]{1,19}){1,7}", line) for line in rows),
+            "Unexpected shutdown timer record")
+        event["timerCut"] = rows
+
+
 def image(lab):
     # Include the native originals, all sidecar files, HEAD and PREVIOUS, even outside the manifest.
     files = {p.relative_to(lab.stage).as_posix(): lab.sha(lab.safe(p)) for name in ("Saves", "ShardfolkState")
@@ -357,7 +401,15 @@ def compare(lab, args, meta, env, used):
         lab.continuation_room(used)
         baseline = parent if i < 3 else meta["boots"][2]["pair"]
         check(lab.verify_pair() == baseline and image(lab) == snapshots[-1], "Parent changed before opening")
-        lab.launch(meta, args, env, i, i < 3)
+        try:
+            lab.launch(meta, args, env, i, i < 3)
+        except Exception:
+            if len(meta["boots"]) > i and meta["boots"][i].get("exit") is not None:
+                try:
+                    meta["nativeGate"]["interrupted"] = image(lab)
+                except Exception as exc:
+                    meta["nativeGate"]["imageFailure"] = type(exc).__name__
+            raise
         event = meta["boots"][i]
         snapshots.append(image(lab))
         if i == 1:
