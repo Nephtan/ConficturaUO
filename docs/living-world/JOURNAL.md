@@ -1769,3 +1769,7 @@ Both reviewers accepted P14-K for the standalone exercise only. Locked one nativ
 ## 2026-12-27 22:10 UTC · P14-L1 · Resolve the runtime script dependency
 
 lw297 failed script compilation before any observer or parent. Isolated reproduction identified the absent System.Core.dll reference. Pin the same inputs and check full compilation before the still-unstarted sterile comparison under lw298.
+
+## 2026-12-27 22:16 UTC · P14-M · First native pulse refused before the write boundary
+
+lw298 at 7690773c closed incomplete. The native reader rejected ordinary WATCH at 5.307 s, before terminal injection. All four channels and both decision digests matched. Actor 5’s 32 ms reclaim had no step. Parent opening custody matched. No child save recorded and no post-refusal image. No acceptance or cold proof. Stage, owned processes and port clear. Keep P13/P14 and all holds.

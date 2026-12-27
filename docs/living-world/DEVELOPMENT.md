@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P14-L1](ECONOMY.md#p14-l1--resolve-the-runtime-script-dependency) retains a compiler failure before any parent. The single P14-L comparison still requires a verified parent under lw298. The core and script inputs stay pinned. P13/P14 bind. No enrollment or activation.
+**Current checkpoint · 27 December 2026.** [P14-M](ECONOMY.md#p14-m--first-native-pulse-refused-before-the-write-boundary) lw298 stopped at the first native pulse. No terminal comparison, activation or new enrollment. Hold for Scout and both reviewers with original P13/P14 intact.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

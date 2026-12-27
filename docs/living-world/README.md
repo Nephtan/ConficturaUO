@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-L1](ECONOMY.md#p14-l1--resolve-the-runtime-script-dependency) retains a compiler failure before any parent. The single P14-L comparison still requires a verified parent under lw298. The core and script inputs stay pinned. P13/P14 bind. No enrollment or activation.
+**Current checkpoint · 27 December 2026.** [P14-M](ECONOMY.md#p14-m--first-native-pulse-refused-before-the-write-boundary) lw298 stopped at the first native pulse. No terminal comparison, activation or new enrollment. Hold for Scout and both reviewers with original P13/P14 intact.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
