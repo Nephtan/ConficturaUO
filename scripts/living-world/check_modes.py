@@ -391,6 +391,13 @@ def check():
         assert accepts(*journey, *flags) is not True
         checks += 1
     from market_window import manual_cut
+    tools = tuple("--world empty --probe PriceCases --seconds 12 --cpu six --keep-register".split())
+    assert accepts(*tools) is True and accepts(*tools[:-1]) is not True
+    checks += 2
+    for bad in (("--world", "frozen"), ("--seconds", "8"), ("--cold",), ("--cpu", "dual"), ("--people", "4"),
+                ("--slots",), ("--periods", "2"), ("--source", "d08944ac"), ("--profile",)):
+        assert accepts(*tools, *bad) is not True
+        checks += 1
     sterile = tuple("--world empty --probe CatalogCases --seconds 8 --cpu six".split())
     assert accepts(*sterile) is True
     checks += 1

@@ -1561,3 +1561,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 15:38 UTC · M1-122 · Fixed Umbra lives and the next shared change
 
 [M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change). Two separate starts on 9a171143, 15 boots, two safe endings. Miner immediate +30g and +9g, smith −26g and −80g. Only lw267 prepared bought and used an earned replacement. Last 2g covered four old and six new. Zero strictly new paid renewals. Pilot authorization recorded, no same-series retry. M1-122. Fixed series closed. Follow the approved ECONOMY.md December 27 revision. Verify actual baseline mining and smithing buy-use-resale at ordinary counters before touching terms. Expanded resource retail off. One lab, preserve P13/P14. No replacement enrollment, adoption or broader rollout.
+
+## 2026-12-27 15:51 UTC · Iron-1 · Ordinary tool exchange
+
+Registered a sterile shared merchant control. Static compile passed for 120 core and 6,764 script inputs. CLI bounds passed 1,186 checks. Scout relayed confirmation of strict M1 and the paid mixed shield. No criterion or enrollment change.

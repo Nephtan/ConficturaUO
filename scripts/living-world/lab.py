@@ -932,6 +932,9 @@ def launch(meta, args, env, index, write):
         require(len(data) == (2 if index == 2 else 3) and all(re.fullmatch(
             r"(?:started|end|saved)(?:\t[0-9]+){15}", line) for line in data), "Iron save evidence")
         event["ironSave"] = data
+    if args.probe == "PriceCases":
+        import price_cases
+        event["tools"] = price_cases.collect(safe(folder / "tools.tsv"))
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == 16 and all(re.fullmatch(
@@ -1218,7 +1221,8 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry"])
+                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
+                                             "PriceCases"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1490,6 +1494,12 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and not args.compare and not args.color_audit and
                 args.periods == 1 and not args.other_reader, "Zero resident vendor inventory only")
+    if args.probe == "PriceCases":
+        require(args.world == "empty" and args.seconds == 12 and args.cpu == "six" and args.arch == "x86"
+                and args.periods == 1 and args.source == "HEAD" and args.keep_register and __debug__
+                and not any((args.cold, args.slots, args.people, args.profile, args.overlay, args.compare,
+                             args.color_audit, args.reuse_register, args.other_reader, args.queue_audit, args.layout)),
+                "Sterile tool exchange only")
     if args.probe == "CatalogCases":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and

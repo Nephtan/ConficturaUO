@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change) closes both fixed starts. Proceed with [ordinary merchant pricing and the shared pilot](ECONOMY.md#december-27-revision-for-the-mining-and-smithing-pilot). No replacement runs. Keep expanded resource retail off and P13/P14 absolute.
+**Current checkpoint · 27 December 2026.** [Iron-1](ECONOMY.md#iron-1--ordinary-tool-exchange) begins the shared iron pilot after [M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change). No replacement starts or criterion change. Keep expanded resource retail off and P13/P14 absolute.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

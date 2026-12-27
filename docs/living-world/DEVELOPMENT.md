@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change) closes both fixed starts. Proceed with [ordinary merchant pricing and the shared pilot](ECONOMY.md#december-27-revision-for-the-mining-and-smithing-pilot). No replacement runs. Keep expanded resource retail off and P13/P14 absolute.
+**Current checkpoint · 27 December 2026.** [Iron-1](ECONOMY.md#iron-1--ordinary-tool-exchange) begins the shared iron pilot after [M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change). No replacement starts or criterion change. Keep expanded resource retail off and P13/P14 absolute.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

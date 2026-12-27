@@ -1,0 +1,386 @@
+// Empty disposable world only. No catalog injection, saved state or external access.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Engines.Harvest;
+using Server.Custom.Confictura.Shardfolk;
+using FactionTown = Server.Factions.Town;
+
+namespace LW
+{
+    public static class PriceCases
+    {
+        private static readonly Type[] Roles = { typeof(Tinker), typeof(Miner), typeof(Blacksmith), typeof(Weaponsmith) };
+        private static readonly Type[] Tools = { typeof(Pickaxe), typeof(Shovel), typeof(Tongs), typeof(SmithHammer) };
+        private static readonly List<string> Receipts = new List<string>();
+        private static readonly List<Trip> MiningTrips = new List<Trip>();
+        private static readonly int[,] First = new int[4, 4];
+        private static readonly int[,] Retail = new int[4, 4];
+        private static int NoBid;
+        private static readonly FieldInfo RandomSource = typeof(Utility).GetField("m_Random",
+            BindingFlags.NonPublic | BindingFlags.Static);
+
+        private sealed class Trip
+        {
+            internal BaseVendor Seller, Buyer;
+            internal PlayerMobile Person;
+            internal GenericBuyInfo Line;
+            internal Item Tool;
+            internal int Coins, Paid, Stock, Uses, OfferStock, Key, Skill, BuyerKey;
+            internal DateTime Opened, Other;
+        }
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Require(bool result, string reason)
+        {
+            if (result)
+                return;
+            File.WriteAllText("_lw/catalog-error.txt", Receipts.Count + " " + reason);
+            throw new InvalidOperationException(reason);
+        }
+
+        private static void Write(params object[] values)
+        {
+            Receipts.Add(String.Join("\t", values));
+        }
+
+        private static void Guard()
+        {
+            Require(!World.Loading && !World.Saving && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && !DialogueProvider.Available &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0", "sterile only");
+        }
+
+        // Scope the repeatable draw to initial shop construction on the game thread. No
+        // change to the catalogs, checkout, harvest or subsequent economic decisions.
+        private static BaseVendor Open(int key, Map map, int x)
+        {
+            object original = RandomSource.GetValue(null);
+            try
+            {
+                RandomSource.SetValue(null, new System.Random(27100 + key));
+                BaseVendor shop = (BaseVendor)Activator.CreateInstance(Roles[(key - 1) / 16]);
+                // Placement rebuilds the books. Isolate that draw from appearance and static initialization.
+                RandomSource.SetValue(null, new System.Random(37200 + key));
+                shop.MoveToWorld(new Point3D(x, 3275, 0), map);
+                return shop;
+            }
+            finally { RandomSource.SetValue(null, original); }
+        }
+
+        private static GenericBuyInfo Find(BaseVendor vendor, Type product)
+        {
+            foreach (GenericBuyInfo line in TownTrade.Listed(vendor.GetBuyInfo(), vendor.ShelfLimit))
+                if (line.Type == product && line.Hue == 0 && line.Price > 0)
+                    return line;
+            return null;
+        }
+
+        private static bool Interest(BaseVendor shop, Type product)
+        {
+            foreach (IShopSellInfo info in shop.GetSaleOffers())
+                if (Array.IndexOf(info.Types, product) >= 0)
+                    return true;
+            return false;
+        }
+
+        private static void Census()
+        {
+            for (int role = 0; role < Roles.Length; ++role)
+            {
+                for (int i = 1; i <= 16; ++i)
+                {
+                    int key = role * 16 + i;
+                    BaseVendor shop = Open(key, Map.Sosaria, 2688);
+                    for (int tool = 0; tool < Tools.Length; ++tool)
+                    {
+                        GenericBuyInfo line = Find(shop, Tools[tool]);
+                        bool buys = Interest(shop, Tools[tool]);
+                        Write("shop", key, Roles[role].Name, Tools[tool].Name, line == null ? 0 : line.Price,
+                            line == null ? 0 : line.Amount, buys ? 1 : 0);
+                        if (line != null && Retail[role, tool] == 0)
+                            Retail[role, tool] = key;
+                        if (tool == 0 && line != null && !buys && NoBid == 0)
+                            NoBid = key;
+                        if (line != null && buys && First[role, tool] == 0)
+                            First[role, tool] = key;
+                    }
+                    shop.Delete();
+                }
+            }
+        }
+
+        private static PlayerMobile Customer(int skill, BaseVendor vendor, bool guild)
+        {
+            PlayerMobile player = new PlayerMobile();
+            using (new Server.Misc.RegenRates.RatePreview(player))
+                player.Player = true;
+            player.Body = 400;
+            player.Name = "Local Customer";
+            player.InitStats(90, 40, 40);
+            player.Skills[SkillName.Mercantile].Base = skill;
+            player.Skills[SkillName.Mining].Base = 100;
+            if (guild)
+                player.NpcGuild = vendor.NpcGuild;
+            player.AddItem(new Backpack());
+            player.Backpack.DropItem(new Gold(500));
+            player.MoveToWorld(new Point3D(2689, 3275, 0), vendor.Map);
+            Require(player.AccessLevel == AccessLevel.Player && player.Alive && vendor.AtCounter(player) &&
+                vendor.CheckVendorAccess(player), "customer access");
+            return player;
+        }
+
+        private static int GoldInPack(PlayerMobile player)
+        {
+            return player.Backpack.GetAmount(typeof(Gold));
+        }
+
+        private static int Stock(BaseVendor shop, Type type)
+        {
+            int count = 0;
+            foreach (IBuyItemInfo info in shop.GetBuyInfo())
+            {
+                GenericBuyInfo row = info as GenericBuyInfo;
+                if (row != null && row.Type == type && row.Hue == 0)
+                    count += row.Amount;
+            }
+            return count;
+        }
+
+        private static Trip Buy(int key, int buyer, Type type, int skill, bool guild, Map map)
+        {
+            Trip trip = new Trip();
+            trip.Key = key;
+            trip.BuyerKey = buyer;
+            trip.Seller = Open(key, map, 2688);
+            trip.Buyer = key == buyer ? trip.Seller : Open(buyer, map, 2687);
+            trip.Skill = skill;
+            trip.Person = Customer(skill, trip.Seller, guild);
+            trip.Opened = trip.Seller.LastRestock;
+            trip.Other = trip.Buyer.LastRestock;
+            Purchase(trip, type);
+            return trip;
+        }
+
+        private static void Purchase(Trip trip, Type type)
+        {
+            BaseVendor shop = trip.Seller;
+            PlayerMobile p = trip.Person;
+            shop.VendorBuy(p);
+            GenericBuyInfo row = Find(shop, type);
+            Require(row != null && row.Amount > 0 && row.PriceScalar == shop.GetPriceScalar() &&
+                shop.LastRestock == trip.Opened && p.Backpack.FindItemByType(type) == null, "visible retail");
+            trip.Line = row;
+            trip.Stock = row.Amount;
+            trip.Coins = GoldInPack(p);
+            Serial display = row.GetDisplayEntity().Serial;
+            bool paid = shop.OnBuyItems(p, new List<BuyItemResponse> { new BuyItemResponse(display, 1) });
+            Item item = p.Backpack.FindItemByType(type);
+            trip.Paid = trip.Coins - GoldInPack(p);
+            Require(paid && item != null && item.GetType() == type && item.Parent == p.Backpack &&
+                item.Serial != display && row.Amount == trip.Stock - 1 && trip.Paid == row.Price && row.Price > 0,
+                "physical purchase");
+            trip.Tool = item;
+            trip.Uses = ((IUsesRemaining)item).UsesRemaining;
+            trip.OfferStock = Stock(trip.Buyer, type);
+        }
+
+        private static void Return(Trip trip, string kind, int ore)
+        {
+            BaseVendor shop = trip.Buyer;
+            PlayerMobile p = trip.Person;
+            Item item = trip.Tool;
+            Type product = item.GetType();
+            int serial = item.Serial.Value;
+            int uses = ((IUsesRemaining)item).UsesRemaining;
+            Require(shop.AtCounter(p) && shop.CheckVendorAccess(p) && item.Parent == p.Backpack &&
+                !item.Deleted && uses > 0 && trip.Coins - GoldInPack(p) == trip.Paid, "carried tool");
+            shop.VendorSell(p);
+            bool begging;
+            int rate = shop.SaleBarter(p, out begging);
+            Require(!begging && shop.LastRestock == trip.Other, "ordinary return");
+            int price = 0;
+            int plain = 0;
+            BaseWeapon weapon = item as BaseWeapon;
+            int hits = weapon == null ? 0 : weapon.HitPoints;
+            int maximum = weapon == null ? 0 : weapon.MaxHitPoints;
+            foreach (IShopSellInfo info in shop.GetSaleOffers())
+            {
+                if (!shop.SaleLine(info, item))
+                    continue;
+                int quote = info.GetSellPriceFor(item, rate);
+                Require(price == 0 || price == quote, "ambiguous cash quote");
+                price = quote;
+                plain = ((GenericSellInfo)info).PlainWorkshopQuote(product, rate);
+            }
+            int prior = GoldInPack(p);
+            bool replied = shop.OnSellItems(p, new List<SellItemResponse> { new SellItemResponse(item, 1) });
+            int credited = GoldInPack(p) - prior;
+            int remaining = Stock(shop, product);
+            Require(credited == price && item.Deleted == (credited > 0) &&
+                (item.Deleted || item.Parent == p.Backpack) &&
+                GoldInPack(p) == trip.Coins - trip.Paid + credited &&
+                shop.LastRestock == trip.Other && trip.Seller.LastRestock == trip.Opened, "quoted payment");
+            Write("sale", kind, trip.Key, trip.BuyerKey, product.Name, serial, trip.Skill, rate,
+                trip.Line.BasePrice, trip.Line.PriceScalar, trip.Paid, trip.Uses, uses, ore, price, credited,
+                trip.Coins, prior, GoldInPack(p), trip.Stock, trip.Stock - 1, trip.Line.Amount, trip.OfferStock,
+                remaining, replied ? 1 : 0, item.Deleted ? 1 : 0, plain, hits, maximum);
+        }
+
+        private static void Close(Trip trip)
+        {
+            trip.Person.Delete();
+            if (trip.Seller != trip.Buyer)
+                trip.Buyer.Delete();
+            trip.Seller.Delete();
+        }
+
+        private static void Basket(string kind, int seller, int buyer, Type type, int skill, Map map)
+        {
+            if (seller == 0 || buyer == 0)
+            {
+                Write("absent", kind, seller, buyer, type.Name);
+                return;
+            }
+            Trip trip = Buy(seller, buyer, type, skill, kind == "guild", map);
+            if (kind == "last")
+                ((IUsesRemaining)trip.Tool).UsesRemaining = 1;
+            if (kind == "worn")
+                ((BaseWeapon)trip.Tool).HitPoints = 1;
+            Return(trip, kind, 0);
+            if (kind == "first" && trip.Tool.Deleted && trip.Line.Amount > 0)
+            {
+                Purchase(trip, type);
+                Return(trip, "again", 0);
+            }
+            Close(trip);
+        }
+
+        private static void Variations()
+        {
+            for (int role = 0; role < Roles.Length; ++role)
+            {
+                for (int tool = 0; tool < Tools.Length; ++tool)
+                {
+                    int shop = First[role, tool];
+                    Type type = Tools[tool];
+                    if (shop == 0)
+                    {
+                        Write("absent", "pair", role, tool, type.Name);
+                        continue;
+                    }
+                    foreach (int skill in new int[] { 0, 50, 70, 71, 100 })
+                        Basket(skill == 100 ? "first" : "plain", shop, shop, type, skill, Map.Sosaria);
+                    Basket("last", shop, shop, type, 100, Map.Sosaria);
+                    if (tool == 0)
+                        Basket("worn", shop, shop, type, 100, Map.Sosaria);
+                    if (role < 2)
+                        Basket("guild", shop, shop, type, 0, Map.Sosaria);
+                }
+            }
+            int origin = Retail[3, 0] > 0 ? Retail[3, 0] : Retail[2, 0];
+            Basket("cross", origin, First[0, 0], typeof(Pickaxe), 100, Map.Sosaria);
+            Basket("missing", NoBid, NoBid, typeof(Pickaxe), 100, Map.Sosaria);
+        }
+
+        private static void Tax()
+        {
+            // Same faction price entry point, isolated region and two authored finance offsets.
+            // These are prepared bounds, not a claim that Umbra has a faction or a tax.
+            FactionTown town = FactionTown.Towns.Find(delegate(FactionTown t) { return t.Definition.Region == "Montor"; });
+            if (town == null)
+            {
+                Write("tax", "absent", 0);
+                return;
+            }
+            int before = town.Tax;
+            Region region = new Region(town.Definition.Region, Map.Lodor, 1000, new Rectangle2D(2685, 3272, 8, 8));
+            region.Register();
+            try
+            {
+                Require(FactionTown.FromRegion(Region.Find(new Point3D(2688, 3275, 0), Map.Lodor)) == town,
+                    "native tax region");
+                foreach (int value in new int[] { -30, 50 })
+                {
+                    town.Tax = value;
+                    Write("tax", "value", value);
+                    int counter = First[0, 0];
+                    Basket(value < 0 ? "low" : "high", counter, counter, typeof(Pickaxe), 100, Map.Lodor);
+                    if (value < 0)
+                        Basket("crosslow", Retail[3, 0], counter, typeof(Pickaxe), 100, Map.Lodor);
+                }
+            }
+            finally
+            {
+                town.Tax = before;
+                region.Unregister();
+            }
+            Write("tax", "restored", town.Tax);
+        }
+
+        private static void Use(int index)
+        {
+            int key = First[0, index] > 0 ? First[0, index] : First[1, index];
+            if (key == 0)
+            {
+                Write("absent", "mine", 0, 0, Tools[index].Name);
+                return;
+            }
+            Trip trip = Buy(key, key, Tools[index], 100, false, Map.Sosaria);
+            MiningTrips.Add(trip);
+            PlayerMobile p = trip.Person;
+            object target = null;
+            foreach (Waypoint site in Waypoint.Terrain(p.Map, 2689, 3276))
+            {
+                if (site.Purpose == SiteUse.Mountain)
+                {
+                    target = site.HarvestTarget();
+                    break;
+                }
+            }
+            Require(target != null && p.CanSee(target) && p.InLOS(target), "mining ground");
+            trip.Tool.OnDoubleClick(p);
+            HarvestTarget cursor = p.Target as HarvestTarget;
+            Require(cursor != null, "native tool cursor");
+            cursor.Invoke(p, target);
+            // One ordinary attempt, including a possible failure. No repeat, assigned ore or edited uses.
+            HarvestLoopController.StopLoop(p);
+        }
+
+        private static void Observe(string phase)
+        {
+            if (phase == "started")
+            {
+                Guard();
+                Census();
+                Variations();
+                Tax();
+                Use(0);
+                Use(1);
+            }
+            if (phase != "end")
+                return;
+            Guard();
+            foreach (Trip trip in MiningTrips)
+            {
+                int ore = 0;
+                foreach (Item item in trip.Person.Backpack.FindItemsByType(typeof(BaseOre)))
+                    ore += item.Amount;
+                Return(trip, "mine", ore);
+                Close(trip);
+            }
+            Write("done", Receipts.Count);
+            File.WriteAllLines("_lw/tools.tsv", Receipts.ToArray());
+        }
+    }
+}
