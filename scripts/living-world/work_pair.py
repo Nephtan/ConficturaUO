@@ -6,6 +6,10 @@ from check_cycle import samples, difference
 from matched import Parent
 
 
+SHORT = ("defer", "paid_unit")
+PERSONAL = ("ask", "lots", "remnant") + SHORT
+
+
 def frames(event):
     ss = list(samples([line.split("\t") for line in event["town"]]))
     assert ss and ss[0]["mark"] == "opening" and ss[-1]["mark"] == "end"
@@ -22,12 +26,17 @@ def policy(options):
         assert options["return_window"] and options["fixed_smelt"] and options["keep_register"]
         assert options["periods"] == 2 and options["seconds"] == 480 and not options["defer_sale"]
         assert options["cpu"] == "dual" and options["arch"] == "x86"
-    if options.get("defer_sale"):
+    if options.get("defer_sale") or options.get("paid_unit"):
         assert options["fixed_smelt"] and options["iron_ask"] and not options["return_window"]
-        assert options["keep_register"] and options["common"] == 1 and options["pair_work"] == "forward"
+        assert options["keep_register"] and options["pair_work"] == "forward"
         assert options["arm"] == "native" and options["periods"] == 2 and options["seconds"] == 480
+        if options.get("paid_unit"):
+            assert not options.get("defer_sale") and options["common"] == 0
+            assert options["cpu"] == "dual" and options["arch"] == "x86"
+        else:
+            assert options["common"] == 1
     if options.get("fixed_smelt"):
-        assert options["return_window"] or options.get("defer_sale")
+        assert options["return_window"] or options.get("defer_sale") or options.get("paid_unit")
         assert not options.get("pack_iron") and not options.get("value_smelt")
         assert not options.get("reuse_register")
     if options.get("pack_iron") or options.get("value_smelt"):
@@ -44,6 +53,8 @@ def policy(options):
         if options.get("defer_sale"):
             return "defer"
         assert options["common"] == 0
+        if options.get("paid_unit"):
+            return "paid_unit"
         return "lots" if options.get("pack_iron") else "remnant" if options.get("value_smelt") else "ask"
     assert not options.get("return_window")
     if options.get("revisit_pair"):
@@ -102,11 +113,33 @@ def return_arm(meta, flag, index, write, seconds):
     return arms[-1]["name"] == flag
 
 
+def paid_arm(meta, index, write, seconds):
+    """Exactly G1, then two 480 s saves and one cold read per sibling."""
+    if index != len(meta["boots"]) or index not in range(7):
+        raise ValueError("Unexpected paid comparison index")
+    if index == 0:
+        if not write or seconds != 6 or "workPair" in meta:
+            raise ValueError("Expected fresh admission")
+        return False
+    trial = index > 3
+    fork = meta["workPair"]
+    arms = fork["arms"]
+    first = 4 if trial else 1
+    if (fork["parent"] != meta["boots"][0]["pair"] or fork["parent"]["sequence"] != 1 or
+            [a["name"] for a in arms] != (["control", "paid_unit"] if trial else ["control"]) or
+            arms[-1]["start"] != fork["parent"] or "end" in arms[-1] or
+            (trial and ("end" not in arms[0] or arms[0]["indices"] != [1, 2, 3])) or
+            arms[-1]["indices"] != list(range(first, index + 1)) or
+            write != (index < first + 2) or seconds != (480 if write else 8)):
+        raise ValueError("Wrong paid comparison generation or clock")
+    return trial
+
+
 def compare(lab, args, meta, env, used):
     flag = policy(vars(args))
     setting = "LW_" + flag.upper()
     window = flag in ("elapsed", "prepared")
-    audit_order = window or flag in ("lots", "remnant", "defer")
+    audit_order = window or flag in PERSONAL and flag != "ask"
     if not window:
         env[setting] = "0"
     current = meta["boots"][0]["pair"]
@@ -116,7 +149,7 @@ def compare(lab, args, meta, env, used):
         from check_cycle import mining_generation
         lab.require((flag in ("outlet", "revisit", "elapsed", "prepared") and args.common == args.periods == 2) or
                     (flag == "defer" and args.common == 1 and args.periods == 2) or
-                    (flag in ("ask", "lots", "remnant") and args.common == 0 and args.periods == 2),
+                    (flag in PERSONAL and flag != "defer" and args.common == 0 and args.periods == 2),
                     "Ordinary mining fork only")
         mining_generation(meta, meta["boots"][0])
     if args.trade_audit:
@@ -160,7 +193,7 @@ def compare(lab, args, meta, env, used):
     for _ in range(args.common):
         current, prior = child(True, current, prior)
     last_period = args.periods
-    if args.follow_miner and flag not in ("ask", "lots", "remnant", "defer"):
+    if args.follow_miner and flag not in PERSONAL:
         if not lab.follow_production(meta):
             # No eligible continuation. Preserve the normal cold reader and no arms.
             child(False, current, prior)
@@ -200,13 +233,13 @@ def compare(lab, args, meta, env, used):
             arm["indices"].append(len(meta["boots"]))
             current, last = child(period < end, current, last, arm)
             period += 1
-            if flag in ("ask", "lots", "remnant", "defer") and period == args.periods:
+            if flag in PERSONAL and period == args.periods:
                 # Record both normal decisions. The short occupational comparison ends at
                 # the first shared-length block even if the worker could continue.
                 life = arm_path(meta, arm)
                 follow = lab.follow_production(life)
                 arm["miningCut"] = life["miningCut"]
-                if follow and flag != "defer":
+                if follow and flag not in SHORT:
                     lab.continuation_room(used)
                     end += args.periods
         arm["end"] = current

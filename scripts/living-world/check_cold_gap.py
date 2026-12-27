@@ -247,7 +247,9 @@ def dispatch(current, stopped, elapsed):
 
     def select(log, write, env=None):
         options = SimpleNamespace(**log["args"])
-        config = dict(LW_ASK="1", LW_DEFER="1", LW_ACCESS="1", LW_REMNANT="1", LW_RETURN_CUT="0")
+        config = dict(LW_ASK="1", LW_DEFER="1", LW_ACCESS="1", LW_REMNANT="1", LW_RETURN_CUT="0", LW_PAID_UNIT="0")
+        if getattr(options, "paid_unit", False):
+            del config["LW_RETURN_CUT"]
         config.update(env or {})
         dry = dict(log, boots=list(log["boots"]))
         n = len(dry["boots"])
@@ -338,7 +340,50 @@ def dispatch(current, stopped, elapsed):
                     else:
                         raise AssertionError("Incorrect comparison accepted")
     assert count == 20 and rejected == 28
-    return dict(launches=count, refused=rejected, refusedHistory=3, servers=0)
+    # One fresh sibling comparison. Rebuild only dispatch metadata, never a world.
+    parent = current["boots"][0]["pair"]
+    log = {k:v for k,v in current.items() if k not in ("workPair", "window", "miningCut")}
+    log.update(boots=[], args=dict(current["args"], paid_unit=True, return_window=False,
+                                   common=0, prepared_window=False))
+    refusals = 0
+    for pos in range(7):
+        if pos == 1:
+            log["workPair"] = dict(parent=parent, arms=[])
+        if pos in (1, 4):
+            arm = dict(name="control" if pos == 1 else "paid_unit", start=parent, indices=[])
+            log["workPair"]["arms"].append(arm)
+        if pos:
+            arm["indices"].append(pos)
+        saving = pos not in (3, 6)
+        mode = {"LW_PAID_UNIT":str(int(pos > 3))}
+        correct = select(log, saving, mode)
+        assert correct["paid_unit"] is (pos > 3) and correct["remnant"] and correct["defer"]
+        assert correct["workSeconds"] == (6 if pos == 0 else 480 if saving else 8)
+        bad = [(log, not saving, mode), (log, saving, {"LW_PAID_UNIT":str(int(pos <= 3))}),
+               (log, saving, dict(mode, LW_PAID_UNIT=None)), (log, saving, dict(mode, LW_RETURN_CUT="0"))]
+        bad += [(log, saving, dict(mode, **{"LW_"+name:"0"})) for name in ("DEFER","REMNANT","ASK","ACCESS")]
+        if pos:
+            bad.append((dict(log, workPair=dict(log["workPair"], parent={})), saving, mode))
+        if pos == 4:
+            bad.append((dict(log, workPair=dict(parent=parent, arms=[arm])), saving, mode))
+        for attempt, write, config in bad:
+            try:
+                select(attempt, write, config)
+            except (ValueError, RuntimeError):
+                refusals += 1
+            else:
+                raise AssertionError("Changed paid-unit dispatch accepted")
+        log["boots"].append(dict(correct, pair=parent) if pos == 0 else correct)
+        if pos == 3:
+            arm["end"] = current["boots"][2]["pair"]
+    try:
+        select(log, True, mode)
+    except ValueError:
+        refusals += 1
+    else:
+        raise AssertionError("Extra paid-unit period accepted")
+    assert refusals == 64
+    return dict(launches=count, refused=rejected, refusedHistory=3, paidLaunches=7, paidRejected=refusals, servers=0)
 
 
 if __name__ == '__main__':

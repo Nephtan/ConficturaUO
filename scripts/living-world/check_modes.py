@@ -96,6 +96,21 @@ def check():
         assert accepts(*controlled, *extra) is not True, extra
         checks += 1
     choice = (*pack[:-1], "--common", "1", "--fixed-smelt", "--defer-sale")
+    local = (*pack[:-1], "--fixed-smelt", "--paid-unit")
+    assert accepts(*local) is True
+    checks += 1
+    for missing in ("--fixed-smelt", "--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner",
+                    "--keep-register", "--journey", "--tool-access", "--continuity", "--cold",
+                    "--chain", "--cycle", "--checkout", "--slots", "--paid-unit"):
+        assert accepts(*(x for x in local if x != missing)) is not True, missing
+        checks += 1
+    for extra in (("--return-window",), ("--prepared-window",), ("--defer-sale",), ("--common", "1"),
+                  ("--common", "2"), ("--pack-iron",), ("--value-smelt",), ("--pair-work", "reverse"),
+                  ("--arch", "x64"), ("--cpu", "six"), ("--seconds", "960"), ("--periods", "4"),
+                  ("--people", "10"), ("--world", "empty"), ("--queue-audit",), ("--ore-pair",),
+                  ("--refill-pair",), ("--profile",), ("--arm", "recording"), ("--overlay", "changed")):
+        assert accepts(*local, *extra) is not True, extra
+        checks += 1
     assert accepts(*choice) is True
     checks += 1
     for missing in ("--fixed-smelt", "--iron-ask", "--ore-banks", "--trade-audit", "--follow-miner",
@@ -169,6 +184,20 @@ def check():
     from iron_inputs import observed as smith_mode
     first, last = (line.replace("packing", "remnant") for line in (start, end))
     valuation = "1\tbatchstep\t530\tvalued\tIronIngot\t10\t10\t5"
+    for paid in (False, True):
+        seen = [first, "1\tpaid-mode\topening\t"+str(paid), valuation, last, "1\tpaid-mode\tend\t"+str(paid)]
+        run = dict(remnant=True, paid_unit=paid, town=seen)
+        assert smith_mode(run, True) and smith_mode(dict(run, town=seen[:3]), False)
+        assert not smith_mode(dict(run, paid_unit=not paid), True)
+        assert not smith_mode(dict(remnant=True, town=seen), True)
+        assert not smith_mode(dict(run, town=[first, valuation, last]), True)
+        checks += 5
+        for broken in (seen[:4], seen[:2]+seen[1:], seen[:1]+seen[2:3]+seen[1:2]+seen[3:], seen[::-1]):
+            assert not smith_mode(dict(run, town=broken), True)
+            checks += 1
+    disabled = [first.replace("True", "False"), seen[1], last.replace("True", "False"), seen[-1]]
+    assert not smith_mode(dict(remnant=False, paid_unit=True, town=disabled), True)
+    checks += 1
     assert smith_mode(dict(remnant=True, town=[first, valuation, last]), True)
     assert smith_mode(dict(remnant=True, town=[first, valuation]), False)
     assert not smith_mode(dict(remnant=True, town=[first, valuation]), True)
@@ -194,6 +223,21 @@ def check():
         report = orders(dict(index=1, remnant=True, town=steps + extra + close), True)
         assert report["windowCounts"] == {expected: 1} and report["calls"][0]["caller"] == "valuation"
         checks += 1
+    terms = "1\tbatchterms\t530\t10\t10\tWoodenKiteShield\t8\t65609\t17\t4607182418800017408\t13\t18"
+    for bid, close in ((17, buy), (15, finish)):
+        witness = terms.replace("\t17\t", "\t"+str(bid)+"\t")
+        report = orders(dict(index=1, remnant=True, paid_unit=True, town=steps+[valuation, witness]+close), True)
+        case = report["calls"][0]["terms"][0]
+        assert abs(case["gain"] - (bid - 15 - 13/18)) < 1e-9 and case["shop"] == 65609
+        checks += 1
+    for wrong in ([], [terms.replace("65609", "0")], [terms.replace("\t17\t", "\t15\t")],
+                  [terms.replace("Shield", "Armor")], [terms.replace("\t10\t10", "\t10\t11")]):
+        try:
+            orders(dict(index=1, remnant=True, paid_unit=True, town=steps+[valuation]+wrong+buy), True)
+        except AssertionError:
+            checks += 1
+        else:
+            raise AssertionError("Missing or inconsistent local demand terms")
     for active, extra in ((True, []), (False, [valuation]), (True, [valuation, valuation])):
         try:
             orders(dict(index=1, remnant=active, town=steps + extra + buy), True)

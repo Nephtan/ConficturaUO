@@ -521,9 +521,9 @@ def work_blocks(data):
         return 1
     assert data["success"] and data["miningCut"] == follow_miner(data)
     count = 1 + int(data["miningCut"]["continue"])
-    if data["args"].get("defer_sale"):
-        from work_pair import policy
-        assert policy(data["args"]) == "defer"
+    if data["args"].get("defer_sale") or data["args"].get("paid_unit"):
+        from work_pair import policy, SHORT
+        assert policy(data["args"]) in SHORT
         count = 1
     boots = data["boots"]
     assert len(boots) == 2 + count*2 and not boots[-1]["save"]

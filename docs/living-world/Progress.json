@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:30:25Z",
-  "resume": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
+  "updated": "2026-12-27T02:36:45Z",
+  "resume": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
+      "next": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
       "reports": [
         "E1",
         "E2",
@@ -298,7 +298,8 @@
         "M1-71",
         "M1-72",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     {
@@ -869,7 +870,8 @@
         "M1-70",
         "M1-71",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     "professionLivelihoods": {
@@ -994,7 +996,8 @@
         "M1-71",
         "M1-72",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     "residentExchange": {
@@ -1047,7 +1050,8 @@
         "M1-69",
         "M1-71",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     "residentHomeVendors": {
@@ -1271,7 +1275,8 @@
         "M1-69",
         "M1-71",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     "restoreRollback": {
@@ -1405,7 +1410,8 @@
         "M1-71",
         "M1-72",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ]
     },
     "cleanShutdown": {
@@ -1934,7 +1940,8 @@
         "M1-71",
         "M1-72",
         "M1-73",
-        "M1-74"
+        "M1-74",
+        "M1-75"
       ],
       "exposure": {
         "admission": 6,
@@ -1945,7 +1952,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.",
+      "next": "M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2513,10 +2520,30 @@
         "endToEnd": false
       },
       "localDemand": {
-        "state": "prepared checks accepted, ordinary exposure pending",
+        "state": "one registered G1 mechanism comparison",
         "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
         "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
-        "independentReview": "accepted with explicit mode and lot proof condition",
+        "origin": "a6a1c60317e1a09469a08c19b0014957551a9930",
+        "independentReview": "confirmed prepared evidence and mode distinction",
+        "id": "lw241",
+        "args": "lw241 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --fixed-smelt --paid-unit",
+        "parent": 1,
+        "periods": [
+          480,
+          480
+        ],
+        "flags": [
+          false,
+          false,
+          false,
+          false,
+          true,
+          true,
+          true
+        ],
+        "starts": 1,
+        "replacements": 0,
+        "renewalEnrollments": 0,
         "adopted": false
       }
     }
@@ -5757,6 +5784,38 @@
         21
       ],
       "adoption": false
+    },
+    "M1-75": {
+      "utc": "2026-12-27T02:36:45Z",
+      "summary": "One early ordinary comparison",
+      "receipts": [],
+      "state": "one registered G1 mechanism comparison",
+      "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+      "prepared": "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+      "origin": "a6a1c60317e1a09469a08c19b0014957551a9930",
+      "independentReview": "confirmed prepared evidence and mode distinction",
+      "id": "lw241",
+      "args": "lw241 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --follow-miner --ore-banks --iron-ask --pair-work forward --fixed-smelt --paid-unit",
+      "parent": 1,
+      "periods": [
+        480,
+        480
+      ],
+      "flags": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "starts": 1,
+      "replacements": 0,
+      "renewalEnrollments": 0,
+      "adopted": false,
+      "guards": 995,
+      "refusals": 64
     }
   }
 }

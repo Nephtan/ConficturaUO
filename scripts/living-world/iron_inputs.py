@@ -2,17 +2,31 @@
 from pathlib import Path
 
 
+# Same raw receipt check as lw239 and lw240. A prepared return also needs the
+# separate TradeBook cutoff substitution, never an ordinary clock adjustment.
+INPUT_LOGIC = "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc"
+PREPARED_LOGIC = "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8"
+
+
 def observed(boot, complete):
-    expected = [["opening", str(boot["remnant"])], ["end", str(boot["remnant"])]]
+    modes = [("remnant-mode", boot["remnant"])]
+    if "paid_unit" in boot:
+        if type(boot["paid_unit"]) is not bool or (boot["paid_unit"] and not boot["remnant"]):
+            return False
+        modes.append(("paid-mode", boot["paid_unit"]))
+    expected = [[key, kind, str(value)] for kind in ("opening", "end") for key, value in modes]
+    opening = expected[:len(modes)]
     seen = []
     for line in boot.get("town", []):
         r = line.split("\t")
         if len(r) < 2 or (r[1] == "batchstep" and len(r) != 8):
             return False
-        if r[1] == "remnant-mode":
-            seen.append(r[2:])
+        if r[1] in ("remnant-mode", "paid-mode"):
+            seen.append(r[1:])
+        if r[1] == "batchterms" and (not boot["remnant"] or seen != opening or "paid_unit" not in boot):
+            return False
         if r[1] == "batchstep" and r[3] == "valued":
-            if not (boot["remnant"] and seen == expected[:1] and len(r) == 8 and r[4] == "IronIngot"
+            if not (boot["remnant"] and seen == opening and len(r) == 8 and r[4] == "IronIngot"
                     and all(v.isdigit() and int(v) > 0 for v in (r[2], *r[5:8]))):
                 return False
         if r[1] in ("packing", "packing-mode"):
@@ -66,6 +80,7 @@ def install(lab, meta, recorded=False):
                     return null;
             }
             int replacement"""
+    terms = []
     if recorded:
         # The market probe moved the original InPack call into this local.
         # Use the one result. Never repeat a comparison just to observe a decision.
@@ -76,10 +91,44 @@ def install(lab, meta, recorded=False):
             }
             int replacement""")
         stamp = 'Add("stamp", kind, DateTime.UtcNow.Ticks);'
+        marker = "        internal static void BatchStep("
         edit("LWTown", (stamp, stamp + """
             if (kind == "opening" || kind == "end")
-                Add("remnant-mode", kind, WorkshopOrders.Remainder.Enabled);"""))
+            {
+                Add("remnant-mode", kind, WorkshopOrders.Remainder.Enabled);
+                Add("paid-mode", kind, WorkshopOrders.Remainder.PaidUnit);
+            }"""), (marker, """        internal static void BatchTerms(ResidentMobile body, int available, int cost, Type product,
+            int units, int customer, int bid, double chance, int replacement, int uses)
+        {
+            if (Cycle && Synthetic(body))
+                Add("batchterms", body.Serial.Value, available, cost, product.Name, units, customer, bid,
+                    BitConverter.DoubleToInt64Bits(chance), replacement, uses);
+        }
+
+""" + marker))
         meta["probes"]["Town"] = proof["LWTown"][-1]
+        # Preserve the one existing read per counter. Record the first maximum,
+        # including a lost shield margin, without an extra lookup or candidate.
+        terms = [
+            ("internal IShopSellInfo[] Lines;", "internal IShopSellInfo[] Lines;\n            internal int Customer;"),
+            ("Lines = buyer.GetSellInfo(), Barter = skill", "Lines = buyer.GetSellInfo(), Barter = skill, Customer = buyer.Serial.Value"),
+            ("double wear = (double)replacement / basic.Tool.UsesRemaining;",
+             "int usesLeft = basic.Tool.UsesRemaining;\n            double wear = (double)replacement / usesLeft;"),
+            ("""                foreach (QuoteBook book in quotes)
+                    bid = Math.Max(bid, book.Bid(recipe.ItemType));""",
+             """                int customer = 0;
+                foreach (QuoteBook book in quotes)
+                {
+                    int currentBid = book.Bid(recipe.ItemType);
+                    if (currentBid > bid)
+                        customer = book.Customer;
+                    bid = Math.Max(bid, currentBid);
+                }"""),
+            ("                if (profit <= gain ||", """                if (!owned && prior != null && extra == 1 &&
+                    (profit > gain || recipe.ItemType == typeof(WoodenKiteShield)))
+                    LW.Town.BatchTerms(body, available, cost, recipe.ItemType, units, customer, bid,
+                        chance, replacement, usesLeft);
+                if (profit <= gain ||""")]
     first = "            return Margin(body, person, order, offer.Price, buyers);"
     edit("WorkshopOrders",
          ("internal static class WorkshopOrders", "internal static partial class WorkshopOrders"),
@@ -111,7 +160,7 @@ def install(lab, meta, recorded=False):
                     continue;""", """                if (lot.Source != "Listing" || lot.Cost <= 0)
                     continue;
                 if (RecoverIron(body, person, order, lot))
-                    return;"""))
+                    return;"""), *terms)
 
     after = "                WorkshopOrders.MatchPaidInput(body, attempt.Person, order);"
     edit("CraftWork",

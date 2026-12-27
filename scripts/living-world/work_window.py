@@ -12,7 +12,7 @@ KINDS = {"Grant", "Practice", "Training", "Sale", "Listing", "Purchase", "Deposi
 
 
 def records_tickets(options):
-    return any(options.get(key) for key in ("return_window", "pack_iron", "value_smelt", "defer_sale"))
+    return any(options.get(key) for key in ("return_window", "pack_iron", "value_smelt", "defer_sale", "paid_unit"))
 
 
 def profile(path, sequence):

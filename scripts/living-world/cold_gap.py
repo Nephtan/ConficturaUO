@@ -37,7 +37,10 @@ def install(lab, meta, files, bind=False):
 
     edit("TradeBook", [cutoff("now - Retention", 4), cutoff("now - Hour", 2)])
     if "ironInputs" in meta:
+        import iron_inputs
         edit("LWIronInputs", [cutoff("now - Retention")])
+        lab.require(meta["coldGap"]["LWIronInputs"] == [iron_inputs.INPUT_LOGIC, iron_inputs.PREPARED_LOGIC],
+                    "Changed prepared receipt cutoff")
     edit("MerchantWork", [cutoff("DateTime.UtcNow.AddHours(-1).Ticks", 2)])
     edit("CraftWork", [cutoff("now.AddHours(-2).Ticks", 2)])
     edit("GatheredCloth", [cutoff("now.AddHours(-2).Ticks")])

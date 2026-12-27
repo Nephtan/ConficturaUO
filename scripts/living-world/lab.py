@@ -361,7 +361,7 @@ def prepare(meta, args):
         if args.iron_ask:
             import iron_ask
             iron_ask.install(sys.modules[__name__], meta)
-            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt or args.defer_sale else "0"
+            env["LW_ASK"] = "1" if args.return_window or args.pack_iron or args.value_smelt or args.defer_sale or args.paid_unit else "0"
             if args.pack_iron:
                 import iron_lots
                 iron_lots.install(sys.modules[__name__], meta)
@@ -370,13 +370,16 @@ def prepare(meta, args):
                 import iron_inputs
                 iron_inputs.install(sys.modules[__name__], meta, recorded=True)
                 env["LW_REMNANT"] = "1" if args.fixed_smelt else "0"
+                env["LW_PAID_UNIT"] = "0"
+                if args.paid_unit:
+                    require(meta["ironInputs"]["logic"] == iron_inputs.INPUT_LOGIC, "Changed paid input candidate")
         if args.tool_access:
             import tool_access
             tool_access.install(sys.modules[__name__], meta)
-            if args.defer_sale or args.prepared_window:
+            if args.defer_sale or args.prepared_window or args.paid_unit:
                 import delivery
                 delivery.install(sys.modules[__name__], meta, recorded=True)
-                env["LW_DEFER"] = "1" if args.prepared_window else "0"
+                env["LW_DEFER"] = "1" if args.prepared_window or args.paid_unit else "0"
             if args.prepared_window:
                 import cold_gap
                 cold_gap.install(sys.modules[__name__], meta, None, bind=True)
@@ -573,7 +576,8 @@ def town_observations(event, folder):
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
-                    re.fullmatch(r"[0-9]+\tremnant-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or
+                    re.fullmatch(r"[0-9]+\tbatchterms(?:\t[0-9]+){3}\t[A-Za-z0-9_]+(?:\t[0-9]+){6}", row) or
                     re.fullmatch(r"[0-9]+\tdefer-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tgap-mode\t(opening|end)(?:\t[0-9]+){2}", row) or
                     re.fullmatch(r"[0-9]+\tdefer-match\t[0-9]+\t(opening|end)\t[0-9]+\t(True|False)", row) or
@@ -658,6 +662,11 @@ def launch(meta, args, env, index, write):
     if args.pair_work:
         from work_pair import policy
         flag = policy(vars(args))
+        if args.fixed_smelt or args.value_smelt:
+            from work_pair import paid_arm
+            paid = flag == "paid_unit" and paid_arm(meta, index, write, seconds)
+            require(env.get("LW_PAID_UNIT") == str(int(paid)), "Paid unit mode drift")
+            event["paid_unit"] = paid
         if args.return_window:
             from work_pair import return_arm
             event["ask"] = env["LW_ASK"] == "1"
@@ -673,6 +682,10 @@ def launch(meta, args, env, index, write):
                 require(event["remnant"], "Workshop input choice changed before return")
         else:
             event[flag] = env["LW_" + flag.upper()] == "1"
+            if flag == "paid_unit":
+                require(all(env.get("LW_" + mode) == "1" for mode in ("ASK", "DEFER", "REMNANT", "ACCESS"))
+                        and "LW_RETURN_CUT" not in env, "Different local demand candidate")
+                event.update(ask=True, remnant=True, defer=True)
             if args.defer_sale:
                 event.update(ask=env["LW_ASK"] == "1", remnant=env["LW_REMNANT"] == "1")
                 require(event["ask"] and event["remnant"] and flag == "defer", "Different occupational candidate")
@@ -1058,14 +1071,14 @@ def launch(meta, args, env, index, write):
         if args.value_smelt or args.fixed_smelt:
             import iron_inputs
             require(iron_inputs.observed(event, True), "Changed or incomplete workshop input mode")
-        if args.defer_sale or args.prepared_window:
+        if args.defer_sale or args.prepared_window or args.paid_unit:
             import delivery
             require(delivery.observed(event, True), "Changed work choice or incomplete delivery evidence")
         if args.prepared_window:
             import cold_gap
             require(cold_gap.observed(event, True), "Incomplete preparation or inventory witness")
-        if (args.return_window or args.pack_iron or args.value_smelt or args.defer_sale) and write:
-            from work_window import capture
+        from work_window import capture, records_tickets
+        if records_tickets(vars(args)) and write:
             capture(sys.modules[__name__], event)
     if args.links:
         import boundaries
@@ -1167,6 +1180,7 @@ def main():
     parser.add_argument("--value-smelt", action="store_true", help="Compare whole iron purchases beside owned smelt")
     parser.add_argument("--fixed-smelt", action="store_true", help="Keep the workshop choice fixed on both paths")
     parser.add_argument("--defer-sale", action="store_true", help="Compare work choices after a shared work period")
+    parser.add_argument("--paid-unit", action="store_true", help="Compare an expensed iron unit from a fresh G1")
     parser.add_argument("--return-window", action="store_true", help="Immediate vs genuine elapsed cold continuation")
     parser.add_argument("--prepared-window", action="store_true", help="Use one prepared economic return instead of a real wait")
     parser.add_argument("--request-gate", action="store_true")
@@ -1253,8 +1267,13 @@ def main():
                                     args.pair_work == "forward" and args.common == 1 and args.arm == "native" and
                                     args.keep_register and not args.reuse_register and __debug__),
             "One occupational comparison from a common first work period only")
-    require(not args.fixed_smelt or ((args.return_window or args.defer_sale) and not args.value_smelt and not args.pack_iron),
-            "A fixed workshop candidate requires the guarded elapsed or occupational comparison")
+    require(not args.paid_unit or (args.fixed_smelt and args.iron_ask and not args.return_window and
+                                   not args.defer_sale and args.pair_work == "forward" and args.common == 0 and
+                                   args.arm == "native" and args.keep_register and not args.reuse_register and __debug__),
+            "One fresh G1 paid unit comparison only")
+    require(not args.fixed_smelt or ((args.return_window or args.defer_sale or args.paid_unit) and
+                                     not args.value_smelt and not args.pack_iron),
+            "A fixed workshop candidate requires a guarded return, occupational or local demand comparison")
     require(not args.iron_ask or (args.ore_banks and args.follow_miner and args.pair_work and
                                  args.common == (2 if args.return_window else 1 if args.defer_sale else 0) and
                                  args.tool_access and args.journey and not args.ore_pair and not args.revisit_pair and

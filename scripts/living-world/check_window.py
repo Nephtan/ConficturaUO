@@ -1,6 +1,8 @@
 """Separate an actual batch veto from an offer merely seen while the pack contained ingots."""
 from collections import Counter
 import json
+import math
+import struct
 import sys
 
 from check_cycle import read, work_blocks
@@ -64,6 +66,24 @@ def orders(boot, enhanced):
             if step == "valued":
                 assert product == "IronIngot" and item["steps"][-1][1] > 0 and value > 0
             item["steps"].append((step, value))
+        if tag == "batchterms":
+            assert enhanced and "paid_unit" in boot and boot["remnant"] and len(v) == 12
+            actor, available, cost = map(int, v[2:5])
+            product = v[5]
+            used, shop, bid, bits, replacement, uses = map(int, v[6:])
+            chance, = struct.unpack(">d", struct.pack(">q", bits))
+            assert math.isfinite(chance) and chance > 0 and 1 < used <= available
+            assert min(cost, replacement, uses) > 0 and 0 <= bid <= 60000 and (bid > 0) == (shop > 0)
+            if actor not in active:
+                # Vendor or other non-street consideration, kept only in the raw ledger.
+                continue
+            item = active[actor]
+            gates = dict(item["steps"])
+            assert (item["product"], item["units"], item["gold"]) == ("IronIngot", available, cost)
+            assert gates["unmixed"] == 1 and gates["valued"] > 0
+            gain = min(chance, 1.0) * bid - cost - gates["valued"] - replacement/uses
+            item.setdefault("terms", []).append(dict(ms=ms, recipe=product, units=used, shop=shop, bid=bid,
+                                                     chance=chance, replacement=replacement, uses=uses, gain=gain))
         if tag == "batch":
             end = row(batch, v)
             item = active.pop(end["buyer"])
@@ -91,6 +111,9 @@ def orders(boot, enhanced):
                     result = "chosen" if end["preferred"] == "True" else "competingShelf"
                 if result not in ("chosen", "competingShelf"):
                     assert end["recipe"] == "-" and end["preferred"] == "False"
+                elif "paid_unit" in boot and "valued" in values and values["unmixed"] == 1:
+                    # Qualified bids can still fail Plan. Only score the actual recipe.
+                    assert any(t["recipe"] == end["recipe"] and t["gain"] > 0 for t in item.get("terms", []))
             else:
                 assert not item["steps"]
                 result = ("unknownVeto" if end["recipe"] == "-" else

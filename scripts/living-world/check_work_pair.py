@@ -17,7 +17,7 @@ import shop_scope
 import smith_inputs
 import stock
 import work_exposure
-from work_pair import frames, identity, paths, policy, visit_mode
+from work_pair import frames, identity, paths, policy, visit_mode, PERSONAL, SHORT
 
 
 def rows(event):
@@ -28,7 +28,7 @@ def verify(data):
     args = data["args"]
     common = args["common"]
     flag = policy(args)
-    personal = flag in ("ask", "lots", "remnant", "defer")
+    personal = flag in PERSONAL
     conditional = args.get("follow_miner") and not personal
     end = args["periods"] * (2 if conditional else 1)
     assert args["cycle"] and args["slots"] and args["people"] == 4 and not data["edits"]
@@ -63,7 +63,7 @@ def verify(data):
             assert change["logic"] == data["probes"]["IronInputs"] and "ironLots" not in data
             assert change["WorkshopOrders"][0] == data["continuity"]["WorkshopOrders"][1]
         last = change
-        if flag in ("defer", "prepared"):
+        if flag in SHORT or flag == "prepared":
             import delivery
             last = data["deferSale"]
             assert last["logic"] == data["probes"]["DeferredSale"]
@@ -85,7 +85,15 @@ def verify(data):
         assert last["LWTown"][1] == data["probes"]["Town"]
         for b in data["boots"]:
             if fixed:
-                assert flag in ("elapsed", "defer", "prepared") and b["remnant"] and ("oreWitness" in b or not data["success"])
+                assert (flag in SHORT or flag in ("elapsed", "prepared")) and b["remnant"] and ("oreWitness" in b or not data["success"])
+            if "paid_unit" in args and flag != "lots":
+                from iron_inputs import INPUT_LOGIC, PREPARED_LOGIC
+                assert b["paid_unit"] is (flag == "paid_unit" and b["index"] >= 4)
+                if flag == "paid_unit":
+                    assert b["defer"] and "coldGap" not in data and change["logic"] == INPUT_LOGIC
+                    assert b["workSeconds"] == (6 if b["index"] == 0 else 480 if b["save"] else 8)
+                if flag == "prepared":
+                    assert data["coldGap"]["LWIronInputs"] == [INPUT_LOGIC, PREPARED_LOGIC]
             assert b["ask"] and mode(b, "oreWitness" in b)
             assert not b["save"] or "book" in b or not data["success"]
     elif flag == "elapsed":
@@ -139,13 +147,13 @@ def verify(data):
             end = args["periods"]
             if "miningCut" in arm:
                 assert cycle.follow_miner(life) == arm["miningCut"]
-                if arm["miningCut"]["continue"] and flag != "defer":
+                if arm["miningCut"]["continue"] and flag not in SHORT:
                     end += args["periods"]
             else:
                 assert not data["success"] and "end" not in arm and len(arm["indices"]) <= end
             if data["success"]:
                 assert cycle.work_blocks(life) == end // args["periods"]
-                if flag in ("lots", "remnant", "defer"):
+                if flag in SHORT or flag in ("lots", "remnant"):
                     replay(life["boots"][:-1])
         last = arm["start"]
         for j, pos in enumerate(arm["indices"]):

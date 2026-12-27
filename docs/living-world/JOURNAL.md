@@ -1369,3 +1369,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:30 UTC · M1-74 · Pay once and keep the old receipt current
 
 [M1-74](MINING.md#m1-74--pay-once-and-keep-the-old-receipt-current). The reviewer confirmed both debit orders, the one full payment, exact cost, changed-term refusals and the corrected prepared cutoff. Compatibility passed 7/7. No ordinary exposure or enrollment. M1-74. Pin the corrected candidate. Explicitly set and verify paid-unit mode separately from self-smelted stock through cold reads. Register one bounded ordinary local-demand comparison only after verifying that guard. No change to prior enrollments or P13/P14.
+
+## 2026-12-27 02:36 UTC · M1-75 · One early ordinary comparison
+
+[M1-75](MINING.md#m1-75--one-early-ordinary-comparison). Fresh G1 sibling comparison only. Both settings witnessed separately. Same candidate, full costs and actual local customer required. M1-75. Run registered lw241 once under existing stops. Retain any cut. Reconstruct prior paid use, current terms, protected purchase, real outcomes and first missing link before deciding the next action.
