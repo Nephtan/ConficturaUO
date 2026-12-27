@@ -1537,3 +1537,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:37 UTC · M1-116 · A player with seven at a shortage-only shop
 
 [M1-116](MINING.md#m1-116--a-player-with-seven-at-a-shortage-only-shop). Registered a sterile directed player test of opening a one- or two-unit deficit with a real purchase. Keep the original seven separate throughout. M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.
+
+## 2026-12-27 09:52 UTC · M1-117 · Shortage checkout and decision hold
+
+[M1-117](MINING.md#m1-117--shortage-checkout-and-decision-hold). lw263 verified one player’s two paid refills, both bag refusals and intact seven through two cold loads. No demonstrated repair needed. M1-78 remains one prepared renewal among two starts and zero immediate renewals. M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.

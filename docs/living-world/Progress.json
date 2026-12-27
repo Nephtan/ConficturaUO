@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T09:37:43Z",
-  "resume": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
+  "updated": "2026-12-27T09:52:30Z",
+  "resume": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
+      "next": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
       "reports": [
         "E1",
         "E2",
@@ -340,7 +340,8 @@
         "M1-113",
         "M1-114",
         "M1-115",
-        "M1-116"
+        "M1-116",
+        "M1-117"
       ]
     },
     {
@@ -953,7 +954,8 @@
         "M1-113",
         "M1-114",
         "M1-115",
-        "M1-116"
+        "M1-116",
+        "M1-117"
       ]
     },
     "professionLivelihoods": {
@@ -1115,7 +1117,8 @@
         "M1-113",
         "M1-114",
         "M1-115",
-        "M1-116"
+        "M1-116",
+        "M1-117"
       ]
     },
     "residentExchange": {
@@ -1591,7 +1594,8 @@
         "M1-107",
         "M1-108",
         "M1-112",
-        "M1-116"
+        "M1-116",
+        "M1-117"
       ]
     },
     "cleanShutdown": {
@@ -1966,7 +1970,7 @@
     },
     "mining": {
       "study": "M1-0",
-      "status": "Active",
+      "status": "Held for owner decision",
       "cohort": "Ordinary four-person Umbra, current marker, save first",
       "predecessors": [
         "lw124",
@@ -2162,7 +2166,8 @@
         "M1-113",
         "M1-114",
         "M1-115",
-        "M1-116"
+        "M1-116",
+        "M1-117"
       ],
       "exposure": {
         "admission": 6,
@@ -2173,7 +2178,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
+      "next": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -2234,7 +2239,7 @@
         "observedMs": 31001,
         "verifiedWork": false
       },
-      "authority": "Jeremy resumed on 2026-12-26. One active development stream with in-session progress checks.",
+      "authority": "Jeremy resumed 2026-12-26. Scout requested an owner decision hold after lw263 on 2026-12-27. Keep the master goal open. No development or new tests pending Jeremy’s response.",
       "comparisonOutlet": {
         "receipts": [
           "lw160",
@@ -3109,7 +3114,35 @@
       "productiveReturns": "M1-112",
       "marketReturn": "M1-114",
       "retailUse": "M1-115",
-      "deficitVisit": "M1-116"
+      "deficitVisit": "M1-117",
+      "decisionHold": {
+        "record": "M1-117",
+        "pending": true,
+        "owner": "Jeremy",
+        "source": [
+          "M1-80",
+          "M1-91"
+        ],
+        "question": "Authorize an isolated comparison of the full public price plus only the net owned iron required by the recipe?",
+        "recommendation": "Sterile comparison only, consistency across short and already sufficient lots. Independent review before any separate enrollment decision.",
+        "alternative": "Keep the independent whole-lot and full held-value requirement.",
+        "unchangedControl": "M1-78",
+        "observedContemporaryBid": null,
+        "sameCandidateStarts": 2,
+        "immediateRenewals": 0,
+        "preparedRenewals": 1,
+        "preparedEligible": 1,
+        "live": false,
+        "implemented": false,
+        "enrollment": false,
+        "adoption": false,
+        "labReleased": true,
+        "automaticRestart": false,
+        "matureChecks": 3,
+        "checksWithTwoSelfSmelted": 1,
+        "profitabilityAtCheckout": null,
+        "postingsCompared": 2
+      }
     }
   },
   "failedRevisions": {
@@ -7856,6 +7889,55 @@
       ],
       "separateUnits": 2,
       "enrollment": false
+    },
+    "M1-117": {
+      "utc": "2026-12-27T09:52:30Z",
+      "summary": "Shortage checkout and decision hold",
+      "receipts": [
+        "lw263.json.gz"
+      ],
+      "state": "directed shortage-only client path verified, owner decision pending",
+      "candidate": "ddbaeaec04ff119ee782e146aa75731941c66489",
+      "raw": "f75692b35af526fb2342dcc4dc2d1461dd67501695be606b478c98a8ce2bd707",
+      "shop": 3,
+      "player": 1,
+      "bag": 1073741871,
+      "sample": 1073741872,
+      "kept": 7,
+      "bought": 1073741876,
+      "menus": [
+        2,
+        1,
+        0
+      ],
+      "bagReviews": [
+        0,
+        0
+      ],
+      "shelf": [
+        65,
+        63,
+        64,
+        65
+      ],
+      "gold": [
+        129,
+        119,
+        120,
+        121
+      ],
+      "surplus": 0,
+      "preArrival": 51,
+      "postArrival": 39,
+      "reverseFrames": 27,
+      "rejected": 18,
+      "verifiedColdPairs": 2,
+      "censoredLogout": 2,
+      "stageReleased": true,
+      "portReleased": 39274,
+      "enrollment": false,
+      "renewalCredit": false,
+      "adopted": false
     }
   }
 }
