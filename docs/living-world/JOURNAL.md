@@ -1377,3 +1377,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 03:18 UTC · M1-76 · A real sale with a different ingredient
 
 [M1-76](MINING.md#m1-76--a-real-sale-with-a-different-ingredient). Two G3 closures with checked custody. Control +24g, trial +9g. Both keep 23 charges. No eligible purchased remainder. The only one-ingot sale used self-smelted metal. No inferred effect or adoption. M1-76. Closed lw241 permanently. On existing evidence test the first mature local nine against two self-smelted ingots, current output bids, native chance, wear and displaced use. Separate a fair refusal from a valuation error before further enrollment. No blind repeat or change of prices, work limits, pressure or approval.
+
+## 2026-12-27 03:25 UTC · M1-77 · What a nine could pay for
+
+[M1-77](MINING.md#m1-77--what-a-nine-could-pay-for). The nine had two own inputs and one expired posting. A 20g required bid exceeds the 17g ordinary line at zero barter. The actual rejected quote is unknown. The 3g allocated input wear is not a new price. M1-77. Keep the valuation and prices. Carry the independently reviewed M1-74 local demand mechanism through a fixed return window, first verifying the two switches and receipt ages separately in offline dispatch. Preserve all failures, full renewal gates, change ceiling and pressure stops. No replay of lw241.

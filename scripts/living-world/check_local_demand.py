@@ -1,9 +1,11 @@
 """Offline recheck of the M1-75 cohort. Compare actual paid inventory with a self-smelted single."""
 from collections import Counter
+from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
 import gzip
 import json
+import re
 
 from check_cycle import mining, samples, through_save
 from check_delivery import calendar, retained_input, rows
@@ -13,6 +15,7 @@ from check_trade_audit import audit
 from check_walks import analyze
 from check_window import orders
 from check_work_pair import audit_path, verify
+from smith_inputs import allocate
 from work_pair import paths
 
 
@@ -113,6 +116,71 @@ def life(trial):
                 fill=fills, used=used, chargesInSales=m["chargesInSales"], listings=opportunities, paid=sales)
 
 
+def ordinary_lines(available):
+    """Count even out-of-skill formulas. Literal lines are an optimistic envelope, not observed bids."""
+    def source(file):
+        raw = (Path("Data/Scripts") / file).read_text(encoding="utf-8-sig")
+        return re.sub(r'/\*.*?\*/|//[^\n]*', '', raw, flags=re.S)
+
+    craft = source("Trades/Crafting/DefBlacksmithy.cs")
+    books = source("Mobiles/Base/StoreSalesList.cs")
+    recipes = re.findall(r'AddCraft\s*\((.*?)\);', craft, re.S)
+    assert len(recipes) == 128
+    quotes = {}
+    for recipe in recipes:
+        args = [x.strip() for x in recipe.split(",")]
+        assert len(args) == 9 and args[0].startswith("typeof(")
+        if args[5] != 'typeof(IronIngot)' or int(args[7]) > available:
+            continue
+        product = args[0][7:-1]
+        assert product not in quotes
+        lines = re.findall(r'\bAdd\s*\(\s*typeof\(\s*' + product + r'\s*\)\s*,\s*(\d+)\s*\)', books)
+        quotes[product] = max(int(x) // 2 for x in lines)
+    return quotes
+
+
+def refused_nine(trial):
+    saved = through_save(trial)
+    boot = saved["boots"][-1]
+    lines = rows(boot)
+    offer, = [o for o in calendar(boot) if o["item"] == 1073756215]
+    assert offer["published"] == 77390 and offer["expiry"] and offer["final"] == 382472
+    assert offer["calls"] == {"open/noorder": 2} and offer["quantity"] == offer["ask"] == 9
+    costs = allocate(saved)
+    assert not costs["gaps"] and not costs["extraction"]["gaps"]
+    dagger = costs["attempts"][-2]
+    assert (dagger["ms"], dagger["completed"], dagger["settlement"]) == (237395, 1073757368, None)
+    assert dagger["allocatedIronAndTools"] == Fraction(689, 200)
+    cold = next(samples(rows(trial["boots"][-1])))
+    assert cold["assets"][1073757368][:2] == ("530", "bank")
+    first, second, later = dagger["inputs"]
+    assert [x["item"] for x in dagger["inputs"]] == [1073756621, 1073756648, 1073757367]
+    assert all(x["source"] == "own" and x["consumed"] == 1 for x in dagger["inputs"])
+    assert [first["basis"], second["basis"], later["basis"]] == [Fraction(n, 25) for n in (3, 72, 3)]
+    # Count the original large ore and physical joins independently of the wear allocator.
+    ore = second["provider"]
+    history = [v for b in saved["boots"] for v in rows(b) if v[2:3] == ["530"]]
+    assert len(set(ore)) == len(ore) == 12
+    assert [int(v[3]) for v in history if v[1] == "made" and v[4:7] == ["IronOre", "1", "6585"]
+            and int(v[3]) in ore] == ore
+    assert [int(v[4]) for v in history if v[1] == "combine" and int(v[3]) == ore[0]] == ore[1:]
+    remnant, = [x for x in costs["extraction"]["ingots"] if x["item"] == second["item"]]
+    assert remnant["units"] == 1 and remnant["lostHalfIngots"] == 12*4 - 2
+    for ms in (194942, 196982):
+        f = next(s for s in reversed(list(samples(lines))) if s["ms"] < ms)
+        assert f["assets"][dagger["tool"]][3:] == ("Tongs", "1", "4027", "0", "30")
+        assert {i for i, x in f["assets"].items() if x[:2] == ("530", "pack") and x[3] == "IronIngot"} == {
+            first["item"], second["item"]}
+        assert all(f["lots"][x["item"]][3:] == ("Smelt", "1", "0", "1", "True", "False") for x in (first, second))
+    quotes = ordinary_lines(offer["quantity"])
+    assert len(quotes) == 16 and quotes.pop("WoodenKiteShield") == 17 and max(quotes.values()) == 9
+    outlay = offer["ask"] + 10 + Fraction(13, 30)
+    floor = int(outlay) + 1
+    assert floor == 20 and int(17*1.15) < floor <= int(17*1.18)
+    return dict(required=floor, priorWear=str(first["basis"] + second["basis"]),
+                plainIfPresent=17, actualBid=None, newOrder=False)
+
+
 def check(folder):
     path = folder / "lw241.json.gz"
     assert sha256(gzip.decompress(path.read_bytes())).hexdigest() == "27391eba10205b754d14fcf207bc955f87b969e7fbe5a48157d338159002e39d"
@@ -133,6 +201,7 @@ def check(folder):
     assert (a["net"], a["fill"], a["remaining"], a["used"]) == (24, [(56, 58), (56, 60)], [10], [23, 4, 3])
     assert (b["net"], b["fill"], b["remaining"], b["used"]) == (9, [(56, 65), (62, 64)], [9, 10], [8, 2, 0])
     return dict(arms=result, steps=[counts["verified"], counts["passed"]],
+                refused=refused_nine(dict(paths(data))["paid_unit"]),
                 earlierPaidRemainder=retained_input(read(folder / "lw235.json.gz")))
 
 
