@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-35](ECONOMY.md#iron-35--which-shops-could-take-the-work) links the two earlier lives to their actual outlets. The combined Umbra start stopped under P14. The directed client choice passed. Keep the sole enrollment closed, the four-person roster unchanged and the tinker proposal separate pending review.
+**Current checkpoint · 27 December 2026.** [Iron-36](ECONOMY.md#iron-36--follow-the-claims-behind-a-full-count) compares full counts with actual arrivals and closure. All stops stand. The team accepts the directed client result. The combined pilot still lacks ordinary miner exposure. Keep the roster and economics fixed pending a separate decision.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-35](ECONOMY.md#iron-35--which-shops-could-take-the-work) links the two earlier lives to their actual outlets. The combined Umbra start stopped under P14. The directed client choice passed. Keep the sole enrollment closed, the four-person roster unchanged and the tinker proposal separate pending review.
+**Current checkpoint · 27 December 2026.** [Iron-36](ECONOMY.md#iron-36--follow-the-claims-behind-a-full-count) compares full counts with actual arrivals and closure. All stops stand. The team accepts the directed client result. The combined pilot still lacks ordinary miner exposure. Keep the roster and economics fixed pending a separate decision.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

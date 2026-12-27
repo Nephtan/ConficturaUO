@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T18:26:20Z",
-  "resume": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
+  "updated": "2026-12-27T18:32:25Z",
+  "resume": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
+      "next": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
       "reports": [
         "E1",
         "E2",
@@ -382,7 +382,8 @@
         "Iron-32",
         "Iron-33",
         "Iron-34",
-        "Iron-35"
+        "Iron-35",
+        "Iron-36"
       ]
     },
     {
@@ -1037,7 +1038,8 @@
         "Iron-32",
         "Iron-33",
         "Iron-34",
-        "Iron-35"
+        "Iron-35",
+        "Iron-36"
       ]
     },
     "professionLivelihoods": {
@@ -1241,7 +1243,8 @@
         "Iron-32",
         "Iron-33",
         "Iron-34",
-        "Iron-35"
+        "Iron-35",
+        "Iron-36"
       ]
     },
     "residentExchange": {
@@ -1360,7 +1363,8 @@
         "Iron-32",
         "Iron-33",
         "Iron-34",
-        "Iron-35"
+        "Iron-35",
+        "Iron-36"
       ]
     },
     "residentHomeVendors": {
@@ -1599,7 +1603,8 @@
         "M1-109",
         "M1-120",
         "M1-121",
-        "M1-122"
+        "M1-122",
+        "Iron-36"
       ]
     },
     "restoreRollback": {
@@ -1998,9 +2003,9 @@
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
-        "study": "Iron-32",
-        "prior": "M1-49",
-        "fourActorProgress": "lw294 84 confirmed steps. 5 acquisitions, 4 releases and 24 steps in the final interval. All 4 terminal claims unresolved.",
+        "study": "Iron-36",
+        "prior": "Iron-32",
+        "fourActorProgress": "Saved historical periods show turnover and delivery. Four detailed stops leave all 16 final closures unobserved. Keep the stop.",
         "approvalToContinue": false
       }
     },
@@ -2187,7 +2192,8 @@
           "Iron-32",
           "Iron-33",
           "Iron-34",
-          "Iron-35"
+          "Iron-35",
+          "Iron-36"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2217,7 +2223,8 @@
           "savedWork": 0,
           "repeats": false,
           "ordinaryVerdict": "unexposed",
-          "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run."
+          "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
+          "review": "Both support preserving the closed P14 stop at Iron-32."
         },
         "customer": {
           "id": "lw295",
@@ -2226,7 +2233,8 @@
           "selection": "direct refusal, review cancelled, classic paid",
           "paid": 8,
           "room": 0,
-          "ordinary": false
+          "ordinary": false,
+          "review": "Both accept directed checkout and custody at Iron-34. Visual details rely on the original observer."
         }
       }
     },
@@ -2445,7 +2453,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Obtain the combined pilot review through Scout. A working tinker in the fourth slot would test real kit access and customer demand under the existing pilot if Jeremy authorizes the composition check. No extra enrollment, cap tuning, changing the work radius, replacement of lw294 or pressure exception.",
+      "next": "Preserve the P14 cuts. Refer the combined pilot and separate composition question through Scout. If Jeremy authorizes an ordinary composition check, keep the same market candidate and four-person limit. No reroll, cap series, pressure or rule exception.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9013,6 +9021,55 @@
       "observedLostIncome": null,
       "extraStarts": 0,
       "compositionApproved": false,
+      "release": false
+    },
+    "Iron-36": {
+      "utc": "2026-12-27T18:32:25Z",
+      "summary": "Follow the claims behind a full count",
+      "receipts": [],
+      "historicalOnly": true,
+      "scope": "first work period, four people, follow_miner and iron_ask through lw294",
+      "saved": [
+        187,
+        190,
+        191,
+        205,
+        206,
+        219,
+        220,
+        221,
+        225,
+        235,
+        236,
+        241,
+        242,
+        243,
+        267,
+        268
+      ],
+      "P14": [
+        186,
+        192,
+        212,
+        218,
+        294
+      ],
+      "P13": [
+        213
+      ],
+      "noFirstWork": [
+        265,
+        266,
+        293
+      ],
+      "fullCensus": 150,
+      "firstFullClaims": 64,
+      "firstFullArrivals": 64,
+      "firstFullClosures": 64,
+      "uniqueSegments": 272,
+      "arrivals": 246,
+      "observedOpen": 4,
+      "approvalToContinue": false,
       "release": false
     }
   }
