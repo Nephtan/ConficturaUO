@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T06:04:07Z",
-  "resume": "M1-86. Run the single sterile paid-stock cut lw249, compare both sides and the unchanged decision on readback. No fresh life or new combination rule.",
+  "updated": "2026-12-27T06:09:03Z",
+  "resume": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-86. Run the single sterile paid-stock cut lw249, compare both sides and the unchanged decision on readback. No fresh life or new combination rule.",
+      "next": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
       "reports": [
         "E1",
         "E2",
@@ -310,7 +310,8 @@
         "M1-83",
         "M1-84",
         "M1-85",
-        "M1-86"
+        "M1-86",
+        "M1-87"
       ]
     },
     {
@@ -893,7 +894,8 @@
         "M1-83",
         "M1-84",
         "M1-85",
-        "M1-86"
+        "M1-86",
+        "M1-87"
       ]
     },
     "professionLivelihoods": {
@@ -1088,7 +1090,8 @@
         "M1-80",
         "M1-81",
         "M1-82",
-        "M1-86"
+        "M1-86",
+        "M1-87"
       ]
     },
     "residentHomeVendors": {
@@ -1467,7 +1470,8 @@
         "M1-83",
         "M1-84",
         "M1-85",
-        "M1-86"
+        "M1-86",
+        "M1-87"
       ]
     },
     "cleanShutdown": {
@@ -2008,7 +2012,8 @@
         "M1-83",
         "M1-84",
         "M1-85",
-        "M1-86"
+        "M1-86",
+        "M1-87"
       ],
       "exposure": {
         "admission": 6,
@@ -2019,7 +2024,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-86. Run the single sterile paid-stock cut lw249, compare both sides and the unchanged decision on readback. No fresh life or new combination rule.",
+      "next": "M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2897,7 +2902,7 @@
         "study": "M1-86",
         "data": "e1622e93fc106027a74a32ac0d6e93def7981ce3",
         "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
-        "state": "registered",
+        "state": "verified prepared cut only",
         "method": "native paired settlement and prepared cut only",
         "command": "python -B scripts/living-world/lab.py lw249 --probe PaidCarry --world empty --cpu six --cold --keep-register",
         "starts": 0,
@@ -2931,7 +2936,8 @@
           true,
           false
         ],
-        "adoption": false
+        "adoption": false,
+        "result": "M1-87"
       }
     }
   },
@@ -6707,6 +6713,52 @@
         false
       ],
       "adoption": false
+    },
+    "M1-87": {
+      "utc": "2026-12-27T06:09:03Z",
+      "summary": "Cold inventory preserves the outstanding purchase",
+      "receipts": [
+        "lw249.json.gz"
+      ],
+      "study": "M1-87",
+      "state": "sterile cold inventory verified",
+      "raw": "853d56e956583a881f861ba05b88acaa4298961fd1713a2a884498191a25bef4",
+      "source": "1207ab39d73ae3f8849dfacadf7af754fa969134",
+      "saved": 1,
+      "cold": 1,
+      "loss": [
+        1,
+        2,
+        0,
+        false
+      ],
+      "spent": [
+        1,
+        0,
+        2,
+        true
+      ],
+      "interruption": [
+        4,
+        2,
+        0,
+        false
+      ],
+      "timingsMs": {
+        "pause": 62.5471,
+        "drain": 134.2972,
+        "writer": 72.05
+      },
+      "rejections": 330,
+      "prior": {
+        "records": 21,
+        "joined": 119,
+        "openings": 11,
+        "distinct": 6,
+        "unassigned": 0
+      },
+      "proofOfDemand": false,
+      "renewal": false
     }
   }
 }

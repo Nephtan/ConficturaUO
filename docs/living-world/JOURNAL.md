@@ -1417,3 +1417,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:04 UTC · M1-86 · Which purchased ingots survive a failed craft
 
 [M1-86](MINING.md#m1-86--which-purchased-ingots-survive-a-failed-craft). Cold controls for a 2g purchase after prepared loss, expenditure or interruption. Static and CLI checks passed. M1-86. Run the single sterile paid-stock cut lw249, compare both sides and the unchanged decision on readback. No fresh life or new combination rule.
+
+## 2026-12-27 06:09 UTC · M1-87 · Cold inventory preserves the outstanding purchase
+
+[M1-87](MINING.md#m1-87--cold-inventory-preserves-the-outstanding-purchase). lw249 retained all three accounting states across a real save with 330 negative checks. The six historic lots carried no outstanding cost. No new renewal. M1-87. Independently challenge the renewal receipt join when a later tool reuses a number. Hold any new combination rule or enrollment for Jeremy.
