@@ -1695,3 +1695,19 @@ Rechecked exact fractions by stepping tenths independently. For effective skill 
 5. Require all parent hashes, generation, script and register inputs before loading the previous reader. Open read-only. Separate original quantities and clocks from new or lost opportunities through legacy behavior. Reject any lost debt, changed known quantity, unverified source, pressure cut or unmatched generation. Rollback may restore previously randomized behavior. It cannot promise undocumented membership. No roll-forward of changes made after the rollback point.
 
 Preflight verified the one-file build delta, pins and 1,098 CLI checks, including refusal of external register reuse. Rechecked [both earlier pairs](../../scripts/living-world/check_armor_buyer.py). No release acceptance or change to M1-78.
+
+## M1-93 · Rollback preserved the files but changed player access
+
+**Files pass. Migration access fails.** [lw250](evidence/lw250.json.gz), 4db88a620aaf260d368dc4adf20de22656a66ffc, one guarded five-boot test. Previous reader on generation one only. Matched all 43 parent files, paired world, predecessor, settings, script inputs and source-specific compatibility register. All 87 other shops were exact. No active customers or ownership changes. V3 preserved quantities, including hidden ones, and the clock. It did not encode a complete active roster or buying interests.
+
+| 20 Armorers | Retail lines | Retail units | Hidden lines | Shield sellers | Shield buyers | 65609 buying |
+|---|---:|---:|---:|---:|---:|---|
+| Previous pre-save | 884 | 6,154 | 0 | 10 | 12 | no |
+| New import, v4 cold and repeated import, each | 418 | 3,366 | 466 | 1 | 12 | yes |
+| Original files and reader restored | 898 | 6,354 | 440 | 10 | 14 | no |
+
+**Recount.** The first import hid 2,788 units without creating or losing any recorded amount. Six of twelve buyers changed. Armorer 65609 went from 44 visible rows to 22. Old-code rollback itself hid 2,535 units and drew 454 new lines with 2,735 units. This is legacy behavior, not permission to add units. Every historical miner remains on its own branch of evidence. No scope to force a buyer or promise retail at this address.
+
+**Boundaries.** Two compatibility registers for 6,766 scripts each. Five x86 no-cache starts under the six-processor dual comparison. Pauses 361.720 and 353.270 ms, drains 543.496 and 543.437 ms, writer 182.420 and 190.935 ms overlap. Stage and port released. Check the receipt with [check_catalog_backout](../../scripts/living-world/check_catalog_backout.py), [check_machine](../../scripts/living-world/check_machine.py) and [check_settings](../../scripts/living-world/check_settings.py). Independent serial and key reconstruction agreed and 13 corrupted proofs were rejected. No deployment, pressure, player, or M1 renewal credit.
+
+**First corrective step.** [ShopShortages.Write](../../Data/Scripts/Mobiles/Base/ShopShortages.cs) writes all active typed rows before carryovers. The native [sale definitions](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs) contain unconditional entries following specific mining tools and the wooden kite shield. This can prove a subset of former membership even with no overall boundary. Challenge that inference on inactive items, empty and missing shelves, saved order, price identity, RNG and malformed input before relying on it. Never consult an experimental observation to restore live state. No change to terms with no evidence.

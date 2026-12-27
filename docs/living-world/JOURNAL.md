@@ -1441,3 +1441,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:39 UTC · M1-92 · Restore the reader and the pre-migration Armorer world
 
 [M1-92](MINING.md#m1-92--restore-the-reader-and-the-pre-migration-armorer-world). Predeclare one gated zero-resident recovery of an actual v3 parent, a v4 migration and a source-matched reversal. M1-92. Run lw250 once under the registered backout profile, then audit all cuts. Do not repeat after a pressure stop. Await Jeremy on pricing. No miner enrollment.
+
+## 2026-12-27 06:49 UTC · M1-93 · Rollback preserved the files but changed player access
+
+[M1-93](MINING.md#m1-93--rollback-preserved-the-files-but-changed-player-access). World files and known amounts restored, player availability did not. Nine of ten shield sellers disappeared on the v3 upgrade. Preserve the adverse result. M1-93. Isolate a v3-only correction for provably active mining counters. Keep unidentified terms, unrelated roles, clocks, buyer decisions and enrollment unchanged. Net draw awaits Jeremy.
