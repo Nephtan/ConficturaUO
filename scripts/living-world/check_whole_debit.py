@@ -69,6 +69,10 @@ def challenge(data):
         "EightInterrupted": [("productCost=0", "productCost=2"), ("starts=1", "starts=0"),
                              ("paid=8", "paid=0"), ("waits=True", "waits=False")],
     }
+    reject_changes(data, prepared, cases)
+
+
+def reject_changes(data, verify, cases):
     for name, changes in cases.items():
         for old, new in changes:
             edited = deepcopy(data)
@@ -76,7 +80,7 @@ def challenge(data):
             k = next(k for k, x in enumerate(log) if old in x)
             log[k] = log[k].replace(old, new, 1)
             try:
-                prepared(edited)
+                verify(edited)
             except AssertionError:
                 continue
             raise AssertionError((name, old, new))
@@ -141,13 +145,108 @@ def decisions(boot, total):
     assert next(snapshots, None) is None
 
 
+def departures(log, counts):
+    # Include boots with no payment, including the last incomplete flush. Only the
+    # route-start notice distinguishes a public journey from a local shop contact.
+    if not log:
+        return
+    counts["boot"] += 1
+    starts = [j for j, x in enumerate(log) if x[1:4] == ["route", "530", "start"]]
+    for j, end in zip(starts, starts[1:] + [len(log)]):
+        period = log[j:end]
+        paid = [k for k, x in enumerate(period) if x[1:4] == ["direct", "530", "521"] and x[8] == "paid"]
+        if len(period) == 1 or period[1][1:4] != ["notice", "530", "market"]:
+            continue
+        k, = paid
+        bill = period[k]
+        arrival, = [m for m, x in enumerate(period[:k]) if x[1:4] == ["route", "530", "arrived"]]
+        order = next(x for x in log[j::-1] if x[1:4] == ["contact", "530", "521"])
+        assert order[6] == "order" and order[8:11] == bill[5:8]
+        listing = next(x for x in log[j::-1] if x[1:4] == ["listing", "521", order[4]])
+        check = next(x for x in period[k:arrival:-1] if x[1:4] == listing[1:4] and x[11:13] == ["qualified", "530"])
+        assert check[6:10] == listing[6:10] == bill[4:8] and check[4] == listing[4]
+        opened, expires, qualified = map(int, check[3:6])
+        assert opened <= int(order[5]) <= qualified < expires == opened + 300*10**7
+        assert qualified >= opened + 60*10**7
+        counts["early" if int(order[5]) < opened + 60*10**7 else "mature"] += 1
+        counts["leg"] += any(x[1:3] == ["leg", "530"] for x in period[:arrival+1])
+        counts["units"] += int(bill[6])
+        counts["gold"] += int(bill[7])
+
+
+def market_return(data):
+    assert data["head"] == "bedc3504ae22b52d010a737b421fd00436746eeb"
+    assert data["data"] == "1cb16a5062c18e140eb8b50713b30c10c0c6489b" and not data["dirty"]
+    assert data["ironInputs"]["logic"] == ORIGINAL and data["coldGap"]["LWIronInputs"] == [ORIGINAL, PREPARED]
+    assert data["stages"]["MarketReturn.cs"] == "8a9e4e7d03c69a3e7dc701e4d2ba4988ff7bb918d129045b961525986b78cf51"
+    assert data["cases"] == list(data["attempts"]) == ["MarketKept", "MarketLost"]
+    assert data["success"] and data["paidUnit"] == dict.fromkeys(data["cases"], True)
+    approaches = []
+    for name, case in data["attempts"].items():
+        lost = name == "MarketLost"
+        log = case["output"]
+        assert case["exit"] == 0 and case["accepted"] and log[-1] == name + " verified"
+
+        def single(prefix):
+            line, = (x for x in log if x.startswith(prefix))
+            return fields(line)
+
+        place, start, first = single("sites "), single("signal market depart|"), single("access ")
+        answer, bill, end = single("arrival "), single("follow "), single("shelves ")
+        at = start["x"], start["y"]
+        path, arrivals = [], []
+        for line in log:
+            entry = fields(line)
+            if line.startswith("access "):
+                assert len(path) == first["steps"] == 1 and first["open"] == str(not lost)
+            if line.startswith("leg unobserved "):
+                step = entry["x"], entry["y"]
+                assert max(abs(x-y) for x, y in zip(at, step)) == 1
+                path.append(step)
+                at = step
+            if line.startswith("leg arrived "):
+                assert at == (entry["x"], entry["y"])
+                arrivals.append(len(path))
+        approaches.append(path[:arrivals[0]])
+        assert arrivals[0] == answer["steps"] == 6 and len(arrivals) == end["arrived"]
+        assert end["trips"] == 1 and len(path) == end["steps"] and end["start"] == end["outlet"] == 65
+        assert answer["seller"] - first["left"] == (0 if lost else 2) and answer["current"] == str(lost)
+        assert 60*10**7 <= answer["after"] - answer["before"] < 300*10**7
+        assert first["left"] == 988 and first["right"] == 987 and bill["qty"] == 1
+        assert start["bills"] == 2 and bill["uses"] + bill["starts"] == 48
+        if lost:
+            assert answer["answer"] == "missed" and not any(x.startswith(("matched ", "shield ")) for x in log)
+            assert single("signal market missed ")["bills"] == 2 and bill["bills"] == 3
+            assert bill["kind"] == "Training" and bill["shop"] == place["market"] and bill["gold"] == 5
+            assert end["market"] == 64 and bill["left"] == 3 and bill["starts"] == 0
+            assert answer["smith"] == bill["wallet"] == first["right"] - bill["gold"] and arrivals == [6]
+        else:
+            paid = single("matched ")
+            shield, = (int(x.split()[1]) for x in log if x.startswith("shield "))
+            assert paid["lot"] == place["stock"] and paid["bought"] == paid["sold"]
+            assert answer["before"] + 60*10**7 <= paid["sold"] <= answer["after"]
+            assert answer["answer"] == "bought-or-sold" and single("signal market bought-or-sold ")["bills"] == 3
+            assert bill["bills"] == 4 and bill["kind"] == "Sale" and bill["item"] == shield
+            assert bill["shop"] == place["outlet"] and bill["gold"] == 17 and end["market"] == 65
+            assert bill["wallet"] - bill["gold"] == answer["smith"] == first["right"] - 2
+            assert bill["left"] == 2 and bill["starts"] == 1 and arrivals == [6, 9, 16]
+    assert approaches[0] == approaches[1]
+    print("identical approach", approaches[0])
+
+
 def history(folder):
+    routes = Counter()
     runs, late, ended, modes, total = [], Counter(), Counter(), Counter(), Counter()
     for n in range(145, 244):
         path = folder / ("lw%d.json.gz" % n)
         if not path.exists():
             continue
         data = read(path)
+        args = data.get("args", {})
+        if args.get("probe") == "Town" and args.get("people") == 4 and args.get("cycle"):
+            routes["run"] += 1
+            for boot in data["boots"]:
+                departures(rows(boot), routes)
         if data.get("args", {}).get("probe") != "Town" or not any(
                 "\tdirect\t" in s and "\tIronIngot\t" in s and "\tpaid\t" in s
                 for b in data["boots"] for s in b.get("town", [])):
@@ -182,6 +281,8 @@ def history(folder):
     assert ended == {"terms": 4, "settled": 4, "restartOrCutoff": 4}
     assert late == {("order", 0): 8, ("noorder", 0): 2, ("noorder", 1): 1}
     print(runs, total, modes, ended, late)
+    assert routes == {"run": 37, "boot": 191, "early": 15, "mature": 11, "leg": 22, "units": 231, "gold": 140}
+    print(routes)
 
 
 if __name__ == "__main__":
@@ -192,4 +293,16 @@ if __name__ == "__main__":
     data = read(path)
     prepared(data)
     challenge(data)
+    path = folder / "lw262.json.gz"
+    assert sha256(gzip.decompress(path.read_bytes())).hexdigest() == "625458ddbe346f33496bc8bb91eb01768e0822908a99ddd1a85a724b902fd728"
+    data = read(path)
+    market_return(data)
+    reject_changes(data, market_return, {
+        "MarketKept": [("x=2688 y=3270", "x=2677 y=3270"), ("3272 bills=3", "3272 bills=2"),
+                       ("lot=1073741825", "lot=1073741826"), ("item=1073741849", "item=1073741844"),
+                       ("bought=639339600276237881", "bought=639339599675354032"), ("uses=47", "uses=48"),
+                       ("wallet=1002", "wallet=1003"), ("steps=1 ", "steps=0 ")],
+        "MarketLost": [("arrived n=6 x=2685", "arrived n=6 x=2689"), ("3272 bills=2", "3272 bills=3"),
+                       ("market=64", "market=65"), ("kind=Training", "kind=Listing"), ("current=True", "current=False")],
+    })
     history(folder)

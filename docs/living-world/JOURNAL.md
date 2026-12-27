@@ -1525,3 +1525,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:19 UTC · M1-113 · After the smith leaves the counter
 
 [M1-113](MINING.md#m1-113--after-the-smith-leaves-the-counter). 26/26 outbound comparison signals joined to a qualified paid lot. No failed historical trip there. Registered a sterile ordinary movement and next-service check with output access removed after departure. M1-113. Run the registered empty-process market return comparison once. Preserve each result and verify payment or refusal through actual next service. No new enrollment, selector or P13/P14 change. Keep M1-91 pending.
+
+## 2026-12-27 09:24 UTC · M1-114 · The second check at the market
+
+[M1-114](MINING.md#m1-114--the-second-check-at-the-market). lw262, both prepared trips passed. One 2g peer purchase and a 17g shield sale when the outlet remained accessible. Lost outlet left the listing intact and the smith bought one unit at that market for practice. No adoption or new life. M1-114. Reconcile actual shelf withdrawals and downstream use around the lw242 and lw243 mining sales from existing records. Keep shop surplus, fungible fills and paid use distinct. M1-91 remains a decision for Jeremy. No new enrollment, rule change, pressure exception or widening.
