@@ -1,0 +1,93 @@
+// Empty-process calibration of the unchanged whole-parcel screen. No sale or public offer.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class Town
+    {
+        internal static readonly bool DistantTools = true;
+        private static ResidentMobile subject;
+        private static bool Cycle;
+
+        private static bool Synthetic(ResidentMobile body)
+        {
+            return body != null && body == subject;
+        }
+
+        private static void Add(params object[] cells)
+        {
+            Console.WriteLine("trace\t" + String.Join("\t", cells));
+        }
+
+        internal static void Mark(ResidentMobile smith, string kind)
+        {
+            subject = smith;
+            Cycle = kind == "opening";
+            Add("stamp", kind, DateTime.UtcNow.Ticks);
+        }
+
+        // Batch observers from Town.
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class TermsChecks
+    {
+        public static void Rules()
+        {
+            BasketCases.CheckTerms();
+        }
+    }
+
+    public static partial class BasketCases
+    {
+        public static void CheckTerms()
+        {
+            Morning();
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile smith = Hire(manager, "blacksmith");
+            manager.Internalize();
+            OreShop shop = InputCounter(smith);
+            Step(smith, delegate(ResidentRecord p)
+            {
+                Check(WorkshopOrders.Remainder.Enabled && WorkshopOrders.Remainder.PaidUnit, "mode");
+                Tongs tongs = Outfit(smith, p, shop);
+                tongs.UsesRemaining = 48;
+                IronIngot old = new IronIngot(2);
+                Own(smith, p, old, "Smelt");
+                for (int i = 0; i < CraftWork.AttemptLimit - 1; ++i)
+                    p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                DateTime last = shop.LastRestock;
+                Console.WriteLine("setup\t{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}", smith.Serial.Value,
+                    shop.Serial.Value, old.Serial.Value, old.Amount, p.WorkStarts.Count, tongs.UsesRemaining,
+                    smith.Skills.Blacksmith.Fixed);
+                LW.Town.Mark(smith, "opening");
+                Estimate(smith, p, shop, "short", 7, 7, false);
+                Estimate(smith, p, shop, "whole", 8, 7, false);
+                Estimate(smith, p, shop, "covered", 8, 6, true);
+                Estimate(smith, p, shop, "nine", 9, 9, false);
+                Estimate(smith, p, shop, "ten", 10, 2, true);
+                shop.Open = false;
+                Estimate(smith, p, shop, "closed", 8, 6, false);
+                shop.Open = true;
+                p.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                Estimate(smith, p, shop, "full", 8, 6, false);
+                LW.Town.Mark(smith, "end");
+                Check(old.Parent == smith.Backpack && old.Amount == 2 && p.Lots.Count == 1 &&
+                    WorkLots.Held(smith, p.Lots[0]) && p.Lots[0].Source == "Smelt" && p.Lots[0].Cost == 0 &&
+                    p.Transactions.Count == 2 && TownTrade.Balance(smith) == 987 &&
+                    tongs.Parent == smith.Backpack && tongs.UsesRemaining == 48 && smith.ToolBatch == null &&
+                    p.WorkStarts.Count == 12 && shop.LastRestock == last &&
+                    TownTrade.Find(shop, typeof(IronIngot)).Amount == 65, "custody");
+            });
+            Console.WriteLine("TermsChecks verified");
+        }
+    }
+}

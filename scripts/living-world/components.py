@@ -52,6 +52,29 @@ def catalog_rolls(lab, label, files, control):
                 attempts={}, success=False), dest
 
 
+def terms_fixture(lab, meta, files, observed):
+    import market_window
+    fixture = lab.here / "TermsChecks.cs.txt"
+    town = lab.here / "Town.cs.txt"
+    body = fixture.read_text("utf-8-sig")
+    source = town.read_text("utf-8-sig")
+    begin = "        internal static void BatchStep("
+    end = "        internal static void Compared("
+    anchor = "        // Batch observers from Town."
+    lab.require(body.count(anchor) == source.count(begin) == source.count(end) == 1, "Terms fixture anchors")
+    # Use the actual event payloads. The direct caller has no StreetOffer or settlement.
+    hooks = source[source.index(begin):source.index(end)].rstrip()
+    path = lab.safe(lab.stage / lab.SCRIPT / "LWTown.cs")
+    lab.require(not path.exists() and hooks.startswith(begin), "Terms fixture overlap")
+    lab.atomic(path, body.replace(anchor, hooks).encode())
+    files.append(path)
+    meta["probes"]["Town"] = lab.sha(path)
+    meta["termsFixture"] = dict(recorded=observed, source=lab.sha(fixture), payload=lab.sha(town),
+                                initial=lab.sha(path))
+    if observed:
+        market_window.install(lab, meta)
+
+
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
                 packing=False, inputs_check=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
@@ -152,15 +175,25 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
     if inputs_check:
         import iron_inputs
         lab.require(not ore and not packing, "Separate workshop input comparison")
-        iron_inputs.install(lab, meta)
+        terms = inputs_check in ("terms-before", "terms-after")
+        if terms:
+            terms_fixture(lab, meta, files, inputs_check == "terms-after")
+        iron_inputs.install(lab, meta, recorded=inputs_check == "terms-after")
         files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
         fixture = (lab.here / "OreTransition.cs.txt").read_bytes()
         start = fixture.index(b"        private sealed class OreBook")
         end = fixture.index(b"        private static void CheckNote", start)
         tests = (lab.here / "InputChecks.cs.txt").read_bytes()
+        if terms:
+            # The comparison supplies a real recorder instead of the empty-process LW.Town stub.
+            lab.require(tests.count(b"namespace LW") == 1 and b"namespace ConficturaLab" in tests, "Town stub")
+            tests = tests[:tests.index(b"namespace LW")] + tests[tests.index(b"namespace ConficturaLab"):]
         lab.require(tests.count(b"        // Prepared price book.") == 1, "Unexpected workshop fixture")
         inputs["InputChecks"] = tests.replace(b"        // Prepared price book.", fixture[start:end])
         meta["cases"] = ["StockControl", "StockBeside", "ParcelControl", "ParcelBeside"]
+        if terms:
+            meta["cases"] = ["TermsChecks"]
+            meta["paidUnit"] = {"TermsChecks": True}
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
@@ -283,6 +316,8 @@ def execute(lab, info, compiler, env):
             lines = [s.strip() for s in p.stdout.decode("utf8", "replace").splitlines() if s.strip()]
             passed = bool(p.returncode == 0 and lines and re.fullmatch(expected[case], lines[-1]))
             keep = 50 if "outlet" in meta or "ironLots" in meta or "ironInputs" in meta else 18
+            if "termsFixture" in meta:
+                keep = 90
             meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
             if case == "IronWindow" and passed:
                 import work_window

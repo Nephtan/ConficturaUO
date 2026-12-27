@@ -1485,3 +1485,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 07:55 UTC · M1-103 · Two paid pickaxes and an empty shelf
 
 [M1-103](MINING.md#m1-103--two-paid-pickaxes-and-an-empty-shelf). lw257 paid 22g twice, retained both tools at 50 uses and removed the sold-out listing. Positive ordinary draw. Both logouts censored. M1-103. Return to the seven-unit break. Check existing terms evidence and its two-held-unit coverage within the unchanged screen. No combined rule, new life or adoption pending owner decision.
+
+## 2026-12-27 07:59 UTC · M1-104 · Distinguish an excluded recipe from a losing offer
+
+[M1-104](MINING.md#m1-104--distinguish-an-excluded-recipe-from-a-losing-offer). Registered two isolated direct comparisons against the existing whole-parcel rule. No change to gameplay. M1-104. Verify lw258 then lw259 on the existing rule, with source and receipt comparison. Keep all owner holds, no additional ordinary start.
