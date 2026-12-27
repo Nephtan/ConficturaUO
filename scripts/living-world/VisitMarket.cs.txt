@@ -19,6 +19,7 @@ namespace LW
         internal static Action<Blacksmith, Mobile> Prepare;
         internal static bool Armor;
         internal static bool Tools;
+        internal static bool DeficitOnly;
         private static BaseVendor[] Counters;
         private static int Index;
 
@@ -72,9 +73,9 @@ namespace LW
             };
             Func<bool> ready = Session.EarlyFinish;
             Verify(ready != null);
-            // Tool custody needs a disconnected save. Leave the ordinary Visit completion
-            // predicate intact. Only visits testing logout additionally await the callback.
-            if (!Tools)
+            // Test tool and shortage custody with a disconnected save. Leave the ordinary
+            // Visit completion predicate intact. Only logout studies await the callback.
+            if (!Tools && !DeficitOnly)
                 Session.EarlyFinish = delegate { return departed && ready(); };
             Session.Observed += delegate(string phase)
             {
@@ -323,6 +324,13 @@ namespace LW
                     writer.WriteLine(String.Join("\t", "inside", bag.Serial.Value, item.Serial.Value, item.Amount));
                 }
             }
+        }
+
+        internal static void ReviewCount(BaseVendor shop, Mobile player, Container bag, int offers, bool tooLarge)
+        {
+            Verify(DeficitOnly && Valid(shop, player) && bag.Parent == player.Backpack && shop.IronOrder != null);
+            State(shop, player, "bagReview");
+            Write("review", bag.Serial.Value, offers, tooLarge, shop.IronOrder.Room);
         }
 
         internal static void BagWindow(BaseVendor shop, Mobile player, Hashtable table)

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T09:33:06Z",
-  "resume": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
+  "updated": "2026-12-27T09:37:43Z",
+  "resume": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
+      "next": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
       "reports": [
         "E1",
         "E2",
@@ -339,7 +339,8 @@
         "M1-112",
         "M1-113",
         "M1-114",
-        "M1-115"
+        "M1-115",
+        "M1-116"
       ]
     },
     {
@@ -951,7 +952,8 @@
         "M1-112",
         "M1-113",
         "M1-114",
-        "M1-115"
+        "M1-115",
+        "M1-116"
       ]
     },
     "professionLivelihoods": {
@@ -1112,7 +1114,8 @@
         "M1-112",
         "M1-113",
         "M1-114",
-        "M1-115"
+        "M1-115",
+        "M1-116"
       ]
     },
     "residentExchange": {
@@ -1587,7 +1590,8 @@
         "M1-103",
         "M1-107",
         "M1-108",
-        "M1-112"
+        "M1-112",
+        "M1-116"
       ]
     },
     "cleanShutdown": {
@@ -2157,7 +2161,8 @@
         "M1-112",
         "M1-113",
         "M1-114",
-        "M1-115"
+        "M1-115",
+        "M1-116"
       ],
       "exposure": {
         "admission": 6,
@@ -2168,7 +2173,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.",
+      "next": "M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3103,7 +3108,8 @@
       "wholeDebit": "M1-111",
       "productiveReturns": "M1-112",
       "marketReturn": "M1-114",
-      "retailUse": "M1-115"
+      "retailUse": "M1-115",
+      "deficitVisit": "M1-116"
     }
   },
   "failedRevisions": {
@@ -7836,6 +7842,20 @@
       "cold": 12,
       "rejections": 35,
       "ruleChange": false
+    },
+    "M1-116": {
+      "utc": "2026-12-27T09:37:43Z",
+      "summary": "A player with seven at a shortage-only shop",
+      "receipts": [],
+      "state": "registered",
+      "source": "673af8a1",
+      "command": "lab.py lw263 --world empty --cold --probe Visit --visit-iron --deficit-only --seconds 480 --cpu six --keep-register",
+      "initial": [
+        65,
+        7
+      ],
+      "separateUnits": 2,
+      "enrollment": false
     }
   }
 }

@@ -1200,6 +1200,7 @@ def main():
     parser.add_argument("--visit-tool", action="store_true")
     parser.add_argument("--visit-street", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
+    parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
@@ -1274,6 +1275,8 @@ def main():
             "One sterile party observer only")
     require(not args.visit_company or args.visit_party, "Company requires the sterile party fixture")
     require(not args.single_lot or args.visit_iron, "Single remaining stack needs the sterile iron visitor")
+    require(not args.deficit_only or (args.visit_iron and not args.single_lot),
+            "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street))
     require(not markets or
             (args.probe == "Visit" and markets == 1 and not args.visit_party and

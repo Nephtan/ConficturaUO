@@ -39,6 +39,14 @@ def install(lab, meta, iron=False):
         meta["probes"]["CatalogCases"] = trace["LWCatalogCases"][1]
         case = "SingleLot" if meta.get("args", {}).get("single_lot") else "IronCustomer"
         setup = "            VisitMarket.Prepare = CatalogCases." + case + ";\n"
+        observe_review = []
+        if meta.get("args", {}).get("deficit_only"):
+            lab.require(case == "IronCustomer", "Incompatible iron counter")
+            setup = ("            VisitMarket.DeficitOnly = true;\n"
+                     "            VisitMarket.Prepare = CatalogCases.DeficitOnly;\n")
+            reviewed = "            from.CloseGump(typeof(VendorBagSale));"
+            observe_review.append((reviewed, reviewed + "\n            LW.VisitMarket.ReviewCount("
+                                    "vendor, from, bag, offers.Count, tooLarge);"))
         cut = "                BankWitness.Observe(m, kind, true);"
         extra.append((cut, cut + "\n                VisitMarket.Cursor(m, Snapshots);"))
         send = "                vendor.LimitIronList(table);"
@@ -46,6 +54,7 @@ def install(lab, meta, iron=False):
         drop = "            // The normal rejected handoff returns the bag"
         returned = "            // The player and the returned bag"
         patch(bag_paths[0], [
+            *observe_review,
             (drop, '            LW.VisitMarket.Transfer(from, bag, "drop");\n' + drop),
             (returned, '            LW.VisitMarket.Transfer(from, bag, "return");\n' + returned),
             (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),

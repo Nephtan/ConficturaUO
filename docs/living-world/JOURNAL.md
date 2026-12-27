@@ -1533,3 +1533,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:33 UTC · M1-115 · What generated the iron shortage
 
 [M1-115](MINING.md#m1-115--what-generated-the-iron-shortage). Reconciled 35 paid practice units, 31 actual fills and 64 surplus. Zero to eleven units could have been withdrawn after those fills. No commercial use demonstrated through retail. At seven, even the remaining practice budget could create at most three total places. M1-115. Verify the actual player shortage-only path for lw243's oversized seven against the standing-bid control. Use existing source and retained evidence first. Keep M1-91 with Jeremy. No new mining start, changed selector, partial fulfillment rule, P13 or P14 exception.
+
+## 2026-12-27 09:37 UTC · M1-116 · A player with seven at a shortage-only shop
+
+[M1-116](MINING.md#m1-116--a-player-with-seven-at-a-shortage-only-shop). Registered a sterile directed player test of opening a one- or two-unit deficit with a real purchase. Keep the original seven separate throughout. M1-116. Run the registered lw263 sterile ClassicUO visit once, preserve all cuts, compare the actual whole-stack rules. No new mining enrollment or policy change. Keep P13, P14 and the M1-91 owner decision.

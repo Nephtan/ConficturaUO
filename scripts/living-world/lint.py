@@ -254,6 +254,10 @@ with lab.exclusive():
                 iron = "VisitIron" in sys.argv
                 armor = "VisitArmor" in sys.argv
                 tool = "VisitTool" in sys.argv
+                deficit = "DeficitOnly" in sys.argv
+                if deficit:
+                    lab.require(iron and not armor and not tool, "Deficit-only visitor requires VisitIron")
+                    sys.argv.remove("DeficitOnly")
                 if tool:
                     sys.argv.remove("VisitTool")
                 if armor:
@@ -264,7 +268,7 @@ with lab.exclusive():
                             "Sterile market overlay only")
                 sys.argv.remove("VisitMarket")
                 sys.argv.remove("Visit")
-                meta = {"probes": {}, "args": {"visit_armor": armor, "visit_tool": tool}}
+                meta = {"probes": {}, "args": {"visit_armor": armor, "visit_tool": tool, "deficit_only": deficit}}
                 extras = visit_market.bag_paths if iron else visit_market.tool_paths if tool else ()
                 for filename in visit_market.paths + extras:
                     source = Path(lab.SCRIPT) / filename

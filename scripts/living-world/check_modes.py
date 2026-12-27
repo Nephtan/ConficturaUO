@@ -649,6 +649,10 @@ def check():
     assert accepts(*visit, "--single-lot") is not True
     assert accepts("--single-lot") is not True
     checks += 3
+    assert accepts(*trader, "--deficit-only") is True
+    for other in ((), visit, armor, tools, street, (*trader, "--single-lot")):
+        assert accepts(*other, "--deficit-only") is not True
+    checks += 7
     assert accepts(*visit) is True and accepts("--visit-market") is not True
     checks += 2
     for flags in (("--world", "frozen"), ("--people", "1"), ("--profile",), ("--visit-practice",),
@@ -657,10 +661,11 @@ def check():
         assert accepts(*visit, *flags) is not True
         assert accepts(*trader, *flags) is not True
         assert accepts(*trader, "--single-lot", *flags) is not True
+        assert accepts(*trader, "--deficit-only", *flags) is not True
         assert accepts(*armor, *flags) is not True
         assert accepts(*tools, *flags) is not True
         assert accepts(*street, *flags) is not True
-        checks += 6
+        checks += 7
     assert accepts(*team) is True
     assert accepts(*client, "--visit-party") is not True
     assert accepts(*client[:-1], "480") is not True

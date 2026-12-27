@@ -1055,12 +1055,23 @@ namespace LW
         private static PlayerMobile owner, customer;
         private static IronIngot retained;
 
-        private static void Terms(Blacksmith shop)
+        private static void Terms(Blacksmith shop, bool deficit = false)
         {
             RSIngotsMain book = new RSIngotsMain();
             book.BuyInfo.Clear();
-            book.BuyInfo.Add(Iron(16, 0));
-            ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
+            if (deficit)
+            {
+                // The player alone creates room through ordinary Buy.
+                book.BuyInfo.Add(new GenericBuyInfo(typeof(IronIngot), RSIngotsMain.IronPrice, 65, 0x1BF2, 0));
+                BinaryFileReader empty = new BinaryFileReader(new BinaryReader(new MemoryStream()));
+                try { ((GenericSellInfo)book.SellInfo).ReadCatalog(empty, 0); }
+                finally { empty.Close(); }
+            }
+            else
+            {
+                book.BuyInfo.Add(Iron(16, 0));
+                ((GenericSellInfo)book.SellInfo).Add(typeof(IronIngot), RSIngotsMain.IronBid);
+            }
             List<SBInfo> books = new List<SBInfo> { book };
             Restore(shop, Encode(delegate(BinaryFileWriter writer)
             {
@@ -1069,6 +1080,9 @@ namespace LW
                 ShopCatalog.Write(writer, books);
             }));
             ReadOrder(shop, 0, null, true);
+            if (deficit)
+                Check(shop.IronOrder != null && !shop.IronOrder.Standing && shop.IronOrder.Room == 0 &&
+                    shop.IronOrder.Shelf.Amount == 65 && shop.IronOrder.Shelf.MaxAmount == 65, "full deficit shelf");
         }
 
         // Same unexpired sterile terms as IronSave. The client chooses all quantities.
@@ -1082,13 +1096,18 @@ namespace LW
             PrepareBag(shop, player, new int[] { 13, 9 });
         }
 
-        private static void PrepareBag(Blacksmith shop, Mobile player, int[] lots)
+        internal static void DeficitOnly(Blacksmith shop, Mobile player)
+        {
+            PrepareBag(shop, player, new int[] { 7 }, true);
+        }
+
+        private static void PrepareBag(Blacksmith shop, Mobile player, int[] lots, bool deficit = false)
         {
             Check(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
                 Environment.GetEnvironmentVariable("LW_INDEX") == "0" && !DialogueProvider.Available &&
                 ResidentRegistry.Count == 0 && player.AccessLevel == AccessLevel.Player && player.Player &&
                 player.NetState != null && player.Backpack.GetAmount(typeof(IronIngot)) == 0, "synthetic bag");
-            Terms(shop);
+            Terms(shop, deficit);
             Bag bag = new Bag();
             bag.Hue = 0x48E;
             bag.Name = "iron samples";
