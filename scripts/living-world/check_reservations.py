@@ -248,7 +248,7 @@ def controls():
     t.poll()
     check("renew only", t, reason="no verified traversal")
 
-    for signal, verdict in ((None, "STOP"), ("missing", "STOP"), ("paid", "CLEAR"), ("product", "CLEAR")):
+    for signal, verdict in ((None, "CLEAR"), ("missing", "STOP"), ("paid", "CLEAR"), ("product", "CLEAR")):
         t = Four()
         for j in range(6):
             t.claim(1, 21-j%2)
@@ -256,7 +256,8 @@ def controls():
             t.arrive(1, signal)
             t.close(1)
         t.poll()
-        check(f"repeat visit {signal}", t, verdict, "repeated unproductive claims" if signal is None else None)
+        w = check(f"repeat visit {signal}", t, verdict)
+        assert ((1, "recurring itinerary") in w.behavior) == (signal is None)
 
     for signal in (None, "paid", "product"):
         t = Four()
@@ -272,8 +273,16 @@ def controls():
                 t.poll()
                 check(f"unfinished circuit {signal}", t, "CLEAR")
         t.poll()
-        check(f"two four-stop circuits {signal}", t, "CLEAR" if signal else "STOP",
-              None if signal else "repeated unproductive claims")
+        w = check(f"two four-stop circuits {signal}", t, "CLEAR")
+        assert bool(w.behavior) == (signal is None)
+        if signal is None:
+            t.claim(1, dest=39)
+            t.step(1)
+            t.poll()
+            t.renew(1)
+            t.poll()
+            later = check("real stall after closed circuit", t, reason="no verified traversal")
+            assert w.behavior == later.behavior
     t = Four()
     for trip in range(HISTORY):
         t.claim(1, dest=21+trip)
@@ -282,7 +291,8 @@ def controls():
         t.close(1)
         if trip % 4 == 3:
             t.poll()
-    check("bounded nonrepeating history", t, reason="unresolved itinerary limit")
+    w = check("bounded nonrepeating history", t, "CLEAR")
+    assert len(w.debt[1]) == HISTORY and set(w.behavior) == {(1, "closed history full")}
 
     t = Four()
     for i in range(6):
@@ -292,7 +302,7 @@ def controls():
         t.step(2)
         t.poll()
         t.close(2)
-    check("hidden by reclaim", t, reason="repeated unproductive claims")
+    check("hidden by reclaim", t, reason="repeated claims without arrival")
     t = ramp()
     t.redirect(1, 36)
     u = deepcopy(t)
@@ -377,6 +387,15 @@ def controls():
             u.step(i)
         u.poll()
         check(f"{reason} before retirement", u, reason=reason if reason == "revisited square" else "unproved path")
+    u = deepcopy(t)
+    u.step(1, left=13)
+    while u.position[1] != u.goals[1]:
+        u.step(1)
+    u.arrive(1, "paid")
+    for i in list(u.goals):
+        u.close(i)
+    u.poll(end=True)
+    check("payment never excuses a broken path", u, reason="unproved path")
     for row, column, bad, reason in (
             ("owner", 4, 2, "wrong owner or current intent"),
             ("owner", 3, "lw-0", "wrong owner or current intent"),
@@ -550,13 +569,21 @@ def at_alarm(boot, pulse):
     return counts
 
 
-def tailor(log):
+def tailor(log, counters):
     # Independent of Watch. These are 24 actual releases, not 24 stale claims.
     rows = [r for r in log if r[2] == "542"]
     assert [int(r[9]) for r in rows if r[1] == "bill" and r[4:6] == ["Training", "Settled"]
             and int(r[0]) < 84824] == [30, 30]
     case = [r for r in rows if 84824 <= int(r[0]) <= 302180]
     assert [r[3] for r in case if r[1] == "lease" and r[3] != "renew"] == ["claim", "release"]*24
+    edges = [int(r[0]) for r in case if r[1] == "lease" and r[3] != "renew"]
+    assert sum(end-start for start, end in zip(edges[::2], edges[1::2])) == 212672
+    gaps = [new-end for new, end in zip(edges[2::2], edges[1::2])]
+    assert (min(gaps), max(gaps)) == (200, 216)
+    polls = [q for q in counters if 84824 <= q[0] <= 305245]
+    assert len(polls) == 43 and all(q[2] == 0 and 1 <= q[3] <= 3 for q in polls)
+    assert polls[-1][3] == 2 and sum(r[1] == "walk" and r[9] == r[20] == r[25] == "True"
+                                   for r in rows if 302180 < int(r[0]) <= 305245) == 8
     visits = [r[8:12] for r in case if r[1] == "leg" and r[3] == "arrived"]
     assert len(visits) == 24 and visits[:12] == visits[12:] and len(set(map(tuple, visits))) == 8
     assert sum(r[1] == "walk" and r[9] == r[20] == r[25] == "True" for r in case) == 319
@@ -577,6 +604,7 @@ def history():
     outcomes = Counter()
     surveys, events, banks = Counter(), Counter(), set()
     landing_checked = False
+    timing = {"True": Counter(), "False": Counter()}
     for number in OLD + CUT + SAVED + (213,):
         d = read(root / f"lw{number}.json.gz")
         b = d["boots"][1 if number in SAVED else -1]
@@ -605,6 +633,10 @@ def history():
             continue
         assert w.invalid is None
         log = [line.split("\t") for line in lines]
+        seals = [r for r in log if r[1] == "flush"]
+        assert len(seals) == len(q)
+        for seal, counter in zip(seals, q):
+            timing[seal[-1]][int(seal[0])-counter[0]] += 1
         events.update(r[3] for r in log if r[1] == "spot" and r[3] != "visit")
         for i, r in enumerate(log):
             if r[1] == "route" and r[3] == "passage":
@@ -625,8 +657,11 @@ def history():
             outcomes["saved holds"] += sum(p["count"] for p in w.pulses)
             reason = w.first[2] if w.first else "no further fault"
             if number == 219:
-                assert reason == "repeated unproductive claims" and w.pulses[w.first[0]]["ms"] == 305245
-                tailor(log)
+                assert reason == "no further fault"
+                assert w.behavior == {(542, "recurring itinerary"): dict(first=305245, last=356550, matches=6)}
+                tailor(log, q)
+            else:
+                assert not w.behavior
             for pulse in w.pulses:
                 for who, why in pulse["faults"]:
                     if why == "disconnected movement":
@@ -649,11 +684,11 @@ def history():
             assert early.pulses == w.pulses[:count] and early.invalid is None
             assert early.pulses[-1]["status"][who] == (NO_STEP if number == 294 else "new")
     assert landing_checked and banks == {187, 221, 235, 241}
-    assert surveys == {"disconnected movement": 5, "repeated unproductive claims": 6,
-                       "expired or invalid term": 3, NO_STEP: 1}
+    assert surveys == {"disconnected movement": 5, "expired or invalid term": 3, NO_STEP: 1}
     assert (outcomes["cut/walking"], outcomes["cut/arrived"], outcomes["cut/"+NO_STEP]) == (14, 5, 1)
-    assert (outcomes["saved pulses"], outcomes["saved holds"], outcomes["saved/no further fault"]) == (1507, 3251, 8)
+    assert (outcomes["saved pulses"], outcomes["saved holds"], outcomes["saved/no further fault"]) == (1507, 3251, 9)
     print("Additional diagnostics across all saved surveys", dict(surveys), "bank periods", sorted(banks))
+    print("Recorded flush minus counter in ms, terminal and regular", timing)
     print("Matched streams excluding incomplete lw213", dict(events))
     return outcomes
 

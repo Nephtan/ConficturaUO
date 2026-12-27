@@ -14,7 +14,7 @@ TERM = 15000                # StandingSpots.Renew, ms
 PULSE = 5000                # Session.Report, ms
 TICKS = 10000               # DateTime ticks/ms
 RETRIES = 6                 # ResidentTravel.Retry
-HISTORY = 64                # fail closed before forgetting a continuous unresolved itinerary
+HISTORY = 64                # bounded history of closed claims only
 PEOPLE = 4                  # Only the bounded Town observer
 NO_STEP = "first step unproved"
 
@@ -57,6 +57,7 @@ class Watch:
         self.here = {}        # last physical point of the current trip
         self.attempt = {}     # local leg and attempts, independent of path IDs
         self.debt = {}        # actor -> bounded unproductive closures
+        self.behavior = {}    # one summary per actor and warning type
         self.served = set()   # actual in-place transfer or product
         self.watched = {}     # actor -> exact segment at an alarm
         self.live = {}
@@ -83,6 +84,10 @@ class Watch:
         if self.first is None:
             self.first = item
         self.problems.append((person, reason))
+
+    def warn(self, who, reason):
+        note = self.behavior.setdefault((who, reason), dict(first=self.time, matches=0))
+        note.update(last=self.time, matches=note["matches"]+1)
 
     def seal(self, block):
         need(not self.done and 1 <= len(block) <= 200001, "bad boundary")
@@ -337,12 +342,15 @@ class Watch:
             if len(recent) < RETRIES:
                 continue
             goals = [d for _, d, _ in recent]
-            if (not any(a for _, _, a in list(recent)[-RETRIES:]) or
-                    len(set(goals[-RETRIES:])) <= 2 or
+            if not any(a for _, _, a in list(recent)[-RETRIES:]):
+                self.issue("repeated claims without arrival", who)
+            # A completed circuit can waste an actor's time without leaving
+            # any unresolved reservation. Never drop a live watch here.
+            if (len(set(goals[-RETRIES:])) <= 2 or
                     any(goals[-2*k:-k] == goals[-k:] for k in range(3, len(goals)//2+1))):
-                self.issue("repeated unproductive claims", who)
-            elif len(recent) == HISTORY:
-                self.issue("unresolved itinerary limit", who)
+                self.warn(who, "recurring itinerary")
+            if len(recent) == HISTORY:
+                self.warn(who, "closed history full")
 
     @staticmethod
     def path_fault(x, cleanup=False):

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P14-C](ECONOMY.md#p14-c--follow-the-holder-through-a-redirect) addresses reviewer counterexamples in the offline proposal. No active safeguard or market change. All twelve original stops stand. No new starts pending review.
+**Current checkpoint · 27 December 2026.** [P14-D](ECONOMY.md#p14-d--separate-closed-circuits-from-pressure) separates completed shopping circuits from pressure in the offline proposal. Both reviewers support the distinction. Unconditional P13/P14 remain in force. No new play, roster or policy change.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

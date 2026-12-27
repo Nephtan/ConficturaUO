@@ -1725,3 +1725,7 @@ Offline only. 78 named controls and 232 individual corruptions matched. Preserve
 ## 2026-12-27 20:26 UTC · P14-C · Follow the holder through a redirect
 
 Reproduced eight P14-B counterexamples, including both reviewers’ findings. All now stop. 97 named controls and 232 corruptions passed offline. All 12 historical stops stand. Corrected overlap in saved periods. lw219 tailor 542 completed the same 12-stop circuit twice with 20 refused training purchases at an exhausted 60g limit, 24 actual releases. A repeated commercial miss does not prove leaking reservations. No lab or guard changes.
+
+## 2026-12-27 20:31 UTC · P14-D · Separate closed circuits from pressure
+
+Both reviewers supported the P14-C fixes and a separate behavior warning. Offline proposal implements that distinction. 99 expectations and 232 single-row mutations matched. All historical stops retained. One recurring lw219 itinerary, no pressure inference. Clock gaps 0–9 ms are not publication proof. No lab, guard, policy, roster or gameplay change.
