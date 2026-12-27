@@ -1645,3 +1645,7 @@ lw282 v5 native two-generation proof. Worn and shovel balances 0 and 2 in eight 
 ## 2026-12-27 17:02 UTC · Iron-20 · Dependable bids within existing trades
 
 Registered lw283/284 for stable bids at existing role lines. Capped control first with new paid/refused witnesses. Guard 1,226 checks and 120 + 6,765 input lint. New shared capacity is a material risk, not proof of demand.
+
+## 2026-12-27 17:06 UTC · Iron-21 · Role bids and six actual payments
+
+lw283/284 same 192 placements, all prior terms held. 433 additional eligible interests and six new payments of 33g, no shelf fill. Pressure guards intact. New nominal surplus is a risk requiring ordinary evidence, not a success criterion. Historical lw241 tied to its actual source and replayed.

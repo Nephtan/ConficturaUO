@@ -6,6 +6,7 @@ from pathlib import Path
 import gzip
 import json
 import re
+import subprocess
 
 from check_cycle import mining, samples, through_save
 from check_delivery import calendar, retained_input, rows
@@ -119,7 +120,10 @@ def life(trial):
 def ordinary_lines(available):
     """Count even out-of-skill formulas. Literal lines are an optimistic envelope, not observed bids."""
     def source(file):
-        raw = (Path("Data/Scripts") / file).read_text(encoding="utf-8-sig")
+        # The lw241 screen belongs to that shop design. Later factories share
+        # definitions and must never be used to rewrite historical eligibility.
+        raw = subprocess.check_output(["git", "show", "8facf20489781027e901251cb0d3e0a5b9d70b3c:Data/Scripts/" +
+                                       file]).decode("utf-8-sig")
         return re.sub(r'/\*.*?\*/|//[^\n]*', '', raw, flags=re.S)
 
     craft = source("Trades/Crafting/DefBlacksmithy.cs")

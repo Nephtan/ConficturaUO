@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-17](ECONOMY.md#iron-17--one-shared-purchase-allowance) records a matched limit on ordinary purchases. Confirm migration and real custody before stable interests and limited resupply. No population expansion or release.
+**Current checkpoint · 27 December 2026.** [Iron-21](ECONOMY.md#iron-21--role-bids-and-six-actual-payments) records stable bounded bids on the six existing roles. Confirm limited resupply, customer choice, parity, competition and ordinary outcomes. No release or population expansion.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
