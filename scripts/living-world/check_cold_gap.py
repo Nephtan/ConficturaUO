@@ -167,6 +167,52 @@ def guards(data):
     return dict(rejected=no, dryInputs=True)
 
 
+def rolling(data):
+    """Replay native start-by-start expiry. Only the prior window is varied in memory."""
+    from work_window import retained_starts
+    from work_pair import frames
+
+    prior, current = data['boots'][1:3]
+    assert prior['pair'] == current['previous']
+    old, saved = [b['book']['people']['530']['starts'] for b in (prior, current)]
+    first, last = frames(current)
+    begin, end = first['utc'], last['utc']
+    real = rows(current)
+    new = saved[len(old):]
+    assert len(old) == len(new) == 6 and len(set(new)) == 6
+    assert last['people'][530]['crafting'] == 'False' and saved == old+new
+    assert frames(prior)[1]['people'][530]['crafting'] == 'True' and first['people'][530]['crafting'] == 'False'
+
+    # Actual unfinished job and six new starts still occupy all twelve.
+    retained_starts(real, '530', old, saved, begin, end, True)
+    # These six synthetic old slots fall due individually, not all at the first new craft.
+    due = [stamp-WINDOW for stamp in new]
+    assert due[-1] < old[0]
+    retained_starts(real, '530', due+old, saved, begin, end, True)
+    # No work, no pruning. Do not fold a new tick into a historic prepared cutoff.
+    retained_starts([], '530', due+old, due+old, begin, end, False)
+    retained_starts(real, '530', due+old, saved, begin, end, True, due[-1])
+
+    refused = 0
+    bad = [(due+old, saved, [v for v in real if v[1:4] != ['recipe', '530', 'try']]),
+           (due+old, saved[1:], real), (old, saved[:-1], real), (old, old, real),
+           (due+old, [due[-1]]+saved[1:], real)]
+    for i in range(6):
+        # Same final twelve, but the i-th slot only opens after the proposed start.
+        delayed = list(due)
+        delayed[i] += 1
+        bad.append((delayed+old, saved, real))
+    for before, after, observations in bad:
+        try:
+            retained_starts(observations, '530', before, after, begin, end, True)
+        except AssertionError:
+            refused += 1
+        else:
+            raise AssertionError('Bad workshop history passed')
+    assert refused == 11
+    return dict(realCharged=len(saved), earlierUnfinished=1, syntheticWindows=3, refused=refused)
+
+
 def hourly(previous, fresh):
     assert fresh["success"] and not fresh["dirty"] and fresh["data"] == previous["data"]
     proof = fresh["coldGap"]
@@ -303,4 +349,5 @@ if __name__ == '__main__':
     print(json.dumps(controls(raw(230), raw(231))))
     print(json.dumps(guards(raw(221))))
     print(json.dumps(hourly(raw(231), raw(234))))
+    print(json.dumps(rolling(raw(236))))
     print(json.dumps(dispatch(raw(235), raw(236), raw(221))))

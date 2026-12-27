@@ -1357,3 +1357,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 02:08 UTC · M1-71 · Where a customer can still buy
 
 [M1-71](MINING.md#m1-71--where-a-customer-can-still-buy). All six payments and ten unpaid postings were inside both geometric limits. The last six in lw236 were outside both. A paid remnant is one evidenced veto in lw235. The design review holds new experiments. M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.
+
+## 2026-12-27 02:12 UTC · M1-72 · Keep every charged start across a cut
+
+[M1-72](MINING.md#m1-72--keep-every-charged-start-across-a-cut). The unfinished jobs remain blocked. The per-start verifier passed the native and altered histories. Jeremy approved the bounded new demand approach through Scout. M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.

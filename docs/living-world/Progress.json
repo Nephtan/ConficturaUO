@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T02:08:19Z",
-  "resume": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
+  "updated": "2026-12-27T02:12:15Z",
+  "resume": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
+      "next": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
       "reports": [
         "E1",
         "E2",
@@ -295,7 +295,8 @@
         "M1-68",
         "M1-69",
         "M1-70",
-        "M1-71"
+        "M1-71",
+        "M1-72"
       ]
     },
     {
@@ -986,7 +987,8 @@
         "M1-68",
         "M1-69",
         "M1-70",
-        "M1-71"
+        "M1-71",
+        "M1-72"
       ]
     },
     "residentExchange": {
@@ -1390,7 +1392,8 @@
         "M1-68",
         "M1-69",
         "M1-70",
-        "M1-71"
+        "M1-71",
+        "M1-72"
       ]
     },
     "cleanShutdown": {
@@ -1916,7 +1919,8 @@
         "M1-68",
         "M1-69",
         "M1-70",
-        "M1-71"
+        "M1-71",
+        "M1-72"
       ],
       "exposure": {
         "admission": 6,
@@ -1927,7 +1931,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-71. Await Jeremy’s review at the three-revision ceiling. Independently check unfinished craft evidence at save boundaries without reopening the failed lives. No gameplay, tuning or new enrollment pending review.",
+      "next": "M1-72. Test paid-remainder admission and local revaluation in disposable component controls first. No ordinary trial until independent review. Preserve all pressure and custody stops.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2482,8 +2486,8 @@
           "M1-58",
           "M1-68"
         ],
-        "state": "asked Jeremy after design and independent review",
-        "question": "local output recheck and expensed input, shared economy first or keep hold",
+        "state": "Jeremy approved bounded local demand matching through Scout",
+        "approvedCT": "2026-12-26 20:11",
         "policyChange": false,
         "enrollment": false,
         "renewalsRequired": 2
@@ -2493,6 +2497,16 @@
         "terminalSeconds": 8,
         "source": "M1-70",
         "endToEnd": false
+      },
+      "localDemand": {
+        "state": "component first",
+        "require": [
+          "proved paid remainder",
+          "intact new parcel",
+          "positive expected value from reachable shop at checkout",
+          "full cost once",
+          "independent review"
+        ]
       }
     }
   },
@@ -5676,6 +5690,19 @@
       "insideUnpaid": 10,
       "outsideUnpaid": 1,
       "qualified": 0
+    },
+    "M1-72": {
+      "utc": "2026-12-27T02:12:15Z",
+      "summary": "Keep every charged start across a cut",
+      "receipts": [],
+      "replay": [
+        "lw167",
+        "lw236"
+      ],
+      "boundaryCases": 3510,
+      "invalid": 420,
+      "accepted": 3090,
+      "oldStopsRemain": true
     }
   }
 }

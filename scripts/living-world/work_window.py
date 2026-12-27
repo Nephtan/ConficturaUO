@@ -115,13 +115,17 @@ def fingerprints(lines):
 
 def retained_starts(rows, actor, before, after, opening, end, smith, cut=0):
     # CraftWork removes expired starts only when another craft actually begins.
+    assert 0 <= cut < opening <= end < opening+WINDOW
+    assert len(before) <= 12 and sorted(before) == before and all(0 < t < opening for t in before)
     assert len(after) <= 12 and sorted(after) == after
-    if before == after:
-        new = []
-    else:
-        new = [t for t in after if t >= opening]
-        assert new and new[-1] <= end and after == [t for t in before if t > max(cut, new[0]-WINDOW)]+new
-        assert not any(t <= new[-1]-WINDOW for t in after)
+    new = [t for t in after if t >= opening]
+    retained = list(before)
+    for stamp in new:
+        assert stamp <= end
+        retained = [t for t in retained if t > max(cut, stamp-WINDOW)]
+        assert len(retained) < 12
+        retained.append(stamp)
+    assert retained == after
     if not smith:
         return
     # A try precedes CreateItem and can be refused. A saved start must fit a real try.
