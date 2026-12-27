@@ -269,7 +269,7 @@ namespace LW
             byte[] broken = new byte[current.Length - 8];
             Array.Copy(current, broken, broken.Length);
             Invalid(merchant, books, broken);
-            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w) { w.Write(5); }));
+            Invalid(merchant, books, Encode(delegate(BinaryFileWriter w) { w.Write(6); }));
             Invalid(merchant, books, Encode(delegate(BinaryFileWriter w)
             {
                 w.Write(4);
@@ -746,7 +746,7 @@ namespace LW
             Hashtable table = new Hashtable();
             foreach (IronIngot lot in lots)
                 table[lot] = new SellItemState(lot, 1, "iron");
-            shop.LimitIronList(table);
+            shop.LimitSaleList(table);
             int total = 0;
             foreach (SellItemState line in table.Values)
             {
@@ -781,7 +781,7 @@ namespace LW
 
                 // Control disables only the derived bound on the same standing terms.
                 GenericBuyInfo row = Restore(shop, parent);
-                typeof(BaseVendor).GetProperty("IronOrder", Hidden).SetValue(shop, null, null);
+                typeof(BaseVendor).GetField("m_Purchases", Hidden).SetValue(shop, null);
                 IronIngot large = Stack(a.Backpack, 19);
                 Check(TownTrade.Offer(shop, a, large, 19) == 19 && HandIn(shop, a, large) &&
                     large.Deleted && a.Backpack.GetAmount(typeof(Gold)) == 19 && row.Amount == 16,
@@ -1178,7 +1178,7 @@ namespace LW
             if (phase == "started")
                 Opening(index);
             Roles(index, phase);
-            ShopShortages.IronOrder order = savedShop.IronOrder;
+            ShopShortages.PurchaseOrder order = savedShop.IronOrder;
             Check(order != null && order.Standing, "saved standing line");
             Check(retained != null && !retained.Deleted && retained.Parent == owner.Backpack, "saved iron owner");
             Check(owner.Account == null && customer.Account == null, "no accounts");

@@ -46,11 +46,11 @@ def install(lab, meta, iron=False):
                      "            VisitMarket.Prepare = CatalogCases.DeficitOnly;\n")
             reviewed = "            from.CloseGump(typeof(VendorBagSale));"
             observe_review.append((reviewed, reviewed + "\n            LW.VisitMarket.ReviewCount("
-                                    "vendor, from, bag, offers.Count, tooLarge);"))
+                                    "vendor, from, bag, offers.Count, tooLarge.Count != 0);"))
         cut = "                BankWitness.Observe(m, kind, true);"
         extra.append((cut, cut + "\n                VisitMarket.Cursor(m, Snapshots);"))
-        send = "                vendor.LimitIronList(table);"
-        total = "            if (iron > 0 && iron > vendor.IronOrder.Room)"
+        send = "                vendor.LimitSaleList(table);"
+        total = "            if (limit != null)"
         drop = "            // The normal rejected handoff returns the bag"
         returned = "            // The player and the returned bag"
         patch(bag_paths[0], [
@@ -58,7 +58,12 @@ def install(lab, meta, iron=False):
             (drop, '            LW.VisitMarket.Transfer(from, bag, "drop");\n' + drop),
             (returned, '            LW.VisitMarket.Transfer(from, bag, "return");\n' + returned),
             (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),
-            (total, "            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, iron, total);\n" + total),
+            (total, """            long iron = 0;
+            foreach (Offer entry in offers)
+                if (entry.Selected && entry.State.Item.GetType() == typeof(IronIngot))
+                    iron += entry.Amount;
+            LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, iron, total);
+""" + total),
         ])
     patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)] + extra)
     meta["probes"]["Visit"] = trace["LWVisit"][1]

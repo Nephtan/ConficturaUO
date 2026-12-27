@@ -252,7 +252,7 @@ namespace LW
             }
             if (Prepare != null)
             {
-                ShopShortages.IronOrder order = shop.IronOrder;
+                ShopShortages.PurchaseOrder order = shop.IronOrder;
                 Verify(order != null);
                 Write("iron", stage, order.Standing, order.Remaining, order.Room,
                     Server.Custom.Confictura.Inventory.VendorBagSale.IsClassic(player));

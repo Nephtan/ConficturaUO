@@ -55,13 +55,13 @@ namespace Server.Mobiles
         internal static readonly CommonStock Ore =
             new CommonStock(typeof(RSOreMain), typeof(IronOre), 5, 0x19B9);
 
-        private readonly Type m_Product;
+        internal readonly Type Product;
         private readonly int m_Price;
         private readonly int m_Art;
 
         private CommonStock(Type book, Type product, int price, int art)
         {
-            m_Product = product;
+            Product = product;
             m_Price = price;
             m_Art = art;
 
@@ -77,18 +77,25 @@ namespace Server.Mobiles
 
         internal GenericBuyInfo Stock(int units)
         {
-            return new GenericBuyInfo(m_Product, m_Price, units, m_Art, 0);
+            return new GenericBuyInfo(Product, m_Price, units, m_Art, 0);
         }
 
         internal void Optional(List<GenericBuyInfo> rows, bool chosen, Type following)
         {
-            Utility.OptionalStock(rows, chosen, m_Product, m_Price, m_Art, following);
+            Utility.OptionalStock(rows, chosen, Product, m_Price, m_Art, following);
         }
 
         internal static int Retail(Type product)
         {
             int price;
             return product != null && m_Retail.TryGetValue(product, out price) ? price : 0;
+        }
+
+        internal static List<CommonStock> Lines(SBInfo book)
+        {
+            List<CommonStock> lines;
+            m_Books.TryGetValue(book.GetType(), out lines);
+            return lines;
         }
 
         internal static void Complete(List<SBInfo> books, int limit)
@@ -107,14 +114,14 @@ namespace Server.Mobiles
 
             foreach (SBInfo book in books)
             {
-                List<CommonStock> lines;
-                if (!m_Books.TryGetValue(book.GetType(), out lines))
+                List<CommonStock> lines = Lines(book);
+                if (lines == null)
                     continue;
                 foreach (CommonStock line in lines)
                 {
-                    if (present.ContainsKey(line.m_Product))
+                    if (present.ContainsKey(line.Product))
                         continue;
-                    present.Add(line.m_Product, true);
+                    present.Add(line.Product, true);
                     book.BuyInfo.Add(line.Stock(1));
                     if (--limit <= 0)
                         return;

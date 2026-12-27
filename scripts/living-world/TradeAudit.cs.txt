@@ -12,10 +12,11 @@
         {
             if (shop == null || shop.GetType() != typeof(Blacksmith))
                 return;
-            ShopShortages.IronOrder order = shop.IronOrder;
+            ShopShortages.PurchaseOrder order = shop.IronOrder;
             Add("ironorder", phase, shop.Serial.Value, actor, version, shop.LastRestock.Ticks,
                 order == null ? "none" : order.Standing ? "standing" : "deficit",
-                order == null ? -1 : order.Shelf.Amount, order == null ? -1 : order.Shelf.MaxAmount,
+                order == null || order.Shelf == null ? -1 : order.Shelf.Amount,
+                order == null || order.Shelf == null ? -1 : order.Shelf.MaxAmount,
                 order == null ? -1 : order.Remaining, shop.Deleted);
         }
 

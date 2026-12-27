@@ -127,7 +127,7 @@ namespace Server.Mobiles
         internal static Dictionary<string, ShopShortages.Shelf> Load(BaseVendor shop, List<SBInfo> books,
             GenericReader reader, int version, ref DateTime lastRestock)
         {
-            if (version < 0 || version > 4)
+            if (version < 0 || version > 5)
                 throw new InvalidDataException("Unknown shop catalog version.");
 
             // The initial terms of legacy shops were never saved. Use one stable

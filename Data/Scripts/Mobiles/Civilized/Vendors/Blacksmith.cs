@@ -16,7 +16,6 @@ namespace Server.Mobiles
     public class Blacksmith : BaseVendor
     {
         private List<SBInfo> m_SBInfos = new List<SBInfo>();
-        private bool m_NewShop;
         protected override List<SBInfo> SBInfos
         {
             get { return m_SBInfos; }
@@ -31,7 +30,6 @@ namespace Server.Mobiles
         public Blacksmith()
             : base("the blacksmith")
         {
-            m_NewShop = true;
             SetSkill(SkillName.ArmsLore, 36.0, 68.0);
             SetSkill(SkillName.Blacksmith, 65.0, 88.0);
             SetSkill(SkillName.Fencing, 60.0, 83.0);
@@ -484,17 +482,6 @@ namespace Server.Mobiles
         }
         #endregion
 
-        protected override void OnMapChange(Map oldMap)
-        {
-            base.OnMapChange(oldMap);
-            if (m_NewShop && Map != null && Map != Map.Internal)
-            {
-                m_NewShop = false;
-                if (IronOrder != null)
-                    IronOrder.Restore(IronOrder.Limit);
-            }
-        }
-
         public Blacksmith(Serial serial)
             : base(serial) { }
 
@@ -516,7 +503,6 @@ namespace Server.Mobiles
 
         private void ReadIron(GenericReader reader, int version)
         {
-            m_NewShop = false;
             if (version < 0 || version > 1)
                 throw new System.IO.InvalidDataException("Unknown blacksmith version.");
 

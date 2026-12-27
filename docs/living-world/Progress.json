@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:47:24Z",
-  "resume": "Iron-16. Implement and exercise bounded common purchases in lw280, cold migration, aggregate sales and actual refusal. Hold new interests and replenishment separate. No price or permission changes.",
+  "updated": "2026-12-27T16:53:57Z",
+  "resume": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-16. Implement and exercise bounded common purchases in lw280, cold migration, aggregate sales and actual refusal. Hold new interests and replenishment separate. No price or permission changes.",
+      "next": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
       "reports": [
         "E1",
         "E2",
@@ -363,7 +363,8 @@
         "Iron-13",
         "Iron-14",
         "Iron-15",
-        "Iron-16"
+        "Iron-16",
+        "Iron-17"
       ]
     },
     {
@@ -999,7 +1000,8 @@
         "Iron-13",
         "Iron-14",
         "Iron-15",
-        "Iron-16"
+        "Iron-16",
+        "Iron-17"
       ]
     },
     "professionLivelihoods": {
@@ -1184,7 +1186,8 @@
         "Iron-13",
         "Iron-14",
         "Iron-15",
-        "Iron-16"
+        "Iron-16",
+        "Iron-17"
       ]
     },
     "residentExchange": {
@@ -1284,7 +1287,8 @@
         "Iron-13",
         "Iron-14",
         "Iron-15",
-        "Iron-16"
+        "Iron-16",
+        "Iron-17"
       ]
     },
     "residentHomeVendors": {
@@ -2091,7 +2095,8 @@
           "Iron-13",
           "Iron-14",
           "Iron-15",
-          "Iron-16"
+          "Iron-16",
+          "Iron-17"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2314,7 +2319,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-16. Implement and exercise bounded common purchases in lw280, cold migration, aggregate sales and actual refusal. Hold new interests and replenishment separate. No price or permission changes.",
+      "next": "Iron-17. Verify v5 read and exact zero, mixed baskets, loaded custody, changed bids and invalid streams. Continue only the approved common catalog and replenishment pilot before regular gameplay.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8524,6 +8529,43 @@
       ],
       "planned": "lw280",
       "directed": true,
+      "release": false
+    },
+    "Iron-17": {
+      "utc": "2026-12-27T16:53:57Z",
+      "summary": "One shared purchase allowance",
+      "receipts": [
+        "lw280.json.gz"
+      ],
+      "base": "1693e560",
+      "paired": "lw279",
+      "full": [
+        347,
+        1992
+      ],
+      "replacements": [
+        27,
+        228
+      ],
+      "rejected": [
+        54,
+        0
+      ],
+      "discount": [
+        4,
+        3
+      ],
+      "candidateFiles": [
+        "Data/Scripts/Custom/Inventory/VendorBagSale.cs",
+        "Data/Scripts/Mobiles/Base/BaseVendor.cs",
+        "Data/Scripts/Mobiles/Base/GenericSell.cs",
+        "Data/Scripts/Mobiles/Base/ShopCatalog.cs",
+        "Data/Scripts/Mobiles/Base/ShopShortages.cs",
+        "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "Data/Scripts/Mobiles/Civilized/Vendors/Blacksmith.cs"
+      ],
+      "persistence": "v5 pending",
+      "client": false,
       "release": false
     }
   }

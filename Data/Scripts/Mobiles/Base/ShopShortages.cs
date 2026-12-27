@@ -11,15 +11,15 @@ namespace Server.Mobiles
     internal static class ShopShortages
     {
         // A deficit and a standing purchase are different sources of demand.
-        // Retain one shared remainder per shop, never one per seller or stack.
-        internal sealed class IronOrder
+        // Retain one shared remainder per product at each shop.
+        internal sealed class PurchaseOrder
         {
             internal readonly GenericBuyInfo Shelf;
             internal readonly GenericSellInfo Line;
             internal readonly bool Standing;
             internal int Remaining { get; private set; }
 
-            internal IronOrder(GenericBuyInfo shelf, GenericSellInfo standing, int prior)
+            internal PurchaseOrder(GenericBuyInfo shelf, GenericSellInfo standing, int prior)
             {
                 Shelf = shelf;
                 Standing = standing != null;
@@ -27,7 +27,9 @@ namespace Server.Mobiles
                 Remaining = Math.Min(prior, Limit);
             }
 
-            internal int Limit { get { return Standing ? Shelf.MaxAmount : 0; } }
+            // A legacy catalog can contain a bid without a retail row. It proves
+            // interest, but gives no evidence of a larger surplus budget.
+            internal int Limit { get { return Standing ? (Shelf == null ? 1 : Shelf.MaxAmount) : 0; } }
 
             internal int Room
             {
@@ -35,7 +37,7 @@ namespace Server.Mobiles
                 {
                     if (!Standing)
                         return Line.Room;
-                    long deficit = Math.Max(0, Shelf.MaxAmount - Shelf.Amount);
+                    long deficit = Shelf == null ? 0 : Math.Max(0, Shelf.MaxAmount - Shelf.Amount);
                     return (int)Math.Min(Int32.MaxValue, deficit + Remaining);
                 }
             }
@@ -43,25 +45,183 @@ namespace Server.Mobiles
             internal void Restore(int remaining)
             {
                 if (remaining < 0 || remaining > Limit)
-                    throw new InvalidDataException("Invalid iron purchase remainder.");
+                    throw new InvalidDataException("Invalid shop purchase remainder.");
                 Remaining = remaining;
             }
 
             internal bool Accepts(Item item)
             {
-                return Room > 0 && (Standing ? GenericSellInfo.Delivery(Shelf, item) : Line.IsSellable(item));
+                if (Room == 0 || !GenericSellInfo.Carried(item))
+                    return false;
+                if (item.GetType() == typeof(IronIngot) && Shelf != null)
+                    return item.Stackable && Shelf.MatchesDelivery(item);
+                return Remaining > 0 || Fits(item);
+            }
+
+            internal bool Fits(Item item)
+            {
+                return Shelf != null && Shelf.MatchesDelivery(item);
+            }
+
+            internal int Available(Item item)
+            {
+                return Fits(item) ? Room : Remaining;
             }
 
             internal void Purchased(int units, int before)
             {
-                int filled = Math.Min(units, Math.Max(0, Shelf.Amount - before));
-                Remaining = Math.Max(0, Remaining - (units - filled));
+                int filled = Shelf == null ? 0 : Math.Min(units, Math.Max(0, Shelf.Amount - before));
+                Remaining -= units - filled;
+            }
+        }
+
+        // Preview, paged bag selection and settlement all spend room by physical
+        // units. Only deliverable goods may use the part backed by a vacancy.
+        internal sealed class Basket
+        {
+            private sealed class Entry
+            {
+                internal int Before, Units, Surplus, Paid;
+            }
+
+            private readonly Dictionary<PurchaseOrder, Entry> m_Lines = new Dictionary<PurchaseOrder, Entry>();
+
+            internal int Allocate(PurchaseOrder order, Item item, int units)
+            {
+                if (order == null)
+                    return units;
+                Entry line;
+                if (!m_Lines.TryGetValue(order, out line))
+                {
+                    line = new Entry();
+                    if (order.Shelf != null)
+                        line.Before = order.Shelf.Amount;
+                    m_Lines.Add(order, line);
+                }
+                units = Math.Min(units, order.Room - line.Units);
+                if (!order.Fits(item))
+                {
+                    units = Math.Min(units, order.Remaining - line.Surplus);
+                    line.Surplus += units;
+                }
+                line.Units += units;
+                return units;
+            }
+
+            internal void Paid(PurchaseOrder order, int amount)
+            {
+                if (order != null)
+                    m_Lines[order].Paid += amount;
+            }
+
+            internal void Reconcile()
+            {
+                foreach (KeyValuePair<PurchaseOrder, Entry> pair in m_Lines)
+                    pair.Key.Purchased(pair.Value.Paid, pair.Value.Before);
+            }
+        }
+
+        internal sealed class Orders
+        {
+            private readonly Dictionary<Type, PurchaseOrder> m_Orders = new Dictionary<Type, PurchaseOrder>();
+            private readonly bool m_Smith;
+
+            internal PurchaseOrder Find(Type product)
+            {
+                PurchaseOrder order;
+                m_Orders.TryGetValue(product, out order);
+                return order;
+            }
+
+            internal Orders(BaseVendor vendor, List<SBInfo> books, Orders prior)
+            {
+                m_Smith = vendor.GetType() == typeof(Blacksmith);
+                foreach (SBInfo book in books)
+                {
+                    List<CommonStock> lines = CommonStock.Lines(book);
+                    GenericSellInfo terms = book.SellInfo as GenericSellInfo;
+                    if (lines == null || terms == null)
+                        continue;
+                    foreach (CommonStock line in lines)
+                    {
+                        Type product = line.Product;
+                        PurchaseOrder old = prior == null ? null : prior.Find(product);
+                        int left = old == null ? 0 : old.Remaining;
+                        if (m_Smith && product == typeof(IronIngot))
+                        {
+                            PurchaseOrder iron = Iron(vendor, books, left);
+                            if (iron != null)
+                            {
+                                m_Orders.Add(product, iron);
+                                continue;
+                            }
+                        }
+                        if (!terms.IsInList(product))
+                            continue;
+                        GenericBuyInfo shelf = null;
+                        foreach (GenericBuyInfo row in book.BuyInfo)
+                        {
+                            if (row.Type != product)
+                                continue;
+                            if (shelf != null)
+                                throw new InvalidDataException("Ambiguous ordinary shelf.");
+                            shelf = row;
+                        }
+                        m_Orders.Add(product, new PurchaseOrder(shelf, terms, left));
+                    }
+                }
+            }
+
+            internal void Renew()
+            {
+                foreach (PurchaseOrder order in m_Orders.Values)
+                    order.Restore(order.Limit);
+            }
+
+            // Blacksmith v1 continues to own its iron field, including zero.
+            private bool Owns(Type product)
+            {
+                return !m_Smith || product != typeof(IronIngot);
+            }
+
+            private int Count
+            {
+                get { return m_Orders.Count - (m_Smith && Find(typeof(IronIngot)) != null ? 1 : 0); }
+            }
+
+            internal void Write(GenericWriter writer)
+            {
+                writer.WriteEncodedInt(Count);
+                foreach (KeyValuePair<Type, PurchaseOrder> pair in m_Orders)
+                {
+                    if (!Owns(pair.Key))
+                        continue;
+                    writer.Write(pair.Key.FullName);
+                    writer.Write(pair.Value.Remaining);
+                }
+            }
+
+            internal void Read(GenericReader reader)
+            {
+                int count = reader.ReadEncodedInt();
+                if (count != Count)
+                    throw new InvalidDataException("Incomplete shop purchase limits.");
+                List<Type> seen = new List<Type>(count);
+                for (int i = 0; i < count; ++i)
+                {
+                    Type product = ShopCatalog.ReadProduct(reader);
+                    PurchaseOrder order = Find(product);
+                    if (order == null || !Owns(product) || seen.Contains(product))
+                        throw new InvalidDataException("Unexpected shop purchase limit.");
+                    seen.Add(product);
+                    order.Restore(reader.ReadInt());
+                }
             }
         }
 
         // Rebuild only after the actual shelf and catalog have been restored.
         // Do not roll a purchasing interest or persist the derived shortage bid.
-        internal static IronOrder Iron(BaseVendor vendor, List<SBInfo> books, int prior)
+        internal static PurchaseOrder Iron(BaseVendor vendor, List<SBInfo> books, int prior)
         {
             if (vendor.GetType() != typeof(Blacksmith))
                 return null;
@@ -95,7 +255,7 @@ namespace Server.Mobiles
             }
             if (shelf == null || (standing != null && standing != shelfBuyer))
                 return null;
-            IronOrder order = new IronOrder(shelf, standing, prior);
+            PurchaseOrder order = new PurchaseOrder(shelf, standing, prior);
             order.Line.Counter = vendor;
             return order;
         }

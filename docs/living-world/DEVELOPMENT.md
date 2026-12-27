@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-12](ECONOMY.md#iron-12--wider-availability-at-ordinary-prices) records 864 visible eligible shelves at 192 placements. Verify cold continuity, finite activity-linked demand and human and resident service before further play. M1-122 remains 0/2.
+**Current checkpoint · 27 December 2026.** [Iron-17](ECONOMY.md#iron-17--one-shared-purchase-allowance) records a matched limit on ordinary purchases. Confirm migration and real custody before stable interests and limited resupply. No population expansion or release.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

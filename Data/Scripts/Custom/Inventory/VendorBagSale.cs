@@ -109,11 +109,11 @@ namespace Server.Custom.Confictura.Inventory
         private static void Review(Mobile from, BaseVendor vendor, Container bag)
         {
             // The player and the returned bag have passed the same in-person access check.
-            if (vendor.GetType() == typeof(Blacksmith))
+            if (ShopCatalog.Applies(vendor))
                 vendor.RefreshShop(from);
 
             bool classic = IsClassic(from);
-            bool tooLarge = false;
+            Dictionary<Type, int> tooLarge = new Dictionary<Type, int>();
             List<Offer> offers = new List<Offer>();
             IShopSellInfo[] buyers = vendor.GetSaleOffers();
             bool begging;
@@ -134,10 +134,10 @@ namespace Server.Custom.Confictura.Inventory
                     SellItemState state = Quote(vendor, item, buyers, barter);
                     if (state != null && state.Price > 0)
                     {
-                        if (!classic && vendor.IronOrder != null && item.GetType() == typeof(IronIngot) &&
-                            item.Amount > vendor.IronOrder.Room)
+                        ShopShortages.PurchaseOrder order = vendor.OrderFor(item.GetType());
+                        if (!classic && order != null && item.Amount > order.Available(item))
                         {
-                            tooLarge = true;
+                            tooLarge[item.GetType()] = order.Available(item);
                             continue;
                         }
                         offers.Add(new Offer(state));
@@ -145,12 +145,12 @@ namespace Server.Custom.Confictura.Inventory
                 }
             }
             from.CloseGump(typeof(VendorBagSale));
-            if (tooLarge)
-                from.SendMessage("This merchant can take up to {0} iron ingots. Use Sell to choose a smaller quantity.",
-                    vendor.IronOrder.Room);
+            foreach (KeyValuePair<Type, int> entry in tooLarge)
+                from.SendMessage("The limit for {0} is {1}. Use Sell to choose a smaller quantity.",
+                    ProductName(entry.Key), entry.Value);
             if (offers.Count == 0)
             {
-                if (!tooLarge)
+                if (tooLarge.Count == 0)
                     from.SendMessage("This merchant buys none of the items in that bag.");
                 return;
             }
@@ -159,12 +159,17 @@ namespace Server.Custom.Confictura.Inventory
                 Hashtable table = new Hashtable();
                 foreach (Offer offer in offers)
                     table[offer.State.Item] = offer.State;
-                vendor.LimitIronList(table);
+                vendor.LimitSaleList(table);
                 vendor.SendPacksTo(from);
                 from.Send(new VendorSellList(vendor, table));
             }
             else
                 from.SendGump(new VendorBagSale(vendor, bag, offers, 0));
+        }
+
+        private static string ProductName(Type product)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(product.Name, "([a-z])([A-Z])", "$1 $2").ToLowerInvariant();
         }
 
         private VendorBagSale(BaseVendor vendor, Container bag, List<Offer> offers, int page) : base(30, 40)
@@ -181,7 +186,8 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(384, 102, 71, Sepia, "Each");
             AddInk(459, 102, 100, Sepia, "Gold");
             long total = 0;
-            long iron = 0;
+            ShopShortages.Basket basket = new ShopShortages.Basket();
+            string limit = null;
             int selected = 0;
             for (int i = 0; i < offers.Count; ++i)
             {
@@ -190,8 +196,10 @@ namespace Server.Custom.Confictura.Inventory
                 if (row.Selected)
                 {
                     total += value;
-                    if (vendor.IronOrder != null && row.State.Item.GetType() == typeof(IronIngot))
-                        iron += row.Amount;
+                    Item item = row.State.Item;
+                    ShopShortages.PurchaseOrder order = vendor.OrderFor(item.GetType());
+                    if (limit == null && order != null && basket.Allocate(order, item, row.Amount) != row.Amount)
+                        limit = String.Format("{0} limit {1}. Select fewer.", ProductName(item.GetType()), order.Available(item));
                     selected++;
                 }
                 int slot = i - page * PageSize;
@@ -217,8 +225,8 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(36, 330, 505, Sepia, String.Format("{0} selected   |   Estimated gold {1:N0}", selected, total));
             AddButton(36, 372, 4014, 4016, 0, GumpButtonType.Reply, 0);
             AddInk(75, 372, 145, Ink, "Cancel");
-            if (iron > 0 && iron > vendor.IronOrder.Room)
-                AddInk(245, 372, 296, Ink, String.Format("Select at most {0} iron ingots.", vendor.IronOrder.Room));
+            if (limit != null)
+                AddInk(229, 372, 322, Ink, limit);
             else if (selected > 0)
             {
                 AddButton(324, 372, 4005, 4007, 1, GumpButtonType.Reply, 0);

@@ -333,7 +333,16 @@ namespace Server.Mobiles
         internal int PlainWorkshopQuote(Type product, int barter)
         {
             int price;
-            return m_Table.TryGetValue(product, out price) ? Offer(product, price, price, barter, null) : 0;
+            if (!m_Table.TryGetValue(product, out price))
+                return 0;
+            // The shortage line uses this calculation inside its own Room test.
+            if (m_Refill == null && Counter != null)
+            {
+                ShopShortages.PurchaseOrder order = Counter.OrderFor(product);
+                if (order != null && (order.Line != this || order.Room == 0))
+                    return 0;
+            }
+            return Offer(product, price, price, barter, null);
         }
 
         private int Offer(Type product, int listed, int value, int barter, Item item)
@@ -427,10 +436,15 @@ namespace Server.Mobiles
 
         internal static bool Delivery(GenericBuyInfo shelf, Item item)
         {
-            if (item == null || item.Deleted || item.GetType() != shelf.Type || item.Amount <= 0 ||
-                !item.Stackable || !item.Movable || !item.Visible || !item.IsStandardLoot() ||
+            return Carried(item) && item.GetType() == shelf.Type && item.Stackable && shelf.MatchesDelivery(item);
+        }
+
+        internal static bool Carried(Item item)
+        {
+            if (item == null || item.Deleted || item.Amount <= 0 ||
+                !item.Movable || !item.Visible || !item.IsStandardLoot() ||
                 item.Insured || item.Nontransferable || item.QuestItem || item.IsLockedDown || item.IsSecure ||
-                item.InSecureTrade || item.HeldBy != null || !shelf.MatchesDelivery(item))
+                item.InSecureTrade || item.HeldBy != null)
                 return false;
             Mobile owner = item.RootParent as Mobile;
             if (owner == null || owner.Backpack == null || !item.IsChildOf(owner.Backpack))

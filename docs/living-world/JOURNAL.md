@@ -1629,3 +1629,7 @@ Registered lw279 current and bounded buying comparison, 27 witnessed pairs plus 
 ## 2026-12-27 16:47 UTC · Iron-16 · Measured purchases beyond one shelf
 
 lw279 genuine paid surplus beyond a full shelf on 26/27 counters twice, with 27 refills. Two worn tools financed with one unfilled space. Discounted shortage-only iron paid 3g after 4g purchase. Next bound the existing bids, retaining custody.
+
+## 2026-12-27 16:53 UTC · Iron-17 · One shared purchase allowance
+
+lw280 guard and paired replay passed. 347/347 existing units and 27 physical fills held, excess receipts removed. All seven hashes match. Native v5 and interface behavior still open. Legacy catalog lint passed. A visitor lint invocation omitted VisitMarket and looked for a nonexistent standalone VisitIron.cs.txt. Correct invocation with VisitMarket and DeficitOnly passed 120/6,767, no client played.

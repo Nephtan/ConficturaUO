@@ -50,7 +50,18 @@ namespace Server.Mobiles
 
         private DateTime m_LastRestock;
         private Dictionary<string, ShopShortages.Shelf> m_AbsentStock;
-        internal ShopShortages.IronOrder IronOrder { get; private set; }
+        private bool m_NewShop;
+        private ShopShortages.Orders m_Purchases;
+
+        internal ShopShortages.PurchaseOrder OrderFor(Type product)
+        {
+            return m_Purchases == null ? null : m_Purchases.Find(product);
+        }
+
+        internal ShopShortages.PurchaseOrder IronOrder
+        {
+            get { return OrderFor(typeof(IronIngot)); }
+        }
 
         public override bool CanTeach
         {
@@ -206,6 +217,7 @@ namespace Server.Mobiles
         public BaseVendor(string title)
             : base(AIType.AI_Melee, FightMode.Closest, 15, 1, 0.1, 0.2)
         {
+            m_NewShop = true;
             LoadSBInfo();
 
             this.Title = title;
@@ -382,7 +394,18 @@ namespace Server.Mobiles
 
             if (reader != null && !restore)
                 m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
-            IronOrder = ShopShortages.Iron(this, SBInfos, IronOrder == null ? 0 : IronOrder.Remaining);
+            if (ShopCatalog.Applies(this))
+            {
+                m_Purchases = new ShopShortages.Orders(this, SBInfos, m_Purchases);
+                if (restore)
+                {
+                    m_NewShop = false;
+                    if (version >= 5)
+                        m_Purchases.Read(reader);
+                    else
+                        m_Purchases.Renew(); // First bounded import. Blacksmith.ReadIron then restores its v1 field.
+                }
+            }
         }
 
         public virtual bool GetGender()
@@ -908,6 +931,12 @@ namespace Server.Mobiles
             }
 
             LoadSBInfo();
+            if (m_NewShop && Map != null && Map != Map.Internal)
+            {
+                m_NewShop = false;
+                if (m_Purchases != null)
+                    m_Purchases.Renew();
+            }
         }
 
         public virtual int GetHairHue()
@@ -1068,8 +1097,8 @@ namespace Server.Mobiles
             {
                 Restock();
                 // A catalog rebuild alone (including staff restock or relocation) is not a new period.
-                if (IronOrder != null && AtCounter(from))
-                    IronOrder.Restore(IronOrder.Limit);
+                if (m_Purchases != null && AtCounter(from))
+                    m_Purchases.Renew();
             }
         }
 
@@ -1351,7 +1380,7 @@ namespace Server.Mobiles
                     }
                 }
 
-                LimitIronList(table);
+                LimitSaleList(table);
                 if (table.Count > 0)
                 {
                     SendPacksTo(from);
@@ -2964,9 +2993,9 @@ namespace Server.Mobiles
             seller.SendMessage("You sold {0:N0} {1} for {2:N0} gold.", quantity, quantity == 1 ? "item" : "items", payout);
         }
 
-        private static bool SelectedIron(SellItemResponse line)
+        private static bool SelectedCommon(SellItemResponse line)
         {
-            return line != null && line.Item != null && line.Item.GetType() == typeof(IronIngot);
+            return line != null && line.Item != null && CommonStock.Retail(line.Item.GetType()) > 0;
         }
 
         private static bool ReleasesSlot(Item item, Container pack)
@@ -3024,14 +3053,14 @@ namespace Server.Mobiles
             IBuyItemInfo[] buyInfo = this.GetBuyInfo();
             long payout = 0;
             long soldQuantity = 0;
-            int requested = 0;
-            int ironSold = 0;
+            ShopShortages.Basket basket = null;
             Dictionary<Serial, int> selection = null;
             int released = 0, lighter = 0, rate = 0;
             long projected = 0;
-            if (IronOrder != null && list.Exists(SelectedIron))
+            if (m_Purchases != null && list.Exists(SelectedCommon))
             {
                 selection = new Dictionary<Serial, int>();
+                basket = new ShopShortages.Basket();
                 bool begging;
                 rate = SaleBarter(seller, out begging);
                 if (begging)
@@ -3066,12 +3095,8 @@ namespace Server.Mobiles
                                 !item.IsAccessibleTo(seller) || item.Nontransferable || item.InSecureTrade ||
                                 !(ssi is GenericSellInfo) || ssi.IsResellable(item))
                                 break;
-                            if (SelectedIron(resp))
-                            {
-                                if (resp.Amount > IronOrder.Room - requested)
-                                    break;
-                                requested += resp.Amount;
-                            }
+                            if (basket.Allocate(OrderFor(item.GetType()), item, resp.Amount) != resp.Amount)
+                                break;
                             selection.Add(item.Serial, resp.Amount);
                             projected += (long)ssi.GetSellPriceFor(item, rate) * resp.Amount;
                             if (resp.Amount == item.Amount && ReleasesSlot(item, seller.Backpack))
@@ -3129,7 +3154,6 @@ namespace Server.Mobiles
                     if (SaleLine(ssi, resp.Item))
                     {
                         int amount = resp.Amount;
-                        bool iron = IronOrder != null && resp.Item.GetType() == typeof(IronIngot);
                         if (selection != null)
                         {
                             int accepted;
@@ -3220,8 +3244,8 @@ namespace Server.Mobiles
                         soldQuantity += amount;
                         int price = ssi.GetSellPriceFor(resp.Item, barter);
                         payout += (long)price * amount;
-                        if (iron && price > 0)
-                            ironSold += amount;
+                        if (basket != null && price > 0)
+                            basket.Paid(OrderFor(resp.Item.GetType()), amount);
                         break;
                     }
                 }
@@ -3232,10 +3256,9 @@ namespace Server.Mobiles
                 PayForSale(seller, soldQuantity, payout);
                 if (payout > 0)
                 {
-                    int before = ironSold > 0 ? IronOrder.Shelf.Amount : 0;
                     ShopShortages.Deliver(buyInfo, deliveries);
-                    if (ironSold > 0)
-                        IronOrder.Purchased(ironSold, before);
+                    if (basket != null)
+                        basket.Reconcile();
                 }
             }
 
@@ -3273,10 +3296,13 @@ namespace Server.Mobiles
             base.Serialize(writer);
 
             bool catalog = ShopCatalog.Applies(this);
-            writer.Write(catalog ? 4 : 3); // version
+            writer.Write(catalog ? 5 : 3); // version
             ShopShortages.Write(writer, SBInfos, m_AbsentStock, m_LastRestock);
             if (catalog)
+            {
                 ShopCatalog.Write(writer, SBInfos);
+                m_Purchases.Write(writer);
+            }
         }
 
         public override void Deserialize(GenericReader reader)
@@ -3383,27 +3409,28 @@ namespace Server.Mobiles
 
         internal bool SaleLine(IShopSellInfo line, Item item)
         {
-            if (IronOrder != null && item.GetType() == typeof(IronIngot))
-                return IsActiveSeller && IsActiveBuyer && line == IronOrder.Line && IronOrder.Accepts(item);
+            ShopShortages.PurchaseOrder order = OrderFor(item.GetType());
+            if (order != null)
+                return IsActiveSeller && IsActiveBuyer && line == order.Line && order.Accepts(item);
             return line.IsSellable(item);
         }
 
         internal bool TakesLot(Item item, int count)
         {
-            return IronOrder == null || item.GetType() != typeof(IronIngot) ||
-                (count == item.Amount && count <= IronOrder.Room);
+            ShopShortages.PurchaseOrder order = OrderFor(item.GetType());
+            return order == null || (count == item.Amount && count <= order.Available(item));
         }
 
         // Both classic windows share a single allowance, even when the pack holds many stacks.
-        internal void LimitIronList(Hashtable table)
+        internal void LimitSaleList(Hashtable table)
         {
-            if (IronOrder == null)
+            if (m_Purchases == null)
                 return;
 
             List<SellItemState> lots = new List<SellItemState>();
             foreach (SellItemState state in table.Values)
             {
-                if (state.Item.GetType() == typeof(IronIngot))
+                if (OrderFor(state.Item.GetType()) != null)
                     lots.Add(state);
             }
             lots.Sort(delegate(SellItemState a, SellItemState b)
@@ -3411,15 +3438,15 @@ namespace Server.Mobiles
                 return a.Item.Serial.Value.CompareTo(b.Item.Serial.Value);
             });
 
-            int left = IronOrder.Room;
+            ShopShortages.Basket basket = new ShopShortages.Basket();
             foreach (SellItemState state in lots)
             {
-                int units = Math.Min(state.Item.Amount, left);
+                Item item = state.Item;
+                int units = basket.Allocate(OrderFor(item.GetType()), item, item.Amount);
                 if (units == 0)
                     table.Remove(state.Item);
                 else if (units < state.Item.Amount)
                     table[state.Item] = new SellItemState(state.Item, state.Price, state.Name, units);
-                left -= units;
             }
         }
 
