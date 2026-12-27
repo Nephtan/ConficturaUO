@@ -2,6 +2,20 @@
 from pathlib import Path
 
 
+def lease_sites():
+    return [
+        ("                Claims.Remove(resident);", '                if (Claims.Remove(resident))\n'
+         '                    LW.Town.Lease(resident, "release", Claims.Count);'),
+        ("                Claims.Remove(body);", '                if (Claims.Remove(body))\n'
+         '                    LW.Town.Lease(body, "expire", Claims.Count);'),
+        ("            current.Until = now + TimeSpan.FromSeconds(15);",
+         '            current.Until = now + TimeSpan.FromSeconds(15);\n'
+         '            LW.Town.Lease(actor, "renew", Claims.Count);'),
+        ("                Until = now + TimeSpan.FromSeconds(15) };",
+         '                Until = now + TimeSpan.FromSeconds(15) };\n'
+         '            LW.Town.Lease(actor, "claim", Claims.Count);')]
+
+
 def install(lab, meta, cycle=False):
     path = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
     traced = meta["flow"] = {"driver": lab.sha(Path(__file__)), "articleAfterSale": True}
@@ -160,17 +174,7 @@ def install(lab, meta, cycle=False):
         ("            if (!other.Mature(now))",
          '            LW.Town.Contact(body, notice, "benefit", now);\n'
          '            if (!other.Mature(now))')])
-    substitute("StandingSpots", [
-        ("                Claims.Remove(resident);", '                if (Claims.Remove(resident))\n'
-         '                    LW.Town.Lease(resident, "release", Claims.Count);'),
-        ("                Claims.Remove(body);", '                if (Claims.Remove(body))\n'
-         '                    LW.Town.Lease(body, "expire", Claims.Count);'),
-        ("            current.Until = now + TimeSpan.FromSeconds(15);",
-         '            current.Until = now + TimeSpan.FromSeconds(15);\n'
-         '            LW.Town.Lease(actor, "renew", Claims.Count);'),
-        ("                Until = now + TimeSpan.FromSeconds(15) };",
-         '                Until = now + TimeSpan.FromSeconds(15) };\n'
-         '            LW.Town.Lease(actor, "claim", Claims.Count);')])
+    substitute("StandingSpots", lease_sites())
     change("DailyLife",
            ("                trip.MissedBankAfter);", "",
             "LW.Town.Purpose(body, trip.Choice, work.ToString(), shift.ToString(), trip.Scan != null || trip.Target != null);"),

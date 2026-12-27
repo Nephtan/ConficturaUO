@@ -1737,3 +1737,7 @@ Existing process reports match Town flushes and queue samples by ordinal and kin
 ## 2026-12-27 21:04 UTC · P14-E · Separate archived alignment from publication proof
 
 Reconciled 1,603 archived publications by order and loops. Sixty-nine adjacent aliases and 16 possible silent final pulse gaps prevent prospective claims. Jeremy approved one passive fixture and a separate conditional Umbra tinker roster. All past stops remain.
+
+## 2026-12-27 21:14 UTC · P14-F · Lock one matched passive verification
+
+Locked lw296 for the single sterile comparison. Fresh mining and tinker enrollment remain held. The offline publication controls rejected all 47 malformed inputs and all 20 terminal or intermediate pressure cases. No change to any gameplay or guard.

@@ -1,0 +1,89 @@
+        // Sterile Town copy only. Both children receive the same four local walking tasks.
+        private static readonly List<int> Cohort = new List<int>();
+        private static readonly Dictionary<int, Origin> Openings = new Dictionary<int, Origin>();
+        private static readonly bool RecordOwners = Environment.GetEnvironmentVariable("LW_OWNER") == "1";
+        internal static long OwnerTicks;
+
+        private sealed class Origin
+        {
+            internal ResidentMobile Body;
+            internal ResidentRecord Profile;
+            internal string Request, World, Key, Incarnation;
+        }
+
+        private static void RememberOpening(ResidentMobile body, ResidentRecord person)
+        {
+            if (body.Map != Map.Sosaria || Array.IndexOf(Actors, person.Request) < 0)
+                throw new InvalidOperationException("Non-fixture identity");
+            Cohort.Add(body.Serial.Value);
+            Openings.Add(body.Serial.Value, new Origin { Body = body, Profile = person,
+                Request = person.Request, World = body.WorldKey, Key = body.ProfileKey,
+                Incarnation = body.Incarnation });
+        }
+
+        internal static void CaptureOwner(ResidentMobile body)
+        {
+            if (!RecordOwners)
+                return;
+            long start = Stopwatch.GetTimestamp();
+            Origin at;
+            ResidentRecord current = ResidentRegistry.ActiveProfile(body);
+            bool same = Openings.TryGetValue(body.Serial.Value, out at) && current != null &&
+                System.Object.ReferenceEquals(at.Body, body) && System.Object.ReferenceEquals(at.Profile, current) &&
+                at.Request == current.Request && at.World == body.WorldKey && at.Key == body.ProfileKey &&
+                at.Incarnation == body.Incarnation;
+            Add("owner", body.Serial.Value, at == null ? "-" : at.Request,
+                current == null ? -1L : current.IntentEpoch, same);
+            OwnerTicks += Stopwatch.GetTimestamp() - start;
+        }
+
+        private static readonly string[] Actors = { "lw-0", "lw-1", "lw-2", "lw-3" };
+        private static readonly int[] Distances = { 4, 7, 15, 18 };
+
+        private static void PreparedWalks()
+        {
+            if (Openings.Count != Actors.Length || Environment.GetEnvironmentVariable("LW_STERILE") != "1")
+                throw new InvalidOperationException("Prepared routes only");
+            ActorRoutine.Planning += Idle;
+            List<Point3D> chosen = new List<Point3D>();
+            for (int slot = 0; slot < Actors.Length; ++slot)
+            {
+                ResidentMobile body = null;
+                foreach (Origin origin in Openings.Values)
+                    if (origin.Request == Actors[slot])
+                        body = origin.Body;
+                if (body == null)
+                    throw new InvalidOperationException("Missing prepared actor");
+
+                int distance = Distances[slot];
+                Point3D goal = Point3D.Zero;
+                // Scan one public arc in a fixed order. Do not pretest routing or replace failed trips.
+                for (int i = 0; i <= 2 * distance; ++i)
+                {
+                    int side = ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
+                    int forward = slot % 2 == 0 ? -distance : distance;
+                    Point3D p = new Point3D(body.X + (slot < 2 ? forward : side),
+                        body.Y + (slot < 2 ? side : forward), body.Z);
+                    if (!chosen.Contains(p) && RoadGraph.PublicFloor(body.Map, p) &&
+                        RoadGraph.CanVisit(body, body.Map, p) && StandingSpots.Available(body.Map, p, body, DateTime.UtcNow))
+                    {
+                        goal = p;
+                        break;
+                    }
+                }
+                if (goal == Point3D.Zero || !ResidentTravel.StartLocal(body, goal, 0, true))
+                    throw new InvalidOperationException("Prepared departure unavailable");
+                chosen.Add(goal);
+            }
+        }
+
+        private static void Idle(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            if (!Openings.ContainsKey(body.Serial.Value) || !ActorRoutine.Offer(body, ActorRoutine.Activity.Rest, Rest))
+                throw new InvalidOperationException("No ordinary work allowed");
+        }
+
+        private static bool Rest(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            return true;
+        }

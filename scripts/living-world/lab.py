@@ -340,6 +340,10 @@ def prepare(meta, args, predecessor=None):
         install(meta, "PriceCases")
         install(meta, args.probe)
         env["LW_PILOT"] = "1"
+    elif args.probe == "Reservations":
+        import reservation_fixture
+        install(meta, "Town")
+        reservation_fixture.install(sys.modules[__name__], meta, env)
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "CatalogCases":
@@ -573,20 +577,27 @@ def sustained_growth(records, field, name, long_window):
         require(not all(a[field] < b[field] for a, b in zip(window, window[1:])), "Growth of " + name)
 
 
-def samples(folder, meta, event):
+def samples(folder, meta, event, observer=None, final=False):
+    if meta["args"]["probe"] == "Reservations":
+        return observer.sample(sys.modules[__name__], folder, meta, final)
+    return pressure(meta, event, folder)
+
+
+def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Cadence", "Districts", "Terrain", "CounterSale",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
                                           "VendorCensus", "CatalogPair") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
-    if file.exists():
+    require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
+    if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
             count = int(safe(folder / "locked.tsv").read_text())
             if meta["args"]["probe"] == "ContractSave":
                 require(count == 12, "Unexpected companion slot count")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
-        for line in file.read_text("utf-8-sig").splitlines():
+        for line in (stamped[0] if stamped is not None else file.read_text("utf-8-sig").splitlines()):
             row = line.split("\t")
             require(len(row) == len(fields) and row[0] in ("started", "pulse", "end", "saved") and
                     row[10] == ("absent" if native_control else "True") and
@@ -606,20 +617,26 @@ def samples(folder, meta, event):
             for key in ("queue", "handles"):
                 sustained_growth(rows, key, key, dual_cadence)
     queues = folder / "queues.tsv"
-    if queues.exists():
-        counters = [list(map(int, x.split("\t"))) for x in queues.read_text().splitlines()]
+    if stamped is not None or queues.exists():
+        lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
+        counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        for i, key in enumerate(("waiting", "routes", "reserved"), 1):
-            sustained_growth(counters, i, key, dual_cadence)
+        windows = (counters[:end] for end in range(1, len(counters)+1)) if stamped is not None else (counters,)
+        for window in windows:
+            for i, key in enumerate(("waiting", "routes", "reserved"), 1):
+                sustained_growth(window, i, key, dual_cadence)
     return rows
 
 
-def town_observations(event, folder):
+def town_observations(event, folder, data=None, ticks=None):
     people = folder / "people.tsv"
-    if people.exists():
-        data = people.read_text().splitlines()
+    if data is not None or people.exists():
+        if data is None:
+            data = people.read_text().splitlines()
         require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein|ironorder)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
+                    (event.get("observer", {}).get("active") and
+                     re.fullmatch(r"\d+\towner\t\d+\tlw-[0-3]\t\d+\tTrue", row)) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or
@@ -643,7 +660,9 @@ def town_observations(event, folder):
                                  row) for row in data), "Unexpected observation")
         event["town"] = data
     slices = folder / "slices.tsv"
-    if slices.exists():
+    if ticks is not None:
+        event["ticks"] = [int(x) for x in ticks]
+    elif slices.exists():
         event["ticks"] = [int(x) for x in slices.read_text().splitlines()]
 
 
@@ -689,7 +708,7 @@ def launch(meta, args, env, index, write):
     if args.origins:
         import origins
         origins.snapshot(sys.modules[__name__], folder)
-    seconds = 6 if args.probe == "Town" and index == 0 else args.seconds
+    seconds = 6 if args.probe in ("Town", "Reservations") and index == 0 else args.seconds
     automatic = args.probe == "Cadence" and index == 1
     if args.probe == "Cadence" and not automatic:
         seconds = 8
@@ -708,6 +727,11 @@ def launch(meta, args, env, index, write):
     env["LW_ARCH"] = arch
     event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
+    observer = None
+    if args.probe == "Reservations":
+        import reservation_fixture
+        require(index in (0, 1, 2) and write == (index == 0), "Unexpected reservation boot")
+        observer = reservation_fixture.Publications(event, env)
     if "tinkerCatalog" in meta:
         event["batchSurplus"] = 10
     if args.turns:
@@ -799,7 +823,7 @@ def launch(meta, args, env, index, write):
                 if now >= check:
                     space()
                     event["host"].append(headroom())
-                    rows = samples(folder, meta, event)
+                    rows = samples(folder, meta, event, observer)
                     elapsed = awake_ms()
                     watch.append([round(1000*(now-start)), elapsed-awake if None not in (elapsed, awake) else None,
                                   rows[-1]["ms"] if rows else None])
@@ -823,7 +847,7 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
-            if event.get("forced") or args.probe in ("Terrain", "CounterSale"):
+            if event.get("forced") or args.probe in ("Terrain", "CounterSale", "Reservations"):
                 event["watchMs"] = watch
                 event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
             if args.probe == "Terrain":
@@ -905,7 +929,7 @@ def launch(meta, args, env, index, write):
                 and observed[6] == ("absent" if native_control else "True"), "Environment record")
         event["environment"] = observed
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
-    rows = samples(folder, meta, event)
+    rows = samples(folder, meta, event, observer, True)
     event["rows"] = rows
     require((folder / "runtime.tsv").is_file(), "Runtime did not reach startup")
     settings.collect(sys.modules[__name__], meta, event, folder)
@@ -1295,7 +1319,7 @@ def main():
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
-                                             "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
+                                             "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
                                              "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders"])
@@ -1513,6 +1537,12 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.overlay and not args.profile and not args.other_reader,
                 "Sterile companion continuity limits")
+    if args.probe == "Reservations":
+        import reservation_fixture
+        require(__debug__ and sys.argv[1:] == reservation_fixture.COMMAND and args.world == "empty" and
+                args.arch == "x86" and args.cpu == "six" and args.source == "HEAD" and
+                git("rev-parse", "HEAD:Data") == reservation_fixture.TREE and not git("status", "--porcelain"),
+                "Only the registered sterile reservation pair")
     if args.probe == "Leases":
         require(args.world == "empty" and args.cold and args.seconds == 32 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.slots,
@@ -1650,7 +1680,10 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.compare:
+            if args.probe == "Reservations":
+                import reservation_fixture
+                reservation_fixture.compare(sys.modules[__name__], args, meta, env, used)
+            elif args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)
             elif args.probe == "CatalogPair":
