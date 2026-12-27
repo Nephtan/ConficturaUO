@@ -1433,3 +1433,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 06:28 UTC · M1-90 · Observe the existing bid when two units are held
 
 [M1-90](MINING.md#m1-90--observe-the-existing-bid-when-two-units-are-held). Added passive coverage on two held units without changing eligibility. The earlier sibling with a paid ten still retained three and made no new swing. M1-90. While the net-draw decision is pending, check whether plain shield value and success risk match native blacksmith output. Existing records and code only. No enrollment or rule change.
+
+## 2026-12-27 06:32 UTC · M1-91 · Which shield price can inform a decision
+
+[M1-91](MINING.md#m1-91--which-shield-price-can-inform-a-decision). For Scout, design and review. Confirm the valuation decision affects both short and sufficient lots. Keep the 17g forecast conditional. Native crafting uses one success gate and a separate quality draw. M1-91. No further enrollment, pricing or stock rule changes. Check the indispensable Armorer rollback boundary against retained M1 snapshots while awaiting Jeremy on net draw.
