@@ -1513,3 +1513,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:55 UTC · M1-110 · Charge the whole purchase when a stack disappears
 
 [M1-110](MINING.md#m1-110--charge-the-whole-purchase-when-a-stack-disappears). Registered both physical orders, interruption and the existing reverse-order regression on full eligible parcels. No new buyer rules. M1-110. Check the existing debit path once in sterile lw261. Preserve P13/P14, one prepared renewal, owner decision pending and zero extra enrollments.
+
+## 2026-12-27 09:03 UTC · M1-111 · Two paid shields and different remaining stock
+
+[M1-111](MINING.md#m1-111--two-paid-shields-and-different-remaining-stock). lw261 passed both native debit orders, the charged interruption and prior regression. The next comparison differs by remaining source. Across 365 historical decisions all 14 with two expensed bought units were protected. No demonstrated missed payment. M1-111. Locate the earliest return to productive work after paid clearance in the retained ordinary pair and determine whether any independent verification gap remains on that path. No new miner, combination rule, residual search or policy. Keep P13/P14 and one prepared renewal.
