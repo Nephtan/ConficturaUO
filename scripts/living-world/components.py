@@ -196,7 +196,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             meta["paidUnit"] = {"TermsChecks": True}
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return")
+        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first")
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
                             "mixed-return", "mixed-work") + demand_suites:
             import delivery
@@ -221,6 +221,9 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             if inputs_check == "market-return":
                 inputs["MarketReturn"] = (lab.here / "MarketReturn.cs.txt").read_bytes()
                 meta["cases"] = ["MarketKept", "MarketLost"]
+            if inputs_check == "work-first":
+                import work_first
+                meta["cases"] = work_first.controls(lab, meta, files, inputs)
             if inputs_check in demand_suites:
                 meta["paidUnit"] = {name: name != "DemandControl" for name in meta["cases"]}
         for case in meta["cases"]:
@@ -310,6 +313,8 @@ def execute(lab, info, compiler, env):
                 settings.update(LW_REMNANT="1", LW_DEFER="0" if case.endswith("Control") else "1")
             if "paidUnit" in meta:
                 settings.update(LW_DEFER="1", LW_PAID_UNIT=str(int(meta["paidUnit"][case])))
+            if "workFirst" in meta:
+                settings["LW_WORK_FIRST"] = str(int(meta["workFirst"]["enabled"][case]))
             if "ironLots" in meta:
                 settings["LW_ASK"] = "1"
                 settings["LW_LOTS"] = "1" if case.endswith("Loose") else "0"

@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [M1-117](MINING.md#m1-117--shortage-checkout-and-decision-hold) closes lw263. Scout requested a deliberate hold for [Jeremy’s decision](MINING.md#jeremys-decision) on a test of how smiths value iron already owned. All lab processes are closed. The master goal remains open. A progress check must respect the hold. No further development, tests, migrations, enrollments, changed rules or automatic restart pending the decision. Any approval for the proposed isolated test covers only that comparison.
+**Current checkpoint · 27 December 2026.** Jeremy approved [one work-first comparison](MINING.md#m1-118--choose-the-work-before-the-destination) at 07:31 CT. This supersedes the earlier hold. Require independent verification through Scout before fresh four-person play. Keep P13 and P14, one lab and all M1 requirements. No automatic launch, deployment or policy adoption.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

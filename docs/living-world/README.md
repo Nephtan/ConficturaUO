@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current priority, 27 December 2026.** [M1 is on hold for Jeremy’s decision](MINING.md#jeremys-decision). The registered client visit is closed and the lab is free. Keep every safety stop. Do not restart development or launch another case on a progress check.
+**Current checkpoint · 27 December 2026.** Jeremy approved [one work-first comparison](MINING.md#m1-118--choose-the-work-before-the-destination) at 07:31 CT. This supersedes the earlier hold. Require independent verification through Scout before fresh four-person play. Keep P13 and P14, one lab and all M1 requirements. No automatic launch, deployment or policy adoption.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

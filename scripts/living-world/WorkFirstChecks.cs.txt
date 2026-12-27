@@ -1,0 +1,226 @@
+// Sterile matching comparison. No production clock, item, vendor or skill-roll changes.
+using System;
+using System.Reflection;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    // Cases
+
+    public static partial class BasketCases
+    {
+        private static bool stopWork;
+        private static ResidentMobile failWorker;
+        private static int injectedFailures;
+
+        public static bool FailWork(Mobile who, CraftItem recipe)
+        {
+            if (who != failWorker || recipe.ItemType != typeof(WoodenKiteShield))
+                return false;
+            Check(++injectedFailures == 1, "only one prepared loss");
+            Console.WriteLine("fixture forced failure after qualified roll");
+            return true;
+        }
+
+        private static void RateJobs(ResidentMobile smith, ResidentRecord p, OreShop shop, int held, bool first)
+        {
+            for (int n = 6; n <= 9; ++n)
+            {
+                foreach (int price in new int[] { 7, n })
+                {
+                    int draw = first ? Math.Max(0, 8 - n) : held;
+                    double expected = 17 - price - 5 * draw - 13.0 / 48;
+                    bool covers = first ? n + held >= 8 : n >= 8 && held < 3;
+                    WorkshopOrders.Order job = WorkshopOrders.CompareParcel(smith, p, typeof(IronIngot), n, price, shop, 1);
+                    Console.WriteLine("compare held={0} units={1} ask={2} job={3} gain={4:F6}",
+                        held, n, price, job == null ? "-" : job.Recipe.ItemType.Name, job == null ? 0 : job.ExpectedGain);
+                    Check((job != null) == (covers && expected > 0), "eligible job " + n + "/" + price);
+                    if (job != null)
+                        Check(job.Recipe.ItemType == typeof(WoodenKiteShield) && job.Short == 8 - held &&
+                            job.StockUnits == n && job.Outlay == price && Math.Abs(job.ExpectedGain - expected) < 0.00001,
+                            "complete job basis");
+                }
+            }
+            Check(smith.ToolBatch == null && p.Transactions.Count == 2 && p.WorkStarts.Count == 0 &&
+                TownTrade.Balance(smith) == 987, "comparison has no side effects");
+        }
+
+        public static void WorkChoice(string name)
+        {
+            Morning();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            bool first = name.StartsWith("First");
+            bool reverse = name == "FirstReverse", lost = name == "FirstLost", absent = name == "FirstAbsent";
+            bool failure = name == "FirstFailure";
+            stopWork = name == "FirstStop";
+            int held = name.EndsWith("Zero") ? 0 : name.EndsWith("Three") || absent ? 3 : 2;
+            bool approach = first && held >= 1 && !absent;
+            Check(IronAsk.Enabled && DeferredSale.Enabled && WorkshopOrders.Remainder.Enabled &&
+                WorkshopOrders.Remainder.PaidUnit && WorkshopOrders.WorkFirst == first, "candidate settings");
+            ResidentMobile miner, smith;
+            IronIngot stock = new IronIngot(7), own = held == 0 ? null : new IronIngot(held);
+            OreShop shop = InputSupply(stock, out miner, out smith);
+            OreShop origin = new OreShop("OreNoLead"), market = new OreShop("OreNoLead");
+            origin.MoveToWorld(new Point3D(2690, 3268, 0), smith.Map);
+            market.MoveToWorld(new Point3D(2685, 3273, 0), smith.Map);
+            new SmallForgeAddon().MoveToWorld(new Point3D(2684, 3268, 0), smith.Map);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(2685, 3268, 0), smith.Map);
+            miner.MoveToWorld(new Point3D(2684, 3273, 0), smith.Map);
+            smith.MoveToWorld(new Point3D(2689, 3269, 0), smith.Map);
+            ResidentRecord a = ResidentRegistry.ActiveProfile(miner);
+            ResidentRecord p = ResidentRegistry.ActiveProfile(smith);
+            if (failure) failWorker = smith;
+            Tongs tool = null;
+            Step(smith, delegate(ResidentRecord q)
+            {
+                tool = Outfit(smith, p, shop);
+                tool.UsesRemaining = 48;
+                if (own != null) Own(smith, p, own, "Smelt");
+                Check(WorkshopOrders.PlainBid(shop, smith, typeof(WoodenKiteShield)) == 17 &&
+                    WorkshopOrders.Select(smith, p).Short == Math.Max(0, 3-held), "basic opportunity");
+                if (name.EndsWith("Zero") || name.EndsWith("Two") || name.EndsWith("Three"))
+                    RateJobs(smith, p, shop, held, first);
+            });
+            shop.Open = !absent;
+            ResidentEconomy.StreetOffer ad = null;
+            Step(miner, delegate(ResidentRecord q)
+            {
+                bool posted = false;
+                DateTime now = DateTime.UtcNow;
+                ResidentEconomy.OfferStock(miner, q, now, ref posted);
+                ad = ResidentEconomy.OpenOffer(miner, now);
+                Check(posted && ad != null && ad.Stop == market && ad.Price == 7 && ad.Units == 7 &&
+                    ad.Parcel == stock && !smith.InRange(miner, 2) && TownTrade.Balance(miner) == 998 &&
+                    a.Transactions.Count == 3, "one real public price after paid prior sale");
+                Boundaries(ad);
+            });
+            int comparisons = 0, departures = 0;
+            string answer = null, finish = null;
+            DailyLife.Observed += delegate(ResidentMobile who, string tag, string detail)
+            {
+                if (who != smith) return;
+                if (tag == "work-compare") ++comparisons;
+                if (tag == "market")
+                {
+                    if (detail.StartsWith("depart|")) ++departures;
+                    if (detail == "missed" || detail == "bought-or-sold" || detail == "interrupted") answer = detail;
+                }
+                if (tag == "finish") finish = detail;
+                if (tag == "market" || tag == "finish" || tag == "bound" || tag == "work-compare")
+                    Console.WriteLine("signal {0} {1} x={2} y={3} bills={4}", tag, detail, smith.X, smith.Y, p.Transactions.Count);
+            };
+            Console.WriteLine("start first={0} held={1} smith={2} miner={3} stock={4} own={5} outlet={6} open={7} seeking={8}",
+                first, held, smith.Serial.Value, miner.Serial.Value, stock.Serial.Value, own == null ? 0 : own.Serial.Value,
+                shop.Serial.Value, shop.Open, DailyLife.SeekingMaterials(smith));
+            Check(!DailyLife.SeekingMaterials(smith) && !ResidentTravel.Busy(smith), "ordinary start");
+            Drive(smith, delegate { return departures != 0 || p.Transactions.Count != 2 || p.WorkStarts.Count != 0 ||
+                finish != null || Glitches > 0; });
+            SettlementRecord last = p.Transactions[p.Transactions.Count-1];
+            Console.WriteLine("choice compares={0} depart={1} starts={2} last={3} units={4} price={5} gold={6} iron={7} dagger={8}",
+                comparisons, departures, p.WorkStarts.Count, last.Kind, last.Quantity, last.Gold, TownTrade.Balance(smith),
+                smith.Backpack.GetAmount(typeof(IronIngot)), smith.Backpack.GetAmount(typeof(Dagger)));
+            Check((comparisons != 0) == first && (departures == 1) == approach && Glitches == 0 &&
+                a.Transactions.Count == 3 && stock.Parent == miner.Backpack && stock.Amount == 7, "first decision");
+            if (!approach)
+            {
+                Check(ad.Current(DateTime.UtcNow) && TownTrade.Balance(miner) == 998 && departures == 0,
+                    "no unwilling transfer");
+                if (held == 3)
+                    Check(p.WorkStarts.Count == 1 && p.Transactions.Count == 2 && own.Deleted &&
+                        smith.Backpack.FindItemByType(typeof(Dagger)) != null && tool.UsesRemaining == 47,
+                        "immediate dagger fallback");
+                else
+                    Check(p.Transactions.Count == 3 && last.Kind == "Training" && last.State == "Settled" &&
+                        last.Quantity == 3-held && last.Gold == (3-held)*5 && p.WorkStarts.Count == 0 &&
+                        TownTrade.Balance(smith) == 987-last.Gold, "ordinary retail instead");
+                Console.WriteLine(name + " verified");
+                return;
+            }
+            Drive(smith, delegate { return Steps > 0 || !ResidentTravel.Busy(smith); });
+            Check(Steps == 1 && ResidentTravel.Busy(smith) && !smith.InRange(miner, 2), "first ordinary step");
+            if (lost) shop.Open = false;
+            Drive(smith, delegate { return !ResidentTravel.Busy(smith); });
+            Check(Arrivals == 1 && smith.InRange(miner, 2) && ad.CustomerAllowed(smith) &&
+                p.Transactions.Count == 2 && a.Transactions.Count == 3 && !ad.Mature(DateTime.UtcNow),
+                "protected arrival");
+            Console.WriteLine("reached steps={0} open={1} protected={2} left={3} right={4}",
+                Steps, shop.Open, !ad.Mature(DateTime.UtcNow), TownTrade.Balance(miner), TownTrade.Balance(smith));
+            MatureAtCounter(ad, p);
+            DateTime opened = ad.Opened;
+            Drive(smith, delegate { return answer != null || p.Transactions.Count != 2 || finish != null; });
+            Console.WriteLine("service answer={0} stockOwner={1} seller={2} smith={3} from={4} now={5}",
+                answer, stock.RootParent == miner ? "miner" : "smith", TownTrade.Balance(miner), TownTrade.Balance(smith),
+                opened.Ticks, DateTime.UtcNow.Ticks);
+            if (lost)
+            {
+                Check(answer == "missed" && a.Transactions.Count == 3 && stock.Parent == miner.Backpack &&
+                    own.Parent == smith.Backpack && own.Amount == held && ad.Current(DateTime.UtcNow) &&
+                    TownTrade.Balance(miner) == 998 && !p.Transactions.Exists(t => t.Kind == "Listing") &&
+                    (p.Transactions.Count == 2 ? TownTrade.Balance(smith) == 987 :
+                    p.Transactions.Count == 3 && p.Transactions[2].Kind == "Training" && TownTrade.Balance(smith) == 982),
+                    "stale recheck preserves custody");
+                Console.WriteLine(name + " verified");
+                return;
+            }
+            Check(answer == "bought-or-sold" && !ad.Current(DateTime.UtcNow) && a.Transactions.Count == 4 &&
+                p.Transactions.Count == 3 && stock.Parent == smith.Backpack && stock.Amount == 7 &&
+                own.Parent == smith.Backpack && own.Amount == held && TownTrade.Balance(smith) == 980 &&
+                TownTrade.Balance(miner) == 1005, "one transfer");
+            SettlementRecord buy = p.Transactions[2], sale = a.Transactions[3];
+            Check(buy.Kind == "Listing" && sale.Kind == "Sale" && buy.State == "Settled" && sale.State == "Settled" &&
+                buy.Gold == 7 && sale.Gold == 7 && buy.Item == stock.Serial && sale.Item == stock.Serial &&
+                sale.Quantity == 7 && buy.Quantity == 7 && buy.CreatedUtc == sale.CreatedUtc &&
+                buy.CreatedUtc >= opened.AddMinutes(1).Ticks && buy.CreatedUtc < ad.Expires.Ticks &&
+                buy.Counterparty == miner.Serial && sale.Counterparty == smith.Serial, "paired bills");
+            WorkshopOrders.Order plan = WorkshopOrders.Select(smith, p);
+            Check(plan.Stock == stock && plan.Remainder != null && plan.Remainder.Units == held && plan.Short == 0 &&
+                plan.Outlay == 7 && plan.Recipe.ItemType == typeof(WoodenKiteShield), "selected first job");
+            if (reverse)
+            {
+                smith.Backpack.RemoveItem(own);
+                smith.Backpack.DropItem(own);
+            }
+            Console.WriteLine("pair paid={0} sold={1} price={2} product={3} firstPaid={4}",
+                buy.CreatedUtc, sale.CreatedUtc, sale.Gold, plan.Recipe.ItemType.Name, reverse);
+            Check((smith.Backpack.Items.IndexOf(stock) < smith.Backpack.Items.IndexOf(own)) == reverse, "native order");
+            Drive(smith, delegate { return p.WorkStarts.Count != 0 || p.Transactions.Count != 3 || finish != null; });
+            Item shield = smith.Backpack.FindItemByType(typeof(WoodenKiteShield));
+            WorkLot product = p.Lots.Find(l => l.Source == "Craft");
+            int left = own.Deleted ? 0 : own.Amount, paid = stock.Deleted ? 0 : stock.Amount;
+            WorkLot survivor = p.Lots.Find(l => l.Serial == (reverse ? own.Serial : stock.Serial));
+            Console.WriteLine("debit old={0} paid={1} wear={2} starts={3} output={4} basis={5} residual={6} cost={7}",
+                left, paid, tool.UsesRemaining, p.WorkStarts.Count, shield == null ? 0 : shield.Serial.Value,
+                product == null ? 0 : product.Cost, survivor == null ? 0 : survivor.Serial, survivor == null ? 0 : survivor.Cost);
+            Check(p.WorkStarts.Count == 1 && p.Transactions.Count == 3 && a.Transactions.Count == 4 && Glitches == 0 &&
+                tool.UsesRemaining == (stopWork ? 48 : 47) && smith.Backpack.GetAmount(typeof(IronIngot)) == left + paid &&
+                survivor != null && p.Lots.TrueForAll(l => WorkLots.Held(smith, l)), "work and physical stock");
+            if (stopWork || failure)
+            {
+                Check(shield == null && product == null && injectedFailures == (failure ? 1 : 0) &&
+                    left == (stopWork ? held : 0) && paid == (stopWork ? 7 : 1) && survivor.Units == paid &&
+                    survivor.Cost == 7 && p.Lots.Count == (stopWork ? 2 : 1) && TownTrade.Balance(smith) == 980,
+                    "no output or double allocation");
+            }
+            else
+            {
+                Check(shield != null && product != null && product.Serial == shield.Serial && product.Cost == 7 &&
+                    left == (reverse ? held-1 : 0) && paid == (reverse ? 0 : held-1) &&
+                    survivor.Units == held-1 && survivor.Cost == 0 && p.Lots.Count == 2, "native debit and cost");
+                Drive(smith, delegate { return p.Transactions.Count > 3 || finish != null || departures > 1; });
+                last = p.Transactions[p.Transactions.Count-1];
+                Console.WriteLine("paid item={0} buyer={1} gold={2} wallet={3} left={4} source={5} steps={6}",
+                    last.Item, last.Counterparty, last.Gold, TownTrade.Balance(smith), survivor.Units, survivor.Source, Steps);
+                Check(p.Transactions.Count == 4 && last.Kind == "Sale" && last.State == "Settled" &&
+                    last.Counterparty == shop.Serial && shield.Deleted && last.Item == shield.Serial && last.Quantity == 1 &&
+                    (last.Gold == 17 || last.Gold == 21) && TownTrade.Balance(smith) == 980 + last.Gold &&
+                    smith.InRange(shop, 2) && p.Lots.Count == 1 && WorkLots.Held(smith, survivor) &&
+                    TownTrade.Find(shop, typeof(IronIngot)).Amount == 65 && a.Transactions.Count == 4 &&
+                    p.WorkStarts.Count == 1 && departures == 1, "paid first output and retained stock");
+            }
+            Console.WriteLine(name + " verified");
+        }
+    }
+}

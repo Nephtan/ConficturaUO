@@ -1541,3 +1541,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 09:52 UTC · M1-117 · Shortage checkout and decision hold
 
 [M1-117](MINING.md#m1-117--shortage-checkout-and-decision-hold). lw263 verified one player’s two paid refills, both bag refusals and intact seven through two cold loads. No demonstrated repair needed. M1-78 remains one prepared renewal among two starts and zero immediate renewals. M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.
+
+## 2026-12-27 13:35 UTC · M1-118 · Choose the work before the destination
+
+[M1-118](MINING.md#m1-118--choose-the-work-before-the-destination). Jeremy approved a bounded work-first comparison after the design hold. No enrollment until independent verification. M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.

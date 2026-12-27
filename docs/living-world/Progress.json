@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T09:52:30Z",
-  "resume": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
+  "updated": "2026-12-27T13:35:40Z",
+  "resume": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
+      "next": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
       "reports": [
         "E1",
         "E2",
@@ -341,7 +341,8 @@
         "M1-114",
         "M1-115",
         "M1-116",
-        "M1-117"
+        "M1-117",
+        "M1-118"
       ]
     },
     {
@@ -955,7 +956,8 @@
         "M1-114",
         "M1-115",
         "M1-116",
-        "M1-117"
+        "M1-117",
+        "M1-118"
       ]
     },
     "professionLivelihoods": {
@@ -1118,7 +1120,8 @@
         "M1-114",
         "M1-115",
         "M1-116",
-        "M1-117"
+        "M1-117",
+        "M1-118"
       ]
     },
     "residentExchange": {
@@ -1196,7 +1199,8 @@
         "M1-112",
         "M1-113",
         "M1-114",
-        "M1-115"
+        "M1-115",
+        "M1-118"
       ]
     },
     "residentHomeVendors": {
@@ -1970,7 +1974,7 @@
     },
     "mining": {
       "study": "M1-0",
-      "status": "Held for owner decision",
+      "status": "Active",
       "cohort": "Ordinary four-person Umbra, current marker, save first",
       "predecessors": [
         "lw124",
@@ -2167,7 +2171,8 @@
         "M1-114",
         "M1-115",
         "M1-116",
-        "M1-117"
+        "M1-117",
+        "M1-118"
       ],
       "exposure": {
         "admission": 6,
@@ -2178,7 +2183,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-117. Hold for Jeremy’s M1-80/M1-91 decision on testing a consistent per-recipe draw from verified owned iron. Lab released. No automatic restart, additional trial, combined-stock implementation, enrollment or policy change. Preserve all stops.",
+      "next": "M1-118. Complete the one authorized work-first comparison. Require independent verification via Scout before two fresh four-person starts on a single fixed candidate. P13/P14 absolute. No automatic launch.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -2239,7 +2244,7 @@
         "observedMs": 31001,
         "verifiedWork": false
       },
-      "authority": "Jeremy resumed 2026-12-26. Scout requested an owner decision hold after lw263 on 2026-12-27. Keep the master goal open. No development or new tests pending Jeremy’s response.",
+      "authority": "Jeremy 07:31 CT on Dec 27 supersedes the 07:21 hold. One comparison then conditional four-person proof after independent verification.",
       "comparisonOutlet": {
         "receipts": [
           "lw160",
@@ -3117,7 +3122,7 @@
       "deficitVisit": "M1-117",
       "decisionHold": {
         "record": "M1-117",
-        "pending": true,
+        "pending": false,
         "owner": "Jeremy",
         "source": [
           "M1-80",
@@ -3141,7 +3146,15 @@
         "matureChecks": 3,
         "checksWithTwoSelfSmelted": 1,
         "profitabilityAtCheckout": null,
-        "postingsCompared": 2
+        "postingsCompared": 2,
+        "disposition": "M1-118 work-first comparison approved, independent verification required"
+      },
+      "workFirst": {
+        "record": "M1-118",
+        "comparison": "lw264",
+        "review": "pending",
+        "enrollment": "conditional only",
+        "noPooling": true
       }
     }
   },
@@ -7938,6 +7951,16 @@
       "enrollment": false,
       "renewalCredit": false,
       "adopted": false
+    },
+    "M1-118": {
+      "utc": "2026-12-27T13:35:40Z",
+      "summary": "Choose the work before the destination",
+      "receipts": [],
+      "state": "approved comparison",
+      "source": "Jeremy via Scout 2026-12-27 07:31 CT",
+      "base": "387905c2",
+      "proposed": "lw264",
+      "independentReview": "required before enrollment"
     }
   }
 }
