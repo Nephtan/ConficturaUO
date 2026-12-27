@@ -1557,3 +1557,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 14:06 UTC · M1-121 · Admission recorder recovery
 
 [M1-121](MINING.md#m1-121--admission-recorder-recovery). lw265 failed the external listener check. lw266 failed the admission receipt reader. Both had zero verified work periods. Keep both failures. Correct only the host reader and compare staged hashes. M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.
+
+## 2026-12-27 15:38 UTC · M1-122 · Fixed Umbra lives and the next shared change
+
+[M1-122](MINING.md#m1-122--fixed-umbra-lives-and-the-next-shared-change). Two separate starts on 9a171143, 15 boots, two safe endings. Miner immediate +30g and +9g, smith −26g and −80g. Only lw267 prepared bought and used an earned replacement. Last 2g covered four old and six new. Zero strictly new paid renewals. Pilot authorization recorded, no same-series retry. M1-122. Fixed series closed. Follow the approved ECONOMY.md December 27 revision. Verify actual baseline mining and smithing buy-use-resale at ordinary counters before touching terms. Expanded resource retail off. One lab, preserve P13/P14. No replacement enrollment, adoption or broader rollout.

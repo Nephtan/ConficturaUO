@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T14:06:34Z",
-  "resume": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
+  "updated": "2026-12-27T15:38:04Z",
+  "resume": "M1-122. Fixed series closed. Follow the approved ECONOMY.md December 27 revision. Verify actual baseline mining and smithing buy-use-resale at ordinary counters before touching terms. Expanded resource retail off. One lab, preserve P13/P14. No replacement enrollment, adoption or broader rollout.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
+      "next": "M1-122. Fixed series closed. Follow the approved ECONOMY.md December 27 revision. Verify actual baseline mining and smithing buy-use-resale at ordinary counters before touching terms. Expanded resource retail off. One lab, preserve P13/P14. No replacement enrollment, adoption or broader rollout.",
       "reports": [
         "E1",
         "E2",
@@ -345,7 +345,8 @@
         "M1-118",
         "M1-119",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     {
@@ -963,7 +964,8 @@
         "M1-118",
         "M1-119",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     "professionLivelihoods": {
@@ -1130,7 +1132,8 @@
         "M1-118",
         "M1-119",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     "residentExchange": {
@@ -1212,7 +1215,8 @@
         "M1-118",
         "M1-119",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     "residentHomeVendors": {
@@ -1449,7 +1453,8 @@
         "M1-82",
         "M1-109",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     "restoreRollback": {
@@ -1615,7 +1620,8 @@
         "M1-116",
         "M1-117",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ]
     },
     "cleanShutdown": {
@@ -1986,7 +1992,25 @@
           "results": []
         }
       ],
-      "priority": "MINING.md supersedes broad HE2–HE3 prerequisites. Keep the approved order for later rollout."
+      "priority": "December 27 08:53 CT, shared mining and smithing pilot after the fixed pair. Apply existing broad sequence for later rollout.",
+      "ironPilot": {
+        "approved": true,
+        "expandedResourceRetail": false,
+        "source": "Jeremy via Scout, Dec 27, 08:41 and 08:53 CT",
+        "fallback": "Finite ordinary town supply and demand without humans. Prefer a mutually better direct spread after real costs while retaining Mercantile.",
+        "sequence": [
+          "Settle risks including taxes, condition and wear",
+          "Correct verified inversions or zero spreads selectively",
+          "Stable common professional terms under preserved regional variation",
+          "Finite activity-based replenishment, demand, transparent quantity, custody and ordinary checkout",
+          "Independent review, then ordinary comparison, no wider rollout until verified"
+        ],
+        "tinker": "Assess for future representative play only. No extra enrollment.",
+        "results": [
+          "M1-122"
+        ],
+        "adopted": false
+      }
     },
     "mining": {
       "study": "M1-0",
@@ -2191,7 +2215,8 @@
         "M1-118",
         "M1-119",
         "M1-120",
-        "M1-121"
+        "M1-121",
+        "M1-122"
       ],
       "exposure": {
         "admission": 6,
@@ -2202,7 +2227,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-121. Two interrupted admission attempts remain censored. Use lw267 then lw268 with Windows listener audit, the corrected host reader and the same pinned candidate. Stop on serious defects or any pressure alarm. No extra gameplay enrollment.",
+      "next": "M1-122. Fixed series closed. Follow the approved ECONOMY.md December 27 revision. Verify actual baseline mining and smithing buy-use-resale at ordinary counters before touching terms. Expanded resource retail off. One lab, preserve P13/P14. No replacement enrollment, adoption or broader rollout.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -2263,7 +2288,7 @@
         "observedMs": 31001,
         "verifiedWork": false
       },
-      "authority": "Jeremy 07:31 CT on Dec 27 supersedes the 07:21 hold. One comparison then conditional four-person proof after independent verification.",
+      "authority": "December 27 via Scout. Two starts closed unchanged. Owner prioritizes functioning choices over guaranteed profit and approved the bounded shared economy pilot.",
       "comparisonOutlet": {
         "receipts": [
           "lw160",
@@ -2667,7 +2692,7 @@
         },
         "registration": "M1-68"
       },
-      "currentRenewals": 1,
+      "currentRenewals": 0,
       "renewal68": {
         "ids": [
           "lw235",
@@ -3169,8 +3194,8 @@
         "disposition": "M1-118 work-first comparison approved, independent verification required"
       },
       "workFirst": {
-        "record": "M1-121",
-        "review": "passed M1-119",
+        "record": "M1-122",
+        "review": "M1-119 passed, ordinary results for review",
         "interruptedAdmissions": [
           "lw265",
           "lw266"
@@ -3179,10 +3204,14 @@
           "lw267",
           "lw268"
         ],
+        "safe": 2,
+        "closed": true,
         "singleCandidate": true,
         "condition": "two independent completed chains",
+        "renewals": 0,
         "adopted": false
-      }
+      },
+      "previousCandidateRenewals": 1
     }
   },
   "failedRevisions": {
@@ -8067,6 +8096,49 @@
         "lw267",
         "lw268"
       ]
+    },
+    "M1-122": {
+      "utc": "2026-12-27T15:38:04Z",
+      "summary": "Fixed Umbra lives and the next shared change",
+      "receipts": [
+        "lw267.json.gz",
+        "lw268.json.gz"
+      ],
+      "state": "Closed, two independent starts, no strict renewals",
+      "candidate": "9a17114364a4c1da18c58cc57cc84a45095914d2",
+      "admissionOnly": [
+        "lw265",
+        "lw266"
+      ],
+      "safeClosures": 2,
+      "originalAccounts": 0,
+      "immediate": [
+        {
+          "miner": 30,
+          "smith": -26,
+          "charges": 41
+        },
+        {
+          "miner": 9,
+          "smith": -80,
+          "charges": 24
+        }
+      ],
+      "preparedSibling": {
+        "world": 267,
+        "miner": 15,
+        "smith": 83,
+        "earned": 33,
+        "cost": 22,
+        "newCharges": 12,
+        "mixedUnits": [
+          4,
+          6
+        ],
+        "exclusivelyNewPaid": 0
+      },
+      "pressureStops": 0,
+      "release": false
     }
   }
 }
