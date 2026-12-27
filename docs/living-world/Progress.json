@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T20:34:41Z",
-  "resume": "P14-D offline findings sent for coordination. Hold all launches and safeguard changes. Original P13/P14 and all earlier stops remain binding. Next evidence requires a separately scoped passive owner/publication/cost check under the old stops. Tinker roster decision remains separate.",
+  "updated": "2026-12-27T21:04:20Z",
+  "resume": "Complete offline publication controls, then only the single passive matched sterile verification under unconditional P13/P14. Send both reviews. Hold the one approved future Umbra tinker roster until verified successor acceptance.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P14-D offline findings sent for coordination. Hold all launches and safeguard changes. Original P13/P14 and all earlier stops remain binding. Next evidence requires a separately scoped passive owner/publication/cost check under the old stops. Tinker roster decision remains separate.",
+      "next": "Complete offline publication controls, then only the single passive matched sterile verification under unconditional P13/P14. Send both reviews. Hold the one approved future Umbra tinker roster until verified successor acceptance.",
       "reports": [
         "E1",
         "E2",
@@ -387,7 +387,8 @@
         "P14-A",
         "P14-B",
         "P14-C",
-        "P14-D"
+        "P14-D",
+        "P14-E"
       ]
     },
     {
@@ -1252,7 +1253,8 @@
         "P14-A",
         "P14-B",
         "P14-C",
-        "P14-D"
+        "P14-D",
+        "P14-E"
       ]
     },
     "residentExchange": {
@@ -1616,7 +1618,8 @@
         "P14-A",
         "P14-B",
         "P14-C",
-        "P14-D"
+        "P14-D",
+        "P14-E"
       ]
     },
     "restoreRollback": {
@@ -2023,10 +2026,19 @@
       "pending": {
         "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "offline development and verification approved only",
+        "decision": "one matched sterile passive fixture approved, no enforcement change",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-D"
+        "study": "P14-E",
+        "passive": {
+          "count": 1,
+          "scope": "Existing sterile test copies only, original guards, no ordinary starts",
+          "review": [
+            "design",
+            "independent"
+          ],
+          "launches": 0
+        }
       },
       "candidateReview": {
         "study": "P14-D",
@@ -2252,7 +2264,27 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Held pending P14 review. Roster approval is separate."
+          "nextEnrollment": "One fresh four-resident Umbra trial approved pending passive verification and successor acceptance. No launch now.",
+          "conditionalRoster": {
+            "authorizedUTC": "2026-12-27T21:00:00Z",
+            "by": "Jeremy via Scout",
+            "study": "P14-E",
+            "count": 1,
+            "town": "Umbra",
+            "roles": [
+              "Miner",
+              "Blacksmith",
+              "Tailor",
+              "Tinker"
+            ],
+            "hold": [
+              "separate passive verification",
+              "verified successor acceptance"
+            ],
+            "started": false,
+            "permanent": false,
+            "exceptions": false
+          }
         },
         "customer": {
           "id": "lw295",
@@ -2481,7 +2513,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P14-D offline findings sent for coordination. Hold all launches and safeguard changes. Original P13/P14 and all earlier stops remain binding. Next evidence requires a separately scoped passive owner/publication/cost check under the old stops. Tinker roster decision remains separate.",
+      "next": "Complete offline publication controls, then only the single passive matched sterile verification under unconditional P13/P14. Send both reviews. Hold the one approved future Umbra tinker roster until verified successor acceptance.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9262,6 +9294,20 @@
         "liveReadProven": false,
         "pairedByOrdinal": true
       }
+    },
+    "P14-E": {
+      "utc": "2026-12-27T21:04:20Z",
+      "summary": "Separate archived alignment from publication proof",
+      "receipts": [],
+      "matched": 1603,
+      "adjacentAliases": 69,
+      "omissionGapsMs": [
+        5383,
+        9992
+      ],
+      "ordinaryEnrollment": false,
+      "live": false,
+      "release": false
     }
   }
 }

@@ -598,6 +598,15 @@ def tailor(log, counters):
     assert Counter(r[5] for r in money[1::2]) == {str(k): 4 for k in (65613, 65620, 65625, 65626, 65634)}
 
 
+def archive_order(reports, seals):
+    # Necessary corroboration, never a claim about what a live reader saw.
+    # The archived rows have no common boot token or producer-assigned ordinal.
+    return (len(reports) == len(seals) > 0 and
+            all(a["ms"] < b["ms"] for a, b in zip(reports, reports[1:])) and
+            all(r["loops"] == int(s[4]) and r["kind"] == ("end" if s[-1] == "True" else "pulse")
+                for r, s in zip(reports, seals)))
+
+
 def history():
     from check_mining_stop import rising
     root = Path(__file__).resolve().parents[2] / "docs/living-world/evidence"
@@ -605,6 +614,8 @@ def history():
     surveys, events, banks = Counter(), Counter(), set()
     landing_checked = False
     timing = {"True": Counter(), "False": Counter()}
+    slices = repeated = 0
+    skipped = []
     for number in OLD + CUT + SAVED + (213,):
         d = read(root / f"lw{number}.json.gz")
         b = d["boots"][1 if number in SAVED else -1]
@@ -634,15 +645,30 @@ def history():
         reports = [r for r in b["rows"] if r["kind"] in ("pulse", "end")]
         assert b["rows"][0]["kind"] == "started" and len(reports) == len(seals)
         assert all(r["healthy"] == "True" and not r["clients"] and r["residents"] == 4 for r in reports)
-        assert [r["kind"] for r in reports] == ["end" if s[-1] == "True" else "pulse" for s in seals]
+        assert archive_order(reports, seals)
         if number == 213:
             assert d["stop"] == "Growth of queue" and w.invalid == "counter mismatch"
             assert (len(q), len(seals), len(reports)) == (93, 95, 95)
+            assert b["watchMs"][-1][-1] == reports[len(q)-1]["ms"] == 479075
+            assert rising(b["rows"], ("queue", "handles")) == [(3, 83, "queue", [832, 834, 850, 860, 1110])]
             outcomes["incomplete"] += 1
             print(number, "STOP mismatched streams", len(q))
             continue
         assert w.invalid is None
         assert len(seals) == len(q)
+        slices += sum(r["loops"] for r in reports)
+        repeated += sum(reports[i]["loops"] == reports[i-1]["loops"] and q[i][1:] == q[i-1][1:]
+                        for i in range(1, len(q)))
+        if number == 187:
+            assert [r["queue"] for r in reports[70:73]] == [851, 833, 843]
+            assert all(reports[i]["loops"] == 71 and q[i][1:] == [4, 0, 3] for i in range(70, 73))
+            assert not archive_order(reports[:71]+reports[72:73]+reports[72:], seals)
+            assert not archive_order(reports[:71]+reports[71:73][::-1]+reports[73:], seals)
+        if number in SAVED:
+            # If all three drop the same pulse, order and nominal spacing
+            # alone cannot show its absence.
+            assert archive_order(reports[:-2]+reports[-1:], seals[:-2]+seals[-1:])
+            skipped.append(q[-1][0]-q[-3][0])
         for seal, counter in zip(seals, q):
             timing[seal[-1]][int(seal[0])-counter[0]] += 1
         events.update(r[3] for r in log if r[1] == "spot" and r[3] != "visit")
@@ -696,6 +722,8 @@ def history():
     assert (outcomes["cut/walking"], outcomes["cut/arrived"], outcomes["cut/"+NO_STEP]) == (14, 5, 1)
     assert (outcomes["saved pulses"], outcomes["saved holds"], outcomes["saved/no further fault"]) == (1507, 3251, 9)
     assert (sum(timing["False"].values()), sum(timing["True"].values())) == (1587, 16)
+    assert (slices, repeated, len(skipped), min(skipped), max(skipped)) == (153123, 69, 16, 5383, 9992)
+    print("Matched loops, adjacent aliases, hidden final pulse gaps in ms", slices, repeated, min(skipped), max(skipped))
     print("Additional diagnostics across all saved surveys", dict(surveys), "bank periods", sorted(banks))
     print("Recorded flush minus counter in ms, terminal and regular", timing)
     print("Matched streams excluding incomplete lw213", dict(events))

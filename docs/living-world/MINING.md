@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [P14-D](ECONOMY.md#p14-d--separate-closed-circuits-from-pressure) separates completed shopping circuits from pressure in the offline proposal. Both reviewers support the distinction. Unconditional P13/P14 remain in force. No new play, roster or policy change.
+**Current checkpoint · 27 December 2026.** [P14-E](ECONOMY.md#p14-e--separate-archived-alignment-from-publication-proof) records the single passive safeguard verification and the separate conditional Umbra roster decision. The four-person tinker trial stays held until passive verification and successor acceptance. P13 and P14 remain unconditional.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

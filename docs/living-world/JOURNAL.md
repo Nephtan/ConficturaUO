@@ -1733,3 +1733,7 @@ Both reviewers supported the P14-C fixes and a separate behavior warning. Offlin
 ## 2026-12-27 20:34 UTC · P14-D publication recheck
 
 Existing process reports match Town flushes and queue samples by ordinal and kind in 21 streams (1,603 observations). lw213 mismatch retained. No filesystem visibility bound, pressure change or launch. The lab is released.
+
+## 2026-12-27 21:04 UTC · P14-E · Separate archived alignment from publication proof
+
+Reconciled 1,603 archived publications by order and loops. Sixty-nine adjacent aliases and 16 possible silent final pulse gaps prevent prospective claims. Jeremy approved one passive fixture and a separate conditional Umbra tinker roster. All past stops remain.
