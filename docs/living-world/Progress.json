@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T08:51:08Z",
-  "resume": "M1-109. Verify what follows an already eligible whole-lot sale with two held inputs. Check existing proof first, especially depletion, interruption, downstream receipts and remaining basis. Keep the combination decision pending, no new enrollment or policy. Preserve P13/P14.",
+  "updated": "2026-12-27T08:55:47Z",
+  "resume": "M1-110. Check the existing debit path once in sterile lw261. Preserve P13/P14, one prepared renewal, owner decision pending and zero extra enrollments.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-109. Verify what follows an already eligible whole-lot sale with two held inputs. Check existing proof first, especially depletion, interruption, downstream receipts and remaining basis. Keep the combination decision pending, no new enrollment or policy. Preserve P13/P14.",
+      "next": "M1-110. Check the existing debit path once in sterile lw261. Preserve P13/P14, one prepared renewal, owner decision pending and zero extra enrollments.",
       "reports": [
         "E1",
         "E2",
@@ -333,7 +333,8 @@
         "M1-106",
         "M1-107",
         "M1-108",
-        "M1-109"
+        "M1-109",
+        "M1-110"
       ]
     },
     {
@@ -939,7 +940,8 @@
         "M1-106",
         "M1-107",
         "M1-108",
-        "M1-109"
+        "M1-109",
+        "M1-110"
       ]
     },
     "professionLivelihoods": {
@@ -1094,7 +1096,8 @@
         "M1-106",
         "M1-107",
         "M1-108",
-        "M1-109"
+        "M1-109",
+        "M1-110"
       ]
     },
     "residentExchange": {
@@ -1166,7 +1169,8 @@
         "M1-106",
         "M1-107",
         "M1-108",
-        "M1-109"
+        "M1-109",
+        "M1-110"
       ]
     },
     "residentHomeVendors": {
@@ -2126,7 +2130,8 @@
         "M1-106",
         "M1-107",
         "M1-108",
-        "M1-109"
+        "M1-109",
+        "M1-110"
       ],
       "exposure": {
         "admission": 6,
@@ -2137,7 +2142,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-109. Verify what follows an already eligible whole-lot sale with two held inputs. Check existing proof first, especially depletion, interruption, downstream receipts and remaining basis. Keep the combination decision pending, no new enrollment or policy. Preserve P13/P14.",
+      "next": "M1-110. Check the existing debit path once in sterile lw261. Preserve P13/P14, one prepared renewal, owner decision pending and zero extra enrollments.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3068,7 +3073,8 @@
       },
       "customerCosts": "M1-106",
       "streetPriority": "M1-108",
-      "approaches": "M1-109"
+      "approaches": "M1-109",
+      "wholeDebit": "M1-110"
     }
   },
   "failedRevisions": {
@@ -7595,6 +7601,21 @@
       ],
       "sevenDistance": 5,
       "renewalCredit": false
+    },
+    "M1-110": {
+      "utc": "2026-12-27T08:55:47Z",
+      "summary": "Charge the whole purchase when a stack disappears",
+      "receipts": [],
+      "case": "whole-debit",
+      "reserved": "lw261",
+      "roles": [
+        "OldFirst",
+        "PaidFirst",
+        "Interrupted",
+        "DemandReverse"
+      ],
+      "sterile": true,
+      "changesEligibility": false
     }
   }
 }

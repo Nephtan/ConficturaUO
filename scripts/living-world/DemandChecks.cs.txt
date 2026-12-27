@@ -75,12 +75,13 @@ namespace ConficturaLab
         }
 
         private static void BuyIron(ResidentMobile miner, ResidentMobile smith, OreShop stop, OreShop buyer,
-            IronIngot parcel, string test)
+            IronIngot parcel, string test, int expectedPrice = 0)
         {
             bool first = test == null;
             bool allow = first || test == "DemandLocal" || test == "DemandReverse" || test == "DemandChanged";
             ResidentRecord a = ResidentRegistry.ActiveProfile(miner), b = ResidentRegistry.ActiveProfile(smith);
             int sellers = a.Transactions.Count, buyers = b.Transactions.Count, n = parcel.Amount;
+            int price = expectedPrice == 0 ? n : expectedPrice;
             long left = TownTrade.Balance(miner), right = TownTrade.Balance(smith);
             ResidentEconomy.StreetOffer ad = null;
             Step(miner, delegate(ResidentRecord p)
@@ -89,7 +90,7 @@ namespace ConficturaLab
                 bool posted = false;
                 ResidentEconomy.OfferStock(miner, p, when, ref posted);
                 ad = ResidentEconomy.OpenOffer(miner, when);
-                Check(posted && ad != null && ad.Parcel == parcel && ad.Stop == stop && ad.Price == n &&
+                Check(posted && ad != null && ad.Parcel == parcel && ad.Stop == stop && ad.Price == price &&
                     ad.CustomerAllowed(smith) && !ad.Mature(when), "public ask");
                 Boundaries(ad);
             });
@@ -128,8 +129,8 @@ namespace ConficturaLab
                     n, plain, fits, recent, bought, TownTrade.Balance(miner), TownTrade.Balance(smith));
                 Check(bought == allow && TownTrade.Find(stop, typeof(IronIngot)).Amount == 65 &&
                     a.Transactions.Count == sellers + (allow ? 1 : 0) && p.Transactions.Count == buyers + (allow ? 1 : 0) &&
-                    TownTrade.Balance(miner) == left + (allow ? n : 0) &&
-                    TownTrade.Balance(smith) == right - (allow ? n : 0), "one transaction");
+                    TownTrade.Balance(miner) == left + (allow ? price : 0) &&
+                    TownTrade.Balance(smith) == right - (allow ? price : 0), "one transaction");
                 if (!allow)
                 {
                     Check(parcel.Parent == miner.Backpack && ad.Current(DateTime.UtcNow), "kept by seller");
@@ -138,11 +139,11 @@ namespace ConficturaLab
                 SettlementRecord sale = a.Transactions[sellers], buy = p.Transactions[buyers];
                 Check(sale.Kind == "Sale" && buy.Kind == "Listing" && buy.State == "Settled" && sale.State == "Settled" &&
                     sale.Counterparty == smith.Serial && buy.Counterparty == miner.Serial && sale.Item == parcel.Serial &&
-                    buy.Item == parcel.Serial && buy.Quantity == n && sale.Quantity == n && sale.Gold == n && buy.Gold == n &&
+                    buy.Item == parcel.Serial && buy.Quantity == n && sale.Quantity == n && sale.Gold == price && buy.Gold == price &&
                     buy.CreatedUtc == sale.CreatedUtc && buy.CreatedUtc >= ad.Opened.AddMinutes(1).Ticks &&
                     buy.CreatedUtc < ad.Expires.Ticks && parcel.Parent == smith.Backpack && parcel.Amount == n &&
                     !a.Lots.Exists(l => l.Serial == parcel.Serial) && p.Lots.Exists(l => l.Serial == parcel.Serial &&
-                        l.Source == "Listing" && l.Units == n && l.Cost == n) && !ad.Current(DateTime.UtcNow) &&
+                        l.Source == "Listing" && l.Units == n && l.Cost == price) && !ad.Current(DateTime.UtcNow) &&
                     !ResidentEconomy.Answer(smith, p, ad.Notice, DateTime.UtcNow), "paired handoff");
             });
         }

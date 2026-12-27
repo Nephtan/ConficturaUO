@@ -350,7 +350,8 @@ namespace ConficturaLab
                 tongs.UsesRemaining, TownTrade.Balance(worker));
         }
 
-        private static OreShop InputSupply(IronIngot parcel, out ResidentMobile producer, out ResidentMobile worker)
+        private static OreShop InputSupply(IronIngot parcel, out ResidentMobile producer, out ResidentMobile worker,
+            bool priorSale = true)
         {
             PlayerMobile manager = new PlayerMobile();
             manager.AccessLevel = AccessLevel.Administrator;
@@ -369,12 +370,15 @@ namespace ConficturaLab
                     Deal.Purchase) as Shovel;
                 Check(shovel != null && TownTrade.Balance(miner) == 988, "shovel");
                 shovel.UsesRemaining = 37;
-                IronIngot earlier = new IronIngot(10);
-                Own(miner, p, earlier, "Smelt");
-                ((GenericSellInfo)first.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
-                WorkRoute.Deliver(miner, p, site);
-                Check(earlier.Deleted && TownTrade.Balance(miner) == 998 &&
-                    IronAsk.Reference(p, DateTime.UtcNow) == 1, "prior sale");
+                if (priorSale)
+                {
+                    IronIngot earlier = new IronIngot(10);
+                    Own(miner, p, earlier, "Smelt");
+                    ((GenericSellInfo)first.GetSellInfo()[0]).Add(typeof(IronIngot), 2);
+                    WorkRoute.Deliver(miner, p, site);
+                    Check(earlier.Deleted && TownTrade.Balance(miner) == 998 &&
+                        IronAsk.Reference(p, DateTime.UtcNow) == 1, "prior sale");
+                }
                 Own(miner, p, parcel, "Smelt");
             });
             first.Internalize();

@@ -197,24 +197,27 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
-                            "mixed-return", "mixed-work", "local-demand", "local-compat"):
+                            "mixed-return", "mixed-work", "local-demand", "local-compat", "whole-debit"):
             import delivery
             delivery.install(lab, meta)
             files.append(lab.stage / lab.SCRIPT / "LWDeferredSale.cs")
             meta["cases"] = delivery.controls(lab, inputs, "mixed-return" if inputs_check == "local-compat" else inputs_check)
-            if inputs_check in ("cold-service", "local-demand", "local-compat"):
+            if inputs_check in ("cold-service", "local-demand", "local-compat", "whole-debit"):
                 import cold_gap
                 cold_gap.install(lab, meta, files)
                 inputs["ColdChecks"] = (lab.here / "ColdChecks.cs.txt").read_bytes()
                 meta["cases"] = ["ColdImmediate", "ColdPrepared", "ColdBoundary"]
-            if inputs_check == "local-demand":
+            if inputs_check in ("local-demand", "whole-debit"):
                 inputs["DemandChecks"] = (lab.here / "DemandChecks.cs.txt").read_bytes()
                 meta["cases"] = ["DemandControl", "DemandLocal", "DemandDistant", "DemandChanged",
                                  "DemandReverse", "DemandReprice", "DemandSpace", "DemandArchive", "ColdBoundary"]
             if inputs_check == "local-compat":
                 meta["cases"] = ["StockBeside", "StallBeside", "CityBeside", "RebuildBeside",
                                  "ColdImmediate", "ColdPrepared", "WearMixedBuyer"]
-            if inputs_check in ("local-demand", "local-compat"):
+            if inputs_check == "whole-debit":
+                inputs["WholeChecks"] = (lab.here / "WholeChecks.cs.txt").read_bytes()
+                meta["cases"] = ["EightOldFirst", "EightPaidFirst", "EightInterrupted", "DemandReverse"]
+            if inputs_check in ("local-demand", "local-compat", "whole-debit"):
                 meta["paidUnit"] = {name: name != "DemandControl" for name in meta["cases"]}
         for case in meta["cases"]:
             expected[case] = case + r" verified"

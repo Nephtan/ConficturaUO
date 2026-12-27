@@ -1509,3 +1509,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:51 UTC · M1-109 · Which payments followed a market trip
 
 [M1-109](MINING.md#m1-109--which-payments-followed-a-market-trip). Of seven peer payments three followed deliberate trips and four followed shop arrivals. All 35 unplanned moves remain excluded. The last seven drew three comparisons at five tiles and no order. M1-109. Verify what follows an already eligible whole-lot sale with two held inputs. Check existing proof first, especially depletion, interruption, downstream receipts and remaining basis. Keep the combination decision pending, no new enrollment or policy. Preserve P13/P14.
+
+## 2026-12-27 08:55 UTC · M1-110 · Charge the whole purchase when a stack disappears
+
+[M1-110](MINING.md#m1-110--charge-the-whole-purchase-when-a-stack-disappears). Registered both physical orders, interruption and the existing reverse-order regression on full eligible parcels. No new buyer rules. M1-110. Check the existing debit path once in sterile lw261. Preserve P13/P14, one prepared renewal, owner decision pending and zero extra enrollments.
