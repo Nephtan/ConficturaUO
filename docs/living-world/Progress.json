@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T08:17:25Z",
-  "resume": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
+  "updated": "2026-12-27T08:31:35Z",
+  "resume": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
+      "next": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
       "reports": [
         "E1",
         "E2",
@@ -330,7 +330,8 @@
         "M1-103",
         "M1-104",
         "M1-105",
-        "M1-106"
+        "M1-106",
+        "M1-107"
       ]
     },
     {
@@ -933,7 +934,8 @@
         "M1-103",
         "M1-104",
         "M1-105",
-        "M1-106"
+        "M1-106",
+        "M1-107"
       ]
     },
     "professionLivelihoods": {
@@ -1085,7 +1087,8 @@
         "M1-103",
         "M1-104",
         "M1-105",
-        "M1-106"
+        "M1-106",
+        "M1-107"
       ]
     },
     "residentExchange": {
@@ -1154,7 +1157,8 @@
         "M1-91",
         "M1-104",
         "M1-105",
-        "M1-106"
+        "M1-106",
+        "M1-107"
       ]
     },
     "residentHomeVendors": {
@@ -1547,7 +1551,8 @@
         "M1-100",
         "M1-101",
         "M1-102",
-        "M1-103"
+        "M1-103",
+        "M1-107"
       ]
     },
     "cleanShutdown": {
@@ -2108,7 +2113,8 @@
         "M1-103",
         "M1-104",
         "M1-105",
-        "M1-106"
+        "M1-106",
+        "M1-107"
       ],
       "exposure": {
         "admission": 6,
@@ -2119,7 +2125,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.",
+      "next": "M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3048,7 +3054,8 @@
         "series": "M1-68",
         "text": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six."
       },
-      "customerCosts": "M1-106"
+      "customerCosts": "M1-106",
+      "streetPriority": "M1-107"
     }
   },
   "failedRevisions": {
@@ -7482,6 +7489,16 @@
       ],
       "rejected": 13,
       "adopted": false
+    },
+    "M1-107": {
+      "utc": "2026-12-27T08:31:35Z",
+      "summary": "Can a real visitor buy first and lose a later race safely",
+      "receipts": [],
+      "state": "registered",
+      "sequence": "lw260",
+      "sterile": true,
+      "live": false,
+      "ordinaryEnrollment": false
     }
   }
 }

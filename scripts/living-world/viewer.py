@@ -21,6 +21,10 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_street"):
+        import visit_street
+        visit_street.install(lab, meta)
+        env.update(LW_REMNANT="1", LW_PAID_UNIT="1", LW_ASK="1")
     if any(meta["args"].get(key) for key in ("visit_market", "visit_iron", "visit_armor", "visit_tool")):
         import visit_market
         visit_market.install(lab, meta, meta["args"].get("visit_iron", False))
@@ -255,6 +259,8 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("street", "mode|guide|shelf|place|actors|gear|post|order|menu|review|reply|"
+                                  "market|snapshot|bill|stock|stop", 400),
                                  ("lift", "cursor|drop|return|inside", 1800),
                                  ("market", "guide|state|ask|retail|bid|purchase|public|request|offer|"
                                   "iron|lot|selected|window|visible|shield|armor|shelves|sample|legacy|draw|pick", 1800),
@@ -300,6 +306,9 @@ def series(lab, args, meta, env):
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
         lab.launch(meta, args, env, i, i < 2)
+        if args.visit_street:
+            import visit_street
+            visit_street.check_boot(meta["boots"][i])
         if args.visit_tool:
             events = meta["boots"][i].get("market", [])
             lab.require(sum(s.startswith("legacy\t") for s in events) == int(i == 0) and

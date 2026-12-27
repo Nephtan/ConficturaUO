@@ -629,6 +629,11 @@ def check():
     trader = (*client[:-1], "480", "--visit-iron")
     armor = (*client[:-1], "480", "--visit-armor")
     tools = (*client[:-1], "480", "--visit-tool")
+    street = (*client[:-1], "480", "--visit-street")
+    assert accepts(*street) is True and accepts("--visit-street") is not True
+    for flag in ("--visit-iron", "--visit-market", "--visit-armor", "--visit-tool", "--single-lot"):
+        assert accepts(*street, flag) is not True
+    checks += 7
     assert accepts(*tools) is True and accepts("--visit-tool") is not True
     for flag in ("--visit-iron", "--visit-market", "--visit-armor", "--single-lot"):
         assert accepts(*tools, flag) is not True
@@ -654,7 +659,8 @@ def check():
         assert accepts(*trader, "--single-lot", *flags) is not True
         assert accepts(*armor, *flags) is not True
         assert accepts(*tools, *flags) is not True
-        checks += 5
+        assert accepts(*street, *flags) is not True
+        checks += 6
     assert accepts(*team) is True
     assert accepts(*client, "--visit-party") is not True
     assert accepts(*client[:-1], "480") is not True

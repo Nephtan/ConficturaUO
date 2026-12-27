@@ -232,6 +232,23 @@ with lab.exclusive():
                     files[files.index(lab.root / src)] = dst
                 iron_inputs.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
+            if "VisitStreet" in sys.argv:
+                import visit_street
+                lab.require(set(sys.argv[1:]) == {"Session", "VisitStreet", "Visit", "BankWitness"},
+                            "Sterile street fixture only")
+                sys.argv.remove("VisitStreet")
+                sys.argv.remove("Visit")
+                meta = {"probes": {}}
+                for filename in visit_street.paths:
+                    source = Path(lab.SCRIPT) / filename
+                    target = lab.stage / source
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / source, target)
+                    lab.require(files.count(lab.root / source) == 1, "Street source path")
+                    files[files.index(lab.root / source)] = target
+                lab.install(meta, "Visit")
+                visit_street.install(lab, meta)
+                files.extend(lab.stage / lab.SCRIPT / ("LW" + name + ".cs") for name in meta["probes"])
             if "VisitMarket" in sys.argv:
                 import visit_market
                 iron = "VisitIron" in sys.argv

@@ -1497,3 +1497,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:17 UTC · M1-106 · What the paid shields actually covered
 
 [M1-106](MINING.md#m1-106--what-the-paid-shields-actually-covered). Reconciled both workshop ledgers and each remaining charge. Paid shield margins positive, all three paths cash-negative. Failed spike and sample purchased costs survived. M1-106. Check the human first minute and stale confirmations on the existing public mining offer. Only sterile safeguards, no new ordinary enrollment or combination rule. Keep P13/P14 and the owner hold.
+
+## 2026-12-27 08:31 UTC · M1-107 · Can a real visitor buy first and lose a later race safely
+
+[M1-107](MINING.md#m1-107--can-a-real-visitor-buy-first-and-lose-a-later-race-safely). Registered a player-first visit and a competing checkout on a second posted eight, with the same shield and remnant controls. One synthetic ClassicUO pair plus two cold reads. No new ordinary livelihood. M1-107. Execute only the registered sterile public competition sequence. M1-91 and new ordinary lives remain held. Keep P13/P14.

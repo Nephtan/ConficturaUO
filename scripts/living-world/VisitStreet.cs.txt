@@ -1,0 +1,320 @@
+// Two synthetic customers at the same public shop. Only the Player operates the menu.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Offer = Server.Custom.Confictura.Shardfolk.ResidentEconomy.StreetOffer;
+
+// Reuse the prepared counter entry.
+
+namespace LW
+{
+    public static partial class CatalogCases
+    {
+        internal static void StreetShelf(Blacksmith shop)
+        {
+            List<SBInfo> books = new List<SBInfo> { new RSIngotsMain(), new SBBlacksmith(), new SBMetalShields() };
+            foreach (SBInfo book in books)
+            {
+                book.BuyInfo.Clear();
+                ((GenericSellInfo)book.SellInfo).ReadCatalog(null, 0);
+            }
+            books[0].BuyInfo.Add(new GenericBuyInfo(typeof(IronIngot), 5, 16, 0x1BF2, 0));
+            books[1].BuyInfo.Add(new GenericBuyInfo(typeof(Shovel), 12, 4, 0xF39, 0));
+            books[1].BuyInfo.Add(new GenericBuyInfo(typeof(Tongs), 13, 4, 0xFBB, 0));
+            ((GenericSellInfo)books[2].SellInfo).Add(typeof(WoodenKiteShield), 35);
+            Restore(shop, Encode(delegate(BinaryFileWriter writer)
+            {
+                writer.Write(4);
+                ShopShortages.Write(writer, books, null, DateTime.Now);
+                ShopCatalog.Write(writer, books);
+            }));
+            ReadOrder(shop, 0, null, true);
+        }
+    }
+
+    internal static class VisitStreet
+    {
+        private const string Log = "_lw/street.tsv";
+        private static Mobile User;
+        private static Blacksmith Shop;
+        private static ResidentMobile Seller, Worker;
+        private static int Boot;
+        private static bool Outfitted, Supplied, Published, Compared, Closed, Failed;
+        private static Offer Ask;
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Require(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Street fixture isolation or identity");
+        }
+
+        internal static void Start(Mobile existing)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Require(Core.Service && Boot >= 0 && Boot <= 2 && (Boot == 0) == (existing == null) &&
+                !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == (Boot == 0 ? 0 : 2) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1");
+            User = existing;
+            Write("mode", Boot, IronAsk.Enabled, WorkshopOrders.Remainder.Enabled, WorkshopOrders.Remainder.PaidUnit);
+            if (Boot != 0)
+            {
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m.GetType() != typeof(Blacksmith))
+                        continue;
+                    Require(Shop == null);
+                    Shop = (Blacksmith)m;
+                }
+                Identify();
+                Outfitted = Supplied = true;
+                Snapshot("loaded");
+            }
+            ActorRoutine.Planning += Plan;
+            ResidentEconomy.ObservedOffer += Event;
+            EventSink.Login += Login;
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Require(e.Mobile == User);
+                Snapshot("disconnect");
+            };
+            Session.Observed += delegate(string cut)
+            {
+                if (cut == "end" || cut == "saved")
+                    Snapshot(cut);
+            };
+        }
+
+        private static void Login(LoginEventArgs e)
+        {
+            Require(e.Mobile.Player && e.Mobile.AccessLevel == AccessLevel.Player && NetState.Instances.Count == 1 &&
+                Boot < 2 && !World.Saving && !World.Loading && e.Mobile.Alive);
+            if (Boot == 1)
+            {
+                Require(User == e.Mobile);
+                Snapshot("login");
+                return;
+            }
+            Require(User == null && e.Mobile.Map == Map.Sosaria);
+            User = e.Mobile;
+            Point3D point = new Point3D(3568, 3404, User.Map.GetAverageZ(3568, 3404));
+            if (!User.Map.CanFit(point, 16, true, true))
+                point = new Point3D(3566, 3404, User.Map.GetAverageZ(3566, 3404));
+            Require(User.Map.CanFit(point, 16, true, true));
+            ShardGreeter guide = new ShardGreeter();
+            guide.MoveToWorld(point, User.Map);
+            Write("guide", guide.Serial.Value, guide.X, guide.Y, guide.Z);
+        }
+
+        private static void Admit(string job, string key, int offset)
+        {
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(User.X + offset, User.Y - offset, User.Z), User.Map);
+                Require(ResidentRegistry.Create(staff, job, key).StartsWith("Created."));
+            }
+            finally
+            {
+                staff.Delete();
+            }
+        }
+
+        private static void Identify()
+        {
+            foreach (ResidentMobile actor in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+                Require(p != null && !actor.Player && actor.NetState == null && actor.Account == null);
+                if (p.Request == "lw-street-miner" && p.Job == "Miner")
+                    Seller = actor;
+                if (p.Request == "lw-street-smith" && p.Job == "Crafter" && p.Trade == "Blacksmith")
+                    Worker = actor;
+            }
+            Require(Shop != null && Seller != null && Worker != null && ResidentRegistry.Count == 2);
+            Write("actors", User.Serial.Value, Seller.Serial.Value, Worker.Serial.Value, Shop.Serial.Value);
+        }
+
+        internal static void Arrival(Mobile m, int page)
+        {
+            Require(Boot == 0 && page == 1 && User == m && m.Map == Map.Sosaria &&
+                m.Location == new Point3D(2999, 1030, 0) && Shop == null);
+            Admit("Miner", "lw-street-miner", 2);
+            Admit("blacksmith", "lw-street-smith", -2);
+            Shop = new Blacksmith();
+            Identify();
+            Place(Seller, 1, -1);
+            Place(Worker, -1, -1);
+            Place(Shop, -1, 1);
+            Shop.Home = Shop.Location;
+            Shop.RangeHome = 0;
+            CatalogCases.StreetShelf(Shop);
+            Snapshot("arrival");
+        }
+
+        private static void Place(Mobile body, int dx, int dy)
+        {
+            Point3D point = new Point3D(User.X + dx, User.Y + dy, User.Z);
+            Require((body.Location == point || User.Map.CanFit(point, 16, true, true)) &&
+                RoadGraph.PublicFloor(User.Map, point));
+            body.MoveToWorld(point, User.Map);
+            Write("place", body.Serial.Value, body.X, body.Y, body.Z);
+        }
+
+        private static void Plan(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            if (body == Seller || body == Worker)
+                Require(ActorRoutine.Offer(body, ActorRoutine.Activity.Work, Turn));
+        }
+
+        private static bool Stop(string reason)
+        {
+            Failed = true;
+            Write("stop", reason, DateTime.UtcNow.Ticks);
+            Snapshot("stop");
+            return false;
+        }
+
+        private static void Material(ResidentMobile body, ResidentRecord p, int count)
+        {
+            IronIngot goods = new IronIngot(count);
+            body.Backpack.DropItem(goods);
+            WorkLots.Record(body, p, goods, "Smelt", 0);
+            Require(goods.Parent == body.Backpack && WorkLots.Held(body, p.Lots[p.Lots.Count - 1]));
+        }
+
+        private static bool Gear(ResidentMobile body, ResidentRecord p)
+        {
+            Waypoint site = Waypoint.For(Shop);
+            if (TownTrade.Browse(body, p, site) != Shop)
+                return Stop("counter");
+            Type type = body == Seller ? typeof(Shovel) : typeof(Tongs);
+            Item tool = TownTrade.Buy(body, p, site, TownTrade.Find(Shop, type), 1, Deal.Purchase);
+            if (tool == null || tool.GetType() != type)
+                return Stop("gear");
+            if (body == Seller)
+            {
+                ((Shovel)tool).UsesRemaining = 37;
+                Material(body, p, 8);
+                Material(body, p, 8);
+                Supplied = true;
+            }
+            else
+            {
+                ((Tongs)tool).UsesRemaining = 48;
+                body.Skills.Blacksmith.Base = 39.4;
+                Material(body, p, 2);
+                Outfitted = true;
+            }
+            Write("gear", body.Serial.Value, type.Name, tool.Serial.Value, WorkGear.Uses(tool),
+                WorkGear.Replacement(p, tool), TownTrade.Balance(body));
+            return true;
+        }
+
+        // Choose only the already reached occupation in the actor's elected turn.
+        // No action outside normal opens, checks, costs and real cooldowns.
+        private static bool Turn(ResidentMobile body, ResidentRecord p, DateTime ignored)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (Failed || Closed || Boot == 2 || User == null || !ResidentRegistry.IsHumanOnline(User) ||
+                !DailyLife.Started(p, now) || p.ResumeUtc > now.Ticks)
+                return false;
+            if (Boot == 0 && !(body == Seller ? Supplied : Outfitted))
+            {
+                if (p.Transactions.Count == 0)
+                    return ResidentEconomy.Establish(body, p) || Stop("allowance");
+                return Gear(body, p);
+            }
+            if (!Supplied || !Outfitted)
+                return false;
+            if (body == Seller && !Published)
+            {
+                Snapshot("before");
+                bool active = ResidentEconomy.OfferStock(body, p, DateTime.UtcNow, ref Published);
+                if (!active || !Published || Ask == null)
+                    return Stop("offer");
+                Write("post", Ask.Opened.Ticks, Ask.Parcel.Serial.Value, Ask.Units, Ask.Price);
+                return true;
+            }
+            if (body != Worker || !Published || (Compared && !Ask.Mature(now)))
+                return false;
+            if (!Compared && TownTrade.Browse(body, p, Waypoint.For(Shop)) != Shop)
+                return Stop("comparison");
+            bool first = !Compared;
+            bool result = DailyLife.InputsHere(body, p, Shop, first);
+            Compared = true;
+            Write("order", first ? "wait" : "answer", result, now.Ticks, DateTime.UtcNow.Ticks,
+                Ask.Opened.Ticks, Ask.Parcel.Serial.Value, p.ResumeUtc, p.Transactions.Count);
+            Snapshot(first ? "waiting" : "answered");
+            if (!result || (first && (Closed || Ask.Mature(DateTime.UtcNow))) || (!first && !Closed))
+                return Stop("order");
+            return result;
+        }
+
+        internal static void Menu(string kind, Mobile from, Offer ad, int button)
+        {
+            Require(from == User && ad == Ask);
+            Write(kind, button, from.Serial.Value, ad.Body.Serial.Value, ad.Opened.Ticks,
+                ad.Parcel.Serial.Value, ad.Units, ad.Price, DateTime.UtcNow.Ticks);
+            if (button != 0)
+                Snapshot(button == 1 ? "confirm" : "stale");
+        }
+
+        private static void Event(ResidentMobile actor, string action, Offer offer)
+        {
+            if (action == "posted")
+                Ask = offer;
+            Require(offer != null && offer == Ask);
+            Write("market", action, actor.Serial.Value, offer.Body.Serial.Value, offer.Opened.Ticks,
+                offer.Parcel.Serial.Value, offer.Units, offer.Price, DateTime.UtcNow.Ticks);
+            if (action == "settled" || action == "human-bought")
+            {
+                Closed = true;
+                Snapshot("paid");
+            }
+        }
+
+        private static void Snapshot(string cut)
+        {
+            if (Shop == null || Seller == null || Worker == null)
+                return;
+            foreach (Mobile body in new Mobile[] { User, Seller, Worker })
+            {
+                ResidentRecord p = body is ResidentMobile ? ResidentRegistry.ActiveProfile((ResidentMobile)body) : null;
+                BankBox bank = body.FindBankNoCreate();
+                int serial = body.Serial.Value;
+                Write("snapshot", cut, serial, body.Backpack.GetAmount(typeof(Gold)), bank == null ? 0 : bank.TotalGold,
+                    body.Backpack.GetAmount(typeof(IronIngot)), body.X, body.Y, body.Z,
+                    p == null ? 0 : p.Transactions.Count, DateTime.UtcNow.Ticks);
+                foreach (Item item in body.Backpack.FindItemsByType(typeof(IronIngot)))
+                {
+                    WorkLot lot = p == null ? null : p.Lots.Find(l => l.Serial == item.Serial);
+                    Write("stock", cut, serial, item.Serial.Value, item.Amount, item.Parent == body.Backpack,
+                        lot == null ? "-" : lot.Source, lot == null ? -1 : lot.Cost);
+                }
+                if (p != null)
+                    foreach (SettlementRecord row in p.Transactions)
+                        Write("bill", cut, serial, row.Kind, row.State, row.Counterparty, row.Item,
+                            row.Quantity, row.Gold, row.Tax, row.CreatedUtc);
+            }
+            foreach (IBuyItemInfo item in Shop.GetBuyInfo())
+            {
+                GenericBuyInfo row = item as GenericBuyInfo;
+                if (row != null)
+                    Write("shelf", cut, Shop.Serial.Value, row.Type.Name, row.Amount, row.Price,
+                        Shop.LastRestock.Ticks, Shop.X, Shop.Y, Shop.Z);
+            }
+        }
+    }
+}
