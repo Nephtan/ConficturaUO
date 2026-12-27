@@ -12,7 +12,7 @@ from check_local_demand import exchange, ordinary_lines
 from check_provenance import renewal_tickets
 from check_scale import read
 from check_trade_audit import audit
-from check_walks import analyze
+from check_walks import analyze, distance
 from check_window import orders
 from check_work_pair import audit_path, verify
 from iron_inputs import observed
@@ -423,6 +423,93 @@ def last_parcel(trial):
     return dict(clocks=clocks, startsAtPublication=at_open, calls=calls, unobservedBid=True, replacement=False)
 
 
+def approaches(boots, walks):
+    """One receipt per notice, distinguishing a journey for a parcel from discovery at a shop."""
+    paid, declined, other = [], [], Counter()
+    for b, w in zip(boots, walks, strict=True):
+        log = rows(b)
+        for k, v in enumerate(log):
+            if v[1] != "walk" or v[9] == "True":
+                continue
+            # Still a real move, never a verified edge of the planned path.
+            assert v[20] == "True"
+            who, epoch = int(v[2]), int(v[3])
+            trip, = [t for t in w["trips"] if t["who"] == who and t["epoch"] == epoch
+                     and t["start"] <= int(v[0]) <= (t["end"] or int(v[0]))]
+            assert trip["result"] == "arrived"
+            if log[k+2][1:5] == ["leg", v[2], "retry", v[3]]:
+                assert log[k+3][1:4] == ["route", v[2], "yielded"]
+                assert log[k+4][1:4] == ["lease", v[2], "release"]
+                other["yield"] += 1
+            else:
+                end = next(p for p in log[k+1:] if p[1:3] == ["leg", v[2]])
+                assert end[3:5] == ["arrived", v[3]] and end[16] == "True" and who == 547
+                assert v[7:9] == ["0", "-1"] and trip["steps"] == 6
+                other["scout"] += 1
+        for o in calendar(b):
+            if not o["payments"] and o["item"] != 1073756618:
+                continue
+            events = [k for k, v in enumerate(log) if v[1:5] == ["contact", "530", "521", str(o["opened"])]]
+            if not events:
+                assert not o["payments"] and not o["calls"]
+                other["noContact"] += 1
+                continue
+            first, last = events[0], events[-1]
+            assert log[first][6] == "compare" and int(log[first][0]) >= o["published"]
+            pay = exchange(b, o)
+            if pay:
+                last, = [k for k, v in enumerate(log) if v[1:5] == ["direct", "530", "521", str(pay["serial"])]
+                         and v[8] == "paid" and int(v[0]) == pay["paid"]]
+                assert any(k < last and log[k][6] == "together" and
+                           int(log[k][5]) - o["opened"] >= 60*10**7 for k in events)
+            else:
+                assert set(log[k][6] for k in events) == {"compare", "noorder"}
+            # Require one unique final journey and every edge of its arrival lease.
+            start = max(k for k in range(last) if log[k][1:4] == ["leg", "530", "start"])
+            arrived, = [k for k in range(start+1, last) if log[k][1:3] == ["leg", "530"]]
+            a = log[arrived]
+            assert a[3:5] == ["arrived", log[start][4]]
+            at = tuple(map(int, a[8:12]))
+            segment, = [s for s in w["segments"] if s["actor"] == 530 and s["epoch"] == int(a[4])
+                        and s["goal"] == at and s["arrived"] == int(a[0])]
+            assert segment["counts"]["traversed"] == int(a[7]) > 0
+            purpose = log[start+2][1:4]
+            if start > first:
+                assert purpose == ["notice", "530", "market"] and log[events[1]][6] == "order"
+                assert events[1] < start and pay
+                route = "market"
+            else:
+                assert arrived < first and purpose == ["notice", "530", "bound"]
+                assert log[start+3][1:] == ["reason", "530", "bound", "Shop"]
+                route = "shop"
+            # Bracket checkout or refusal in event order. Do not infer agreement from distance.
+            def still(who, since):
+                key = ["act", who]
+                before = next(v for v in reversed(log[:since]) if v[1:3] == key)
+                after = next(v for v in log[last+1:] if v[1:3] == key)
+                assert before[4:] == after[4:]
+                for v in log[since:last+1]:
+                    assert v[1:3] != ["walk", who]
+                    if v[1:3] == key:
+                        assert v[4:] == before[4:]
+                return tuple(map(int, before[4:]))
+            at_destination = next(k for k in events if k > arrived)
+            assert at == still("530", at_destination)
+            seller = still("521", first)
+            separation = distance(at, seller)
+            result = (b["index"], route, int(a[7]), separation)
+            if pay:
+                assert separation <= 2 and segment["close"] == "expire" and segment["last"] < pay["paid"]
+                paid.append((*result, pay["units"], pay["gold"]))
+            else:
+                assert log[last][6] == "noorder" and separation > 2
+                declined.append((*result, sum(log[k][6] == "noorder" for k in events)))
+    totals = sum((w["totals"] for w in walks), Counter())
+    assert (other["yield"], other["scout"]) == (totals["otherMovement"], totals["outsideLease"])
+    return dict(paid=paid, declined=declined, other=other,
+                pending=sum(t["result"] == "pending" for w in walks for t in w["trips"]))
+
+
 def check(folder):
     result = {}
     for number, digest in RECEIPTS.items():
@@ -445,7 +532,13 @@ def check(folder):
         control = enrollment(arms["control"])
         note = result[number] = dict(immediate=control, steps=[counts["verified"], counts["passed"]])
         note["priceCalls"] = miner_prices(data, number)
+        note["approach"] = approaches(boots, walks)
+        steps = note["approach"]
+        assert sum(t["steps"] for w in walks for t in w["trips"]) == counts["passed"]
         if number == 242:
+            assert steps["paid"] == [(1, "shop", 46, 1, 10, 2), (2, "shop", 7, 1, 8, 8),
+                                     (2, "market", 6, 1, 10, 10), (6, "market", 6, 1, 4, 2), (7, "shop", 8, 2, 8, 8)]
+            assert not steps["declined"] and steps["pending"] == 4
             assert basis["starts"] == 12 and basis["eligible"] and basis["held"] == [[1073756543, 4]]
             assert (control["net"], control["charges"], control["held"]) == (50, 26, {1073756543: 4})
             note["first"] = first_trip(walks[1], boots[1], 1073756577, 12, 73782, 24)
@@ -458,6 +551,9 @@ def check(folder):
             note["reconstructed"] = backwards(trial)
         else:
             assert basis["starts"] == 10 and not basis["eligible"] and basis["held"] == [[1073756618, 7]]
+            assert steps["paid"] == [(1, "shop", 46, 1, 10, 10), (2, "market", 9, 1, 8, 8)]
+            assert steps["declined"] == [(2, "shop", 6, 5, 2), (3, "shop", 7, 5, 1)]
+            assert steps["other"]["noContact"] == steps["pending"] == 3
             assert len(arms) == 1 and not control["prior"] and control["held"] == {1073756618: 7}
             assert (control["net"], control["charges"], control["filled"], control["surplus"]) == (15, 41, 9, 0)
             assert control["peer"] == [(1073761113, 10, 10), (1073777367, 8, 8)]

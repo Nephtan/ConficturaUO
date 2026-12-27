@@ -1505,3 +1505,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 08:44 UTC · M1-108 · Two customers and one payment per stack
 
 [M1-108](MINING.md#m1-108--two-customers-and-one-payment-per-stack). ClassicUO secured the first eight within protection, kept that exact property after restart, then lost the second eight to the smith after 60.885 s. No duplicate debit. 75 player observations reconciled and 23 altered receipts rejected. M1-108. Reconcile the outstanding movement exclusions and actual approach and payment on the closed lw242/lw243 mining paths. Retained evidence only. No new enrollment, combination or adoption. Preserve P13/P14.
+
+## 2026-12-27 08:51 UTC · M1-109 · Which payments followed a market trip
+
+[M1-109](MINING.md#m1-109--which-payments-followed-a-market-trip). Of seven peer payments three followed deliberate trips and four followed shop arrivals. All 35 unplanned moves remain excluded. The last seven drew three comparisons at five tiles and no order. M1-109. Verify what follows an already eligible whole-lot sale with two held inputs. Check existing proof first, especially depletion, interruption, downstream receipts and remaining basis. Keep the combination decision pending, no new enrollment or policy. Preserve P13/P14.
