@@ -292,7 +292,7 @@ def prepare(meta, args, predecessor=None):
     env = environment(stage)
     import machine
     logical = machine.profile(sys.modules[__name__], args, meta)
-    if args.probe == "Reservations" and args.label == "lw297":
+    if args.probe == "Reservations" and args.label == "lw298":
         import native_reservation
         native_reservation.core(sys.modules[__name__], meta)
     if args.queue_audit:
@@ -542,6 +542,8 @@ def prepare(meta, args, predecessor=None):
         meta["probes"]["birthSite"] = sha(path)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
+    if "nativeGate" in meta:
+        native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
         from matched import Parent
         require(args.world == "frozen" and args.catalog_order == "tools" and

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T22:06:03Z",
-  "resume": "Check for output/lw/lw297.json or an owned process first. Only the one registered P14-L native comparison. Never repeat, override a stop, enroll a new resident or activate. Return results to both reviewers.",
+  "updated": "2026-12-27T22:10:02Z",
+  "resume": "Use only lw298 for the single P14-L native comparison after the pre-world compile failure lw297. Check the stage and receipt first. Do not repeat the comparison, change pressure stops or activate. Hand back to both reviewers.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Check for output/lw/lw297.json or an owned process first. Only the one registered P14-L native comparison. Never repeat, override a stop, enroll a new resident or activate. Return results to both reviewers.",
+      "next": "Use only lw298 for the single P14-L native comparison after the pre-world compile failure lw297. Check the stage and receipt first. Do not repeat the comparison, change pressure stops or activate. Hand back to both reviewers.",
       "reports": [
         "E1",
         "E2",
@@ -395,7 +395,8 @@
         "P14-I",
         "P14-J",
         "P14-K",
-        "P14-L"
+        "P14-L",
+        "P14-L1"
       ]
     },
     {
@@ -1268,7 +1269,8 @@
         "P14-I",
         "P14-J",
         "P14-K",
-        "P14-L"
+        "P14-L",
+        "P14-L1"
       ]
     },
     "residentExchange": {
@@ -1640,7 +1642,8 @@
         "P14-I",
         "P14-J",
         "P14-K",
-        "P14-L"
+        "P14-L",
+        "P14-L1"
       ]
     },
     "restoreRollback": {
@@ -2047,10 +2050,10 @@
       "pending": {
         "via": "Jeremy via Scout 27 December 13:53 CT",
         "action": "Develop and verify a more discriminating safeguard",
-        "decision": "One native integration check confirmed after the two reviews. Keep both original stops.",
+        "decision": "One authorized native comparison remains unstarted after pre-world compilation failure. Original stops apply.",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-L",
+        "study": "P14-L1",
         "passive": {
           "count": 1,
           "scope": "Existing sterile test copies only, original guards, no ordinary starts",
@@ -2076,10 +2079,13 @@
         },
         "native": {
           "confirmedBy": "Scout 27 December 21:54 UTC under owner verification direction",
-          "name": "lw297",
+          "name": "lw298",
           "limit": 1,
           "closed": false,
-          "activation": false
+          "activation": false,
+          "failedPreparation": "lw297",
+          "parents": 0,
+          "matchedChildren": 0
         }
       },
       "candidateReview": {
@@ -2557,7 +2563,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Check for output/lw/lw297.json or an owned process first. Only the one registered P14-L native comparison. Never repeat, override a stop, enroll a new resident or activate. Return results to both reviewers.",
+      "next": "Use only lw298 for the single P14-L native comparison after the pre-world compile failure lw297. Check the stage and receipt first. Do not repeat the comparison, change pressure stops or activate. Hand back to both reviewers.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9501,6 +9507,30 @@
         false
       ],
       "originalGuards": true,
+      "activation": false,
+      "live": false,
+      "release": false
+    },
+    "P14-L1": {
+      "utc": "2026-12-27T22:10:02Z",
+      "summary": "Resolve the runtime script dependency",
+      "receipts": [
+        "lw297.json.gz"
+      ],
+      "preparation": "lw297",
+      "result": "CS0234 prior to startup",
+      "reportBytes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nativeParents": 0,
+      "matchedChildren": 0,
+      "eligibleComparisons": 0,
+      "raw": "d385eefb8f1c0a6fd4a6b7be6c82fc8fb2519917947f3b9eb4da14c55ce30d2e",
+      "recovery": "System.Core.dll in staged cfg only",
+      "nextLabel": "lw298",
       "activation": false,
       "live": false,
       "release": false

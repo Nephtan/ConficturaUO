@@ -195,7 +195,9 @@ def stats(event):
 
 def verify(data):
     from native_reservation import PINS
-    assert data["args"]["label"] == "lw297" and data["args"]["world"] == "empty" and machine(data)
+    assert data["args"]["label"] == "lw298" and data["args"]["world"] == "empty" and machine(data)
+    check = data["nativeGate"]["compile"]
+    assert check["scripts"] == 6766 and check["original"] != check["staged"] and len(check["output"]) == 64
     assert data["nativeGate"]["pins"] == PINS and data["coreInputs"]["Timer.cs"] == PINS["Timer.cs"]
     image = data["nativeGate"]["evidence"]
     assert len(image) == 4 and image[0] == image[1] != image[2] == image[3]

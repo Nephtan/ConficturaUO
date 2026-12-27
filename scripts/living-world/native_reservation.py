@@ -15,7 +15,7 @@ from reservation_fixture import Publications, check, one, install as passive
 from reservation_handoff import Decision, PULSE
 
 
-COMMAND = ["lw297", "--probe", "Reservations", "--cold", "--seconds", "32"]
+COMMAND = ["lw298", "--probe", "Reservations", "--cold", "--seconds", "32"]
 PINS = {
     "LWSession.cs": "ec5d8db23763add33f6f4aa59618fa5548785616768fd7779b63dc5559ef6b5c",
     "LWTown.cs": "7c17f28c69b9aa619fd34a30a627791171dffd3bc44140e6bb04bb2234f7ecd4",
@@ -150,6 +150,38 @@ def install(lab, meta, env):
                       scripts if name.startswith("LW") else scripts/"Custom/Shardfolk")/name for name in PINS}
     native["pins"] = {name: lab.sha(lab.safe(path)) for name, path in sources.items()}
     check(native["pins"] == PINS, "Unexpected native gate sources")
+
+
+def compiler_check(lab, meta, env):
+    # lw297 failed to resolve System.IO.Pipes before any world opened.
+    # Keep its exact core sources and script set. Only the disposable compiler list changes.
+    from reservation_exchange import COMPILER
+    source = lab.root/"docs/living-world/evidence/lw297.json.gz"
+    raw = gzip.decompress(source.read_bytes())
+    check(sha256(raw).hexdigest() == "d385eefb8f1c0a6fd4a6b7be6c82fc8fb2519917947f3b9eb4da14c55ce30d2e",
+          "Unexpected compiler evidence")
+    prior = json.loads(raw)
+    check(prior["coreInputs"] == meta["coreInputs"] and prior["nativeGate"]["pins"] == PINS and
+          prior["registryProof"]["inputs"] == meta["registryProof"]["inputs"], "Candidate input drift")
+    cfg = lab.safe(lab.stage/"Data/System/CFG/Assemblies.cfg")
+    original = cfg.read_bytes()
+    names = original.decode("utf-8-sig").splitlines()
+    check(names == (lab.root/"Data/System/CFG/Assemblies.cfg").read_text("utf-8-sig").splitlines()
+          and len(names) == 9 and "System.Core.dll" not in names, "Unexpected script references")
+    lab.atomic(cfg, original + b"\nSystem.Core.dll\n")
+    files = sorted((lab.stage/lab.SCRIPT).rglob("*.cs"))
+    check(len(files) == 6766 and cfg.read_text("utf-8-sig").splitlines() == names+["System.Core.dll"],
+          "Unexpected native script surface")
+    rsp = lab.safe(lab.stage/"gate.rsp")
+    args = ["/nologo", "/target:library", "/define:Framework_2_0", "/out:gate-check.bin"]
+    args += ["/reference:"+name for name in names+["System.Core.dll", "ConficturaServer.exe"]]
+    args += ['"'+str(lab.safe(p).relative_to(lab.stage))+'"' for p in files]
+    lab.atomic(rsp, ("\n".join(args)+"\n").encode("utf-8-sig"))
+    check_info = meta["nativeGate"]["compile"] = dict(original=sha256(original).hexdigest(),
+        staged=lab.sha(cfg), compiler=lab.sha(COMPILER), input=lab.sha(rsp), scripts=len(files))
+    lab.command([str(COMPILER), "/noconfig", "@gate.rsp"], "gate-check.log", env)
+    check_info["output"] = lab.sha(lab.safe(lab.stage/"gate-check.bin"))
+    print("Compiled all staged scripts before startup", len(files), flush=True)
 
 
 class NativeReader(Publications):

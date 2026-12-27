@@ -1765,3 +1765,7 @@ The standalone producer and reader exchanged 108 publications across eleven synt
 ## 2026-12-27 22:06 UTC · P14-L · Verify the native write boundary once
 
 Both reviewers accepted P14-K for the standalone exercise only. Locked one native sterile comparison after Scout confirmed scope. Invalid terminal first, same-parent success only after exact refusal proof, then cold custody. No guard, economy or enrollment change.
+
+## 2026-12-27 22:10 UTC · P14-L1 · Resolve the runtime script dependency
+
+lw297 failed script compilation before any observer or parent. Isolated reproduction identified the absent System.Core.dll reference. Pin the same inputs and check full compilation before the still-unstarted sterile comparison under lw298.
