@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T00:35:51Z",
-  "resume": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
+  "updated": "2026-12-27T01:57:12Z",
+  "resume": "M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
+      "next": "M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.",
       "reports": [
         "E1",
         "E2",
@@ -292,7 +292,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     {
@@ -858,7 +859,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     "professionLivelihoods": {
@@ -977,7 +979,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     "residentExchange": {
@@ -1026,7 +1029,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     "residentHomeVendors": {
@@ -1246,7 +1250,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     "restoreRollback": {
@@ -1374,7 +1379,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ]
     },
     "cleanShutdown": {
@@ -1897,7 +1903,8 @@
         "M1-65",
         "M1-66",
         "M1-67",
-        "M1-68"
+        "M1-68",
+        "M1-69"
       ],
       "exposure": {
         "admission": 6,
@@ -1908,9 +1915,9 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
+      "next": "M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.",
       "confirmed": 1,
-      "firstBreak": "lw221 charged out, posted no cargo after the last shop payment, actual tool search never reached",
+      "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
         "price",
         "renewal"
@@ -2312,8 +2319,8 @@
           "reconsider changed terms and later fresh public opportunity"
         ],
         "gate": "actual expiry + completed negative, or proven unavailable after completed search",
-        "state": "prepared controls verified, two complete lives registered",
-        "next": "M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.",
+        "state": "Series closed, design review. Bank and late payment demonstrated in lw235. No replacement in either.",
+        "next": "M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.",
         "adopted": false,
         "parent": "92bd89765e51e4e0496ce5590cf97ecff48e2b5e",
         "primer": "lw222",
@@ -2382,7 +2389,7 @@
         "minimum": 2,
         "maximum": 2,
         "adopted": false,
-        "closed": false,
+        "closed": true,
         "parent": "63b1a8babe01d0646835e70c7f3c8379e9de0f64",
         "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
         "logic": "61c793d4c1d1afc1492ba3d68c3fc05d132bf4db1207925074569072968167c6",
@@ -2399,7 +2406,72 @@
         "elapsedCredit": false,
         "ordinaryOffers": true,
         "noReplacements": true,
-        "results": {}
+        "results": {
+          "lw235": {
+            "raw": "47d1060724cee88c68c3a2248bc9c24e38412d5d882d4b64035142aa416c1db9",
+            "actor": 521,
+            "shop": 65610,
+            "customer": 530,
+            "tool": 1073758010,
+            "depositThenPeer": 1073761492,
+            "lateAgeMs": 60327.6785,
+            "ordinary": {
+              "net": 6,
+              "left": 28,
+              "peer": 8,
+              "refill": 10
+            },
+            "prepared": {
+              "net": 19,
+              "left": 15,
+              "peer": 17,
+              "refill": 14,
+              "blocked": 1073757391,
+              "held": 1073756590,
+              "openChecks": 4,
+              "postingsWithOpenChecks": 2,
+              "unsoldUnits": 13
+            },
+            "closure": true,
+            "renewal": false
+          },
+          "lw236": {
+            "raw": "c31ae922cffe3b2fe5223903bc42195b0ff129ec29a3e8cd27412073ed76008a",
+            "actor": 521,
+            "shop": 65610,
+            "customer": 530,
+            "tool": 1073758000,
+            "net": 32,
+            "left": 23,
+            "peer": 38,
+            "refill": 6,
+            "unsold": 1073777086,
+            "cap": 60,
+            "uses": 27,
+            "generation": 3,
+            "stop": "reconcile",
+            "unclosedAttempt": 480575,
+            "held": 3,
+            "subsequentUse": 3,
+            "readerFailure": "KeyError workPair",
+            "lastColdRead": 2,
+            "arms": 0,
+            "closure": false,
+            "renewal": false,
+            "missingCallback": true
+          }
+        },
+        "safeClosures": 1,
+        "renewals": 0
+      },
+      "review": {
+        "series": [
+          "M1-44",
+          "M1-58",
+          "M1-68"
+        ],
+        "state": "hold enrollment and review before further tuning",
+        "policyChange": false
       }
     }
   },
@@ -5474,6 +5546,85 @@
       "gate": "M1-58 and M1-67",
       "mode": "controlled return",
       "adopted": false
+    },
+    "M1-69": {
+      "utc": "2026-12-27T01:57:12Z",
+      "summary": "A late sale and an interrupted workshop",
+      "receipts": [
+        "lw235.json.gz",
+        "lw236.json.gz"
+      ],
+      "revision": "7b74a44446eca7ac7f577572cd5ec6bc08b8dd0f",
+      "candidateData": "e18b28be45cae4ae2166545a12609f943df58495",
+      "results": {
+        "lw235": {
+          "raw": "47d1060724cee88c68c3a2248bc9c24e38412d5d882d4b64035142aa416c1db9",
+          "actor": 521,
+          "shop": 65610,
+          "customer": 530,
+          "tool": 1073758010,
+          "depositThenPeer": 1073761492,
+          "lateAgeMs": 60327.6785,
+          "ordinary": {
+            "net": 6,
+            "left": 28,
+            "peer": 8,
+            "refill": 10
+          },
+          "prepared": {
+            "net": 19,
+            "left": 15,
+            "peer": 17,
+            "refill": 14,
+            "blocked": 1073757391,
+            "held": 1073756590,
+            "openChecks": 4,
+            "postingsWithOpenChecks": 2,
+            "unsoldUnits": 13
+          },
+          "closure": true,
+          "renewal": false
+        },
+        "lw236": {
+          "raw": "c31ae922cffe3b2fe5223903bc42195b0ff129ec29a3e8cd27412073ed76008a",
+          "actor": 521,
+          "shop": 65610,
+          "customer": 530,
+          "tool": 1073758000,
+          "net": 32,
+          "left": 23,
+          "peer": 38,
+          "refill": 6,
+          "unsold": 1073777086,
+          "cap": 60,
+          "uses": 27,
+          "generation": 3,
+          "stop": "reconcile",
+          "unclosedAttempt": 480575,
+          "held": 3,
+          "subsequentUse": 3,
+          "readerFailure": "KeyError workPair",
+          "lastColdRead": 2,
+          "arms": 0,
+          "closure": false,
+          "renewal": false,
+          "missingCallback": true
+        }
+      },
+      "safeClosures": 1,
+      "renewals": 0,
+      "enrolled": 2,
+      "adopted": false,
+      "readerChecks": 10,
+      "revisionReview": {
+        "series": [
+          "M1-44",
+          "M1-58",
+          "M1-68"
+        ],
+        "state": "hold enrollment and review before further tuning",
+        "policyChange": false
+      }
     }
   }
 }

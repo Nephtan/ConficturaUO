@@ -507,7 +507,370 @@ def replay(base):
                 late=c, current=witness, controls=prepared(base), rest=rested(base), mixed=mixed_return(base))
 
 
+def reject_prepared(data):
+    from contextlib import redirect_stdout
+    import io
+    import check_cost
+
+    path = dict(paths(data))['prepared']
+    first = path['boots'][3]
+    with redirect_stdout(io.StringIO()):
+        assert check_cost.check(path, True)
+    # Change exactly one independent witness at a time, retaining the original.
+    def reject():
+        try:
+            with redirect_stdout(io.StringIO()):
+                check_cost.check(path, True)
+        except AssertionError:
+            return
+        raise AssertionError("Damaged spend proof was accepted")
+    for j, val in ((10, '49'), (11, '30'), (13, '82'), (14, '80'), (12, '750'), (9, '65')):
+        original = first['checkout'][5]
+        r = original.split('\t')
+        assert r[j] != val
+        r[j] = val
+        first['checkout'][5] = '\t'.join(r)
+        reject()
+        first['checkout'][5] = original
+    idx, = [i for i, x in enumerate(first['town']) if '\tcash\t530\tafter\tTraining\t' in x]
+    original = first['town'][idx]
+    first['town'][idx] = original.replace('\t892\t', '\t893\t')
+    reject()
+    first['town'][idx] = original
+    total = first['book']['people']['530']['total']['Training']
+    total[1] += 1
+    reject()
+    total[1]-=1
+    first['gapCut'] += 1
+    reject()
+    first['gapCut']-=1
+    assert check_cost.prepared_spend(path) == {(3, 5):(0, 0), (3, 6):(0, 0), (3, 14):(18, 0), (3, 21):(36, 0)}
+    # Consistent but illegal 61g training spend. Cash, receipt, retained book
+    # and cost row now agree. Only the unchanged limit can reject it here.
+    for b in path['boots'][3:]:
+        for i, v in enumerate(b['town']):
+            if '\tbill\t530\t' in v and '\t1073756163\t' in v:
+                b['town'][i] = v.replace('\t5\t25\t', '\t5\t61\t')
+            if '\tcash\t530\t' in v and '\t1073756163\t' in v:
+                b['town'][i] = v.replace('\t5\t25\t', '\t5\t61\t').replace('\t892\t', '\t856\t')
+        if 'book' in b:
+            b['book']['people']['530']['live'][1][5] = 61
+    first['checkout'][5] = first['checkout'][5].replace('Training\t25\t', 'Training\t61\t')
+    assert check_cost.prepared_spend(path)[3, 5] == (0, 0)
+    reject()
+    return 10
+
+
+def recovered(data):
+    """One parcel through expiration, a real alternative, cold recheck, payment and final use."""
+    from check_window import orders
+    from work_pair import frames
+    a, b = data['boots'][1:3]
+    assert a['pair'] == b['previous'] and a['pair']['sequence'] == 2 and b['pair']['sequence'] == 3
+    ar, br = rows(a), rows(b)
+    (first, ) = calendar(a)
+    second = calendar(b)[0]
+    code = first['item']
+    assert (code, first['quantity'], first['ask']) == (1073761492, 8, 8) == (second['item'], second['quantity'], second['ask'])
+    assert first['expiry'] and first['ceilingMs'] == 240000 and first['payments'] == 0
+    assert second['payments'] == 1 and first['opened']+300*10**7<second['opened']
+    assert first['calls'] == {'protected/noorder':2}
+    assert second['calls'].get('open/order') == 1
+    assert [int(v[8]) for v in ar if v[1:4] == ['ironorder', 'after', '65610']] == [65, 60, 55, 65]
+    cuts = frames(a)[-1], frames(b)[0]
+    assert cuts[0]['assets'] == cuts[1]['assets'] and cuts[0]['lots'] == cuts[1]['lots']
+    assert cuts[0]['assets'][code][:5] == ('521', 'pack', str(code), 'IronIngot', '8')
+    locator = str(code)
+    notes = []
+    for r, stage, finished, repeat in ((ar, 'end', 466242, 471322), (br, 'opening', 28594, 45233)):
+        note, = [v for v in r if v[1:5] == ['defer-note', '521', stage, 'work/expired-offer']]
+        notes.append(note[4:])
+        assert note[5:7] == [locator, '8']
+        assert [v[4:] for v in r if v[1:4] == ['defer-match', '521', stage]] == [[locator, 'True']]
+        before = [v for v in r if v[1:4] == ['reason', '521', 'sale-choice'] and int(v[0])<=repeat]
+        assert [(int(v[0]), v[4]) for v in before[-2:]] == [(finished, 'finished/24'), (repeat, 'repeat/'+locator)]
+        start = max(int(v[0]) for v in r if v[1:5] == ['purpose', '521', '1', 'Deliver'] and v[6] == 'False' and int(v[0])<=finished)
+        quotes = [v for v in r if v[1:3] == ['bid', '521'] and v[5] == locator and start<=int(v[0])<=finished]
+        assert len(quotes) == len({v[3] for v in quotes}) == 24 and all(v[8] == '0' for v in quotes)
+    assert notes[0] == notes[1] and int(notes[0][3]) == first['opened']+300*10**7
+    assert sum(v[1:3] == ['walk', '521'] and v[20] == 'True' and v[10:11]+v[14:17] == v[21:25]
+               for v in ar if int(v[0])>471524) == 27
+    deposits = [v for v in br if v[1:5] == ['cash', '521', 'after', 'Deposit']]
+    assert [(v[9], v[11], v[12]) for v in deposits[:2]] == [('10', '988', '10'), ('8', '988', '18')]
+    assert 45233 < int(deposits[0][0]) < second['published'] < int(deposits[1][0])
+    paid = [v for v in br if v[1:5] == ['direct', '530', '521', locator]]
+    assert [v[8:] for v in paid] == [['before', 'False', 'True', '925', '988'], ['paid', 'True', 'False', '917', '996']]
+    assert all(v[5:8] == ['IronIngot', '8', '8'] for v in paid)
+    billed = []
+    for actor, kind, host in [('521', 'Sale', 530), ('530', 'Listing', 521)]:
+        line, = [v for v in b['book']['people'][actor]['live'] if v[1:4] == [kind, host, code]]
+        assert line[4:7] == [8, 8, 0]
+        billed.append(line[-1])
+    assert billed[0] == billed[1] and 60*10**7 <= billed[0]-second['opened'] < 300*10**7
+    calls = [v for v in orders(b, True)['calls'] if v['owner'] == 521 and v['buyer'] == 530 and
+             v['opened'] == second['opened'] and v['inWindow']]
+    assert len(calls) == 2 and calls[0]['caller'] != 'settlement' and calls[1]['caller'] == 'settlement'
+    assert all(x['result'] == 'chosen' and x['decision']['recipe'] == 'WoodenKiteShield' for x in calls)
+    stock = [v for v in br if v[1:3] == ['input', '530'] and 155265<=int(v[0])<=156569]
+    assert [v[3:7] for v in stock] == [['try', '1073756242', 'IronIngot', '1'], ['try', locator, 'IronIngot', '8'],
+                                         ['end', locator, 'IronIngot', '1']]
+    assert any(v[1:6] == ['made', '530', '1073756263', 'WoodenKiteShield', '1'] for v in br)
+    assert any(v[1:7] == ['cash', '530', 'after', 'Sale', '65609', '1073756263'] and v[9] == '21' for v in br)
+    resumed = [v for v in br if v[1:4] == ['swing', '521', '1073758010'] and v[10] == 'False']
+    assert resumed and int(resumed[0][0])>int(deposits[1][0]) and resumed[0][4:6] == ['36', '35']
+    return dict(item=code, paidAgeMs=(billed[0]-second['opened'])/10000, overlapMs=first['ceilingMs'],
+                gapMs = (second['opened']-first['opened'])/10000-300000, recall=True,
+                resumedMs = int(resumed[0][0]), usedInShield=7, receipt=21)
+
+
+def retained_input(data):
+    """Contrast the two purchases. A mature decision can have a real supply but no new order."""
+    from check_window import orders
+    a, b, c, d = [data['boots'][i] for i in (2, 6, 7, 8)]
+    early, after, later = [rows(k) for k in (a, b, c)]
+    last = list(samples(early))[-1]
+    assert [v[4:] for v in early if v[1:4] == ['input', '530', 'try'] and int(v[0]) == 221661] == [
+        ['1073761492', 'IronIngot', '1'], ['1073756406', 'IronIngot', '2']]
+    assert last['assets'][1073756535][0:5] == ('530', 'bank', '1073756535', 'Dagger', '1')
+    assert last['lots'][1073756590][3:7] == ('Smelt', '9', '0', '9')
+    assert [v[8] for v in after if v[1:4] == ['ironorder', 'after', '65610']][:2] == ['78', '82']
+    assert [v[8:] for v in after if v[1:8] == ['direct', '530', '521', '1073756590', 'IronIngot', '9', '9']] == [
+        ['before', 'False', 'True', '892', '992'], ['paid', 'True', 'False', '883', '1001']]
+    assert [v[3:7] for v in after if v[1:3] == ['input', '530'] and 108186<=int(v[0])<=109471] == [
+        ['try', '1073756590', 'IronIngot', '9'], ['end', '1073756590', 'IronIngot', '1']]
+    assert any(v[1:9] == ['made', '530', '1073756383', 'WoodenKiteShield', '1', '7033', 'Craft', '9'] for v in after)
+    assert any(v[1:7] == ['cash', '530', 'after', 'Sale', '65610', '1073756383'] and v[9] == '21' for v in after)
+    assert [v[4:6] for v in after if v[1:4] == ['swing', '521', '1073758010'] and v[10] == 'False'] == [
+        [str(n), str(n-1)] for n in range(28, 15, -1)]
+    # All original positions, before and after each comparison. No imputed value or profit.
+    offers = [s for boot in (b, c) for s in calendar(boot) if s['item'] == 1073757391]
+    assert [(o['quantity'], o['ask'], o['end']) for o in offers] == [
+        (10, 10, 'restartOrCutoff'), (10, 10, 'expired'), (10, 10, 'restartOrCutoff')]
+    missed = []
+    for boot in (b, c):
+        survey = list(samples(rows(boot)))
+        for call in orders(boot, True)['calls']:
+            if call['owner'] != 521 or call['buyer'] != 530 or call['opened'] not in {x['opened'] for x in offers}:
+                continue
+            assert call['caller'] == 'valuation' and call['steps'] == [('begin', 3), ('basic', 2), ('unmixed', 1)]
+            assert call['result'] == 'alreadyHeld'
+            if not call['inWindow']:
+                continue
+            before = [f for f in survey if f['ms']<call['ms']][-1]
+            beyond = next(f for f in survey if f['ms']>call['ms'])
+            for s in (before, beyond):
+                assert s['lots'][1073756590] == ('530', '1073756590', 'Server.Items.IronIngot', 'Listing', '1', '0', '1', 'True', 'False')
+                assert s['assets'][1073756543][3:] == ('Tongs', '1', '4027', '0', '18')
+                assert s['assets'][1073757391][0:5] == ('521', 'pack', '1073757391', 'IronIngot', '10')
+            missed.append((boot['index'], call['ms']))
+    assert missed == [(6, 353768), (6, 432898), (7, 130638), (7, 209627)]
+    assert len(c['book']['people']['530']['starts']) == 2
+    assert [v[0] for v in later if v[1:5] == ['reason', '521', 'finish', 'work-break']] == ['351044']
+    cold = next(samples(rows(d)))
+    assert cold['assets'] == list(samples(later))[-1]['assets']
+    assert cold['assets'][1073758430][0:5] == ('521', 'pack', '1073758430', 'IronIngot', '3')
+    assert cold['assets'][1073758010][-1] == '15' and cold['assets'][1073756535][1] == 'bank'
+    return dict(held=1073756590, blocked=1073757391, eligibleChecks=missed,
+                openMsCeilings = [x['ceilingMs'] for x in offers], remaining=15)
+
+
+def delayed_customer(data):
+    """A paid remnant need not stall the buyer. Separate calls from orders and orders from payment."""
+    from check_window import orders
+    boot = data['boots'][1]
+    log = rows(boot)
+    first, second = calendar(boot)[:2]
+    assert [(v['item'], v['quantity'], v['ask'], v['payments']) for v in (first, second)] == [
+        (1073760884, 9, 9, 1), (1073761151, 10, 10, 1)]
+    ages = []
+    for offer in (first, second):
+        q, code = offer['quantity'], offer['item']
+        bill, = [x for x in boot['book']['people']['530']['live'] if x[1:4] == ['Listing', 521, code]]
+        sale, = [x for x in boot['book']['people']['521']['live'] if x[1:4] == ['Sale', 530, code]]
+        assert sale[4:] == bill[4:] and bill[4:7] == [q, q, 0]
+        times = (bill[-1]-offer['opened'])/10000
+        assert 60000<=times<300000
+        ages.append(times)
+        before, after = [v for v in log if v[1:5] == ['direct', '530', '521', str(code)]]
+        assert before[8:11] == ['before', 'False', 'True'] and after[8:11] == ['paid', 'True', 'False']
+        assert int(before[11])-int(after[11]) == int(after[12])-int(before[12]) == q
+    comparisons = [v for v in orders(boot, True)['calls'] if v['owner'] == 521 and v['buyer'] == 530 and
+                   v['opened'] == second['opened']]
+    assert [(v['caller'], v['inWindow'], v['result']) for v in comparisons] == [
+        ('valuation', False, 'alreadyHeld'), ('valuation', True, 'chosen'), ('valuation', True, 'chosen'),
+        ('settlement', True, 'chosen')]
+    assert comparisons[0]['steps'][-1] == ('unmixed', 1) and comparisons[1]['steps'][-1] == ('unmixed', 0)
+    assert comparisons[0]['ms'] < 252444 < 253753 < comparisons[1]['ms']
+    assert [r[4:7] for r in log if r[1:4] == ['input', '530', 'try'] and int(r[0]) == 252444] == [
+        ['1073760884', 'IronIngot', '1'], ['1073770166', 'IronIngot', '2']]
+    assert [r[3:9] for r in log if r[1:3] == ['made', '530'] and 251228<=int(r[0])<=253753] == [
+        ['1073770166', 'IronIngot', '2', '7154', 'Lesson', '10'], ['1073770196', 'Dagger', '1', '3922', 'Sample', '0']]
+    assert [(x[3], x[4], x[8]) for x in log if x[1:3] == ['made', '530'] and x[3] in ('1073766574', '1073773249')] == [
+        ('1073766574', 'WoodenKiteShield', '9'), ('1073773249', 'WoodenKiteShield', '10')]
+    assert [x[6] for x in log if x[1:6] == ['cash', '530', 'after', 'Sale', '65609'] and
+            x[9] == '21' and int(x[0])<=313785] == ['1073766574', '1073773249']
+    deposit, = [x for x in log if x[1:5] == ['cash', '521', 'after', 'Deposit'] and int(x[0]) == 347721]
+    assert deposit[9:13] == ['25', '0', '988', '25']
+    first_use = next(v for v in log if int(v[0])>347721 and v[1:4] == ['swing', '521', '1073758000'] and v[10] == 'False')
+    assert first_use[4:6] == ['37', '36']
+    return dict(paidAgeMs=ages, retainedUsedInSample=1, shieldReceipts=42, resumedMs=int(first_use[0]))
+
+
+def saved_attempt(data):
+    """Keep the original reconciliation stop. Distinguish saved assets from a closed recipe."""
+    from check_cycle import through_save, follow_miner
+    from stock import cuts
+    from smith_inputs import allocate
+    from iron import trace
+    from work_window import replay
+    p = through_save(data)
+    first, second = p['boots'][1:3]
+    assert first['pair'] == second['previous']
+    replay(p['boots'][:3])
+    previous, current = [b['book']['people']['530']['starts'] for b in (first, second)]
+    done = list(samples(rows(first)))[-1]
+    cold = next(samples(rows(second)))
+    assert done['people'][530]['crafting'] == 'True' and cold['people'][530]['crafting'] == 'False'
+    assert done['assets'] == cold['assets'] and done['lots'] == cold['lots']
+    assert done['assets'][1073756583][3:] == ('Tongs', '1', '4027', '0', '63')
+    assert done['lots'][1073761151][3:7] == ('Listing', '2', '0', '2')
+    assert done['lots'][1073777957][3:7] == ('Lesson', '1', '5', '1')
+    assert previous == current[:len(previous)]
+    starts = []
+    for b, at in ((first, 480575), (second, 25345)):
+        log = rows(b)
+        i, = [j for j, v in enumerate(log) if int(v[0]) == at and v[1:5] == ['recipe', '530', 'try', 'Dagger']]
+        lo = [int(v[3]) for v in log[:i] if v[1] == 'stamp'][-1]
+        hi = next(int(v[3]) for v in log[i+1:] if v[1] == 'stamp')
+        stamp, = [x for x in current if lo<=x<=hi]
+        starts.append(stamp)
+    assert starts == [previous[-1], current[len(previous)]] and starts[0]<first['book']['saved']<starts[1]
+    result = trace(p)
+    old = [v for v in result['attempts'] if v['boot'] == 1][-1]
+    new = next(v for v in result['attempts'] if v['boot'] == 2)
+    assert (old['state'], new['state']) == ('open', 'end') and 'output' not in old
+    assert old['tool'] == new['tool'] == 1073756583 and old['startUses'] == new['startUses'] == 63
+    assert old['before'] == new['before'] == new['consumed'] == {1073761151:2, 1073777957:1}
+    assert new['endUses'] == 62 and new['output'] == 1073756187 and new['after'] == {}
+    assert any(v[1:8] == ['made', '530', '1073756187', 'Dagger', '1', '3922', 'Sample'] for v in rows(second))
+    assert follow_miner(data) == data['miningCut'] and data['miningCut']['reason'] == 'reconcile'
+    assert cuts(p)['gaps'] == [(1, '530', 'open production', ['1073756583'], None),
+                              (1, '530', 'no closing input snapshot', 'IronIngot', 3)]
+    assert allocate(p)['gaps'] == [(1, 'unresolved production')]
+    return dict(cutStarts=len(previous), allStarts=len(current), savedStarts=starts,
+                missingClosure = True, usesAtCut=63, usesAfterNewWork=62, restored=3)
+
+
+def shelf_room(data):
+    """A failed peer order and later shop room are different observations."""
+    from check_window import orders
+    b = data['boots'][2]
+    lines = rows(b)
+    first, nine, last = calendar(b)
+    assert (first['item'], first['payments'], nine['item'], nine['payments']) == (1073776609, 1, 1073777054, 1)
+    original = calendar(data['boots'][1])[-1]
+    assert original['item'] == first['item'] and original['ceilingMs'] == 0 and original['protectedMs'] == 49833.346
+    assert first['opened']-original['opened']<300*10**7 and first['protectedMs'] == 60000
+    assert (last['item'], last['quantity'], last['ask'], last['payments']) == (1073777086, 6, 6, 0)
+    shop = [v for v in lines if v[1:3] == ['shop', '65610']][0]
+    assert shop[5:7] == ['2691', '3267']
+    bids = [v for v in lines if v[1:4] == ['bid', '521', '65610'] and v[5] == '1073777086']
+    assert [int(v[0]) for v in bids] == [22880, 101103, 217948]
+    assert all(v[7:10] == ['6', '0', 'insufficientRoom'] for v in bids)
+    assert [(v[0], v[8], v[9]) for v in lines if v[1:4] == ['ironorder', 'after', '65610']] == [
+        ('143584', '61', '65'), ('250021', '59', '65')]
+    assert 217948 < last['published'] < 250021 < last['published']+60000
+    coords = {(int(v[9]), int(v[10])) for v in lines if v[1:3] == ['state', '521'] and int(v[0])>250021}
+    assert coords == {(2665, 3253)}
+    calls = [v for v in orders(b, True)['calls'] if v['buyer'] == 530 and v['owner'] == 521 and v['opened'] == last['opened']]
+    assert [(v['ms'], v['inWindow'], v['result']) for v in calls] == [
+        (250020, False, 'alreadyHeld'), (301591, True, 'noPlanAfterEmpty'), (303212, True, 'noPlanAfterEmpty')]
+    assert all(v['steps'] == [('begin', 3), ('basic', 3), ('unmixed', 0)] for v in calls[1:])
+    assert sum(v[5] for v in b['book']['people']['530']['live'] if v[1] == 'Training') == 60
+    assert any(v[1:6] == ['cash', '530', 'refused', 'Training', '65610'] and v[8:10] == ['3', '15'] for v in lines)
+    assert any(v[1:6] == ['cash', '530', 'after', 'Practice', '65603'] and v[7:10] == ['Shovel', '1', '12'] for v in lines)
+    assert [v[3:6] for v in lines if v[1:3] == ['made', '530'] and v[7] == 'Smelt'] == [
+        ['1073758025', 'IronIngot', '2'], ['1073758029', 'IronIngot', '1']]
+    assert [v[4:7] for v in lines if v[1:4] == ['input', '530', 'try'] and int(v[0]) == 417600] == [
+        ['1073758025', 'IronIngot', '2'], ['1073758029', 'IronIngot', '1']]
+    assert any(v[1:8] == ['made', '530', '1073758030', 'Dagger', '1', '3922', 'Craft'] for v in lines)
+    assert [v[4:6] for v in lines if v[1:4] == ['swing', '530', '1073757386'] and v[10] == 'False'] == [
+        [str(n), str(n-1)] for n in range(50, 40, -1)]
+    return dict(postings=1, roomBefore=4, roomLater=6, contact=0, peerComparisons=2,
+                cappedSpend = 60, openMsCeiling=last['ceilingMs'])
+
+
+def renewal_check(base):
+    from hashlib import sha256
+    import gzip
+    from check_walks import analyze
+    from check_work_pair import audit_path, verify
+    from check_trade_audit import audit
+    from check_cycle import mining, through_save
+    from check_provenance import renewal_tickets
+
+    def load(num, digest):
+        name = base / ('lw%d.json.gz' % num)
+        assert sha256(gzip.decompress(name.read_bytes())).hexdigest() == digest
+        m = read(name)
+        assert m['source'] == '7b74a44446eca7ac7f577572cd5ec6bc08b8dd0f'
+        assert m['dataTree'] == 'e18b28be45cae4ae2166545a12609f943df58495'
+        verify(m)
+        return m
+
+    a = load(235, '47d1060724cee88c68c3a2248bc9c24e38412d5d882d4b64035142aa416c1db9')
+    b = load(236, 'c31ae922cffe3b2fe5223903bc42195b0ff129ec29a3e8cd27412073ed76008a')
+    assert a['success'] and not b['success'] and b['failure'] == 'KeyError'
+    assert len(a['boots']) == 9 and len(b['boots']) == 3 and 'workPair' not in b
+    for k in ['deferSale', 'coldGap', 'ironInputs']:
+        assert a[k]['logic'] == b[k]['logic']
+    assert {k:v for k, v in a['args'].items() if k != 'label'} == {k:v for k, v in b['args'].items() if k != 'label'}
+    result = {}
+    for m in (a, b):
+        walks = analyze(m)
+        assert all(v['complete'] for v in walks)
+        n = sum((v['totals'] for v in walks), Counter())
+        result[m['args']['label']] = dict(passed=n['passed'], verified=n['verified'])
+    for label, p in list(paths(a))+[('stopped', b)]:
+        checked = audit_path(p)
+        if label == 'stopped':
+            assert set(checked['gaps']) == {'stock', 'smith'}
+        else:
+            assert not checked['gaps'] and not p['boots'][-1]['save']
+        t = audit(p)
+        assert not t['unplaced']
+        ore = [x for w in t['stages'] for x in w['ironOrder']['receipts'] if x['actor'] == 521]
+        assert all(x['liquid'] == x['units'] == x['fill'] and x['surplus'] == 0 for x in ore)
+        miner = mining(p)
+        saved = through_save(p)['boots']
+        assert not miner['gaps'] and not renewal_tickets([v['book']['people']['521'] for v in saved], miner)
+        tool, = miner['tools']
+        assert tool['gold'] == 12 and tool['product'] == 'Shovel'
+        end = miner['statements'][-1]
+        inputs = checked['consumedBySmith']
+        used = Counter()
+        paid = 0
+        for project in inputs['attempts']:
+            peer = sum(v['consumed'] for v in project['inputs'] if v['source'] == 'peer')
+            used[project['product']] += peer
+            if peer and project['settlement']:
+                paid += project['settlement']['paid']
+        result[label] = (miner['charged'], tool['misses'], tool['left'], miner['chargesInSales'],
+                         sum(x['fill'] for x in ore), inputs['acquired']['peer'], used['WoodenKiteShield'],
+                         used['Dagger'], paid, end['cash'], end['bank'], end['netEarned'])
+    assert result['control'] == (22, 34, 28, 11, 10, 8, 7, 1, 21, 988, 18, 6)
+    assert result['prepared'] == (35, 47, 15, 18, 14, 17, 15, 1, 42, 988, 31, 19)
+    assert result['stopped'] == (27, 30, 23, 23, 6, 38, 32, 6, 84, 1007, 25, 32)
+    return dict(audit=result, damaged=reject_prepared(a), cold=recovered(a), input=retained_input(a),
+                late = delayed_customer(b), interruption=saved_attempt(b), unsold=shelf_room(b),
+                safeClosures = 1, qualified=0, enrolled=2)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--renewal']:
+        assert __debug__ and 2 <= len(sys.argv) <= 3
+        print(json.dumps(renewal_check(Path(sys.argv[2] if len(sys.argv) == 3 else 'docs/living-world/evidence'))))
+        sys.exit(0)
     if sys.argv[1:2] == ['--choice']:
         assert len(sys.argv) == 3
         print(json.dumps(guided(read(sys.argv[2]))))

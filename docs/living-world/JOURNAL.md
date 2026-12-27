@@ -1345,3 +1345,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 00:35 UTC · M1-68 · Can the worker renew after a failed opportunity
 
 [M1-68](MINING.md#m1-68--can-the-worker-renew-after-a-failed-opportunity). Predeclared two ordinary enrollments with the occupational choice fixed. Immediate service and at most one controlled return. Keep every failure. M1-68. Check the exclusive lab and existing receipts before lw235, then assess it before lw236. One attempt each. No reroll or pressure exception. If interrupted retain all cuts and follow the first break.
+
+## 2026-12-27 01:57 UTC · M1-69 · A late sale and an interrupted workshop
+
+[M1-69](MINING.md#m1-69--a-late-sale-and-an-interrupted-workshop). lw235 banked and recovered the same eight, never depleted the tool (+6/+19g). lw236 sold 44 for +32g. G2 missing project closure correctly stopped at G3. Missing arm lookup then failed the cold reader. One safe closure, zero complete renewals. Keep the full denominator. M1-69. Both lives closed to further work. Fix the cold-reader dispatch for an unsplit return path, verify the original holds on receipts and request the design checkpoint before another ordinary series. No replay, guard or gameplay change.
