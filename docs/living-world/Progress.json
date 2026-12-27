@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T18:03:19Z",
-  "resume": "Run the single registered lw295 Tinker visit under Iron-33. Preserve all failures. No new community start or cap tuning.",
+  "updated": "2026-12-27T18:14:02Z",
+  "resume": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run the single registered lw295 Tinker visit under Iron-33. Preserve all failures. No new community start or cap tuning.",
+      "next": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
       "reports": [
         "E1",
         "E2",
@@ -380,7 +380,8 @@
         "Iron-30",
         "Iron-31",
         "Iron-32",
-        "Iron-33"
+        "Iron-33",
+        "Iron-34"
       ]
     },
     {
@@ -1033,7 +1034,8 @@
         "Iron-30",
         "Iron-31",
         "Iron-32",
-        "Iron-33"
+        "Iron-33",
+        "Iron-34"
       ]
     },
     "professionLivelihoods": {
@@ -1235,7 +1237,8 @@
         "Iron-30",
         "Iron-31",
         "Iron-32",
-        "Iron-33"
+        "Iron-33",
+        "Iron-34"
       ]
     },
     "residentExchange": {
@@ -1352,7 +1355,8 @@
         "Iron-30",
         "Iron-31",
         "Iron-32",
-        "Iron-33"
+        "Iron-33",
+        "Iron-34"
       ]
     },
     "residentHomeVendors": {
@@ -1457,7 +1461,8 @@
         "HE2e",
         "M1-83",
         "M1-84",
-        "M1-85"
+        "M1-85",
+        "Iron-34"
       ]
     },
     "regressionSuites": {
@@ -1989,9 +1994,9 @@
       "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
-        "study": "M1-49",
-        "prior": "M1-36",
-        "fourActorProgress": "lw212 69 verified steps, 2 paid shop visits with release. Last 3 to 4 includes 21 steps, 3 claims and 2 releases. Four terminal outcomes unknown. No pressure change.",
+        "study": "Iron-32",
+        "prior": "M1-49",
+        "fourActorProgress": "lw294 84 confirmed steps. 5 acquisitions, 4 releases and 24 steps in the final interval. All 4 terminal claims unresolved.",
         "approvalToContinue": false
       }
     },
@@ -2176,7 +2181,8 @@
           "Iron-30",
           "Iron-31",
           "Iron-32",
-          "Iron-33"
+          "Iron-33",
+          "Iron-34"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2206,6 +2212,15 @@
           "savedWork": 0,
           "repeats": false,
           "ordinaryVerdict": "unexposed"
+        },
+        "customer": {
+          "id": "lw295",
+          "counter": "Tinker",
+          "client": true,
+          "selection": "direct refusal, review cancelled, classic paid",
+          "paid": 8,
+          "room": 0,
+          "ordinary": false
         }
       }
     },
@@ -2424,7 +2439,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run the single registered lw295 Tinker visit under Iron-33. Preserve all failures. No new community start or cap tuning.",
+      "next": "Obtain the combined pilot review through Scout. Preserve the P14 stop, all receipts and actual role mix. Identify the first unproved ordinary interaction and any shared blocker from existing records before proposing another enrollment. No reroll, cap tuning or wider adoption.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8948,6 +8963,24 @@
       "run": "lw295",
       "data": "aa997a85c1952fa308fd27dc8d7236f1f725f832",
       "scope": "directed sterile player, no residents",
+      "release": false
+    },
+    "Iron-34": {
+      "utc": "2026-12-27T18:14:02Z",
+      "summary": "One paid pick and one retained",
+      "receipts": [
+        "lw295.json.gz"
+      ],
+      "candidate": "12716563",
+      "directed": true,
+      "ordinary": false,
+      "client": "ClassicUO",
+      "settlements": 1,
+      "earnedProduction": false,
+      "propertyCuts": 74,
+      "missingChecks": 129,
+      "stockFilled": 0,
+      "paidSurplus": 8,
       "release": false
     }
   }

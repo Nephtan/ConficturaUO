@@ -20,12 +20,12 @@ def same(a, b, keys):
         assert a[k] == b[k], (a["stage"], b["stage"], k, a[k], b[k])
 
 
-def state(cells):
+def state(cells, roles=shops):
     r = row(names, cells)
     assert r["event"] == "state" and r["kind"] == "Local"
     assert r["normal"] == 7200*second and r["special"] == 900*second
     assert 0 < r["last"] <= r["local"] and 0 <= r["stock"] <= r["limit"]
-    assert r["role"] in shops and r["map"] == 1 and 0 < r["shop"] != r["player"]
+    assert r["role"] in roles and r["map"] == 1 and 0 < r["shop"] != r["player"]
     assert 0 <= r["accept"] <= r["tables"] and r["lines"] >= 0
     assert r["stacks"] in (0, 1) and (r["item"] > 0) == (r["units"] > 0) == bool(r["stacks"])
     assert r["live"] in ("True", "False") and r["gold"] >= 0

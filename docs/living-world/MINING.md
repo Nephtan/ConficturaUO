@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-32](ECONOMY.md#iron-32--umbra-stopped-before-the-miner-reached-the-seller) closes the ordinary start on P14 at 41.709 s. Zero work saves. No reroll, exception or economic verdict. The next verification is player choice under shared terms.
+**Current checkpoint · 27 December 2026.** [Iron-34](ECONOMY.md#iron-34--one-paid-pick-and-one-retained) documents the directed ClassicUO pass. The ordinary Umbra start stopped under P14 before the miner reached a shop. Keep it closed. Do not reroll or change the cap, roster, or safeguards. The combined pilot lacks ordinary exposure.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

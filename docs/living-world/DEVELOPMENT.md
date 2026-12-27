@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-32](ECONOMY.md#iron-32--umbra-stopped-before-the-miner-reached-the-seller) closes the ordinary start on P14 at 41.709 s. Zero work saves. No reroll, exception or economic verdict. The next verification is player choice under shared terms.
+**Current checkpoint · 27 December 2026.** [Iron-34](ECONOMY.md#iron-34--one-paid-pick-and-one-retained) documents the directed ClassicUO pass. The ordinary Umbra start stopped under P14 before the miner reached a shop. Keep it closed. Do not reroll or change the cap, roster, or safeguards. The combined pilot lacks ordinary exposure.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

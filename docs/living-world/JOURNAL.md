@@ -1697,3 +1697,7 @@ One observed community, valid P14 at 41.709 s, G1 admission only. Eight claims, 
 ## 2026-12-27 18:03 UTC · Iron-33 · A real choice at the Tinker
 
 Registered lw295, same candidate Data, sterile ClassicUO Tinker, full shelf and one discretionary place. Check conflicts in direct Sell, bag review and classic bag, two saves and cold custody. Preflight 1,267 CLI boundaries, both script overlays and lw263 regression passed. No gameplay edit, change to the stopped town or adoption.
+
+## 2026-12-27 18:14 UTC · Iron-34 · One paid pick and one retained
+
+lw295 ClassicUO Britain Tinker pass on 12716563, same Data as lw294. All three customer views retained the 1g and 8g choices under one place. Native over-limit pair refused intact, default review cancelled after both individual checks. After cold login classic bag sold only the 50-use pick, 108→116g, one surplus spent, 1/1 stock unchanged. No second offer. Same worn pick and 116g at final read. Two cursor witnesses, 74 reconciled cuts, 129 omissions rejected. Earlier lw203 unknown cut remains. Test lab released. Ordinary exposure still absent.

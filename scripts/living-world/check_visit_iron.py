@@ -6,7 +6,7 @@ from check_scale import read
 from check_visit_market import client_records, state, same, catalog, second
 
 
-def lift_history(boot, cuts, history, bag, snapshots, single, bounds):
+def lift_history(boot, cuts, history, bag, snapshots, single, bounds, expected=None):
     """Validate the actual handoff separately from pulse sampling and from payment."""
     entries = deque(t.split("\t") for t in boot.get("lift", []))
     i = boot["index"]
@@ -47,8 +47,9 @@ def lift_history(boot, cuts, history, bag, snapshots, single, bounds):
             returns.append(sum(held.values()))
             pending = None
     assert pending is None and carrying is None
-    if single or boot.get("lift"):
-        expected = ([22, 9], [9], []) if single else ([21], [8], [])
+    if expected is not None or single or boot.get("lift"):
+        if expected is None:
+            expected = ([22, 9], [9], []) if single else ([21], [8], [])
         assert not bounds and returns == expected[i], returns
     print("returned stacks by total units", returns, "held samples", len(cursors))
     return cursors

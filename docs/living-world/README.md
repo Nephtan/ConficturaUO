@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-32](ECONOMY.md#iron-32--umbra-stopped-before-the-miner-reached-the-seller) closes the ordinary start on P14 at 41.709 s. Zero work saves. No reroll, exception or economic verdict. The next verification is player choice under shared terms.
+**Current checkpoint · 27 December 2026.** [Iron-34](ECONOMY.md#iron-34--one-paid-pick-and-one-retained) documents the directed ClassicUO pass. The ordinary Umbra start stopped under P14 before the miner reached a shop. Keep it closed. Do not reroll or change the cap, roster, or safeguards. The combined pilot lacks ordinary exposure.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
