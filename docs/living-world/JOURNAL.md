@@ -1617,3 +1617,7 @@ lw276 failed before startup. lw277 after changing collection type passed exactly
 ## 2026-12-27 16:38 UTC · Iron-13 · One tool and two native saves
 
 lw278 adds the tinker to existing sterile two-cut verification. Probe-only compile passed 120 core and 6,765 runtime inputs. No change to gameplay, settings, migration or residents.
+
+## 2026-12-27 16:41 UTC · Iron-14 · Sold out across cold starts
+
+lw278 sold-out counter and customer matched at eight cuts. Prepared legacy 1 active + 1 hidden. Original iron allowances and both generations reconciled, lab released. Next bound spending before stable interests.
