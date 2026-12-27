@@ -1609,3 +1609,7 @@ Pilot exposed six additional conditional inversions/ties at the lower authored t
 ## 2026-12-27 16:30 UTC · Iron-11 · Common shelves before new demand
 
 Bounded lw276 registration against lw275. Approved by scope, no new cohort. Guard replay passed 1,214 checks and lw274/275. Do not award migration, buying or play from this pilot.
+
+## 2026-12-27 16:35 UTC · Iron-12 · Wider availability at ordinary prices
+
+lw276 failed before startup. lw277 after changing collection type passed exactly 252 added, 612 existing and 1,056 excluded. Seven changed seller keys, unchanged payments. No new starts. Role persistence and capacity still open.

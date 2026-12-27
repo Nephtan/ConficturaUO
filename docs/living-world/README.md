@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-7](ECONOMY.md#iron-7--verified-wear-and-the-catalog-handoff) closes the directed price and wear comparisons. Next are the approved common catalog and finite demand steps. [Mixed-batch rules](MINING.md#m1-123--prospective-mixed-production) apply prospectively. Keep P13/P14 absolute.
+**Current checkpoint · 27 December 2026.** [Iron-12](ECONOMY.md#iron-12--wider-availability-at-ordinary-prices) records 864 visible eligible shelves at 192 placements. Verify cold continuity, finite activity-linked demand and human and resident service before further play. M1-122 remains 0/2.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T16:30:30Z",
-  "resume": "Iron-11. Compare six common retail rosters in lw276 against lw275. Follow with persistence, finite purchases and ordinary parity. No new miners or pressure exceptions.",
+  "updated": "2026-12-27T16:35:16Z",
+  "resume": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-11. Compare six common retail rosters in lw276 against lw275. Follow with persistence, finite purchases and ordinary parity. No new miners or pressure exceptions.",
+      "next": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
       "reports": [
         "E1",
         "E2",
@@ -358,7 +358,8 @@
         "Iron-8",
         "Iron-9",
         "Iron-10",
-        "Iron-11"
+        "Iron-11",
+        "Iron-12"
       ]
     },
     {
@@ -989,7 +990,8 @@
         "Iron-8",
         "Iron-9",
         "Iron-10",
-        "Iron-11"
+        "Iron-11",
+        "Iron-12"
       ]
     },
     "professionLivelihoods": {
@@ -1169,7 +1171,8 @@
         "Iron-8",
         "Iron-9",
         "Iron-10",
-        "Iron-11"
+        "Iron-11",
+        "Iron-12"
       ]
     },
     "residentExchange": {
@@ -1264,7 +1267,8 @@
         "Iron-8",
         "Iron-9",
         "Iron-10",
-        "Iron-11"
+        "Iron-11",
+        "Iron-12"
       ]
     },
     "residentHomeVendors": {
@@ -2066,7 +2070,8 @@
           "Iron-8",
           "Iron-9",
           "Iron-10",
-          "Iron-11"
+          "Iron-11",
+          "Iron-12"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2289,7 +2294,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-11. Compare six common retail rosters in lw276 against lw275. Follow with persistence, finite purchases and ordinary parity. No new miners or pressure exceptions.",
+      "next": "Iron-12. Cold-test the new role and depleted stock. Then prove finite shared purchases, modest activity-linked restock, terms and equivalent native human and resident settlement. Retain M1 results and P13/P14.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8400,6 +8405,25 @@
         "discounted deficit-only iron",
         "worn paid surplus consumes capacity without fresh credit"
       ],
+      "release": false
+    },
+    "Iron-12": {
+      "utc": "2026-12-27T16:35:16Z",
+      "summary": "Wider availability at ordinary prices",
+      "receipts": [
+        "lw276.json.gz",
+        "lw277.json.gz"
+      ],
+      "failedStartup": "lw276",
+      "matched": "lw275",
+      "accepted": "lw277",
+      "newUnits": 252,
+      "retained": 612,
+      "standing": 431,
+      "transactions": 30,
+      "firstChanged": 7,
+      "priceChanges": 0,
+      "clients": false,
       "release": false
     }
   }

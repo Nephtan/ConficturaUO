@@ -344,22 +344,8 @@ namespace Server.Mobiles
 
             // Lowest ordinary shelf prices in StoreSalesList. Use the same local
             // discount and whole-gold rounding as GenericBuyInfo, never a remote quote.
-            int retail;
-            if (product == typeof(Pickaxe))
-                retail = 22;
-            else if (product == typeof(Shovel))
-                retail = 12;
-            else if (product == typeof(Tongs))
-                retail = 13;
-            else if (product == typeof(SmithHammer) || product == typeof(Dagger) || product == typeof(AssassinSpike))
-                retail = 21;
-            else if (product == typeof(IronIngot) || product == typeof(IronOre))
-                retail = RSIngotsMain.IronPrice;
-            else if (product == typeof(WoodenKiteShield))
-                retail = 70;
-            else if (product == typeof(MetalShield))
-                retail = 121;
-            else
+            int retail = CommonStock.Retail(product);
+            if (retail == 0)
                 return price;
 
             int scalar = Counter.GetPriceScalar();

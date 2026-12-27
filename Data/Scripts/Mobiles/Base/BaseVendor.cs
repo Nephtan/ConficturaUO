@@ -356,7 +356,12 @@ namespace Server.Mobiles
             if (restore)
                 m_AbsentStock = ShopCatalog.Load(this, SBInfos, reader, version, ref m_LastRestock);
             else
+            {
                 InitSBInfo();
+                if (reader == null && Map != null && Map != Map.Internal && ShopCatalog.Applies(this) &&
+                    !MyServerSettings.SoldResource())
+                    CommonStock.Complete(SBInfos, ShelfLimit);
+            }
 
             Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             m_ArmorBuyInfo.Clear();
