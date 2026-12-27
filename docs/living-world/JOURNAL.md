@@ -1621,3 +1621,7 @@ lw278 adds the tinker to existing sterile two-cut verification. Probe-only compi
 ## 2026-12-27 16:41 UTC · Iron-14 · Sold out across cold starts
 
 lw278 sold-out counter and customer matched at eight cuts. Prepared legacy 1 active + 1 hidden. Original iron allowances and both generations reconciled, lab released. Next bound spending before stable interests.
+
+## 2026-12-27 16:45 UTC · Iron-15 · Shared limits before new interests
+
+Registered lw279 current and bounded buying comparison, 27 witnessed pairs plus wear and discount. Empty synthetic only, no expansion. Guard 1,223 checks, lint 120/6,765 inputs.

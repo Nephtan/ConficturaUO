@@ -1,0 +1,169 @@
+// Empty server comparison. Repeat the first already witnessed ordinary bid in each role.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using FactionTown = Server.Factions.Town;
+
+namespace LW
+{
+    public static partial class PriceCases
+    {
+        private static Item Parcel(PlayerMobile seller, GenericBuyInfo line, int units, bool worn)
+        {
+            Item item = line.GetEntity() as Item;
+            Require(item != null && item.GetType() == line.Type && item.Amount == 1 &&
+                (units == 1 || item.Stackable), "parcel type");
+            item.Amount = units;
+            if (worn)
+                ((IUsesRemaining)item).UsesRemaining = 1;
+            Require(seller.AddToBackpack(item) && item.Parent == seller.Backpack &&
+                item.Amount == units && !item.Deleted, "parcel custody");
+            return item;
+        }
+
+        private static void Sell(Trip trip, PlayerMobile seller, string step, Item item)
+        {
+            BaseVendor shop = trip.Seller;
+            int count = item.Amount, serial = item.Serial.Value;
+            Require(item.Parent == seller.Backpack && shop.AtCounter(seller) && shop.CheckVendorAccess(seller) &&
+                item.GetType() == trip.Line.Type && !item.Deleted, "sale access");
+            int cash = GoldInPack(seller), start = trip.Line.Amount;
+            shop.VendorSell(seller);
+            int quote = TownTrade.Offer(shop, seller, item, count);
+            int plain = 0;
+            foreach (IShopSellInfo line in shop.GetSellInfo())
+                plain = Math.Max(plain, ((GenericSellInfo)line).PlainWorkshopQuote(trip.Line.Type, 0));
+            int charges = item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0;
+            bool replied = shop.OnSellItems(seller, new List<SellItemResponse> { new SellItemResponse(item, count) });
+            int left = item.Deleted ? 0 : item.Amount;
+            Require(trip.Opened == shop.LastRestock && (left == 0 || item.Parent == seller.Backpack) &&
+                (left == 0 || left == count) && (left == count ? GoldInPack(seller) == cash :
+                replied && GoldInPack(seller) - cash == quote && quote > 0), "cash and custody");
+            Write("order", step, trip.Key, trip.Line.Type.Name, shop.Serial.Value, seller.Serial.Value,
+                serial, count, left, charges, trip.Line.MaxAmount, start, trip.Line.Amount, quote, plain,
+                cash, GoldInPack(seller), replied ? 1 : 0, trip.Opened.Ticks);
+        }
+
+        private static void Counter(int key, Type type)
+        {
+            BaseVendor shop = Open(key, Map.Sosaria, 2688);
+            GenericBuyInfo row = Find(shop, type);
+            Require(row != null && row.Amount == row.MaxAmount && Interest(shop, type), "known shop");
+            Trip trip = new Trip { Seller = shop, Buyer = shop, Person = Customer(0, shop, false),
+                Opened = shop.LastRestock, Line = row, Key = key };
+            PlayerMobile supplier = Customer(0, shop, false);
+            PlayerMobile rival = Customer(0, shop, false);
+            Item waiting = Parcel(rival, row, 1, false);
+            // An earlier quote grants no reservation.
+            shop.VendorSell(rival);
+            int prior = TownTrade.Offer(shop, rival, waiting, 1);
+            Require(prior > 0, "first rival quote");
+            Write("held", key, type.Name, rival.Serial.Value, waiting.Serial.Value, prior, row.Amount);
+            for (int remaining = row.MaxAmount; remaining > 0;)
+            {
+                int units = type == typeof(IronIngot) || type == typeof(IronOre) ? Math.Min(10, remaining) : 1;
+                Item parcel = Parcel(supplier, row, units, false);
+                Sell(trip, supplier, "full", parcel);
+                Require(parcel.Deleted && row.Amount == row.MaxAmount, "surplus payment");
+                remaining -= units;
+            }
+            Sell(trip, rival, "rival", waiting);
+            Purchase(trip, type);
+            Write("buy", key, type.Name, trip.Person.Serial.Value, trip.Tool.Serial.Value, trip.Coins,
+                trip.Paid, trip.Line.Amount);
+            Sell(trip, trip.Person, "fill", trip.Tool);
+            Require(trip.Tool.Deleted && trip.Line.Amount == trip.Stock, "restore one");
+            Sell(trip, supplier, "again", Parcel(supplier, row, 1, false));
+            supplier.Delete();
+            rival.Delete();
+            Close(trip);
+        }
+
+        private static void Wear()
+        {
+            Trip trip = Buy(3, 3, typeof(Pickaxe), 0, false, Map.Sosaria);
+            Require(trip.Line.MaxAmount == 1 && trip.Line.Amount == 0, "empty tool shelf");
+            Write("buy", trip.Key, trip.Line.Type.Name, trip.Person.Serial.Value, trip.Tool.Serial.Value,
+                trip.Coins, trip.Paid, trip.Line.Amount);
+            ((IUsesRemaining)trip.Tool).UsesRemaining = 1;
+            Sell(trip, trip.Person, "last", trip.Tool);
+            Require(trip.Tool.Deleted && trip.Line.Amount == 0, "worn surplus");
+            PlayerMobile rival = Customer(0, trip.Seller, false);
+            Sell(trip, rival, "repeat", Parcel(rival, trip.Line, 1, true));
+            Sell(trip, trip.Person, "fresh", Parcel(trip.Person, trip.Line, 1, false));
+            Require(trip.Line.Amount == 1, "fresh tool fill");
+            rival.Delete();
+            Close(trip);
+        }
+
+        private static void Discount()
+        {
+            FactionTown town = FactionTown.Towns.Find(delegate(FactionTown t) { return t.Definition.Region == "Montor"; });
+            Require(town != null && town.Tax == 0, "default terms");
+            Region region = new Region(town.Definition.Region, Map.Lodor, 1000, new Rectangle2D(2685, 3272, 8, 8));
+            region.Register();
+            try
+            {
+                town.Tax = -30;
+                Trip trip = Buy(33, 33, typeof(IronIngot), 100, false, Map.Lodor);
+                Require(trip.Seller.IronOrder != null && !trip.Seller.IronOrder.Standing &&
+                    trip.Seller.IronOrder.Room == 1 && trip.Line.PriceScalar == 70, "real refill only");
+                Write("buy", trip.Key, trip.Line.Type.Name, trip.Person.Serial.Value, trip.Tool.Serial.Value,
+                    trip.Coins, trip.Paid, trip.Line.Amount);
+                Sell(trip, trip.Person, "discount", trip.Tool);
+                Require(trip.Tool.Deleted && trip.Line.Amount == trip.Stock, "filled discounted buy");
+                Close(trip);
+            }
+            finally
+            {
+                town.Tax = 0;
+                region.Unregister();
+            }
+        }
+
+        static partial void Pilot(string phase)
+        {
+            if (phase == "end")
+                Guard();
+            if (phase != "started")
+                return;
+            Guard();
+            Counter(2, typeof(Pickaxe));
+            Counter(1, typeof(Shovel));
+            Counter(1, typeof(Tongs));
+            Counter(4, typeof(SmithHammer));
+            Counter(17, typeof(Pickaxe));
+            Counter(19, typeof(Shovel));
+            Counter(18, typeof(IronOre));
+            Counter(34, typeof(Pickaxe));
+            Counter(36, typeof(Tongs));
+            Counter(33, typeof(SmithHammer));
+            Counter(35, typeof(IronIngot));
+            Counter(33, typeof(Dagger));
+            Counter(34, typeof(AssassinSpike));
+            Counter(33, typeof(WoodenKiteShield));
+            Counter(34, typeof(MetalShield));
+            Counter(51, typeof(Pickaxe));
+            Counter(52, typeof(Dagger));
+            Counter(49, typeof(AssassinSpike));
+            Counter(66, typeof(Pickaxe));
+            Counter(65, typeof(Tongs));
+            Counter(66, typeof(IronIngot));
+            Counter(65, typeof(Dagger));
+            Counter(68, typeof(AssassinSpike));
+            Counter(65, typeof(WoodenKiteShield));
+            Counter(67, typeof(MetalShield));
+            Counter(81, typeof(WoodenKiteShield));
+            Counter(81, typeof(MetalShield));
+            Wear();
+            Discount();
+            Write("done", Receipts.Count);
+            File.WriteAllLines("_lw/orders.tsv", Receipts.ToArray());
+        }
+    }
+}

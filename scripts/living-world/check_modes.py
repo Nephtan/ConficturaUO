@@ -401,6 +401,13 @@ def check():
     for bad in (stock[:-2], stock[2:] + stock[:2], stock + stock[:2], stock + ("--cold",)):
         assert accepts(*goods, *bad) is not True
     checks += 6
+    orders = tuple("OrderCases" if s == "PriceCases" else s for s in tools)
+    limits = tuple(a for name in lab.BUY_LIMITS for a in ("--overlay", name))
+    assert accepts(*orders) is True and accepts(*orders, *limits) is True
+    assert accepts(*goods, *limits) is not True
+    for bad in (limits[:-2], limits[2:] + limits[:2], stock, ("--world", "frozen"), ("--cold",), ("--people", "4")):
+        assert accepts(*orders, *bad) is not True
+    checks += 9
     for bad in (("--world", "frozen"), ("--cold",), ("--people", "4"), ("--overlay", lab.TOOL_QUOTES[0]),
                 ("--slots",), ("--periods", "2"), ("--source", "d08944ac"), ("--profile",), pilot[:-2], pilot + pilot):
         assert accepts(*goods, *bad) is not True

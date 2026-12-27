@@ -41,6 +41,10 @@ TOOL_QUOTES = PACK_CUSTODY + (SCRIPT + "Mobiles/Base/GenericSell.cs",)
 TOOL_CONDITION = (SCRIPT + "Mobiles/Base/GenericBuy.cs", SCRIPT + "Mobiles/Base/GenericSell.cs")
 GOODS_QUOTES = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopShortages.cs",)
 ROLE_STOCK = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopCatalog.cs", SCRIPT + "Mobiles/Base/StoreSalesList.cs")
+BUY_LIMITS = tuple(SCRIPT + path + ".cs" for path in (
+    "Custom/Inventory/VendorBagSale", "Mobiles/Base/BaseVendor", "Mobiles/Base/GenericSell",
+    "Mobiles/Base/ShopCatalog", "Mobiles/Base/ShopShortages", "Mobiles/Base/StoreSalesList",
+    "Mobiles/Civilized/Vendors/Blacksmith"))
 IRON_SCRIPTS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Custom/Shardfolk/TownTrade", "Mobiles/Base/BaseVendor",
     "Mobiles/Base/GenericSell", "Mobiles/Base/ShopShortages", "Mobiles/Civilized/Vendors/Blacksmith"))
@@ -326,9 +330,9 @@ def prepare(meta, args, predecessor=None):
         install(meta, "CatalogCases")
         install(meta, "RoleSave")
         env["LW_IRON_SAVE"] = "1"
-    elif args.probe == "PilotCases":
+    elif args.probe in ("PilotCases", "OrderCases"):
         install(meta, "PriceCases")
-        install(meta, "PilotCases")
+        install(meta, args.probe)
         env["LW_PILOT"] = "1"
     elif args.probe:
         install(meta, args.probe)
@@ -957,6 +961,9 @@ def launch(meta, args, env, index, write):
     if args.probe == "PilotCases":
         import pilot_cases
         event["goods"] = pilot_cases.collect(safe(folder / "goods.tsv"))
+    if args.probe == "OrderCases":
+        import order_cases
+        event["orders"] = order_cases.collect(safe(folder / "orders.tsv"))
     if args.probe == "CatalogCases":
         data = safe(folder / "catalog.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == 16 and all(re.fullmatch(
@@ -1244,7 +1251,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
-                                             "PriceCases", "PilotCases"])
+                                             "PriceCases", "PilotCases", "OrderCases"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1516,11 +1523,12 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "dual" and args.slots and
                 not args.people and not args.profile and not args.compare and not args.color_audit and
                 args.periods == 1 and not args.other_reader, "Zero resident vendor inventory only")
-    if args.probe in ("PriceCases", "PilotCases"):
+    if args.probe in ("PriceCases", "PilotCases", "OrderCases"):
+        overlays = {"PriceCases": ((), TOOL_QUOTES, TOOL_CONDITION),
+                    "PilotCases": ((), GOODS_QUOTES, ROLE_STOCK), "OrderCases": ((), BUY_LIMITS)}
         require(args.world == "empty" and args.seconds == 12 and args.cpu == "six" and args.arch == "x86"
                 and args.periods == 1 and args.source == "HEAD" and args.keep_register and __debug__
-                and tuple(args.overlay) in (((), TOOL_QUOTES, TOOL_CONDITION) if args.probe == "PriceCases"
-                                            else ((), GOODS_QUOTES, ROLE_STOCK))
+                and tuple(args.overlay) in overlays[args.probe]
                 and not any((args.cold, args.slots, args.people, args.profile, args.compare,
                              args.color_audit, args.reuse_register, args.other_reader, args.queue_audit, args.layout)),
                 "Sterile tool exchange only")
