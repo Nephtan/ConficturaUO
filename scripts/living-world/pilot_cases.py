@@ -60,6 +60,19 @@ def replay(path):
     assert not b.get("forced") and not b["save"] and b["configuration"]["matched"] == 91
     health(b)
     stock, attempts = parse(b["goods"])
+    if "bids" in b:
+        cash = 0
+        for i, (row, price) in enumerate(zip(b["bids"], (8, 1, 1, 5, 1, 17), strict=True)):
+            key, name, *values = row.split("\t")
+            key = int(key)
+            shop, seller, item, initial, closing, first, last, quote, coins, end, deleted, reply = map(int, values)
+            s = stock[0, key, name]
+            assert roles[(key-1)//16] == roles[i] and s.visible and initial == closing == s.amount == s.limit
+            assert 0 < shop != seller > 0 and item > 0 and coins == 500 and reply in (0, 1)
+            assert first == s.buyers*initial and first-last == deleted == s.buyers
+            assert end-coins == quote == s.buyers*price and (not deleted or reply)
+            cash += quote
+        print("Full-shelf sales to the six previous nonbuyers", cash)
     limits = Counter()
     for (market, key, name), row in stock.items():
         assert row.listings <= 1 and row.buyers <= 1 and row.amount <= row.limit
@@ -144,9 +157,43 @@ def supply(before, after):
           "different first sellers", sum(a[k].seller != b[k].seller for k in a))
 
 
+def interests(before, after):
+    old, stock, a = before
+    new, common, b = after
+    assert not old["edits"] and list(new["edits"]) == ["Data/Scripts/Mobiles/Base/StoreSalesList.cs"]
+    assert dict(new["args"], label=old["args"]["label"], overlay=[]) == old["args"]
+    assert old["dataTree"] == new["dataTree"] and old["probes"] == new["probes"]
+    earlier, _ = parse(read(Path(__file__).resolve().parents[2] /
+                            "docs/living-world/evidence/lw277.json.gz")["boots"][0]["goods"])
+    assert stock == earlier
+    added = Counter()
+    for key, x in stock.items():
+        m, k, product = key
+        role = roles[(k-1)//16]
+        if x.buyers or product not in books[role]:
+            assert common[key] == x
+            continue
+        expected, = {s.offer for (_, i, n), s in stock.items() if
+                     (roles[(i-1)//16], n) == (role, product) and s.buyers}
+        assert common[key] == x._replace(buyers=1, offer=expected)
+        added[role] += 1
+    assert sum(added.values()) == 433
+    for key, x in a.items():
+        y = b[key]
+        assert x and y and (x.paid, x.credited, x.after-x.before) == (y.paid, y.credited, 1)
+        assert y.deleted and y.after-y.before == 1 and y.credited < y.paid
+    for x, y in zip(old["boots"][0]["bids"], new["boots"][0]["bids"], strict=True):
+        assert x.split("\t")[:2] == y.split("\t")[:2]
+        assert (x.split("\t")[-2], y.split("\t")[-2]) == ("0", "1")
+    print("Additional standing interests", dict(added), "prior and new limits",
+          [sum(t.limit for t in s.values() if t.buyers) for s in (stock, common)])
+
+
 def compare(before, after):
     old, stock, a = before
     new, common, b = after
+    if "bids" in old["boots"][0]:
+        return interests(before, after)
     if old["edits"]:
         return supply(before, after)
     assert stock == common and old["probes"] == new["probes"] and old["dataTree"] == new["dataTree"]

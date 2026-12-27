@@ -398,6 +398,10 @@ def check():
     checks += 2
     stock = tuple(a for name in lab.ROLE_STOCK for a in ("--overlay", name))
     assert accepts(*goods, *stock) is True and accepts(*tools, *stock) is not True
+    terms = ("--overlay", lab.ROLE_BIDS[0])
+    assert accepts(*goods, *terms) is True and accepts(*tools, *terms) is not True
+    assert accepts(*goods, *terms, "--cold") is not True
+    checks += 3
     for bad in (stock[:-2], stock[2:] + stock[:2], stock + stock[:2], stock + ("--cold",)):
         assert accepts(*goods, *bad) is not True
     checks += 6

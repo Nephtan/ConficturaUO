@@ -5,6 +5,7 @@ using System.IO;
 using Server;
 using Server.Items;
 using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
 using FactionTown = Server.Factions.Town;
 
 namespace LW
@@ -63,6 +64,34 @@ namespace LW
                 Basket(kind, keys[i], keys[i], Products[i], skill, map);
         }
 
+        // One originally absent common bid per role, full shelf, no employee or resident privilege.
+        private static void Bid(List<string> rows, int key, Type product)
+        {
+            BaseVendor shop = Open(key, Map.Sosaria, 2688);
+            PlayerMobile seller = Customer(0, shop, false);
+            GenericBuyInfo shelf = Find(shop, product);
+            Require(shelf != null && shelf.Amount == shelf.MaxAmount, "opening stock");
+            int start = shelf.Amount;
+            DateTime opened = shop.LastRestock;
+            Item item = (Item)shelf.GetEntity();
+            Require(item.GetType() == product && item.Amount == 1 && seller.AddToBackpack(item) &&
+                item.Parent == seller.Backpack, "prepared single");
+            shop.VendorSell(seller);
+            ShopShortages.PurchaseOrder order = shop.OrderFor(product);
+            int before = order == null ? 0 : order.Remaining;
+            int quote = TownTrade.Offer(shop, seller, item, 1);
+            int coins = GoldInPack(seller);
+            bool reply = shop.OnSellItems(seller, new List<SellItemResponse> { new SellItemResponse(item, 1) });
+            Require(opened == shop.LastRestock && shelf.Amount == start &&
+                (item.Deleted ? reply && quote > 0 : item.Parent == seller.Backpack && quote == 0) &&
+                GoldInPack(seller) - coins == quote, "whole sale terms");
+            rows.Add(String.Join("\t", new object[] { key, product.Name, shop.Serial.Value, seller.Serial.Value,
+                item.Serial.Value, start, shelf.Amount, before, order == null ? 0 : order.Remaining, quote, coins,
+                GoldInPack(seller), item.Deleted ? 1 : 0, reply ? 1 : 0 }));
+            seller.Delete();
+            shop.Delete();
+        }
+
         private static void Goods()
         {
             // Separate the ordinary population from an isolated tax sensitivity.
@@ -91,6 +120,14 @@ namespace LW
             }
             Write("done", Receipts.Count);
             File.WriteAllLines("_lw/goods.tsv", Receipts.ToArray());
+            List<string> orders = new List<string>();
+            Bid(orders, 1, typeof(Pickaxe));
+            Bid(orders, 17, typeof(IronOre));
+            Bid(orders, 33, typeof(IronIngot));
+            Bid(orders, 49, typeof(Dagger));
+            Bid(orders, 65, typeof(IronIngot));
+            Bid(orders, 82, typeof(WoodenKiteShield));
+            File.WriteAllLines("_lw/bids.tsv", orders.ToArray());
         }
 
         static partial void Pilot(string phase)

@@ -1641,3 +1641,7 @@ lw281 passed server packet and custody regressions, due loss of interest only. l
 ## 2026-12-27 17:00 UTC · Iron-19 · Exact zero and competing purchases
 
 lw282 v5 native two-generation proof. Worn and shovel balances 0 and 2 in eight cuts, four gold paid on smaller basket, five malformed limits refused. Distinct-priced options need attention in the planned player check.
+
+## 2026-12-27 17:02 UTC · Iron-20 · Dependable bids within existing trades
+
+Registered lw283/284 for stable bids at existing role lines. Capped control first with new paid/refused witnesses. Guard 1,226 checks and 120 + 6,765 input lint. New shared capacity is a material risk, not proof of demand.

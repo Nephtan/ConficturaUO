@@ -41,6 +41,7 @@ TOOL_QUOTES = PACK_CUSTODY + (SCRIPT + "Mobiles/Base/GenericSell.cs",)
 TOOL_CONDITION = (SCRIPT + "Mobiles/Base/GenericBuy.cs", SCRIPT + "Mobiles/Base/GenericSell.cs")
 GOODS_QUOTES = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopShortages.cs",)
 ROLE_STOCK = TOOL_QUOTES + (SCRIPT + "Mobiles/Base/ShopCatalog.cs", SCRIPT + "Mobiles/Base/StoreSalesList.cs")
+ROLE_BIDS = (SCRIPT + "Mobiles/Base/StoreSalesList.cs",)
 BUY_LIMITS = tuple(SCRIPT + path + ".cs" for path in (
     "Custom/Inventory/VendorBagSale", "Mobiles/Base/BaseVendor", "Mobiles/Base/GenericSell",
     "Mobiles/Base/ShopCatalog", "Mobiles/Base/ShopShortages", "Mobiles/Base/StoreSalesList",
@@ -973,6 +974,10 @@ def launch(meta, args, env, index, write):
     if args.probe == "PilotCases":
         import pilot_cases
         event["goods"] = pilot_cases.collect(safe(folder / "goods.tsv"))
+        bids = safe(folder / "bids.tsv").read_text("utf-8-sig").splitlines()
+        require(len(bids) == 6 and all(re.fullmatch(r"[0-9]+\t[A-Za-z]+(?:\t[0-9]{1,10}){12}", row)
+                                        for row in bids), "Common buyer receipts")
+        event["bids"] = bids
     if args.probe == "OrderCases":
         import order_cases
         event["orders"] = order_cases.collect(safe(folder / "orders.tsv"))
@@ -1537,7 +1542,7 @@ def main():
                 args.periods == 1 and not args.other_reader, "Zero resident vendor inventory only")
     if args.probe in ("PriceCases", "PilotCases", "OrderCases"):
         overlays = {"PriceCases": ((), TOOL_QUOTES, TOOL_CONDITION),
-                    "PilotCases": ((), GOODS_QUOTES, ROLE_STOCK), "OrderCases": ((), BUY_LIMITS)}
+                    "PilotCases": ((), GOODS_QUOTES, ROLE_STOCK, ROLE_BIDS), "OrderCases": ((), BUY_LIMITS)}
         require(args.world == "empty" and args.seconds == 12 and args.cpu == "six" and args.arch == "x86"
                 and args.periods == 1 and args.source == "HEAD" and args.keep_register and __debug__
                 and tuple(args.overlay) in overlays[args.probe]

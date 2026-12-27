@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T17:00:10Z",
-  "resume": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
+  "updated": "2026-12-27T17:02:17Z",
+  "resume": "Iron-20. Run lw283/284 on the same draws, script hashes and settings. Separate stable interest, finite effective room and public use. No new cohort.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
+      "next": "Iron-20. Run lw283/284 on the same draws, script hashes and settings. Separate stable interest, finite effective room and public use. No new cohort.",
       "reports": [
         "E1",
         "E2",
@@ -366,7 +366,8 @@
         "Iron-16",
         "Iron-17",
         "Iron-18",
-        "Iron-19"
+        "Iron-19",
+        "Iron-20"
       ]
     },
     {
@@ -1005,7 +1006,8 @@
         "Iron-16",
         "Iron-17",
         "Iron-18",
-        "Iron-19"
+        "Iron-19",
+        "Iron-20"
       ]
     },
     "professionLivelihoods": {
@@ -1193,7 +1195,8 @@
         "Iron-16",
         "Iron-17",
         "Iron-18",
-        "Iron-19"
+        "Iron-19",
+        "Iron-20"
       ]
     },
     "residentExchange": {
@@ -1296,7 +1299,8 @@
         "Iron-16",
         "Iron-17",
         "Iron-18",
-        "Iron-19"
+        "Iron-19",
+        "Iron-20"
       ]
     },
     "residentHomeVendors": {
@@ -2106,7 +2110,8 @@
           "Iron-16",
           "Iron-17",
           "Iron-18",
-          "Iron-19"
+          "Iron-19",
+          "Iron-20"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2329,7 +2334,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-19. Stabilize only existing professional interests under the proved limits. Test changes to refresh separately, then address distinct-priced alternatives and both normal checkout paths. No expanded resource toggle or new enrollment.",
+      "next": "Iron-20. Run lw283/284 on the same draws, script hashes and settings. Separate stable interest, finite effective room and public use. No new cohort.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -8616,6 +8621,22 @@
       "invalid": 5,
       "playerGap": "Different prices hidden by serial-based preview",
       "customerClient": false,
+      "release": false
+    },
+    "Iron-20": {
+      "utc": "2026-12-27T17:02:17Z",
+      "summary": "Dependable bids within existing trades",
+      "receipts": [],
+      "planned": [
+        "lw283",
+        "lw284"
+      ],
+      "withinRole": 864,
+      "initialInterests": 431,
+      "projectedAdditionalCapacity": 5336,
+      "candidateFiles": [
+        "Data/Scripts/Mobiles/Base/StoreSalesList.cs"
+      ],
       "release": false
     }
   }
