@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T19:58:42Z",
-  "resume": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
+  "updated": "2026-12-27T20:14:56Z",
+  "resume": "Review P14-B with the independent reviewer and designer before any acceptance. No new enrollment, lab, policy or roster change. Preserve unconditional P13/P14 and all original results.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
+      "next": "Review P14-B with the independent reviewer and designer before any acceptance. No new enrollment, lab, policy or roster change. Preserve unconditional P13/P14 and all original results.",
       "reports": [
         "E1",
         "E2",
@@ -384,7 +384,8 @@
         "Iron-34",
         "Iron-35",
         "Iron-36",
-        "P14-A"
+        "P14-A",
+        "P14-B"
       ]
     },
     {
@@ -1246,7 +1247,8 @@
         "Iron-34",
         "Iron-35",
         "Iron-36",
-        "P14-A"
+        "P14-A",
+        "P14-B"
       ]
     },
     "residentExchange": {
@@ -1607,7 +1609,8 @@
         "M1-121",
         "M1-122",
         "Iron-36",
-        "P14-A"
+        "P14-A",
+        "P14-B"
       ]
     },
     "restoreRollback": {
@@ -2017,7 +2020,7 @@
         "decision": "offline development and verification approved only",
         "enrollmentHeld": true,
         "policyChanged": false,
-        "study": "P14-A"
+        "study": "P14-B"
       }
     },
     "milestones": {
@@ -2465,7 +2468,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Implement and challenge the offline P14 proposal first. Submit the exact candidate and prefix replays to both reviewers. No activation, roster change or fresh starts.",
+      "next": "Review P14-B with the independent reviewer and designer before any acceptance. No new enrollment, lab, policy or roster change. Preserve unconditional P13/P14 and all original results.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9091,6 +9094,71 @@
       "candidate": "offline only",
       "prior": "Iron-36",
       "authorized": "19:53 UTC",
+      "live": false,
+      "release": false
+    },
+    "P14-B": {
+      "utc": "2026-12-27T20:14:56Z",
+      "summary": "Offline reservation replay",
+      "receipts": [],
+      "base": "2e1def56cc35395abff7edbb27e4915190b88f1d",
+      "offline": true,
+      "controls": {
+        "clear": 10,
+        "watch": 9,
+        "stop": 59,
+        "deleted": 116,
+        "duplicated": 116
+      },
+      "replays": {
+        "unsupported": [
+          44,
+          45,
+          46,
+          71,
+          121,
+          159,
+          186
+        ],
+        "alarm": [
+          181,
+          192,
+          212,
+          218,
+          294
+        ],
+        "saved": [
+          187,
+          190,
+          191,
+          205,
+          206,
+          219,
+          220,
+          221,
+          225,
+          235,
+          236,
+          241,
+          242,
+          243,
+          267,
+          268
+        ],
+        "incomplete": [
+          213
+        ],
+        "savedPulses": 1507,
+        "savedHolds": 3251,
+        "walking": 14,
+        "arrived": 5,
+        "unproved": 1,
+        "missingIndependentOwner": true,
+        "historicalOverrides": 0
+      },
+      "LF_SHA256": "bceba2906315eeff7c84fe80826a025b52bc506e471c282cd1e02d5d0120e69b",
+      "reviewPending": true,
+      "rulesChanged": false,
       "live": false,
       "release": false
     }

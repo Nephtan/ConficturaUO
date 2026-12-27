@@ -1717,3 +1717,7 @@ All new enrollments held. Await Jeremy’s separate P14 decision through Scout b
 ## 2026-12-27 19:58 UTC · P14-A · Prove progress before changing the alarm
 
 Jeremy approved development and verification of the reservation safeguard only. Predeclare offline controls and prefix replays, both independent reviews required before acceptance. Preserve all prior pressure stops, market candidate and pending roster question. No lab launch.
+
+## 2026-12-27 20:14 UTC · P14-B · Offline reservation replay
+
+Offline only. 78 named controls and 232 individual corruptions matched. Preserved all 12 original growth stops. Reverse join found 14 moving, five arrived and one unproved holder across the five detailed alarms. lw294 530 had only 341 ms on that new claim. All 16 saved comparison periods lack the current intent witness too. Nine have no additional flag. Reject adoption pending adversarial review and prospective evidence. No new lab or gameplay.

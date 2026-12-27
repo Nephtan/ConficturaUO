@@ -117,9 +117,12 @@ def window(events, edges, point, at, destination, expired):
     return "samePath"
 
 
-def period(log, complete):
+def period(log, complete, on_flush=None):
     """Rebuild each lifetime from the edges. Census and public travel events are independent checks."""
-    initial = {int(v[2]) for v in log if v[1] == "state" and v[3] == "opening"}
+    # A prospective observer may see only the already published prefix.
+    start = visits = 0
+    opening = log if on_flush is None else log[:next(i for i, r in enumerate(log) if r[1] == "flush")]
+    initial = {int(v[2]) for v in opening if v[1] == "state" and v[3] == "opening"}
     assert len(initial) == 4
     current, trips, calls, held, clocks = {}, {}, {}, {}, {}
     active, totals, echoes = [], Counter(), Counter()
@@ -127,6 +130,13 @@ def period(log, complete):
     cut = 0
     for pos, v in enumerate(log):
         ms, kind = int(v[0]), v[1]
+        if kind == "flush" and on_flush is not None:
+            assert not calls and not held
+            assert all(echoes[k] == totals["leg/"+k] for k in ("start", "arrived", "no-route", "interrupted"))
+            assert echoes["walk"] == totals["passed"]
+            on_flush(log[start:pos+1], current, active, trips, service[visits:])
+            visits = len(service)
+            start = pos+1
         if kind == "state":
             clocks[int(v[2])] = ints(v[8:12])
         if kind == "queues":
@@ -184,6 +194,8 @@ def period(log, complete):
             if stage in ("claim", "renew"):
                 prev = log[pos-1]
                 assert prev[1:4] == ["lease", str(who), stage] and int(prev[4]) == len(current)
+                if on_flush is not None:
+                    assert segment.arrival is None, "renewed after arrival"
                 segment.until = until
                 segment.counts[stage] += 1
             elif stage == "held":
@@ -202,6 +214,8 @@ def period(log, complete):
                           segment.dest == ints(v[5:9]))
                 calls[who] = dict(actor=who, ms=ms, epoch=int(v[4]), at=ints(v[5:9]), site=v[9], need=v[10],
                                   link=segment.n if linked else None, payments=[])
+                if on_flush is not None:
+                    calls[who]["begin"] = pos-start+1
             else:
                 call = calls.pop(who)
                 assert (call["site"], call["need"]) == tuple(v[9:11]) and v[-1] in ("none", "outcome")
@@ -209,6 +223,8 @@ def period(log, complete):
                             call["at"] == ints(v[5:9]))
                 if call["link"] is not None:
                     active[call["link"]].visits.append(len(service))
+                if on_flush is not None:
+                    call["finish"] = pos-start
                 service.append(call)
             continue
         if kind == "cash":
