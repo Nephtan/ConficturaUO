@@ -1729,3 +1729,7 @@ Reproduced eight P14-B counterexamples, including both reviewers’ findings. Al
 ## 2026-12-27 20:31 UTC · P14-D · Separate closed circuits from pressure
 
 Both reviewers supported the P14-C fixes and a separate behavior warning. Offline proposal implements that distinction. 99 expectations and 232 single-row mutations matched. All historical stops retained. One recurring lw219 itinerary, no pressure inference. Clock gaps 0–9 ms are not publication proof. No lab, guard, policy, roster or gameplay change.
+
+## 2026-12-27 20:34 UTC · P14-D publication recheck
+
+Existing process reports match Town flushes and queue samples by ordinal and kind in 21 streams (1,603 observations). lw213 mismatch retained. No filesystem visibility bound, pressure change or launch. The lab is released.

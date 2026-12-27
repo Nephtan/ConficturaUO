@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T20:31:14Z",
+  "updated": "2026-12-27T20:34:41Z",
   "resume": "P14-D offline findings sent for coordination. Hold all launches and safeguard changes. Original P13/P14 and all earlier stops remain binding. Next evidence requires a separately scoped passive owner/publication/cost check under the old stops. Tinker roster decision remains separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -9249,7 +9249,19 @@
         "adoption decision"
       ],
       "live": false,
-      "release": false
+      "release": false,
+      "publicationRecheck": {
+        "streams": 21,
+        "pulses": 1587,
+        "ends": 16,
+        "lw213": {
+          "reports": 95,
+          "flushes": 95,
+          "queueLines": 93
+        },
+        "liveReadProven": false,
+        "pairedByOrdinal": true
+      }
     }
   }
 }

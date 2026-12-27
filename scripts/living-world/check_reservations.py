@@ -626,14 +626,22 @@ def history():
         assert len(w.pulses) == len(q) and w.stop[2] == "missing current identity witness"
         assert all(len(r["missing"]) == r["count"] for r in w.pulses)
         assert alarms == [(i, s) for i, p in enumerate(w.pulses) for s in p["alarms"]]
+        # Session.Report appends the process sample after Town.Census returns.
+        # These clocks have different origins. Compare ordered publications,
+        # not equal timestamps or an inferred filesystem visibility delay.
+        log = [line.split("\t") for line in lines]
+        seals = [r for r in log if r[1] == "flush"]
+        reports = [r for r in b["rows"] if r["kind"] in ("pulse", "end")]
+        assert b["rows"][0]["kind"] == "started" and len(reports) == len(seals)
+        assert all(r["healthy"] == "True" and not r["clients"] and r["residents"] == 4 for r in reports)
+        assert [r["kind"] for r in reports] == ["end" if s[-1] == "True" else "pulse" for s in seals]
         if number == 213:
             assert d["stop"] == "Growth of queue" and w.invalid == "counter mismatch"
+            assert (len(q), len(seals), len(reports)) == (93, 95, 95)
             outcomes["incomplete"] += 1
             print(number, "STOP mismatched streams", len(q))
             continue
         assert w.invalid is None
-        log = [line.split("\t") for line in lines]
-        seals = [r for r in log if r[1] == "flush"]
         assert len(seals) == len(q)
         for seal, counter in zip(seals, q):
             timing[seal[-1]][int(seal[0])-counter[0]] += 1
@@ -687,6 +695,7 @@ def history():
     assert surveys == {"disconnected movement": 5, "expired or invalid term": 3, NO_STEP: 1}
     assert (outcomes["cut/walking"], outcomes["cut/arrived"], outcomes["cut/"+NO_STEP]) == (14, 5, 1)
     assert (outcomes["saved pulses"], outcomes["saved holds"], outcomes["saved/no further fault"]) == (1507, 3251, 9)
+    assert (sum(timing["False"].values()), sum(timing["True"].values())) == (1587, 16)
     print("Additional diagnostics across all saved surveys", dict(surveys), "bank periods", sorted(banks))
     print("Recorded flush minus counter in ms, terminal and regular", timing)
     print("Matched streams excluding incomplete lw213", dict(events))
