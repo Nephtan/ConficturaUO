@@ -1565,3 +1565,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 15:51 UTC · Iron-1 · Ordinary tool exchange
 
 Registered a sterile shared merchant control. Static compile passed for 120 core and 6,764 script inputs. CLI bounds passed 1,186 checks. Scout relayed confirmation of strict M1 and the paid mixed shield. No criterion or enrollment change.
+
+## 2026-12-27 15:54 UTC · Iron-2 · Match the tax counter before checkout
+
+lw269 runtime failed at PriceCases.Purchase during prepared tax sensitivity. No certified trades. Separate the gates and observe both facets before settlement. Retain raw failure.

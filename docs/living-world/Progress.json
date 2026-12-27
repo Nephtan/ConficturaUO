@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T15:51:20Z",
-  "resume": "Iron-1. Run the closed tool control, check each transfer twice and correct only demonstrated risks. Prior M1 counts locked. One lab, expanded resource retail off, P13/P14 unchanged.",
+  "updated": "2026-12-27T15:54:06Z",
+  "resume": "Iron-2. Rerun the repaired sterile control once as lw270. Update future mixed-stack acceptance separately at this checkpoint. No gameplay change, enrollment or guard changes.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-1. Run the closed tool control, check each transfer twice and correct only demonstrated risks. Prior M1 counts locked. One lab, expanded resource retail off, P13/P14 unchanged.",
+      "next": "Iron-2. Rerun the repaired sterile control once as lw270. Update future mixed-stack acceptance separately at this checkpoint. No gameplay change, enrollment or guard changes.",
       "reports": [
         "E1",
         "E2",
@@ -347,7 +347,8 @@
         "M1-120",
         "M1-121",
         "M1-122",
-        "Iron-1"
+        "Iron-1",
+        "Iron-2"
       ]
     },
     {
@@ -967,7 +968,8 @@
         "M1-120",
         "M1-121",
         "M1-122",
-        "Iron-1"
+        "Iron-1",
+        "Iron-2"
       ]
     },
     "professionLivelihoods": {
@@ -1136,7 +1138,8 @@
         "M1-120",
         "M1-121",
         "M1-122",
-        "Iron-1"
+        "Iron-1",
+        "Iron-2"
       ]
     },
     "residentExchange": {
@@ -1220,7 +1223,8 @@
         "M1-120",
         "M1-121",
         "M1-122",
-        "Iron-1"
+        "Iron-1",
+        "Iron-2"
       ]
     },
     "residentHomeVendors": {
@@ -2012,7 +2016,8 @@
         "tinker": "After verification, favor replacing adventurer with tinker for a matched four-person contrast. Verify actual kit, input choice and customer. No extra enrollment by this proposal.",
         "results": [
           "M1-122",
-          "Iron-1"
+          "Iron-1",
+          "Iron-2"
         ],
         "adopted": false,
         "mixedLineage": "Independent review confirms at least four post-renewal ingots in a paid shield. M1-122 stays 0/2. Prospective criterion awaits Jeremy."
@@ -8153,6 +8158,18 @@
       "settlement": "preregistered",
       "baselineGameplay": "9fbde00b",
       "guardChecks": 1186,
+      "release": false
+    },
+    "Iron-2": {
+      "utc": "2026-12-27T15:54:06Z",
+      "summary": "Match the tax counter before checkout",
+      "receipts": [
+        "lw269.json.gz"
+      ],
+      "certified": 0,
+      "reason": "Tax visible retail, end missing",
+      "baseline": "56add5a6",
+      "failureRaw": "7b682b8dd90ff7d9b344921d16844cd58af39996bbb4f4a5a39e6aeed4a3ea4b",
       "release": false
     }
   }

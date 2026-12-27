@@ -178,8 +178,10 @@ namespace LW
             PlayerMobile p = trip.Person;
             shop.VendorBuy(p);
             GenericBuyInfo row = Find(shop, type);
-            Require(row != null && row.Amount > 0 && row.PriceScalar == shop.GetPriceScalar() &&
-                shop.LastRestock == trip.Opened && p.Backpack.FindItemByType(type) == null, "visible retail");
+            Require(row != null && row.Amount > 0, "stock " + trip.Key + " " + type.Name);
+            Require(row.PriceScalar == shop.GetPriceScalar(), "scalar " + trip.Key + " " + row.PriceScalar);
+            Require(shop.LastRestock == trip.Opened, "refresh " + trip.Key);
+            Require(p.Backpack.FindItemByType(type) == null, "prior tool " + trip.Key);
             trip.Line = row;
             trip.Stock = row.Amount;
             trip.Coins = GoldInPack(p);
@@ -310,14 +312,30 @@ namespace LW
             {
                 Require(FactionTown.FromRegion(Region.Find(new Point3D(2688, 3275, 0), Map.Lodor)) == town,
                     "native tax region");
-                foreach (int value in new int[] { -30, 50 })
+                // Placement on another facet can rebuild a different catalog even for the same seed.
+                int counter = 0, other = 0;
+                for (int key = 1; key <= 64; ++key)
+                {
+                    if (key > 16 && key <= 48)
+                        continue;
+                    BaseVendor local = Open(key, Map.Lodor, 2688);
+                    GenericBuyInfo row = Find(local, typeof(Pickaxe));
+                    bool bid = Interest(local, typeof(Pickaxe));
+                    Write("local", key, row == null ? 0 : row.BasePrice, row == null ? 0 : row.Amount, bid ? 1 : 0);
+                    if (row != null && key <= 16 && bid && counter == 0)
+                        counter = key;
+                    if (row != null && key > 48 && other == 0)
+                        other = key;
+                    local.Delete();
+                }
+                foreach (int value in new int[] { 0, -30, 50 })
                 {
                     town.Tax = value;
                     Write("tax", "value", value);
-                    int counter = First[0, 0];
-                    Basket(value < 0 ? "low" : "high", counter, counter, typeof(Pickaxe), 100, Map.Lodor);
+                    Basket(value < 0 ? "low" : value > 0 ? "high" : "neutral",
+                        counter, counter, typeof(Pickaxe), 100, Map.Lodor);
                     if (value < 0)
-                        Basket("crosslow", Retail[3, 0], counter, typeof(Pickaxe), 100, Map.Lodor);
+                        Basket("crosslow", other, counter, typeof(Pickaxe), 100, Map.Lodor);
                 }
             }
             finally

@@ -6,18 +6,25 @@ import sys
 
 roles = ("Tinker", "Miner", "Blacksmith", "Weaponsmith")
 products = ("Pickaxe", "Shovel", "Tongs", "SmithHammer")
-kinds = ("plain", "first", "again", "last", "worn", "guild", "cross", "missing", "low", "high", "crosslow", "mine")
+kinds = ("plain", "first", "again", "last", "worn", "guild", "cross", "missing", "mine")
+local = ("neutral", "low", "high", "crosslow")
+kinds += local
 Trade = namedtuple("Trade", "kind seller buyer tool serial skill rate price scalar paid initial uses ore quote "
                    "credited coins prior end start debited closing before after reply deleted plain hits maximum")
 
 
 def verify(lines):
     assert __debug__ and 258 <= len(lines) <= 450 and lines[-1] == "done\t%d" % (len(lines) - 1)
-    census, trades, absent, taxes = {}, [], [], []
+    census, trades, absent, taxes, lodor = {}, [], [], [], {}
     for line in lines[:-1]:
         assert len(line) <= 250 and line.isascii()
         fields = line.split("\t")
         tag = fields[0]
+        if tag == "local":
+            assert len(fields) == 5 and all(re.fullmatch("[0-9]{1,5}", x) for x in fields[1:])
+            assert int(fields[1]) == len(lodor) + (1 if len(lodor) < 16 else 33) and fields[4] in ("0", "1")
+            lodor[int(fields[1])] = tuple(map(int, fields[2:]))
+            continue
         if tag == "tax":
             assert len(fields) == 3 and fields[1] in ("value", "absent", "restored")
             assert re.fullmatch("-?[0-9]{1,3}", fields[2])
@@ -40,8 +47,8 @@ def verify(lines):
         assert len(fields) == 29 and fields[1] in kinds
         assert all(re.fullmatch("[0-9]{1,10}", x) for x in fields[5:])
         trades.append(Trade(fields[1], int(fields[2]), int(fields[3]), fields[4], *map(int, fields[5:])))
-    assert len(census) == 256 and len(taxes) in (1, 3)
-    return census, trades, absent, taxes
+    assert len(census) == 256 and (len(taxes), len(lodor)) in ((1, 0), (4, 32))
+    return census, trades, absent, taxes, lodor
 
 
 def collect(path):
@@ -52,8 +59,8 @@ def collect(path):
 
 
 def audit(lines):
-    census, trades, absent, taxes = verify(lines)
-    assert taxes in ([("absent", 0)], [("value", -30), ("value", 50), ("restored", 0)])
+    census, trades, absent, taxes, lodor = verify(lines)
+    assert taxes in ([("absent", 0)], [("value", 0), ("value", -30), ("value", 50), ("restored", 0)])
     print("counters by role and tool, retail/buy/both")
     for r, role in enumerate(roles):
         counts = []
@@ -83,7 +90,9 @@ def audit(lines):
                 previous.seller, previous.buyer, previous.tool, previous.end, previous.closing)
         else:
             assert t.coins == 500
-        if t.scalar == 100 and t.kind != "again":
+        if t.kind in local:
+            assert lodor[t.seller][:2] == (t.price, t.start) and lodor[t.buyer][2] == t.deleted
+        elif t.kind != "again":
             assert census[t.seller, t.tool][:2] == (t.price, t.start)
             assert census[t.buyer, t.tool][2] == t.deleted
         assert t.uses == (1 if t.kind == "last" else t.initial) or t.kind == "mine"
