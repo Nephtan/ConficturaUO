@@ -1393,3 +1393,7 @@ de355257, lw213. Sixteen deferrals, five plus one paid against room for six. One
 ## 2026-12-27 05:05 UTC · M1-80 · Seven unsold after two successful orders
 
 [M1-80](MINING.md#m1-80--seven-unsold-after-two-successful-orders). Two safe closures, one earned renewal only with a prepared return. No second chain. lw243 had +15g, nine shovel uses, seven held, no further mining or sales. A real 7+2 consideration preceded a banked sample, with no observed plain shield bid. M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.
+
+## 2026-12-27 05:15 UTC · M1-81 · Which customer can still pay for a shield
+
+[M1-81](MINING.md#m1-81--which-customer-can-still-pay-for-a-shield). Reconstructed all six payments and the failed spike. Five shields depended on Armorer 65609. It lost shield interest across two recorded cold openings at unchanged clocks, with unknown terms in lw243. M1-81. Verify only the witnessed Armorer demand dependency with the existing v4 catalog, sterile controls then matched no-resident saves if eligible. No mining starts. Keep the economic choice pending and M1-78 closed. No changes to native prices, refresh rules, pressure or approval gates.

@@ -1,5 +1,6 @@
 """Offline reconstruction of M1-78. A sibling can demonstrate capability, never independence."""
 from collections import Counter
+from fractions import Fraction
 from hashlib import sha256
 from pathlib import Path
 import gzip
@@ -24,6 +25,50 @@ RECEIPTS = {
     242: "2ca6966d63ee2d047077c8641e7ec9e7295fdd4040739b112b059f583a4fe46a",
     243: "9b6bd0aeeb8c36c3c486c3bb93cd194047b0f505d09edf84a6d032fe4dd05c03",
 }
+
+
+def customers(proof, work, cold, expected):
+    """Separate the smith's realized trade, tools, consumption and practice losses."""
+    inputs = proof["consumedBySmith"]
+    assert not inputs["gaps"]
+    sales, outgoing = [], Counter()
+    for project in proof["projects"]:
+        ticket = project.get("sale")
+        if not ticket or ticket["kind"] != "Sale":
+            continue
+        assert project["product"] == "WoodenKiteShield" and project["classification"] == "Craft"
+        serial = str(project["output"])
+        paid, = [v for v in rows(work[project["boot"]]) if v[1:5] == ["cash", "530", "after", "Sale"]
+                 and v[6] == serial]
+        assert (ticket["shop"], ticket["paid"]) == (int(paid[5]), int(paid[9]))
+        sales.append((ticket["shop"], ticket["paid"], project["fromPeer"]))
+    for b in work:
+        for row in rows(b):
+            if row[1:4] == ["cash", "530", "after"]:
+                outgoing[row[4]] += int(row[9])
+    listings = sum(t["gold"] for t in proof["transfers"] if t["seller"] == 521)
+    assert outgoing["Sale"] == sum(x[1] for x in sales)
+    assert outgoing["Practice"] == 13 + 12
+    net = outgoing["Sale"] + outgoing["Recovery"] - outgoing["Practice"] - outgoing["Training"] - listings
+    assert net == proof["throughLastSave"][530]["cashNet"] == expected
+    if expected == -85:
+        assert sales == [(65610, 21, 8), (65609, 21, 7), (65609, 17, 8), (65609, 21, 7)]
+        assert (outgoing["Training"], outgoing["Recovery"], listings) == (120, 10, 30)
+        failed, sample = [p for p in inputs["attempts"] if p["boot"] == 3][:2]
+        assert not failed["completed"] and failed["wearUnits"] == sample["wearUnits"] == 1
+        assert sample["completed"] == 1073756257 and not sample["settlement"]
+        assert cold["assets"][1073756257][:2] == ("530", "bank")
+        assert cold["lots"][1073756257][3:6] == ("Sample", "1", "0")
+        # Physical allocation is not a second debit. The paid lot still carries the 2g after failure.
+        debits = [(x["consumed"], x["basis"]) for p in (failed, sample)
+                  for x in p["inputs"] if x["item"] == 1073756543]
+        assert debits == [(3, Fraction(1, 2)), (1, Fraction(1, 2))]
+        frame = next(f for f in samples(rows(work[3])) if 82074 < f["ms"] < 87483)
+        assert frame["lots"][1073756543][3:6] == ("Listing", "1", "2")
+    elif expected == -43:
+        assert sales == [(65609, 17, 8), (65609, 21, 8)]
+        assert (outgoing["Training"], outgoing["Recovery"], listings) == (55, 17, 18)
+    return sales
 
 
 def enrollment(trial):
@@ -73,7 +118,10 @@ def enrollment(trial):
         assert project["consumed"] == {1073756403: 2, 1073756405: 1} and project["classification"] == "Sample"
         assert project["output"] == 1073756535 and not project.get("sale")
         assert (project["tool"], project["startUses"], project["endUses"]) == (1073756406, 48, 47)
+    expected = -43 if trial["args"]["label"] == "lw243" else (-85 if work[3]["prepared"] else -36)
+    buyers = customers(proof, work, cold, expected)
     return dict(held=held, net=net["netEarned"], peer=bought, copper=copper, filled=fill, surplus=beyond,
+                shieldPayments=buyers,
                 prior=sorted(leftovers), charges=m["charged"], notices=published)
 
 

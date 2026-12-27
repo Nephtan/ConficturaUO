@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T05:05:26Z",
-  "resume": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
+  "updated": "2026-12-27T05:15:38Z",
+  "resume": "M1-81. Verify only the witnessed Armorer demand dependency with the existing v4 catalog, sterile controls then matched no-resident saves if eligible. No mining starts. Keep the economic choice pending and M1-78 closed. No changes to native prices, refresh rules, pressure or approval gates.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
+      "next": "M1-81. Verify only the witnessed Armorer demand dependency with the existing v4 catalog, sterile controls then matched no-resident saves if eligible. No mining starts. Keep the economic choice pending and M1-78 closed. No changes to native prices, refresh rules, pressure or approval gates.",
       "reports": [
         "E1",
         "E2",
@@ -304,7 +304,8 @@
         "M1-77",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     {
@@ -881,7 +882,8 @@
         "M1-77",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     "professionLivelihoods": {
@@ -1012,7 +1014,8 @@
         "M1-77",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     "residentExchange": {
@@ -1071,7 +1074,8 @@
         "M1-77",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     "residentHomeVendors": {
@@ -1300,7 +1304,8 @@
         "M1-76",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     "restoreRollback": {
@@ -1439,7 +1444,8 @@
         "M1-76",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ]
     },
     "cleanShutdown": {
@@ -1974,7 +1980,8 @@
         "M1-77",
         "M1-78",
         "M1-79",
-        "M1-80"
+        "M1-80",
+        "M1-81"
       ],
       "exposure": {
         "admission": 6,
@@ -1985,7 +1992,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M1-80. Series closed 1/2, zero renewals on immediate paths. No unchanged starts, no claim of paid-remnant effect. Keep M1 active. Await Jeremy on expanding eligibility to a whole lot plus existing stock. Meanwhile check historical basis, failure and return custody and demand evidence offline, with all guards, costs and original failures retained. No adoption or live access.",
+      "next": "M1-81. Verify only the witnessed Armorer demand dependency with the existing v4 catalog, sterile controls then matched no-resident saves if eligible. No mining starts. Keep the economic choice pending and M1-78 closed. No changes to native prices, refresh rules, pressure or approval gates.",
       "confirmed": 1,
       "firstBreak": "lw235 ten beside a costed remnant after 35 charges. lw236 unresolved G2 attempt and unavailable G3 cold reader, plus outstanding six.",
       "pausedHypotheses": [
@@ -2757,6 +2764,15 @@
         "purchasedSingleExposure": 0,
         "eligibility": "unchanged, net draw requires owner review",
         "checker": "scripts/living-world/check_mining_orders.py"
+      },
+      "armorer": {
+        "state": "planned",
+        "role": "Armorer",
+        "count": 20,
+        "reason": "shield outlet bought five products made with 38 units from M1 miners",
+        "scope": "v4 on already served counter family only",
+        "starts": 0,
+        "study": "M1-81"
       }
     }
   },
@@ -6284,6 +6300,37 @@
       ],
       "noDataChange": true,
       "adopted": false
+    },
+    "M1-81": {
+      "utc": "2026-12-27T05:15:38Z",
+      "summary": "Which customer can still pay for a shield",
+      "receipts": [],
+      "inputs": [
+        "lw140",
+        "lw142",
+        "lw242",
+        "lw243"
+      ],
+      "shieldReceipts": [
+        {
+          "shop": 65609,
+          "pieces": 5,
+          "gold": 97,
+          "peer": 38,
+          "own": 2
+        },
+        {
+          "shop": 65610,
+          "pieces": 1,
+          "gold": 21,
+          "peer": 8
+        }
+      ],
+      "attributedMiss": false,
+      "changeInBuyRule": false,
+      "lossProof": 1073756543,
+      "marker": "retained unassigned 2g after failure",
+      "review": "Two distinct posts with mature 530 contacts, inventory valuation also affects sufficient lots. Keep conservative rule pending owner."
     }
   }
 }
