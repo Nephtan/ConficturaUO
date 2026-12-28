@@ -1,0 +1,184 @@
+// Disposable serialized state only. The iron transfer uses the paired ledger.
+// The post-craft split is prepared. No claims about manufacturing or demand.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class ResidentEconomy
+    {
+        internal static TradeBook FixtureLedger { get { return m_Book; } }
+    }
+
+    public static class ToolCarry
+    {
+        private const string Output = "_lw/tool-carry.tsv";
+        private static bool cold;
+
+        public static void Initialize()
+        {
+            string index = Environment.GetEnvironmentVariable("LW_INDEX");
+            cold = index == "1";
+            Require(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                (cold || index == "0") && Environment.GetEnvironmentVariable("LW_SAVE") == (cold ? "0" : "1") &&
+                !File.Exists(Output), "unexpected stage");
+            LW.Session.Observed += Observe;
+        }
+
+        private static void Require(bool success, string message)
+        {
+            if (!success)
+                throw new InvalidOperationException("Tool custody " + message);
+        }
+
+        private static ResidentMobile Actor(string key)
+        {
+            ResidentMobile found = null;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                if (p.Request != key)
+                    continue;
+                Require(found == null && body.NetState == null && body.Account == null && body.Alive &&
+                    body.Backpack.Parent == body && body.FindBankNoCreate().Parent == body &&
+                    (key == "seller" ? p.Job == "Miner" : ToolStock.Maker(p)), "identity");
+                found = body;
+            }
+            Require(found != null, "missing body");
+            return found;
+        }
+
+        private static void StartPurse(ResidentMobile m)
+        {
+            TradeBook book = ResidentEconomy.FixtureLedger;
+            ResidentRecord p = ResidentRegistry.ActiveProfile(m);
+            Require(book.Due(p) == 1000 && p.Transactions.Count == 0 && TownTrade.Balance(m) == 0 &&
+                book.Apply(p, book.GrantTicket(p), Deal.Grant, 0, 0, 1, 1000, 0, DateTime.UtcNow.Ticks,
+                delegate
+                {
+                    Gold cash = new Gold(1000);
+                    Require(ResidentEconomy.CanCarry(m, cash), "grant capacity");
+                    m.Backpack.DropItem(cash);
+                    return cash.Parent == m.Backpack;
+                }), "grant");
+        }
+
+        private static void Prepare()
+        {
+            Require(ResidentRegistry.Count == 0 && World.Mobiles.Count == 0, "sterile");
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(2683, 3269, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Require(ResidentRegistry.Create(staff, "Miner", "seller").StartsWith("Created."), "seller");
+                Require(ResidentRegistry.Create(staff, "tinker", "maker").StartsWith("Created."), "maker");
+                ResidentRegistry.Pause(true);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+
+            ResidentMobile seller = Actor("seller"), maker = Actor("maker");
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller), b = ResidentRegistry.ActiveProfile(maker);
+            StartPurse(seller);
+            StartPurse(maker);
+            maker.Backpack.DropItem(new TinkersTools(54));
+            IronIngot iron = new IronIngot(10);
+            seller.Backpack.DropItem(iron);
+            WorkLots.Record(seller, a, iron, "Smelt", 0);
+            // Known price references only. No NPC inventory or buyer in this empty world.
+            MerchantWork.Observe(new List<GenericBuyInfo> {
+                new GenericBuyInfo(typeof(TinkersTools), 7, 1, 0x1EBC, 0),
+                new GenericBuyInfo(typeof(SewingKit), 9, 1, 0x4C81, 0xB61) });
+            WorkshopOrders.PrepareTools(maker, b);
+            maker.WantedTool = typeof(SewingKit);
+            maker.WantedUntil = DateTime.UtcNow.AddMinutes(5);
+            WorkshopOrders.Order plan = WorkshopOrders.ForParcel(maker, b, typeof(IronIngot),
+                10, 10, new List<BaseVendor>());
+            Require(plan != null && plan.Stocking && plan.Recipe.ItemType == typeof(SewingKit), "eligible plan");
+            BandageDelivery move = BandageDelivery.Plan(maker, seller, iron, 10, 10);
+            TradeBook book = ResidentEconomy.FixtureLedger;
+            Require(move != null && book.Direct(b, maker.Serial, book.Next(b), a, seller.Serial, book.Next(a),
+                iron.Serial, 10, 10, DateTime.UtcNow.Ticks, move.Move) && !move.Move(), "one payment");
+            WorkshopOrders.Received(maker, plan, iron);
+            Require(plan.Inventory != null && plan.Inventory.Funding != null, "funded input");
+
+            // Set up two completed tools, one material loss and a paused goal
+            // between trigger and target. These are fixture states, not rolls.
+            for (int i = 0; i < 3; ++i)
+            {
+                b.WorkStarts.Add(DateTime.UtcNow.Ticks);
+                plan.StockUnits = iron.Amount;
+                iron.Consume(2);
+                --plan.Tool.UsesRemaining;
+                ToolShare charge = WorkshopOrders.DebitSupplies(maker, plan, i != 1);
+                Require(charge != null && charge.Value == 2, "basis");
+                if (i == 1)
+                    continue;
+                SewingKit kit = new SewingKit { UsesRemaining = 31 + i };
+                Container destination = i == 0 ? maker.Backpack : maker.FindBankNoCreate();
+                destination.DropItem(kit);
+                WorkLots.Record(maker, b, kit, "Craft", charge.Value, 0, charge);
+            }
+            maker.ToolBatch = null;
+            maker.WantedTool = null;
+            maker.WantedUntil = DateTime.MinValue;
+            b.Tools.LastAttempt = typeof(SewingKit).FullName;
+            WorkshopOrders.PrepareTools(maker, b);
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut != "started" && cut != "end" && cut != "saved")
+                return;
+            if (cut == "started" && !cold)
+                Prepare();
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 2, "activity");
+            ResidentMobile seller = Actor("seller"), maker = Actor("maker");
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller), b = ResidentRegistry.ActiveProfile(maker);
+            WorkLots.Validate(b);
+            Require(b.Tools != null && b.Tools.Goals.Count == 20 && b.Tools.Banked.Count == 1 && b.Lots.Count == 2 &&
+                b.Tools.LastAttempt == typeof(SewingKit).FullName && b.WorkStarts.Count == 3 &&
+                b.Tools.Find(typeof(SewingKit)).Target == 5 && b.Tools.Find(typeof(SewingKit)).Sales == 0 &&
+                a.Transactions.Count == 2 && b.Transactions.Count == 2 && a.Lots.Count == 0 && maker.ToolBatch == null &&
+                maker.WantedTool == null && TownTrade.Balance(seller) == 1010 && TownTrade.Balance(maker) == 990,
+                "saved jobs");
+            SettlementRecord sale = a.Transactions[1], bill = b.Transactions[1];
+            WorkLot stock = b.Lots.Find(l => l.Source == "Supply");
+            WorkLot kit = b.Lots.Find(l => l.Source == "Craft"), banked = b.Tools.Banked[0];
+            Require(sale.Kind == "Sale" && bill.Kind == "Listing" && sale.State == "Settled" && bill.State == "Settled" &&
+                bill.Item == sale.Item && sale.Gold == 10 && bill.Gold == 10 && sale.Quantity == 10 && bill.Quantity == 10 &&
+                sale.CreatedUtc == bill.CreatedUtc && bill.Counterparty == seller.Serial && sale.Counterparty == maker.Serial &&
+                stock.Serial == bill.Item && WorkLots.Held(maker, stock) && stock.Units == 4 && stock.Cost == 4 &&
+                maker.Backpack.GetAmount(typeof(IronIngot)) == 4, "balance");
+            BaseTool own = WorkGear.Tool(maker, typeof(TinkersTools)) as BaseTool;
+            Require(own is TinkersTools && own.Parent == maker.Backpack && own.UsesRemaining == 51 &&
+                ToolStock.OnHand(maker, b, kit) && ToolStock.OnHand(maker, b, banked) &&
+                WorkLots.Held(maker, kit) && WorkLots.Stored(maker, b, banked) != null &&
+                kit.Cost + banked.Cost + stock.Cost + 2 == 10, "ownership");
+            List<object> row = new List<object>(new object[] { cut, seller.Serial.Value, maker.Serial.Value,
+                seller.Backpack.Serial.Value, maker.Backpack.Serial.Value, maker.FindBankNoCreate().Serial.Value,
+                TownTrade.Balance(seller), TownTrade.Balance(maker), sale.Item, bill.CreatedUtc, bill.Quantity, bill.Gold,
+                own.Serial.Value, own.UsesRemaining, b.WorkStarts[0], b.WorkStarts[1], b.WorkStarts[2],
+                b.Tools.Goals.Count, b.Tools.Find(typeof(SewingKit)).Target, b.Tools.Find(typeof(SewingKit)).Sales });
+            foreach (WorkLot lot in new WorkLot[] { stock, kit, banked })
+            {
+                ToolShare f = lot.Funding;
+                Require(f.Item == bill.Item && f.PaidUtc == bill.CreatedUtc && f.Kind == "Listing" &&
+                    f.Gold == 10 && f.Quantity == 10, "source");
+                BaseTool product = World.FindItem(lot.Serial) as SewingKit;
+                row.AddRange(new object[] { lot.Serial, lot.Units, lot.Cost, lot.MadeUtc, f.Low, f.High,
+                    product == null ? 0 : product.UsesRemaining, product == null ? 0 : product.Hue });
+            }
+            File.AppendAllText(Output, String.Join("\t", row.ToArray()) + Environment.NewLine);
+        }
+    }
+}

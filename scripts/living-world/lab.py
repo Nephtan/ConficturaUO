@@ -314,7 +314,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings", "Supplies")
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "CounterOrders", "Openings", "Supplies")
                or args.visit_supplies or getattr(args, "visit_tailor", False)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
@@ -616,7 +616,7 @@ def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
-                                          "VendorCensus", "CatalogPair", "Openings", "Supplies") or any(
+                                          "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
@@ -650,7 +650,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
@@ -1057,6 +1057,23 @@ def launch(meta, args, env, index, write):
     if args.prepare_gardens:
         size, ticks = map(int, (folder / "gardens.tsv").read_text().split("\t"))
         event["preparation"] = dict(ilBytes=size, ticks=ticks)
+    if args.probe == "ToolCarry":
+        import matched
+        data = safe(folder / "tool-carry.tsv").read_text("utf-8-sig").splitlines()
+        require([s.split("\t")[0] for s in data] == ["started", "end"] + (["saved"] if write else []) and
+                all(re.fullmatch(r"(?:started|end|saved)(?:\t[0-9]{1,19}){43}", s) for s in data), "Tool cuts")
+        event["toolCarry"] = data
+        first = meta["boots"][0]["toolCarry"][0].split("\t")[1:]
+        require(all(line.split("\t")[1:] == first for line in data), "Tool custody changed")
+        observed = list(map(int, first))
+        require(len(set(observed[:5] + [observed[7], observed[11], observed[27], observed[35]])) == 9 and
+                observed[5:7] == [1010, 990] and observed[9:11] == [10, 10] and observed[12] == 51 and
+                observed[8] <= observed[13] <= observed[14] <= observed[15] and observed[16:19] == [20, 5, 0] and
+                observed[19] == observed[7] and observed[20:22] == [4, 4] and observed[23:27] == [0, 4, 0, 0] and
+                observed[28:30] == [1, 2] and observed[31:35] == [8, 10, 31, 0xB61] and
+                observed[36:38] == [1, 2] and observed[39:43] == [4, 6, 33, 0xB61], "Incomplete tool custody")
+        files = {str(path): digest for path, digest in matched.stage_files(sys.modules[__name__]).items()}
+        require(files and files == meta.setdefault("retainedFiles", files), "Native pair changed")
     if args.probe == "PaidCarry":
         data = safe(folder / "paid-carry.tsv").read_text("utf-8-sig").splitlines()
         require(len(data) == (9 if write else 6) and all(re.fullmatch(
@@ -1444,7 +1461,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
+                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry",
                                              "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
@@ -1688,6 +1705,10 @@ def main():
     if args.probe == "Regeneration":
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
+    if args.probe == "ToolCarry":
+        require(__debug__ and sys.argv[1:] == ["lw323", "--world", "empty", "--probe", "ToolCarry",
+                "--cold", "--seconds", "8"] and git("rev-parse", "HEAD:Data") == "0d28f3b2c747e919a4facf8b558b2a77a74ad907"
+                and not git("status", "--porcelain"), "Only the registered sterile tinker save")
     if args.probe == "Practice":
         require(args.world == "empty" and args.cold and args.seconds == 10 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.slots and not args.overlay and
