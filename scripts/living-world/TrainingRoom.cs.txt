@@ -1,0 +1,217 @@
+// In-memory only. No saved cohort, service listener, customer payment or simulated work elapsed.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class TrainingHistory
+    {
+        public static void Rules() { BasketCases.CheckHistory(); }
+    }
+
+    public static class TrainingShop
+    {
+        public static void Rules() { BasketCases.CheckTrainingShop(); }
+    }
+
+    public static class TrainingMaterials
+    {
+        public static void Rules() { BasketCases.CheckMaterials(); }
+    }
+
+    public static partial class BasketCases
+    {
+        private static SettlementRecord Entry(string kind, int paid, long tick)
+        {
+            return new SettlementRecord { Kind = kind, Gold = paid, CreatedUtc = tick, State = "Settled" };
+        }
+
+        public static void CheckHistory()
+        {
+            long now = DateTime.UtcNow.Ticks;
+            long start = now - 2 * TimeSpan.TicksPerHour;
+            ResidentRecord p = new ResidentRecord { Job = "Crafter" };
+            Check(TradeBook.TrainingLeft(p, now) == 0, "unfunded");
+            p.Transactions.Add(Entry("Grant", 1000, start - 2));
+            p.Transactions.Add(Entry("Training", 23, start));
+            p.Transactions.Add(Entry("Training", 25, start + 1));
+            p.Transactions.Add(Entry("Recovery", 19, start + 2));
+            p.Transactions.Add(Entry("Practice", 15, start + 3));
+            p.Transactions.Add(Entry("Listing", 10, start + 4));
+            p.Transactions.Add(Entry("Training", 12, start + 5));
+            int[] remaining = { 0, 23, 48, 48, 48, 48, 60 };
+            for (int i = -1; i <= 5; ++i)
+            {
+                Check(TradeBook.TrainingLeft(p, now + i) == remaining[i + 1], "rolling " + i);
+                Check(p.Transactions.Count == 7 && p.Transactions[1].Gold == 23, "no folding");
+            }
+            p.Job = "Miner";
+            Check(TradeBook.TrainingLeft(p, now) == 0, "role");
+            p.Job = "Crafter";
+            Check(TradeBook.TrainingLeft(p, start + 4) == 0, "future receipt");
+            Console.WriteLine("room -1..5 {0} records={1}", String.Join(",", remaining), p.Transactions.Count);
+            Console.WriteLine("TrainingHistory checked");
+        }
+
+        // Only the visibly offered workshop supplies. No customer or output bids.
+        private sealed class SupplyLines : SBInfo
+        {
+            private readonly List<GenericBuyInfo> lines = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo sales = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return lines; } }
+            public override IShopSellInfo SellInfo { get { return sales; } }
+            public SupplyLines(Type kind, int price)
+            {
+                lines.Add(new GenericBuyInfo(kind, price, 40, kind == typeof(Cloth) ? 0x1766 : 0x1081, 0));
+                if (kind == typeof(Cloth))
+                    lines.Add(new GenericBuyInfo(typeof(SewingKit), 9, 4, 0xF9D, 0));
+            }
+        }
+
+        private sealed class SupplyShop : BaseVendor
+        {
+            private readonly List<SBInfo> lists = new List<SBInfo>();
+            private readonly Type kind;
+            private readonly int cost;
+            protected override List<SBInfo> SBInfos { get { return lists; } }
+            public override void InitSBInfo() { lists.Add(new SupplyLines(kind, cost)); }
+            public override int GetPriceScalar() { return 100; }
+            public override bool CheckVendorAccess(Mobile from) { return from != null && !from.Blessed; }
+
+            public SupplyShop(Type item, int price) : base(Serial.NewMobile)
+            {
+                kind = item;
+                cost = price;
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+
+            public SupplyShop(Serial s) : base(s) {}
+        }
+
+        private static ResidentMobile Apprentice(string job)
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile actor = Hire(manager, job);
+            actor.Hunger = 12;
+            manager.Internalize();
+            return actor;
+        }
+
+        private static bool Lead(ResidentMobile body, ResidentRecord p, Waypoint site)
+        {
+            return WorkRoute.Matches(body, p, site, WorkRoute.Need.WorkshopSupply, 1);
+        }
+
+        public static void CheckTrainingShop()
+        {
+            ResidentMobile body = Apprentice("tailor");
+            SupplyShop cloth = Counter(new SupplyShop(typeof(Cloth), 2), 3002, 972);
+            SupplyShop hides = Counter(new SupplyShop(typeof(Leather), 6), 3003, 972);
+            Waypoint first = Waypoint.For(cloth), other = Waypoint.For(hides);
+            Step(body, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(body, p) && body.Skills.Tailoring.Base == 50, "tailor");
+                Check(Lead(body, p, first) && !Lead(body, p, other), "tool search");
+                Check(WorkshopOrders.Buy(body, p, first, cloth) == "I bought a tool for the workshop." &&
+                    TownTrade.Balance(body) == 991, "paid kit");
+                // Prepare exactly 36g of gross spend via a genuine checkout. Put this
+                // fixture stock in the bank so it cannot stand in for a new order.
+                Item saved = TownTrade.Buy(body, p, first, TownTrade.Find(cloth, typeof(Cloth)), 18, Deal.Training);
+                Check(saved != null && saved.Amount == 18 && saved.Parent == body.Backpack, "setup purchase");
+                body.BankBox.DropItem(saved);
+                GenericBuyInfo leather = TownTrade.Find(hides, typeof(Leather));
+                Check(saved.Parent == body.BankBox && TownTrade.Balance(body) == 955 &&
+                    TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 24, "exact room");
+                Check(Lead(body, p, other) && leather.Amount == 40 && p.Transactions.Count == 3, "secondary");
+                string result = WorkshopOrders.Buy(body, p, other, hides);
+                Console.WriteLine("purchase {0} balance={1} shelf={2} rows={3}", result,
+                    TownTrade.Balance(body), leather.Amount, p.Transactions.Count);
+                Check(TownTrade.Balance(body) == 931 && leather.Amount == 36 &&
+                    p.Transactions.Count == 4 && p.Transactions[3].Gold == 24 &&
+                    p.Transactions[3].Kind == "Training", "paid through equality");
+                Item goods = World.FindItem(p.Transactions[3].Item);
+                Check(goods is Leather && goods.Amount == 4 && goods.Parent == body.Backpack, "real receipt");
+                // Simulate loss of the transient plan without reloading the actor or changing receipts.
+                body.ToolBatch = null;
+                Check(WorkshopOrders.Next(body, p, 1) == WorkRoute.Need.Handwork &&
+                    body.ToolBatch != null && body.ToolBatch.Stock == goods && body.ToolBatch.Outlay == 24,
+                    "own paid lesson at zero room");
+                body.ToolBatch = null;
+                body.BankBox.DropItem(goods);
+                Check(goods.Parent == body.BankBox && TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 0,
+                    "no interchangeable inputs in pack");
+                Check(!Lead(body, p, other) && !Lead(body, p, other) && Lead(body, p, first),
+                    "exclude secondary training, keep primary");
+                Check(WorkshopOrders.Buy(body, p, other, hides) == "I left the workshop supplies on the shelf.",
+                    "unaffordable fallback on arrival");
+                Check(WorkshopOrders.Buy(body, p, first, cloth) == "I left the workshop supplies on the shelf.",
+                    "primary may resolve to an unfunded lesson");
+                Check(TownTrade.Buy(body, p, other, leather, 4, Deal.Training) == null,
+                    "independent checkout still enforces gross");
+                Check(leather.Amount == 36 && TownTrade.Find(cloth, typeof(Cloth)).Amount == 22 &&
+                    p.Transactions.Count == 4 && TownTrade.Balance(body) == 931 && saved.Amount == 18 &&
+                    saved.Parent == body.BankBox && goods.Amount == 4 && goods.Parent == body.BankBox, "custody");
+                Console.WriteLine("paid {0} units={1} cost={2} custody={3}/{4} gross=60 traces={5}",
+                    goods.Serial.Value, goods.Amount, p.Transactions[3].Gold, saved.Amount, goods.Amount,
+                    p.Transactions.Count);
+            });
+            Console.WriteLine("TrainingShop checked");
+        }
+
+        public static void CheckMaterials()
+        {
+            ResidentMobile body = Apprentice("tinker");
+            TestShop shop = Counter(new TestShop(), 3002, 972);
+            shop.Bench = true;
+            shop.Refresh();
+            Waypoint site = Waypoint.For(shop);
+            Step(body, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(body, p) && body.Skills.Tinkering.Base == 50, "tinker");
+                Check(WorkshopOrders.Buy(body, p, site, shop) == "I bought a tool for the workshop.", "tools");
+                GenericBuyInfo iron = TownTrade.Find(shop, typeof(IronIngot));
+                Item first = TownTrade.Buy(body, p, site, iron, 10, Deal.Training);
+                Check(first != null && first.Amount == 10, "first ten");
+                body.BankBox.DropItem(first);
+                Item one = TownTrade.Buy(body, p, site, iron, 1, Deal.Training);
+                WorkshopOrders.Order order = WorkshopOrders.Select(body, p);
+                Check(one != null && order != null && order.Short == 1 && order.Recipe.ItemType == typeof(Scissors) &&
+                    TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 5, "one of two left to buy");
+                Deal purpose;
+                Check(!WorkshopOrders.Materials(body, p, order, 2, 5, out purpose), "excess units");
+                Check(!WorkshopOrders.Materials(body, p, order, 1, 6, out purpose), "too expensive");
+                Check(WorkshopOrders.Materials(body, p, order, 1, 5, out purpose) &&
+                    purpose == Deal.Training, "last five");
+                // Pure classification at two supplied input costs. Neither is a shop price change.
+                int offer = WorkshopOrders.PlainBid(shop, body, typeof(Scissors));
+                Console.WriteLine("scissors plain={0} buyers={1} uses={2}", offer,
+                    MerchantWork.Buyers(body, p).Count, order.Tool.UsesRemaining);
+                Check(WorkshopOrders.Materials(body, p, order, 1, 2, out purpose) &&
+                    purpose == Deal.Training, "use full replacement cost for margin");
+                Item last = TownTrade.Buy(body, p, site, iron, 1, Deal.Training);
+                Check(last != null && TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 0, "exact cap");
+                body.BankBox.DropItem(last);
+                order = WorkshopOrders.Select(body, p);
+                Check(order.Short == 1 && !WorkshopOrders.Materials(body, p, order, 1, 5, out purpose),
+                    "out of room");
+                Check(WorkshopOrders.Materials(body, p, order, 1, 1, out purpose) &&
+                    purpose == Deal.Practice, "paying work even with no training room");
+                Check(TownTrade.Balance(body) == 928 && iron.Amount == 88 && p.Transactions.Count == 5 &&
+                    body.Backpack.GetAmount(typeof(IronIngot)) == 1 && body.BankBox.GetAmount(typeof(IronIngot)) == 11,
+                    "unspent comparison");
+                Console.WriteLine("12 inputs, 55+5 training, 12 tool, liquid={0}", TownTrade.Balance(body));
+            });
+            Console.WriteLine("TrainingMaterials checked");
+        }
+    }
+}

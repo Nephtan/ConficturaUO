@@ -228,6 +228,29 @@ namespace Server.Custom.Confictura.Shardfolk
             return count;
         }
 
+        private static long RetainedAfter(long now)
+        {
+            return now - Retention;
+        }
+
+        // Destination checks may read the crafter's own settled history, never fold
+        // it or reserve an allowance. Recovery does not refund gross training spend.
+        internal static int TrainingLeft(ResidentRecord person, long now)
+        {
+            List<SettlementRecord> rows = person.Transactions;
+            if (person.Job != "Crafter" || rows.Count == 0 || rows[rows.Count - 1].CreatedUtc > now)
+                return 0;
+
+            long cutoff = RetainedAfter(now);
+            long left = TrainingLimit;
+            for (int i = rows.Count - 1; i > 0 && rows[i].CreatedUtc > cutoff; --i)
+            {
+                if (rows[i].Kind == "Training")
+                    left -= rows[i].Gold;
+            }
+            return (int)Math.Max(0L, left);
+        }
+
         private void Fold(ResidentRecord person, long cutoff)
         {
             List<SettlementRecord> rows = person.Transactions;
@@ -451,7 +474,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     continue;
                 }
 
-                Fold(person, now - Retention);
+                Fold(person, RetainedAfter(now));
                 active += rows.Count - 1;
                 for (int i = 1; i < rows.Count; ++i)
                 {

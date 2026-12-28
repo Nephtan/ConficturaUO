@@ -16,7 +16,7 @@ def terms():
     text = path.read_text("utf-8-sig")
     for clause in ("private const long Retention = 2 * Hour;", "internal const int TrainingLimit = 60;",
                    "training + gold <= TrainingLimit", "practice + training + gold <= m_Terms.Practice",
-                   "Fold(person, now - Retention);", "training += row.Gold;"):
+                   "return now - Retention;", "Fold(person, RetainedAfter(now));", "training += row.Gold;"):
         assert clause in text
     values = (root/"Data/Shardfolk/Commerce.cfg").read_text("utf-8-sig").splitlines()
     assert "Practice|500" in values and "Trade|100000|400000" in values

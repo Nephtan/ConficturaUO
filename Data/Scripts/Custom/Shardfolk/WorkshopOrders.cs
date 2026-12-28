@@ -724,14 +724,21 @@ namespace Server.Custom.Confictura.Shardfolk
             int cost = 0;
             if (!ShopOrder.AddCost(price, order.Recipe.Resources.GetAt(0).Amount, ref cost))
                 return false;
-            if (BaseVendor.BeggingPose(body) == 0 && Margin(body, person, order, cost,
-                MerchantWork.Buyers(body, person)) > 0)
+            if (PaysForMaterials(body, person, order, cost))
                 return true;
 
-            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1)
+            // Value the full batch above, but only new units draw on the allowance.
+            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1 ||
+                amount > TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) / price)
                 return false;
             purpose = Deal.Training;
             return true;
+        }
+
+        private static bool PaysForMaterials(ResidentMobile body, ResidentRecord person, Order order, int cost)
+        {
+            return BaseVendor.BeggingPose(body) == 0 && Margin(body, person, order, cost,
+                MerchantWork.Buyers(body, person)) > 0;
         }
 
         private static GenericBuyInfo Line(BaseVendor shop, Order order)
@@ -835,8 +842,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     counter.Stock != null && counter.Ask > 0;
             if (Line(shop, order) != null)
                 return true;
-            return order.Tool != null && order.Short > 0 &&
-                (Alternative(body, person, shop, ref order) != null || PracticeLine(body, person, shop, ref order) != null);
+            if (order.Tool == null || order.Short <= 0)
+                return false;
+            if (Alternative(body, person, shop, ref order) != null)
+                return true;
+            // Screen only a fallback lesson. A genuine paying order can still
+            // use the same input even after the training limit is reached.
+            return PracticeLine(body, person, shop, ref order) != null &&
+                (order.Outlay <= TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) ||
+                PaysForMaterials(body, person, order, order.Outlay));
         }
 
         // The old starter recipe can use a different input from an affordable

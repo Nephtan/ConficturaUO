@@ -76,7 +76,7 @@ def terms_fixture(lab, meta, files, observed):
 
 
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
-                packing=False, inputs_check=False):
+                packing=False, inputs_check=False, training_room=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
@@ -122,6 +122,15 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         inputs["H28"] = (lab.here / "H28.cs.txt").read_bytes()
         expected["H28"] = r"H28 Crossbow 35 remaining [0-6] output [01] skill [0-9]+"
     meta["cases"] = ["H28", "TrainingCases"] if h28 else practice
+    if training_room:
+        lab.require(not any((h28, options, trial, schedule, dialogue, ore, packing, inputs_check)),
+                    "Separate training decision controls")
+        inputs["TrainingRoom"] = (lab.here / "TrainingRoom.cs.txt").read_bytes()
+        meta["cases"] = ["TrainingHistory", "TrainingShop", "TrainingMaterials"]
+        meta["trainingRoom"] = {k: manifest[lab.SCRIPT + "Custom/Shardfolk/" + k + ".cs"]
+                                for k in ("TradeBook", "WorkshopOrders")}
+        for case in meta["cases"]:
+            expected[case] = case + " checked"
     if options:
         inputs["WorkOptions"] = (lab.here / "WorkOptions.cs.txt").read_bytes()
         expected["WorkOptions"] = r"Work options [0-9]+ cases, zero settlement changes"
