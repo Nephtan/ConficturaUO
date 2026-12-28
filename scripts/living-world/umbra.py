@@ -250,10 +250,11 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def run(lab, life=None, timing=False, bounded=False):
+def run(lab, life=None, timing=False, bounded=False, sale=False):
     require(__debug__, "Assertions required")
+    require(not sale or (life and bounded and not timing), "Seller observation requires the strict cutoff")
     original = reference()
-    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded)))
+    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded, sale)))
     lab.preflight()
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
@@ -267,9 +268,14 @@ def run(lab, life=None, timing=False, bounded=False):
         require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
         meta["timerDelay"] = dict(study="P13-B", attempt=1)
     if bounded:
-        require(life and not timing and args.label == "lw307" and args.periods == 2, "Unregistered work")
-        meta["livelihood"]["authorized"] = "team-Iron-50"
-        meta["workBoundary"] = dict(study="Iron-50", attempt=1, seconds=480)
+        require(life and not timing and args.label == ("lw311" if sale else "lw307") and args.periods == 2,
+                "Unregistered work")
+        enrollment = "Iron-58" if sale else "Iron-50"
+        meta["livelihood"]["authorized"] = "team-" + enrollment
+        meta["workBoundary"] = dict(study=enrollment, attempt=1, seconds=480)
+        if sale:
+            import seller_trial
+            meta["saleWatch"] = dict(driver=lab.sha(Path(seller_trial.__file__)), input=seller_trial.PIN)
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         parent = None

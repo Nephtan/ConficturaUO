@@ -1901,3 +1901,7 @@ Reconciled 60 payments, 58 visits, two cuts. Of 56 following tasks, 18 resumed a
 ## 2026-12-28 04:40 UTC · Iron-57 · Recognize committed public material sales
 
 adabc420 and 38b2a222. Paid public material fallback can finish once on the seller’s own turn. lw309 9/10 with a changed-birth expiry failure. Only that boundary challenged in lw310, 2/2. Protected new listing, no second payment. No shard. Corrected Iron-56 comparison and added historical repeat. See ECONOMY.
+
+## 2026-12-28 04:48 UTC · Iron-58 · Follow the seller after payment
+
+Both reviewers pass Iron-57 in component scope. Register prospective lw311, one changed-build Umbra life under the original pressure gates and bounded work cutoff. Delivery completion, repeat paid use and earned tool renewal are distinct. See ECONOMY.

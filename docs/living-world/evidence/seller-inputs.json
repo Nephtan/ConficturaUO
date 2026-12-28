@@ -1,0 +1,206 @@
+{
+  "candidate": {
+    "DailyLife.cs": [
+      "2cc6ff6125e002f2a1499f75cce7c36c0b65ab4d78712385d05c23906afdd9ff",
+      "5b44f0be6a2ca51cb708af7f88dd2a5bbdd49d18d7ec29865704215e4bfd17e9"
+    ]
+  },
+  "canonical": {
+    "DailyLife.cs": [
+      "24a6e63de6075e025d80cfd0b74cf7337bee988b6d5d200bfd571cb07507c7b7",
+      "0ed1252b4064ed104ebfc916a4fa47272cceb22556aa8f91c53a555dc66d75dc"
+    ]
+  },
+  "changes": {
+    "choices.DailyLife": [
+      [
+        "361175ffc142bbed9278b7d797a706527f411c02f0ce3fc8d97106e8c3734ec5",
+        "773b168e14cbb0343bb1fd8880f648ade4f0d601a99d1f263807e0fcf004728e"
+      ],
+      [
+        "44b68c88a35e335b2dc9a866c9e573a815e0ef38c60975eaa4d9fc86ff674598",
+        "8610297ca5b1e08fb741006fd6d8610ec0f79c9d3794fc6836075c74fb2f10e3"
+      ]
+    ],
+    "coldGap.BaseVendor": [
+      [
+        "1dcd97bf7695f957c263800d2f5f13aa78584f0c0991096cb94117419a76b0cc",
+        "a618b94059764f8341daf9f54f836fc37087efee669c057e9945c5e8f58a1474"
+      ],
+      [
+        "d10b593670c5ac5b343b67bd9046bc0d1e6d8fc3efdd68c2859f2ea740e94688",
+        "3ad51c91b637234e82bc2c72b3bbaf15cc6d3f1cbe5acab1efbbd92015c479de"
+      ]
+    ],
+    "continuity.StreetOffers": [
+      [
+        "dad587ff4ea05900de244662e2306d8f347f1b29d54aba213ed3f901d89d75c6",
+        "12f6c69b0f3bdd7c61de7cec2e83098c2ac909a1bf112d56638dabfde0c01055"
+      ],
+      [
+        "04f1c3b06f52897559f725b62252b492dac0d631c6b13d447a1b72615a11c060",
+        "e795263d25e8d36a23f10678368afe31ee451514d8e4f7b4356a3b3920e72b84"
+      ]
+    ],
+    "dataTree": [
+      "aa997a85c1952fa308fd27dc8d7236f1f725f832",
+      "3b083141d480c800ce7b1dd64f8e5e90e7abbab7"
+    ],
+    "deferSale.DailyLife": [
+      [
+        "773b168e14cbb0343bb1fd8880f648ade4f0d601a99d1f263807e0fcf004728e",
+        "fe7352c2092b93c7804f67b18de1115b9a8474df4c1b76ff70f5dab9c98475f4"
+      ],
+      [
+        "8610297ca5b1e08fb741006fd6d8610ec0f79c9d3794fc6836075c74fb2f10e3",
+        "3ead62a9e8ee3d568f8a4eccfda0465a6a9bc066d5c973b0e9b2211c797fa8ab"
+      ]
+    ],
+    "deferSale.MarketStop": [
+      [
+        "49c2c79102ba6a730f1ec923aa667703371830dd93a287a86e3207cb74ad2b04",
+        "17921a95c64bf50074de15db70419e71fa81214f8cf09fe779da7418927d0440"
+      ],
+      [
+        "c1b75a13d3222000b9bd3c8c8cacc0dca98ba43a1207d167cea48f7259b2b97f",
+        "7a9c4bb35b0cc12ce8c89f0fc7502438f3d44549c79e040e7794962a5c63129d"
+      ]
+    ],
+    "deferSale.StreetOffers": [
+      [
+        "172abe06c8d7b7bff1f89fd41d87a7824c3f95641051e4ed0c05e1754cd957c9",
+        "8326b71e38b6908e4eaae2a9f95c20f92a132dd978aa7d430a35aeb14e48a6ca"
+      ],
+      [
+        "6c2345ecabdd523d73a0c17cdf20e12b4b9a63aa441e8492ece3dd46a195087c",
+        "ce2f4fe13fed09d9b1c60f72864765e6f40faa373a210834e3b2c52754f43169"
+      ]
+    ],
+    "flow.DailyLife": [
+      [
+        "8836efbe946d40f1f63927f53250cb08afa70ec9fbb1dc6b652a9df5149eb45f",
+        "49b0895599cb6d03d240a8c2180a81b3af938f9debab0b655eb1ed4ee9722137"
+      ],
+      [
+        "b945409a375ba0a6ac8b03963c25e3d6c8f5c603a9bc87fdecab8f04535a75d1",
+        "1e6bc458816d0d651534d043529dd3a37742171e63c2fc6cc7915ab5c9bd508c"
+      ]
+    ],
+    "flow.MarketStop": [
+      [
+        "bc8047fcc72940559c0c64909b790dc746e524369c73f96d2aaf2dc6a32150d1",
+        "9d904d9144c6f7e3e7e20e8a91f71f9494e845946d7d549589be0b2b645a253e"
+      ],
+      [
+        "8e5b1fca1aaf0bdfc93e07d8da9494790ff5b9be9396b2e189a0ba40ddad516a",
+        "25961d728d7def0b4cafc8df0ba51497b7c34306b194ecb36bb8460891c84701"
+      ]
+    ],
+    "flow.StreetOffers": [
+      [
+        "83738b8b9dc01719e75fe3065c8a43ded7ac4c24f31894333cb7714a9f829ad0",
+        "54e4045be625e358ed8f0de19fe88799dc163836b764de6f4126d79eabf574b7"
+      ],
+      [
+        "ab95d49240c964c49c7e62a804bdca8624176ca6b33745a17b19f225c87d5c12",
+        "05141c8b3b294bee32e534bc087e245d6c7c2e1c92fe8241f0af97e970c1aa52"
+      ]
+    ],
+    "flow.StreetOffersLifecycle": [
+      [
+        "54e4045be625e358ed8f0de19fe88799dc163836b764de6f4126d79eabf574b7",
+        "dad587ff4ea05900de244662e2306d8f347f1b29d54aba213ed3f901d89d75c6"
+      ],
+      [
+        "05141c8b3b294bee32e534bc087e245d6c7c2e1c92fe8241f0af97e970c1aa52",
+        "04f1c3b06f52897559f725b62252b492dac0d631c6b13d447a1b72615a11c060"
+      ]
+    ],
+    "ironAsk.MarketStop": [
+      [
+        "9d904d9144c6f7e3e7e20e8a91f71f9494e845946d7d549589be0b2b645a253e",
+        "49c2c79102ba6a730f1ec923aa667703371830dd93a287a86e3207cb74ad2b04"
+      ],
+      [
+        "25961d728d7def0b4cafc8df0ba51497b7c34306b194ecb36bb8460891c84701",
+        "c1b75a13d3222000b9bd3c8c8cacc0dca98ba43a1207d167cea48f7259b2b97f"
+      ]
+    ],
+    "ironAsk.StreetOffers": [
+      [
+        "12f6c69b0f3bdd7c61de7cec2e83098c2ac909a1bf112d56638dabfde0c01055",
+        "172abe06c8d7b7bff1f89fd41d87a7824c3f95641051e4ed0c05e1754cd957c9"
+      ],
+      [
+        "e795263d25e8d36a23f10678368afe31ee451514d8e4f7b4356a3b3920e72b84",
+        "6c2345ecabdd523d73a0c17cdf20e12b4b9a63aa441e8492ece3dd46a195087c"
+      ]
+    ],
+    "journey.DailyLife": [
+      [
+        "49b0895599cb6d03d240a8c2180a81b3af938f9debab0b655eb1ed4ee9722137",
+        "361175ffc142bbed9278b7d797a706527f411c02f0ce3fc8d97106e8c3734ec5"
+      ],
+      [
+        "1e6bc458816d0d651534d043529dd3a37742171e63c2fc6cc7915ab5c9bd508c",
+        "44b68c88a35e335b2dc9a866c9e573a815e0ef38c60975eaa4d9fc86ff674598"
+      ]
+    ],
+    "tradeAudit.BaseVendor": [
+      [
+        "e31cb35cece07a514b97e5eff78a46276dbd0f4c7ae5dac96a199d43cbc79872",
+        "1dcd97bf7695f957c263800d2f5f13aa78584f0c0991096cb94117419a76b0cc"
+      ],
+      [
+        "22a08202328bdc20642689d8db0bc84a51b6a31236aa32f91bc6fc70565fccb0",
+        "d10b593670c5ac5b343b67bd9046bc0d1e6d8fc3efdd68c2859f2ea740e94688"
+      ]
+    ],
+    "tradeAudit.ShopShortages": [
+      [
+        "23f51fd80b58123167be26117c49bb2df573c6473894db570aad713b1d034515",
+        "c02cf1f1031ddd571a490416b00936320f328b8598e7c3e55a5a8bb2a6531324"
+      ],
+      [
+        "fd1ffa1b3dc90f1d03e94515f5a6923270217e557244f436b711e878adc4bc5b",
+        "0a31b6f079b977242be521e4e3eadfd2edafdc09eae7791a025eb69bcc027553"
+      ]
+    ],
+    "workFirst.DailyLife": [
+      [
+        "fe7352c2092b93c7804f67b18de1115b9a8474df4c1b76ff70f5dab9c98475f4",
+        "6ec7495e9312babde4629a4af0f04265747ba532f0c34472448cbf2adb8a00a1"
+      ],
+      [
+        "3ead62a9e8ee3d568f8a4eccfda0465a6a9bc066d5c973b0e9b2211c797fa8ab",
+        "31dbe0f5b6c0e27cfd99c67255fef747144fe05910851955d0b8e03122c193a7"
+      ]
+    ],
+    "workFirst.veto": [
+      [
+        "17921a95c64bf50074de15db70419e71fa81214f8cf09fe779da7418927d0440",
+        "6f9577a0d0c86a1561d14ba180a6c644a5e5e3ce806f96b33350f754a6a8a104"
+      ],
+      [
+        "7a9c4bb35b0cc12ce8c89f0fc7502438f3d44549c79e040e7794962a5c63129d",
+        "67205c076636451968a320d3a24e72f52615658f88c370c971bef8bc8c8327b3"
+      ]
+    ]
+  },
+  "composed": {
+    "DailyLife.cs": [
+      "7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cfd7fbe9afdc7ce",
+      "a96c49b516779a5654fb72388f658e65ff094330e14d3742f9bfc6a4fe1577dc"
+    ]
+  },
+  "files": {
+    "Data/Scripts/Custom/Shardfolk/DailyLife.cs": "31dbe0f5b6c0e27cfd99c67255fef747144fe05910851955d0b8e03122c193a7",
+    "Data/Scripts/Custom/Shardfolk/MarketStop.cs": "67205c076636451968a320d3a24e72f52615658f88c370c971bef8bc8c8327b3",
+    "Data/Scripts/Custom/Shardfolk/StreetOffers.cs": "ce2f4fe13fed09d9b1c60f72864765e6f40faa373a210834e3b2c52754f43169",
+    "Data/Scripts/Mobiles/Base/BaseVendor.cs": "3ad51c91b637234e82bc2c72b3bbaf15cc6d3f1cbe5acab1efbbd92015c479de",
+    "Data/Scripts/Mobiles/Base/ShopShortages.cs": "0a31b6f079b977242be521e4e3eadfd2edafdc09eae7791a025eb69bcc027553",
+    "Data/Scripts/Mobiles/Base/StoreSalesList.cs": "6cba81a4a10391f6738bb4d08e7e0fc4a1e7e0649db8e17c6e0a222fb8ca7097"
+  },
+  "recorded": "4047a2364dcaf205a33137fc8c4b9475d3ad6f7aeb1127490529dc5263b4c4f0",
+  "retail": "890119c3cda0d912eea27bfc980b44fcf395914a3368a0007801e04a4e4bf451"
+}

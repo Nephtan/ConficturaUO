@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-57](ECONOMY.md#iron-57--recognize-committed-public-material-sales) A paid material sale now completes the right outing in isolated controls. No claim of faster trade or renewal. Both reviews pending. Existing stops stand.
+**Current checkpoint · 27 December 2026.** [Iron-58](ECONOMY.md#iron-58--follow-the-seller-after-payment) One prospective seller observation after component reviews. Keep all stops, the strict cutoff and the original G3 rule. No automatic retry.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

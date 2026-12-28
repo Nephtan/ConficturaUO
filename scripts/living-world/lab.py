@@ -1371,6 +1371,9 @@ def main():
     if sys.argv[1:] == ["lw307", "--repeat-demand"]:
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, bounded=True)
+    if sys.argv[1:] == ["lw311", "--seller-turn"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, bounded=True, sale=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

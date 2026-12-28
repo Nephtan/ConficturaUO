@@ -9,6 +9,7 @@ from opening_trial import build, hashes, names
 import umbra
 from umbra import require
 import work_first_town
+import seller_trial
 
 TREE = '514feda4d78ed11a21fe2e48ffc94e0a806254b1'
 CATALOG = ['cd7267f56ea120fd802d383c8fbccbb36f6cb3522255c54f13e428dfa6407f62',
@@ -22,37 +23,40 @@ COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cf
 WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
-def options(ref, timing=False, bounded=False):
-    require(not (timing and bounded), 'Different observations')
-    label = 'lw307' if bounded else 'lw306' if timing else 'lw305'
+def options(ref, timing=False, bounded=False, sale=False):
+    require(not (timing and bounded) and (not sale or bounded), 'Different observations')
+    label = 'lw311' if sale else 'lw307' if bounded else 'lw306' if timing else 'lw305'
     return dict(umbra.options(ref), label=label, periods=1 if timing else 2,
                 visit_choices=False, visit_supplies=False)
 
 
 def priced_work(lab, meta, env):
-    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta, 'workBoundary' in meta)
+    trace = seller_trial.registration(meta)
+    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta, 'workBoundary' in meta, trace is not None)
             and meta['head'] == meta['source']
-            and meta['dataTree'] == TREE and not meta['edits']
+            and meta['dataTree'] == (seller_trial.TREE if trace else TREE) and not meta['edits']
             and meta['tinkerCatalog'] == meta['armorerCatalog'] == CATALOG[0]
             and meta['tradeAudit']['ShopCatalog'] == CATALOG
             and not lab.git('status', '--porcelain', '--', 'Data', 'scripts/living-world'),
             'Different livelihood work candidate')
-    for file, digest in PRICE.items():
+    prices = seller_trial.prices(trace, PRICE)
+    for file, digest in prices.items():
         source = lab.root / lab.SCRIPT / 'Mobiles/Base' / file
         path = lab.safe(lab.stage / source.relative_to(lab.root))
         require(sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == digest
                 and (file == 'ShopCatalog.cs' or path.read_bytes() == source.read_bytes()),
                 'Unverified supply terms')
-    meta['livelihood']['prices'] = PRICE
+    meta['livelihood']['prices'] = prices
     work_first_town.materialize(lab, meta)
     env['LW_WORK_FIRST'] = '1'
 
 
 def verify_inputs(meta, ref):
-    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta)
+    trace = seller_trial.registration(meta)
+    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None)
             and meta['source'] == meta['head'] and not meta['edits']
-            and meta['livelihood']['prices'] == PRICE, 'Unregistered worker')
-    # Pin all earlier staged transformations. Only the approved pricing changes affect this prefix.
+            and meta['livelihood']['prices'] == seller_trial.prices(trace, PRICE), 'Unregistered worker')
+    # Preserve every older registration. The seller pass has its own six-file manifest.
     for k in umbra.LOCK:
         value = umbra.expected(ref, k)
         if k == 'dataTree':
@@ -70,7 +74,7 @@ def verify_inputs(meta, ref):
             require(value['Timer.cs'] == meta['workBoundary']['original'] == work_boundary.BASE,
                     'Unknown source clock')
             value = {**value,'Timer.cs':work_boundary.PINS['Timer']}
-        require(json.loads(json.dumps(meta[k])) == value, 'Changed pilot ' + k)
+        require(json.loads(json.dumps(meta[k])) == seller_trial.expected(trace, k, value), 'Changed pilot ' + k)
 
 
 def inputs(lab, base):
@@ -92,15 +96,25 @@ def skills(lab, meta):
     raw = (lab.root / 'docs/living-world/evidence/starting-skills.json').read_bytes().replace(b'\r\n', b'\n')
     require(sha256(raw).hexdigest() == SKILLS, 'Unrecognized skill approval')
     pins = json.loads(raw)
+    seller = seller_trial.registration(meta)
+    if seller:
+        require(all(lab.sha(lab.safe(lab.stage / k)) == v for k, v in seller['files'].items()),
+                'Changed staged shops or seller')
     original = {k: p.read_text('utf-8-sig') for k, p in inputs(lab, lab.root).items()}
-    require(hashes(original) == pins['canonicalSHA256'] and
-            hashes(build(original, False)) == pins['candidateSHA256'], 'Changed opening logic')
+    require(hashes(original) == seller_trial.skill(seller, 'canonical', pins['canonicalSHA256']) and
+            hashes(build(original, False)) == seller_trial.skill(seller, 'candidate', pins['candidateSHA256']),
+            'Changed opening logic')
     paths = inputs(lab, lab.stage)
     before = {k: lab.safe(p).read_text('utf-8-sig') for k, p in paths.items()}
     require(hashes(before) == {**pins['canonicalSHA256'], 'DailyLife.cs': meta['workFirst']['DailyLife'][1],
             'ResidentRegistry.cs': meta['coldGap']['ResidentRegistry'][1]}, 'Opening precondition')
     after = build(before, False)
-    require(hashes(after) == {**pins['candidateSHA256'], **COMPOSED}, 'Unexpected combined skills')
+    require(hashes(after) == seller_trial.skill(seller, 'composed', {**pins['candidateSHA256'], **COMPOSED}),
+            'Unexpected combined skills')
+    if seller:
+        after['DailyLife.cs'] = seller_trial.seller_edges(after['DailyLife.cs'])
+        require(hashes(after)['DailyLife.cs'] == seller['recorded'], 'Different public receipt observation')
+        meta['saleWatch']['recorded'] = seller['recorded']
     for k, p in paths.items():
         lab.atomic(p, after[k].encode())
     town = lab.safe(lab.stage / lab.SCRIPT / 'LWTown.cs')
@@ -144,9 +158,13 @@ def ready(lab, meta, index, last):
         import work_boundary
         session = work_boundary.PINS['Session']
         require(meta['workBoundary']['pins'] == work_boundary.PINS and 'timerDelay' not in meta
-                and meta['args'] == options(umbra.reference(), bounded=True)
+                and meta['args'] == options(umbra.reference(), bounded=True, sale='saleWatch' in meta)
                 and all(work_boundary.verify(b) == b['workProof'] for b in meta['boots']),
                 'Missing work cut')
+    seller = seller_trial.registration(meta)
+    if seller:
+        require(meta['saleWatch']['recorded'] == seller['recorded'] == meta['livelihood']['after']['DailyLife.cs'],
+                'Changed public receipt observation')
     require(meta['registryProof']['files'] == files and meta['livelihood']['after'] ==
             {k: lab.sha(lab.safe(path)) for k, path in inputs(lab, lab.stage).items()},
             'Opening input changed')
