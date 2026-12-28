@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-94](ECONOMY.md#iron-94--one-fresh-parent-after-the-admission-reader-stop) One fresh, pinned workshop admission for unobserved gameplay. Both reviews support the reader correction. Keep lw332 closed and all holds intact.
+**Current checkpoint · 28 December 2026.** [Iron-95](ECONOMY.md#iron-95--a-funded-hammer-in-britain) Britain closed. One unsold funded hammer and five charges on the cheaper carpentry tool. Check the sale-to-replenishment link from retained evidence. No reroll.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

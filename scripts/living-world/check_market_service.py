@@ -1,4 +1,4 @@
-"""Offline replay of the closed Iron-83 service, payment and custody records. No lab entry."""
+"""Offline replay of the closed town markets, payments and custody. No lab entry."""
 from collections import Counter
 import gzip
 import json
@@ -23,7 +23,13 @@ def replay(name, digest):
     m = json.loads(data)
     assert __debug__ and sha256(data).hexdigest() == digest
     assert m["success"] and m["args"] == tool_town.expected(name)
-    assert tool_town.pilot(m) == tool_town.PILOT and m["registryProof"]["inputs"] == tool_town.COMPAT
+    workshops = name == tool_town.ARTISANS
+    if workshops:
+        assert m["priorAdmission"] == tool_town.STOP_SHA
+        assert m["umbra"]["roster"] == umbra.ARTISAN_JOBS and all(b["workshops"] for b in m["boots"])
+        tool_town.same_workshops(lab, m)
+    else:
+        assert tool_town.pilot(m) == tool_town.PILOT and m["registryProof"]["inputs"] == tool_town.COMPAT
     first, work, cold = m["boots"]
     chain = m["umbra"]
     assert chain["workClean"] and not chain.get("suspect") and chain["coldFiles"] == 66
@@ -59,8 +65,10 @@ def replay(name, digest):
     assert stock == inventory(cold,"opening") == inventory(cold,"end")
     assert tool_town.digest(stock) == work["toolSeal"] == cold["toolSeal"]
     goals = {detail.split("/")[0]:detail.split("/")[1:] for _,key,detail in stock if key=="tool-goal"}
-    assert len(goals)==20 and all(g==["5","0","0"] for g in goals.values())
-    assert not any(key=="tool-share" for _,key,_ in stock)
+    assert len(goals)==20
+    if not workshops:
+        assert all(g==["5","0","0"] for g in goals.values())
+        assert not any(key=="tool-share" for _,key,_ in stock)
     print("goals",len(goals),Counter(tuple(g) for g in goals.values()))
     print("activity",Counter(v[1] for v in stream if v[1] in
                              ("recipe","direct","contact","made","listing","swing","batch")))

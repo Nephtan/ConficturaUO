@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:33:33Z",
-  "resume": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
+  "updated": "2026-12-28T17:46:44Z",
+  "resume": "Keep lw332/333 closed. No town reroll or mining. Local tool discovery and exchange accepted within tested scope. Check retained sale → 1/3 threshold → autonomous restocking with costs and cold guard once, isolate only a missing decision link, then the next player-visible M2 capability. Economic health and release independent.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
+      "next": "Keep lw332/333 closed. No town reroll or mining. Local tool discovery and exchange accepted within tested scope. Check retained sale → 1/3 threshold → autonomous restocking with costs and cold guard once, isolate only a missing decision link, then the next player-visible M2 capability. Economic health and release independent.",
       "reports": [
         "E1",
         "E2",
@@ -468,7 +468,8 @@
         "Iron-91",
         "Iron-92",
         "Iron-93",
-        "Iron-94"
+        "Iron-94",
+        "Iron-95"
       ]
     },
     {
@@ -929,7 +930,8 @@
         "Iron-91",
         "Iron-92",
         "Iron-93",
-        "Iron-94"
+        "Iron-94",
+        "Iron-95"
       ]
     },
     "earnedPrivateHomes": {
@@ -1484,7 +1486,8 @@
         "Iron-91",
         "Iron-92",
         "Iron-93",
-        "Iron-94"
+        "Iron-94",
+        "Iron-95"
       ]
     },
     "residentExchange": {
@@ -1639,7 +1642,8 @@
         "Iron-91",
         "Iron-92",
         "Iron-93",
-        "Iron-94"
+        "Iron-94",
+        "Iron-95"
       ]
     },
     "residentHomeVendors": {
@@ -2659,7 +2663,8 @@
           "Iron-91",
           "Iron-92",
           "Iron-93",
-          "Iron-94"
+          "Iron-94",
+          "Iron-95"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2691,7 +2696,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
+          "nextEnrollment": "Keep lw332/333 closed. No town reroll or mining. Local tool discovery and exchange accepted within tested scope. Check retained sale → 1/3 threshold → autonomous restocking with costs and cold guard once, isolate only a missing decision link, then the next player-visible M2 capability. Economic health and release independent.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3045,7 +3050,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
+      "next": "Keep lw332/333 closed. No town reroll or mining. Local tool discovery and exchange accepted within tested scope. Check retained sale → 1/3 threshold → autonomous restocking with costs and cold guard once, isolate only a missing decision link, then the next player-visible M2 capability. Economic health and release independent.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12516,11 +12521,70 @@
         "Neighborhood.cs": "1ba4e9512fd3c67236d701f128a51c748af36614cd113060a6fd2b1e33ab2a7c"
       },
       "initialTechnicalFailures": 1,
-      "starts": 0,
+      "starts": 1,
       "workLimit": 480,
       "followup": true,
       "clockShift": false,
       "noRetries": true,
+      "live": false,
+      "release": false,
+      "closed": true,
+      "workPeriods": 1,
+      "result": "Iron-95"
+    },
+    "Iron-95": {
+      "utc": "2026-12-28T17:46:44Z",
+      "summary": "A funded hammer in Britain",
+      "receipts": [
+        "lw333.json.gz"
+      ],
+      "candidate": "499f287c",
+      "run": "170b2f93",
+      "roster": [
+        "carpenter",
+        "blacksmith",
+        "tailor",
+        "tinker"
+      ],
+      "work": 480,
+      "archived": 0,
+      "liveBills": 25,
+      "coldAssets": 33,
+      "coldLots": 5,
+      "coldFiles": 66,
+      "windows": 868,
+      "startGold": 4000,
+      "paid": 223,
+      "recovered": 18,
+      "endGold": 3795,
+      "hammer": {
+        "serial": 1073766248,
+        "material": 10,
+        "allocated": 5,
+        "charges": 45,
+        "asking": 6,
+        "postedMs": 151627,
+        "expirySeenMs": 457262,
+        "afterPriority": 240,
+        "unmet": false,
+        "paid": false
+      },
+      "substitute": {
+        "serial": 1073759556,
+        "kind": "Nails",
+        "price": 3,
+        "paidMs": 76936,
+        "uses": [
+          42,
+          37
+        ]
+      },
+      "priorities": {
+        "functionalTrade": "bounded accepted",
+        "economicHealth": "open",
+        "M2": "open"
+      },
+      "closed": true,
       "live": false,
       "release": false
     }

@@ -2055,3 +2055,7 @@ lw332 failed on admission in the outer parser. The additional measured skill col
 ## 2026-12-28 17:33 UTC · Iron-94 · One fresh parent after the admission reader stop
 
 The Iron-93 technical start and loss of the rejected rows remain. Both reviews support one fresh pinned admission for the unobserved work. Prior costs and 3g Nails challenge the hammer opportunity. No extra timing or roster change.
+
+## 2026-12-28 17:46 UTC · Iron-95 · A funded hammer in Britain
+
+lw333 closed clean. Carpenter 521 bought and used 3g Nails. Tinker 547 bought iron twice, advertised one 45-use Hammer for 6g and retained it through natural expiry and cold custody. No unmet compatible need observed. All 25 bills, 33 assets, five work lots, 66 file comparisons and 868 pressure windows reconcile. 3,795g remaining. The first admission failure stands. Functional local trade accepted on cumulative evidence. Scope and findings in ECONOMY Iron-95.
