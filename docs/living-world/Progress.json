@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T05:54:19Z",
-  "resume": "P13-E. No enrollment. Reconstruct the repeated unfundable training-only search and protect profitable or already-paid work. Preserve P13/P14, all stops and quarantines. No timer-only run.",
+  "updated": "2026-12-28T06:02:45Z",
+  "resume": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P13-E. No enrollment. Reconstruct the repeated unfundable training-only search and protect profitable or already-paid work. Preserve P13/P14, all stops and quarantines. No timer-only run.",
+      "next": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
       "reports": [
         "E1",
         "E2",
@@ -437,7 +437,8 @@
         "Iron-61",
         "Iron-62",
         "Iron-63",
-        "P13-E"
+        "P13-E",
+        "Iron-64"
       ]
     },
     {
@@ -867,7 +868,8 @@
         "Iron-53",
         "Iron-61",
         "Iron-62",
-        "Iron-63"
+        "Iron-63",
+        "Iron-64"
       ]
     },
     "earnedPrivateHomes": {
@@ -1138,7 +1140,8 @@
         "Iron-36",
         "Iron-38",
         "Iron-44",
-        "Iron-47"
+        "Iron-47",
+        "Iron-64"
       ]
     },
     "professionLivelihoods": {
@@ -1390,7 +1393,8 @@
         "Iron-61",
         "Iron-62",
         "Iron-63",
-        "P13-E"
+        "P13-E",
+        "Iron-64"
       ]
     },
     "residentExchange": {
@@ -2498,7 +2502,8 @@
           "Iron-61",
           "Iron-62",
           "Iron-63",
-          "P13-E"
+          "P13-E",
+          "Iron-64"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2530,7 +2535,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "P13-E. No enrollment. Reconstruct the repeated unfundable training-only search and protect profitable or already-paid work. Preserve P13/P14, all stops and quarantines. No timer-only run.",
+          "nextEnrollment": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2884,7 +2889,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P13-E. No enrollment. Reconstruct the repeated unfundable training-only search and protect profitable or already-paid work. Preserve P13/P14, all stops and quarantines. No timer-only run.",
+      "next": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11161,6 +11166,57 @@
         "streams": 4,
         "refused": 38
       }
+    },
+    "Iron-64": {
+      "utc": "2026-12-28T06:02:45Z",
+      "summary": "Check training funds before a fallback trip",
+      "receipts": [
+        "lw313.json.gz"
+      ],
+      "candidate": "63f66eda0d964cbe8f9eb962d2e4267bf84a7fa4",
+      "data": "b885751c3b8ede47cfc11b472c7b621e27d63dd7",
+      "runtime": {
+        "core": "95fdae80d7d86035b38350b374e3a971217c1f11dcdaf33efad6943c4293c4e0",
+        "args": [
+          "-service",
+          "-nocache",
+          "-compileonly"
+        ],
+        "scripts": 6762,
+        "inputs": "a9454464c5f67e1e715962663013622bf6b92450a5166b1bc1b98fd740e5f73f",
+        "exit": 0,
+        "marker": "Scripts: Compile-only verification completed successfully.",
+        "diagnostics": []
+      },
+      "component": {
+        "lw313": [
+          3,
+          3
+        ],
+        "ordinary": false
+      },
+      "historical": {
+        "ids": [
+          300,
+          305,
+          306,
+          307,
+          311,
+          312
+        ],
+        "paid": 64,
+        "refused": 32,
+        "repeats": 15,
+        "acrossCuts": 1,
+        "secondary": 15,
+        "secondaryWalk": 122,
+        "secondaryMs": 62819,
+        "repeatSecondary": 9
+      },
+      "fresh": 0,
+      "pressureChange": false,
+      "live": false,
+      "release": false
     }
   }
 }

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P13-E](ECONOMY.md#p13-e--distinguish-the-last-dispatch-from-a-stopped-queue) separates a strict work cut from a callback alarm offline. The lab is idle. Check unfundable training trips using retained evidence. No enrollment.
+**Current checkpoint · 28 December 2026.** [Iron-64](ECONOMY.md#iron-64--check-training-funds-before-a-fallback-trip) adds a personal check for unfunded fallback lessons. Three isolated checks passed. Seek independent review before ordinary use. All prior stops stand.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

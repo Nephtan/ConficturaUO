@@ -1931,3 +1931,7 @@ lw312 ended with P13 at 149.201 s. One of 214 eligible windows. Only G1 saved, r
 Closed the offline terminal reader gap. Four valid streams, 34 refusals. Kept unstarted work separate from an open callback and a selection pending enqueue. No native run, change to stops or reenrollment. Both reviews upheld lw312.
 
 P13-E second pass. Both reviewers flagged cross-clock consistency. Reproduced impossible callback entry on 8459c191. Four valid and 38 refused after requiring one common clock origin. No native run or change of scope.
+
+## 2026-12-28 06:02 UTC · Iron-64 · Check training funds before a fallback trip
+
+Joined six closed worlds. 64 successful training purchases, 32 independently unaffordable, 15 no-primary leather trips. Preserved every refusal. Compiled 6,762 scripts. lw313 passed three targeted empty-process controls including exact 60g, surviving paid stock, one missing unit and retained paying work. No timer claim or new ordinary enrollment.
