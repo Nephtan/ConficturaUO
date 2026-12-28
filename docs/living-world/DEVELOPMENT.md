@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-46](ECONOMY.md#iron-46--client-pressure-stop-before-market-access) The old-writer client stopped at P13 before any shop. Prepared ordinary player at Britain for the missing checkout only. All stops remain binding.
+**Current checkpoint · 27 December 2026.** [Iron-47](ECONOMY.md#iron-47--saved-kit-and-a-second-client-stop) P13 stopped the return after a real first purchase, G1, cold price change and login. New-price ClassicUO checkout is open. Lab released. No new start.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

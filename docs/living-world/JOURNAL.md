@@ -1839,3 +1839,7 @@ One clean two-login ClassicUO visit planned for the unresolved merchant path. Ma
 ## 2026-12-28 01:39 UTC · Iron-46 · Client pressure stop before market access
 
 lw303 reached the guide only and stopped on P13. No market, save or continued session. Finish only the missing client checkout by using a newly prepared shopper on ordinary login under every original stop.
+
+## 2026-12-28 01:49 UTC · Iron-47 · Saved kit and a second client stop
+
+Closed lw304 after P13 during real second login. G1 paid 3g, held 40-use kit and 97g. Cold reader changed base 3→9 at 13/14 with unchanged clock, observed offline AtCounter false then true on login. No candidate menu, sale, G2 or client completion. One of 64 windows crossed. All 22 old property cuts and 11 negative checks reconcile. Separate lw302 checkout prefix passed both reviews. No further trial. Lab released.

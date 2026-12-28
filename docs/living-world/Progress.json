@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T01:39:45Z",
-  "resume": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
+  "updated": "2026-12-28T01:49:10Z",
+  "resume": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
+      "next": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
       "reports": [
         "E1",
         "E2",
@@ -411,7 +411,8 @@
         "Iron-43",
         "Iron-44",
         "Iron-45",
-        "Iron-46"
+        "Iron-46",
+        "Iron-47"
       ]
     },
     {
@@ -812,7 +813,8 @@
         "Iron-43",
         "Iron-44",
         "Iron-45",
-        "Iron-46"
+        "Iron-46",
+        "Iron-47"
       ]
     },
     "earnedPrivateHomes": {
@@ -1310,7 +1312,8 @@
         "Iron-43",
         "Iron-44",
         "Iron-45",
-        "Iron-46"
+        "Iron-46",
+        "Iron-47"
       ]
     },
     "residentExchange": {
@@ -2374,7 +2377,8 @@
           "Iron-43",
           "Iron-44",
           "Iron-45",
-          "Iron-46"
+          "Iron-46",
+          "Iron-47"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2705,7 +2709,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
+      "next": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10163,6 +10167,57 @@
       "save": false,
       "registered": "lw304",
       "enrollment": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-47": {
+      "utc": "2026-12-28T01:49:10Z",
+      "summary": "Saved kit and a second client stop",
+      "receipts": [
+        "lw304.json.gz"
+      ],
+      "receipt": "lw304",
+      "candidate": "19aef7d2",
+      "source": "bc183a4f",
+      "registration": [
+        6766,
+        6766
+      ],
+      "matchedFirstGeneration": 43,
+      "paid": 3,
+      "oldBid": 1,
+      "acceptedBid": false,
+      "openingShelf": [
+        13,
+        14,
+        9
+      ],
+      "kitUses": 40,
+      "cash": 97,
+      "alarm": {
+        "boot": 1,
+        "stride": 3,
+        "ms": [
+          5,
+          15477,
+          30948,
+          46112,
+          61702
+        ],
+        "handles": [
+          429,
+          462,
+          472,
+          477,
+          480
+        ]
+      },
+      "negativeChecks": 11,
+      "pressureWindows": 64,
+      "candidateClientCheckout": false,
+      "secondSave": false,
+      "labClear": true,
+      "ordinaryEnrollment": false,
       "live": false,
       "release": false
     }

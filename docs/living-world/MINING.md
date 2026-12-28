@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-46](ECONOMY.md#iron-46--client-pressure-stop-before-market-access) The old-writer client stopped at P13 before any shop. Prepared ordinary player at Britain for the missing checkout only. All stops remain binding.
+**Current checkpoint · 27 December 2026.** [Iron-47](ECONOMY.md#iron-47--saved-kit-and-a-second-client-stop) P13 stopped the return after a real first purchase, G1, cold price change and login. New-price ClassicUO checkout is open. Lab released. No new start.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 
