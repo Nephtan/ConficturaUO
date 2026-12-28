@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T02:49:59Z",
-  "resume": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
+  "updated": "2026-12-28T03:07:44Z",
+  "resume": "P13-C closed, no retry or continuation of lw306. Return to MVP repeat demand and earned renewal. Protect any future strict observation deadline at the resident boundary. Original P13/P14 remain unconditional. Ordinary bounded engineering diagnostics are team-owned, no launch from this receipt.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
+      "next": "P13-C closed, no retry or continuation of lw306. Return to MVP repeat demand and earned renewal. Protect any future strict observation deadline at the resident boundary. Original P13/P14 remain unconditional. Ordinary bounded engineering diagnostics are team-owned, no launch from this receipt.",
       "reports": [
         "E1",
         "E2",
@@ -420,7 +420,8 @@
         "Iron-48",
         "Iron-49",
         "P13-A",
-        "P13-B"
+        "P13-B",
+        "P13-C"
       ]
     },
     {
@@ -550,7 +551,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
+      "next": "P13-C closed, no retry or continuation of lw306. Return to MVP repeat demand and earned renewal. Protect any future strict observation deadline at the resident boundary. Original P13/P14 remain unconditional. Ordinary bounded engineering diagnostics are team-owned, no launch from this receipt.",
       "reports": [
         "L1",
         "E2",
@@ -584,7 +585,8 @@
         "Iron-46",
         "Iron-47",
         "P13-A",
-        "P13-B"
+        "P13-B",
+        "P13-C"
       ]
     }
   ],
@@ -1342,7 +1344,8 @@
         "Iron-48",
         "Iron-49",
         "P13-A",
-        "P13-B"
+        "P13-B",
+        "P13-C"
       ]
     },
     "residentExchange": {
@@ -1727,7 +1730,8 @@
         "Iron-37",
         "Iron-38",
         "P13-A",
-        "P13-B"
+        "P13-B",
+        "P13-C"
       ]
     },
     "restoreRollback": {
@@ -2421,7 +2425,8 @@
           "Iron-48",
           "Iron-49",
           "P13-A",
-          "P13-B"
+          "P13-B",
+          "P13-C"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2453,7 +2458,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
+          "nextEnrollment": "P13-C closed, no retry or continuation of lw306. Return to MVP repeat demand and earned renewal. Protect any future strict observation deadline at the resident boundary. Original P13/P14 remain unconditional. Ordinary bounded engineering diagnostics are team-owned, no launch from this receipt.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2531,6 +2536,12 @@
             "cold": false,
             "stopped": "P13 191.620 s",
             "remaining": 0
+          },
+          "timing": {
+            "registration": "P13-B",
+            "result": "P13-C",
+            "closed": true,
+            "automaticContinuation": false
           }
         },
         "customer": {
@@ -2801,7 +2812,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
+      "next": "P13-C closed, no retry or continuation of lw306. Return to MVP repeat demand and earned renewal. Protect any future strict observation deadline at the resident boundary. Original P13/P14 remain unconditional. Ordinary bounded engineering diagnostics are team-owned, no launch from this receipt.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10484,6 +10495,74 @@
       "prepared": false,
       "ownerDecisionForRoutineBoundedDiagnostics": false,
       "adopted": false,
+      "live": false,
+      "release": false,
+      "closed": true,
+      "result": "P13-C"
+    },
+    "P13-C": {
+      "utc": "2026-12-28T03:07:44Z",
+      "summary": "Timer service and a paid Umbra shield",
+      "receipts": [
+        "lw306.json.gz"
+      ],
+      "registration": "P13-B",
+      "label": "lw306",
+      "head": "3e954133",
+      "closed": true,
+      "starts": 1,
+      "strictDeadlineMet": false,
+      "scheduledMs": 480000,
+      "actualEndReportMs": 484729,
+      "excludedActs": 5,
+      "startsFromStoredDeadline": 1004,
+      "generations": [
+        1,
+        2
+      ],
+      "cold": true,
+      "exactCutCustody": false,
+      "windows": [
+        459,
+        419
+      ],
+      "pressureStops": 0,
+      "drops": 0,
+      "completedSlices": 8815,
+      "returnedInCompleted": 174440,
+      "observedResidualAtReturns": 0,
+      "selected": 175536,
+      "enqueued": 175535,
+      "started": 175297,
+      "returned": 175296,
+      "terminal": {
+        "open": 1,
+        "queued": 238,
+        "waiting": 1
+      },
+      "bills": 38,
+      "assets": 46,
+      "lots": 16,
+      "net": {
+        "521": 16,
+        "530": -59,
+        "542": -65,
+        "547": -67
+      },
+      "merchandise": {
+        "refill": 18,
+        "peer": 10,
+        "consumedPeer": 10
+      },
+      "charges": 28,
+      "remaining": 22,
+      "repeat": false,
+      "renewal": false,
+      "independent": "Both support bounded observation only",
+      "lab": "released",
+      "adopted": false,
+      "raw": "0e8ac2dec8fe4bd8ef64d4ca346030464eed8ff04b0ed9d534b69eb00c801546",
+      "gzip": "8c7a1a5f7bd93689e009574301efff9de55fb29ba58e580b716889b665af2857",
       "live": false,
       "release": false
     }

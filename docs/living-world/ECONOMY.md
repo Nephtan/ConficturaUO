@@ -1054,3 +1054,51 @@ At 20:37 CT on 27 December Jeremy approved **one** fresh four-profession observa
 **Limits and refusal.** Only the disposable Timer.cs and lab observers receive counters. Bounded numeric records, 262,144 selections and 128 publications per boot. No timer retiming, extra queue acquisition, shutdown census, waiting to complete the trace or change to gameplay. Record the time inside the observer brackets and the full report callback separately. Overlap and unmeasured costs prevent a marginal overhead claim. Keep the same UmbraGuard before Write and host checks at both strides on every prefix. Any alarm, incomplete measurement or uncertain generation ends this observation. Quarantine any late output. No active successor. Require complete evidence before a subsequent boot. The offline synthetic receiver checked a returned pulse and three different unfinished stages and rejected 15 corruptions. The disposable instrumented core compiled Release x86 in a separate empty source copy.
 
 Record the first supported economic link or gap alongside the timing, retain every actor and failure and send the exact receipt to design and independent review. This observation cannot release lw305, authorize a change to P13/P14 or establish an unseen customer or a renewed livelihood. Ordinary bounded engineering diagnostics within existing safeguards are now team decisions. New evidence must motivate each one. No automatic retries, change of fundamental rules or safety limits, or deployment follows from this authority.
+
+## P13-C · Timer service and a paid Umbra shield
+
+**Closed after one start.** [P13-B](#p13-b--one-umbra-timer-observation) on 3e954133297e4d68baf8695076b2d2652e637ae1. [Receipt](evidence/lw306.json.gz) raw SHA-256 `0e8ac2dec8fe4bd8ef64d4ca346030464eed8ff04b0ed9d534b69eb00c801546`, gzip `8c7a1a5f7bd93689e009574301efff9de55fb29ba58e580b716889b665af2857`. Both independent two-pass reviews support the bounded observation. No P13 or P14 change, second world, extension or retry. lw305 remains stopped.
+
+**Time limit discrepancy.** I used the existing native 480 s delay as the work limit. That timer did not impose an exact wall-clock cutoff. The last full in-window Town snapshot was at 479.501 s (report 479.517 s). End reported at **484.729 s**. The five later resident actions included a final smith comparison. They earn no gameplay credit. No money, production, tool use or sale changed after 480 s. Reconcile the 46 assets and 16 lots at the earlier snapshot directly to cold opening, and retain the real later save separately. No claim of an exact 480 s save. Use a separately checked elapsed boundary before admitting further work in a future hard-capped fixture. Leave native timer semantics and every safety check intact.
+
+### What happened in Umbra
+
+| Resident | Actual work and first incomplete link | Pack + bank | Change from grant |
+| --- | --- | ---: | ---: |
+| Miner 521 | Paid 12g for a 50-use shovel at 65603. 54 swings, 28 charges and 28 ore pickups → 37 smelted ingots and one small fragment. Sold 18 to refill the blacksmith and ten to the smith. Nine remain. Still 22 charges. Replacement never due. | 998 + 18 | +16g |
+| Smith 530 | 13g tongs, two 25g lessons, 5g recovery, 12g shovel, 10g peer purchase and 21g shield receipt. Three banked daggers. No second eligible purchase. | 915 + 26 | −59g |
+| Tailor 542 | 9g kit, 60g cloth, two practice skirts recovered 4g. Fifteen further Training refusals. No commercial sale. | 931 + 4 | −65g |
+| Tinker 547 | 7g tools, twelve single-ingot Hammer lessons at 5g, four banked samples. All 12 starts spent before the ten was posted. No demonstrated funded commercial demand. | 933 + 0 | −67g |
+
+All 38 bills match, including the two sides of one peer exchange. External payments of 223g and receipts of 48g leave 3,825g liquid from 4,000g grants. Transfers, deposits and held gear receive no earnings credit. The 21g shield paid from a full 13/13 shelf. The 18 ingots filled real gaps at 65610, with zero surplus. Recorded stock went 65 → 51 → 61 → 56 → 64 → 61. All 22 withdrawals funded practice. Do not infer the identity of fungible units later consumed. The 88.525 s refusal left 52 unchanged. The first offline shelf check expected every pair to end in payment. It now checks this specific refusal and its unchanged stock explicitly.
+
+* Eight `1073760370` advertised at 128.098 s. Both craftspeople compared only during protection. A new fitting refill bid triggered the ordinary merchant veto at age 30.092 s. The shop actually paid 8g at 168.732 s. No mature peer exposure.
+* Ten `1073769939` advertised for 10g at 272.180 s. Two mature comparisons at 67.672 and 67.674 s, **one** purchase by 530 at 339.858 s, physically transferred with both payments recorded as a debit and credit. Eight consumed for WoodenKiteShield `1073773776` at 347.240 s, bought by Armorer 65609 at 347.363 s. Two remaining plus one own ingot made banked dagger `1073775759`. No tinker comparison. The 1g/unit peer payment matched the miner’s prior shop rate. At listing, a shop lacked room for the ten. There was no simultaneous 10g shop option established.
+* Nine `1073770174` advertised for 9g at 428.705 s. Last in-window smith comparison at age 49.734 s. At most about 51.3 s before the cut and only 56.006 s even by actual Town end. No eligible refusal, no tinker comparison, no reservation carried across reload. A later customer remains untested.
+
+### What the timer measured
+
+No strict increase across 459 stride-one and 419 stride-three windows. All 234 work census holders matched, zero drops. All **8,815 completed** dispatches returned with zero remaining across 174,440 callbacks. All 93 returned reporting slices were among the 94 slices with ≥500 entries. The shared `GiantToad.TeleportTimer` callback contributed 797 per returned reporting slice, 74,121 of 78,781 entries (94.1%). Six more calls outside those pulses. This explains the concentration here. It cannot identify the changes in lw305.
+
+The first six pulses include 51,166 selections, 983 with due dates preceding the opening observation. Keep inherited lateness out of runtime-delay estimates. Next, 123,122 selections through pulse 93 all have dispatch and return evidence. Milliseconds use nearest-rank tails. Clocks for due and actual scan are local, elapsed intervals monotonic.
+
+| Through the last in-window report after startup | p95 | p99 | Max |
+| --- | ---: | ---: | ---: |
+| Nominal due to bucket scan | 5,622.850 | 5,806.738 | 13,688.361 |
+| Bucket scan to selection | 1.735 | 2.343 | 3.497 |
+| Enqueue attempt to lock | 0.0006 | 0.0014 | 12.957 |
+| Recorded placement to dispatch | 4.575 | 12.930 | 27.269 |
+| Selection to callback start | 4.581 | 12.931 | 27.271 |
+| Callback duration | 0.025 | 0.200 | 21.484 |
+
+Of 19,454 selections more than a second past due at scan, 19,179 were priority 6, 274 priority 5 and one priority 7. [Timer.TimerMain and ComputePriority](../../Data/System/Source/Timer.cs) visit buckets in order, break at an early bucket and require an unqueued, strictly due timer. Prior scan bound and nominal due give a lower bound on eligibility. No complete history of unselected work. Even the 13.688 s extreme had only 12.943 ms from recorded enqueue to dispatch. Core loop gaps also include [waiting for a signal](../../Data/System/Source/Main.cs). Loop p99 on pulses 7–37, 38–65 and 66–92 was 125.833/202.694/203.709 ms. The earlier lw300 comparison gave 125.733/203.014/203.090 ms. These different worlds do not isolate instrumentation cost.
+
+**Challenge at shutdown.** Terminal slice 8,816 entered with 1,095. Pulse, end and saved share this slice. 856 returned, End stayed open, 238 remained queued. One more selected timer was waiting to enter the queue by the saved marker, absent at the end marker. Thus 175,536 selected, 175,535 enqueued, 175,297 started and 175,296 returned. No witnessed final drain of timers. At the saved marker the longest queued age was ≥754.394 ms and the lock wait ≥711.564 ms (rounded). Preserve these as censored, separate from writer completion. Of all starts, 1,004 including End occurred at or after the stored nominal End deadline. End’s priority-6 scan bound was already 4,191.090 ms past due. Another 506.753 ms elapsed to actual scan. Selection to start took 15.187 ms. The terminal gap is real, with no evidence here of sustained queue growth or grounds to overrule a historical stop.
+
+Inside the measured work boot, selection and enqueue brackets accumulated 178.598 and 41.926 ms. Dispatch and return recording took 252.929 and 27.859 ms. Queue report, completed-loop and header brackets totalled 82.092, 50.401 and 0.742 ms respectively. These include native work, omit costs outside the brackets and overlap across threads. No marginal slowdown estimate. The 36 MiB + 16 KiB trace was read only after process exit.
+
+### Recheck and disposition
+
+Run `python -B scripts/living-world/check_umbra_timing.py docs/living-world/evidence/lw306.json.gz` and `python -B scripts/living-world/check_machine.py docs/living-world/evidence/lw306.json.gz`. The older `check_walks.py` command rejects this roster registration. The dedicated verifier pins the new registration then uses its unchanged period checks. 6,774 scripts, Release x86 six-processor Dual approximation, 1,486 synthetic slots, zero original accounts or clients. G1 admission, G2 work save and read-only opening with 66 files compared in the runner. Pause 476.474 ms, 718.951 ms through writer drain, overlapping ResidentStore writer 243.273 ms. Four outing counts reset. No listing continuity, player-facing or release claim. Stage, lab processes and port released.
+
+**MVP verdict.** The purchased material produced paid output. Both repeat demand and earned replacement remain unresolved. Keep equipment, training, prices, customers and original alarms unchanged. Move back to the missing livelihood links. No reason to repeat this timer diagnostic.

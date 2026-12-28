@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [P13-B](ECONOMY.md#p13-b--one-umbra-timer-observation) One fresh 480-second four-profession observation. Record timer wait and service with unchanged P13/P14. No automatic continuation or retry.
+**Current checkpoint · 27 December 2026.** [P13-C](ECONOMY.md#p13-c--timer-service-and-a-paid-umbra-shield) One productive peer sale and verified cold assets. The native end callback ran 4.729 s late. Exclude that tail. No rerun, pressure change or renewal credit.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

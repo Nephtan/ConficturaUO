@@ -1861,3 +1861,7 @@ No lab or code changes. Read 300 retained outcomes for recorded queue stops, 17 
 ## 2026-12-28 02:49 UTC · P13-B · One Umbra timer observation
 
 Jeremy approved one 480s Umbra timing observation. Reuse existing queue, pull and dispatch evidence with a bounded post-exit read, original P13/P14, fixed four roles, no retries. Team owns bounded ordinary diagnostics. Changes to safety or fundamental rules and live deployment remain outside scope.
+
+## 2026-12-28 03:07 UTC · P13-C · Timer service and a paid Umbra shield
+
+Closed lw306 at 3e954133. All 878 original windows clear, 238 still queued at saved marker, one waiting and End open. Scheduled 480 s, actual End 484.729 s. Exclude five late resident actions. 38 bills and 46 assets / 16 lots matched. Ten peer ingots into paid shield and banked dagger. No second eligible nine, no tool break. Both reviewers agree. No rerun, revision of old stops or timer change.

@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P13-B](ECONOMY.md#p13-b--one-umbra-timer-observation) One fresh 480-second four-profession observation. Record timer wait and service with unchanged P13/P14. No automatic continuation or retry.
+**Current checkpoint · 27 December 2026.** [P13-C](ECONOMY.md#p13-c--timer-service-and-a-paid-umbra-shield) One productive peer sale and verified cold assets. The native end callback ran 4.729 s late. Exclude that tail. No rerun, pressure change or renewal credit.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
