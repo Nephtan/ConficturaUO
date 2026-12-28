@@ -174,17 +174,20 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
 
             int before = input.Amount;
-            Item extra = null;
+            Cloth remainder = null;
             if (before > units)
             {
-                extra = Mobile.LiftItemDupe(input, units);
-                if (extra == null)
+                // The remainder belongs to the bolt that preceded the garment.
+                // Keep its lot on the original stack and cut only the new piece.
+                remainder = input;
+                input = Mobile.LiftItemDupe(remainder, before - units) as Cloth;
+                if (!Plain(body, input, typeof(Cloth)) || input.Amount != units ||
+                    remainder.Amount != before - units || remainder.Parent != body.Backpack ||
+                    input == remainder || IssuedPiece.Recorded(person, input))
                     return null;
-                if (!Plain(body, extra, typeof(Cloth)) || extra.Amount != before - units ||
-                    input.Amount != units || input.Parent != body.Backpack || extra == input ||
-                    IssuedPiece.Recorded(person, extra))
+                WorkLots.Record(body, person, input, "Gather", 0);
+                if (!Proven(body, person, remainder, typeof(Cloth)))
                     return null;
-                WorkLots.Record(body, person, extra, "Gather", 0);
             }
             if (!Proven(body, person, input, typeof(Cloth)) || input.Amount != units)
                 return null;
@@ -195,7 +198,7 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkLots.Reconcile(body, person);
             if (!input.Deleted)
                 return null;
-            if (extra != null && (!Proven(body, person, extra, typeof(Cloth)) || extra.Amount != before - units))
+            if (remainder != null && (!Proven(body, person, remainder, typeof(Cloth)) || remainder.Amount != before - units))
                 return null;
             Item output = body.Backpack.FindItemByType(typeof(Bandage));
             if (!Plain(body, output, typeof(Bandage)) || output.Amount != units ||

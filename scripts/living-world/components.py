@@ -142,9 +142,20 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             inputs["ToolMarket"] = (lab.here / "ToolMarket.cs.txt").read_bytes()
             meta["cases"] = ["ToolMarket"]
             if tool_market == "--dressing-return":
-                lab.require(label == "lw339", "One medical supply decision")
+                lab.require(label == "lw341" and not meta["dirty"], "Single changed receipt after lw339")
                 inputs["DressingReturn"] = (lab.here / "DressingReturn.cs.txt").read_bytes()
                 meta["cases"] = ["DressingReturn"]
+                path = Path(lab.SCRIPT) / "Custom/Shardfolk/TailorSurplus.cs"
+                original, copy = lab.root / path, lab.safe(lab.stage / "TailorSurplus.cs")
+                raw = original.read_text(encoding="utf8")
+                test = "if (!IssuedPiece.Recorded(person, garment) && garment.GetType() == typeof(Bandana))\n"
+                key = test + "                    return true;"
+                lab.require(raw.count(key) == 1 and not copy.exists(), "Changed surplus gate")
+                observe = "ConficturaLab.BasketCases.MedicalReady(material, output, bid);"
+                copy.write_text(raw.replace(key, test + "                {\n                    " + observe +
+                                            "\n                    return true;\n                }"), encoding="utf8", newline="\n")
+                files[files.index(original)] = copy
+                meta["stages"][copy.name] = lab.sha(copy)
             if tool_market == "--tool-choice":
                 inputs["ToolChoice"] = (lab.here / "ToolChoice.cs.txt").read_bytes()
                 meta["cases"] = ["ToolComparison", "ToolCustomer"]
@@ -430,7 +441,7 @@ def execute(lab, info, compiler, env):
             if "termsFixture" in meta:
                 keep = 90
             if "stockInputs" in meta:
-                keep = 100
+                keep = 210 if case == "DressingReturn" else 100
             meta["attempts"][case] = dict(exit=p.returncode, accepted=passed, output=lines[-keep:])
             if case == "IronWindow" and passed:
                 import work_window

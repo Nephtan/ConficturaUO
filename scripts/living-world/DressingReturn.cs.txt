@@ -49,11 +49,66 @@ namespace ConficturaLab
             Console.WriteLine("cut {0} {1} {2} liquid={3} starts={4} hp={5}/{6} need={7} bills={8}",
                 tag, a.Serial.Value, a.Location, TownTrade.Balance(a), p.WorkStarts.Count, a.Hits, a.HitsMax,
                 Errands.Need(a, typeof(Bandage)), p.Transactions.Count);
+            MedicalAges(tag, a);
             foreach (Item item in a.Backpack.Items)
                 if (item is Bandage || item is Cloth || item is SewingKit || item is Scissors ||
                     item is Bandana || item is BoltOfCloth)
                     Console.WriteLine("stock {0} {1} {2} {3} {4} {5}", tag, a.Serial.Value, item.GetType().Name,
                         item.Serial.Value, item.Amount, WorkGear.Uses(item));
+        }
+
+        private static int medicalTurn;
+
+        internal static void MedicalReady(WorkLot material, WorkLot garment, ResidentEconomy.StreetOffer bid)
+        {
+            Console.WriteLine("ready-gate {0} {1} {2} {3} {4} {5} {6} {7} {8} {9}",
+                medicalTurn, material.Serial, material.Units, material.MadeUtc, garment.Serial, garment.MadeUtc,
+                bid == null ? 0 : bid.Body.Serial.Value, bid == null ? 0 : bid.Units,
+                bid == null ? 0 : bid.Opened.Ticks, DateTime.UtcNow.Ticks);
+        }
+
+        private static void MedicalAges(string tag, ResidentMobile maker)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            foreach (WorkLot lot in p.Lots)
+            {
+                Item item = World.FindItem(lot.Serial);
+                if (item is Cloth || item is Bandana || item is Bandage)
+                    Console.WriteLine("basis {0} {1} {2} {3} {4} {5} {6} {7} {8}", tag, maker.Serial.Value,
+                        item.GetType().Name, lot.Serial, lot.Source, lot.Units, lot.Cost, lot.MadeUtc,
+                        WorkLots.Held(maker, lot) ? 1 : 0);
+            }
+        }
+
+        // After both endpoints have been recorded. Never provide material for the sale.
+        private static void MedicalNegatives(ResidentMobile maker, ResidentRecord seller)
+        {
+            Cloth rest = TextileWork.Input(maker, seller, 1);
+            if (rest == null || maker.Backpack.GetAmount(typeof(Bandage)) != 0 ||
+                !seller.Lots.Exists(l => l.Type == typeof(Bandana).FullName && WorkLots.Held(maker, l)))
+            {
+                Console.WriteLine("adverse unexposed");
+                return;
+            }
+            WorkLots.Validate(seller);
+            maker.FindBankNoCreate().DropItem(rest);
+            Check(!seller.Lots.Exists(l => l.Serial == rest.Serial), "departed cloth");
+            maker.Backpack.DropItem(rest);
+            Check(TextileWork.Input(maker, seller, 1) == null, "no restoration by return");
+            Cloth gift = new Cloth(12);
+            maker.Backpack.DropItem(gift);
+            Check(TextileWork.Input(maker, seller, 1) == null &&
+                !TextileWork.ReadyForMarket(maker, seller), "unproven cloth");
+            // A separate known Gather lot created after the retained garment.
+            Cloth fresh = new Cloth(50);
+            maker.Backpack.DropItem(fresh);
+            WorkLots.Record(maker, seller, fresh, "Gather", 0);
+            Check(TextileWork.Input(maker, seller, 10) == fresh &&
+                !TextileWork.ReadyForMarket(maker, seller), "old garment cannot qualify new cloth");
+            WorkLots.Validate(seller);
+            MedicalAges("adverse", maker);
+            Console.WriteLine("adverse {0} {1} {2} returned gift later refused",
+                rest.Serial.Value, gift.Serial.Value, fresh.Serial.Value);
         }
 
         private static void MedicalLedger(ResidentMobile a)
@@ -148,6 +203,7 @@ namespace ConficturaLab
             {
                 ResidentMobile actor = group[(turn-1) % 2];
                 fresh = null;
+                medicalTurn = turn;
                 MarketTurn(actor, turn);
                 int purchases = buyer.Transactions.FindAll(t => t.Kind == "Listing" &&
                     t.Counterparty == maker.Serial && t.State == "Settled").Count;
@@ -208,6 +264,7 @@ namespace ConficturaLab
                     Console.WriteLine("minute {0} {1} {2} {3} {4}", turn, fresh.Body.Serial.Value, fresh.Units,
                         fresh.Price, fresh.Opened.Ticks);
                     StockDeadline(fresh, group);
+                    MedicalAges("shift" + turn, maker);
                     Console.WriteLine("standing {0} {1} {2}", turn, fresh.Opened.Ticks, fresh.Expires.Ticks);
                     aged = true;
                 }
@@ -234,6 +291,8 @@ namespace ConficturaLab
             MedicalLedger(hunter);
             Console.WriteLine("outcome {0} rounds={1} paid={2} postings={3} steps={4} cloth={5} kit={6} scissors={7} ready={8}",
                 reason, Math.Min(turn, 48), paid, announced, Steps, cloth.Amount, kit.Amount, shears.Amount, bandages.Amount);
+            medicalTurn = 0;
+            MedicalNegatives(maker, seller);
             Console.WriteLine("DressingReturn checked");
         }
     }

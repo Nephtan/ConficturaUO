@@ -2117,3 +2117,13 @@ Register one empty in-process [medical sequence](../../scripts/living-world/Dres
 ## 2026-12-28 19:24 UTC · M2-M2 · Care creates a smaller order
 
 The first paid ten supplied one real self-treatment. A bid for one followed but the 38 cloth remaining under a new identifier had a later material date by construction. [Evidence and limits](ECONOMY.md#m2-m2--care-creates-a-smaller-order). No price, time, service or safety change.
+
+## 2026-12-28 19:26 UTC · M2-M3 · Split off the cutting quantity
+
+Keep the garment's original cloth lot and date on the remainder. [The split](../../Data/Scripts/Custom/Shardfolk/GatheredCloth.cs) leaves the original stack under the same actor and applies native scissors to the detached quantity. Only [market supply](../../Data/Scripts/Custom/Shardfolk/MarketStop.cs) calls this resident action. No change to user scissors, item creation, title conditions, cash rules, protection, treatment, work limits or save format.
+
+One empty x86 startup `lab.py lw340 --overlay Data/Scripts/Custom/Shardfolk/GatheredCloth.cs` and one changed [in-process decision](../../scripts/living-world/DressingReturn.cs.txt) `lint.py --dressing-return lw341` on the same setup and limits as M2-M1. Record exact residual identity, lot dates, care, second order and any disposition. Challenge title only after the last inventory, separately with loss of custody, unrelated cloth and a fresh material lot. No live data, client, repeat of lw339, selected roll, town or rule change.
+
+## 2026-12-28 19:28 UTC · M2-M4 · Startup with original cloth custody
+
+[lw340](evidence/lw340.json.gz) passed the fresh x86 empty-world runtime compile on the one declared script edit. `GatheredCloth.cs` SHA-256 `97b3681a2c2922c2189dbc06ed6c791b962bfe7eccbf5fe8ea95ba70e2ab13c3`. No core, project, serialization or human-scissors changes. Started, pulse, end, no account, client, resident or save, stage and port released. No transaction proof at startup. The planned component will print the existing surplus decision in its disposable copy only.

@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:24:33Z",
+  "updated": "2026-12-28T19:28:38Z",
   "resume": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -12953,6 +12953,32 @@
       "ordinary": false,
       "live": false,
       "release": false
+    },
+    "M2-M3": {
+      "utc": "2026-12-28T19:26:15Z",
+      "summary": "Split off the cutting quantity",
+      "receipts": [],
+      "smoke": "lw340",
+      "trial": "lw341",
+      "conditional": "one changed candidate",
+      "turnLimit": 48,
+      "prepared": true,
+      "starts": 0,
+      "release": false,
+      "gates": "P13/P14 unchanged"
+    },
+    "M2-M4": {
+      "utc": "2026-12-28T19:28:38Z",
+      "summary": "Startup with original cloth custody",
+      "receipts": [
+        "lw340.json.gz"
+      ],
+      "smoke": true,
+      "client": false,
+      "release": false,
+      "changes": [
+        "GatheredCloth.cs"
+      ]
     }
   }
 }
