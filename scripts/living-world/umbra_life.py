@@ -1,0 +1,172 @@
+"""lw305 only. A single earned-renewal opportunity on the approved skill and price baseline."""
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from check_cycle import follow_miner, mining, samples
+from check_trade_audit import rows
+from opening_trial import build, hashes, names
+import umbra
+from umbra import require
+import work_first_town
+
+TREE = '514feda4d78ed11a21fe2e48ffc94e0a806254b1'
+CATALOG = ['cd7267f56ea120fd802d383c8fbccbb36f6cb3522255c54f13e428dfa6407f62',
+           '503df2878340d371da5448bd9ceaebd8d6c638f2a6068df1217b1d1ef2128d76']
+PRICE = {'GenericSell.cs': '0e7b66a6b95c27b23f11af04f62fbbd3805b7c108b8bf1cea77cc0c12f672fc9',
+         'ShopCatalog.cs': '4b4a784b24779f426dbe4e39d85a5c431e66f5d33d784eccf70874324d2f1dff',
+         'StoreSalesList.cs': '8eb6df9754b94dc55eac28a6df9841ad2f2ed6df4d5cdcf044b2d19913223c73'}
+SKILLS = 'b1d3ee6cfb322dd9d18fbe02bf434429150df4b2c1f194b7370976b36cd79949'
+COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cfd7fbe9afdc7ce',
+            'ResidentRegistry.cs': 'eb8dc2d6359199f1feb4501eb27eefcb9bfddbab3f5443f68ef2e01a87c8c49f'}
+WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
+
+
+def options(ref):
+    return dict(umbra.options(ref), label='lw305', periods=2, visit_choices=False, visit_supplies=False)
+
+
+def priced_work(lab, meta, env):
+    require(meta['args'] == options(umbra.reference()) and meta['head'] == meta['source']
+            and meta['dataTree'] == TREE and not meta['edits']
+            and meta['tinkerCatalog'] == meta['armorerCatalog'] == CATALOG[0]
+            and meta['tradeAudit']['ShopCatalog'] == CATALOG
+            and not lab.git('status', '--porcelain', '--', 'Data', 'scripts/living-world'),
+            'Different livelihood work candidate')
+    for file, digest in PRICE.items():
+        source = lab.root / lab.SCRIPT / 'Mobiles/Base' / file
+        path = lab.safe(lab.stage / source.relative_to(lab.root))
+        require(sha256(source.read_bytes().replace(b'\r\n', b'\n')).hexdigest() == digest
+                and (file == 'ShopCatalog.cs' or path.read_bytes() == source.read_bytes()),
+                'Unverified supply terms')
+    meta['livelihood']['prices'] = PRICE
+    work_first_town.materialize(lab, meta)
+    env['LW_WORK_FIRST'] = '1'
+
+
+def verify_inputs(meta, ref):
+    require(meta['args'] == options(ref) and meta['source'] == meta['head'] and not meta['edits']
+            and meta['livelihood']['prices'] == PRICE, 'Unregistered worker')
+    # Pin all earlier staged transformations. Only the approved pricing changes affect this prefix.
+    for k in umbra.LOCK:
+        value = umbra.expected(ref, k)
+        if k == 'dataTree':
+            value = TREE
+        elif k in ('armorerCatalog', 'tinkerCatalog'):
+            value = CATALOG[0]
+        elif k == 'tradeAudit':
+            value = dict(value, ShopCatalog=CATALOG)
+        require(json.loads(json.dumps(meta[k])) == value, 'Changed pilot ' + k)
+
+
+def inputs(lab, base):
+    return {k: base / ('Data/Shardfolk' if k.endswith('.cfg') else lab.SCRIPT+'Custom/Shardfolk') / k
+            for k in names}
+
+
+def witness(source):
+    # Only the four synthetic residents at the two existing inventory boundaries.
+    key = '            Add("skills", id, kind, body.Skills[SkillName.Mining].BaseFixedPoint,'
+    return umbra.one(source, key, '''            if (kind == "opening" || kind == "end")
+                Add("opening-skills", id, kind, (int)body.Opening, body.Skills[SkillName.ArmsLore].BaseFixedPoint,
+                    body.Skills.GetBaseTotal());
+''' + key)
+
+
+def skills(lab, meta):
+    trace = meta['livelihood']
+    raw = (lab.root / 'docs/living-world/evidence/starting-skills.json').read_bytes().replace(b'\r\n', b'\n')
+    require(sha256(raw).hexdigest() == SKILLS, 'Unrecognized skill approval')
+    pins = json.loads(raw)
+    original = {k: p.read_text('utf-8-sig') for k, p in inputs(lab, lab.root).items()}
+    require(hashes(original) == pins['canonicalSHA256'] and
+            hashes(build(original, False)) == pins['candidateSHA256'], 'Changed opening logic')
+    paths = inputs(lab, lab.stage)
+    before = {k: lab.safe(p).read_text('utf-8-sig') for k, p in paths.items()}
+    require(hashes(before) == {**pins['canonicalSHA256'], 'DailyLife.cs': meta['workFirst']['DailyLife'][1],
+            'ResidentRegistry.cs': meta['coldGap']['ResidentRegistry'][1]}, 'Opening precondition')
+    after = build(before, False)
+    require(hashes(after) == {**pins['candidateSHA256'], **COMPOSED}, 'Unexpected combined skills')
+    for k, p in paths.items():
+        lab.atomic(p, after[k].encode())
+    town = lab.safe(lab.stage / lab.SCRIPT / 'LWTown.cs')
+    require(lab.sha(town) == umbra.STAGED['LWTown'], 'Different passive witness')
+    lab.atomic(town, witness(town.read_text('utf-8-sig')).encode())
+    require(lab.sha(town) == WITNESS, 'Different opening observation')
+    meta['probes']['Town'] = WITNESS
+    trace.update(reference=SKILLS, before=hashes(before), after=hashes(after), witness=WITNESS,
+                 drivers={k: lab.sha(lab.here / k) for k in ('starting_skills.py', 'opening_trial.py',
+                          'work_first_town.py', 'check_cycle.py', 'work_window.py', 'stock.py')})
+
+
+def limit(meta):
+    cut = meta.get('miningCut')
+    if cut is None:
+        require(len(meta['boots']) <= 2, 'Missing closed block decision')
+        return 3
+    require(cut['parent'] == meta['boots'][2]['pair'] and cut['parent']['sequence'] == 3 and
+            not cut['problems'], 'Unverified continuation')
+    if not cut['continue']:
+        return 3
+    require(cut['reason'] == 'follow production' and cut['charges'] and cut['tools']
+            and cut['ore'] and not cut['possibleLink'], 'No justified continuation')
+    return 5
+
+
+def ready(lab, meta, index, last):
+    require(last == limit(meta) and index == len(meta['boots']) <= last and
+            all(b.get('verified') and b['pair']['sequence'] == b['index'] + 1 for b in meta['boots']),
+            'Incomplete history')
+    require(meta['registryProof']['files'] == 6773 and meta['livelihood']['after'] ==
+            {k: lab.sha(lab.safe(path)) for k, path in inputs(lab, lab.stage).items()},
+            'Opening input changed')
+    for path, digest in (('LWTown.cs', WITNESS), ('LWUmbraGuard.cs', umbra.GUARD),
+                         ('LWSession.cs', umbra.STAGED['LWSession']), ('Mobiles/Base/ShopCatalog.cs', CATALOG[1])):
+        require(lab.sha(lab.safe(lab.stage / lab.SCRIPT / path)) == digest, 'Changed runtime evidence')
+
+
+def check_skills(boot, prior):
+    stream = rows(boot)
+    pairs = [r for r in stream if r[1] == 'opening-skills']
+    require(len(pairs) == 8 and all(r[4] == '1' and r[3] in ('opening', 'end') for r in pairs),
+            'Unwitnessed creation')
+    frames = [s for s in samples(stream) if s['mark'] in ('opening', 'end')]
+    require(len(frames) == 2, 'Missing boundary')
+    result = {}
+    for s in frames:
+        values = {}
+        for r in pairs:
+            if r[3] != s['mark']:
+                continue
+            actor = int(r[2])
+            skill = s['skills'][actor]
+            values[s['people'][actor]['request']] = [skill[k] for k in ('mining','smith','tailor','timber','tinker')] + [
+                int(r[5]), int(r[6])]
+        require(len(values) == 4, 'Invalid skill ownership')
+        result[s['mark']] = values
+    if prior:
+        require(result['opening'] == prior['skillCuts']['end'], 'Skills changed at reload')
+    else:
+        expected = {'lw-0': [500,500,0,0,0,0,1000], 'lw-1': [500,500,0,0,0,0,1000],
+                    'lw-2': [0,0,500,0,0,500,1000], 'lw-3': [500,0,0,0,500,0,1000]}
+        require(result['opening'] == result['end'] == expected, 'Incorrect skill baseline')
+    boot['skillCuts'] = result
+
+
+def closed(meta, image):
+    boot = meta['boots'][-1]
+    boot['imageDigest'] = sha256(json.dumps(sorted((p.as_posix(), h) for p, h in image.items())).encode()).hexdigest()
+    if boot['index'] != 2:
+        return
+    # Do not take another block to improve a fully paid mixed sale. Defer uncertain lineage to review.
+    decision = meta['miningCut'] = follow_miner(meta)
+    report = mining(meta)
+    actor = str(report['miner'])
+    decision['ore'] = sum(int(r[5]) for b in meta['boots'][1:] for r in rows(b)
+                          if r[1:3] == ['made', actor] and r[7] == 'Gather' and r[4].endswith('Ore'))
+    earned = {t['index'] for t in report['tools'] if t['earnedReplacement']}
+    decision['possibleLink'] = any(earned.intersection(s.get('charges', {})) for s in report['sales'])
+    require(not decision['problems'], 'Unreconciled mining cut')
+    if decision['continue'] and (not decision['ore'] or decision['possibleLink']):
+        decision.update({'continue': False, 'reason': 'check mixed renewal' if decision['ore'] else 'no material'})
+    print('G3 livelihood checkpoint', decision, flush=True)

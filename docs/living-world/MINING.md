@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-47](ECONOMY.md#iron-47--saved-kit-and-a-second-client-stop) Both reviewers upheld P13 and accepted the original purchase and cold opening. Use approved prices going forward. New-price client checkout remains open. [MVP handback](ECONOMY.md#review-and-return-to-the-playable-milestone), lab released and no new start.
+**Current checkpoint · 27 December 2026.** [Iron-48](ECONOMY.md#iron-48--one-ordinary-opportunity-to-renew) Jeremy authorized one four-profession ordinary Umbra life. Check lw305 before any action. Preserve the first stop, no retry or clock change.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

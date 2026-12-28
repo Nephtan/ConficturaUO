@@ -276,7 +276,7 @@ def mining(data):
         return dict(gaps=["no verified admission"], saved=0)
     numbers = None
     from work_window import records_tickets, replay
-    if records_tickets(data["args"]):
+    if records_tickets(data["args"]) or "livelihood" in data:
         numbers = replay(path)
     series = [[s.split("\t") for s in b["town"]] for b in path]
     first = next(samples(series[0]))
@@ -486,7 +486,11 @@ def follow_miner(data):
     args = data["args"]
     assert args["follow_miner"] and args["trade_audit"] and args["continuity"] and args["journey"]
     assert args["people"] == 4 and args["periods"] == 2 and args["seconds"] == 480
-    assert args["world"] == "frozen" and args["district"] is None and not args["roster"]
+    assert args["world"] == "frozen" and args["district"] is None
+    if args["roster"]:
+        from umbra_life import options
+        from umbra import reference
+        assert "livelihood" in data and args == options(reference())
     assert args["slots"] and args["arch"] == "x86" and args["cpu"] == "dual"
     first = data["boots"][:3]
     assert len(first) == 3 and data["input"]["originalAccounts"] == 0

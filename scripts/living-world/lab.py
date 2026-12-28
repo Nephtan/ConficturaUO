@@ -434,8 +434,12 @@ def prepare(meta, args, predecessor=None):
                 cold_gap.install(sys.modules[__name__], meta, None, bind=True)
                 env["LW_RETURN_CUT"] = "0"
                 if args.work_first:
-                    import work_first_town
-                    work_first_town.install(sys.modules[__name__], meta, env)
+                    if "livelihood" in meta:
+                        import umbra_life
+                        umbra_life.priced_work(sys.modules[__name__], meta, env)
+                    else:
+                        import work_first_town
+                        work_first_town.install(sys.modules[__name__], meta, env)
             env["LW_ACCESS"] = "1" if args.refill_pair or args.follow_miner or args.ore_pair else "0"
             if args.ore_pair:
                 import ore_outlet
@@ -658,6 +662,8 @@ def town_observations(event, folder, data=None, ticks=None):
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     (event.get("observer", {}).get("active") and
                      re.fullmatch(r"\d+\towner\t\d+\tlw-[0-3]\t\d+\tTrue", row)) or
+                    (event.get("openingSkills") and
+                     re.fullmatch(r"\d+\topening-skills\t\d+\t(opening|end)\t1\t\d+\t\d+", row)) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or
@@ -1329,6 +1335,9 @@ def main():
     if sys.argv[1:] == ["lw300", "--umbra"]:
         import umbra
         return umbra.run(sys.modules[__name__])
+    if sys.argv[1:] == ["lw305", "--livelihood"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

@@ -1,4 +1,4 @@
-"""One ordinary Umbra work period. No fork, prepared clock, pressure exemption or retry."""
+"""Guarded Umbra observations. No fork, prepared clock, pressure exemption or retry."""
 import argparse
 import gzip
 import hashlib
@@ -88,9 +88,13 @@ def claims(src):
 
 def install(lab, meta, env):
     original = reference()
-    require(meta["args"] == options(original) and meta["head"] == meta["source"] and not meta["edits"]
-            and all(json.loads(json.dumps(meta[k])) == expected(original, k) for k in LOCK),
-            "Different pilot before observation")
+    if "livelihood" in meta:
+        import umbra_life
+        umbra_life.verify_inputs(meta, original)
+    else:
+        require(meta["args"] == options(original) and meta["head"] == meta["source"] and not meta["edits"]
+                and all(json.loads(json.dumps(meta[k])) == expected(original, k) for k in LOCK),
+                "Different pilot before observation")
     trace = meta["umbra"]
     fragment = lab.here / "ReservationProbe.cs.txt"
     trace.update(origin=REFERENCE, roster=JOBS, fragment=lab.sha(fragment))
@@ -113,13 +117,20 @@ def install(lab, meta, env):
     require(meta["probes"]["UmbraGuard"] == GUARD, "Changed original stop mirror")
     for key in ("Session", "Town"):
         meta["probes"][key] = trace["LW" + key][1]
+    if "livelihood" in meta:
+        umbra_life.skills(lab, meta)
     env["LW_OWNER"] = "1"
 
 
 def pin(meta, event, env, seconds):
     index = event["index"]
-    require(index == len(meta["boots"]) and 0 <= index <= 2 and event["save"] == (index < 2)
-            and seconds == (6, 480, 8)[index] and event["batchSurplus"] == 10
+    last = 2
+    if "livelihood" in meta:
+        import umbra_life
+        last = umbra_life.limit(meta)
+        event["openingSkills"] = True
+    require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
+            and seconds == (6 if index == 0 else 8 if index == last else 480) and event["batchSurplus"] == 10
             and all(env.get("LW_" + k) == "1" for k in MODES)
             and all(env.get("LW_" + key) == value for key, value in dict(
                 OWNER="1", RETURN_CUT="0", PEOPLE="4", ROSTER="umbra", CYCLE="1", TWICE="0",
@@ -230,17 +241,19 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def run(lab):
+def run(lab, life=None):
     require(__debug__, "Assertions required")
     original = reference()
-    args = argparse.Namespace(**options(original))
+    args = argparse.Namespace(**(options(original) if life is None else life.options(original)))
     lab.preflight()
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
-            not (lab.root / "docs/living-world/evidence/lw300.json.gz").exists(), "Spent admission")
+            not (lab.root / "docs/living-world/evidence" / (args.label + ".json.gz")).exists(), "Spent admission")
     meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
     study = meta["umbra"]
+    if life:
+        meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="109c1af1")
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         parent = None
@@ -251,19 +264,19 @@ def run(lab):
                 require(meta["input"] == original["input"], "Different admission")
                 meta["stageMiB"] = round(lab.usage([lab.stage])/lab.MiB, 1)
                 lab.continuation_room(used)
-                previous = close = orders = None
-                for index in range(3):
+                previous = close = orders = image = None
+                index, last = 0, 3 if life else 2
+                while index <= last:
                     if index:
                         lab.continuation_room(used)
                         require(lab.verify_pair() == previous and seal(parent) == study["admission"],
                                 "Unverified generation")
-                        if index == 1:
-                            require(stage_files(lab) == parent.hashes, "Admission files changed")
-                        else:
-                            require(study.get("workClean") and previous["sequence"] == 2, "No cold authority")
-                            work_image = stage_files(lab)
-                            require(len(work_image) == 66, "Work image incomplete")
-                    lab.launch(meta, args, env, index, index < 2)
+                        require(previous["sequence"] == index and stage_files(lab) == image, "Changed work parent")
+                        if index == last:
+                            require(study.get("workClean") and len(image) == 66, "No cold authority")
+                    if life:
+                        life.ready(lab, meta, index, last)
+                    lab.launch(meta, args, env, index, index < last)
                     boot = meta["boots"][-1]
                     boot["verified"] = evidence(lab, boot)
                     require(boot["locked"] == original["locked"], "Unexpected synthetic slots")
@@ -271,14 +284,18 @@ def run(lab):
                     if index:
                         boot["previous"] = lab.verify_pair(previous=True)
                         delta = boot["coldDelta"] = difference(close, opening)
-                        require(boot["previous"] == parent.pair and identity(close) == identity(opening) and
+                        # A read-only boot does not rotate the native pair.
+                        prior = previous if boot["save"] else meta["boots"][index-2]["pair"]
+                        require(boot["previous"] == prior and identity(close) == identity(opening) and
                                 not any(n for k, n in delta.items() if k not in ("outings", "resting")),
                                 "Cold custody mismatch")
                     else:
                         _, debits = imports(rows(boot), 1, roles(meta))
                         require(not any(x["unplaced"] for x in debits), "Unassigned admission debit")
                     orders = iron_orders(boot, orders)["close"]
-                    if index < 2:
+                    if life:
+                        life.check_skills(boot, meta["boots"][index-1] if index else None)
+                    if index < last:
                         mining_generation(meta, boot)
                         replay(meta["boots"])
                         previous = boot["pair"]
@@ -287,12 +304,20 @@ def run(lab):
                         if index == 0:
                             parent = Parent(lab, previous)
                             study["admission"] = seal(parent)
+                            image = parent.hashes
                         else:
+                            image = stage_files(lab)
+                            require(len(image) == 66, "Work image incomplete")
+                            if life:
+                                life.closed(meta, image)
+                                if index == 2:
+                                    last = life.limit(meta)
                             study["workClean"] = True
                     else:
-                        require(lab.verify_pair() == previous and stage_files(lab) == work_image,
+                        require(lab.verify_pair() == previous and stage_files(lab) == image,
                                 "Cold verification wrote data")
-                        study["coldFiles"] = len(work_image)
+                        study["coldFiles"] = len(image)
+                    index += 1
                 meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
             except Exception as ex:
                 meta["failure"] = type(ex).__name__
@@ -305,7 +330,10 @@ def run(lab):
                         study["alarms"] = list(alarms(boot))
                     if parent:
                         study["originalIntact"] = seal(parent) == study["admission"]
-                        study["unchangedOnDisk"] = stage_files(lab) == parent.hashes
+                        actual = stage_files(lab)
+                        study["unchangedOnDisk"] = actual == parent.hashes
+                        if life and image is not None:
+                            study["unchangedLastImage"] = actual == image
                 lab.diagnostics()
                 raise
             finally:
@@ -314,4 +342,4 @@ def run(lab):
                 receipt.write("\n")
     require(not lab.stage.exists(), "Stage remains")
     lab.available(lab.port)
-    print("Closed one work period and released stage and port", flush=True)
+    print("Closed", last-1, "work periods and released stage and port", flush=True)

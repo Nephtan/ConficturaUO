@@ -1845,3 +1845,7 @@ lw303 reached the guide only and stopped on P13. No market, save or continued se
 Closed lw304 after P13 during real second login. G1 paid 3g, held 40-use kit and 97g. Cold reader changed base 3→9 at 13/14 with unchanged clock, observed offline AtCounter false then true on login. No candidate menu, sale, G2 or client completion. One of 64 windows crossed. All 22 old property cuts and 11 negative checks reconcile. Separate lw302 checkout prefix passed both reviews. No further trial. Lab released.
 
 **Iron-47 handback at 9c0d5fed.** Both independent two-pass reviews uphold the stop and the bounded original purchase and opening. The last detailed inventory record preceded the final player pulse by 57.1510602 s. No continuous custody claim. The approved 19aef7d2 prices carry forward. New-price client checkout, candidate write and cold read remain unverified. The two-skill candidate remains separate from the runtime. Return to Scout for MVP scope. No client retry, real admission, successor activation or deployment. See [the integration boundary](ECONOMY.md#review-and-return-to-the-playable-milestone).
+
+## 2026-12-28 02:06 UTC · Iron-48 · One ordinary opportunity to renew
+
+Jeremy approved the proposal in 109c1af1 at 19:57 CT. Sole one-world enrollment lw305, two 480s periods, one conditional second pair, eight-second cold read. Skills staged with approved prices, unchanged market, clocks and pressure. Source composition and new invalid-input controls checked. Do not replay, replace or combine starts.

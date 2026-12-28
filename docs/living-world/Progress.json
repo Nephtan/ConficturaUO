@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T01:53:41Z",
-  "resume": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
+  "updated": "2026-12-28T02:06:06Z",
+  "resume": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
+      "next": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
       "reports": [
         "E1",
         "E2",
@@ -416,7 +416,8 @@
         "Iron-44",
         "Iron-45",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "Iron-48"
       ]
     },
     {
@@ -828,7 +829,8 @@
         "Iron-44",
         "Iron-45",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "Iron-48"
       ]
     },
     "earnedPrivateHomes": {
@@ -1330,7 +1332,8 @@
         "Iron-44",
         "Iron-45",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "Iron-48"
       ]
     },
     "residentExchange": {
@@ -2403,7 +2406,8 @@
           "Iron-44",
           "Iron-45",
           "Iron-46",
-          "Iron-47"
+          "Iron-47",
+          "Iron-48"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2435,7 +2439,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Closed. No further enrollment, native launch or pressure change without separate scope. Preserve all prior stops.",
+          "nextEnrollment": "Only lw305 once, Iron-48 at the proposed checkpoint 109c1af1. Hold every other enrollment.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2474,8 +2478,8 @@
             "review": "Both independent verdicts pass one ordinary observation only."
           },
           "proposal": {
-            "decision": "pending via Scout",
-            "authorized": false,
+            "decision": "Jeremy via Scout 2026-12-27 19:57 CT",
+            "authorized": true,
             "enrolled": 0,
             "town": "Umbra",
             "starts": 1,
@@ -2502,7 +2506,10 @@
             "prepared": false,
             "reuse": false,
             "pass": "M1 ordinary renewal in MINING.md, prospective mixed provenance. One witness maximum. Second independent witness still required.",
-            "repeatDemand": "Real buyer consumes a paid input, then buys more for further work. Account for training separately."
+            "repeatDemand": "Real buyer consumes a paid input, then buys more for further work. Account for training separately.",
+            "study": "Iron-48",
+            "reserved": "lw305",
+            "approvedBuild": "separate disposable composition only"
           }
         },
         "customer": {
@@ -2773,7 +2780,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
+      "next": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3839,7 +3846,8 @@
       "adopted": false,
       "verification": "Offline Iron-40/40a, matched synthetic native v0/v1 lw301. Five raised, one held, 11 new, one excluded. No upgrade through v0 downgrade.",
       "nativeScope": "One synthetic native admission, migration, controlled interruption and cold custody check only.",
-      "reviews": "Both independent two-pass verdicts pass the isolated check and pre-write veto, TotalCap unresolved. No retry or rollout."
+      "reviews": "Both independent two-pass verdicts pass the isolated check and pre-write veto, TotalCap unresolved. No retry or rollout.",
+      "ordinaryScope": "Iron-48 on one new isolated copy only. No installed or live migration."
     }
   },
   "failedRevisions": {
@@ -10293,6 +10301,30 @@
       "review": "Design and independent reviewer both uphold P13, old client purchase and initial cold opening only at 9c0d5fed.",
       "returnMarketSeconds": 4.5539762,
       "finalUnobservedSeconds": 57.1510602
+    },
+    "Iron-48": {
+      "utc": "2026-12-28T02:06:06Z",
+      "summary": "One ordinary opportunity to renew",
+      "receipts": [],
+      "label": "lw305",
+      "decision": "2026-12-27 19:57 CT via Scout",
+      "sourceTree": "514feda4",
+      "price": "19aef7d2",
+      "skills": "Iron-42",
+      "worlds": 1,
+      "workSeconds": [
+        480,
+        480
+      ],
+      "possibleExtra": [
+        480,
+        480
+      ],
+      "prepared": false,
+      "retry": false,
+      "guardChanges": false,
+      "live": false,
+      "release": false
     }
   }
 }
