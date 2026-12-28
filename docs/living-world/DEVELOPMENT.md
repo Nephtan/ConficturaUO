@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-52](ECONOMY.md#iron-52--the-shop-changed-on-reopening) Both reviews uphold lw307. The offline check reproduced kits disappearing or appearing on load with the same clock. Verify the smallest shared shop correction. No new admission or guard change.
+**Current checkpoint · 27 December 2026.** [Iron-53](ECONOMY.md#iron-53--keep-the-witnessed-sewing-kit-offer) The v3 Tailor repair preserved active, hidden and sold-out offers offline. Runtime compile passed. Keep prior stops and review the candidate before further work.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

@@ -1881,3 +1881,7 @@ One normal 10g peer payment, eight ingots consumed for an unsold shield. Origina
 ## 2026-12-28 03:48 UTC · Iron-52 · The shop changed on reopening
 
 Both reviews uphold lw307. The shield had a 17g quote followed by one verified step, no payment. Closed the prior timer comparison with no causal attribution. In 256 offline v3 Tailor pairs a redraw hid 64 active offers and introduced 64 others. Typed stock survived. A wholesale pilot import hides unrelated goods. No new gameplay.
+
+## 2026-12-28 03:58 UTC · Iron-53 · Keep the witnessed sewing kit offer
+
+The exact v3 ordinary Tailor prefix now preserves kit supply without adding it to absent shops. Independent decoder matched 256 pairs, 16 sold-out and 16 hidden reads, 52 edge openings and 46 returns. First fixture restock needed the empty equipment list. The corrected native rebuild matched all 16 draws. Runtime compile-only passed. Pending independent review and in-world evidence.

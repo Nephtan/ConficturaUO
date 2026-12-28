@@ -1176,3 +1176,34 @@ Run `python -B scripts/living-world/check_tailor_books.py` at this checkpoint. [
 * Applying the existing pilot v3 import wholesale to the 16 original books would leave only 104 of 670 active shelves and 705 of 23,389 units visible. The rest survive as carryovers. New hues can give even required cloth different keys. Ordered v4 tails round-tripped exactly in all 16 controls but an old v3 save lacks those terms. Do not broaden pilot membership.
 
 **Next bounded correction.** Only the stock recorded before the always-present scissors in the same book can support a kit line. Preserve partial, zero, absent and carried stock, native terms, the random draw sequence and every unrelated row. Check ambiguous keys explicitly. Preserve new placements, real restocks and their original variation. No general catalog migration, schema change, native test world, player transaction, enrollment or P13/P14 change in this evidence.
+
+## Iron-53 · Keep the witnessed sewing kit offer
+
+**Bounded candidate.** Both reviews of 7a376480 found the same necessary condition. The typed kit must immediately precede the mandatory scissors in the exact authored prefix, with only the optional tailoring study book permitted before it. The first candidate uses this stricter check. A person or resident returning to a shop after a save should find the same kit offer. No universal kit, new purchasing interest, bypass for an AI or change to the 9g base price.
+
+### Code path and limits
+
+* [BaseVendor.BuildSBInfo](../../Data/Scripts/Mobiles/Base/BaseVendor.cs) still runs the vendor’s own constructor draws. Only an exact [Tailor](../../Data/Scripts/Mobiles/Civilized/Vendors/Tailor.cs) reading v3 reconciles this line before flattening books, recording public prices or indexing offices. Its first book is always [SBTailor](../../Data/Scripts/Mobiles/Base/StoreSalesList.cs). It is the only factory use of that book. The Enchanted Pass appends a later special book. No regional or specialty offers are added by this change.
+* [ShopShortages.ReadTailor](../../Data/Scripts/Mobiles/Base/ShopShortages.cs) uses the existing v3 reader and its one-based saved positions. The extracted StockKey writes the same factory inputs in the same order. A witnessed line keeps its amount and limit, even zero. A missing line or later hidden quantity cannot become a public offer on load. Missing markers, incompatible order, duplicate ordinals or relevant incomplete quantities withhold the offer with a diagnostic. Retain stored residuals. The original reader still rejects repeated identical keys and invalid quantities. Only the membership decision changes. New shops, v0–2, other roles, stock timing, terms, refresh, player rights and normal service remain on their prior paths.
+* No serialized fields were changed or appended. Retain the complete pre-change save and matching binary, scripts and sidecar as rollback. Reverting code alone can restore the old random membership behavior. No repair of the history of older worlds. No invisible stock given to any resident.
+
+### Paired and adverse checks
+
+[Receipt with synthetic input and output bytes](evidence/tailor-order.json.gz) SHA-256 `f97a247c1dfdf2c3e24a4f8f80d65a57de656a3ce55097cfec70661baaad701b`. Run `python -B scripts/living-world/check_tailor_books.py --inspect` to verify the archived record only, or omit the option on this revision for the offline assembly. The [probe](../../scripts/living-world/TailorBooks.cs.txt) calls the exact constructors and reader. An [independent Python reader](../../scripts/living-world/check_tailor_books.py) decodes the v3 bytes and checks capacities, clock, sentinel, active membership, flattening and visibility.
+
+| Case | Prior | Candidate |
+|---|---|---|
+| 128 positive parent pairs | 64 stayed listed | 128 stayed listed |
+| 128 absent parent pairs | 64 stayed absent | 128 stayed absent |
+| 16 depleted 0/3 | 8 still active, never positive | All active at zero, never positive |
+| 16 hidden 3/3 | 8 became available | All hidden with three retained |
+
+All 306 observations including originals and controls match [the prior non-kit terms and shelf digest](evidence/tailor-v3.json) `81eb8e97295a8b17cc9381133174180c1e77520ba1b37f77d9a7a228c5e25db8`. This includes unrelated retail and purchase terms, quantities, order and carry. A second pass read the three typed keys directly from raw prefix offsets in reverse sample order. Eight of sixteen original shops offered 36 kits in total. All 256 openings matched the prior membership and quantity. The 16 native Restock rebuilds matched fresh draws, eight each with and without a kit. Six empty v0–2 tails matched fresh books. These controls do not test legacy deficits in older formats.
+
+Twenty-six edge streams, each with a positive and an omitted draw. Twenty valid openings, 26 ambiguous openings withheld and reported, six hard reader rejections. All 46 readable cases retained the decision and kit custody on another write and opposite draw. Ten still emitted a diagnostic. Remaining ambiguous rows can become ordinary hidden carry on rewrite, without a continuing warning or an administrative repair. The first fixture restock stopped because the synthetic serial-only mobile lacked an item list. Hydrated only an empty item list in the probe. No purse test or due-contact claim.
+
+### Runtime verification
+
+`python -B scripts/living-world/compile_only.py` ran the tracked .NET Framework 4.8 core `95fdae80d7d86035b38350b374e3a971217c1f11dcdaf33efad6943c4293c4e0` with `-service -nocache -compileonly` under exclusive staging. All 6,762 branch scripts compiled without test overlays, zero logged warning or CS lines and exit 0 after serialization verification. [Compile input digest](../../scripts/living-world/compile_only.py) `a6c11f663d64560a251cf7586fd4f2aef531d946ea7621411c15bd0536ee249a`. [Main](../../Data/System/Source/Main.cs) returned before Configure, World.Load, Initialize and network setup. No new core code, test shard, accounts or residents.
+
+Pending independent candidate review. No cold world, actual customer or regional encounter proof here. Still unverified are a player menu and purchase after a witnessed shop reopens, kit use, repeat demand, renewal and release. No lw307 continuation or new economy enrollment.

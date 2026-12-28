@@ -50,9 +50,10 @@ def execute():
         if run.returncode or any('Books.cs(' in line for line in log):
             print('\n'.join(row for row in log if 'error ' in row or 'Books.cs(' in row)[:3000])
             raise RuntimeError('compile')
-        run = subprocess.run([folder/'Books.exe'], cwd=folder, capture_output=True, timeout=30)
+        run = subprocess.run([folder/'Books.exe'], cwd=folder, capture_output=True, timeout=30,
+                             input=b'\n'.join(edge_input()) + b'\n')
         if run.returncode:
-            print((run.stdout+run.stderr).decode(errors='replace')[-3500:])
+            print(run.stderr.decode(errors='replace')[-2500:])
             raise RuntimeError('probe')
         return run.stdout.decode().splitlines()
 
@@ -67,6 +68,80 @@ def key(item, art, hue):
 
 kit = key('SewingKit', 0x4C81, 0xB61)
 marker = key('Scissors', 0xF9F, 0)
+
+
+# Each row is an ordered v3 stream, submitted against both a positive draw and an omitted draw.
+cases = (
+    ('partial', 'km', 2), ('prefix', 'skm', 2), ('zero', 'zm', 0), ('study-zero', 'szm', 0),
+    ('study-later', 'kms', 2), ('no-key', 'm', -1), ('study-only', 'sm', -1),
+    ('hidden', 'mk', -1), ('hidden-after', 'smxk', -1), ('hidden-zero', 'mz', -1),
+    ('no-marker', 'k', None), ('empty', '', None), ('unknown', 'xkm', None),
+    ('interposed', 'kxm', None), ('unexpected-prefix', 'sxkm', None), ('reversed', 'ksm', None),
+    ('kit-ordinal', 'kma', None), ('marker-ordinal', 'kmb', None), ('study-ordinal', 'skmc', None),
+    ('orphan-ordinal', 'md', None), ('kit-debt', 'lm', None), ('marker-debt', 'kt', None),
+    ('study-debt', 'ukm', None), ('kit-duplicate', 'kkm', 'reject'), ('marker-duplicate', 'kmm', 'reject'),
+    ('invalid-shelf', 'im', 'reject'),
+)
+study = key('StandardTailoringStudyBook', 0x225A, 0x1BA)
+rows = dict(s=(study, 1, 1), k=(kit, 3, 2), m=(marker, 8, 7), z=(kit, 3, 0),
+            x=(key('DyeTub', 0xFAB, 0), 8, 2), a=(kit+'.1', 2, 2), b=(marker+'.1', 8, 7),
+            c=(study+'.1', 1, 1), d=(kit+'.2', 3, 1), l=(kit, -1, 1), t=(marker, -1, 1),
+            u=(study, -1, 1), i=(kit, 3, 4))
+
+
+def edge_input():
+    def number(n):
+        assert -1 <= n < 128
+        return bytes([n]) if n >= 0 else b'\xff\xff\xff\xff\x0f'
+    stamp = datetime(2026, 12, 13, 1, 2, 3) - datetime.min
+    for _, symbols, _ in cases:
+        data = bytearray(struct.pack('<q', (stamp.days*86400 + stamp.seconds)*10**7))
+        for symbol in symbols:
+            name, limit, units = rows[symbol]
+            data.extend(b'\1' + number(len(name)) + name.encode() + number(limit) + number(units))
+        yield b64encode(data + struct.pack('<Bi', 0, 8174951))
+
+
+def edges(lines, original):
+    result = []
+    warnings = 0
+    for row in lines:
+        if row.startswith('Vendor ') and row.endswith('unresolved v3 tailoring supply order, kit withheld.'):
+            warnings += 1
+            continue
+        label, i, j, *fields = row.split()
+        i, j = int(i), int(j)
+        if label == 'rebuild':
+            assert row.replace('rebuild', 'original') == original[i] and warnings == 0
+            result.append([label, i])
+            continue
+        case, symbols, expectation = cases[i-1]
+        if expectation == 'reject':
+            assert label == 'reject' and warnings == 0 and ' '.join(fields) in (
+                'Invalid or repeated vendor stock key.', 'Invalid vendor quantity.')
+        else:
+            assert label in ('edge', 'again')
+            if label == 'edge':
+                assert warnings == int(expectation is None), (row[:60], warnings)
+            a, m, visible, count = map(int, fields[:4])
+            assert a == (-1 if expectation is None else expectation) and visible == max(0, a)
+            assert m == (-1 if a < 0 else 3)
+            ledger = decode(fields[5])
+            assert (kit in list(ledger)[:count]) == (a >= 0)
+            for sym in symbols:
+                name, limit, quantity = rows[sym]
+                if name.startswith(kit):
+                    assert ledger[name] == (quantity, limit)
+            if 'm' in symbols:
+                assert ledger[marker] == (7, 8)
+        result.append([case, j, label, warnings])
+        warnings = 0
+    assert warnings == 0
+    expected = [(name, j, label) for name, symbols, outcome in cases for j in (2, 3)
+                for label in (['reject'] if outcome == 'reject' else ['edge', 'again'])]
+    assert [tuple(v[:3]) for v in result[:-16]] == expected
+    assert result[-16:] == [['rebuild', i] for i in range(1, 17)]
+    return result
 
 
 def decode(payload):
@@ -93,7 +168,11 @@ def decode(payload):
         name = stream.read(number()).decode()
         assert name not in result and len(name) >= 44
         limit, amount = number(), number()
-        assert 0 <= amount <= limit <= 10000
+        if limit == 0xffffffff:
+            limit = -1
+            assert amount > 0
+        else:
+            assert 0 <= amount <= limit <= 10000
         result[name] = (amount, limit)
     assert stream.read() == struct.pack('<i', 8174951)
     return result
@@ -204,32 +283,50 @@ def retained():
     return observed
 
 
-def proof():
+def proof(lines):
     files = [Path(__file__), probe, scripts/'Mobiles/Civilized/Vendors/Tailor.cs',
              scripts/'Custom/Shardfolk/TownTrade.cs', scripts/'System/Misc/Settings.cs']
     files.extend(scripts/'Mobiles/Base'/name for name in (
         'StoreSalesList.cs', 'ShopCatalog.cs', 'ShopShortages.cs', 'BaseVendor.cs', 'GenericBuy.cs'))
     sources = {p.name: hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest() for p in files}
-    return dict(scope='synthetic v3 stock tails and book constructors, no server entry point',
-                core=digest(root/'ConficturaServer.exe'), lf=sources, observed=retained(),
-                synthetic=reconstruct(execute(), False))
+    reference = root/'docs/living-world/evidence/tailor-v3.json'
+    assert digest(reference) == '3c57dc2f53f1e2f1d5503cbda127ebce324bf9c173458e7800da9d0d6b0e6385'
+    prior = json.loads(reference.read_bytes())
+    observed = retained()
+    assert prior['observed'] == observed
+    base = reconstruct(lines[:338], True)
+    comparison = prior['synthetic']
+    assert base['shops'] == comparison['shops']
+    assert base['allOtherTermsAndShelves'] == comparison['allOtherTermsAndShelves']
+    original = {int(s.split()[1]): s for s in lines[:338] if s.startswith('original ')}
+    checked = edges(lines[338:-6], original)
+    for line, (version, seed) in zip(lines[-6:], [(v, s) for v in range(3) for s in (2, 3)], strict=True):
+        assert line == original[seed].replace('original %d 0 ' % seed, 'legacy %d %d ' % (seed, version))
+    return dict(scope='synthetic book constructors and stock tails only, no world',
+                core=digest(root/'ConficturaServer.exe'), lf=sources, observed=observed,
+                reference=digest(reference), synthetic=base, checks=checked,
+                input=[s.decode() for s in edge_input()], output=lines)
 
 
 def main():
-    results = proof()
-    target = 'tailor-v3.json'
-    if sys.argv[1:] == ['--record']:
-        with (lab/target).open('x', encoding='utf-8', newline='\n') as out:
-            json.dump(results, out, indent=2)
-            out.write('\n')
+    target = 'tailor-order.json.gz'
+    opts = sys.argv[1:]
+    assert opts in ([], ['--record'], ['--inspect'])
+    if opts != ['--record']:
+        archive = root/'docs/living-world/evidence'/target
+        expected = json.loads(gzip.decompress(archive.read_bytes()))
+    results = proof(expected['output'] if opts == ['--inspect'] else execute())
+    if opts == ['--record']:
+        data = (json.dumps(results, indent=2)+'\n').encode('utf-8')
+        with (lab/target).open('xb') as out:
+            out.write(gzip.compress(data, mtime=0))
     else:
-        assert not sys.argv[1:]
-        assert json.loads((root/'docs/living-world/evidence'/target).read_bytes()) == results
-    synthetic = results['synthetic']
-    print(synthetic['transitions'], synthetic['allRows'])
-    print('shelves then units for initial and simulated import',
-          [sum(r[i] for r in synthetic['shops']) for i in (1, 2, 4, 5)])
+        assert results == expected
+    print(results['synthetic']['transitions'], results['synthetic']['allOtherTermsAndShelves'])
+    print('paired edge cases', len(cases), 'rebuilds 16, empty prior tails 6, recorded lines', len(results['output']))
 
 
 if __name__ == '__main__':
+    if not __debug__:
+        raise SystemExit('Assertions required')
     main()

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-52](ECONOMY.md#iron-52--the-shop-changed-on-reopening) Both reviews uphold lw307. The offline check reproduced kits disappearing or appearing on load with the same clock. Verify the smallest shared shop correction. No new admission or guard change.
+**Current checkpoint · 27 December 2026.** [Iron-53](ECONOMY.md#iron-53--keep-the-witnessed-sewing-kit-offer) The v3 Tailor repair preserved active, hidden and sold-out offers offline. Runtime compile passed. Keep prior stops and review the candidate before further work.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

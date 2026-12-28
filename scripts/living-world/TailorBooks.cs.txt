@@ -33,19 +33,19 @@ namespace LW
             return (Dictionary<string, Shelf>)typeof(BaseVendor).GetField("m_AbsentStock", Hidden).GetValue(shop);
         }
 
-        private static Tailor Open(int seed, byte[] bytes)
+        private static Tailor Open(int seed, byte[] bytes, int version = 3)
         {
             Tailor shop = new Tailor((Serial)65625);
             Check(!ShopCatalog.Applies(shop), "expected legacy scope");
             BinaryFileReader reader = bytes == null ? null : new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
             using (new StockRoll(seed, false))
-                typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, reader == null ? 0 : 3 });
+                typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, reader == null ? 0 : version });
             if (reader != null)
             {
                 Check(reader.ReadInt() == End && reader.Position == bytes.Length, "stream");
                 reader.Close();
             }
-            else
+            if (reader == null || version < 3)
                 shop.LastRestock = Prior;
             Check(shop.LastRestock == Prior && shop.LastRestock.Kind == DateTimeKind.Local, "clock");
             List<SBInfo> books = Books(shop);
@@ -191,6 +191,60 @@ namespace LW
             }
         }
 
+        private static void Edges()
+        {
+            string line;
+            int number = 0;
+            while ((line = Console.ReadLine()) != null)
+            {
+                ++number;
+                byte[] input = Convert.FromBase64String(line);
+                foreach (int seed in new int[] { 2, 3 })
+                {
+                    Tailor shop;
+                    try
+                    {
+                        shop = Open(seed, input);
+                    }
+                    catch (TargetInvocationException e)
+                    {
+                        if (!(e.InnerException is InvalidDataException))
+                            throw;
+                        Console.WriteLine("reject {0} {1} {2}", number, seed, e.InnerException.Message);
+                        continue;
+                    }
+                    byte[] output = Record("edge", number, seed, shop);
+                    Tailor again = Open(5 - seed, output);
+                    Record("again", number, seed, again);
+                }
+            }
+            for (int i = 1; i <= 16; ++i)
+            {
+                Tailor shop = Open(3, Write(Open(2, null), false));
+                // The Serial constructor awaits world hydration. Exercise the book rebuild with no purse.
+                typeof(Mobile).GetField("m_Items", Hidden).SetValue(shop, new List<Item>());
+                using (new StockRoll(i, false))
+                    shop.Restock();
+                Check(shop.LastRestock != Prior && HiddenRows(shop) == null, "native rebuild");
+                // Compare only the catalog to a fresh draw made with the same seed.
+                shop.LastRestock = Prior;
+                Record("rebuild", i, 0, shop);
+            }
+            for (int version = 0; version < 3; ++version)
+            {
+                using (MemoryStream stream = new MemoryStream())
+                {
+                    BinaryFileWriter writer = new BinaryFileWriter(stream, true);
+                    if (version != 0)
+                        writer.WriteEncodedInt(0); // Empty positional or shortfall tail.
+                    writer.Write(End);
+                    writer.Close();
+                    foreach (int seed in new int[] { 2, 3 })
+                        Record("legacy", seed, version, Open(seed, stream.ToArray(), version));
+                }
+            }
+        }
+
         public static int Main()
         {
             try
@@ -198,6 +252,7 @@ namespace LW
                 ScriptCompiler.Assemblies = new Assembly[] { typeof(Tailor).Assembly };
                 Server.Misc.MapDefinitions.Configure();
                 Compare();
+                Edges();
                 return 0;
             }
             catch (Exception ex)

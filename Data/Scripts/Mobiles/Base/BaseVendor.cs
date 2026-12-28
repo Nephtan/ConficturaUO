@@ -370,6 +370,11 @@ namespace Server.Mobiles
             else
             {
                 InitSBInfo();
+                if (reader != null && version == 3 && GetType() == typeof(Tailor))
+                {
+                    m_AbsentStock = ShopShortages.ReadTailor(reader, SBInfos, ref m_LastRestock, Serial);
+                    restore = true;
+                }
                 if (reader == null && Map != null && Map != Map.Internal && ShopCatalog.Applies(this) &&
                     !MyServerSettings.SoldResource())
                     CommonStock.Complete(SBInfos, ShelfLimit);

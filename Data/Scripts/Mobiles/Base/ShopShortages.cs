@@ -322,6 +322,21 @@ namespace Server.Mobiles
             return StockKeys(lists, false);
         }
 
+        private static string StockKey(SBInfo list, GenericBuyInfo offer, SHA256 digest,
+            MemoryStream buffer, BinaryWriter key)
+        {
+            buffer.SetLength(0);
+            key.Write(list.GetType().FullName);
+            key.Write(offer.GetType().FullName);
+            key.Write(offer.Type == null ? String.Empty : offer.Type.FullName);
+            key.Write(offer.ItemID);
+            key.Write(offer.Hue);
+            key.Write(offer.ControlSlots);
+            offer.WriteStockVariant(key);
+            key.Flush();
+            return Convert.ToBase64String(digest.ComputeHash(buffer.GetBuffer(), 0, (int)buffer.Length));
+        }
+
         private static IEnumerable<KeyValuePair<string, GenericBuyInfo>> StockKeys(List<SBInfo> lists, bool commonOnly)
         {
             if (lists == null)
@@ -342,16 +357,7 @@ namespace Server.Mobiles
                     {
                         if (commonOnly && CommonStock.Retail(offer.Type) == 0)
                             continue;
-                        buffer.SetLength(0);
-                        key.Write(list.GetType().FullName);
-                        key.Write(offer.GetType().FullName);
-                        key.Write(offer.Type == null ? String.Empty : offer.Type.FullName);
-                        key.Write(offer.ItemID);
-                        key.Write(offer.Hue);
-                        key.Write(offer.ControlSlots);
-                        offer.WriteStockVariant(key);
-                        key.Flush();
-                        string variant = Convert.ToBase64String(digest.ComputeHash(buffer.GetBuffer(), 0, (int)buffer.Length));
+                        string variant = StockKey(list, offer, digest, buffer, key);
 
                         // Count all indistinguishable offers, including full ones. Inserting an unrelated
                         // line never changes this ordinal, and a single debit cannot apply to two lines.
@@ -446,6 +452,32 @@ namespace Server.Mobiles
             internal readonly Dictionary<GenericBuyInfo, Type> Following = new Dictionary<GenericBuyInfo, Type>();
             internal readonly Dictionary<string, int> Positions = new Dictionary<string, int>(StringComparer.Ordinal);
 
+            internal bool? OptionalPrefix(Dictionary<string, Shelf> saved, string first, string optional, string required)
+            {
+                foreach (string key in saved.Keys)
+                {
+                    int dot = key.IndexOf('.');
+                    if (dot < 0)
+                        continue;
+                    string name = key.Substring(0, dot);
+                    if (name == first || name == optional || name == required)
+                        return null;
+                }
+
+                int start, line, marker;
+                Positions.TryGetValue(first, out start);
+                Positions.TryGetValue(optional, out line);
+                if (!Positions.TryGetValue(required, out marker) || saved[required].Limit < 0 ||
+                    (line != 0 && saved[optional].Limit < 0) || (start == 1 && saved[first].Limit < 0))
+                    return null;
+                int next = start == 1 ? 2 : 1;
+                if (line == next && marker == next + 1)
+                    return true;
+                if (marker == next && (line == 0 || line > marker))
+                    return false;
+                return null;
+            }
+
             internal void Resolve(Dictionary<string, Shelf> saved, List<SBInfo> books)
             {
                 if (saved == null || Following.Count == 0)
@@ -476,6 +508,44 @@ namespace Server.Mobiles
                     }
                 }
             }
+        }
+
+        // An ordinary v3 book begins [study] [kit] scissors. The writer appends
+        // hidden quantities after active shelves. Reconcile this one optional line
+        // before the human and resident catalogs are built, keeping the other draws.
+        internal static Dictionary<string, Shelf> ReadTailor(GenericReader reader, List<SBInfo> books,
+            ref DateTime lastRestock, Serial serial)
+        {
+            LegacyOrder order = new LegacyOrder();
+            Dictionary<string, Shelf> saved = Read(reader, 3, null, ref lastRestock, order);
+            List<GenericBuyInfo> rows = books[0].BuyInfo;
+            int marker = rows.FindIndex(delegate(GenericBuyInfo row) { return row.Type == typeof(Scissors); });
+            GenericBuyInfo kit = SBTailor.Kit(0);
+            bool? active = null;
+            if (saved != null && marker >= 0 && books[0].GetType() == typeof(SBTailor))
+            {
+                using (SHA256 digest = SHA256.Create())
+                using (MemoryStream buffer = new MemoryStream())
+                using (BinaryWriter key = new BinaryWriter(buffer))
+                {
+                    active = order.OptionalPrefix(saved,
+                        StockKey(books[0], SBTailor.Study(), digest, buffer, key),
+                        StockKey(books[0], kit, digest, buffer, key),
+                        StockKey(books[0], SBTailor.Shears(0), digest, buffer, key));
+                }
+            }
+
+            if (!active.HasValue)
+                Console.WriteLine("Vendor {0}: unresolved v3 tailoring supply order, kit withheld.", serial);
+            if (active == true)
+            {
+                if (marker == 0 || rows[marker - 1].Type != typeof(SewingKit))
+                    rows.Insert(marker, kit);
+            }
+            else
+                rows.RemoveAll(delegate(GenericBuyInfo row) { return row.Type == typeof(SewingKit); });
+
+            return saved == null ? null : Apply(saved, books, false, false);
         }
 
         internal static Dictionary<string, Shelf> Read(GenericReader reader, int version, List<SBInfo> lists,

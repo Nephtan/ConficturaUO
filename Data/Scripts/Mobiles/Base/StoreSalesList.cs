@@ -24919,38 +24919,30 @@ namespace Server.Mobiles
             get { return m_BuyInfo; }
         }
 
+        internal static GenericBuyInfo Study()
+        {
+            return new GenericBuyInfo(typeof(StandardTailoringStudyBook), 7500, 1, 0x225A, 0x1BA);
+        }
+
+        internal static GenericBuyInfo Kit(int units)
+        {
+            return new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, units, 0x4C81, 0xB61);
+        }
+
+        internal static GenericBuyInfo Shears(int units)
+        {
+            return new GenericBuyInfo(typeof(Scissors), 11, units, 0xF9F, 0);
+        }
+
         public class InternalBuyInfo : List<GenericBuyInfo>
         {
             public InternalBuyInfo()
             {
                 if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(StandardTailoringStudyBook),
-                            7500,
-                            1,
-                            0x225A,
-                            0x1BA
-                        )
-                    );
-                }
+                    Add(Study());
                 if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(SewingKit),
-                            SupplyPrices.Sewing,
-                            Utility.Random(1, 15),
-                            0x4C81,
-                            0xB61
-                        )
-                    );
-                }
-                if (1 > 0)
-                {
-                    Add(new GenericBuyInfo(typeof(Scissors), 11, Utility.Random(1, 15), 0xF9F, 0));
-                }
+                    Add(Kit(Utility.Random(1, 15)));
+                Add(Shears(Utility.Random(1, 15)));
                 if (MyServerSettings.SellChance())
                 {
                     Add(new GenericBuyInfo(typeof(DyeTub), 8, Utility.Random(1, 15), 0xFAB, 0));
