@@ -2039,3 +2039,7 @@ lw325 reverse reconstruction and lw329 directed controls. One remembered lesson 
 ## 2026-12-28 17:08 UTC · Iron-90 · A funded shovel and a different customer need
 
 A paid ten and two real starts led to a voluntary shovel advertisement. Tailor bought the 9g kit and used a charge on a skirt. No peer kit overlap. Nine bills, 2,942g and no surplus credit. Preserve the unserved outcome.
+
+## 2026-12-28 17:14 UTC · Iron-91 · Choosing and using a funded kit
+
+Iron-91 corrected the eligible tool comparison. lw331 matched 16/16 prices, one ordinary shop checkout and a controlled sequence from paid public iron through a posted kit, payment and useful charge. No forced answer, natural livelihood or town replay. See ECONOMY.md for setup, ledger and limits.

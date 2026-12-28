@@ -100,7 +100,7 @@ namespace ConficturaLab
                 r.Quantity == ask.Units).Count == 1 && !ask.Notice.Listed(DateTime.UtcNow), "one exchange");
         }
 
-        public static void ToolMarketCase()
+        public static void ToolMarketCase(bool experienced = false)
         {
             ResidentMobile maker = StockMaker();
             ResidentRecord producer = ResidentRegistry.ActiveProfile(maker);
@@ -111,14 +111,19 @@ namespace ConficturaLab
             staff.Internalize();
             ResidentRecord customer = ResidentRegistry.ActiveProfile(tailor);
             ResidentMobile[] group = { miner, maker, tailor };
-            ToolCounter shop = Counter(new ToolCounter(), 3002, 972);
+            // The separate customer-choice case starts with a trained artisan.
+            // Native skill checks, recipe choice, payment and wear stay active.
+            if (experienced)
+                maker.Skills.Tinkering.BaseFixedPoint = 700;
+            ToolCounter shop = Counter(new ToolCounter(experienced), 3002, 972);
             foreach (GenericBuyInfo line in shop.GetBuyInfo())
                 if (line.Type == typeof(SewingKit))
                     line.Amount = 3;
             GenericBuyInfo kits = TownTrade.Find(shop, typeof(SewingKit));
             GenericBuyInfo cloth = TownTrade.Find(shop, typeof(Cloth));
             Check(kits.Price == 9 && kits.Amount == 3 && cloth.Price == 3 && cloth.Amount == 24 &&
-                TownTrade.Find(shop, typeof(IronIngot)) == null && maker.Skills.Tinkering.Base == 50 &&
+                TownTrade.Find(shop, typeof(IronIngot)) == null && maker.Skills.Tinkering.Base == (experienced ? 70 : 50) &&
+                (!experienced || (kits.Hue == 0xB61 && kits.ItemID == 0x4C81)) &&
                 tailor.Skills.Tailoring.Base == 50, "declared shelf and skills");
             foreach (ResidentMobile actor in group)
             {
@@ -129,7 +134,8 @@ namespace ConficturaLab
                     });
                 Console.WriteLine("opening {0} at {1} gold={2}", actor.Serial, actor.Location, TownTrade.Balance(actor));
             }
-            Console.WriteLine("shop {0} kit=3@9 cloth=24@3 iron=0 skill=50/50", shop.Serial);
+            Console.WriteLine("shop {0} kit=3@9 cloth=24@3 iron=0 skill={1}/50 hue={2}", shop.Serial,
+                maker.Skills.Tinkering.Base, kits.Hue);
             DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
             {
                 if (tag == "task" || tag == "stop" || tag == "market" || tag == "tool-search" ||
@@ -235,7 +241,7 @@ namespace ConficturaLab
             Console.WriteLine("result peer={0} tool={1} uses={2}->{3} cloth={4} kits={5} customerStarts={6}",
                 peer, acquired == null ? 0 : acquired.Serial.Value, initial, initial - used, cloth.Amount, kits.Amount,
                 customer.WorkStarts.Count);
-            Console.WriteLine("ToolMarket checked");
+            Console.WriteLine(experienced ? "ToolCustomer checked" : "ToolMarket checked");
         }
     }
 }

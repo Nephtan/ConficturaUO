@@ -79,7 +79,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choices == null)
                 return 0;
             GenericBuyInfo stock = WorkGear.Lowest(new TownTrade.ShoppingList(choices).Check(here), body);
-            if (stock == null || stock.Hue != 0 || stock.Price > TownTrade.Balance(body) - TradeBook.Reserve(person) ||
+            // The ordinary sewing kit has coloured catalogue art. Use the same
+            // tool selection as checkout, which buys the listed type.
+            if (stock == null || stock.Price > TownTrade.Balance(body) - TradeBook.Reserve(person) ||
                 (need == WorkRoute.Need.Shears && !DailyLife.CanBuyForDressings(body, person, stock.Price)))
                 return 0;
             return 1.0 / stock.Price;

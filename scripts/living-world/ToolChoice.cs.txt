@@ -1,0 +1,86 @@
+// The isolated comparison supplies a missing-tool intent and a price, never an
+// offer on the street. The second case exercises the actual public listing.
+using System;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class ResidentEconomy
+    {
+        internal static double PriceProbe(ResidentMobile body, ResidentRecord person, BaseVendor shop,
+            int price, double remaining)
+        {
+            DateTime now = DateTime.UtcNow;
+            PublicOffer terms = new PublicOffer(shop.Serial, typeof(SewingKit), false, 1, price, shop.Map,
+                shop.Location, now, now.AddMinutes(5));
+            return Benefit(body, person, terms, shop, remaining);
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ToolComparison { public static void Rules() { BasketCases.ToolComparisonCase(); } }
+    public static class ToolCustomer { public static void Rules() { BasketCases.ToolMarketCase(true); } }
+
+    public static partial class BasketCases
+    {
+        public static void ToolComparisonCase()
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile tailor = Hire(manager, "tailor");
+            manager.Internalize();
+            tailor.Hunger = tailor.Thirst = 20;
+            ToolCounter shop = Counter(new ToolCounter(true), 3002, 972);
+            GenericBuyInfo row = TownTrade.Find(shop, typeof(SewingKit));
+            Check(row != null && row.ItemID == 0x4C81 && row.Hue == 0xB61 && row.Price == 9 &&
+                row.Amount == 3 && WorkshopOrders.ToolReference(typeof(SewingKit)) == 9, "ordinary sewing kit");
+            ResidentRecord p = ResidentRegistry.ActiveProfile(tailor);
+            Step(tailor, delegate(ResidentRecord r) { Check(ResidentEconomy.Establish(tailor, r), "funding"); });
+            DailyLife.StockSearch(tailor, false);
+            long original = TownTrade.Balance(tailor);
+            int bills = p.Transactions.Count;
+            foreach (int stock in new int[] { 3, 0 })
+            {
+                row.Amount = stock;
+                double here = ResidentEconomy.CounterValue(tailor, p, shop);
+                Check(here == (stock == 0 ? 0 : 1.0 / 9), "local tool");
+                foreach (int price in new int[] { 2, 8, 9, 10 })
+                    foreach (double remaining in new double[] { 1, 0.8 })
+                    {
+                        double score = ResidentEconomy.PriceProbe(tailor, p, shop, price, remaining);
+                        bool prefer = price <= 9 && (stock == 0 || price < remaining * 9);
+                        Console.WriteLine("choice stock={0} hue={1} price={2} weight={3} here={4:R} score={5:R}",
+                            stock, row.Hue, price, remaining, here, score);
+                        Check(score == (prefer ? 1.0 / price : 0), "public comparison");
+                    }
+                Check(row.Amount == stock && original == TownTrade.Balance(tailor) && bills == p.Transactions.Count,
+                    "read-only interest");
+            }
+            row.Amount = 3;
+            Waypoint site = Waypoint.For(shop);
+            Step(tailor, delegate(ResidentRecord r) {
+                Check(TownTrade.Browse(tailor, r, site) == shop && WorkshopOrders.Buy(tailor, r, site, shop) != null,
+                    "ordinary checkout");
+            });
+            SewingKit kit = WorkGear.Tool(tailor, typeof(SewingKit)) as SewingKit;
+            Check(kit != null && kit.Parent == tailor.Backpack && kit.UsesRemaining > 0 &&
+                kit.Hue == row.Hue && kit.ItemID == row.ItemID && row.Amount == 2 &&
+                TownTrade.Balance(tailor) == original - 9 && p.Transactions.Count == bills + 1,
+                "kit custody");
+            Console.WriteLine("checkout serial={0} stock=3->2 hue={1} uses={2} gold={3}->{4}",
+                kit.Serial, kit.Hue, kit.UsesRemaining, original, TownTrade.Balance(tailor));
+            MarketBook(tailor);
+            Console.WriteLine("ToolComparison checked");
+        }
+    }
+}

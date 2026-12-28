@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:08:05Z",
-  "resume": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
+  "updated": "2026-12-28T17:14:47Z",
+  "resume": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
+      "next": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
       "reports": [
         "E1",
         "E2",
@@ -464,7 +464,8 @@
         "Iron-87",
         "Iron-88",
         "Iron-89",
-        "Iron-90"
+        "Iron-90",
+        "Iron-91"
       ]
     },
     {
@@ -921,7 +922,8 @@
         "Iron-87",
         "Iron-88",
         "Iron-89",
-        "Iron-90"
+        "Iron-90",
+        "Iron-91"
       ]
     },
     "earnedPrivateHomes": {
@@ -1472,7 +1474,8 @@
         "Iron-87",
         "Iron-88",
         "Iron-89",
-        "Iron-90"
+        "Iron-90",
+        "Iron-91"
       ]
     },
     "residentExchange": {
@@ -1623,7 +1626,8 @@
         "Iron-87",
         "Iron-88",
         "Iron-89",
-        "Iron-90"
+        "Iron-90",
+        "Iron-91"
       ]
     },
     "residentHomeVendors": {
@@ -2639,7 +2643,8 @@
           "Iron-87",
           "Iron-88",
           "Iron-89",
-          "Iron-90"
+          "Iron-90",
+          "Iron-91"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2671,7 +2676,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
+          "nextEnrollment": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3025,7 +3030,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
+      "next": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12370,6 +12375,46 @@
       "shopCustomer": "SewingKit",
       "furtherUse": "Sample Skirt",
       "salesOfTools": 0,
+      "ordinary": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-91": {
+      "utc": "2026-12-28T17:14:47Z",
+      "summary": "Choosing and using a funded kit",
+      "receipts": [
+        "lw331.json.gz",
+        "tool-choice-compile.json"
+      ],
+      "logicalChange": "compare listed usable tools independent of catalogue art",
+      "comparison": [
+        16,
+        16
+      ],
+      "positive": 9,
+      "changedBySource": 3,
+      "prepared": true,
+      "skills": [
+        70,
+        50
+      ],
+      "stockIssuer": "prepared mineral seller",
+      "bills": 10,
+      "liquid": [
+        990,
+        993,
+        968
+      ],
+      "paired": [
+        1073741851,
+        1073741855
+      ],
+      "kit": [
+        106,
+        105
+      ],
+      "shopLeft": 3,
+      "cold": false,
       "ordinary": false,
       "live": false,
       "release": false

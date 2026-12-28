@@ -229,13 +229,14 @@ namespace ConficturaLab
             public override List<GenericBuyInfo> BuyInfo { get { return sell; } }
             public override IShopSellInfo SellInfo { get { return buy; } }
 
-            public ToolLines()
+            public ToolLines(bool stocked)
             {
                 sell.Add(new GenericBuyInfo(typeof(TinkersTools), 7, 2, 0x1EBC, 0));
                 sell.Add(new GenericBuyInfo(typeof(Shovel), 12, 2, 0xF39, 0));
                 sell.Add(new GenericBuyInfo(typeof(Cloth), 3, 24, 0x1766, 0));
-                GenericBuyInfo kit = new GenericBuyInfo(typeof(SewingKit), 9, 3, 0xF9D, 0);
-                kit.Amount = 0;
+                GenericBuyInfo kit = stocked ? SBTailor.Kit(3) : new GenericBuyInfo(typeof(SewingKit), 9, 3, 0xF9D, 0);
+                if (!stocked)
+                    kit.Amount = 0;
                 sell.Add(kit);
                 GenericBuyInfo iron = new GenericBuyInfo(typeof(IronIngot), 5, 3, 0x1BF2, 0);
                 iron.Amount = 0;
@@ -247,11 +248,14 @@ namespace ConficturaLab
         {
             private readonly List<SBInfo> lists = new List<SBInfo>();
             protected override List<SBInfo> SBInfos { get { return lists; } }
-            public override void InitSBInfo() { lists.Add(new ToolLines()); }
+            private bool stock;
+            public override void InitSBInfo() { lists.Add(new ToolLines(stock)); }
             public override int GetPriceScalar() { return 100; }
 
-            public ToolCounter() : base(Serial.NewMobile)
+            public ToolCounter() : this(false) {}
+            public ToolCounter(bool stocked) : base(Serial.NewMobile)
             {
+                stock = stocked;
                 DefaultMobileInit();
                 World.AddMobile(this);
                 LoadSBInfo();

@@ -1,0 +1,13 @@
+{
+  "core": "95fdae80d7d86035b38350b374e3a971217c1f11dcdaf33efad6943c4293c4e0",
+  "args": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "scripts": 6763,
+  "inputs": "5797c74eb653cbe3eb427cd5f342062d12985b3b9506f2e7e0793f56a9f613b3",
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "diagnostics": []
+}

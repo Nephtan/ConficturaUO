@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-90](ECONOMY.md#iron-90--a-funded-shovel-and-a-different-customer-need) A tinker publicly offered a shovel. The tailor needed a kit and used the shop alternative. Correct the shop comparison before crediting customer choice.
+**Current checkpoint · 28 December 2026.** [Iron-91](ECONOMY.md#iron-91--choosing-and-using-a-funded-kit) A trained tinker sold a kit and the tailor used it in a prepared market. Ordinary stock and customer overlap remains open. M1 stays closed.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
