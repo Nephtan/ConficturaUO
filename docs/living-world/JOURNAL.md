@@ -2063,3 +2063,7 @@ lw333 closed clean. Carpenter 521 bought and used 3g Nails. Tinker 547 bought ir
 ## 2026-12-28 17:54 UTC · Iron-96 · A sale across the reorder point
 
 Independent verdict at a1bdfd2e accepted Britain and localized the five-unit zero yield to 1073777125. One missing link in prior exchange records. Register lw334 as a prepared two-unit inventory and actual voluntary sale through a subsequent stock decision. Keep the ordinary world closed, no scripted outcome. See ECONOMY Iron-96.
+
+## 2026-12-28 17:58 UTC · Iron-97 · A paid sale starts replenishment
+
+lw334 first guard refused scratch reserve before staging. After verified duplicate removal one sterile sequence passed. One 6g tool sale reduced usable tongs 2→1 with banked survivor. Independent next purchase and native replacement returned to two with six still targeted. Smith charged the purchased pair. 10 bills and 4 XML cuts, 7 contradictions rejected. No native cold claim. Local functional discovery and triggered replenishment closed within scope. Continue player-facing M2.
