@@ -11,7 +11,7 @@ prior = {}
 
 
 def writer(lab, meta):
-    assert __debug__ and not new and not prior and meta['args']['label'] == 'lw303'
+    assert __debug__ and not new and not prior and meta['args']['label'] == 'lw304'
     assert not meta['edits'] and meta['dataTree'] == '514feda4d78ed11a21fe2e48ffc94e0a806254b1'
     assert meta['head'] == meta['source'] and lab.git('diff','--name-only',BASE,meta['source'],'--','Data').splitlines() == PATHS
     trace = meta['supplies'] = dict(base=BASE, prices={}, matched=[], files={k: lab.sha(lab.here/k)

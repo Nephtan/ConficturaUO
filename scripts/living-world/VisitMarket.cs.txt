@@ -99,6 +99,45 @@ namespace LW
             };
         }
 
+        // Empty fixture only. No account is imported, no player is moved after login,
+        // and the candidate must open the old writer's actual player and inventory.
+        internal static void PrepareShopper(Server.Accounting.Account account)
+        {
+            Verify(Supplies && account != null && account.AccessLevel == AccessLevel.Player);
+            if (Index != 0)
+            {
+                Verify(Shopper != null && Shopper == account[0] && Shopper.Account == account);
+                return;
+            }
+            Verify(account.Count == 0 && Shopper == null && World.Mobiles.Count == 0);
+            PlayerMobile p = new PlayerMobile();
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = "Alric";
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.Backpack.DropItem(new Gold(100));
+            p.Skills[SkillName.Mercantile].Base = 50;
+            p.Skills[SkillName.Anatomy].Base = 50;
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = new Point3D(2999, 1030, 0);
+            Verify(p.Map == Map.Internal && account[0] == p && p.Account == account && p.NetState == null &&
+                p.AccessLevel == AccessLevel.Player && !p.Blessed && p.Backpack.GetAmount(typeof(Gold)) == 100);
+            Shopper = p;
+            Write("prepared", p.Serial.Value, p.LogoutMap.MapIndex, p.LogoutLocation.X,
+                p.LogoutLocation.Y, p.LogoutLocation.Z, p.Skills.GetBaseTotal());
+        }
+
         private static void Login(LoginEventArgs e)
         {
             Verify(e.Mobile.Player && e.Mobile.AccessLevel == AccessLevel.Player && NetState.Instances.Count == 1 &&
@@ -123,6 +162,14 @@ namespace LW
                 }
                 return;
             }
+            if (Supplies)
+            {
+                Verify(Shopper == e.Mobile && Shopper.Map == Map.Sosaria &&
+                    Shopper.Location == new Point3D(2999, 1030, 0));
+                SupplyCounter(0);
+                Both("arrival");
+                return;
+            }
             Verify(Shopper == null && e.Mobile.Map == Map.Sosaria);
             Shopper = e.Mobile;
             Point3D point = new Point3D(3568, 3404, Shopper.Map.GetAverageZ(3568, 3404));
@@ -138,12 +185,6 @@ namespace LW
         {
             Verify(Index == 0 && page == 1 && Shopper == m && m.Map == Map.Sosaria &&
                 m.Location == new Point3D(2999, 1030, 0) && Counters[0] == null);
-            if (Supplies)
-            {
-                SupplyCounter(0);
-                Both("arrival");
-                return;
-            }
             // Fixed roles and sample types before inspecting any offer. One roll per fixture.
             for (int i = 0; i < Counters.Length; ++i)
             {

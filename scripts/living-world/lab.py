@@ -1451,7 +1451,7 @@ def main():
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies))
     if args.visit_supplies:
-        require(__debug__ and sys.argv[1:] == ["lw303", "--world", "empty", "--probe", "Visit", "--cold",
+        require(__debug__ and sys.argv[1:] == ["lw304", "--world", "empty", "--probe", "Visit", "--cold",
                 "--seconds", "480", "--cpu", "six", "--arch", "x86", "--visit-supplies"],
                 "Directed two-login price check only")
     require(not markets or

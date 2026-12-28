@@ -1835,3 +1835,7 @@ lw302 retained its failure after all 122 checkout observations. Native ordinary 
 ## 2026-12-28 01:33 UTC · Iron-45 · Directed player entry and saved prices
 
 One clean two-login ClassicUO visit planned for the unresolved merchant path. Matching pre-change Tinker and original player on relog, directed candidate terms and final read-only custody. The earlier stopped boot stays closed.
+
+## 2026-12-28 01:39 UTC · Iron-46 · Client pressure stop before market access
+
+lw303 reached the guide only and stopped on P13. No market, save or continued session. Finish only the missing client checkout by using a newly prepared shopper on ordinary login under every original stop.

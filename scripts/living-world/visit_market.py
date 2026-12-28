@@ -82,10 +82,12 @@ def install(lab, meta, iron=False):
             LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, units, total);
 """ + total),
         ])
-    patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + start)] + extra)
+    customer = "            VisitMarket.PrepareShopper(Account);\n" if supplies else ""
+    patch("LWVisit.cs", [(start, setup + "            VisitMarket.Start(Account[0]);\n" + customer + start)] + extra)
     meta["probes"]["Visit"] = trace["LWVisit"][1]
     move = "            m.MoveToWorld(loc, map);"
-    patch(paths[0], [(move, move + "\n            LW.VisitMarket.Arrived(m, page);")])
+    if not supplies:
+        patch(paths[0], [(move, move + "\n            LW.VisitMarket.Arrived(m, page);")])
 
     def around(kind, following):
         call = "            RefreshShop(from);"

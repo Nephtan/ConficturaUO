@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-45](ECONOMY.md#iron-45--directed-player-entry-and-saved-prices) One synthetic visitor will check the price baseline on an old shop and the current reader. Preserve the incomplete lw302. No population work.
+**Current checkpoint · 27 December 2026.** [Iron-46](ECONOMY.md#iron-46--client-pressure-stop-before-market-access) The old-writer client stopped at P13 before any shop. Prepared ordinary player at Britain for the missing checkout only. All stops remain binding.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

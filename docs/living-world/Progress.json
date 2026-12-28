@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T01:33:04Z",
-  "resume": "Follow only the registered lw303 player visit, assess price behavior and send both reviewers the result. No further ordinary world authorized.",
+  "updated": "2026-12-28T01:39:45Z",
+  "resume": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Follow only the registered lw303 player visit, assess price behavior and send both reviewers the result. No further ordinary world authorized.",
+      "next": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
       "reports": [
         "E1",
         "E2",
@@ -410,7 +410,8 @@
         "Iron-42",
         "Iron-43",
         "Iron-44",
-        "Iron-45"
+        "Iron-45",
+        "Iron-46"
       ]
     },
     {
@@ -810,7 +811,8 @@
         "Iron-42",
         "Iron-43",
         "Iron-44",
-        "Iron-45"
+        "Iron-45",
+        "Iron-46"
       ]
     },
     "earnedPrivateHomes": {
@@ -1307,7 +1309,8 @@
         "Iron-40",
         "Iron-43",
         "Iron-44",
-        "Iron-45"
+        "Iron-45",
+        "Iron-46"
       ]
     },
     "residentExchange": {
@@ -2370,7 +2373,8 @@
           "Iron-42",
           "Iron-43",
           "Iron-44",
-          "Iron-45"
+          "Iron-45",
+          "Iron-46"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2701,7 +2705,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Follow only the registered lw303 player visit, assess price behavior and send both reviewers the result. No further ordinary world authorized.",
+      "next": "One prepared customer in the empty two-login lw304 fixture. No repeating the 122 checks, resuming stopped trials or starting an economic enrollment. On failure return the gap.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10137,6 +10141,28 @@
       "source": "19aef7d2",
       "ordinaryStarts": false,
       "stockEdits": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-46": {
+      "utc": "2026-12-28T01:39:45Z",
+      "summary": "Client pressure stop before market access",
+      "receipts": [
+        "lw303.json.gz"
+      ],
+      "source": "6048aa9c",
+      "stop": "P13 handles",
+      "handles": [
+        451,
+        466,
+        476,
+        481,
+        486
+      ],
+      "market": false,
+      "save": false,
+      "registered": "lw304",
+      "enrollment": false,
       "live": false,
       "release": false
     }
