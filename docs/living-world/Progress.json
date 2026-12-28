@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T18:11:05Z",
-  "resume": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
+  "updated": "2026-12-28T18:18:14Z",
+  "resume": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
+      "next": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
       "reports": [
         "E1",
         "E2",
@@ -472,7 +472,8 @@
         "Iron-95",
         "Iron-96",
         "Iron-97",
-        "Iron-98"
+        "Iron-98",
+        "Iron-99"
       ]
     },
     {
@@ -937,7 +938,8 @@
         "Iron-95",
         "Iron-96",
         "Iron-97",
-        "Iron-98"
+        "Iron-98",
+        "Iron-99"
       ]
     },
     "earnedPrivateHomes": {
@@ -1655,7 +1657,8 @@
         "Iron-95",
         "Iron-96",
         "Iron-97",
-        "Iron-98"
+        "Iron-98",
+        "Iron-99"
       ]
     },
     "residentHomeVendors": {
@@ -1766,7 +1769,8 @@
         "Iron-46",
         "Iron-47",
         "Iron-54",
-        "Iron-55"
+        "Iron-55",
+        "Iron-99"
       ]
     },
     "regressionSuites": {
@@ -2679,7 +2683,8 @@
           "Iron-95",
           "Iron-96",
           "Iron-97",
-          "Iron-98"
+          "Iron-98",
+          "Iron-99"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2711,7 +2716,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
+          "nextEnrollment": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3065,7 +3070,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
+      "next": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12691,12 +12696,43 @@
       "summary": "A player visits a working tinker",
       "receipts": [],
       "run": 335,
-      "starts": 0,
+      "starts": 1,
       "ordinaryTown": false,
       "world": "empty",
       "cli": "lab.py lw335 --world empty --probe Visit --cold --seconds 480 --cpu six --arch x86 --visit-display",
       "clientVisits": 1,
       "gameplay": false,
+      "live": false,
+      "release": false,
+      "closed": true,
+      "result": "Iron-99"
+    },
+    "Iron-99": {
+      "utc": "2026-12-28T18:18:14Z",
+      "summary": "A public quote before the handle stop",
+      "receipts": [
+        "lw335.json.gz"
+      ],
+      "run": 335,
+      "registered": "Iron-98",
+      "starts": 1,
+      "closed": true,
+      "stop": "P13 handles",
+      "atMs": 66771,
+      "series": [
+        446,
+        461,
+        463,
+        471,
+        476
+      ],
+      "paired": 1,
+      "cuts": 2,
+      "quote": true,
+      "reply": false,
+      "payment": false,
+      "menuVisual": "Buy context only",
+      "releaseReady": false,
       "live": false,
       "release": false
     }

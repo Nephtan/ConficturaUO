@@ -2071,3 +2071,7 @@ lw334 first guard refused scratch reserve before staging. After verified duplica
 ## 2026-12-28 18:11 UTC · Iron-98 · A player visits a working tinker
 
 lw334 passed independent review within its limits. Register one guarded synthetic ClassicUO display check, one ordinary maker and competing tongs. No town trial or new gameplay rule.
+
+## 2026-12-28 18:18 UTC · Iron-99 · A public quote before the handle stop
+
+lw335 stopped at P13 on the first client visit. G1, native paid production and the server quote were observed. No confirmation response or G2. Historical count growth did not clear it. Lab and port released. Keep lw335 closed.
