@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-43](ECONOMY.md#iron-43--limited-supply-price-baseline) Jeremy approved narrowly scoped tool and reagent prices. The skill migration remains separate. Verify ordinary checkout and cold prices, then the ClassicUO path and independent reviews. No new livelihood start.
+**Current checkpoint · 27 December 2026.** [Iron-44](ECONOMY.md#iron-44--verified-prices-and-an-offline-seller) Matched prices passed. lw302 stopped at the offline seller. Use the ClassicUO entry for saved custody. No broader reruns or enrollment.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

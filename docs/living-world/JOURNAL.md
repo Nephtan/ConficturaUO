@@ -1827,3 +1827,7 @@ Both independent reviews pass the isolated migration and pre-write refusal. The 
 ## 2026-12-28 01:22 UTC · Iron-43 · Limited supply price baseline
 
 Jeremy approved the exact tool and reagent baseline after the separate skill handback. Source 19aef7d2. Registered a matched empty synthetic checkout, save and cold read plus targeted ClassicUO entry proof. No enrollment.
+
+## 2026-12-28 01:27 UTC · Iron-44 · Verified prices and an offline seller
+
+lw302 retained its failure after all 122 checkout observations. Native ordinary gains 19→0, ties 9→0. Old save changed only the kit price across 20 shelf and 298 buying rows. Disconnected account-free seller could not approach after load. Use an actual synthetic login for the remaining path.

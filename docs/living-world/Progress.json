@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T01:22:14Z",
-  "resume": "Verify only the agreed supply prices in lw302, the ClassicUO entry points and two independent reviews. Keep ordinary starts held, successful earlier work closed and original P13/P14 binding.",
+  "updated": "2026-12-28T01:27:42Z",
+  "resume": "Price checkout review with both leads. Use a single new two-login ClassicUO supplies visitor for ordinary access, stock, prices and reconnection, without repeating the matrix or any ordinary enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Verify only the agreed supply prices in lw302, the ClassicUO entry points and two independent reviews. Keep ordinary starts held, successful earlier work closed and original P13/P14 binding.",
+      "next": "Price checkout review with both leads. Use a single new two-login ClassicUO supplies visitor for ordinary access, stock, prices and reconnection, without repeating the matrix or any ordinary enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -408,7 +408,8 @@
         "Iron-40a",
         "Iron-41",
         "Iron-42",
-        "Iron-43"
+        "Iron-43",
+        "Iron-44"
       ]
     },
     {
@@ -806,7 +807,8 @@
         "Iron-40a",
         "Iron-41",
         "Iron-42",
-        "Iron-43"
+        "Iron-43",
+        "Iron-44"
       ]
     },
     "earnedPrivateHomes": {
@@ -1301,7 +1303,8 @@
         "Iron-38",
         "Iron-39",
         "Iron-40",
-        "Iron-43"
+        "Iron-43",
+        "Iron-44"
       ]
     },
     "residentExchange": {
@@ -2362,7 +2365,8 @@
           "Iron-40a",
           "Iron-41",
           "Iron-42",
-          "Iron-43"
+          "Iron-43",
+          "Iron-44"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2693,7 +2697,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Verify only the agreed supply prices in lw302, the ClassicUO entry points and two independent reviews. Keep ordinary starts held, successful earlier work closed and original P13/P14 binding.",
+      "next": "Price checkout review with both leads. Use a single new two-login ClassicUO supplies visitor for ordinary access, stock, prices and reconnection, without repeating the matrix or any ordinary enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10093,6 +10097,31 @@
       "scope": "direct checkout and matched saved catalog",
       "enrollment": false,
       "baselineVerified": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-44": {
+      "utc": "2026-12-28T01:27:42Z",
+      "summary": "Verified prices and an offline seller",
+      "receipts": [
+        "lw302.json.gz"
+      ],
+      "source": "edcb6bde",
+      "old": "894d6043",
+      "firstRead": true,
+      "closed": false,
+      "allPairs": 61,
+      "ordinaryPairs": 55,
+      "gains": [
+        19,
+        0
+      ],
+      "ties": [
+        9,
+        0
+      ],
+      "laterSeller": "offline",
+      "negativeEdits": 976,
       "live": false,
       "release": false
     }
