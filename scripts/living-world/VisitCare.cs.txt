@@ -62,6 +62,7 @@ namespace LW
         private static PlayerMobile Player;
         private static ResidentMobile Maker, Customer;
         private static bool Prepared, Bought, Second;
+        private static bool InvalidOffer;
         private static DateTime Left;
         private static int Events;
         private static DressingsCounter Shop;
@@ -166,9 +167,23 @@ namespace LW
                 Timer.DelayCall(TimeSpan.FromMilliseconds(200), SealSetup);
                 return;
             }
-            ResidentRegistry.Pause(true);
+            Inspect("sealing");
+            Check(ResidentRegistry.Pause(true) == "Paused.");
             Prepared = true;
             Snapshot("prepared");
+        }
+
+        internal static void Inspect(string phase)
+        {
+            // Only fixed codes, never names, messages or connection data.
+            string reason = ResidentRegistry.Reason;
+            bool known = ResidentRegistry.Healthy && Pair(ResidentRegistry.DirectoryBodies());
+            if (!known || InvalidOffer)
+            {
+                Write("invalid", phase, ResidentRegistry.Healthy, known, InvalidOffer,
+                    reason == null ? "none" : reason.StartsWith("Activity stopped.") ? "activity" : "other");
+                Check(false);
+            }
         }
 
         private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
@@ -326,12 +341,25 @@ namespace LW
 
         private static void Market(ResidentMobile actor, string reason, Offer ask)
         {
-            Check(Participant(actor) && Index == 1);
+            // CraftWork.End wakes the maker. A real posting can precede the admission pause.
+            // Never throw a phase assertion through ActorRoutine.TryActivity.
+            if (!Participant(actor) || (ask != null && !Participant(ask.Body)))
+            {
+                InvalidOffer = true;
+                return;
+            }
             if (ask == null)
                 return;
             Write("public", reason, DateTime.UtcNow.Ticks, actor.Serial.Value, ask.Body.Serial.Value,
                 ask.Opened.Ticks, ask.Parcel == null ? 0 : ask.Parcel.Serial.Value, ask.Units, ask.Price,
                 NetState.Instances.Count, Player.NetState != null, ask.Buying);
+            if (Index != 1)
+            {
+                InvalidOffer |= Index != 0 || Prepared || reason != "posted" || actor != ask.Body ||
+                    ask.Stop != Shop || NetState.Instances.Count != 0 || Player.NetState != null ||
+                    (ask.Buying ? actor != Customer : actor != Maker || !(ask.Parcel is Bandage));
+                return;
+            }
             if (reason == "human-bought" && actor == Maker)
                 Bought = true;
             if (reason == "settled" && Bought && Left != DateTime.MinValue &&
@@ -353,6 +381,7 @@ namespace LW
             {
                 ResidentMobile worker = owner as ResidentMobile;
                 ResidentRecord p = worker == null ? null : ResidentRegistry.ActiveProfile(worker);
+                Check(worker == null || p != null);
                 Container bank = owner.FindBankNoCreate();
                 Write("role", tag, owner.Serial.Value, owner.Backpack.Serial.Value, owner.Backpack.GetAmount(typeof(Gold)),
                     bank == null ? 0 : bank.GetAmount(typeof(Gold)), p == null ? 0 : p.Transactions.Count,

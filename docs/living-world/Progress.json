@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:53:06Z",
-  "resume": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
+  "updated": "2026-12-28T19:56:42Z",
+  "resume": "M2-M9. Check the registered corrected medical observer lw343 status first. Never replay lw342 or restart any failed visit. One isolated client only if the entire opening generation verifies, preserve all stops and evidence.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -13088,6 +13088,27 @@
       "retry": false,
       "live": false,
       "release": false
+    },
+    "M2-M9": {
+      "utc": "2026-12-28T19:56:42Z",
+      "summary": "Separate setup activity from the customer visit",
+      "receipts": [],
+      "prior": "lw342 failed before any connection",
+      "label": "lw343",
+      "compiler": [
+        120,
+        6768
+      ],
+      "acceptedMocks": 3,
+      "rejectedMocks": 55,
+      "game": "d0de97d8",
+      "clientLimit": 1,
+      "activeCapSeconds": 480,
+      "pressure": "original P13/P14",
+      "enrollment": false,
+      "retry": false,
+      "release": false,
+      "live": false
     }
   }
 }

@@ -67,7 +67,8 @@ def install(lab, meta):
     if not care:
         edit('LWCatalogCases.cs', ('public static void Initialize()', 'private static void Unused()'))
     start = '            RegenRateHandler mana = Mobile.ManaRegenRateHandler;'
-    edit('LWVisit.cs', (start, '            VisitDisplay.Start(Account);\n' + start))
+    checks = [('            ++Snapshots;', '            VisitDisplay.Inspect(kind);\n            ++Snapshots;')] if care else []
+    edit('LWVisit.cs', (start, '            VisitDisplay.Start(Account);\n' + start), *checks)
     entry = '                entries.Add(new StreetEntry(from, offer));'
     review = '                Viewer.SendGump(new Confirm(this));'
     reply = '                    if (info == null || info.ButtonID != 1)'

@@ -5,7 +5,7 @@ from hashlib import sha256
 from matched import stage_files
 import umbra
 
-args = ['lw342', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw343', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display', '--visit-care']
 files = ('Network/NetState.cs', 'Network/Listener.cs', 'Persistence/ParallelSaveStrategy.cs')
 
@@ -176,11 +176,40 @@ def inventory(cut):
             cut["lot"], cut["slot"])
 
 
+def admission(event, cuts):
+    # A post can wake during setup. It earns no visitor exposure and has no surviving reservation.
+    assert event['index'] == 0 and [c['tag'] for c in cuts] == ["bolt", "opened", "prepared", "end", "saved"]
+    opened, prepared = cuts[1:3]
+    assert opened['bill'] == prepared['bill'] and prepared['paused'] == 'True'
+    assert all(c['clients'] == 0 and c['online'] == 'False' for c in cuts)
+    assert all(c['ids'] == prepared['ids'] for c in cuts)
+    _, maker, customer, *_ = prepared['ids']
+    found = set()
+    for raw in event['care']:
+        if raw.startswith(('entry\t', 'quote\t', 'reply\t', 'task\t', 'invalid\t')):
+            raise AssertionError("Unexpected opening event")
+        if not raw.startswith('public\t'):
+            continue
+        _, action, stamp, actor, trader, began, item, units, price, count, player, buying = raw.split('\t')
+        assert action == 'posted' and actor == trader and actor not in found
+        assert opened['clock'] <= int(began) <= int(stamp) <= prepared['clock']
+        assert (count, player) == ('0', 'False') and 0 < int(units) <= 10 and 0 < int(price) <= 2*int(units)
+        if actor == maker:
+            assert buying == 'False' and any(
+                r[:5] == [maker, 'pack', item, 'Bandage', units] for r in prepared['bag'])
+            assert any(r[:4] == [maker, item, 'Gather', units] and r[-1] == 'True' for r in prepared['lot'])
+        else:
+            assert actor == customer and item == '0' and buying == 'True'
+        found.add(actor)
+    return found
+
+
 def continuity(event, prior):
     cuts = history(event)
     assert cuts[-1]["tag"] == ("saved" if event["save"] else "end")
     if event["index"] == 0:
-        assert prior is None and [c["tag"] for c in cuts] == ["bolt", "opened", "prepared", "end", "saved"]
+        assert prior is None
+        admission(event, cuts)
         assert inventory(cuts[2]) == inventory(cuts[3])
         assert list(map(int, (r[2] for r in cuts[-1]["role"]))) == [100, 980, 1000]
         assert [(r[1], r[5], r[6]) for r in cuts[-1]["bill"]] == [
@@ -195,6 +224,7 @@ def continuity(event, prior):
         assert cuts[-2]["tag"] == "end" and inventory(cuts[-1]) == inventory(cuts[-2])
     else:
         assert [c['tag'] for c in cuts] == ["loaded", "end"]
+        assert not any(r.startswith(('public\t', 'entry\t', 'quote\t', 'reply\t', 'task\t')) for r in event['care'])
         assert inventory(cuts[0]) == inventory(cuts[-1])
     if event["index"] == 1:
         assert [c["tag"] for c in cuts if c["tag"] in ("login", "disconnect", "final")] == [
