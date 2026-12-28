@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:00:11Z",
-  "resume": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
+  "updated": "2026-12-28T17:08:05Z",
+  "resume": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
+      "next": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
       "reports": [
         "E1",
         "E2",
@@ -463,7 +463,8 @@
         "Iron-86",
         "Iron-87",
         "Iron-88",
-        "Iron-89"
+        "Iron-89",
+        "Iron-90"
       ]
     },
     {
@@ -919,7 +920,8 @@
         "Iron-86",
         "Iron-87",
         "Iron-88",
-        "Iron-89"
+        "Iron-89",
+        "Iron-90"
       ]
     },
     "earnedPrivateHomes": {
@@ -1469,7 +1471,8 @@
         "Iron-86",
         "Iron-87",
         "Iron-88",
-        "Iron-89"
+        "Iron-89",
+        "Iron-90"
       ]
     },
     "residentExchange": {
@@ -1619,7 +1622,8 @@
         "Iron-86",
         "Iron-87",
         "Iron-88",
-        "Iron-89"
+        "Iron-89",
+        "Iron-90"
       ]
     },
     "residentHomeVendors": {
@@ -2634,7 +2638,8 @@
           "Iron-86",
           "Iron-87",
           "Iron-88",
-          "Iron-89"
+          "Iron-89",
+          "Iron-90"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2666,7 +2671,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
+          "nextEnrollment": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3020,7 +3025,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
+      "next": "Align the comparison of ordinary listed tools with checkout eligibility. Use the authored kit and test a funded matching product plus customer choice and use. Preserve lw330 as no exposure. M2 only, no mining, town reroll, market policy or pressure change.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12331,6 +12336,40 @@
       "customerStale": true,
       "trackedScripts": 6763,
       "observedSaving": false,
+      "ordinary": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-90": {
+      "utc": "2026-12-28T17:08:05Z",
+      "summary": "A funded shovel and a different customer need",
+      "receipts": [
+        "lw330.json.gz"
+      ],
+      "starter": 50,
+      "renewals": 0,
+      "prepared": true,
+      "offers": [
+        "IronIngot",
+        "Shovel"
+      ],
+      "unitsBought": 10,
+      "bills": 9,
+      "spending": 58,
+      "liquid": [
+        990,
+        991,
+        961
+      ],
+      "charges": [
+        2,
+        1
+      ],
+      "makerOutput": "Shovel",
+      "publicCustomer": "no matching product",
+      "shopCustomer": "SewingKit",
+      "furtherUse": "Sample Skirt",
+      "salesOfTools": 0,
       "ordinary": false,
       "live": false,
       "release": false

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-89](ECONOMY.md#iron-89--skip-a-repeat-trip-for-an-unaffordable-lesson) An unchanged lesson refusal now filters the next distant choice. Proceed to customer discovery and tool use in M2. M1 remains closed.
+**Current checkpoint · 28 December 2026.** [Iron-90](ECONOMY.md#iron-90--a-funded-shovel-and-a-different-customer-need) A tinker publicly offered a shovel. The tailor needed a kit and used the shop alternative. Correct the shop comparison before crediting customer choice.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

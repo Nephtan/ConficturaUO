@@ -1,0 +1,241 @@
+// One empty, prepared marketplace. The seller brings processed stock.
+// Subsequent workshop and customer decisions go through ActorRoutine.
+using System;
+using System.Collections;
+using System.Reflection;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class DailyLife
+    {
+        internal static bool WaitingFor(ResidentMobile body, ResidentEconomy.StreetOffer ask)
+        {
+            Outing trip;
+            return ask != null && Days.TryGetValue(body, out trip) && trip.Appointment == ask.Notice;
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ToolMarket { public static void Rules() { BasketCases.ToolMarketCase(); } }
+
+    public static partial class BasketCases
+    {
+        private static ResidentEconomy.StreetOffer MarketOre, MarketTool;
+
+        private static void MarketTurn(ResidentMobile actor, int turn)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[actor];
+            int count = p.Transactions.Count, starts = p.WorkStarts.Count;
+            Point3D before = actor.Location;
+            int steps = Steps;
+            DailyLife.Slice(true);
+            ResidentTravel.Slice(true);
+            p.ResumeUtc = 0;
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            Check(ResidentRegistry.Reason == null && !FieldWork.Busy(actor), "unexpected activity or stop");
+            if (CraftWork.Busy(actor))
+                WaitCraft(actor);
+            if (before != actor.Location)
+                Check(actor.Map == Map.Sosaria && RoadGraph.Distance(before, actor.Location) == 1 &&
+                    Steps == steps + 1, "movement");
+            Check(p.Transactions.Count <= count + 1 && p.WorkStarts.Count <= starts + 1, "one action");
+            if (p.Transactions.Count > count || p.WorkStarts.Count > starts)
+                Console.WriteLine("turn={0} actor={1} position={2} cash={3} starts={4} bills={5}",
+                    turn, actor.Serial, actor.Location, TownTrade.Balance(actor), p.WorkStarts.Count, p.Transactions.Count);
+        }
+
+        private static void MarketCheck(ResidentMobile actor, ResidentEconomy.StreetOffer offer,
+            ResidentMobile[] group)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor), other = offer.Person;
+            Check(!offer.Mature(DateTime.UtcNow) && offer.Current(DateTime.UtcNow) &&
+                offer.Parcel.Parent == offer.Body.Backpack && offer.Body != actor, "no early transfer");
+            int first = p.Transactions.Count, second = other.Transactions.Count;
+            long cash = TownTrade.Balance(actor), purse = TownTrade.Balance(offer.Body);
+            Console.WriteLine("waiting actor={0} seller={1} held={2} money={3}/{4} price={5}", actor.Serial,
+                offer.Body.Serial, offer.Parcel.Serial, cash, purse, offer.Price);
+            StockDeadline(offer, group);
+            Check(p.Transactions.Count == first && other.Transactions.Count == second &&
+                offer.Parcel.Parent == offer.Body.Backpack && TownTrade.Balance(actor) == cash &&
+                TownTrade.Balance(offer.Body) == purse, "no work or money during prepared interval");
+            Console.WriteLine("boundary +60021ms prepared at {0}", offer.Parcel.Serial);
+        }
+
+        private static void MarketBook(ResidentMobile actor)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+            long money = 0;
+            foreach (SettlementRecord row in p.Transactions)
+            {
+                Check(row.State == "Settled" && (row.Kind == "Grant" || row.Kind == "Practice" ||
+                    row.Kind == "Purchase" || row.Kind == "Training" || row.Kind == "Listing" ||
+                    row.Kind == "Sale"), "unexpected bill");
+                money += row.Kind == "Grant" || row.Kind == "Sale" ? row.Gold : -row.Gold;
+                Console.WriteLine("bill {0} {1} party={2} item={3} units={4} gold={5}",
+                    actor.Serial, row.Kind, row.Counterparty, row.Item, row.Quantity, row.Gold);
+            }
+            Check(money == TownTrade.Balance(actor), "purse");
+            foreach (WorkLot lot in p.Lots)
+                Console.WriteLine("held {0} {1} {2} {3} units={4} cost={5}", actor.Serial, lot.Serial,
+                    lot.Type, lot.Source, lot.Units, lot.Cost);
+            SavedProfile(p);
+        }
+
+        private static void MarketExchange(ResidentEconomy.StreetOffer ask, ResidentMobile customer)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(customer);
+            Check(ask != null && ask.Person.Transactions.FindAll(r => r.Kind == "Sale" &&
+                r.Item == ask.Parcel.Serial && r.Counterparty == customer.Serial && r.Gold == ask.Price &&
+                r.Quantity == ask.Units).Count == 1 && p.Transactions.FindAll(r => r.Kind == "Listing" &&
+                r.Item == ask.Parcel.Serial && r.Counterparty == ask.Body.Serial && r.Gold == ask.Price &&
+                r.Quantity == ask.Units).Count == 1 && !ask.Notice.Listed(DateTime.UtcNow), "one exchange");
+        }
+
+        public static void ToolMarketCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord producer = ResidentRegistry.ActiveProfile(maker);
+            PlayerMobile staff = Customer();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile tailor = Hire(staff, "tailor"), miner = Hire(staff, "miner");
+            staff.Internalize();
+            ResidentRecord customer = ResidentRegistry.ActiveProfile(tailor);
+            ResidentMobile[] group = { miner, maker, tailor };
+            ToolCounter shop = Counter(new ToolCounter(), 3002, 972);
+            foreach (GenericBuyInfo line in shop.GetBuyInfo())
+                if (line.Type == typeof(SewingKit))
+                    line.Amount = 3;
+            GenericBuyInfo kits = TownTrade.Find(shop, typeof(SewingKit));
+            GenericBuyInfo cloth = TownTrade.Find(shop, typeof(Cloth));
+            Check(kits.Price == 9 && kits.Amount == 3 && cloth.Price == 3 && cloth.Amount == 24 &&
+                TownTrade.Find(shop, typeof(IronIngot)) == null && maker.Skills.Tinkering.Base == 50 &&
+                tailor.Skills.Tailoring.Base == 50, "declared shelf and skills");
+            foreach (ResidentMobile actor in group)
+            {
+                actor.Hunger = actor.Thirst = 20;
+                if (actor != maker)
+                    Step(actor, delegate(ResidentRecord p) {
+                        Check(ResidentEconomy.Establish(actor, p), "opening money");
+                    });
+                Console.WriteLine("opening {0} at {1} gold={2}", actor.Serial, actor.Location, TownTrade.Balance(actor));
+            }
+            Console.WriteLine("shop {0} kit=3@9 cloth=24@3 iron=0 skill=50/50", shop.Serial);
+            DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
+            {
+                if (tag == "task" || tag == "stop" || tag == "market" || tag == "tool-search" ||
+                    tag == "declined-supply" || tag == "finish" || tag == "bound")
+                    Console.WriteLine("decision {0} {1} {2}", actor.Serial, tag, value);
+            };
+            ResidentEconomy.ObservedOffer += delegate(ResidentMobile actor, string reason, ResidentEconomy.StreetOffer ask)
+            {
+                Console.WriteLine("offer {0} {1} {2} {3} x{4} for {5}", actor.Serial, reason,
+                    ask.Notice.Product.Name, ask.Parcel == null ? 0 : ask.Parcel.Serial.Value, ask.Units, ask.Price);
+                if (reason == "posted" && actor == miner)
+                    MarketOre = ask;
+                if (reason == "posted" && actor == maker)
+                    MarketTool = ask;
+            };
+
+            // Only the initial miner's stock and announcement are directed.
+            Waypoint site = Waypoint.For(shop);
+            IronIngot input = new IronIngot(10);
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(miner, p, site) == shop &&
+                    TownTrade.Buy(miner, p, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) != null,
+                    "paid shovel");
+                miner.Backpack.DropItem(input);
+                WorkLots.Record(miner, p, input, "Smelt", 0);
+                bool posted = false;
+                Check(ResidentEconomy.OfferStock(miner, p, DateTime.UtcNow, ref posted) &&
+                    posted && MarketOre != null && MarketOre.Parcel == input, "starting stock");
+            });
+
+            bool checkedOre = false, checkedKit = false;
+            BaseTool own = null, acquired = null;
+            int before = 0, initial = 0;
+            // End at the first independent advertisement or an exhausted
+            // opportunity. A failed roll does not cause a new admission.
+            for (int n = 1; n <= 48 && MarketTool == null && producer.WorkStarts.Count < 5; ++n)
+            {
+                MarketTurn(maker, n);
+                if (own == null)
+                {
+                    own = WorkGear.Tool(maker, typeof(TinkerTools), typeof(TinkersTools)) as BaseTool;
+                    if (own != null)
+                        before = own.UsesRemaining;
+                }
+                if (!checkedOre && DailyLife.WaitingFor(maker, MarketOre))
+                {
+                    MarketCheck(maker, MarketOre, group);
+                    checkedOre = true;
+                }
+                if (maker.OnBreak)
+                    break;
+            }
+            int remaining = input.Deleted ? 0 : input.Amount;
+            bool acquiredIron = producer.Transactions.Exists(r => r.Item == input.Serial && r.Kind == "Listing");
+            if (acquiredIron)
+            {
+                Check(checkedOre, "mineral protection");
+                MarketExchange(MarketOre, maker);
+            }
+            Console.WriteLine("maker used={0} starts={1} ironLeft={2} paidInput={3} offer={4}",
+                own == null ? 0 : before - own.UsesRemaining, producer.WorkStarts.Count, remaining, acquiredIron,
+                MarketTool == null ? "none" : MarketTool.Notice.Product.Name);
+            if (MarketTool != null)
+            {
+                WorkLot made = producer.Lots.Find(lot => lot.Serial == MarketTool.Parcel.Serial);
+                Check(made != null && made.Funding != null && made.Source == "Craft" &&
+                    made.Funding.Item == input.Serial && made.Funding.Shown && made.Funding.Valid(made),
+                    "paid source of advertised stock");
+                Console.WriteLine("product {0} {1} paidFrom={2} cost={3} units={4} tool={5} charge={6}->{7}",
+                    made.Type, made.Serial, made.Funding.Item, made.Cost, made.Funding.High - made.Funding.Low,
+                    own.Serial, before, own.UsesRemaining);
+            }
+            for (int n = 1; n <= 48 && customer.WorkStarts.Count == 0; ++n)
+            {
+                MarketTurn(tailor, n);
+                if (acquired == null)
+                {
+                    acquired = WorkGear.Tool(tailor, typeof(SewingKit)) as BaseTool;
+                    if (acquired != null)
+                        initial = acquired.UsesRemaining;
+                }
+                if (!checkedKit && DailyLife.WaitingFor(tailor, MarketTool))
+                {
+                    MarketCheck(tailor, MarketTool, group);
+                    checkedKit = true;
+                }
+                if (tailor.OnBreak)
+                    break;
+            }
+            bool peer = MarketTool != null && customer.Transactions.Exists(r => r.Kind == "Listing" &&
+                r.Item == MarketTool.Parcel.Serial);
+            if (peer)
+            {
+                MarketExchange(MarketTool, tailor);
+                Check(checkedKit && acquiredIron && acquired == MarketTool.Parcel && acquired.Parent == tailor.Backpack &&
+                    kits.Amount == 3 && producer.Tools.Find(typeof(SewingKit)).Sales == 1, "exact public tool");
+            }
+            int used = acquired == null ? 0 : initial - acquired.UsesRemaining;
+            Check(customer.WorkStarts.Count <= 1 && used == customer.WorkStarts.Count, "customer wear");
+            foreach (ResidentMobile actor in group)
+                MarketBook(actor);
+            Console.WriteLine("result peer={0} tool={1} uses={2}->{3} cloth={4} kits={5} customerStarts={6}",
+                peer, acquired == null ? 0 : acquired.Serial.Value, initial, initial - used, cloth.Amount, kits.Amount,
+                customer.WorkStarts.Count);
+            Console.WriteLine("ToolMarket checked");
+        }
+    }
+}

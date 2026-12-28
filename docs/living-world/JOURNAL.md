@@ -2035,3 +2035,7 @@ lw328 two prepared returns with actual charges. Tailor consumed paid cloth with 
 ## 2026-12-28 17:00 UTC · Iron-89 · Skip a repeat trip for an unaffordable lesson
 
 lw325 reverse reconstruction and lw329 directed controls. One remembered lesson refusal filters repeat remote choices only. Four matching choices each skipped, newly affordable and profitable alternatives retained. Script compile clean. Reconciled the machine milestone with the two independent Iron-78 reviews.
+
+## 2026-12-28 17:08 UTC · Iron-90 · A funded shovel and a different customer need
+
+A paid ten and two real starts led to a voluntary shovel advertisement. Tailor bought the 9g kit and used a charge on a skirt. No peer kit overlap. Nine bills, 2,942g and no surplus credit. Preserve the unserved outcome.
