@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T06:02:45Z",
-  "resume": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
+  "updated": "2026-12-28T06:17:29Z",
+  "resume": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
+      "next": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
       "reports": [
         "E1",
         "E2",
@@ -438,7 +438,8 @@
         "Iron-62",
         "Iron-63",
         "P13-E",
-        "Iron-64"
+        "Iron-64",
+        "Iron-65"
       ]
     },
     {
@@ -869,7 +870,8 @@
         "Iron-61",
         "Iron-62",
         "Iron-63",
-        "Iron-64"
+        "Iron-64",
+        "Iron-65"
       ]
     },
     "earnedPrivateHomes": {
@@ -1394,7 +1396,8 @@
         "Iron-62",
         "Iron-63",
         "P13-E",
-        "Iron-64"
+        "Iron-64",
+        "Iron-65"
       ]
     },
     "residentExchange": {
@@ -2503,7 +2506,8 @@
           "Iron-62",
           "Iron-63",
           "P13-E",
-          "Iron-64"
+          "Iron-64",
+          "Iron-65"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2535,7 +2539,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
+          "nextEnrollment": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2889,7 +2893,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-64. Seek both independent challenges on the fallback and partial stock boundaries, then pursue useful ordinary livelihood exposure on the reviewed candidate. No retry of lw312 or predecessors. Keep alarms, strict deadline, linear save-first and earned renewal rules. No clock shift or fresh admission during review.",
+      "next": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11215,6 +11219,57 @@
       },
       "fresh": 0,
       "pressureChange": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-65": {
+      "utc": "2026-12-28T06:17:29Z",
+      "summary": "One ordinary life with a training budget check",
+      "receipts": [
+        "workshop-inputs.json"
+      ],
+      "test": "lw314",
+      "attempt": 1,
+      "source": "6ede01d1",
+      "dataTree": "b885751c3b8ede47cfc11b472c7b621e27d63dd7",
+      "inputs": "ad0f77a1f3d4a32c18f1cc50dc6a3f5658040bfccaea0751561f58450c219187",
+      "preflight": {
+        "pins": {
+          "Session": "1e086a47500374badd9ae66e5148342a1e15aa1bf77508eb1f8b0477045e8a54",
+          "Timer": "a994a4ca35745b47a4cec0bc217633ab1f5ca3912e53e4e71b6d71a24a261bec"
+        },
+        "registry": {
+          "driver": "0dc236250b02c3485e33a62c8f5a6637065819917381599b171cd7cb517026d7",
+          "files": 6774,
+          "inputs": "06faa2b3e13e86447471aa0aa7fae6feffdf6e3a98fa214a157eacaa9d47e57f"
+        },
+        "rejectedInputs": 32,
+        "witness": "d5f57109b70b36012f63d2f7f28312fd9e2c1813b6cb92c5e10ecc88a1f65dd0"
+      },
+      "core": 123,
+      "crew": [
+        "Miner",
+        "Blacksmith",
+        "Tailoring",
+        "Tinkering"
+      ],
+      "seconds": [
+        6,
+        480,
+        480
+      ],
+      "productiveG3Only": [
+        480,
+        480
+      ],
+      "cold": 8,
+      "clocks": "unaltered",
+      "p13": true,
+      "p14": true,
+      "retries": 0,
+      "prepared": false,
+      "customerTest": "first paid and used, second distinct protected transfer to same customer and further use",
+      "ownerScope": "Jeremy via Scout 2026-12-27 20:37 CT bounded engineering",
       "live": false,
       "release": false
     }

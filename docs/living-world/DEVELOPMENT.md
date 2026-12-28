@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-64](ECONOMY.md#iron-64--check-training-funds-before-a-fallback-trip) adds a personal check for unfunded fallback lessons. Three isolated checks passed. Seek independent review before ordinary use. All prior stops stand.
+**Current checkpoint · 28 December 2026.** [Iron-65](ECONOMY.md#iron-65--one-ordinary-life-with-a-training-budget-check) registers one ordinary four-person workshop observation on the reviewed training-budget correction. Keep all guards, original conditional limits and every earlier stop. Never retry the identifier.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

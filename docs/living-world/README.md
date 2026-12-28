@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-64](ECONOMY.md#iron-64--check-training-funds-before-a-fallback-trip) adds a personal check for unfunded fallback lessons. Three isolated checks passed. Seek independent review before ordinary use. All prior stops stand.
+**Current checkpoint · 28 December 2026.** [Iron-65](ECONOMY.md#iron-65--one-ordinary-life-with-a-training-budget-check) registers one ordinary four-person workshop observation on the reviewed training-budget correction. Keep all guards, original conditional limits and every earlier stop. Never retry the identifier.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

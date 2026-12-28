@@ -1935,3 +1935,7 @@ P13-E second pass. Both reviewers flagged cross-clock consistency. Reproduced im
 ## 2026-12-28 06:02 UTC · Iron-64 · Check training funds before a fallback trip
 
 Joined six closed worlds. 64 successful training purchases, 32 independently unaffordable, 15 no-primary leather trips. Preserved every refusal. Compiled 6,762 scripts. lw313 passed three targeted empty-process controls including exact 60g, surviving paid stock, one missing unit and retained paying work. No timer claim or new ordinary enrollment.
+
+## 2026-12-28 06:17 UTC · Iron-65 · One ordinary life with a training budget check
+
+Both reviewers accepted the narrow workshop check. Registered only lw314, using unchanged Iron-62 ordinary limits, no prepared branch and no pressure exception. Source and fixture checks at 6ede01d1 closed the commissioning issues including an incomplete synthetic admission vector. Stop after the one life and count actual protected and work-eligible customer exposure. See ECONOMY.md Iron-65.
