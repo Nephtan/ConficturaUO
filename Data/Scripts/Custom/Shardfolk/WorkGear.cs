@@ -25,6 +25,8 @@ namespace Server.Custom.Confictura.Shardfolk
             // practice samples and other earmarked goods in their custody.
             if (mining.HasValue)
                 return !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source != "Listing");
+            if (ToolStock.Maker(person) && person.Lots.Exists(l => l.Serial == item.Serial && WorkLots.Crafted(l)))
+                return false;
             return person.House == 0 || !person.Lots.Exists(lot => lot.Serial == item.Serial && lot.Source == "Home");
         }
 

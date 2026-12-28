@@ -237,15 +237,26 @@ namespace Server.Custom.Confictura.Shardfolk
         // it or reserve an allowance. Recovery does not refund gross training spend.
         internal static int TrainingLeft(ResidentRecord person, long now)
         {
+            return Remaining(person, now, TrainingLimit, false);
+        }
+
+        internal static int WorkshopLeft(ResidentRecord person, long now)
+        {
+            return Remaining(person, now, ResidentEconomy.Terms.Practice, true);
+        }
+
+        private static int Remaining(ResidentRecord person, long now, int limit, bool workshop)
+        {
             List<SettlementRecord> rows = person.Transactions;
             if (person.Job != "Crafter" || rows.Count == 0 || rows[rows.Count - 1].CreatedUtc > now)
                 return 0;
 
             long cutoff = RetainedAfter(now);
-            long left = TrainingLimit;
+            long left = limit;
             for (int i = rows.Count - 1; i > 0 && rows[i].CreatedUtc > cutoff; --i)
             {
-                if (rows[i].Kind == "Training")
+                if (rows[i].Kind == "Training" || (workshop &&
+                    (rows[i].Kind == "Practice" || rows[i].Kind == "Listing")))
                     left -= rows[i].Gold;
             }
             return (int)Math.Max(0L, left);

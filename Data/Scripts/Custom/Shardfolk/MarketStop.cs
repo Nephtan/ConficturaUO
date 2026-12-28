@@ -130,21 +130,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return price <= retail && price <= 60000 && Terms.Acceptable(price, 1, retail) ? price : 0;
         }
 
-        private static int ToolPrice(ResidentMobile body, ResidentRecord person, Item item, int retail)
+        internal static int ToolPrice(ResidentMobile body, ResidentRecord person, Item item, int retail)
         {
             if (retail <= 0 || person.Job != "Crafter" || person.Trade != "Tinkering" ||
                 !BandageDelivery.Plain(body, item) || IssuedPiece.Recorded(person, item))
                 return 0;
             WorkLot lot = person.Lots.Find(l => l.Serial == item.Serial);
-            if (lot == null || lot.Source != "Craft" || lot.Units != 1 || lot.Cost <= 0 ||
+            if (lot == null || lot.Source != "Craft" || lot.Units != 1 || lot.AskingCost <= 0 ||
                 lot.MadeUtc > DateTime.UtcNow.Ticks || !WorkLots.ForSale(body, person, item, 1, retail))
                 return 0;
             // Empty shelves do not appear in the public catalogue. Honour
             // profitable shop bids first without reading hidden quantities.
             foreach (BaseVendor shop in MerchantWork.Buyers(body, person))
-                if (shop.CanSee(body) && shop.InLOS(body) && TownTrade.Offer(shop, body, item, 1) > lot.Cost)
+                if (shop.CanSee(body) && shop.InLOS(body) && TownTrade.Offer(shop, body, item, 1) > lot.AskingCost)
                     return 0;
-            return AboveCost(lot.Cost, retail);
+            return AboveCost(lot.AskingCost, retail);
         }
 
         private static bool TakeTool(ResidentMobile body, ResidentRecord person, StreetOffer ask, DateTime now)
@@ -207,12 +207,17 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (stop == null)
                     return false;
                 bool material = SupplyName(item.GetType()) != null;
+                if (!material && person.Tools != null && person.Lots.Exists(l => l.Serial == item.Serial &&
+                    l.Funding != null && l.Funding.Shown))
+                    return false;
                 int retail = material ? MerchantWork.Ask(item.GetType()) : WorkshopOrders.ToolReference(item.GetType());
                 int price = material ? SupplyPrice(body, person, item, retail) : ToolPrice(body, person, item, retail);
                 if (price <= 0)
                     return false;
                 current = new StreetOffer(body, person, stop, item, item.Amount, price, retail, now);
                 current.Publish(item.GetType());
+                if (!material)
+                    ToolStock.Displayed(body, person, item, current.Expires);
                 posted = true;
                 if (SupplyName(item.GetType()) != null)
                     DailyLife.ListedStock(body, current.Notice);

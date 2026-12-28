@@ -479,11 +479,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentRecord other = ResidentRegistry.ActiveProfile(chat.First);
                 if (other == null || chat.FirstIntent != other.IntentEpoch)
                     return false;
-                chat.Reply = News(body, profile, other, utc, chat);
+                Type request = ToolStock.Maker(other) ? ToolStock.WantedBy(body, profile, utc) : null;
+                string need = request == null ? null : "I'm looking for " +
+                    (request.Name.EndsWith("s", StringComparison.Ordinal) ? "" : "a ") +
+                    System.Text.RegularExpressions.Regex.Replace(request.Name, "([a-z])([A-Z])", "$1 $2").ToLowerInvariant() + ".";
+                if (need != null && !Repeated(body, need))
+                    chat.Reply = need;
+                else
+                {
+                    request = null;
+                    chat.Reply = News(body, profile, other, utc, chat);
+                }
                 if (chat.Reply == null)
                     return false;
                 Remember(profile, Met + other.Id, FieldWork.Occupation(other), chat.First.Serial, utc, 240, chat.Map.MapIndex);
                 Speak(body, chat.First, chat.Reply);
+                if (request != null)
+                {
+                    chat.First.WantedTool = request;
+                    chat.First.WantedUntil = utc.AddMinutes(5);
+                }
                 return true;
             }
             return false;

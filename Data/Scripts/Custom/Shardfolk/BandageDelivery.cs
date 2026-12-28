@@ -45,6 +45,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
             if (parcel is Bandage)
                 return TextileWork.Plain(seller, parcel, typeof(Bandage)) && parcel.ItemID == 0xE21;
+            return Merchandise(seller, parcel) && parcel.Parent == seller.Backpack &&
+                parcel.VerifyMove(seller) && parcel.IsAccessibleTo(seller);
+        }
+
+        internal static bool Merchandise(Mobile seller, Item parcel)
+        {
             bool material = ResidentEconomy.SupplyName(parcel.GetType()) != null;
             if (material && (!parcel.Stackable || !WorkshopOrders.PlainMaterial(parcel)))
                 return false;
@@ -55,12 +61,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 (parcel is BaseWeapon && ((BaseWeapon)parcel).HitPoints <= 0))
                 return false;
             return seller is ResidentMobile && !seller.Deleted && seller.Backpack != null &&
-                seller.Backpack.Parent == seller && !seller.Backpack.Deleted && parcel.Parent == seller.Backpack &&
+                seller.Backpack.Parent == seller && !seller.Backpack.Deleted &&
                 parcel.Visible && parcel.Movable && !parcel.Nontransferable &&
                 !parcel.Insured && parcel.IsStandardLoot() && parcel.LootType == LootType.Regular &&
                 !parcel.IsLockedDown && !parcel.IsSecure && !parcel.InSecureTrade && !SkillHandlers.StolenItem.IsStolen(parcel) &&
-                parcel.GetBounce() == null && seller.Holding != parcel && parcel.VerifyMove(seller) &&
-                parcel.IsAccessibleTo(seller) && World.FindItem(parcel.Serial) == parcel;
+                parcel.GetBounce() == null && seller.Holding != parcel && World.FindItem(parcel.Serial) == parcel;
         }
 
         internal static BandageDelivery Plan(Mobile buyer, Mobile seller, Item parcel, int units, int total)

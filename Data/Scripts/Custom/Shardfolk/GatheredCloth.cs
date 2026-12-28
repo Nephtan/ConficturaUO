@@ -26,6 +26,13 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (ToolBatch != null && ToolBatch.Stock == item)
                 return true;
+            if (!World.Loading && (item is IronIngot || item is Log) && item.Parent == Backpack)
+            {
+                ResidentRecord owner = ResidentRegistry.ActiveProfile(this);
+                if (owner != null && owner.Tools != null && owner.Lots.Exists(l =>
+                    l.Source == "Supply" && l.Serial == item.Serial && l.Type == item.GetType().FullName))
+                    return true;
+            }
             if (item is Board && !World.Loading && item.Parent == Backpack)
             {
                 if (item == BowBoards)

@@ -29,6 +29,7 @@ namespace Server.Custom.Confictura.Shardfolk
         public List<IssuedPiece> Outfit = new List<IssuedPiece>();
         public int Shroud, LastCorpse;
         public long DiedUtc, ReturnUtc, Deaths, LostGold, ForfeitedGold, ReturnFees;
+        public ToolStock Tools;
         public List<WorkLot> Lots = new List<WorkLot>();
         public List<long> WorkStarts = new List<long>();
         public OwnerBoxRecord OwnerBox;
@@ -45,6 +46,7 @@ namespace Server.Custom.Confictura.Shardfolk
             result.Gear = new List<int>(Gear);
             result.Outfit = Outfit.ConvertAll<IssuedPiece>(piece => piece.Snapshot());
             result.WorkStarts = new List<long>(WorkStarts);
+            result.Tools = Tools == null ? null : Tools.Snapshot();
             result.Lots = Lots.ConvertAll<WorkLot>(lot => lot.Snapshot());
             result.CityBills = CityBills.ConvertAll<CityBill>(bill => bill.Snapshot());
             result.OwnerBox = OwnerBox == null ? null : OwnerBox.Snapshot();

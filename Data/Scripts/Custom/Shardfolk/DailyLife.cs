@@ -1164,6 +1164,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.ToolSearch = trip.Work;
                 trip.CheckOffersAfter = now;
                 trip.Choice = 0;
+                body.LookedFor = trip.Work;
+                body.LookedUntil = now.AddMinutes(5);
                 Notice(body, "tool-search", trip.Work.ToString());
             }
             else if (trip.Work == WorkRoute.Need.WorkshopSupply && trip.Materials == SupplySearch.Shops &&

@@ -8,7 +8,7 @@ namespace Server.Custom.Confictura.Shardfolk
 {
     // The craft system remains the authority on quantities, skill thresholds,
     // permitted material substitutions, stations, tool wear and success.
-    internal static class WorkshopOrders
+    internal static partial class WorkshopOrders
     {
         private static readonly TownTrade.ShoppingList Smith = new TownTrade.ShoppingList(
             typeof(Tongs), typeof(SmithHammer), typeof(SledgeHammer));
@@ -69,6 +69,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal double ExpectedGain;
             internal Item Stock;
             internal WorkLot Inventory;
+            internal bool Stocking;
             internal BaseTool Tool;
             internal TownTrade.ShoppingList Tools;
         }
@@ -144,6 +145,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     current.StockUnits = pending.StockUnits;
                     current.Outlay = pending.Outlay;
                     current.Inventory = pending.Inventory;
+                    current.Stocking = pending.Stocking;
                     return current;
                 }
             }
@@ -161,7 +163,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return Plan(body, DefCarpentry.CraftSystem, Carpenter,
                         body.Skills.Carpentry.Value >= 60 ? typeof(WoodenShield) : typeof(Stool));
                 case "Tinkering":
-                    return Plan(body, DefTinkering.CraftSystem, Tinker, typeof(Scissors));
+                    return FromSupplies(body, person, Plan(body, DefTinkering.CraftSystem, Tinker, typeof(Scissors)));
                 case "Bowcraft":
                     return Plan(body, DefBowFletching.CraftSystem, Fletcher,
                         body.Skills.Bowcraft.Value < 30 ? typeof(Shaft) : typeof(Bow));
@@ -348,7 +350,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             if (order == null || order.Tool == null || order.Material != typeof(IronIngot) || order.Short <= 0)
                 return order;
-            return BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+            return PurchasePlan(body, person, order, MerchantWork.Buyers(body, person),
                 typeof(IronIngot), available, price, false) ??
                 Lesson(body, person, order, typeof(IronIngot), available, price, false) ?? order;
         }
@@ -363,6 +365,8 @@ namespace Server.Custom.Confictura.Shardfolk
             int price, List<BaseVendor> buyers)
         {
             Order order = Select(body, person);
+            if (person.Tools != null && order != null && order.Tools == Tinker && order.Short > 0)
+                return PurchasePlan(body, person, order, buyers, product, units, price, true);
             if (order == null || order.Short <= 0)
                 return null;
             return BestBatch(body, person, order, buyers, product, units, price, true);
@@ -386,7 +390,7 @@ namespace Server.Custom.Confictura.Shardfolk
             GenericBuyInfo row = basic == null ? null : Line(shop, basic);
             if (row == null || row.Hue != 0)
                 return 0;
-            Order local = BestBatch(body, person, basic, buyers, row.Type, row.Amount, row.Price, false);
+            Order local = PurchasePlan(body, person, basic, buyers, row.Type, row.Amount, row.Price, false);
             return local == null ? 0 : local.ExpectedGain;
         }
 
@@ -398,6 +402,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Material(item.GetType()) == order.Material && item.Amount == units &&
                 InPack(body.Backpack, order.Material) == item.Amount && PlainMaterial(item))
             {
+                if (order.Stocking && !Fund(body, order, item))
+                    return;
                 order.Stock = item;
                 order.StockUnits = units;
                 body.ToolBatch = order;
@@ -427,6 +433,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             if (paid.Kind == "Listing" && !person.Lots.Exists(l => l.Serial == stock.Serial &&
                 l.Source == "Listing" && l.Cost == paid.Gold && WorkLots.Held(body, l)))
+                return;
+            if (person.Tools != null && person.Lots.Exists(l => l.Serial == stock.Serial && l.Source == "Supply"))
                 return;
             if (paid.Kind == "Training")
             {
@@ -505,6 +513,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool ReadyStock(ResidentMobile body, ResidentRecord person, Order order)
         {
+            if (order.Stocking)
+                return StockReady(body, person, order);
             return person.Lots.Contains(order.Inventory) && order.Inventory.Cost == order.Outlay &&
                 MaterialLot(body, person, order.Inventory) == order.Stock &&
                 !Unsold(body, person, order.Recipe.ItemType) && BaseVendor.BeggingPose(body) == 0 &&
@@ -619,6 +629,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return 0;
             }
 
+            if (order.Stocking)
+                return order.ExpectedGain;
             return Margin(body, person, order, offer.Price, buyers);
         }
 
@@ -724,6 +736,11 @@ namespace Server.Custom.Confictura.Shardfolk
             int cost = 0;
             if (!ShopOrder.AddCost(price, order.Recipe.Resources.GetAt(0).Amount, ref cost))
                 return false;
+            if (order.Stocking)
+                return order.Outlay == cost && order.StockUnits == amount && order.Tool != null &&
+                    amount == order.Recipe.Resources.GetAt(0).Amount && person.Lots.Count + 2 <= WorkLots.Limit &&
+                    WorkshopRoom(body, person) && TownTrade.Balance(body) - cost >=
+                        TradeBook.Reserve(person) + (long)WorkGear.Replacement(person, order.Tool);
             if (PaysForMaterials(body, person, order, cost))
                 return true;
 
@@ -796,6 +813,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static WorkRoute.Need Next(ResidentMobile body, ResidentRecord person, int choice)
         {
+            PrepareTools(body, person);
             if (!CraftWork.TimeLeft(person, DateTime.UtcNow))
                 return WorkRoute.Need.None;
             if (body.ToolBatch == null)
@@ -809,6 +827,8 @@ namespace Server.Custom.Confictura.Shardfolk
             // A cheaper recipe can fit even when this one needs more supplies.
             bool alternative = choice == 0 && body.ToolBatch == null && Unsold(body, person, order.Recipe.ItemType) &&
                 UseStock(body, person);
+            if (order.Stocking && order.Inventory != null)
+                body.ToolBatch = order;
             if (alternative || order.Short == 0)
                 return order.Tools == Smith ? WorkRoute.Need.Smithy : WorkRoute.Need.Handwork;
 
@@ -866,7 +886,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (line == null || line.Type == order.Material)
                     continue;
-                Order other = BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+                Order other = PurchasePlan(body, person, order, MerchantWork.Buyers(body, person),
                     line.Type, line.Amount, line.Price, false);
                 if (other != null)
                 {
@@ -901,7 +921,7 @@ namespace Server.Custom.Confictura.Shardfolk
             GenericBuyInfo row = Line(shop, order);
             if (order.Tool != null && order.Short > 0)
             {
-                Order batch = row == null ? null : BestBatch(body, person, order, MerchantWork.Buyers(body, person),
+                Order batch = row == null ? null : PurchasePlan(body, person, order, MerchantWork.Buyers(body, person),
                     row.Type, row.Amount, row.Price, false);
                 if (batch != null)
                     order = batch;

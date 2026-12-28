@@ -273,6 +273,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     return Refused(person, "I couldn't begin that order.");
                 person.WorkStarts.RemoveAll(t => t <= now.AddHours(-2).Ticks);
                 person.WorkStarts.Add(now.Ticks);
+                if (order.Stocking)
+                    person.Tools.LastAttempt = order.Recipe.ItemType.FullName;
                 return null;
             }
             finally
@@ -302,6 +304,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             WorkshopOrders.Order order = WorkshopOrders.Select(body, attempt.Person);
+            if (attempt.Order.Stocking && (order == null || !WorkshopOrders.StockReady(body, attempt.Person, order)))
+                return false;
             if (attempt.Order.Inventory != null && (order == null || order.Inventory != attempt.Order.Inventory ||
                 order.Stock != attempt.Order.Stock || !attempt.Person.Lots.Contains(order.Inventory) ||
                 order.Inventory.Cost != order.Outlay || !WorkLots.Held(body, order.Inventory)))
@@ -357,7 +361,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 cost = attempt.Cost;
             WorkshopOrders.Order order = attempt.Order;
             Item stock = order.Stock;
-            if (cost == 0 && stock != null && product.GetType() == order.Recipe.ItemType)
+            ToolShare debit = null;
+            if (order.Stocking)
+            {
+                if (product.GetType() == order.Recipe.ItemType)
+                    debit = WorkshopOrders.DebitSupplies(body, order, true);
+                if (debit != null)
+                    cost = debit.Value;
+            }
+            else if (cost == 0 && stock != null && product.GetType() == order.Recipe.ItemType)
             {
                 int used = order.Recipe.Resources.GetAt(0).Amount;
                 if (stock.Deleted && used == order.StockUnits)
@@ -377,7 +389,11 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             bool training = attempt.Lessons != null && attempt.Lessons.Exists(item =>
                 item.Deleted || attempt.Person.Lots.Exists(l => l.Serial == item.Serial && item.Amount < l.Units));
-            WorkLots.Record(body, attempt.Person, product, training ? "Sample" : "Craft", cost);
+            if (order.Stocking && debit == null)
+                training = true;
+            WorkLots.Record(body, attempt.Person, product, training ? "Sample" : "Craft", cost, 0, debit);
+            if (order.Stocking)
+                WorkshopOrders.PrepareTools(body, attempt.Person);
             if (overflow)
             {
                 ResidentStats.Add(ResidentEvent.Overflow);
@@ -396,6 +412,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Pending.Remove(body);
             Item stock = attempt.Order.Stock;
+            if (attempt.Order.Stocking && attempt.Report == null)
+            {
+                WorkshopOrders.DebitSupplies(body, attempt.Order, false);
+                WorkLots.Reconcile(body, attempt.Person);
+            }
             if (stock != null && body.ToolBatch != null && body.ToolBatch.Stock == stock &&
                 (stock.Deleted || stock.Amount != attempt.Order.StockUnits))
                 body.ToolBatch = null;

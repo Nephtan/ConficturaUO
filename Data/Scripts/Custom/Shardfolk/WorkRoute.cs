@@ -310,6 +310,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     return FieldWork.WorthVisiting(body, site);
                 case Need.Deliver:
                     Item product = ForBuyer(body, person, shop);
+                    // A public market visit is not a merchant bid. Advertising still
+                    // requires an accessible, visible counter on physical arrival.
+                    if (product == null && person.Tools != null && choice == 0 && TownTrade.Regular(shop) &&
+                        shop.CheckVendorAccess(body) && RoadGraph.PublicFloor(site.Facet, site.Focus) &&
+                        ToolStock.CanShow(body, person, SaleItem(body, person)))
+                        return true;
                     return product != null && (!FieldWork.Miner(person) || !(product is IronIngot) ||
                         choice != 0 || shop is IronCounter || TownTrade.Customer(body, site, false));
                 default:

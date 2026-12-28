@@ -334,6 +334,9 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (credit.Kind == "Sale" && credit.State == "Settled" && credit.Id == ask.Ticket &&
                             SupplyName(parcel.GetType()) != null)
                             DailyLife.SoldStock(ask.Body, ask.Notice);
+                        if (credit.Kind == "Sale" && credit.State == "Settled" && credit.Id == ask.Ticket &&
+                            credit.Item == parcel.Serial && credit.Quantity == 1 && WorkshopOrders.WorkTool(parcel.GetType()))
+                            ToolStock.Sold(ask.Person, parcel);
                         HomeShop.Purchased(ask.Body, buyer, parcel, price);
                         if (ask.Person.Job == "Crafter")
                             ResidentStats.Craft(ask.Person, CraftEvent.Income, price);

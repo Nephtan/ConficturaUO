@@ -1,0 +1,574 @@
+// Directed in-memory checks. No world files, listener, roster or production timer edits.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Xml.Serialization;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class DailyLife
+    {
+        // Only the initial search phase. Real inventory determines eligibility
+        // before either customer can approach or settle.
+        internal static void StockSearch(ResidentMobile actor, bool supply)
+        {
+            Outing visit = new Outing();
+            visit.Period = actor.OutingNumber;
+            visit.ShopInputs = supply;
+            if (!supply)
+                visit.ShopTool = WorkRoute.Need.WorkshopSupply;
+            Days[actor] = visit;
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ToolLevels { public static void Rules() { BasketCases.ToolLevelsCase(); } }
+    public static class ToolCustody { public static void Rules() { BasketCases.ToolCustodyCase(); } }
+    public static class ToolWork { public static void Rules() { BasketCases.ToolWorkCase(false); } }
+    public static class ToolRefill { public static void Rules() { BasketCases.ToolWorkCase(true); } }
+
+    public static partial class BasketCases
+    {
+        private static ResidentRecord SavedProfile(ResidentRecord original)
+        {
+            WorkLots.Validate(original);
+            XmlSerializer xml = new XmlSerializer(typeof(ResidentRecord));
+            using (MemoryStream stream = new MemoryStream())
+            {
+                xml.Serialize(stream, original.Snapshot());
+                stream.Position = 0;
+                ResidentRecord decoded = (ResidentRecord)xml.Deserialize(stream);
+                WorkLots.Validate(decoded);
+                return decoded;
+            }
+        }
+
+        private static ResidentMobile StockMaker()
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile maker = Hire(manager, "tinker");
+            manager.Internalize();
+            maker.Hunger = maker.Thirst = 20;
+            Step(maker, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(maker, p), "funding");
+                Check(WorkRoute.Next(maker, p, DailyLife.Shift.Late, 0) == WorkRoute.Need.WorkshopSupply,
+                    "missing working kit");
+            });
+            return maker;
+        }
+
+        public static void ToolLevelsCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord person = ResidentRegistry.ActiveProfile(maker);
+            Check(person.Tools != null && person.Tools.Goals.Count == 20, "native tools " +
+                (person.Tools == null ? -1 : person.Tools.Goals.Count));
+            List<string> seen = new List<string>();
+            int iron = 0, wood = 0;
+            CraftSystem native = DefTinkering.CraftSystem;
+            for (int n = 0; n < native.CraftItems.Count; ++n)
+            {
+                CraftItem recipe = native.CraftItems.GetAt(n);
+                if (!WorkshopOrders.WorkTool(recipe.ItemType) || !WorkshopOrders.Ordinary(native, recipe))
+                    continue;
+                ToolGoal test = person.Tools.Find(recipe.ItemType);
+                Check(test != null && test.Target == 5 && test.Sales == 0 && !seen.Contains(test.Product), "fresh line");
+                seen.Add(test.Product);
+                CraftRes input = recipe.Resources.GetAt(0);
+                if (input.ItemType == typeof(IronIngot))
+                    iron += input.Amount;
+                else
+                {
+                    Check(input.ItemType == typeof(Log), "wood kind");
+                    wood += input.Amount;
+                }
+                for (int k = 0; k <= 5; ++k)
+                {
+                    ToolGoal g = new ToolGoal { Sales = k };
+                    g.Observe(2);
+                    Check(g.Target == 0, "two idle");
+                    g.Observe(1);
+                    int target = 5 + k;
+                    Check(g.Target == target, "one triggers");
+                    for (int got = 2; got < target; ++got)
+                    {
+                        g.Observe(got);
+                        Check(g.Target == target, "hold active batch");
+                    }
+                    g.Observe(target);
+                    g.Observe(2);
+                    Check(g.Target == 0, "hysteresis");
+                    g.Observe(0);
+                    Check(g.Target == target, "empty triggers");
+                }
+                Console.WriteLine("line {0} {1} {2} {3}", recipe.ItemType.Name,
+                    input.ItemType.Name, input.Amount, recipe.Skills.GetAt(0).MinSkill);
+            }
+            Check(seen.Count == 20 && iron == 47 && wood == 12, "recipe totals");
+            ResidentRecord copy = SavedProfile(person);
+            copy.Tools.Goals[0].Observe(5);
+            Check(person.Tools.Goals[0].Target == 5, "independent snapshot");
+            person.Tools = null;
+            Check(SavedProfile(person).Tools == null, "optional absent");
+            int sequences = 0;
+            for (int price = 1; price <= 50; ++price)
+                for (int units = 1; units <= 10; ++units)
+                    for (int used = 1; used <= units; ++used)
+                    {
+                        ToolShare left = new ToolShare { Quantity = units, Gold = price, High = units };
+                        ToolShare debit = left.Snapshot();
+                        debit.Low = left.High -= used;
+                        Check(left.Value + debit.Value == price && debit.Floor >= debit.Value &&
+                            debit.Floor >= 1 && debit.Floor == (price * used + units - 1) / units, "partition");
+                        ++sequences;
+                    }
+            Check(TownTrade.Balance(maker) == 1000 && person.WorkStarts.Count == 0, "no free goods");
+            Console.WriteLine("funded partitions {0} stock lines {1} attempts 0", sequences, seen.Count);
+            Console.WriteLine("ToolLevels checked");
+        }
+
+        public static void ToolCustodyCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            ToolStock stock = p.Tools;
+            BankChest chest = new BankChest();
+            chest.MoveToWorld(new Point3D(3002, 972, 0), maker.Map);
+            Waypoint bank = Waypoint.For(chest);
+            BankBox safe = maker.BankBox;
+            Check(stock != null && safe.Owner == maker && WorkLots.Limit == 16, "own bank");
+            TinkersTools own = new TinkersTools();
+            TinkersTools spare = new TinkersTools();
+            TinkerTools sample = new TinkerTools();
+            TinkerTools article = new TinkerTools();
+            maker.Backpack.DropItem(own);
+            maker.Backpack.DropItem(spare);
+            maker.Backpack.DropItem(sample);
+            maker.Backpack.DropItem(article);
+            WorkLots.Record(maker, p, sample, "Sample", 1);
+            WorkLots.Record(maker, p, article, "Craft", 1);
+            WorkshopOrders.PrepareTools(maker, p);
+            Check(WorkshopOrders.Select(maker, p).Tool == own, "merchandise displaced primary");
+            own.UsesRemaining = 0;
+            Check(WorkshopOrders.Select(maker, p).Tool == spare, "spare not recognized");
+            spare.UsesRemaining = 0;
+            Check(WorkshopOrders.Select(maker, p).Tool == null, "sample or article selected");
+            Check(!ToolStock.OnHand(maker, p, p.Lots[0]) && ToolStock.OnHand(maker, p, p.Lots[1]),
+                "sample accounting");
+            article.UsesRemaining = 0;
+            Check(!ToolStock.OnHand(maker, p, p.Lots[1]), "exhausted");
+            article.Delete();
+            sample.Delete();
+            WorkLots.Reconcile(maker, p);
+            Check(p.Lots.Count == 0, "prepared controls removed");
+
+            // Prepared articles are for capacity and XML only. ToolWork uses
+            // the actual receipts, charges, skills and unaltered native recipes.
+            foreach (Type type in new Type[] { typeof(SewingKit), typeof(Tongs), typeof(Hammer), typeof(Saw) })
+            {
+                for (int i = 0; i < 5; ++i)
+                {
+                    Item product = (Item)Activator.CreateInstance(type);
+                    maker.Backpack.DropItem(product);
+                    WorkLots.Record(maker, p, product, "Craft", 1);
+                    Step(maker, delegate(ResidentRecord person)
+                    {
+                        Check(TownTrade.StoreOutput(maker, p, bank), "bank " + type.Name);
+                    });
+                    Check(product.Parent == safe && p.Lots.Count == 0 && stock.Banked.Exists(l => l.Serial == product.Serial),
+                        "physical store " + type.Name);
+                }
+            }
+            WorkshopOrders.PrepareTools(maker, p);
+            Check(stock.Banked.Count == 20 && stock.Find(typeof(SewingKit)).Target == 0, "twenty real serials");
+            ResidentRecord cold = SavedProfile(p);
+            Check(cold.Tools.Banked.Count == 20 && cold.Tools.Banked.TrueForAll(l => WorkLots.Stored(maker, p, l) != null)
+                && cold.Tools.Find(typeof(SewingKit)).Target == 0, "stored round trip");
+            cold.Tools.Banked.Add(cold.Tools.Banked[0]);
+            bool duplicate = false;
+            try { WorkLots.Validate(cold); }
+            catch (InvalidDataException) { duplicate = true; }
+            Check(duplicate && stock.Banked.Count == 20, "duplicate rejection");
+            for (int remaining = 4; remaining >= 1; --remaining)
+            {
+                WorkLot prior = stock.Banked.Find(l => l.Type == typeof(SewingKit).FullName);
+                World.FindItem(prior.Serial).Delete();
+                WorkLots.Reconcile(maker, p);
+                WorkshopOrders.PrepareTools(maker, p);
+                Check(stock.Find(typeof(SewingKit)).Target == (remaining > 1 ? 0 : 5), "depletion " + remaining);
+            }
+            SewingKit third = new SewingKit();
+            maker.Backpack.DropItem(third);
+            WorkLots.Record(maker, p, third, "Craft", 1);
+            WorkshopOrders.PrepareTools(maker, p);
+            Check(SavedProfile(p).Tools.Find(typeof(SewingKit)).Target == 5 &&
+                p.Lots.Count == 1 && stock.Banked.Count == 16 && TownTrade.Balance(maker) == 1000, "resume above one");
+            Console.WriteLine("custody 20 stored, 4 removed, 16 stored + 1 packed, no commercial claim");
+            Console.WriteLine("ToolCustody checked");
+        }
+
+        // No buyer on this counter. The reference prices are the ordinary
+        // authored base terms. The empty kit and iron rows give references only.
+        private sealed class ToolLines : SBInfo
+        {
+            private readonly List<GenericBuyInfo> sell = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo buy = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return sell; } }
+            public override IShopSellInfo SellInfo { get { return buy; } }
+
+            public ToolLines()
+            {
+                sell.Add(new GenericBuyInfo(typeof(TinkersTools), 7, 2, 0x1EBC, 0));
+                sell.Add(new GenericBuyInfo(typeof(Shovel), 12, 2, 0xF39, 0));
+                sell.Add(new GenericBuyInfo(typeof(Cloth), 3, 24, 0x1766, 0));
+                GenericBuyInfo kit = new GenericBuyInfo(typeof(SewingKit), 9, 3, 0xF9D, 0);
+                kit.Amount = 0;
+                sell.Add(kit);
+                GenericBuyInfo iron = new GenericBuyInfo(typeof(IronIngot), 5, 3, 0x1BF2, 0);
+                iron.Amount = 0;
+                sell.Add(iron);
+            }
+        }
+
+        private sealed class ToolCounter : BaseVendor
+        {
+            private readonly List<SBInfo> lists = new List<SBInfo>();
+            protected override List<SBInfo> SBInfos { get { return lists; } }
+            public override void InitSBInfo() { lists.Add(new ToolLines()); }
+            public override int GetPriceScalar() { return 100; }
+
+            public ToolCounter() : base(Serial.NewMobile)
+            {
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+
+            public ToolCounter(Serial s) : base(s) {}
+        }
+
+        private static void StockDeadline(ResidentEconomy.StreetOffer ask, ResidentMobile[] group)
+        {
+            // Shift the already-proven age only in the disposable objects. No
+            // advancement of gameplay, cash, skill rolls or the operating system.
+            DateTime first = ask.Opened.AddMinutes(1);
+            Check(!ask.Mature(first.AddTicks(-1)) && ask.Mature(first) &&
+                ask.Mature(ask.Expires.AddTicks(-1)) && !ask.Mature(ask.Expires), "protection");
+            TimeSpan offset = TimeSpan.FromMilliseconds(60021);
+            foreach (ResidentMobile member in group)
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(member);
+                if (p.ResumeUtc > offset.Ticks)
+                    p.ResumeUtc -= offset.Ticks;
+                if (member.LookedUntil != DateTime.MinValue)
+                    member.LookedUntil -= offset;
+                if (member.WantedUntil != DateTime.MinValue)
+                    member.WantedUntil -= offset;
+                foreach (SettlementRecord r in p.Transactions)
+                    r.CreatedUtc -= offset.Ticks;
+                for (int i = 0; i < p.WorkStarts.Count; ++i)
+                    p.WorkStarts[i] -= offset.Ticks;
+                foreach (ExperienceRecord note in p.Memories)
+                {
+                    note.SeenUtc -= offset.Ticks;
+                    note.ExpiresUtc -= offset.Ticks;
+                }
+                if (p.Tools != null)
+                    foreach (ToolGoal goal in p.Tools.Goals)
+                        if (goal.OfferedUntil != 0)
+                            goal.OfferedUntil -= offset.Ticks;
+                List<WorkLot> all = new List<WorkLot>(p.Lots);
+                if (p.Tools != null)
+                    all.AddRange(p.Tools.Banked);
+                foreach (WorkLot lot in all)
+                {
+                    lot.MadeUtc -= offset.Ticks;
+                    if (lot.Funding != null)
+                        lot.Funding.PaidUtc -= offset.Ticks;
+                }
+            }
+            System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance;
+            ask.GetType().GetField("Opened", flags).SetValue(ask, ask.Opened - offset);
+            ask.Notice.GetType().GetField("Opened", flags).SetValue(ask.Notice, ask.Opened);
+            ask.Notice.GetType().GetField("Expires", flags).SetValue(ask.Notice, ask.Expires);
+            Check(ask.Current(DateTime.UtcNow) && ask.Mature(DateTime.UtcNow), "aged terms");
+        }
+
+        private static int PaidOffer(ResidentMobile seller, ResidentMobile buyer, Item goods, ResidentMobile[] group)
+        {
+            ResidentRecord a = ResidentRegistry.ActiveProfile(seller);
+            ResidentRecord b = ResidentRegistry.ActiveProfile(buyer);
+            int askCount = a.Transactions.Count, bidCount = b.Transactions.Count;
+            long purse = TownTrade.Balance(seller), funds = TownTrade.Balance(buyer);
+            Step(seller, delegate(ResidentRecord p)
+            {
+                bool posted = false;
+                Check(ResidentEconomy.OfferStock(seller, p, DateTime.UtcNow, ref posted) && posted,
+                    "offer " + goods.GetType().Name + " at " + seller.Location);
+            });
+            ResidentEconomy.StreetOffer ask = ResidentEconomy.OpenOffer(seller, DateTime.UtcNow);
+            Check(ask != null && ask.Parcel == goods && ask.Units == goods.Amount, "exact posting");
+            DailyLife.StockSearch(buyer, goods is IronIngot);
+            Step(buyer, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Answer(buyer, p, ask.Notice, DateTime.UtcNow) &&
+                    goods.Parent == seller.Backpack && a.Transactions.Count == askCount &&
+                    b.Transactions.Count == bidCount && TownTrade.Balance(buyer) == funds &&
+                    TownTrade.Balance(seller) == purse, "protected intent");
+            });
+            StockDeadline(ask, group);
+            Step(buyer, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Answer(buyer, p, ask.Notice, DateTime.UtcNow), "customer checkout");
+            });
+            Check(goods.Parent == buyer.Backpack && a.Transactions.Count == askCount + 1 &&
+                b.Transactions.Count == bidCount + 1 && a.Transactions[askCount].Kind == "Sale" &&
+                b.Transactions[bidCount].Kind == "Listing" && a.Transactions[askCount].Item == goods.Serial &&
+                b.Transactions[bidCount].Item == goods.Serial && a.Transactions[askCount].Gold == ask.Price &&
+                b.Transactions[bidCount].Gold == ask.Price && b.Transactions[bidCount].Quantity == ask.Units &&
+                a.Transactions[askCount].Quantity == ask.Units && TownTrade.Balance(buyer) == funds - ask.Price &&
+                TownTrade.Balance(seller) == purse + ask.Price && !ask.Notice.Listed(DateTime.UtcNow), "transfer once");
+            Console.WriteLine("direct {0} {1} {2} {3} x{4} {5}g seller {6}->{7} buyer {8}->{9} prepared +60021ms",
+                seller.Serial.Value, buyer.Serial.Value, goods.GetType().Name, goods.Serial.Value, ask.Units,
+                ask.Price, purse, TownTrade.Balance(seller), funds, TownTrade.Balance(buyer));
+            return ask.Price;
+        }
+
+        private static void Refill(ResidentMobile maker, ResidentRecord p, BaseTool own,
+            IronIngot supply, int price, Waypoint bench, BankChest chest)
+        {
+            ToolGoal goal = p.Tools.Find(typeof(SewingKit));
+            Waypoint bank = Waypoint.For(chest);
+            int before = own.UsesRemaining;
+            int starts = p.WorkStarts.Count;
+            int allocated = 0;
+            Check(goal.Target == 5 && p.Tools.Banked.Count == 11 && supply.Amount == 8, "one left");
+            // Stop between selection and consumption. No new invoice, charge, item or grant.
+            Make(maker, p, bench, true);
+            Check(own.UsesRemaining == before && supply.Amount == 8 && p.Tools.Banked.Count == 11 &&
+                p.WorkStarts.Count == starts + 1 && goal.Target == 5, "interrupted supplies");
+            maker.ToolBatch = null;
+            for (int i = 1; i <= 4; ++i)
+            {
+                Step(maker, delegate(ResidentRecord r)
+                {
+                    Check(WorkRoute.Next(maker, r, DailyLife.Shift.Late, 0) == WorkRoute.Need.Handwork, "resume");
+                });
+                WorkshopOrders.Order plan = WorkshopOrders.Select(maker, p);
+                Check(plan != null && plan.Stocking && plan.Recipe.ItemType == typeof(SewingKit) &&
+                    plan.Stock == supply && plan.StockUnits == 10 - i * 2, "same purchase");
+                Make(maker, p, bench, false);
+                Item product = WorkRoute.SaleItem(maker, p);
+                Check(product is SewingKit && own.UsesRemaining == before - i, "ordinary completion");
+                WorkLot output = p.Lots.Find(l => l.Serial == product.Serial);
+                Check(output.Funding != null && output.Source == "Craft" && output.AskingCost >= 1 &&
+                    output.Funding.Item == supply.Serial && output.Funding.High == 10 - i * 2 &&
+                    output.Funding.Low == 8 - i * 2, "exact component");
+                allocated += output.Cost;
+                Step(maker, delegate(ResidentRecord r)
+                {
+                    Check(TownTrade.StoreOutput(maker, p, bank), "store");
+                });
+                ResidentRecord witness = SavedProfile(p);
+                Check(witness.Tools.Banked.Count == 11 + i && goal.Target == (i == 4 ? 0 : 5) &&
+                    witness.Tools.Find(typeof(SewingKit)).Target == goal.Target &&
+                    witness.Tools.Banked.TrueForAll(l => WorkLots.Stored(maker, p, l) != null), "target transition");
+                Console.WriteLine("refill {0} {1} {2} remaining {3} debit {4} wear {5} goal {6}",
+                    i + 1, product.Serial.Value, product.GetType().Name, supply.Deleted ? 0 : supply.Amount,
+                    output.Cost, before - own.UsesRemaining, goal.Target);
+            }
+            Check(supply.Deleted && allocated == price && p.WorkStarts.Count == starts + 5 && p.Lots.Count == 0 &&
+                TownTrade.Balance(maker) == 993 - price && goal.Target == 0 && goal.Sales == 0, "full batch");
+            ResidentRecord invalid = SavedProfile(p);
+            invalid.Tools.Banked[11].Funding = invalid.Tools.Banked[12].Funding.Snapshot();
+            invalid.Tools.Banked[11].Cost = invalid.Tools.Banked[12].Cost;
+            bool refused = false;
+            try { WorkLots.Validate(invalid); }
+            catch (InvalidDataException) { refused = true; }
+            Check(refused && SavedProfile(p).Tools.Banked.Count == 15, "overlap");
+            Console.WriteLine("ToolRefill checked");
+        }
+
+        public static void ToolWorkCase(bool refill)
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            PlayerMobile staff = Customer();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile tailor = Hire(staff, "tailor");
+            ResidentMobile miner = Hire(staff, "miner");
+            staff.Internalize();
+            ToolCounter shop = Counter(new ToolCounter(), 3002, 972);
+            Waypoint site = Waypoint.For(shop);
+            ResidentRecord buyer = ResidentRegistry.ActiveProfile(tailor);
+            ResidentMobile[] actors = { maker, miner, tailor };
+            foreach (ResidentMobile actor in actors)
+            {
+                actor.Hunger = actor.Thirst = 20;
+                if (actor != maker)
+                    Step(actor, delegate(ResidentRecord r)
+                    {
+                        Check(ResidentEconomy.Establish(actor, r), "starting allowance");
+                    });
+            }
+            // Directed starting geometry only. The empty workshop includes no
+            // other NPCs, teleport destinations, ores or institutional demand.
+            Check(HomeLife.Primary(maker, p) == maker.Location &&
+                HomeLife.Primary(tailor, buyer) == tailor.Location && maker.InRange(miner, 2) &&
+                maker.InRange(tailor, 2), "admitted neighbours");
+            Step(maker, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.Browse(maker, r, site) == shop && WorkshopOrders.Buy(maker, r, site, shop) != null &&
+                    TownTrade.Balance(maker) == 993, "paid working tool");
+            });
+            BaseTool own = WorkshopOrders.Select(maker, p).Tool;
+            Check(own != null && own is TinkersTools, "personal tools");
+            BankChest store = null;
+            if (refill)
+            {
+                // Separately prepared experienced worker and competing stocked
+                // lines. These fixtures are never used, bought or sold.
+                maker.Skills.Tinkering.Base = 100;
+                store = new BankChest();
+                store.MoveToWorld(new Point3D(3002, 974, 0), maker.Map);
+                Waypoint vault = Waypoint.For(store);
+                for (int i = 0; i < 11; ++i)
+                {
+                    Item seed = i == 10 ? (Item)new SewingKit() : i < 5 ? (Item)new TinkerTools() : new Shovel();
+                    maker.Backpack.DropItem(seed);
+                    WorkLots.Record(maker, p, seed, "Craft", 1);
+                    Step(maker, delegate(ResidentRecord r)
+                    {
+                        Check(TownTrade.StoreOutput(maker, r, vault), "seed shelf");
+                    });
+                }
+                WorkshopOrders.PrepareTools(maker, p);
+                Check(p.Tools.Find(typeof(TinkerTools)).Target == 0 && p.Tools.Find(typeof(Shovel)).Target == 0 &&
+                    p.Tools.Find(typeof(SewingKit)).Target == 5, "one open priced line");
+            }
+            IronIngot supply = new IronIngot(refill ? 8 : 10);
+            Step(miner, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.Browse(miner, r, site) == shop &&
+                    TownTrade.Buy(miner, r, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) != null,
+                    "paid shovel");
+                // Prepared processed load. There is no mining claim here.
+                miner.Backpack.DropItem(supply);
+                WorkLots.Record(miner, r, supply, "Smelt", 0);
+            });
+            Step(tailor, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.Browse(tailor, r, site) == shop && TownTrade.Find(shop, typeof(SewingKit)) == null &&
+                    WorkRoute.Next(tailor, r, DailyLife.Shift.Late, 0) == WorkRoute.Need.WorkshopSupply &&
+                    WorkshopOrders.Select(tailor, r).Tool == null, "unfilled need");
+            });
+            // Model the conversation's initial contact, without adding any
+            // purchase right, replacing a buyer decision or changing the craft roll.
+            tailor.LookedFor = WorkRoute.Need.WorkshopSupply;
+            tailor.LookedUntil = DateTime.UtcNow.AddMinutes(5);
+            maker.WantedTool = ToolStock.WantedBy(tailor, buyer, DateTime.UtcNow);
+            maker.WantedUntil = DateTime.UtcNow.AddMinutes(5);
+            Check(maker.WantedTool == typeof(SewingKit) && WorkshopOrders.ToolReference(typeof(SewingKit)) == 9,
+                "missing kit and genuine price reference");
+            if (refill)
+            {
+                maker.WantedTool = null;
+                maker.WantedUntil = DateTime.MinValue;
+            }
+            int price = PaidOffer(miner, maker, supply, actors);
+            int start = own.UsesRemaining;
+            Waypoint bench = new Waypoint(SiteUse.Residence, maker.Map, maker.Location, 2, 0, false);
+            if (refill)
+            {
+                Refill(maker, p, own, supply, price, bench, store);
+                return;
+            }
+            WorkLot lot = p.Lots.Find(l => l.Serial == supply.Serial);
+            Check(lot != null && lot.Funding != null && lot.Cost == price && lot.Units == 10, "invoice");
+            int cash = 0;
+            SewingKit kit = null;
+            for (int attempt = 0; attempt < 5 && kit == null; ++attempt)
+            {
+                Step(maker, delegate(ResidentRecord r)
+                {
+                    Check(WorkRoute.Next(maker, r, DailyLife.Shift.Late, 0) == WorkRoute.Need.Handwork,
+                        "working decision");
+                });
+                WorkshopOrders.Order work = WorkshopOrders.Select(maker, p);
+                Check(work != null && work.Stocking && work.Recipe.ItemType == typeof(SewingKit) &&
+                    work.Inventory == lot, "priority and invoice");
+                int held = lot.Units, gold = lot.Cost, uses = own.UsesRemaining;
+                Make(maker, p, bench, false);
+                kit = WorkRoute.SaleItem(maker, p) as SewingKit;
+                int left = supply.Deleted ? 0 : supply.Amount;
+                Check(left == held - 2 && own.UsesRemaining + 1 == uses && lot.Units == left &&
+                    lot.Cost == price * left / 10, "actual debit");
+                cash += gold - lot.Cost;
+                Console.WriteLine("attempt {0} skill {1} debit {2}->{3} uses {4}->{5} assigned {6} residual {7} made {8}",
+                    attempt, maker.Skills.Tinkering.Value, held, left, uses, own.UsesRemaining,
+                    gold - lot.Cost, lot.Cost, kit == null ? 0 : kit.Serial.Value);
+                Check(cash + lot.Cost == price, "allocation conservation");
+                SavedProfile(p);
+            }
+            Check(kit != null && start > own.UsesRemaining, "no saleable kit from this paid batch");
+            WorkLot made = p.Lots.Find(l => l.Serial == kit.Serial);
+            Check(made != null && made.Source == "Craft" && made.Funding != null &&
+                made.Funding.High - made.Funding.Low == 2 && made.Funding.Item == supply.Serial, "made share");
+            BankChest chest = new BankChest();
+            chest.MoveToWorld(new Point3D(3002, 973, 0), maker.Map);
+            BankBox safe = maker.BankBox;
+            Waypoint bank = Waypoint.For(chest);
+            Step(maker, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.StoreOutput(maker, r, bank) && kit.Parent == safe &&
+                    !p.Lots.Contains(made) && p.Tools.Banked.Contains(made), "actual deposit");
+            });
+            ResidentRecord snapshot = SavedProfile(p);
+            Check(snapshot.Tools.Banked.Count == 1 && snapshot.Tools.Banked[0].Serial == kit.Serial &&
+                snapshot.Tools.Find(typeof(SewingKit)).Target == 5, "stored and in progress");
+            Step(maker, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.CollectionDue(maker, r) && TownTrade.CollectOutput(maker, r, bank) &&
+                    kit.Parent == maker.Backpack && p.Lots.Contains(made) && !p.Tools.Banked.Contains(made),
+                    "withdraw for a known need without NPC bid");
+            });
+            chest.Delete();
+            int bid = PaidOffer(maker, tailor, kit, actors);
+            Check(WorkshopOrders.Select(tailor, buyer).Tool == kit && p.Tools.Find(typeof(SewingKit)).Sales == 1 &&
+                p.Tools.Find(typeof(SewingKit)).Target == 5 && TownTrade.Balance(maker) == 993 - price + bid,
+                "seller and buyer custody");
+            int initial = kit.UsesRemaining;
+            Step(tailor, delegate(ResidentRecord r)
+            {
+                Check(WorkshopOrders.Buy(tailor, r, site, shop) != null &&
+                    WorkshopOrders.Select(tailor, r).Short == 0, "native cloth purchase");
+            });
+            int cloth = tailor.Backpack.GetAmount(typeof(Cloth));
+            Make(tailor, buyer, new Waypoint(SiteUse.Residence, tailor.Map, tailor.Location, 2, 0, false), false);
+            int after = tailor.Backpack.GetAmount(typeof(Cloth));
+            Check(kit.UsesRemaining == initial - 1 && after < cloth && kit.Parent == tailor.Backpack,
+                "purchased article used");
+            Console.WriteLine("used {0} charges {1}->{2} cloth {3}->{4} buyer {5} maker {6} working charges {7}->{8}",
+                kit.Serial.Value, initial, kit.UsesRemaining, cloth, after, TownTrade.Balance(tailor),
+                TownTrade.Balance(maker), start, own.UsesRemaining);
+            SavedProfile(p);
+            SavedProfile(buyer);
+            Console.WriteLine("ToolWork checked");
+        }
+    }
+}

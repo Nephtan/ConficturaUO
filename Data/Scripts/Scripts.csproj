@@ -686,6 +686,7 @@
     <Compile Include="Custom\Shardfolk\MerchantWork.cs" />
     <Compile Include="Custom\Shardfolk\TownTrade.cs" />
     <Compile Include="Custom\Shardfolk\WorkLots.cs" />
+    <Compile Include="Custom\Shardfolk\ToolStock.cs" />
     <Compile Include="Custom\Shardfolk\WorkGear.cs" />
     <Compile Include="Custom\Shardfolk\Wardrobe.cs" />
     <Compile Include="Custom\Shardfolk\WardrobeOrders.cs" />

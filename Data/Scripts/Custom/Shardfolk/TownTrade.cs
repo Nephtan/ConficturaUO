@@ -395,9 +395,11 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool CollectionDue(ResidentMobile body, ResidentRecord person)
         {
             if (body.ToCollect != null && body.CollectUntil > DateTime.UtcNow &&
-                person.Lots.Contains(body.ToCollect) && Collectible(body, person, body.ToCollect))
+                ToolStock.Recorded(person, body.ToCollect) && Collectible(body, person, body.ToCollect))
                 return true;
             body.ToCollect = null;
+            if (ChooseTool(body, person, false))
+                return true;
             List<BaseVendor> buyers = null;
             foreach (WorkLot lot in person.Lots)
             {
@@ -421,6 +423,52 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        // Without a heard request, take another display piece only when
+        // already banking for an unrelated reason or a real buyer is nearby.
+        private static bool ChooseTool(ResidentMobile body, ResidentRecord person, bool visiting)
+        {
+            ToolStock stock = person.Tools;
+            if (stock == null || stock.Banked.Count == 0 || person.Lots.Count >= WorkLots.Limit ||
+                WorkRoute.SaleItem(body, person) != null)
+                return false;
+            DateTime now = DateTime.UtcNow;
+            WorkLot choice = null;
+            List<BaseVendor> buyers = null;
+            foreach (WorkLot lot in stock.Banked)
+            {
+                if (!ToolStock.OnHand(body, person, lot) || !Collectible(body, person, lot))
+                    continue;
+                Item product = World.FindItem(lot.Serial);
+                Type type = product.GetType();
+                ToolGoal goal = stock.Find(type);
+                bool requested = type == body.WantedTool && body.WantedUntil > now;
+                if (goal == null || (!requested && goal.OfferedUntil > now.Ticks))
+                    continue;
+                bool display = lot.Funding != null && WorkshopOrders.ToolReference(type) > lot.AskingCost;
+                if (requested && display)
+                {
+                    choice = lot;
+                    break;
+                }
+                if (choice != null)
+                    continue;
+                if (visiting && display)
+                {
+                    choice = lot;
+                    continue;
+                }
+                if (buyers == null)
+                    buyers = MerchantWork.Buyers(body, person);
+                if (buyers.Exists(b => WorkLots.CraftPrice(person, lot, Estimate(b, body, product))))
+                    choice = lot;
+            }
+            if (choice == null)
+                return false;
+            body.ToCollect = choice;
+            body.CollectUntil = now.AddMinutes(3);
+            return true;
+        }
+
         private static bool MoveStock(ResidentMobile body, ResidentRecord person, Item product, Container destination)
         {
             if (body.MovingStock != null)
@@ -436,6 +484,7 @@ namespace Server.Custom.Confictura.Shardfolk
             finally
             {
                 body.MovingStock = null;
+                ToolStock.Moved(body, person, product);
                 WorkLots.Reconcile(body, person);
             }
         }
@@ -444,7 +493,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             WorkLot lot = body.ToCollect;
             if (lot == null || !AtBank(body, person, site) || body.CollectUntil <= DateTime.UtcNow ||
-                !person.Lots.Contains(lot) || !Collectible(body, person, lot) || WorkRoute.SaleItem(body, person) != null)
+                !ToolStock.Recorded(person, lot) || !Collectible(body, person, lot) || WorkRoute.SaleItem(body, person) != null)
                 return false;
 
             body.ToCollect = null;
@@ -455,8 +504,16 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!opened)
                     bank.Open();
-                return product != null && product.Parent == bank && product.IsAccessibleTo(body) &&
-                    product.VerifyMove(body) && product.CheckLift(body) && MoveStock(body, person, product, body.Backpack);
+                if (product == null || product.Parent != bank || !product.IsAccessibleTo(body) ||
+                    !product.VerifyMove(body) || !product.CheckLift(body) || !MoveStock(body, person, product, body.Backpack))
+                    return false;
+                if (lot.Funding != null)
+                {
+                    lot.Funding.Shown = false;
+                    if (body.WantedTool == product.GetType())
+                        body.WantedTool = null;
+                }
+                return true;
             }
             finally
             {
@@ -523,6 +580,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (deposit)
                         CityHomes.Collect(body, person);
                     body.PlaySound(0x0037);
+                    if (body.ToCollect == null)
+                        ChooseTool(body, person, true);
                 }
                 return moved;
             }

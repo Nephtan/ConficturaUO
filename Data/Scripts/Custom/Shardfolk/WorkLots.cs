@@ -13,10 +13,18 @@ namespace Server.Custom.Confictura.Shardfolk
         public string Type, Source;
         public long MadeUtc;
         public HuntOrigin Hunt;
+        public ToolShare Funding;
+
+        internal int AskingCost
+        {
+            get { return Funding == null ? Cost : Funding.Floor; }
+        }
 
         internal WorkLot Snapshot()
         {
             WorkLot copy = (WorkLot)MemberwiseClone();
+            if (Funding != null)
+                copy.Funding = Funding.Snapshot();
             if (Hunt != null)
                 copy.Hunt = Hunt.Snapshot();
             return copy;
@@ -47,13 +55,17 @@ namespace Server.Custom.Confictura.Shardfolk
                     lot.Units <= 0 || lot.Units > 60000 || lot.Cost < 0 || String.IsNullOrEmpty(lot.Type) ||
                     (lot.Hunt != null && (lot.Source != "Spoils" || !lot.Hunt.Known)) ||
                     lot.MadeUtc <= 0 || lot.MadeUtc > DateTime.MaxValue.Ticks ||
-                    (lot.Source != "Gather" && lot.Source != "Smelt" && lot.Source != "Craft" &&
+                    (lot.Funding != null && (person.Tools == null || !lot.Funding.Valid(lot))) ||
+                    (lot.Source == "Supply" && lot.Funding == null) ||
+                    (lot.Source != "Supply" && lot.Source != "Gather" && lot.Source != "Smelt" && lot.Source != "Craft" &&
                         lot.Source != "Listing" && lot.Source != "Spoils" &&
                         lot.Source != "Lesson" && lot.Source != "Sample" &&
                         lot.Source != "Supper" && lot.Source != "Home"))
                     throw new InvalidDataException("Invalid resident stock record.");
                 serials.Add(lot.Serial);
             }
+            if (person.Tools != null)
+                person.Tools.Validate(person, serials);
         }
 
         internal static bool Held(ResidentMobile body, WorkLot lot)
@@ -82,7 +94,10 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Reconcile(ResidentMobile body, ResidentRecord person)
         {
-            person.Lots.RemoveAll(lot => !Held(body, lot) && Stored(body, person, lot) == null &&
+            if (person.Tools != null)
+                person.Tools.Reconcile(body, person);
+            person.Lots.RemoveAll(lot => (lot.Source == "Supply" && (!Held(body, lot) ||
+                World.FindItem(lot.Serial).Amount != lot.Units)) || !Held(body, lot) && Stored(body, person, lot) == null &&
                 HomeLife.Display(body, person, lot) == null && HomeLife.StoredPiece(body, person, lot) == null &&
                 !HomeShop.OnShelf(body, person, lot) && !HomeShop.Packed(body, person, lot));
             foreach (WorkLot lot in person.Lots)
@@ -90,7 +105,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static void Record(ResidentMobile body, ResidentRecord person, Item product, string source, int cost,
-            int spawner = 0)
+            int spawner = 0, ToolShare funding = null)
         {
             Reconcile(body, person);
             if ((spawner != 0 && source != "Spoils") || person.Lots.Count >= Limit || product == null || product.Deleted ||
@@ -100,8 +115,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 throw new InvalidOperationException("Cannot identify resident output.");
 
             person.Lots.Add(new WorkLot { Serial = product.Serial, Type = product.GetType().FullName,
-                Source = source, Units = product.Amount, Cost = cost, MadeUtc = DateTime.UtcNow.Ticks,
+                Source = source, Units = product.Amount, Cost = cost, Funding = funding, MadeUtc = DateTime.UtcNow.Ticks,
                 Hunt = spawner == 0 ? null : HuntOrigin.From(spawner) });
+            if (product.Parent != body.Backpack)
+                ToolStock.Moved(body, person, product);
         }
 
         internal static bool Crafted(WorkLot lot)
@@ -204,7 +221,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool CraftPrice(ResidentRecord person, WorkLot lot, int price)
         {
             return person.Job == "Crafter" && price > 0 && (person.Trade != "Tinkering" ||
-                lot.Source == "Sample" || lot.Cost == 0 || price > lot.Cost);
+                lot.Source == "Sample" || lot.AskingCost == 0 || price > lot.AskingCost);
         }
 
         internal static bool ForSale(ResidentMobile body, ResidentRecord person, Item item, int amount, int price)
