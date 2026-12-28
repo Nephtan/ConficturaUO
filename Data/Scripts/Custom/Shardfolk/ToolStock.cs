@@ -40,7 +40,12 @@ namespace Server.Custom.Confictura.Shardfolk
         public bool Shown;
 
         internal int Value { get { return (int)((long)Gold * High / Quantity - (long)Gold * Low / Quantity); } }
-        internal int Floor { get { return (int)(((long)Gold * (High - Low) + Quantity - 1) / Quantity); } }
+        internal int Floor { get { return AskingFloor(Gold, High - Low, Quantity); } }
+
+        internal static int AskingFloor(int gold, int used, int quantity)
+        {
+            return (int)(((long)gold * used + quantity - 1) / quantity);
+        }
 
         internal ToolShare Snapshot()
         {
@@ -347,12 +352,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 int total = 0;
                 if (owned == null && (!ShopOrder.AddCost(price, whole ? 1 : needed, ref total) || total > spendable))
                     continue;
-                double unit = owned == null ? (double)total / units : (double)owned.Funding.Gold / owned.Funding.Quantity;
+                int basis = owned == null ? total : owned.Funding.Gold;
+                int quantity = owned == null ? units : owned.Funding.Quantity;
+                double consumed = (double)basis * needed / quantity;
                 int ceiling = ToolReference(type);
                 bool qualified = true;
-                double chance = recipe.GetSuccessChance(body, input, basic.System, false, ref qualified);
-                double room = Math.Min(1.0, chance) * ceiling - needed * unit - wear;
-                if (!qualified || !(room > 0) || Math.Ceiling(needed * unit) >= ceiling)
+                double chance = Math.Min(1.0, recipe.GetSuccessChance(body, input, basic.System, false, ref qualified));
+                if (!qualified || !(chance * ceiling > consumed + wear))
+                    continue;
+                int ask = ResidentEconomy.AboveCost(ToolShare.AskingFloor(basis, needed, quantity), ceiling);
+                if (ask == 0)
                     continue;
                 Order plan = Plan(body, basic.System, Tinker, type);
                 if (plan == null || plan.Material != input || plan.Short != (owned == null ? needed : 0))
@@ -362,7 +371,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 plan.Stock = owned == null ? null : World.FindItem(owned.Serial);
                 plan.StockUnits = units;
                 plan.Outlay = owned == null ? total : owned.Cost;
-                plan.ExpectedGain = room;
+                // The reserve may be worth building without a profitable bid. Compare
+                // the actual potential ask with the entire outlay, valuing no leftovers.
+                double receipt = chance * ask;
+                double cost = (owned == null ? total : consumed) + wear;
+                plan.ExpectedGain = receipt - cost;
+                plan.ReserveRank = receipt / (receipt + cost);
                 best = plan;
                 lowest = priority;
             }

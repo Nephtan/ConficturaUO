@@ -96,7 +96,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (SupplyName(offer.Product) != null)
             {
                 WorkshopOrders.Order plan = SupplyOrder(body, person, offer, here, remaining);
-                return plan == null ? 0 : plan.ExpectedGain;
+                return plan == null ? 0 : plan.InputRank;
             }
 
             if (tool)

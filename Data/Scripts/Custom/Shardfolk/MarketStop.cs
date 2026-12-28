@@ -124,7 +124,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return AboveCost(floor, retail);
         }
 
-        private static int AboveCost(int floor, int retail)
+        internal static int AboveCost(int floor, int retail)
         {
             int price = floor + 1;
             return price <= retail && price <= 60000 && Terms.Acceptable(price, 1, retail) ? price : 0;

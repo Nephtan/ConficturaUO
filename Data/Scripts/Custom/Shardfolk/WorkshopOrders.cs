@@ -70,6 +70,16 @@ namespace Server.Custom.Confictura.Shardfolk
             internal Item Stock;
             internal WorkLot Inventory;
             internal bool Stocking;
+            internal double ReserveRank;
+            // A funded reserve has no committed customer. Rank its offers below
+            // profitable tinker orders and keep the currency estimate separate.
+            internal double InputRank { get { return Stocking ? ReserveRank : CommercialRank(ExpectedGain); } }
+
+            internal double CommercialRank(double margin)
+            {
+                return Tools == Tinker && margin > 0 ? 1.0 + margin : margin;
+            }
+
             internal BaseTool Tool;
             internal TownTrade.ShoppingList Tools;
         }
@@ -379,7 +389,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             List<BaseVendor> buyers = MerchantWork.Buyers(body, person);
             Order plan = ForParcel(body, person, product, units, price, buyers);
-            return plan != null && plan.ExpectedGain * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;
+            return plan != null && plan.InputRank * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;
         }
 
         internal static double ShelfGain(ResidentMobile body, ResidentRecord person, BaseVendor shop, List<BaseVendor> buyers)
@@ -391,7 +401,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (row == null || row.Hue != 0)
                 return 0;
             Order local = PurchasePlan(body, person, basic, buyers, row.Type, row.Amount, row.Price, false);
-            return local == null ? 0 : local.ExpectedGain;
+            return local == null ? 0 : local.InputRank;
         }
 
         internal static void Received(ResidentMobile body, Order order, Item item)
@@ -630,7 +640,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             if (order.Stocking)
-                return order.ExpectedGain;
+                return order.InputRank;
+            if (order.Tools == Tinker)
+                return order.CommercialRank(Margin(body, person, order, offer.Price, buyers));
             return Margin(body, person, order, offer.Price, buyers);
         }
 

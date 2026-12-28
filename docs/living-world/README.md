@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-80](ECONOMY.md#iron-80--finite-tool-stock-and-a-paid-sewing-kit) A tinker made, stored and sold a tool that a tailor used in directed checks. Both mining lives independently passed. Next verify actual opportunity and custody in the selected markets.
+**Current checkpoint · 28 December 2026.** [Iron-81](ECONOMY.md#iron-81--value-a-funded-tool-reserve-at-its-attainable-ask) Both Iron-80 reviews accepted the mechanism. Tinkers now rank paid stock using the attainable asking price. Next check persistent inventory and ordinary trade.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -1,0 +1,77 @@
+// Separate in-memory ranking check. Excludes artificial sale and craft outcomes.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class ToolQuotes { public static void Rules() { BasketCases.ToolQuotesCase(); } }
+
+    public static partial class BasketCases
+    {
+        public static void ToolQuotesCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord person = ResidentRegistry.ActiveProfile(maker);
+            ToolCounter shop = Counter(new ToolCounter(), 3002, 972);
+            Waypoint point = Waypoint.For(shop);
+            Step(maker, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(maker, p, point) == shop && WorkshopOrders.Buy(maker, p, point, shop) != null &&
+                    TownTrade.Balance(maker) == 993, "personal purchase");
+            });
+            BaseTool own = WorkshopOrders.Select(maker, person).Tool;
+            Check(own is TinkersTools && own.UsesRemaining > 0 && WorkGear.Replacement(person, own) == 7,
+                "working tool");
+            int bills = person.Transactions.Count;
+            int uses = own.UsesRemaining;
+            double wear = 7.0 / uses;
+            maker.WantedTool = typeof(SewingKit);
+            maker.WantedUntil = DateTime.UtcNow.AddMinutes(5);
+            int compared = 0;
+            foreach (int quantity in new int[] { 2, 3, 7, 10 })
+            {
+                double lower = 0;
+                foreach (int price in new int[] { 1, 2, Math.Max(3, quantity), 2 * quantity })
+                {
+                    WorkshopOrders.Order order = WorkshopOrders.CompareParcel(maker, person, typeof(IronIngot),
+                        quantity, price, shop, 1);
+                    Check(order != null && order.Stocking && order.Recipe.ItemType == typeof(SewingKit) &&
+                        order.StockUnits == quantity && order.Outlay == price, "reserve choice");
+                    int ask = (2 * price + quantity - 1) / quantity + 1;
+                    bool qualified = true;
+                    double chance = order.Recipe.GetSuccessChance(maker, order.Material, order.System, false, ref qualified);
+                    double expected = ask * chance - price - wear;
+                    Check(qualified && Math.Abs(chance - 2.0 / 3) < 0.00001 &&
+                        Math.Abs(order.ExpectedGain - expected) < 0.00001, "net of whole payment");
+                    Check(order.InputRank > 0 && order.InputRank < 1 &&
+                        Math.Abs(order.InputRank - (ask * chance) / (ask * chance + price + wear)) < 0.00001 &&
+                        order.CommercialRank(0.001) > order.InputRank && order.CommercialRank(0) == 0,
+                        "commercial work and reserve distinct");
+                    if (price == 1)
+                        lower = order.InputRank;
+                    else
+                        Check(order.InputRank < lower, "higher outlay");
+                    Console.WriteLine("quote {0} {1} ask {2} uses {3} chance {4:R} cash {5:R} rank {6:R}",
+                        quantity, price, ask, uses, chance, order.ExpectedGain, order.InputRank);
+                    ++compared;
+                }
+            }
+            // Limit the final affordability check to the kit, not another eligible tool.
+            foreach (ToolGoal g in person.Tools.Goals)
+                if (g.Product != typeof(SewingKit).FullName)
+                    g.Target = 0;
+            Check(WorkshopOrders.ForParcel(maker, person, typeof(IronIngot), 10, 50, new List<BaseVendor>()) == null &&
+                WorkshopOrders.ForParcel(maker, person, typeof(IronIngot), 11, 2, new List<BaseVendor>()) == null &&
+                WorkshopOrders.CompareParcel(maker, person, typeof(IronIngot), 10, 10, shop, 0) == null,
+                "retail, excess, no time");
+            Check(compared == 16 && person.Transactions.Count == bills && TownTrade.Balance(maker) == 993 &&
+                own.UsesRemaining == uses && person.Lots.Count == 0 && person.WorkStarts.Count == 0,
+                "no speculative purchase, debit or craft");
+            Console.WriteLine("ToolQuotes checked");
+        }
+    }
+}

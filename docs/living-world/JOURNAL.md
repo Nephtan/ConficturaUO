@@ -1999,3 +1999,7 @@ Ranked every pair from public site, counter, banking, terrain and route records.
 ## 2026-12-28 15:43 UTC · Iron-80 · Finite tool stock and a paid sewing kit
 
 dc0b6fc2. Four directed controls passed after a probe-only compile correction. 20 stock lines, disjoint costs, personal spare, real bank, interrupted one-to-five replenishment and a protected paid kit used by the tailor. Prepared material and contact. No town success inferred. Tracked compile and IDE checks passed. Both independent reviews accepted both mining lives and corrected the purchase and field legs to 55/64.
+
+## 2026-12-28 15:54 UTC · Iron-81 · Value a funded tool reserve at its attainable ask
+
+Both Iron-80 independent reviews pass as a component. Corrected the commercial score only. lw322 verified 16 actual input rankings and three refusal conditions. 117 candidate source hashes and 16 fraction calculations independently reconciled. Kept completed mining closed.
