@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-53](ECONOMY.md#iron-53--keep-the-witnessed-sewing-kit-offer) The v3 Tailor repair preserved active, hidden and sold-out offers offline. Runtime compile passed. Keep prior stops and review the candidate before further work.
+**Current checkpoint · 27 December 2026.** [Iron-54](ECONOMY.md#iron-54--one-returning-shop-and-one-visitor) Verify one naturally drawn Tailor and one returning customer on the corrected reader. No resident enrollment, clock change, retry or pressure exception.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

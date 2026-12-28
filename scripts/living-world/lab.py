@@ -315,7 +315,7 @@ def prepare(meta, args, predecessor=None):
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
     measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings", "Supplies")
-               or args.visit_supplies
+               or args.visit_supplies or getattr(args, "visit_tailor", False)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
@@ -617,7 +617,7 @@ def pressure(meta, event, folder, stamped=None):
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies") or any(
-        meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies"))
+        meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -651,7 +651,7 @@ def pressure(meta, event, folder, stamped=None):
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
         every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies")
-                 or meta["args"].get("visit_supplies"))
+                 or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -742,6 +742,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe in ("Town", "Reservations") and index == 0 else args.seconds
+    if getattr(args, "visit_tailor", False) and index == 0:
+        seconds = 8
     if "nativeGate" in meta and index == 3:
         seconds = 6
     automatic = args.probe == "Cadence" and index == 1
@@ -833,7 +835,7 @@ def launch(meta, args, env, index, write):
     client = None
     if args.probe == "Visit":
         import viewer
-        if index < 2:
+        if index < 2 and (not getattr(args, "visit_tailor", False) or index == 1):
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
     action = "client visit" if client else "save" if write else "read"
@@ -921,6 +923,10 @@ def launch(meta, args, env, index, write):
                 client.finish()
             if args.probe == "Visit":
                 viewer.collect(sys.modules[__name__], event)
+                if getattr(args, "visit_tailor", False):
+                    import umbra
+                    umbra.retain(sys.modules[__name__], event, folder)
+                    event["watchMs"] = watch
             if args.probe == "Cadence":
                 import cadence
                 cadence.collect(sys.modules[__name__], event, folder)
@@ -1403,6 +1409,7 @@ def main():
     parser.add_argument("--visit-tool", action="store_true")
     parser.add_argument("--visit-choices", action="store_true")
     parser.add_argument("--visit-supplies", action="store_true")
+    parser.add_argument("--visit-tailor", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-street", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--deficit-only", action="store_true")
@@ -1485,7 +1492,11 @@ def main():
     require(not args.deficit_only or (args.visit_iron and not args.single_lot),
             "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
-                   args.visit_choices, args.visit_supplies))
+                   args.visit_choices, args.visit_supplies, getattr(args, "visit_tailor", False)))
+    if getattr(args, "visit_tailor", False):
+        require(__debug__ and sys.argv[1:] == ["lw308", "--world", "empty", "--probe", "Visit", "--cold",
+                "--seconds", "480", "--cpu", "six", "--arch", "x86", "--visit-tailor"],
+                "One sterile saved Tailor visit only")
     if args.visit_supplies:
         require(__debug__ and sys.argv[1:] == ["lw304", "--world", "empty", "--probe", "Visit", "--cold",
                 "--seconds", "480", "--cpu", "six", "--arch", "x86", "--visit-supplies"],

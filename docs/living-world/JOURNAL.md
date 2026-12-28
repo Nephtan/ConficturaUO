@@ -1885,3 +1885,7 @@ Both reviews uphold lw307. The shield had a 17g quote followed by one verified s
 ## 2026-12-28 03:58 UTC · Iron-53 · Keep the witnessed sewing kit offer
 
 The exact v3 ordinary Tailor prefix now preserves kit supply without adding it to absent shops. Independent decoder matched 256 pairs, 16 sold-out and 16 hidden reads, 52 edge openings and 46 returns. First fixture restock needed the empty equipment list. The corrected native rebuild matched all 16 draws. Runtime compile-only passed. Pending independent review and in-world evidence.
+
+## 2026-12-28 04:09 UTC · Iron-54 · One returning shop and one visitor
+
+Both reviews accept the narrow offline repair. Register only lw308 for the changed shop. One natural placement, no reroll, pre-purchase save, one ClassicUO customer, cold custody if clean. No population or timing study.

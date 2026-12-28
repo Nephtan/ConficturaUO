@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T03:58:33Z",
-  "resume": "Iron-53. Review the precise v3 Tailor repair with both reviewers before further verification. Prior admissions stay closed. Keep P13/P14 unchanged, no pressure exception or clock shift. Next material proof requires the shared shop on both sides of a witnessed save and real ordinary access. No retry of earlier commerce or contact tests.",
+  "updated": "2026-12-28T04:09:30Z",
+  "resume": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-53. Review the precise v3 Tailor repair with both reviewers before further verification. Prior admissions stay closed. Keep P13/P14 unchanged, no pressure exception or clock shift. Next material proof requires the shared shop on both sides of a witnessed save and real ordinary access. No retry of earlier commerce or contact tests.",
+      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
       "reports": [
         "E1",
         "E2",
@@ -426,7 +426,8 @@
         "Iron-50",
         "Iron-51",
         "Iron-52",
-        "Iron-53"
+        "Iron-53",
+        "Iron-54"
       ]
     },
     {
@@ -520,7 +521,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Seven current inherited suites have component evidence across QA1 to QA4. Keep all tests open for candidate replay, real staff self-tests, UI and connected stories. Historical skill gate recorded separately.",
+      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
       "reports": [
         "E3",
         "E5",
@@ -542,7 +543,8 @@
         "QA4",
         "Iron-45",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "Iron-54"
       ]
     },
     {
@@ -1362,7 +1364,8 @@
         "Iron-50",
         "Iron-51",
         "Iron-52",
-        "Iron-53"
+        "Iron-53",
+        "Iron-54"
       ]
     },
     "residentExchange": {
@@ -1592,7 +1595,8 @@
         "Iron-34",
         "Iron-45",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "Iron-54"
       ]
     },
     "regressionSuites": {
@@ -2451,7 +2455,8 @@
           "Iron-50",
           "Iron-51",
           "Iron-52",
-          "Iron-53"
+          "Iron-53",
+          "Iron-54"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2483,7 +2488,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-53. Review the precise v3 Tailor repair with both reviewers before further verification. Prior admissions stay closed. Keep P13/P14 unchanged, no pressure exception or clock shift. Next material proof requires the shared shop on both sides of a witnessed save and real ordinary access. No retry of earlier commerce or contact tests.",
+          "nextEnrollment": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2837,7 +2842,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-53. Review the precise v3 Tailor repair with both reviewers before further verification. Prior admissions stay closed. Keep P13/P14 unchanged, no pressure exception or clock shift. Next material proof requires the shared shop on both sides of a witnessed save and real ordinary access. No retry of earlier commerce or contact tests.",
+      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10741,6 +10746,29 @@
       "newAdmissions": 0,
       "installedInBranch": true,
       "adopted": false,
+      "live": false,
+      "release": false,
+      "reviews": "Both passed the corrected v3 membership read only. Ambiguous carried balances can stop warning on rewrite. No gameplay credit."
+    },
+    "Iron-54": {
+      "utc": "2026-12-28T04:09:30Z",
+      "summary": "One returning shop and one visitor",
+      "receipts": [],
+      "label": "lw308",
+      "approvedScope": "Team-owned bounded engineering check on the corrected v3 loading path",
+      "candidate": "1dc1f864",
+      "population": 0,
+      "player": "one sterile ordinary customer",
+      "ordinaryStarts": 0,
+      "probe": "Visit",
+      "limit": [
+        8,
+        480,
+        8
+      ],
+      "retries": 0,
+      "clocks": false,
+      "stopChanges": false,
       "live": false,
       "release": false
     }

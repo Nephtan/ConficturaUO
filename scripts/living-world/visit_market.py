@@ -25,7 +25,7 @@ def install(lab, meta, iron=False):
     setup = ""
     extra = []
     choices = meta.get("args", {}).get("visit_choices")
-    supplies = meta.get("args", {}).get("visit_supplies")
+    supplies = meta.get("args", {}).get("visit_supplies") or meta.get("args", {}).get("visit_tailor")
     messages = []
     if meta.get("args", {}).get("visit_armor"):
         lab.require(not iron, "Separate Armorer and iron visits")
