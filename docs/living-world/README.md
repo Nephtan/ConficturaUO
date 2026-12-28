@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P13-C](ECONOMY.md#p13-c--timer-service-and-a-paid-umbra-shield) One productive peer sale and verified cold assets. The native end callback ran 4.729 s late. Exclude that tail. No rerun, pressure change or renewal credit.
+**Current checkpoint · 27 December 2026.** [P13-D](ECONOMY.md#p13-d--enforce-the-gameplay-deadline-before-dispatch) Disposable callback cutoff compiled and passed offline controls. Preserve the actual late lw306 evidence. Return to repeat demand and earned replacement under all original limits.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

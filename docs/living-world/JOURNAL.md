@@ -1865,3 +1865,7 @@ Jeremy approved one 480s Umbra timing observation. Reuse existing queue, pull an
 ## 2026-12-28 03:07 UTC · P13-C · Timer service and a paid Umbra shield
 
 Closed lw306 at 3e954133. All 878 original windows clear, 238 still queued at saved marker, one waiting and End open. Scheduled 480 s, actual End 484.729 s. Exclude five late resident actions. 38 bills and 46 assets / 16 lots matched. Ten peer ingots into paid shield and banked dagger. No second eligible nine, no tool break. Both reviewers agree. No rerun, revision of old stops or timer change.
+
+## 2026-12-28 03:21 UTC · P13-D · Enforce the gameplay deadline before dispatch
+
+Both reviews accepted P13-C with the late tail excluded. Disposable deadline compiled in isolation. Equality and 23 adverse controls passed. Both clock alignments disallow dispatch 174294. No enrollment or guard change.

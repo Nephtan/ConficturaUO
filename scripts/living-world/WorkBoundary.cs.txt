@@ -1,0 +1,60 @@
+// Test-only. This is prepended to Session, outside Data/Scripts in the source checkout.
+    internal sealed class WorkBoundary
+    {
+        private readonly long limit;
+        private long previous, opened, completed;
+        private int starts, returns;
+        private bool closed, recorded, failed;
+
+        internal WorkBoundary(long frequency)
+        {
+            if (frequency <= 0)
+                throw new InvalidOperationException("Missing work clock");
+            limit = checked(480L * frequency);
+        }
+
+        internal bool Closed { get { return closed && recorded && !failed; } }
+
+        // Before dequeue and after return, on the same game thread. No elapsed rounding.
+        internal bool Observe(long ticks, bool after)
+        {
+            if (failed || closed || ticks < previous || after != (starts != returns))
+            {
+                failed = true;
+                throw new InvalidOperationException("Incomplete work boundary");
+            }
+            previous = ticks;
+            if (ticks >= limit)
+            {
+                closed = true;
+                if (after || returns == 0)
+                    throw new InvalidOperationException("Callback spans work deadline");
+                return false;
+            }
+            if (after)
+            {
+                completed = ticks;
+                ++returns;
+            }
+            else
+            {
+                opened = ticks;
+                ++starts;
+            }
+            return true;
+        }
+
+        internal string Record(int index, int pending, int depth)
+        {
+            if (failed || recorded || !closed || starts != returns || starts == 0 || pending < 1 ||
+                index < 0 || (long)index + pending != depth || index > returns ||
+                previous < limit || completed >= limit || opened > completed)
+            {
+                failed = true;
+                throw new InvalidOperationException("Unconfirmed work boundary");
+            }
+            recorded = true;
+            return String.Join("\t", new object[] { limit, starts, returns, opened, completed, previous,
+                index, pending, depth });
+        }
+    }
