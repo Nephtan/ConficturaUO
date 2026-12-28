@@ -2019,3 +2019,7 @@ lw324 passed its single guarded work interval and read-only return. The hammer a
 ## 2026-12-28 16:34 UTC · Iron-85 · Britain production and missing tinker supplies
 
 Two markets closed. Britain had three real work tool purchases, two smith attempts and two paid training recoveries by the tailor. No public tool offer or use of the resident tinker's toolkit. Kuldara at checkout had a visible nearby material opportunity, without proof it was eligible. Preserve both trials.
+
+## 2026-12-28 16:38 UTC · Iron-86 · Cheaper equivalent tool inputs rank first
+
+Corrected a price-step incentive for otherwise equivalent tinker inputs. The actual 50-skill selector matched all 88 quotes. Old formula 52 inversions on these inputs, new 0 in 454 equal-quantity pairs. Compile-only and exact cash estimates passed. No pricing or seller changes.

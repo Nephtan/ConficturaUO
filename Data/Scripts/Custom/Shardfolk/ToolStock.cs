@@ -376,7 +376,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 double receipt = chance * ask;
                 double cost = (owned == null ? total : consumed) + wear;
                 plan.ExpectedGain = receipt - cost;
-                plan.ReserveRank = receipt / (receipt + cost);
+                // Rank expected usable output per gold, bounded below commercial work.
+                // A higher input bill can raise the asking price but cannot make more tools.
+                plan.ReserveRank = chance / (chance + cost);
                 best = plan;
                 lowest = priority;
             }

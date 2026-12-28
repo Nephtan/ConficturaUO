@@ -32,10 +32,13 @@ namespace ConficturaLab
             maker.WantedTool = typeof(SewingKit);
             maker.WantedUntil = DateTime.UtcNow.AddMinutes(5);
             int compared = 0;
-            foreach (int quantity in new int[] { 2, 3, 7, 10 })
+            // Compare every adjacent price, especially where the rounded ask rises.
+            int steps = 0;
+            for (int quantity = 2; quantity <= 10; ++quantity)
             {
-                double lower = 0;
-                foreach (int price in new int[] { 1, 2, Math.Max(3, quantity), 2 * quantity })
+                double previous = 1;
+                int lastAsk = 0;
+                for (int price = 1; price <= 3 * quantity / 2 + 1; ++price)
                 {
                     WorkshopOrders.Order order = WorkshopOrders.CompareParcel(maker, person, typeof(IronIngot),
                         quantity, price, shop, 1);
@@ -48,13 +51,14 @@ namespace ConficturaLab
                     Check(qualified && Math.Abs(chance - 2.0 / 3) < 0.00001 &&
                         Math.Abs(order.ExpectedGain - expected) < 0.00001, "net of whole payment");
                     Check(order.InputRank > 0 && order.InputRank < 1 &&
-                        Math.Abs(order.InputRank - (ask * chance) / (ask * chance + price + wear)) < 0.00001 &&
+                        Math.Abs(order.InputRank - chance / (chance + price + wear)) < 0.00001 &&
                         order.CommercialRank(0.001) > order.InputRank && order.CommercialRank(0) == 0,
                         "commercial work and reserve distinct");
-                    if (price == 1)
-                        lower = order.InputRank;
-                    else
-                        Check(order.InputRank < lower, "higher outlay");
+                    if (lastAsk > 0 && ask > lastAsk)
+                        ++steps;
+                    Check(order.InputRank < previous, "identical iron at higher outlay");
+                    previous = order.InputRank;
+                    lastAsk = ask;
                     Console.WriteLine("quote {0} {1} ask {2} uses {3} chance {4:R} cash {5:R} rank {6:R}",
                         quantity, price, ask, uses, chance, order.ExpectedGain, order.InputRank);
                     ++compared;
@@ -68,7 +72,7 @@ namespace ConficturaLab
                 WorkshopOrders.ForParcel(maker, person, typeof(IronIngot), 11, 2, new List<BaseVendor>()) == null &&
                 WorkshopOrders.CompareParcel(maker, person, typeof(IronIngot), 10, 10, shop, 0) == null,
                 "retail, excess, no time");
-            Check(compared == 16 && person.Transactions.Count == bills && TownTrade.Balance(maker) == 993 &&
+            Check(compared == 88 && steps == 27 && person.Transactions.Count == bills && TownTrade.Balance(maker) == 993 &&
                 own.UsesRemaining == uses && person.Lots.Count == 0 && person.WorkStarts.Count == 0,
                 "no speculative purchase, debit or craft");
             Console.WriteLine("ToolQuotes checked");

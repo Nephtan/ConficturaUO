@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T16:34:22Z",
-  "resume": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
+  "updated": "2026-12-28T16:38:04Z",
+  "resume": "Test the missed same-counter decision after a successful distant workshop tool purchase. Allow one fresh ordinary input decision, preserve player and resident alternatives, immediate needs, custody, affordability, refusal and return. Keep distinct tinker tool supply and raw material availability open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
+      "next": "Test the missed same-counter decision after a successful distant workshop tool purchase. Allow one fresh ordinary input decision, preserve player and resident alternatives, immediate needs, custody, affordability, refusal and return. Keep distinct tinker tool supply and raw material availability open.",
       "reports": [
         "E1",
         "E2",
@@ -459,7 +459,8 @@
         "Iron-82",
         "Iron-83",
         "Iron-84",
-        "Iron-85"
+        "Iron-85",
+        "Iron-86"
       ]
     },
     {
@@ -911,7 +912,8 @@
         "Iron-82",
         "Iron-83",
         "Iron-84",
-        "Iron-85"
+        "Iron-85",
+        "Iron-86"
       ]
     },
     "earnedPrivateHomes": {
@@ -1457,7 +1459,8 @@
         "Iron-82",
         "Iron-83",
         "Iron-84",
-        "Iron-85"
+        "Iron-85",
+        "Iron-86"
       ]
     },
     "residentExchange": {
@@ -1603,7 +1606,8 @@
         "Iron-82",
         "Iron-83",
         "Iron-84",
-        "Iron-85"
+        "Iron-85",
+        "Iron-86"
       ]
     },
     "residentHomeVendors": {
@@ -2608,7 +2612,8 @@
           "Iron-82",
           "Iron-83",
           "Iron-84",
-          "Iron-85"
+          "Iron-85",
+          "Iron-86"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2640,7 +2645,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
+          "nextEnrollment": "Test the missed same-counter decision after a successful distant workshop tool purchase. Allow one fresh ordinary input decision, preserve player and resident alternatives, immediate needs, custody, affordability, refusal and return. Keep distinct tinker tool supply and raw material availability open.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2994,7 +2999,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
+      "next": "Test the missed same-counter decision after a successful distant workshop tool purchase. Allow one fresh ordinary input decision, preserve player and resident alternatives, immediate needs, custody, affordability, refusal and return. Keep distinct tinker tool supply and raw material availability open.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12224,6 +12229,25 @@
       "eligibleDemand": "unexposed",
       "stage": "released",
       "registration": "closed",
+      "live": false,
+      "release": false
+    },
+    "Iron-86": {
+      "utc": "2026-12-28T16:38:04Z",
+      "summary": "Cheaper equivalent tool inputs rank first",
+      "receipts": [
+        "lw326.json.gz",
+        "reserve-price-compile.json"
+      ],
+      "rank": "chance/(chance+cost)",
+      "compared": 454,
+      "quotes": 88,
+      "oldInversions": 52,
+      "after": 0,
+      "stagedUse": false,
+      "realCompetition": false,
+      "compile": 6763,
+      "lab": "released",
       "live": false,
       "release": false
     }

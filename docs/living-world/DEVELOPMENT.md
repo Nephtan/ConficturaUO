@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-85](ECONOMY.md#iron-85--britain-production-and-missing-tinker-supplies) Both ordinary markets closed. The tailor sold two practice outputs at a loss. Neither resident tinker funded a batch. Check the price-step preference and same-counter sourcing.
+**Current checkpoint · 28 December 2026.** [Iron-86](ECONOMY.md#iron-86--cheaper-equivalent-tool-inputs-rank-first) All 454 comparable input pairs now favor cheaper equivalent stock. Next verify material choice at a reached tool counter.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
