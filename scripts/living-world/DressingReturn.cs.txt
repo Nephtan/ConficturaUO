@@ -1,0 +1,240 @@
+// One prepared situation. No modified recipe, offer, choice, movement, injury roll or checkout.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class DressingReturn { public static void Rules() { BasketCases.DressingCase(); } }
+
+    public static partial class BasketCases
+    {
+        private sealed class SewingGoods : SBInfo
+        {
+            private readonly List<GenericBuyInfo> stock = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return stock; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+
+            public SewingGoods()
+            {
+                stock.Add(SBTailor.Kit(3));
+                stock.Add(SBTailor.Shears(3));
+                stock.Add(new GenericBuyInfo(typeof(Cloth), 2, 12, 0x175D, 259));
+                stock.Add(new GenericBuyInfo(typeof(Bandage), 2, 10, 0xE21, 0));
+            }
+        }
+
+        private sealed class DressingsShop : BaseVendor
+        {
+            private readonly List<SBInfo> lists = new List<SBInfo>();
+            protected override List<SBInfo> SBInfos { get { return lists; } }
+            public override void InitSBInfo() { lists.Add(new SewingGoods()); }
+            public override int GetPriceScalar() { return 100; }
+            public DressingsShop() : base(Serial.NewMobile)
+            {
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+            public DressingsShop(Serial s) : base(s) {}
+        }
+
+        private static void MedicalCut(string tag, ResidentMobile a)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(a);
+            Console.WriteLine("cut {0} {1} {2} liquid={3} starts={4} hp={5}/{6} need={7} bills={8}",
+                tag, a.Serial.Value, a.Location, TownTrade.Balance(a), p.WorkStarts.Count, a.Hits, a.HitsMax,
+                Errands.Need(a, typeof(Bandage)), p.Transactions.Count);
+            foreach (Item item in a.Backpack.Items)
+                if (item is Bandage || item is Cloth || item is SewingKit || item is Scissors ||
+                    item is Bandana || item is BoltOfCloth)
+                    Console.WriteLine("stock {0} {1} {2} {3} {4} {5}", tag, a.Serial.Value, item.GetType().Name,
+                        item.Serial.Value, item.Amount, WorkGear.Uses(item));
+        }
+
+        private static void MedicalLedger(ResidentMobile a)
+        {
+            long cash = 0;
+            foreach (SettlementRecord t in ResidentRegistry.ActiveProfile(a).Transactions)
+            {
+                Check(t.State == "Settled", "incomplete ticket");
+                if (t.Kind != "Deposit" && t.Kind != "Withdrawal")
+                    cash += t.Kind == "Grant" || t.Kind == "Sale" || t.Kind == "Recovery" ? t.Gold : -t.Gold;
+                Console.WriteLine("medical {0} {1} {2} {3} {4} {5} {6}", a.Serial.Value, t.Kind, t.Counterparty,
+                    t.Item, t.Quantity, t.Gold, t.CreatedUtc);
+            }
+            Check(cash == TownTrade.Balance(a), "liquid reconciliation");
+        }
+
+        public static void DressingCase()
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            PlayerMobile staff = Customer();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile maker = Hire(staff, "tailor"), hunter = Hire(staff, "Adventurer");
+            staff.Internalize();
+            ResidentMobile[] group = { maker, hunter };
+            ResidentRecord seller = ResidentRegistry.ActiveProfile(maker), buyer = ResidentRegistry.ActiveProfile(hunter);
+            DressingsShop shop = Counter(new DressingsShop(), 3002, 972);
+            Waypoint site = Waypoint.For(shop);
+            GenericBuyInfo bandages = TownTrade.Find(shop, typeof(Bandage));
+            GenericBuyInfo kit = TownTrade.Find(shop, typeof(SewingKit)), shears = TownTrade.Find(shop, typeof(Scissors));
+            GenericBuyInfo cloth = TownTrade.Find(shop, typeof(Cloth));
+            Check(bandages.Price == 2 && shears.Price == 11 && kit.Price == 9 && cloth.Price == 2, "terms");
+            bandages.Amount = 0; // Opening shortage. Scissors and cloth remain for self-supply.
+            foreach (ResidentMobile a in group)
+            {
+                a.Hunger = a.Thirst = 20;
+                Step(a, delegate(ResidentRecord p) { Check(ResidentEconomy.Establish(a, p), "funding"); });
+            }
+            Console.WriteLine("counter {0} cloth={1} kit={2} scissors={3} ready={4} price={5} skills={6}/{7}",
+                shop.Serial.Value, cloth.Amount, kit.Amount, shears.Amount, bandages.Amount,
+                MerchantWork.Ask(typeof(Bandage)), maker.Skills.Tailoring.Base, hunter.Skills.Healing.Base);
+            // Prepared prior work. The bolt alone is a fixture, never evidence of actual gathering.
+            BoltOfCloth bolt = new BoltOfCloth();
+            maker.Backpack.DropItem(bolt);
+            WorkLots.Record(maker, seller, bolt, "Gather", 0);
+            foreach (GenericBuyInfo row in new GenericBuyInfo[] { kit, shears })
+                Step(maker, delegate(ResidentRecord p)
+                {
+                    Check(TownTrade.Browse(maker, p, site) == shop &&
+                        TownTrade.Buy(maker, p, site, row, 1, Deal.Practice) != null, "paid working equipment");
+                });
+            MedicalCut("before", maker);
+            Step(maker, delegate(ResidentRecord p)
+            {
+                Check(TextileWork.Cut(maker, p) != null && bolt.Deleted &&
+                    TextileWork.Input(maker, p, 10).Amount == 50, "opened bolt");
+            });
+            Make(maker, seller, new Waypoint(SiteUse.Residence, maker.Map, maker.Location, 2, 0, false), false);
+            MedicalCut("ready", maker);
+            MedicalCut("ready", hunter);
+
+            int turn = 0, announced = 0, paid = 0, actions = 0;
+            ResidentEconomy.StreetOffer fresh = null;
+            DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
+            {
+                if ((tag == "task" || tag == "finish" || tag == "bound" || tag == "market") && actions++ < 22)
+                    Console.WriteLine("activity {0} {1} {2} {3}", turn, actor.Serial.Value, tag, value);
+            };
+            ResidentEconomy.ObservedOffer += delegate(ResidentMobile actor, string why, ResidentEconomy.StreetOffer notice)
+            {
+                if (notice == null || notice.Notice.Product != typeof(Bandage))
+                    return;
+                if (why == "posted")
+                {
+                    fresh = notice;
+                    ++announced;
+                }
+                if (why == "posted" || why == "settled" || why == "refused")
+                    Console.WriteLine("notice {0} {1} {2} {3} {4} {5} {6} {7} {8}", turn, actor.Serial.Value, why,
+                        notice.Body.Serial.Value, notice.Parcel == null ? 0 : notice.Parcel.Serial.Value,
+                        notice.Units, notice.Price, notice.Opened.Ticks, DateTime.UtcNow.Ticks);
+            };
+
+            // Start at the maker's market turn. Thereafter both actors alternate even on a miss.
+            // Only the first publication in each phase can be aged. A new parcel never inherits priority.
+            string reason = "turn-bound";
+            bool aged = false, wounded = false;
+            Bandage paidStack = null;
+            for (turn = 1; turn <= 48; ++turn)
+            {
+                ResidentMobile actor = group[(turn-1) % 2];
+                fresh = null;
+                MarketTurn(actor, turn);
+                int purchases = buyer.Transactions.FindAll(t => t.Kind == "Listing" &&
+                    t.Counterparty == maker.Serial && t.State == "Settled").Count;
+                if (purchases != paid)
+                {
+                    Check(purchases == paid+1, "distinct customer payment");
+                    ++paid;
+                    SettlementRecord debit = buyer.Transactions.FindLast(t => t.Kind == "Listing" && t.Counterparty == maker.Serial);
+                    Bandage item = World.FindItem(debit.Item) as Bandage;
+                    Check(item != null && item.Parent == hunter.Backpack && item.Amount == debit.Quantity &&
+                        seller.Transactions.FindAll(t => t.Kind == "Sale" && t.State == "Settled" &&
+                        t.Counterparty == hunter.Serial && t.Item == debit.Item && t.Gold == debit.Gold &&
+                        t.Quantity == debit.Quantity && t.CreatedUtc == debit.CreatedUtc).Count == 1, "same paid parcel");
+                    Console.WriteLine("paid {0} {1} {2} {3} {4}", turn, debit.Item, debit.Quantity, debit.Gold, debit.CreatedUtc);
+                    if (paid == 2)
+                    {
+                        reason = "repeat";
+                        break;
+                    }
+                    if (debit.Quantity != 10 || hunter.Backpack.GetAmount(typeof(Bandage)) != 10)
+                    {
+                        reason = "different-order";
+                        break;
+                    }
+                    paidStack = item;
+                    MedicalCut("bought", hunter);
+                    MedicalCut("sold", maker);
+                    hunter.Hits = hunter.HitsMax - 12;
+                    wounded = true;
+                    aged = false;
+                    continue;
+                }
+                if (wounded && actor == hunter)
+                {
+                    BandageContext context = BandageContext.GetContext(hunter);
+                    if (context == null)
+                    {
+                        reason = "no-context-first-turn";
+                        break;
+                    }
+                    Check(paidStack.Parent == hunter.Backpack && paidStack.Amount == 9 &&
+                        Errands.Need(hunter, typeof(Bandage)) == 1, "actual paid use");
+                    int prior = hunter.Hits;
+                    // Only resolve the established self-care delay. Keep the native roll and its consequences.
+                    context.EndHeal();
+                    Check(BandageContext.GetClockContext(hunter) == null, "resolution");
+                    Console.WriteLine("care {0} {1} 10 9 {2} {3} {4}", turn, paidStack.Serial.Value,
+                        prior, hunter.Hits, hunter.HitsMax);
+                    wounded = false;
+                    if (hunter.HitsMax - hunter.Hits >= 8)
+                    {
+                        reason = "care-still-needed";
+                        break;
+                    }
+                }
+                if (!aged && !wounded && fresh != null && fresh.Current(DateTime.UtcNow))
+                {
+                    Console.WriteLine("minute {0} {1} {2} {3} {4}", turn, fresh.Body.Serial.Value, fresh.Units,
+                        fresh.Price, fresh.Opened.Ticks);
+                    StockDeadline(fresh, group);
+                    Console.WriteLine("standing {0} {1} {2}", turn, fresh.Opened.Ticks, fresh.Expires.Ticks);
+                    aged = true;
+                }
+                if (paid == 1 && !wounded && paidStack.Amount == 9 && Errands.Need(hunter, typeof(Bandage)) == 0)
+                {
+                    reason = "alternative";
+                    break;
+                }
+                if (paid == 0 && hunter.Backpack.GetAmount(typeof(Bandage)) > 0)
+                {
+                    reason = "different-source";
+                    break;
+                }
+                if (announced >= 4)
+                {
+                    reason = "listing-bound";
+                    break;
+                }
+            }
+
+            MedicalCut("end", maker);
+            MedicalCut("end", hunter);
+            MedicalLedger(maker);
+            MedicalLedger(hunter);
+            Console.WriteLine("outcome {0} rounds={1} paid={2} postings={3} steps={4} cloth={5} kit={6} scissors={7} ready={8}",
+                reason, Math.Min(turn, 48), paid, announced, Steps, cloth.Amount, kit.Amount, shears.Amount, bandages.Amount);
+            Console.WriteLine("DressingReturn checked");
+        }
+    }
+}

@@ -141,6 +141,10 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             lab.require(not tool_stock and not tool_quotes and not counter_supply, "Separate customer checks")
             inputs["ToolMarket"] = (lab.here / "ToolMarket.cs.txt").read_bytes()
             meta["cases"] = ["ToolMarket"]
+            if tool_market == "--dressing-return":
+                lab.require(label == "lw339", "One medical supply decision")
+                inputs["DressingReturn"] = (lab.here / "DressingReturn.cs.txt").read_bytes()
+                meta["cases"] = ["DressingReturn"]
             if tool_market == "--tool-choice":
                 inputs["ToolChoice"] = (lab.here / "ToolChoice.cs.txt").read_bytes()
                 meta["cases"] = ["ToolComparison", "ToolCustomer"]

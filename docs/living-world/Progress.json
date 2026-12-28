@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:12:15Z",
+  "updated": "2026-12-28T19:18:42Z",
   "resume": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -1669,7 +1669,8 @@
         "Iron-99",
         "Iron-100",
         "Iron-101",
-        "Iron-102"
+        "Iron-102",
+        "M2-M1"
       ]
     },
     "residentHomeVendors": {
@@ -12896,6 +12897,19 @@
       ],
       "launch": false,
       "release": false
+    },
+    "M2-M1": {
+      "utc": "2026-12-28T19:18:42Z",
+      "summary": "Can a smaller medical order follow the first sale",
+      "receipts": [],
+      "registered": "lw339",
+      "sequence": true,
+      "origin": "prepared",
+      "maxTurns": 48,
+      "postings": 4,
+      "healingOutcome": "unobserved",
+      "gameChange": false,
+      "retry": false
     }
   }
 }
