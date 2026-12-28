@@ -88,11 +88,11 @@ def closure(d):
     return b,stream,last
 
 
-def balance(b,seen):
+def balance(b,seen,expected_rows=20):
     stream = umbra.rows(b)
     images = list(samples(stream))
     start,end = images[0],images[-1]
-    assert len([r for r in stream if r[1]=='bill'])==20
+    assert len([r for r in stream if r[1]=='bill'])==expected_rows
     gaps = []
     moveset = list(moves(stream,gaps,True))
     expected = Counter(leg(v) for v,ok,*_ in moveset if ok)

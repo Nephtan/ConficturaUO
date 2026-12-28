@@ -1905,3 +1905,7 @@ adabc420 and 38b2a222. Paid public material fallback can finish once on the sell
 ## 2026-12-28 04:48 UTC · Iron-58 · Follow the seller after payment
 
 Both reviewers pass Iron-57 in component scope. Register prospective lw311, one changed-build Umbra life under the original pressure gates and bounded work cutoff. Delivery completion, repeat paid use and earned tool renewal are distinct. See ECONOMY.
+
+## 2026-12-28 05:11 UTC · Iron-59 · One paid shield and a failed continuation check
+
+lw311 cleared both pressure cadences and completed two strict work intervals. Real 6g delivery, new charged mining and a paid 21g shield. Both customers out of starts before next listing. Registration assertion after G3 compared the stale label. Retain partial results only, no cold credit or further boot.

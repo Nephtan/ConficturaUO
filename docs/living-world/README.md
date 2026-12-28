@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-58](ECONOMY.md#iron-58--follow-the-seller-after-payment) One prospective seller observation after component reviews. Keep all stops, the strict cutoff and the original G3 rule. No automatic retry.
+**Current checkpoint · 27 December 2026.** [Iron-59](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) lw311 stopped after two work periods when the continuation checker expected lw307. Follow the real paid shield and subsequent mining separately from missing repeat demand, renewal and final cold proof. No retry.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

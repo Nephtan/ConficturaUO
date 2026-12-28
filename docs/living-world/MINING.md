@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-58](ECONOMY.md#iron-58--follow-the-seller-after-payment) One prospective seller observation after component reviews. Keep all stops, the strict cutoff and the original G3 rule. No automatic retry.
+**Current checkpoint · 27 December 2026.** [Iron-59](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) lw311 stopped after two work periods when the continuation checker expected lw307. Follow the real paid shield and subsequent mining separately from missing repeat demand, renewal and final cold proof. No retry.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

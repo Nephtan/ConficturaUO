@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T04:48:35Z",
-  "resume": "Iron-58. Fresh changed-build lw311 only. Check seller inputs offline before starting. Keep the original P13/P14, work cutoff, clean save-first and conditional G3 gate. No other start or retry. Reconcile every outcome including early stops and obtain independent reviews.",
+  "updated": "2026-12-28T05:11:38Z",
+  "resume": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-58. Fresh changed-build lw311 only. Check seller inputs offline before starting. Keep the original P13/P14, work cutoff, clean save-first and conditional G3 gate. No other start or retry. Reconcile every outcome including early stops and obtain independent reviews.",
+      "next": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
       "reports": [
         "E1",
         "E2",
@@ -431,7 +431,8 @@
         "Iron-55",
         "Iron-56",
         "Iron-57",
-        "Iron-58"
+        "Iron-58",
+        "Iron-59"
       ]
     },
     {
@@ -1375,7 +1376,8 @@
         "Iron-55",
         "Iron-56",
         "Iron-57",
-        "Iron-58"
+        "Iron-58",
+        "Iron-59"
       ]
     },
     "residentExchange": {
@@ -1499,7 +1501,8 @@
         "Iron-38",
         "Iron-56",
         "Iron-57",
-        "Iron-58"
+        "Iron-58",
+        "Iron-59"
       ]
     },
     "residentHomeVendors": {
@@ -2474,7 +2477,8 @@
           "Iron-55",
           "Iron-56",
           "Iron-57",
-          "Iron-58"
+          "Iron-58",
+          "Iron-59"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2506,7 +2510,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-58. Fresh changed-build lw311 only. Check seller inputs offline before starting. Keep the original P13/P14, work cutoff, clean save-first and conditional G3 gate. No other start or retry. Reconcile every outcome including early stops and obtain independent reviews.",
+          "nextEnrollment": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2860,7 +2864,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-58. Fresh changed-build lw311 only. Check seller inputs offline before starting. Keep the original P13/P14, work cutoff, clean save-first and conditional G3 gate. No other start or retry. Reconcile every outcome including early stops and obtain independent reviews.",
+      "next": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10925,6 +10929,60 @@
       "strictCut": true,
       "originalPressure": true,
       "retries": 0,
+      "live": false,
+      "release": false
+    },
+    "Iron-59": {
+      "utc": "2026-12-28T05:11:38Z",
+      "summary": "One paid shield and a failed continuation check",
+      "receipts": [
+        "lw311.json.gz"
+      ],
+      "run": "lw311",
+      "candidate": "dc3504a2af417338fa381f33b5eb651d16a615e8",
+      "starts": 1,
+      "periods": [
+        480,
+        480
+      ],
+      "clearWindows": [
+        908,
+        828
+      ],
+      "dropped": 0,
+      "bills": 34,
+      "netGold": [
+        12,
+        -50,
+        0,
+        -67
+      ],
+      "publicMaterial": {
+        "seller": 521,
+        "buyer": 530,
+        "item": 1073770596,
+        "units": 6,
+        "paid": 6,
+        "own": 2,
+        "output": 1073756387,
+        "receipt": 21,
+        "fill": 0,
+        "completed": 1
+      },
+      "shovelUses": [
+        50,
+        33,
+        20
+      ],
+      "withdrawnBeforeMinute": [
+        1073761270
+      ],
+      "repeat": false,
+      "renewal": false,
+      "stop": "AssertionError check_cycle.py:496 expected lw307 at G3",
+      "quarantine": true,
+      "coldCredit": false,
+      "retry": false,
       "live": false,
       "release": false
     }
