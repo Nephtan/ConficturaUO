@@ -1,0 +1,192 @@
+// Standalone Framework 4.8 control. No game protocol, timer, files, resident, or external address.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+internal static class HandleLifetime
+{
+    [DllImport("kernel32.dll")]
+    private static extern bool GetProcessHandleCount(IntPtr process, out int value);
+    [DllImport("kernel32.dll")]
+    private static extern int GetCurrentThreadId();
+
+    private static readonly Stopwatch Clock = new Stopwatch();
+    private static readonly List<int> Counts = new List<int>();
+    private static readonly HashSet<int> Workers = new HashSet<int>();
+    private static readonly byte[] Buffer = new byte[1];
+    private static readonly byte[] Answer = new byte[1];
+    private static Socket peer;
+    private static bool asyncMode;
+    private static volatile int received = -1, sent;
+    private static int rx, tx, readCount, writeCount;
+
+    private static int Handles()
+    {
+        int n;
+        if (!GetProcessHandleCount(new IntPtr(-1), out n) || n <= 0)
+            throw new InvalidOperationException();
+        return n;
+    }
+
+    private static bool Rising(int step)
+    {
+        int i = Counts.Count - 1;
+        if (i < step * 4)
+            return false;
+        for (int j = 0; j < 4; j++, i -= step)
+            if (Counts[i - step] >= Counts[i])
+                return false;
+        return true;
+    }
+
+    private static void Sample(string phase)
+    {
+        long start = Clock.ElapsedTicks;
+        int before = Handles(), count, threads, still = 0;
+        long bytes, cpu;
+        using (Process p = Process.GetCurrentProcess())
+        {
+            bytes = p.VirtualMemorySize64;
+            count = p.HandleCount;
+            Counts.Add(count);
+            if (Rising(1) || Rising(3) || bytes + 256L * 1024 * 1024 >= 2147483648L)
+            {
+                Console.WriteLine("stop {0} {1} {2} {3} {4}", phase, Clock.ElapsedMilliseconds, count, before, bytes);
+                Environment.Exit(9);
+            }
+            cpu = p.TotalProcessorTime.Ticks;
+            threads = p.Threads.Count;
+            foreach (ProcessThread thread in p.Threads)
+                if (Workers.Contains(thread.Id))
+                    ++still;
+        }
+        int after = Handles();
+        Console.WriteLine("sample {0} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10} {11} {12} {13}",
+            phase, Clock.ElapsedMilliseconds, count, before, after, threads, Workers.Count, still,
+            GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), bytes, cpu, Clock.ElapsedTicks - start);
+    }
+
+    private static void Read(IAsyncResult result)
+    {
+        int n = peer.EndReceive(result);
+        rx = GetCurrentThreadId();
+        readCount = Handles();
+        received = n;
+    }
+
+    private static void Written(IAsyncResult result)
+    {
+        int n = peer.EndSend(result);
+        tx = GetCurrentThreadId();
+        writeCount = Handles();
+        sent = n;
+    }
+
+    private static void Pending()
+    {
+        if (asyncMode)
+            peer.BeginReceive(Buffer, 0, 1, SocketFlags.None, Read, peer);
+    }
+
+    private static void Until(int ms)
+    {
+        while (ms > Clock.ElapsedMilliseconds)
+            Thread.Sleep(Math.Max(1, ms - (int)Clock.ElapsedMilliseconds));
+        if (Clock.ElapsedMilliseconds > ms + 1000)
+            throw new TimeoutException();
+    }
+
+    private static void Exchange(int index)
+    {
+        Console.WriteLine("send {0}", index);
+        long deadline = Clock.ElapsedMilliseconds + 1500;
+        if (!asyncMode)
+        {
+            received = peer.Receive(Buffer);
+            rx = GetCurrentThreadId();
+            readCount = Handles();
+        }
+        while (received == -1 && Clock.ElapsedMilliseconds < deadline)
+            Thread.Sleep(1);
+        if (index == 76)
+        {
+            if (received != 0)
+                throw new InvalidOperationException();
+            Workers.Add(rx);
+            peer.Shutdown(SocketShutdown.Both);
+            peer.Close();
+            Console.WriteLine("closed {0} {1} {2} {3}", Clock.ElapsedMilliseconds, rx, readCount, Handles());
+            return;
+        }
+        if (received != 1 || Buffer[0] != index)
+            throw new InvalidOperationException();
+        received = -1;
+        sent = 0;
+        Workers.Add(rx);
+        Answer[0] = Buffer[0];
+        // The peer sends only after the next instruction. Keep a receive outstanding like NetState.
+        Pending();
+        if (asyncMode)
+            peer.BeginSend(Answer, 0, 1, SocketFlags.None, Written, peer);
+        else
+        {
+            sent = peer.Send(Answer);
+            tx = GetCurrentThreadId();
+            writeCount = Handles();
+        }
+        while (sent == 0 && Clock.ElapsedMilliseconds < deadline)
+            Thread.Sleep(1);
+        if (sent != 1)
+            throw new InvalidOperationException();
+        Workers.Add(tx);
+        Console.WriteLine("done {0} {1} {2} {3} {4} {5} {6}", index, Clock.ElapsedMilliseconds,
+            rx, tx, readCount, writeCount, Handles());
+    }
+
+    private static void Main(string[] args)
+    {
+        if (IntPtr.Size != 4 || args.Length != 2 || (args[0] != "sync" && args[0] != "apm"))
+            throw new InvalidOperationException();
+        asyncMode = args[0] == "apm";
+        IPEndPoint endpoint = new IPEndPoint(IPAddress.Loopback, Int32.Parse(args[1]));
+        using (Process p = Process.GetCurrentProcess())
+            Console.WriteLine("process {0} {1} {2} {3} {4}", args[0], p.Id,
+                p.StartTime.ToUniversalTime().ToFileTimeUtc(), Stopwatch.Frequency, GetCurrentThreadId());
+        using (Socket listener = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+        {
+            listener.ExclusiveAddressUse = true;
+            listener.Bind(new IPEndPoint(IPAddress.Loopback, 39274));
+            listener.Listen(1);
+            Clock.Start();
+            for (int second = 0; second <= 140; second++)
+            {
+                Until(second * 1000);
+                if (second % 5 == 0)
+                    Sample(second <= 10 ? "alone" : second <= 30 ? "idle" : second <= 105 ? "traffic" : "quiet");
+                if (second == 11)
+                {
+                    Console.WriteLine("connect");
+                    peer = listener.Accept();
+                    if (!peer.RemoteEndPoint.Equals(endpoint))
+                        throw new InvalidOperationException();
+                    peer.ReceiveTimeout = peer.SendTimeout = 1500;
+                    Pending();
+                    Console.WriteLine("accepted {0} {1}", Clock.ElapsedMilliseconds, Handles());
+                }
+                if (second >= 31 && second <= 105)
+                    Exchange(second - 30);
+                if (second == 107)
+                    Exchange(76);
+            }
+            // After the unforced quiet endpoint only. No shard or guard ever depends on this collection.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Sample("collected");
+        }
+        Sample("released");
+    }
+}

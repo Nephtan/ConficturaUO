@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T18:45:23Z",
+  "updated": "2026-12-28T18:56:35Z",
   "resume": "Iron-102. Keep lw338 closed. Map prior M2 supply, consumption and intervention evidence before isolating an unproven community link. Prioritize ordinary medical supply and post-intervention work. No repeated discovery, mining or client slice.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -12809,6 +12809,23 @@
       "sustainability": false,
       "live": false,
       "release": false
+    },
+    "P13-H1": {
+      "utc": "2026-12-28T18:56:35Z",
+      "summary": "Separate asynchronous traffic from connection and observer effects",
+      "receipts": [],
+      "standalone": true,
+      "onlyLoopback": true,
+      "limitSeconds": 140,
+      "watchdogSeconds": 152,
+      "traffic": 75,
+      "order": [
+        "sync",
+        "apm"
+      ],
+      "thresholdChange": false,
+      "release": false,
+      "live": false
     }
   }
 }
