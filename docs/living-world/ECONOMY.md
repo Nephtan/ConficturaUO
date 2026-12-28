@@ -2089,3 +2089,36 @@ Repair the observer's phase handling with an offline check before any new regist
 For each parallel save, all six consumers joined, all six measured writers reported closure and paired publication drained **before** the next count. End→saved was 437→527 without a client and 456→526 after the visit. These increases span the entire write and drain. No post-save quiet tail, no inventory of all OS or CLR objects, no proof of a lasting leak or harmless growth. Keep the original hard stops. In the customer boot, timing inside the 17,353 edge observations totaled 11.578 ms. Lifetime event callbacks added 0.092 ms of measured intervals. These figures exclude file publication and cannot estimate total observer overhead. No change to the guard, server runtime, release status or game rules.
 
 **Decision.** Keep [the prepared treatment and refill](#m2-m5--a-paid-refill-from-the-same-cloth) separate from the verified post-disconnect resupply. Reuse both, the tool restocking evidence and both ordinary mining renewals. Assess the first open community consequence on retained data, with unsold, unmet and externally financed work visible. No further client attempt, handle series or enrollment from this result.
+
+## M2-M11 · Which repeat orders could earnings cover
+
+**Read-only question.** Did a customer earn enough for a later order, actually use it and sell the result? Did a resident's contribution to a public shelf have to be the source of subsequent work? The [receipt check](../../scripts/living-world/check_community_supply.py) uses the existing ordinary Umbra records with a miner, smith, tailor and tinker. No new admission, return, prepared clock, price, skill, vendor or safeguard change.
+
+**Customer 530 and miner 521.** In [lw319](evidence/lw319.json.gz) and [lw320](evidence/lw320.json.gz) the smith actually paid for six public lots in each world. The earliest use of each purchase preceded the next payment. Compute cumulative ordinary sales less all gear, gross lessons and previous whole parcels at each payment. Exclude grants, sample recovery, internal transfers and held goods. Reverse the cash changes separately from cold pack and bank. This is sufficient prior earnings in value. Pooled gold cannot establish which coins paid.
+
+| Life | Prior net / next price, g, in order | Ordinary sales with stock increase / full / no matching observed row | Total spent | Closing earned net | Closing pack + bank including recovery and grant |
+| --- | --- | --- | ---: | ---: | --- |
+| lw319 | −75/10, −59/8, −46/2, −37/10, −8/10, **8/6** | 64 / 54 / 26 | 171 | −27 | 834 + 154 |
+| lw320 | −75/10, −58/10, −47/2, −12/10, **15/10**, **26/10** | 32 / 93 / 33 | 127 | +31 | 873 + 163 |
+
+For the three covered orders, the exact paid inputs led to these results.
+
+* lw319 lot 1073757000 contributed six to WoodenKiteShield 1073760282. The counter paid 21g and its stock rose one. Two later 25g lessons matter to the closing loss.
+* lw320 lot 1073757397 contributed eight to Buckler 1073759479 and two to Dagger 1073759951. The counter paid 15g into a full shelf and 6g for a refill respectively.
+* lw320 lot 1073757464 contributed nine to Buckler 1073760293, paid 15g into a full shelf. One remained in Dagger 1073760365 in the smith's pack at cold opening.
+
+These are 25 of 26 units in four paid products. The 57g receipts are gross for whole products, including other inputs. Subtract **only** prior sales to already full observed shelves and hold the actual history fixed. The three pre-order balances fall to −46, −48 and −52g. This arithmetic cannot predict a different game. It shows why the existing common purchasing rules matter to this proof of independent demand.
+
+**Public stock.** At Blacksmith 65610 each shelf began at 65 units. Reconcile all withdrawals, paired counter cash, product births, paid Lesson identity, recipe input debit and actual tool charge. A spent charge and input can yield no finished product. Bound withdrawal from miner refills in each unchanged shop clock by taking pre-existing inventory first or miner units first. Start a fresh account at every observed due rebuild, all at 65. Native increase is the net shelf change there. No previous unit can be identified by serial after aggregation. “Later” means a training purchase following a positive miner refill before another rebuild. Rows are nested.
+
+| Scope | Work intervals or observed prefixes | Training draws, units / tries | Miner fill / paid surplus | Native increase | Later units, smith / tinker | Later units attributable to miner stock, bounds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All eleven starts | 23 | 264 / 168 | 204 / 27 | 13 | 13 / 87 | 0–82 |
+| Five with cold custody | 14 | 146 / 98 | 118 / 17 | 7 | 13 / 48 | 0–49 |
+| Two M1 lives | 8 | 78 / 54 | 60 / 17 | 7 | 10 / 34 | 0–32 |
+
+All 264 units cost 5g each. Every traced shop input went to training. In the two M1 worlds 44 units were withdrawn after a refill in that shop clock. Enough stock from other sources remained to cover all of them. Credit the real refill and subsequent work separately. Direct sales have a stronger provenance link.
+
+The five cold lives were lw300, 306, 314, 319 and 320. Retain all cuts including P13 in lw305, 307 and 312, quarantine in lw311 and 317, and the deadline stop in lw318. Different builds and durations make these accounting totals unsuitable as frequencies or causal comparisons. Ordered SHA-256 over the eleven raw receipt digest bytes in the check is `65a5c1db9b3e792d0e21cd73d4111d309a1e1debb07731cb6176098993268312`. The check runs with `python -B scripts/living-world/check_community_supply.py`.
+
+**Decision.** Keep the direct repeat customer, including one positive final margin, as functional evidence. Keep NPC dependence and different staged candidates visible. Reconcile the mixed-community criteria against existing receipts and the actual installed paths before proposing any more play. No hunting, scaling, further mining or safeguard change follows from this accounting.

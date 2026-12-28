@@ -2161,3 +2161,7 @@ Register one changed-observer check, `python -B scripts/living-world/lab.py lw34
 ## 2026-12-28 20:03 UTC · M2-M10 · A second customer after disconnect
 
 Accepted [lw343](evidence/lw343.json.gz) on `718175c0` at the stated scope. [M2-M10](ECONOMY.md#m2-m10--a-second-customer-after-disconnect) joins a real ClassicUO 11g purchase of ten to a fresh resident ten cut with zero clients. Adventurer 4 paid tailor 3 the standing 20g. Three balances, both items, eight tickets and final 66 files matched. A disconnection without a logout, prepared bolt and healthy customers limit the verdict. Both witnessed connections retired. All monitored writers closed and consumers joined. OS-wide ownership remains incomplete. Preserve all stops and lw342.
+
+## 2026-12-28 20:15 UTC · M2-M11 · Which repeat orders could earnings cover
+
+Reconciled all eleven four-profession Umbra prefixes without reopening any worlds. All 264 retail iron units went into charged training. Of 100 later units after a refill in that shop clock, 0–82 could have come from miner stock. The M1 pair instead shows three direct repeat orders covered by prior earned net. 25 of the 26 ingots entered four paid goods. All three orders depend arithmetically on prior full-shelf sales. Closing smith net −27 and +31g before sample recovery. Keep prior stops and unsold goods. [Details](ECONOMY.md#m2-m11--which-repeat-orders-could-earnings-cover).

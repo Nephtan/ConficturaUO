@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [M2-M10](ECONOMY.md#m2-m10--a-second-customer-after-disconnect) The player bought ten bandages. With zero clients the tailor supplied a second customer. Both purchases survived reload. Keep continuing economic performance open.
+**Current checkpoint · 28 December 2026.** [M2-M11](ECONOMY.md#m2-m11--which-repeat-orders-could-earnings-cover) The smith could cover three repeat iron orders out of prior earnings and used 25 of 26 units in sold goods. All three depended on NPC payments into full shelves. Long-term performance remains open.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
