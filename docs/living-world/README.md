@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-38](ECONOMY.md#iron-38--paid-iron-and-the-first-missing-links) One ordinary Umbra period closed with a paid iron chain and verified cold inventory. No earned tool renewal. Both reviewers concur. Lab released. Hold all further starts and keep the original pressure stops.
+**Current checkpoint · 27 December 2026.** [Iron-39](ECONOMY.md#iron-39--equal-cost-training-decisions) Offline lesson candidate checked across five crafts. Jeremy directed two primary skills at 50 or higher for future residents. Admission and gameplay remain held. Existing characters are unchanged.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

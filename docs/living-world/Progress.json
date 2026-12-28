@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-27T23:51:33Z",
-  "resume": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
+  "updated": "2026-12-28T00:13:32Z",
+  "resume": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
+      "next": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
       "reports": [
         "E1",
         "E2",
@@ -402,7 +402,8 @@
         "P14-O",
         "P14-P",
         "Iron-37",
-        "Iron-38"
+        "Iron-38",
+        "Iron-39"
       ]
     },
     {
@@ -794,7 +795,8 @@
         "E30",
         "E31a",
         "E31",
-        "E31b"
+        "E31b",
+        "Iron-39"
       ]
     },
     "earnedPrivateHomes": {
@@ -1282,7 +1284,8 @@
         "P14-O",
         "P14-P",
         "Iron-37",
-        "Iron-38"
+        "Iron-38",
+        "Iron-39"
       ]
     },
     "residentExchange": {
@@ -2333,7 +2336,8 @@
           "Iron-33",
           "Iron-34",
           "Iron-35",
-          "Iron-36"
+          "Iron-36",
+          "Iron-39"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2631,7 +2635,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
+      "next": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -9826,6 +9830,29 @@
       "successor": false,
       "review": "Design and independent review each pass the protected chain and cold custody only. No M1 credit.",
       "labReleased": true,
+      "live": false,
+      "release": false
+    },
+    "Iron-39": {
+      "utc": "2026-12-28T00:13:32Z",
+      "summary": "Equal cost training decisions",
+      "receipts": [
+        "lesson-choices.json"
+      ],
+      "source": "3b22239442b4182c3bbaec9f338d9568a03508f4",
+      "label": "lesson-choice",
+      "offline": true,
+      "recipes": 386,
+      "definitions": 656,
+      "pairedInputs": 95118,
+      "changedGrid": 4348,
+      "focused": 42,
+      "priorSampleGuard": true,
+      "at50OpeningDifferent": 0,
+      "candidateSha": "ede9577e42534da2156be59b4252569d5e7f9767849c8384d38df8c7ae77af84",
+      "review": "pending",
+      "labReleased": true,
+      "adopted": false,
       "live": false,
       "release": false
     }

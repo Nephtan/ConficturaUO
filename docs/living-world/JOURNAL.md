@@ -1799,3 +1799,7 @@ Jeremy reordered the ordinary trial under original P13 and P14. Reserved lw300 o
 ## 2026-12-27 23:51 UTC · Iron-38 · Paid iron and the first missing links
 
 Closed the single ordinary Umbra period under original P13/P14 at ee914f33. All 868 windows clear. Matched G2 and cold custody, 39 assets and 11 work lots. Miner +17g, smith −72g, tailor flat, tinker −67g. 19 ingots replenished 65610 and ten entered a paid peer transaction, followed by a paid shield and a banked dagger. Tinker consumed 12 retail iron and ran out of work starts before the first posting. Corrected the nominal second-window estimate to at most 1.027s after protection. The first offline shelf assertion included neighbouring unrelated snapshots, now reconciled by actual event. Both reviewers passed this observation alone. No M1 renewal. Lab released and enrollment closed.
+
+## 2026-12-28 00:13 UTC · Iron-39 · Equal cost training decisions
+
+Offline only from 3b222394. In lw300, 547 consumed 12 practice ingots, gained two tenths and produced no sample. At effective 25.1 a learnable one-iron spoon improves both projected item chance and passive gain opportunity over the first pen. A smith at 39 illustrates a genuine tradeoff. Tested 95,118 paired inputs across 386 ordinary recipes in all five disciplines. At 50 the two selectors agree in all five opening examples. 542 had no sewing kit. New owner direction for future starts received 18:08 CT. No script adoption, enrollment or lab. See ECONOMY for limits.

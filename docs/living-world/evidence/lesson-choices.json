@@ -1,0 +1,243 @@
+{
+  "alternative": "ede9577e42534da2156be59b4252569d5e7f9767849c8384d38df8c7ae77af84",
+  "disciplines": {
+    "Blacksmithy": {
+      "cases": {
+        "owned": {
+          "blocked": 4636,
+          "changed": 2064,
+          "retained": 9563
+        },
+        "shop": {
+          "blocked": 1,
+          "changed": 175,
+          "retained": 1075
+        }
+      },
+      "changes": {
+        "AssassinSpike -> Dagger": 350,
+        "ChainChest -> ChainHatsuburi": 204,
+        "ChainCoif -> Buckler": 39,
+        "ChainCoif -> RingmailGloves": 198,
+        "ChainLegs -> Bardiche": 37,
+        "ChainLegs -> HeaterShield": 11,
+        "ChainLegs -> RingmailChest": 176,
+        "ElvenSpellblade -> Cutlass": 150,
+        "ElvenSpellblade -> Kryss": 62,
+        "Longsword -> Harpoon": 133,
+        "PlateGloves -> BladedStaff": 15,
+        "PlateGloves -> Longsword": 95,
+        "PlateGloves -> Pike": 25,
+        "PlateGloves -> Pitchforks": 10,
+        "PlateGloves -> Sai": 30,
+        "PlateGloves -> Spear": 10,
+        "PlateGloves -> Tekagi": 45,
+        "PlateGorget -> Broadsword": 64,
+        "PlateHiroSode -> Claymore": 21,
+        "PlateHiroSode -> DoubleBladedStaff": 29,
+        "PlateHiroSode -> WarAxe": 24,
+        "PlateLegs -> PlateSuneate": 28,
+        "RingmailArms -> MetalShield": 114,
+        "RingmailGloves -> Buckler": 25,
+        "RingmailLegs -> MetalKiteShield": 175,
+        "RoyalHelm -> PlateHelm": 74,
+        "ShortSpear -> Hammers": 95
+      },
+      "excluded": {
+        "AddRes": 1,
+        "AddSkill": 1,
+        "input": 5
+      },
+      "ordinary": 121
+    },
+    "BowFletching": {
+      "cases": {
+        "owned": {
+          "blocked": 2503,
+          "changed": 15,
+          "retained": 1235
+        },
+        "shop": {
+          "blocked": 1552,
+          "changed": 15,
+          "retained": 935
+        }
+      },
+      "changes": {
+        "Crossbow -> MagicalShortbow": 30
+      },
+      "excluded": {
+        "SetNeededExpansion": 1,
+        "SetUseAllRes": 2,
+        "duplicate": 1,
+        "input": 2
+      },
+      "ordinary": 8
+    },
+    "Carpentry": {
+      "cases": {
+        "owned": {
+          "blocked": 12567,
+          "changed": 143,
+          "retained": 4804
+        },
+        "shop": {
+          "blocked": 1384,
+          "retained": 1118
+        }
+      },
+      "changes": {
+        "Club -> DartBoardSouthDeed": 70,
+        "WoodenBench -> Nightstand": 73
+      },
+      "excluded": {
+        "AddRes": 2,
+        "AddSkill": 36,
+        "Container": 8,
+        "SetNeededExpansion": 5,
+        "SetUseAllRes": 1,
+        "duplicate": 1,
+        "input": 8
+      },
+      "ordinary": 33
+    },
+    "Tailoring": {
+      "cases": {
+        "owned": {
+          "blocked": 20270,
+          "changed": 1205,
+          "retained": 11051
+        },
+        "shop": {
+          "blocked": 160,
+          "retained": 2342
+        }
+      },
+      "changes": {
+        "Cloak -> HakamaShita": 118,
+        "FancyDress -> JinBaori": 110,
+        "GildedDress -> FormalShirt": 68,
+        "LeatherBoots -> LeatherShorts": 121,
+        "LeatherChest -> LeatherNinjaMitts": 85,
+        "LeatherChest -> LeatherSuneate": 28,
+        "LeatherHiroSode -> LeatherNinjaBelt": 100,
+        "LeatherSoftBoots -> LeatherMempo": 51,
+        "LeatherSuneate -> LeatherNinjaMitts": 25,
+        "LeatherThighBoots -> LeatherLegs": 100,
+        "LoinCloth -> Obi": 41,
+        "Robe -> MaleKimono": 20,
+        "ShortPants -> LoinCloth": 24,
+        "ShortPants -> Obi": 81,
+        "Whips -> Shoes": 139,
+        "WideBrimHat -> Tunic": 94
+      },
+      "excluded": {
+        "AddRes": 8,
+        "Container": 8,
+        "duplicate": 6,
+        "input": 17
+      },
+      "ordinary": 163
+    },
+    "Tinkering": {
+      "cases": {
+        "owned": {
+          "blocked": 6820,
+          "changed": 681,
+          "retained": 6260
+        },
+        "shop": {
+          "blocked": 902,
+          "changed": 50,
+          "retained": 1550
+        }
+      },
+      "changes": {
+        "BolaBall -> WaxingPot": 83,
+        "Gears -> Plate": 50,
+        "Globe -> DovetailSaw": 50,
+        "KeyRing -> Gears": 50,
+        "KeyRing -> Plate": 174,
+        "MapmakersPen -> SpoonLeft": 100,
+        "Scales -> DovetailSaw": 74,
+        "Scales -> Globe": 100,
+        "Scales -> GraveShovel": 25,
+        "Scales -> Pickaxe": 25
+      },
+      "excluded": {
+        "AddRes": 41,
+        "AddSkill": 4,
+        "SetNeededExpansion": 2,
+        "SetUseAllRes": 1,
+        "duplicate": 3,
+        "input": 106
+      },
+      "ordinary": 61
+    }
+  },
+  "focused": {
+    "25": "SpoonLeft/5/1 SpoonLeft/5/1",
+    "25.1": "MapmakersPen/5/1 SpoonLeft/5/1",
+    "25.2": "MapmakersPen/5/1 SpoonLeft/5/1",
+    "30.1": "Hammer/5/1 Hammer/5/1",
+    "37.5": "Hammer/5/1 Hammer/5/1",
+    "49.9": "Hammer/5/1 Hammer/5/1",
+    "50": "Hammer/5/1 Hammer/5/1",
+    "55": "Hammer/5/1 Hammer/5/1",
+    "79.9": "Hammer/5/1 Hammer/5/1",
+    "80": "Lockpick/5/1 Lockpick/5/1",
+    "95": "FlourSifter/15/3 FlourSifter/15/3",
+    "BowFletching/50": "Bow/35/7 Bow/35/7",
+    "BowFletching/board": "Crossbow/35/7 MagicalShortbow/35/7",
+    "Carpentry/50": "Club/25/5 Club/25/5",
+    "Carpentry/board": "BarrelLid/20/4 BarrelLid/20/4",
+    "effective": "MapmakersPen/5/1 SpoonLeft/5/1",
+    "exactBudget": "MapmakersPen/60/1 SpoonLeft/60/1",
+    "full": "- -",
+    "held/last5g": "MapmakersPen/5/0 SpoonLeft/5/0",
+    "legacy": "MapmakersPen/5/1 MapmakersPen/5/1",
+    "lock": "- -",
+    "mixed": "- -",
+    "nearCap": "MapmakersPen/5/1 MapmakersPen/5/1",
+    "noStock": "- -",
+    "overflow": "- -",
+    "owned": "MapmakersPen/5/0 SpoonLeft/5/0",
+    "reserve": "- -",
+    "sample": "MapmakersPen/5/1 MapmakersPen/5/1",
+    "shop/last5g": "MapmakersPen/5/1 SpoonLeft/5/1",
+    "skillCap": "- -",
+    "smith/20": "AssassinSpike/15/3 Dagger/15/3",
+    "smith/39": "AssassinSpike/15/3 AssassinSpike/15/3",
+    "smith/39.1": "AssassinSpike/15/3 AssassinSpike/15/3",
+    "smith/50": "Leafblade/25/5 Leafblade/25/5",
+    "spent": "- -",
+    "tailor/if-equipped-824": "Skirt/30/10 Skirt/30/10",
+    "tailor/if-equipped-9": "- -",
+    "tailor/no-kit": "- -",
+    "tinker/50": "Hammer/5/1 Hammer/5/1",
+    "tooDear": "- -",
+    "unsoldCraft": "MapmakersPen/5/1 SpoonRight/5/1",
+    "wrongCount": "- -"
+  },
+  "lw300": {
+    "charges": 12,
+    "paidIron": 12,
+    "raw": "17f7b6fbd315f16fc3a50359a7c7ff4b95ffb0b38b974808e6881b2e27af0344",
+    "spent": 60,
+    "tailor": {
+      "distinctCounters": 25,
+      "negativeRows": 225,
+      "observedKitLines": 0,
+      "searches": 9
+    },
+    "visibleBaseTenths": [
+      250,
+      251,
+      252
+    ]
+  },
+  "original": "0cc10bf1b2ac257d50e9bb3afbb5ab74ad5820c593919bb131a2e59afff89a3d",
+  "pairCount": 95118,
+  "pairs": "1375714b0d265941259e868180963e0ac1c90a821ca8d14eba0593c2aad84ac0",
+  "projection": "ff1b0b4cab461bda10da32ae9ba58fb3a207ea96aab4cd8bd7622bf3ba9a3cae"
+}

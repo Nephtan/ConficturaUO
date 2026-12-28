@@ -1,0 +1,142 @@
+// Standalone decision fixture. No shard assemblies, world, timers, random or I/O beyond the test vectors.
+// Type names stand for unique products in the projected ordinary catalogue.
+using System;
+using System.Collections.Generic;
+using Type = System.String;
+
+namespace Server.Misc { static class MyServerSettings { public static double SkillGain() { return 0; } } }
+namespace Server.Regions { class Jail {} }
+namespace Server.Factions { static class Faction { public static bool InSkillLoss(Mobile m) { return false; } } }
+static class Core { internal static bool AOS = true; }
+enum SkillLock { Up, Down, Locked }
+class Skill
+{
+    public double Base, Value, Cap, GainFactor = 1;
+    public int BaseFixedPoint { get { return (int)(10 * Base); } }
+    public Skill Info { get { return this; } }
+    public SkillLock Lock = SkillLock.Up;
+}
+class Skills
+{
+    public int Length = 1, Cap = 7000, Total = 4000;
+    public int GetBaseTotal() { return Total; }
+    public Skill Main = new Skill();
+    public Skill this[int i] { get { return Main; } }
+}
+class Mobile
+{
+    public Skills Skills = new Skills();
+    public void CheckSkill(int id, double low, double high) { throw new Exception("rolled during choice"); }
+}
+class ResidentMobile : Mobile
+{
+    public int Backpack, Cash;
+    public ResidentMobile Region { get { return this; } }
+    public bool IsPartOf(System.Type ignored) { return false; }
+}
+class WorkLot { public string Source; }
+class ResidentRecord { public string Unsold; public List<WorkLot> Lots = new List<WorkLot>(); }
+class CraftSkill { public double MinSkill, MaxSkill; public int SkillToMake = 0; }
+class CraftRes { public Type ItemType; public int Amount; }
+class Single<T> where T : new()
+{
+    public int Count = 1;
+    T value = new T();
+    public T GetAt(int i) { if (i != 0) throw new Exception(); return value; }
+}
+class CraftSystem
+{
+    public int MainSkill = 0;
+    public List<CraftItem> Recipes = new List<CraftItem>();
+    public double GetChanceAtMin(CraftItem item) { return item.Floor; }
+}
+class CraftItem
+{
+    public Type ItemType;
+    public double Floor;
+    public Single<CraftSkill> m_arCraftSkill = new Single<CraftSkill>();
+    public Single<CraftSkill> Skills { get { return m_arCraftSkill; } }
+    public Single<CraftRes> Resources = new Single<CraftRes>();
+    // @chance
+}
+class Tool { public CraftSystem CraftSystem; public int UsesRemaining = 1; }
+class Order
+{
+    public Tool Tool;
+    public CraftSystem System;
+    public CraftItem Recipe;
+    public Type Material;
+    public int Short, Outlay, Tools = 0;
+}
+static class ShopOrder { /* @cost */ }
+static class TownTrade { public static int Balance(ResidentMobile m) { return m.Cash; } }
+static class TradeBook
+{
+    public const int TrainingLimit = 60;
+    public static int Reserve(ResidentRecord r) { return 250; }
+}
+static class Projection
+{
+    static HashSet<Type> tools = new HashSet<Type>();
+    static bool WorkTool(Type product) { return tools.Contains(product); }
+    static bool Unsold(ResidentMobile m, ResidentRecord r, Type product) { return r.Unsold == product; }
+    static int InPack(int pack, Type material) { return pack; }
+    static Type Material(Type input) { return input; }
+    static List<CraftItem> Catalogue(CraftSystem system) { return system.Recipes; }
+    // One unmixed, plain input, no alternate materials. The projection starts after Select.
+    static Order Plan(ResidentMobile m, CraftSystem system, int kit, Type name)
+    {
+        CraftItem item = system.Recipes.Find(r => r.ItemType == name);
+        CraftRes res = item.Resources.GetAt(0);
+        bool ok = true;
+        double chance = item.GetSuccessChance(m, res.ItemType, system, false, ref ok);
+        if (!ok || !(chance > 0) || res.Amount < 1) return null;
+        return new Order { System = system, Recipe = item, Material = res.ItemType,
+            Short = Math.Max(0, res.Amount - m.Backpack) };
+    }
+    // @learn
+    // @original
+    // @candidate
+    static string Result(Order value)
+    {
+        return value == null ? "-" : value.Recipe.ItemType + "/" + value.Outlay + "/" + value.Short;
+    }
+
+    static void Main()
+    {
+        System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        CraftSystem system = new CraftSystem();
+        string line;
+        while ((line = Console.ReadLine()) != null)
+        {
+            string[] v = line.Split(' ');
+            if (v[0] == "catalog") { system = new CraftSystem(); continue; }
+            if (v[0] == "item")
+            {
+                CraftItem item = new CraftItem { ItemType = v[1], Floor = double.Parse(v[6]) };
+                item.Resources.GetAt(0).ItemType = v[2];
+                item.Resources.GetAt(0).Amount = int.Parse(v[3]);
+                item.Skills.GetAt(0).MinSkill = double.Parse(v[4]);
+                item.Skills.GetAt(0).MaxSkill = double.Parse(v[5]);
+                system.Recipes.Add(item);
+                if (v[7] == "tool") tools.Add(item.ItemType);
+                continue;
+            }
+            ResidentMobile m = new ResidentMobile { Cash = int.Parse(v[6]), Backpack = int.Parse(v[7]) };
+            ResidentRecord r = new ResidentRecord { Unsold = v[9] };
+            if (v[10] == "sample") r.Lots.Add(new WorkLot { Source = "Sample" });
+            m.Skills.Main.Value = double.Parse(v[1]);
+            m.Skills.Main.Base = double.Parse(v[2]);
+            m.Skills.Main.Cap = double.Parse(v[3]);
+            m.Skills.Main.Lock = v[10] == "lock" ? SkillLock.Locked : SkillLock.Up;
+            if (v[10] == "full") m.Skills.Total = m.Skills.Cap;
+            Core.AOS = v[10] != "legacy";
+            Tool tool = new Tool { CraftSystem = system, UsesRemaining = v[10] == "spent" ? 0 : 1 };
+            Order order = new Order { System = system, Tool = v[10] == "absent" ? null : tool };
+            int available = int.Parse(v[4]), price = int.Parse(v[5]);
+            bool owned = v[8] == "owned";
+            Console.WriteLine(Result(Original(m, r, order, v[0], available, price, owned)) + " " +
+                Result(Lesson(m, r, order, v[0], available, price, owned)));
+        }
+    }
+}
