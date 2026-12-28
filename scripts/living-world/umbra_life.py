@@ -10,6 +10,7 @@ import umbra
 from umbra import require
 import work_first_town
 import seller_trial
+import workshop_trial
 
 TREE = '514feda4d78ed11a21fe2e48ffc94e0a806254b1'
 CATALOG = ['cd7267f56ea120fd802d383c8fbccbb36f6cb3522255c54f13e428dfa6407f62',
@@ -24,9 +25,10 @@ WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
 def options(ref, timing=False, bounded=False, sale=False, native=False):
-    require(not (timing and bounded) and (not sale or bounded) and (not native or sale), 'Different observations')
+    require((not (timing and bounded) or native) and (not sale or bounded) and (not native or sale), 'Different observations')
     label = 'lw312' if native else 'lw311' if sale else 'lw307' if bounded else 'lw306' if timing else 'lw305'
-    return dict(umbra.options(ref), label=label, periods=1 if timing else 2,
+    return dict(umbra.options(ref), label=workshop_trial.LABEL if timing and bounded else label,
+                periods=1 if timing and not bounded else 2,
                 visit_choices=False, visit_supplies=False)
 
 
@@ -52,6 +54,7 @@ def priced_work(lab, meta, env):
 
 def registered_options(meta, ref):
     # Admission, every boot and the saved work cut must use the same registration.
+    workshop_trial.combined(meta)
     trace = seller_trial.registration(meta)
     if 'workBoundary' in meta and trace is None:
         require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
@@ -79,11 +82,11 @@ def verify_inputs(meta, ref):
             import timer_delay
             require(value['Timer.cs'] == timer_delay.ORIGINAL, 'Unknown core')
             value = {**value,'Timer.cs':timer_delay.PINS['Timer']}
-        elif k == 'coreInputs' and 'workBoundary' in meta:
+        if k == 'coreInputs' and 'workBoundary' in meta:
             import work_boundary
-            require(value['Timer.cs'] == meta['workBoundary']['original'] == work_boundary.BASE,
-                    'Unknown source clock')
-            value = {**value,'Timer.cs':work_boundary.PINS['Timer']}
+            require(value['Timer.cs'] == meta['workBoundary']['original'], 'Unknown source clock')
+            pins = work_boundary.TIMED if workshop_trial.combined(meta) else work_boundary.PINS
+            value = {**value,'Timer.cs':pins['Timer']}
         require(json.loads(json.dumps(meta[k])) == seller_trial.expected(trace, k, value), 'Changed pilot ' + k)
 
 
@@ -147,7 +150,7 @@ def limit(meta):
     # An offline accounting result cannot reopen a failed enrollment.
     require('failure' not in meta and 'stop' not in meta and not meta.get('umbra', {}).get('suspect'),
             'Closed enrollment')
-    if 'timerDelay' in meta:
+    if 'timerDelay' in meta and not workshop_trial.combined(meta):
         require('miningCut' not in meta and len(meta['boots']) <= 3 and meta['args']['periods'] == 1,
                 'Only one ordinary work period')
         return 2
@@ -169,17 +172,27 @@ def ready(lab, meta, index, last):
             all(b.get('verified') and b['pair']['sequence'] == b['index'] + 1 for b in meta['boots']),
             'Incomplete history')
     session, files = umbra.STAGED['LWSession'], 6773
+    workshop = workshop_trial.combined(meta)
     if 'timerDelay' in meta:
         import timer_delay
+        import work_boundary
         session, files = timer_delay.PINS['Session'], 6774
-        require(meta['timerDelay']['pins'] == timer_delay.PINS, 'Missing timer witness')
+        timed = dict(timer_delay.PINS, Timer=work_boundary.TIMED['Timer']) if workshop else timer_delay.PINS
+        require(meta['timerDelay']['pins'] == timed, 'Missing timer witness')
     if 'workBoundary' in meta:
         import work_boundary
-        session = work_boundary.PINS['Session']
-        require(meta['workBoundary']['pins'] == work_boundary.PINS and 'timerDelay' not in meta
+        pins = work_boundary.TIMED if workshop else work_boundary.PINS
+        session = pins['Session']
+        require(meta['workBoundary']['pins'] == pins and meta['coreInputs']['Timer.cs'] == pins['Timer']
                 and all(work_boundary.verify(b) == b['workProof'] for b in meta['boots']),
                 'Missing work cut')
     seller = registered_options(meta, umbra.reference())
+    if workshop:
+        require(meta['workshop']['recorded'] == seller['workshop']['observed'] ==
+                lab.sha(lab.safe(lab.stage / workshop_trial.ORDERS)) and
+                all(b.get('timed') and b.get('timingProof') and
+                    ('beforeDequeue' in b['timingProof']) == (b['workSeconds'] == 480) for b in meta['boots']),
+                'Lost workshop or timing witness')
     if seller:
         require(meta['saleWatch']['recorded'] == seller['recorded'] == meta['livelihood']['after']['DailyLife.cs'],
                 'Changed public receipt observation')

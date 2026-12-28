@@ -113,7 +113,13 @@ def install(lab, meta, env):
     meta['probes']['Session'] = lab.sha(path)
     observed = dict(Session=lab.sha(path),QueueAudit=meta['probes']['QueueAudit'],
                     Timer=meta['coreInputs']['Timer.cs'],pull=meta['pullSite']['observed'])
-    require(observed == PINS, 'Probe changed')
+    expected = PINS
+    if 'workBoundary' in meta:
+        import work_boundary
+        import workshop_trial
+        require(workshop_trial.combined(meta), 'Unregistered timer and strict cutoff')
+        expected = dict(PINS, Timer=work_boundary.TIMED['Timer'])
+    require(observed == expected, 'Probe changed')
     meta['timerDelay']['pins'] = observed
     env['LW_DELAY'] = '1'
 

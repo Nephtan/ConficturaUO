@@ -7,6 +7,8 @@ from umbra import one, require
 BASE = '63f7837d56ba37971cd8cacef96797a330dafe774ecfd5e24f1b35f77b33cb05'
 PINS = {'Timer':'b7deeb4b0bf57c63ea2b4964dcb55d6c0405ebd28c3d16ac5a253b733dc63b38',
         'Session':'b39513eed40099df0f4e74970fb550d2721f3ff09a2ea1313a0ba2d13633d81e'}
+TIMED = {'Timer':'a994a4ca35745b47a4cec0bc217633ab1f5ca3912e53e4e71b6d71a24a261bec',
+         'Session':'1e086a47500374badd9ae66e5148342a1e15aa1bf77508eb1f8b0477045e8a54'}
 
 
 def core_text(source):
@@ -71,25 +73,34 @@ def script_text(source, fragment):
 
 
 def core(lab, meta):
+    import timer_delay
+    import workshop_trial
+    timed = workshop_trial.combined(meta)
+    original = timer_delay.PINS['Timer'] if timed else BASE
     path = lab.safe(lab.stage / 'Data/System/Source/Timer.cs')
-    require(lab.sha(path) == BASE and 'timerDelay' not in meta and not meta['args']['queue_audit'],
+    require(lab.sha(path) == original and not meta['args']['queue_audit'],
             'Unexpected timer composition')
     lab.atomic(path, core_text(path.read_text('utf-8-sig')).encode())
-    require(lab.sha(path) == PINS['Timer'], 'Work boundary changed')
-    meta['workBoundary'].update(source=lab.sha(Path(__file__)), original=BASE)
+    require(lab.sha(path) == (TIMED if timed else PINS)['Timer'], 'Work boundary changed')
+    meta['workBoundary'].update(source=lab.sha(Path(__file__)), original=original)
 
 
 def install(lab, meta):
     import umbra
+    import timer_delay
+    import workshop_trial
+    timed = workshop_trial.combined(meta)
+    pins = TIMED if timed else PINS
+    session = timer_delay.PINS['Session'] if timed else umbra.STAGED['LWSession']
     path = lab.safe(lab.stage / lab.SCRIPT / 'LWSession.cs')
     fragment = lab.here / 'WorkBoundary.cs.txt'
-    require(lab.sha(path) == meta['probes']['Session'] == umbra.STAGED['LWSession']
-            and meta['coreInputs']['Timer.cs'] == PINS['Timer']
+    require(lab.sha(path) == meta['probes']['Session'] == session
+            and meta['coreInputs']['Timer.cs'] == pins['Timer']
             and meta['probes']['UmbraGuard'] == umbra.GUARD, 'Missing original safeguards')
     lab.atomic(path, script_text(path.read_text('utf-8-sig'),fragment.read_text('utf-8-sig')).encode())
-    require(lab.sha(path) == PINS['Session'], 'Unexpected work clock')
+    require(lab.sha(path) == pins['Session'], 'Unexpected work clock')
     meta['probes']['Session'] = lab.sha(path)
-    meta['workBoundary'].update(pins=PINS, fragment=lab.sha(fragment))
+    meta['workBoundary'].update(pins=pins, fragment=lab.sha(fragment))
 
 
 def receipt(event, path):

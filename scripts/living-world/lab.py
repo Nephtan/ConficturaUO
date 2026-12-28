@@ -1006,7 +1006,8 @@ def launch(meta, args, env, index, write):
     event["rows"] = rows
     if "timerDelay" in meta:
         import timer_delay
-        event["timingProof"] = timer_delay.verify(event, True)
+        edge = "workshop" in meta and event["workSeconds"] == 480
+        event["timingProof"] = timer_delay.verify(event, True, before_dequeue=edge)
     if "workBoundary" in meta:
         import work_boundary
         event["workProof"] = work_boundary.verify(event)
@@ -1377,6 +1378,9 @@ def main():
     if sys.argv[1:] == ["lw312", "--native-renewal"]:
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, bounded=True, sale=True, native=True)
+    if sys.argv[1:] == ["lw314", "--training-renewal"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

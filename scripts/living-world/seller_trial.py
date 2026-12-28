@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import umbra
+import workshop_trial
 from umbra import require
 
 TREE = '3b083141d480c800ce7b1dd64f8e5e90e7abbab7'
@@ -21,10 +22,13 @@ def registration(meta):
     raw = (folder / 'seller-inputs.json').read_bytes().replace(b'\r\n', b'\n')
     native = 'nativeTown' in meta
     label, tree, study = ('lw312', NATIVE, 'Iron-62') if native else ('lw311', TREE, 'Iron-58')
+    workshop = workshop_trial.combined(meta)
+    if workshop:
+        label, tree, study = workshop_trial.LABEL, workshop_trial.TREE, workshop_trial.STUDY
     require(mark['input'] == PIN == sha256(raw).hexdigest() and meta['args']['label'] == label
             and meta['dataTree'] == tree and meta['workBoundary']['study'] == study
             and meta['workBoundary']['attempt'] == 1 and meta['workBoundary']['seconds'] == 480
-            and meta['livelihood']['authorized'] == 'team-' + study and 'timerDelay' not in meta,
+            and meta['livelihood']['authorized'] == 'team-' + study and ('timerDelay' in meta) == workshop,
             'Unknown seller registration')
     trace = json.loads(raw)
     if native:
@@ -33,6 +37,9 @@ def registration(meta):
                 and not set(meta).intersection(('workPair', 'window', 'nativeGate')), 'Unknown native opening')
         trace['native'] = json.loads(raw)
         trace['files'] = trace['native']['files']
+    if workshop:
+        trace['workshop'] = workshop_trial.manifest(meta)
+        trace['files'].update(trace['workshop']['files'])
     return trace
 
 
@@ -40,8 +47,9 @@ def expected(trace, key, value):
     if trace is None:
         return value
     if key == 'dataTree':
-        return NATIVE if 'native' in trace else TREE
-    for edits in (trace['changes'], trace.get('native', {}).get('changes', {})):
+        return workshop_trial.TREE if 'workshop' in trace else NATIVE if 'native' in trace else TREE
+    for edits in (trace['changes'], trace.get('native', {}).get('changes', {}),
+                  trace.get('workshop', {}).get('changes', {})):
         for field, (before, after) in edits.items():
             if field.startswith(key + '.'):
                 site = field.split('.')[1]

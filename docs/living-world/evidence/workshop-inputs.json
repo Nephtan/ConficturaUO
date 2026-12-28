@@ -1,0 +1,73 @@
+{
+  "changes": {
+    "coldGap.TradeBook": [
+      [
+        "ae33bf95a58018305f344f071ce4d9411881211484183b815461403bd48c58fb",
+        "6f5f7194b936768c7c5a065a98e5498da8a2e48803208b653c1b642a5c3e4d2e"
+      ],
+      [
+        "65f19c14db391041460e919d212578608c7824d096b02203ccf4835c90a703f8",
+        "8b54e40e187c608039c21292281a057b874a65d6cda2519494e2f08dcda35d65"
+      ]
+    ],
+    "continuity.WorkshopOrders": [
+      [
+        "d04256093f801d662eae2e663f217d2d51630774dc0fb66c25011df34289ca84",
+        "f4c49993d8b7f1b76600e8d958742f419298a677d7d1638f980da95bc361b1fd"
+      ],
+      [
+        "251b272ae51180d0cc4bcd3ae857cc5c3391194b3b924d004f3923c5b519ef1f",
+        "650b4913d538960137da70ab86a5bab0274276d1cb22ada668c76b6fc0cef2bc"
+      ]
+    ],
+    "dataTree": [
+      "3bad5f0eac5bd64d15dd3901267e38f50805a8c8",
+      "b885751c3b8ede47cfc11b472c7b621e27d63dd7"
+    ],
+    "flow.WorkshopOrders": [
+      [
+        "1196e941540446a462f89aaa07f539f7b04f7dac7b041e65803bd854e1d9fa8c",
+        "d04256093f801d662eae2e663f217d2d51630774dc0fb66c25011df34289ca84"
+      ],
+      [
+        "38a64a94e3ff60cdcb08ab643a54cdfd80d11537ed844aaa71ea174f3a9e4c0d",
+        "251b272ae51180d0cc4bcd3ae857cc5c3391194b3b924d004f3923c5b519ef1f"
+      ]
+    ],
+    "ironInputs.WorkshopOrders": [
+      [
+        "f4c49993d8b7f1b76600e8d958742f419298a677d7d1638f980da95bc361b1fd",
+        "c7f07a01689b3c01ac26572df35f732b88c503e492af87337a2e36d64920d8d2"
+      ],
+      [
+        "650b4913d538960137da70ab86a5bab0274276d1cb22ada668c76b6fc0cef2bc",
+        "a6e46b54bb3ca12067c8ee7652099844530ab327b039245aa4923f1ef53b2180"
+      ]
+    ],
+    "workFirst.WorkshopOrders": [
+      [
+        "c7f07a01689b3c01ac26572df35f732b88c503e492af87337a2e36d64920d8d2",
+        "20651a38660f589e68b94b8c0f7a174a1a49e400c347abde8cac87de33dd2413"
+      ],
+      [
+        "a6e46b54bb3ca12067c8ee7652099844530ab327b039245aa4923f1ef53b2180",
+        "73ebceeeafeda8b0bcd856a71fd42367d554121c6ee4edc298dec02fb31075d6"
+      ]
+    ],
+    "workFirst.terms": [
+      [
+        "20651a38660f589e68b94b8c0f7a174a1a49e400c347abde8cac87de33dd2413",
+        "00420cd5ba15817e6061fe71b30f609df5fa1d4cec8e2e5147d0955d42478356"
+      ],
+      [
+        "73ebceeeafeda8b0bcd856a71fd42367d554121c6ee4edc298dec02fb31075d6",
+        "11a4294a4c09c8c2962fee1f7a54ed82ca5e87f83a6aabebaa033950b10163e0"
+      ]
+    ]
+  },
+  "files": {
+    "Data/Scripts/Custom/Shardfolk/TradeBook.cs": "8b54e40e187c608039c21292281a057b874a65d6cda2519494e2f08dcda35d65",
+    "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs": "11a4294a4c09c8c2962fee1f7a54ed82ca5e87f83a6aabebaa033950b10163e0"
+  },
+  "observed": "d5f57109b70b36012f63d2f7f28312fd9e2c1813b6cb92c5e10ecc88a1f65dd0"
+}

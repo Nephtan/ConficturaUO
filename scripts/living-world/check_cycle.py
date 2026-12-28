@@ -493,7 +493,8 @@ def follow_miner(data):
     if args["roster"] or "livelihood" in data:
         from umbra_life import registered_options
         from umbra import reference
-        assert "livelihood" in data and "timerDelay" not in data
+        import workshop_trial
+        assert "livelihood" in data and ("timerDelay" not in data or workshop_trial.combined(data))
         registered_options(data, reference())
     assert args["slots"] and args["arch"] == "x86" and args["cpu"] == "dual"
     first = data["boots"][:3]

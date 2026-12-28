@@ -125,6 +125,9 @@ def install(lab, meta, env):
     if "workBoundary" in meta:
         import work_boundary
         work_boundary.install(lab, meta)
+    if "workshop" in meta:
+        import workshop_trial
+        workshop_trial.observe(lab, meta)
     env["LW_OWNER"] = "1"
 
 
@@ -136,7 +139,9 @@ def pin(meta, event, env, seconds):
         last = umbra_life.limit(meta)
         event["openingSkills"] = True
     if "timerDelay" in meta:
-        require(last == 2 and env.get("LW_DELAY") == "1", "Unregistered timer window")
+        import workshop_trial
+        allowed = (3, 5) if workshop_trial.combined(meta) else (2,)
+        require(last in allowed and env.get("LW_DELAY") == "1", "Unregistered timer window")
         event["timed"] = True
     require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
             and seconds == (6 if index == 0 else 8 if index == last else 480) and event["batchSurplus"] == 10
@@ -251,8 +256,11 @@ def seal(parent):
 
 
 def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=False):
+    import workshop_trial
     require(__debug__, "Assertions required")
-    require(not sale or (life and bounded and not timing), "Seller observation requires the strict cutoff")
+    workshop = timing and bounded
+    require(not workshop or (native and sale), "Specific workshop observation only")
+    require(not sale or (life and bounded), "Seller observation requires the strict cutoff")
     require(not native or sale, "Native skill observation requires the seller cutoff")
     original = reference()
     args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded, sale, native)))
@@ -260,14 +268,18 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
     if life:
         meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="99ed3fa7" if timing else "109c1af1")
-    if timing:
+    if workshop:
+        meta["workshop"] = dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__)))
+        meta["timerDelay"] = dict(study=workshop_trial.STUDY, attempt=1)
+    elif timing:
         require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
         meta["timerDelay"] = dict(study="P13-B", attempt=1)
     if bounded:
-        require(life and not timing and args.label == ("lw312" if native else "lw311" if sale else "lw307")
+        label = workshop_trial.LABEL if workshop else "lw312" if native else "lw311" if sale else "lw307"
+        require(life and args.label == label
                 and args.periods == 2,
                 "Unregistered work")
-        study = "Iron-62" if native else "Iron-58" if sale else "Iron-50"
+        study = workshop_trial.STUDY if workshop else "Iron-62" if native else "Iron-58" if sale else "Iron-50"
         meta["livelihood"]["authorized"] = "team-" + study
         meta["workBoundary"] = dict(study=study, attempt=1, seconds=480)
         if sale:
