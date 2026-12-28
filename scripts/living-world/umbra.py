@@ -262,7 +262,7 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
     import workshop_trial
     require(__debug__, "Assertions required")
     workshop = timing and bounded
-    readers = (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL)
+    readers = (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL, workshop_trial.REPLICA_LABEL)
     require(cycle is False or ((cycle is True or cycle in readers) and life and workshop),
             "Unregistered return")
     require(not workshop or (native and sale), "Specific workshop observation only")
@@ -281,8 +281,10 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
             meta["marketCycle"] = dict(plan=market_cycle.plan())
             if cycle in readers:
                 meta["rollingReader"] = lab.sha(lab.here / "work_window.py")
-            if cycle == workshop_trial.EVIDENCE_LABEL:
+            if cycle in (workshop_trial.EVIDENCE_LABEL, workshop_trial.REPLICA_LABEL):
                 meta["deadlineObserver"] = lab.sha(lab.here / "deadline_evidence.py")
+            if cycle == workshop_trial.REPLICA_LABEL:
+                meta["replicationOf"] = workshop_trial.FIRST_LIFE
         workshop_label, workshop_study = workshop_trial.registration(meta)
         meta["workshop"] = dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__)))
         meta["timerDelay"] = dict(study=workshop_study, attempt=1)
@@ -325,6 +327,9 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
                 previous = close = orders = image = None
                 index, last = 0, life.limit(meta) if life else 2
                 while index <= last:
+                    if "replicationOf" in meta:
+                        import workshop_trial
+                        workshop_trial.same_candidate(meta)
                     if index:
                         lab.continuation_room(used)
                         require(lab.verify_pair() == previous and seal(parent) == study["admission"],

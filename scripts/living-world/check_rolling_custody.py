@@ -27,7 +27,7 @@ def stage(label):
     seller = life.registered_options(d, umbra.reference())
     d["workshop"]["recorded"] = seller["workshop"]["observed"]
     d["saleWatch"]["recorded"] = seller["recorded"]
-    if label == study.EVIDENCE_LABEL:
+    if label in (study.EVIDENCE_LABEL, study.REPLICA_LABEL):
         import deadline_evidence
         from check_work_timing import assembly
         assembly(d)
@@ -177,12 +177,43 @@ def preflight(label="lw318"):
         bad["boots"][index]["verified"] = False
         rejects(life.ready, fs, bad, 5, 5)
     print("Synthetic G1-G5, two partial folds, fourth work and 8s read-only registration. Nine refusals.")
-    if label == study.EVIDENCE_LABEL:
+    if label in (study.EVIDENCE_LABEL, study.REPLICA_LABEL):
         rejects(life.ready, fs, dict(d, deadlineObserver="other"), 5, 5)
         rejects(life.ready, fs, {k:v for k,v in d.items() if k!="deadlineObserver"}, 5, 5)
         rejects(life.ready, fs, dict(d, workBoundary=dict(d["workBoundary"],pins=work_boundary.TIMED)), 5, 5)
         rejects(life.ready, fs, dict(d, args=dict(d["args"], label="lw318")), 5, 5)
         print("Wrong or absent observer, prior pins and spent label refused.")
+    if label == study.REPLICA_LABEL:
+        rejects(life.ready, fs, dict(d, replicationOf="other"), 5, 5)
+        rejects(life.ready, fs, {k:v for k,v in d.items() if k!="replicationOf"}, 5, 5)
+        rejects(life.ready, fs, dict(d, args=dict(d["args"], label=study.EVIDENCE_LABEL)), 5, 5)
+        print("Unbound, wrong reference or original admission refused.")
+
+
+def independent():
+    """Only exercise the new registration. No world or saved image is used."""
+    import gzip
+    import hashlib
+    import json
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw319.json.gz").read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == study.FIRST_LIFE
+    original = json.loads(raw)
+    assert original["success"] and study.registration(original) == (study.EVIDENCE_LABEL, study.EVIDENCE_STUDY)
+    assert study.candidate(original) == study.FROZEN
+    rejects(study.same_candidate, original)
+    # Use only the old input manifest and new synthetic driver tags for comparison.
+    args, new = umbra.enrollment(lab, life, True, True, True, True, study.REPLICA_LABEL)
+    assert new["boots"] == [] and not new["success"] and not args.reuse_register
+    d = dict(original, **new)
+    d["livelihood"] = {**original["livelihood"], **new["livelihood"]}
+    study.same_candidate(d)
+    for key in ("register", "dataTree", "input", "hostProfile", "probes", "coreInputs"):
+        rejects(study.same_candidate, dict(d, **{key:"different"}))
+    rejects(study.same_candidate, dict(d, registryProof=dict(d["registryProof"], inputs="different")))
+    rejects(study.same_candidate, dict(d, args=dict(d["args"], people=5)))
+    rejects(study.same_candidate, dict(d, livelihood=dict(d["livelihood"], prices={})))
+    print("Independent input identity", study.FROZEN, "prior run and nine changed inputs refused")
+    preflight(study.REPLICA_LABEL)
 
 
 if __name__ == "__main__":

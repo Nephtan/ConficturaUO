@@ -15,6 +15,10 @@ COLD_LABEL = "lw318"
 COLD_STUDY = "Iron-72"
 EVIDENCE_LABEL = "lw319"
 EVIDENCE_STUDY = "Iron-75"
+REPLICA_LABEL = "lw320"
+REPLICA_STUDY = "Iron-77"
+FIRST_LIFE = "b4e09914ded0652c21dd6a97aa7b578d43902f44aee37ca10cf75a78a3ffa82d"
+FROZEN = "4d6bded61936e41fcbee7a1912bf55c5f951e04654491095d6b5dfcd9f940610"
 OBSERVER = "8935bfab3b9629e02cfe840366aae85ef3c98f33bcaaed89e63c774ecb0deb58"
 READER = "6e9b224a968b3c66a8b4556f301e020b1e67ce45df81163b42c30ed54dcafc93"
 PIN = "ad0f77a1f3d4a32c18f1cc50dc6a3f5658040bfccaea0751561f58450c219187"
@@ -22,6 +26,9 @@ ORDERS = "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs"
 
 
 def registration(meta):
+    if "replicationOf" in meta:
+        require("deadlineObserver" in meta and meta["replicationOf"] == FIRST_LIFE,
+                "Unregistered independent life")
     if "deadlineObserver" in meta:
         require("rollingReader" in meta and meta["deadlineObserver"] == OBSERVER,
                 "Unregistered deadline observer")
@@ -31,6 +38,8 @@ def registration(meta):
         import market_cycle
         require(meta["marketCycle"]["plan"] == market_cycle.plan(), "Different market return")
         if "deadlineObserver" in meta:
+            if "replicationOf" in meta:
+                return REPLICA_LABEL, REPLICA_STUDY
             return EVIDENCE_LABEL, EVIDENCE_STUDY
         if "rollingReader" in meta:
             return COLD_LABEL, COLD_STUDY
@@ -40,7 +49,8 @@ def registration(meta):
 
 def combined(meta):
     if "workshop" not in meta:
-        require(not {"marketCycle", "rollingReader", "deadlineObserver"}.intersection(meta), "Unbound market return")
+        require(not {"marketCycle", "rollingReader", "deadlineObserver", "replicationOf"}.intersection(meta),
+                "Unbound market return")
         require("timerDelay" not in meta or "workBoundary" not in meta, "Unregistered combined observer")
         return False
     label, study = registration(meta)
@@ -51,6 +61,25 @@ def combined(meta):
             and all(meta[k].get("study") == study and meta[k].get("attempt") == 1 for k in ("workBoundary","timerDelay")),
             "Unregistered combined observer")
     return True
+
+
+def candidate(meta):
+    # Compare gameplay, fixture and composed sources. Exclude run IDs, build timestamps
+    # and recorder results. The new driver may only register a separate admission.
+    fields = umbra.LOCK + ("nativeTown", "configuration", "config", "dependencies", "hostProfile",
+                           "input", "register", "rollingReader", "deadlineObserver")
+    frozen = {k: meta[k] for k in fields}
+    frozen["args"] = {k: v for k, v in meta["args"].items() if k != "label"}
+    frozen["registry"] = {k: meta["registryProof"][k] for k in ("files", "inputs", "driver")}
+    frozen["livelihood"] = {k: meta["livelihood"][k] for k in ("after", "prices", "reference", "witness")}
+    frozen["plan"] = meta["marketCycle"]["plan"]
+    normalized = json.loads(json.dumps(frozen))
+    return hashlib.sha256(json.dumps(normalized, sort_keys=True).encode("ascii")).hexdigest()
+
+
+def same_candidate(meta):
+    require(combined(meta) and registration(meta) == (REPLICA_LABEL, REPLICA_STUDY)
+            and candidate(meta) == FROZEN, "Changed ordinary replication inputs")
 
 
 def check_reader(lab, meta):

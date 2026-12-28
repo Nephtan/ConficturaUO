@@ -42,7 +42,10 @@ def market_inputs(d):
     assert d["registryProof"]["files"] == 6774 and len(d["coreInputs"]) == 123
     inputs = "06faa2b3e13e86447471aa0aa7fae6feffdf6e3a98fa214a157eacaa9d47e57f"
     if "deadlineObserver" in d:
-        assert d["args"]["label"] == workshop_trial.EVIDENCE_LABEL
+        if "replicationOf" in d:
+            workshop_trial.same_candidate(d)
+        else:
+            assert d["args"]["label"] == workshop_trial.EVIDENCE_LABEL
         inputs = "19e258902e7c7fb44b799dcfc565074e78dbeccdcb118321ef61c73df8b0306a"
         assert d["register"] == "525148683f364b66711bd6753dd1e5290e12c67c30d822c24de73c1d2b5a553b"
     assert d["registryProof"]["inputs"] == inputs

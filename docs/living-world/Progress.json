@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T13:02:42Z",
-  "resume": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
+  "updated": "2026-12-28T13:10:26Z",
+  "resume": "M1 is 1/2 for this candidate. Check lw320 and exclusive lab first. If unspent, only the independent Iron-77 admission. If spent, reconcile that life, including every stop, and close this pair. No launch from old saves, extension, substitution or third start.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
+      "next": "M1 is 1/2 for this candidate. Check lw320 and exclusive lab first. If unspent, only the independent Iron-77 admission. If spent, reconcile that life, including every stop, and close this pair. No launch from old saves, extension, substitution or third start.",
       "reports": [
         "E1",
         "E2",
@@ -450,7 +450,8 @@
         "Iron-73",
         "Iron-74",
         "Iron-75",
-        "Iron-76"
+        "Iron-76",
+        "Iron-77"
       ]
     },
     {
@@ -893,7 +894,8 @@
         "Iron-73",
         "Iron-74",
         "Iron-75",
-        "Iron-76"
+        "Iron-76",
+        "Iron-77"
       ]
     },
     "earnedPrivateHomes": {
@@ -1430,7 +1432,8 @@
         "Iron-73",
         "Iron-74",
         "Iron-75",
-        "Iron-76"
+        "Iron-76",
+        "Iron-77"
       ]
     },
     "residentExchange": {
@@ -1567,7 +1570,8 @@
         "Iron-73",
         "Iron-74",
         "Iron-75",
-        "Iron-76"
+        "Iron-76",
+        "Iron-77"
       ]
     },
     "residentHomeVendors": {
@@ -2563,7 +2567,8 @@
           "Iron-73",
           "Iron-74",
           "Iron-75",
-          "Iron-76"
+          "Iron-76",
+          "Iron-77"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2595,7 +2600,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
+          "nextEnrollment": "M1 is 1/2 for this candidate. Check lw320 and exclusive lab first. If unspent, only the independent Iron-77 admission. If spent, reconcile that life, including every stop, and close this pair. No launch from old saves, extension, substitution or third start.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2949,7 +2954,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
+      "next": "M1 is 1/2 for this candidate. Check lw320 and exclusive lab first. If unspent, only the independent Iron-77 admission. If spent, reconcile that life, including every stop, and close this pair. No launch from old saves, extension, substitution or third start.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3414,7 +3419,7 @@
         },
         "registration": "M1-68"
       },
-      "currentRenewals": 0,
+      "currentRenewals": 1,
       "renewal68": {
         "ids": [
           "lw235",
@@ -3939,6 +3944,26 @@
         "study": "M1-123",
         "pass": "Paid ordinary stack with independently traced new and old quantities. Single gross, no speculative attribution. Preserve all other proof and distinct worlds.",
         "historicalScoreUnchanged": true
+      },
+      "currentSeries": {
+        "scope": "ordinary x86 four-profession staged pilot",
+        "candidate": "4d6bded61936e41fcbee7a1912bf55c5f951e04654491095d6b5dfcd9f940610",
+        "first": "lw319",
+        "firstReviews": [
+          "design",
+          "research"
+        ],
+        "second": "lw320",
+        "registration": "Iron-77",
+        "confirmed": 1,
+        "required": 2,
+        "historicalPooling": false,
+        "adopted": false,
+        "priorIncomplete": [
+          "lw314",
+          "lw317",
+          "lw318"
+        ]
       }
     },
     "startingSkills": {
@@ -11839,7 +11864,30 @@
       },
       "witnesses": 1,
       "required": 2,
-      "verdict": "provisional pending team review",
+      "verdict": "Both independent two-pass reviews accepted one staged ordinary renewal",
+      "adopted": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-77": {
+      "utc": "2026-12-28T13:10:26Z",
+      "summary": "Independent confirmation on the frozen candidate",
+      "receipts": [],
+      "registration": "lw320",
+      "replicates": "lw319",
+      "candidate": "4d6bded61936e41fcbee7a1912bf55c5f951e04654491095d6b5dfcd9f940610",
+      "sourceRaw": "b4e09914ded0652c21dd6a97aa7b578d43902f44aee37ca10cf75a78a3ffa82d",
+      "teamReviews": [
+        "design pass",
+        "independent research pass"
+      ],
+      "witnesses": 1,
+      "required": 2,
+      "enrollments": 1,
+      "extension": "productive unfinished G3 only",
+      "clockShift": false,
+      "oldSeriesClosed": true,
+      "repeatOnFailure": false,
       "adopted": false,
       "live": false,
       "release": false

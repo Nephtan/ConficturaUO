@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-76](ECONOMY.md#iron-76--one-earned-mining-renewal-through-cold-custody) One ordinary miner funded, used and sold output from his replacement. Six peer purchases reached production. One witness pending review. Series closed. No new start or adoption.
+**Current checkpoint · 28 December 2026.** [Iron-77](ECONOMY.md#iron-77--independent-confirmation-on-the-frozen-candidate) Both independent reviews accept one ordinary renewal. Only one new independent registration on the same frozen behavior. No reroll or policy change.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

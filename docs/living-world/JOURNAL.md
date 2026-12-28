@@ -1983,3 +1983,7 @@ Both reviews applied. Ten invalid refusal records and six equal-count substituti
 ## 2026-12-28 13:02 UTC · Iron-76 · One earned mining renewal through cold custody
 
 Closed [lw319](ECONOMY.md#iron-76--one-earned-mining-renewal-through-cold-custody) on d1775e87. Original guards clear. Miner 521 broke the 12g shovel, earned 56g net before the 22g pick, sold mixed ten and wholly new six, closed +50 with 35 uses, two full ore and one fragment. Smith 530 consumed all 49 paid units over six protected purchases. 104 tickets, 43 archived, 61 active, all 66 files and cold custody matched. One ordinary life on staged behavior. No second witness, general profitability, deployment or new enrollment. Independent reviews requested. Offline register and output-column assertions corrected without replaying a world. Lab released.
+
+## 2026-12-28 13:10 UTC · Iron-77 · Independent confirmation on the frozen candidate
+
+Both reviewers accept lw319 as one ordinary witness, [Iron-77](ECONOMY.md#iron-77--independent-confirmation-on-the-frozen-candidate). Distinct replication only on identical composed inputs, cohort and clocks. Preserve all prior stops and unsuccessful starts. One attempt with no extension or retry. Offline registration, changed input and history controls passed.

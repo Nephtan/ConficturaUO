@@ -30,7 +30,7 @@ def options(ref, timing=False, bounded=False, sale=False, native=False, cycle=Fa
     require(not cycle or (timing and bounded and native), 'Unbound return')
     if timing and bounded:
         label = workshop_trial.RETURN_LABEL if cycle else workshop_trial.LABEL
-        if cycle in (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL):
+        if cycle in (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL, workshop_trial.REPLICA_LABEL):
             label = cycle
     return dict(umbra.options(ref), label=label,
                 periods=1 if timing and not bounded else 2,

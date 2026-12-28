@@ -1393,6 +1393,10 @@ def main():
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True,
                          cycle="lw319")
+    if sys.argv[1:] == ["lw320", "--independent-miner"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True,
+                         cycle="lw320")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")
