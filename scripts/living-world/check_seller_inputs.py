@@ -83,8 +83,10 @@ def compute():
                      'saleWatch.input', 'dataTree', 'livelihood.prices', 'probes.Town', 'coreInputs.Timer.cs',
                      'workFirst.DailyLife', 'workFirst.veto', 'tradeAudit.BaseVendor', 'deferSale.StreetOffers'):
             altered = deepcopy(meta)
-            parts = path.split('.')
-            (altered[parts[0]] if len(parts) == 2 else altered)[parts[-1]] = 'unexpected'
+            parts = path.split('.', 1)
+            target = altered[parts[0]] if len(parts) == 2 else altered
+            assert parts[-1] in target, path
+            target[parts[-1]] = 'unexpected'
             try:
                 life.verify_inputs(altered,ref)
             except RuntimeError:
