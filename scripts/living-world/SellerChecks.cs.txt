@@ -75,7 +75,8 @@ namespace ConficturaLab
             bool timber = name == "SellerTimber", empty = name == "SellerEmpty";
             bool decline = name == "SellerShort", player = name == "SellerPlayer" || timber || decline;
             bool interrupt = name == "SellerInterrupt", rest = name == "SellerRest";
-            bool expires = name == "SellerExpiry", withdraw = name == "SellerWithdraw";
+            bool changed = name == "SellerChangedBirth";
+            bool expires = name == "SellerExpiry" || changed, withdraw = name == "SellerWithdraw";
             ResidentMobile seller, smith = null;
             Item stock = timber ? (Item)new Log(10) : new IronIngot(10);
             OreShop shop = timber ? TimberSupply((Log)stock, out seller) :
@@ -111,6 +112,11 @@ namespace ConficturaLab
             };
             int prior = a.Transactions.Count;
             long amount = TownTrade.Balance(seller);
+            // The private stock fingerprint includes MadeUtc. Age the history before
+            // publishing and move only the two copies of the public opening afterward.
+            TimeSpan age = TimeSpan.FromMilliseconds(300021);
+            if (expires && !changed)
+                Earlier(a, age + TimeSpan.FromSeconds(1));
             Drive(seller, delegate { return ResidentEconomy.Registered(seller) != null ||
                 a.Transactions.Count != prior || completed != 0; });
             ResidentEconomy.StreetOffer ask = ResidentEconomy.Registered(seller);
@@ -135,10 +141,18 @@ namespace ConficturaLab
             {
                 if (expires)
                 {
-                    TimeSpan age = TimeSpan.FromMilliseconds(300021);
-                    Earlier(a, age);
+                    string posted = DeferredSale.Stock(seller, a);
+                    if (changed)
+                        Earlier(a, age);
                     MoveOpening(ask, ask.Opened - age);
-                    Check(ResidentEconomy.OpenOffer(seller, DateTime.UtcNow) == null && Saw("expiry") &&
+                    bool same = posted == DeferredSale.Stock(seller, a);
+                    bool present = ask.Current(ask.Expires.AddTicks(-1));
+                    bool closed = ResidentEconomy.OpenOffer(seller, DateTime.UtcNow) == null;
+                    bool dated = a.Lots.TrueForAll(l => l.MadeUtc <= ask.Opened.Ticks) &&
+                        a.Transactions.TrueForAll(t => t.CreatedUtc <= ask.Opened.Ticks);
+                    Console.WriteLine("expiry same={0} dated={1} present={2} closed={3} recognized={4} goods={5} cash={6}",
+                        same, dated, present, closed, Saw("expiry"), stock.Parent == seller.Backpack, TownTrade.Balance(seller));
+                    Check(same != changed && dated && present && closed && Saw("expiry") == same &&
                         stock.Parent == seller.Backpack && a.Transactions.Count == prior, "expiry with custody");
                 }
                 else

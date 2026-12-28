@@ -196,7 +196,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             meta["paidUnit"] = {"TermsChecks": True}
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first", "seller-return")
+        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first",
+                         "seller-return", "seller-expiry")
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
                             "mixed-return", "mixed-work") + demand_suites:
             import delivery
@@ -224,12 +225,14 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             if inputs_check == "work-first":
                 import work_first
                 meta["cases"] = work_first.controls(lab, meta, files, inputs)
-            if inputs_check == "seller-return":
+            if inputs_check in ("seller-return", "seller-expiry"):
                 import work_first
                 work_first.install(lab, meta)
                 files.append(lab.stage / lab.SCRIPT / "LWWorkFirst.cs")
                 meta["cases"] = ["SellerPrior", "SellerPaid", "SellerRest", "SellerInterrupt", "SellerExpiry",
                                  "SellerWithdraw", "SellerEmpty", "SellerPlayer", "SellerTimber", "SellerShort"]
+                if inputs_check == "seller-expiry":
+                    meta["cases"] = ["SellerChangedBirth", "SellerExpiry"]
                 meta["workFirst"]["enabled"] = {case: True for case in meta["cases"]}
                 # Withhold only the new acknowledgement for the historical comparison.
                 # No substitution in the inventory, decision, skill roll or payment path.

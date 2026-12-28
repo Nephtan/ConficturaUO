@@ -50,7 +50,7 @@ with lab.exclusive():
             choices = ("--delivery", "--replacement", "--work-return", "--work-rest", "--cold-service",
                        "--mixed-return", "--mixed-work", "--local-demand", "--local-compat",
                        "--terms-before", "--terms-after", "--whole-debit", "--market-return", "--work-first",
-                       "--seller-return")
+                       "--seller-return", "--seller-expiry")
             if len(sys.argv) > 1 and sys.argv[1] in choices + (
                     "--workshop", "--h28", "--work-options", "--work-trial", "--work-flow", "--dialogue",
                     "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls"):
