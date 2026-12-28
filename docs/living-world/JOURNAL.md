@@ -1869,3 +1869,7 @@ Closed lw306 at 3e954133. All 878 original windows clear, 238 still queued at sa
 ## 2026-12-28 03:21 UTC · P13-D · Enforce the gameplay deadline before dispatch
 
 Both reviews accepted P13-C with the late tail excluded. Disposable deadline compiled in isolation. Equality and 23 adverse controls passed. Both clock alignments disallow dispatch 174294. No enrollment or guard change.
+
+## 2026-12-28 03:24 UTC · Iron-50 · Does a customer buy again after using the first lot
+
+Register one team-owned cross-save observation. Separate the next purchase after actual consumption from inventory reappearance. Preserve all prior results, original stops and one ordinary life. No new timing series.

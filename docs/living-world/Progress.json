@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T03:21:39Z",
-  "resume": "P13-D is offline only. The open MVP question is a customer returning after consuming a paid lot and a productive miner recovering from tool loss. One separately registered bounded livelihood investigation may use the strict work cutoff. No lw305/306 restart, repeated timing study or safety exception.",
+  "updated": "2026-12-28T03:24:20Z",
+  "resume": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "P13-D is offline only. The open MVP question is a customer returning after consuming a paid lot and a productive miner recovering from tool loss. One separately registered bounded livelihood investigation may use the strict work cutoff. No lw305/306 restart, repeated timing study or safety exception.",
+      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
       "reports": [
         "E1",
         "E2",
@@ -422,7 +422,8 @@
         "P13-A",
         "P13-B",
         "P13-C",
-        "P13-D"
+        "P13-D",
+        "Iron-50"
       ]
     },
     {
@@ -552,7 +553,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P13-D is offline only. The open MVP question is a customer returning after consuming a paid lot and a productive miner recovering from tool loss. One separately registered bounded livelihood investigation may use the strict work cutoff. No lw305/306 restart, repeated timing study or safety exception.",
+      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
       "reports": [
         "L1",
         "E2",
@@ -588,7 +589,8 @@
         "P13-A",
         "P13-B",
         "P13-C",
-        "P13-D"
+        "P13-D",
+        "Iron-50"
       ]
     }
   ],
@@ -840,7 +842,8 @@
         "Iron-46",
         "Iron-47",
         "Iron-48",
-        "Iron-49"
+        "Iron-49",
+        "Iron-50"
       ]
     },
     "earnedPrivateHomes": {
@@ -1348,7 +1351,8 @@
         "P13-A",
         "P13-B",
         "P13-C",
-        "P13-D"
+        "P13-D",
+        "Iron-50"
       ]
     },
     "residentExchange": {
@@ -2431,7 +2435,8 @@
           "P13-A",
           "P13-B",
           "P13-C",
-          "P13-D"
+          "P13-D",
+          "Iron-50"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2463,7 +2468,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "P13-D is offline only. The open MVP question is a customer returning after consuming a paid lot and a productive miner recovering from tool loss. One separately registered bounded livelihood investigation may use the strict work cutoff. No lw305/306 restart, repeated timing study or safety exception.",
+          "nextEnrollment": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2817,7 +2822,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "P13-D is offline only. The open MVP question is a customer returning after consuming a paid lot and a productive miner recovering from tool loss. One separately registered bounded livelihood investigation may use the strict work cutoff. No lw305/306 restart, repeated timing study or safety exception.",
+      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10589,6 +10594,40 @@
       "originalGuards": true,
       "activation": false,
       "starts": 0,
+      "live": false,
+      "release": false
+    },
+    "Iron-50": {
+      "utc": "2026-12-28T03:24:20Z",
+      "summary": "Does a customer buy again after using the first lot",
+      "receipts": [],
+      "test": "lw307",
+      "question": "repeat commercial demand and earned use across genuine cold boundaries",
+      "startLimit": 1,
+      "origin": "team-owned ordinary engineering scope 2026-12-27 20:37 CT",
+      "prior": "81dfffd4",
+      "preparation": false,
+      "timingStudy": false,
+      "town": "Umbra",
+      "crew": [
+        "miner",
+        "blacksmith",
+        "tailor",
+        "tinker"
+      ],
+      "workSeconds": [
+        480,
+        480
+      ],
+      "conditionalExtra": [
+        480,
+        480
+      ],
+      "condition": "productive verified paid work with ore and unfinished renewal on original G3 rule",
+      "cold": 8,
+      "strictCut": true,
+      "originalPressure": true,
+      "additionalRuns": 0,
       "live": false,
       "release": false
     }

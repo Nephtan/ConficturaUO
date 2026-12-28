@@ -122,6 +122,9 @@ def install(lab, meta, env):
     if "timerDelay" in meta:
         import timer_delay
         timer_delay.install(lab, meta, env)
+    if "workBoundary" in meta:
+        import work_boundary
+        work_boundary.install(lab, meta)
     env["LW_OWNER"] = "1"
 
 
@@ -247,10 +250,10 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def run(lab, life=None, timing=False):
+def run(lab, life=None, timing=False, bounded=False):
     require(__debug__, "Assertions required")
     original = reference()
-    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing)))
+    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded)))
     lab.preflight()
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
@@ -263,6 +266,10 @@ def run(lab, life=None, timing=False):
     if timing:
         require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
         meta["timerDelay"] = dict(study="P13-B", attempt=1)
+    if bounded:
+        require(life and not timing and args.label == "lw307" and args.periods == 2, "Unregistered work")
+        meta["livelihood"]["authorized"] = "team-Iron-50"
+        meta["workBoundary"] = dict(study="Iron-50", attempt=1, seconds=480)
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         parent = None
@@ -285,6 +292,8 @@ def run(lab, life=None, timing=False):
                             require(study.get("workClean") and len(image) == 66, "No cold authority")
                     if life:
                         life.ready(lab, meta, index, last)
+                    if bounded and index:
+                        study.setdefault("beforeLoad", []).append(sorted(image.values()))
                     lab.launch(meta, args, env, index, index < last)
                     boot = meta["boots"][-1]
                     boot["verified"] = evidence(lab, boot)
@@ -326,6 +335,9 @@ def run(lab, life=None, timing=False):
                         require(lab.verify_pair() == previous and stage_files(lab) == image,
                                 "Cold verification wrote data")
                         study["coldFiles"] = len(image)
+                        if bounded:
+                            study["finalHashes"] = sorted(stage_files(lab).values())
+                            require(study["finalHashes"] == sorted(image.values()), "Changed cold image")
                     index += 1
                 meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
             except Exception as ex:
@@ -343,6 +355,8 @@ def run(lab, life=None, timing=False):
                         study["unchangedOnDisk"] = actual == parent.hashes
                         if life and image is not None:
                             study["unchangedLastImage"] = actual == image
+                        if bounded:
+                            study["finalHashes"] = sorted(actual.values())
                 lab.diagnostics()
                 raise
             finally:

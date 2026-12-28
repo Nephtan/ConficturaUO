@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [P13-D](ECONOMY.md#p13-d--enforce-the-gameplay-deadline-before-dispatch) Disposable callback cutoff compiled and passed offline controls. Preserve the actual late lw306 evidence. Return to repeat demand and earned replacement under all original limits.
+**Current checkpoint · 27 December 2026.** [Iron-50](ECONOMY.md#iron-50--does-a-customer-buy-again-after-using-the-first-lot) One longitudinal observation of customer return and earned tool renewal across clean saves. Strict active cutoff and all original guards. Do not restart any spent observation.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

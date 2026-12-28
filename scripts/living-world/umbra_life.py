@@ -1,4 +1,4 @@
-"""Approved skills and pricing for lw305 and its separately bounded timing observation."""
+"""Approved Umbra work candidate and separate single-admission registrations."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,13 +22,16 @@ COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cf
 WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
-def options(ref, timing=False):
-    return dict(umbra.options(ref), label='lw306' if timing else 'lw305', periods=1 if timing else 2,
+def options(ref, timing=False, bounded=False):
+    require(not (timing and bounded), 'Different observations')
+    label = 'lw307' if bounded else 'lw306' if timing else 'lw305'
+    return dict(umbra.options(ref), label=label, periods=1 if timing else 2,
                 visit_choices=False, visit_supplies=False)
 
 
 def priced_work(lab, meta, env):
-    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta) and meta['head'] == meta['source']
+    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta, 'workBoundary' in meta)
+            and meta['head'] == meta['source']
             and meta['dataTree'] == TREE and not meta['edits']
             and meta['tinkerCatalog'] == meta['armorerCatalog'] == CATALOG[0]
             and meta['tradeAudit']['ShopCatalog'] == CATALOG
@@ -46,7 +49,8 @@ def priced_work(lab, meta, env):
 
 
 def verify_inputs(meta, ref):
-    require(meta['args'] == options(ref, 'timerDelay' in meta) and meta['source'] == meta['head'] and not meta['edits']
+    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta)
+            and meta['source'] == meta['head'] and not meta['edits']
             and meta['livelihood']['prices'] == PRICE, 'Unregistered worker')
     # Pin all earlier staged transformations. Only the approved pricing changes affect this prefix.
     for k in umbra.LOCK:
@@ -61,6 +65,11 @@ def verify_inputs(meta, ref):
             import timer_delay
             require(value['Timer.cs'] == timer_delay.ORIGINAL, 'Unknown core')
             value = {**value,'Timer.cs':timer_delay.PINS['Timer']}
+        elif k == 'coreInputs' and 'workBoundary' in meta:
+            import work_boundary
+            require(value['Timer.cs'] == meta['workBoundary']['original'] == work_boundary.BASE,
+                    'Unknown source clock')
+            value = {**value,'Timer.cs':work_boundary.PINS['Timer']}
         require(json.loads(json.dumps(meta[k])) == value, 'Changed pilot ' + k)
 
 
@@ -131,6 +140,13 @@ def ready(lab, meta, index, last):
         import timer_delay
         session, files = timer_delay.PINS['Session'], 6774
         require(meta['timerDelay']['pins'] == timer_delay.PINS, 'Missing timer witness')
+    if 'workBoundary' in meta:
+        import work_boundary
+        session = work_boundary.PINS['Session']
+        require(meta['workBoundary']['pins'] == work_boundary.PINS and 'timerDelay' not in meta
+                and meta['args'] == options(umbra.reference(), bounded=True)
+                and all(work_boundary.verify(b) == b['workProof'] for b in meta['boots']),
+                'Missing work cut')
     require(meta['registryProof']['files'] == files and meta['livelihood']['after'] ==
             {k: lab.sha(lab.safe(path)) for k, path in inputs(lab, lab.stage).items()},
             'Opening input changed')
@@ -170,10 +186,18 @@ def check_skills(boot, prior):
 def closed(meta, image):
     boot = meta['boots'][-1]
     boot['imageDigest'] = sha256(json.dumps(sorted((p.as_posix(), h) for p, h in image.items())).encode()).hexdigest()
-    if boot['index'] != 2:
-        return
-    # Do not take another block to improve a fully paid mixed sale. Defer uncertain lineage to review.
-    decision = meta['miningCut'] = follow_miner(meta)
+    if 'workBoundary' in meta:
+        boot['savedHashes'] = sorted(image.values())
+    if boot['index'] == 2:
+        meta['miningCut'] = decision(meta)
+        print('G3 livelihood checkpoint', meta['miningCut'], flush=True)
+
+
+def decision(meta):
+    # Use the same saved prefix at runtime and in closed-history verification.
+    require(len(meta['boots']) >= 3, 'No second work close')
+    meta = dict(meta, boots=meta['boots'][:3], success=False)
+    decision = follow_miner(meta)
     report = mining(meta)
     actor = str(report['miner'])
     decision['ore'] = sum(int(r[5]) for b in meta['boots'][1:] for r in rows(b)
@@ -183,4 +207,4 @@ def closed(meta, image):
     require(not decision['problems'], 'Unreconciled mining cut')
     if decision['continue'] and (not decision['ore'] or decision['possibleLink']):
         decision.update({'continue': False, 'reason': 'check mixed renewal' if decision['ore'] else 'no material'})
-    print('G3 livelihood checkpoint', decision, flush=True)
+    return decision

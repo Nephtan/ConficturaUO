@@ -301,6 +301,9 @@ def prepare(meta, args, predecessor=None):
     if "timerDelay" in meta:
         import timer_delay
         timer_delay.core(sys.modules[__name__], meta)
+    if "workBoundary" in meta:
+        import work_boundary
+        work_boundary.core(sys.modules[__name__], meta)
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
@@ -941,6 +944,12 @@ def launch(meta, args, env, index, write):
                 interim(event, folder)
             if args.probe == "Town":
                 town_observations(event, folder)
+                if "workBoundary" in meta:
+                    import work_boundary
+                    try:
+                        work_boundary.receipt(event, safe(folder / "work-boundary.tsv"))
+                    except (OSError, UnicodeError, RuntimeError):
+                        event["damagedBoundary"] = True
                 if "timerDelay" in meta:
                     import timer_delay
                     timer_delay.collect(sys.modules[__name__], event, folder)
@@ -992,6 +1001,9 @@ def launch(meta, args, env, index, write):
     if "timerDelay" in meta:
         import timer_delay
         event["timingProof"] = timer_delay.verify(event, True)
+    if "workBoundary" in meta:
+        import work_boundary
+        event["workProof"] = work_boundary.verify(event)
     if gate:
         observer.confirm(folder)
         write = event["save"]
@@ -1350,6 +1362,9 @@ def main():
     if sys.argv[1:] == ["lw306", "--timer-delay"]:
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, timing=True)
+    if sys.argv[1:] == ["lw307", "--repeat-demand"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, bounded=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

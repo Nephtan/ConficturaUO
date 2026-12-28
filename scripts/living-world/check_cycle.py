@@ -477,6 +477,9 @@ def mining_generation(data, boot):
     if i:
         assert boot["previous"] == data["boots"][i-1]["pair"]
         assert boot["rows"][-2]["ms"] >= 480000
+        if "workBoundary" in data:
+            from work_boundary import verify
+            assert boot["workSeconds"] == 480 and verify(boot) == boot["workProof"]
 
 
 def follow_miner(data):
@@ -490,7 +493,7 @@ def follow_miner(data):
     if args["roster"]:
         from umbra_life import options
         from umbra import reference
-        assert "livelihood" in data and args == options(reference())
+        assert "livelihood" in data and args == options(reference(), bounded="workBoundary" in data)
     assert args["slots"] and args["arch"] == "x86" and args["cpu"] == "dual"
     first = data["boots"][:3]
     assert len(first) == 3 and data["input"]["originalAccounts"] == 0
@@ -523,7 +526,12 @@ def work_blocks(data):
     if not data["args"].get("follow_miner"):
         assert "miningCut" not in data
         return 1
-    assert data["success"] and data["miningCut"] == follow_miner(data)
+    if "workBoundary" in data:
+        # Include the real ore and mixed-sale veto in the replay, as the live gate does.
+        from umbra_life import decision
+        assert data["success"] and data["miningCut"] == decision(data)
+    else:
+        assert data["success"] and data["miningCut"] == follow_miner(data)
     count = 1 + int(data["miningCut"]["continue"])
     if data["args"].get("defer_sale") or data["args"].get("paid_unit"):
         from work_pair import policy, SHORT
