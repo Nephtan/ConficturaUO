@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M13](ECONOMY.md#m2-m13--how-held-iron-affects-player-stalls) Local smith selection and input costs compile independently. A whole player-stall offer could change the decision. Review the shared path before adoption.
+**Current checkpoint · 28 December 2026.** [M2-M14](ECONOMY.md#m2-m14--one-smith-purchase-across-a-restart) Jeremy resumed M2. Preserve both accepted mining lives. Verify one interrupted smith purchase before the representative community.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

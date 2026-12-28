@@ -2173,3 +2173,7 @@ Reconciled all eleven four-profession Umbra prefixes without reopening any world
 ## 2026-12-28 20:39 UTC · M2-M13 · How held iron affects player stalls
 
 [M2-M13](ECONOMY.md#m2-m13--how-held-iron-affects-player-stalls). Isolated the two local smith decisions and material accounting from the other comparisons. The two compile checks passed at their pinned hashes. At a player stall an independently sufficient offer could pass with self-smelted stock. Shorter offers have a different rule on public notices. Rejoined the eight and seven examples in lw214 as prepared arithmetic only. No stall purchase or new play. Keep adoption and release open.
+
+## 2026-12-28 21:59 UTC · M2-M14 · One smith purchase across a restart
+
+Resumed M2 on Jeremy’s direction via Scout. Prior independent reviews accepted the bounded evidence through f71adde6. [Register one sterile purchase and cold reconstruction](ECONOMY.md#m2-m14--one-smith-purchase-across-a-restart), then seek both reviews before the single representative Britain community. No new miner proof or general adoption.

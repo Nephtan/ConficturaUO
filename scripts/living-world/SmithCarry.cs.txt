@@ -1,0 +1,308 @@
+// Disposable save boundary for the actual player-stall purchase path.
+// Neither the shop, the synthetic owner nor this observer ships in Data.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Multis;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public sealed class SmithReferenceShop : BaseVendor
+    {
+        private sealed class Terms : SBInfo
+        {
+            private readonly GenericSellInfo m_Bids = new GenericSellInfo();
+            private readonly List<GenericBuyInfo> m_Goods = new List<GenericBuyInfo>();
+            public override List<GenericBuyInfo> BuyInfo { get { return m_Goods; } }
+            public override IShopSellInfo SellInfo { get { return m_Bids; } }
+
+            internal Terms()
+            {
+                m_Goods.Add(new GenericBuyInfo(typeof(Tongs), 13, 6, 0xFBB, 0));
+                m_Goods.Add(new GenericBuyInfo(typeof(IronIngot), 5, 65, 0x1BF2, 0));
+                m_Bids.Add(typeof(WoodenKiteShield), 35);
+            }
+        }
+
+        private readonly List<SBInfo> m_Books = new List<SBInfo>();
+        protected override List<SBInfo> SBInfos { get { return m_Books; } }
+        public override int GetPriceScalar() { return 100; }
+        public override void InitSBInfo() { m_Books.Add(new Terms()); }
+
+        internal SmithReferenceShop() : base("the armorer")
+        {
+            CantWalk = true;
+        }
+
+        public SmithReferenceShop(Serial serial) : base(serial) { }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            if (reader.ReadInt() != 0)
+                throw new InvalidDataException("Reference shop version.");
+            CantWalk = true;
+        }
+    }
+
+    public static class SmithCarry
+    {
+        private const string Output = "_lw/smith-carry.tsv";
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static bool m_Cold;
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static int m_Reports;
+
+        public static void Initialize()
+        {
+            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
+            m_Cold = boot == "1";
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && (m_Cold || boot == "0") &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (m_Cold ? "0" : "1") && !File.Exists(Output) &&
+                WorkshopOrders.WorkFirst && WorkshopOrders.Remainder.PaidUnit, "mode");
+            LW.Session.Observed += Observe;
+        }
+
+        private static void Check(bool ok, string why)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Smith custody " + why);
+        }
+
+        private static void Row(params object[] values)
+        {
+            File.AppendAllText(Output, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static T Unique<T>() where T : Mobile
+        {
+            T found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                if (!(m is T))
+                    continue;
+                Check(found == null && !m.Deleted, "ambiguous " + typeof(T).Name);
+                found = (T)m;
+            }
+            Check(found != null, "missing " + typeof(T).Name);
+            return found;
+        }
+
+        // The same protected age for both whole stacks. The actor decides which, if any.
+        private static VendorItem Display(PlayerVendor shop, int count)
+        {
+            Item iron = new IronIngot(count);
+            shop.Backpack.DropItem(iron);
+            MethodInfo list = typeof(PlayerVendor).GetMethod("SetVendorItem",
+                BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new Type[] { typeof(Item), typeof(int), typeof(string), typeof(DateTime) }, null);
+            VendorItem row = (VendorItem)list.Invoke(shop, new object[] { iron, 10, "iron", DateTime.Now.AddSeconds(-75) });
+            Check(row.Valid && StallOrder.Mature(row) && shop.GetVendorItem(iron) == row, "prepared listing");
+            return row;
+        }
+
+        private static void Prepare()
+        {
+            Check(ResidentRegistry.Count == 0 && World.Mobiles.Count == 0, "empty");
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentRegistry.Pause(false);
+            Check(ResidentRegistry.Create(staff, "blacksmith", "carry").StartsWith("Created."), "admission");
+            staff.Delete();
+            ResidentMobile body = Unique<ResidentMobile>();
+            body.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            body.Hunger = body.Thirst = 20;
+            SmithReferenceShop shop = new SmithReferenceShop();
+            shop.MoveToWorld(new Point3D(2691, 3267, 0), body.Map);
+            PlayerMobile owner = new PlayerMobile();
+            owner.Player = true;
+            owner.Body = 400;
+            owner.RawStr = 80;
+            owner.AddItem(new Backpack());
+            owner.MoveToWorld(new Point3D(3579, 3424, 0), Map.Sosaria);
+            Check(owner.BankBox != null && owner.Account == null && owner.AccessLevel == AccessLevel.Player, "owner");
+            PlayerVendor stall = new PlayerVendor(owner, null);
+            stall.MoveToWorld(new Point3D(2690, 3268, 0), body.Map);
+            VendorItem seven = Display(stall, 7);
+            VendorItem eight = Display(stall, 8);
+
+            // One prepared work turn through the existing actor service, no travel or ongoing scheduling.
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[body];
+            Check(entry != null, "routine");
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            Exception fault = null;
+            int turns = 0;
+            ActorRoutine.Planner select = delegate(ResidentMobile worker, ResidentRecord profile, DateTime now)
+            {
+                Check(worker == body, "actor");
+                ActorRoutine.Offer(worker, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord p, DateTime at)
+                {
+                    try
+                    {
+                        Check(++turns == 1 && b == body && p == profile, "turn");
+                        Buy(b, p, shop, stall, seven, eight);
+                    }
+                    catch (Exception problem)
+                    {
+                        fault = problem;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += select;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= select;
+                DailyLife.Slice(false);
+            }
+            if (fault != null)
+                throw fault;
+            Check(turns == 1 && ResidentRegistry.Healthy, "no work turn");
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Buy(ResidentMobile body, ResidentRecord p, SmithReferenceShop shop,
+            PlayerVendor stall, VendorItem seven, VendorItem eight)
+        {
+            Waypoint counter = Waypoint.For(shop), site = Waypoint.For(stall);
+            Check(ResidentEconomy.Establish(body, p) && TownTrade.Browse(body, p, counter) == shop, "grant and access");
+            Tongs tongs = TownTrade.Buy(body, p, counter, TownTrade.Find(shop, typeof(Tongs)), 1, Deal.Purchase) as Tongs;
+            Check(tongs != null && WorkGear.Replacement(p, tongs) == 13 && TownTrade.Balance(body) == 987, "tongs");
+            tongs.UsesRemaining = 23; // same condition as the registered eight-unit comparison
+            IronIngot held = new IronIngot(1);
+            body.Backpack.DropItem(held);
+            WorkLots.Record(body, p, held, "Smelt", 0);
+            Check(MerchantWork.AtCounter(body, site) && MerchantWork.Ask(typeof(IronIngot)) == 5 &&
+                p.WorkStarts.Count == 0 && p.Transactions.Count == 2 && p.Lots.Count == 1, "opening");
+            List<BaseVendor> shops = MerchantWork.Buyers(body, p);
+            int bid = WorkshopOrders.PlainBid(shop, body, typeof(WoodenKiteShield));
+            Check(shops.Count == 1 && shops[0] == shop && bid == 17 &&
+                WorkshopOrders.PlainBid(shop, body, typeof(Dagger)) == 0, "current outlet");
+            foreach (VendorItem entry in new VendorItem[] { seven, eight })
+            {
+                int n = entry.Item.Amount;
+                WorkshopOrders.Order whole = WorkshopOrders.ForParcel(body, p, entry, shops);
+                WorkshopOrders.Order street = WorkshopOrders.CompareParcel(body, p, typeof(IronIngot), n, entry.Price, shop, 1);
+                double margin = WorkshopOrders.Margin(body, p, entry, shops);
+                Row("choice", entry.Item.Serial.Value, n, entry.Price, held.Serial.Value, held.Amount, bid,
+                    tongs.Serial.Value, tongs.UsesRemaining, whole == null ? "-" : whole.Recipe.ItemType.Name,
+                    BitConverter.DoubleToInt64Bits(margin), street == null ? "-" : street.Recipe.ItemType.Name,
+                    BitConverter.DoubleToInt64Bits(street == null ? 0.0 : street.ExpectedGain),
+                    DateTime.Now.Ticks - entry.Created.Ticks, TownTrade.Balance(body), stall.HoldGold, p.Transactions.Count);
+                Check(street != null && street.Recipe.ItemType == typeof(WoodenKiteShield) &&
+                    street.StockUnits == n && street.Short == 7 && street.Outlay == 10 &&
+                    Math.Abs(street.ExpectedGain - (7 - (n == 7 ? 5 : 0) - 13.0 / 23)) < 0.00001, "notice terms");
+                Check(n == 7 ? whole == null && margin == 0 :
+                    whole != null && whole.Recipe.ItemType == typeof(WoodenKiteShield) && whole.Short == 7 &&
+                    whole.StockUnits == 8 && whole.Outlay == 10 && Math.Abs(margin - (2 - 13.0 / 23)) < 0.00001,
+                    "stall terms");
+            }
+
+            int opening = stall.HoldGold;
+            string visit = MerchantWork.Visit(body, p, site);
+            Check(visit != null && visit != MerchantWork.Passed && body.ToolBatch != null &&
+                body.ToolBatch.Stock == eight.Item && eight.Item.Parent == body.Backpack &&
+                seven.Valid && seven.Item.Parent == stall.Backpack && !eight.Valid && stall.HoldGold == opening + 10 &&
+                TownTrade.Balance(body) == 977 && p.Transactions.Count == 3, "stall payment");
+            Row("purchase", body.Serial.Value, stall.Serial.Value, eight.Item.Serial.Value,
+                seven.Item.Serial.Value, opening, stall.HoldGold, TownTrade.Balance(body), p.Transactions.Count,
+                body.ToolBatch.Outlay, body.ToolBatch.StockUnits, body.ToolBatch.Recipe.ItemType.Name);
+            // Interrupt before any craft. Do not serialize a plan or give the smith a second turn.
+            body.ToolBatch = null;
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object field = type.GetField(name, Flags).GetValue(null);
+            return (int)field.GetType().GetProperty("Count").GetValue(field, null);
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+                Clock.Start();
+            if (!m_Cold && cut == "started")
+                Prepare();
+            int pending = Count(typeof(ResidentTravel), "Pending"), held = StandingSpots.Count;
+            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds + "\t" +
+                Count(typeof(ActorRoutine), "Waiting") + "\t" + pending + "\t" + held + Environment.NewLine);
+            Check(++m_Reports <= (cut == "saved" ? 4 : 3) && pending == 0 && held == 0, "unexpected pressure");
+            if (cut == "pulse")
+                return;
+            Check(ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 1, "paused");
+            ResidentMobile body = Unique<ResidentMobile>();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+            PlayerVendor stall = Unique<PlayerVendor>();
+            SmithReferenceShop shop = Unique<SmithReferenceShop>();
+            Check(p != null && p.Request == "carry" && p.Trade == "Blacksmith" && p.Transactions.Count == 3 &&
+                p.Lots.Count == 2 && p.WorkStarts.Count == 0 && body.Account == null && body.NetState == null &&
+                body.Backpack.Parent == body && body.FindBankNoCreate().Parent == body &&
+                stall.Owner != null && !stall.Owner.Deleted && stall.Backpack.Parent == stall, "identity");
+            WorkLots.Validate(p);
+            SettlementRecord receipt = p.Transactions[2];
+            WorkLot raw = p.Lots.Find(x => x.Source == "Smelt"), lot = p.Lots.Find(x => x.Source == "Listing");
+            Check(raw != null && lot != null && WorkLots.Held(body, raw) && WorkLots.Held(body, lot) &&
+                raw.Cost == 0 && raw.Units == 1 && lot.Units == 8 && lot.Cost == 10 && lot.Serial == receipt.Item &&
+                receipt.Kind == "Listing" && receipt.State == "Settled" && receipt.Counterparty == stall.Serial &&
+                receipt.Quantity == 8 && receipt.Gold == 10 && receipt.Tax == 0 &&
+                receipt.CreatedUtc <= lot.MadeUtc, "paid iron");
+            Item iron = World.FindItem(lot.Serial), prior = World.FindItem(raw.Serial);
+            Tongs tool = World.FindItem(p.Transactions[1].Item) as Tongs;
+            Item unsold = stall.Backpack.FindItemByType(typeof(IronIngot));
+            VendorItem offer = stall.GetVendorItem(unsold);
+            Check(iron is IronIngot && prior is IronIngot && iron.Parent == body.Backpack &&
+                prior.Parent == body.Backpack && iron.Amount == 8 && prior.Amount == 1 &&
+                tool != null && tool.Parent == body.Backpack && tool.UsesRemaining == 23 &&
+                body.Backpack.GetAmount(typeof(IronIngot)) == 9 && body.Backpack.GetAmount(typeof(Gold)) == 977 &&
+                body.FindBankNoCreate().GetAmount(typeof(Gold)) == 0 && unsold.Parent == stall.Backpack &&
+                unsold.Amount == 7 && stall.Backpack.GetAmount(typeof(IronIngot)) == 7 &&
+                offer != null && offer.Valid && offer.Price == 10, "physical goods");
+            Row(cut, body.Serial.Value, body.Backpack.Serial.Value, body.FindBankNoCreate().Serial.Value,
+                stall.Serial.Value, stall.Owner.Serial.Value, stall.Backpack.Serial.Value, shop.Serial.Value,
+                TownTrade.Balance(body), body.FindBankNoCreate().GetAmount(typeof(Gold)), stall.HoldGold,
+                prior.Serial.Value, prior.Amount, raw.Cost, raw.MadeUtc, iron.Serial.Value, iron.Amount,
+                lot.Cost, lot.MadeUtc, tool.Serial.Value, tool.UsesRemaining, unsold.Serial.Value, unsold.Amount,
+                offer.Price, p.WorkStarts.Count, p.Transactions.Count, p.Lots.Count,
+                TownTrade.Find(shop, typeof(Tongs)).Amount, TownTrade.Find(shop, typeof(IronIngot)).Amount);
+            foreach (SettlementRecord ticket in p.Transactions)
+                Row("bill", cut, ticket.Id, ticket.Kind, ticket.State, ticket.Counterparty, ticket.Item,
+                    ticket.Quantity, ticket.Gold, ticket.Tax, ticket.CreatedUtc);
+            if (m_Cold && cut == "started")
+            {
+                Check(body.ToolBatch == null, "unexpected saved plan");
+                int bid = WorkshopOrders.PlainBid(shop, body, typeof(WoodenKiteShield));
+                WorkRoute.Need need = WorkshopOrders.Next(body, p, 0);
+                WorkshopOrders.Order plan = body.ToolBatch;
+                Row("reconsider", bid, need, plan == null ? "-" : plan.Recipe.ItemType.Name,
+                    plan == null || plan.Stock == null ? 0 : plan.Stock.Serial.Value, plan == null ? 0 : plan.StockUnits,
+                    plan == null ? 0 : plan.Outlay, plan == null || plan.Remainder == null ? 0 : plan.Remainder.Units,
+                    TownTrade.Balance(body), p.Transactions.Count,
+                    BitConverter.DoubleToInt64Bits(plan == null ? 0.0 : plan.ExpectedGain));
+                Check(bid == 17 && need == WorkRoute.Need.Smithy && plan != null && plan.Stock == iron &&
+                    plan.Outlay == 10 && plan.StockUnits == 8 && plan.Recipe.ItemType == typeof(WoodenKiteShield) &&
+                    plan.Remainder != null && plan.Remainder.Current(body, p, iron, 8, 10) &&
+                    WorkshopOrders.Select(body, p).Stock == iron, "cold plan");
+            }
+        }
+    }
+}

@@ -9,9 +9,10 @@ from xml.etree import ElementTree
 import lab
 
 community = '--community-compile' in sys.argv
-smith = '--smith-compile' in sys.argv
+carry = '--smith-carry' in sys.argv
+smith = '--smith-compile' in sys.argv or carry
 if smith:
-    lab.require(sys.argv[1:] == ['--smith-compile'], 'Compile only, no run or other mode')
+    lab.require(sys.argv[1:] == ['--smith-carry' if carry else '--smith-compile'], 'Compile only, no run or other mode')
     del sys.argv[1:]
 if community:
     lab.require(sys.argv[1:] == ['--community-compile'], 'Compile only, no run or other mode')
@@ -70,6 +71,10 @@ with lab.exclusive():
             if smith:
                 import smith_source
                 smith_source.isolate(lab, files)
+                if carry:
+                    for name in ('Session', 'SmithCarry'):
+                        lab.install(dict(probes={}), name)
+                        files.append(lab.stage/lab.SCRIPT/('LW'+name+'.cs'))
             if len(sys.argv) > 1 and sys.argv[1] in ("--stock-before", "--stock-after"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
