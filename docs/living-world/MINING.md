@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-60](ECONOMY.md#iron-60--use-the-same-registration-through-the-work-cut) The continuation check is corrected offline. Keep [lw311](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) closed after one paid supply link. No restart, final custody or renewal credit.
+**Current checkpoint · 27 December 2026.** [Iron-61](ECONOMY.md#iron-61--put-the-approved-skill-floor-in-the-branch) Approved skills are now in the branch. Keep lw311 closed. Separate repeat customer eligibility from earned mining renewal.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

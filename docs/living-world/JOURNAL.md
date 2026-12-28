@@ -1913,3 +1913,7 @@ lw311 cleared both pressure cadences and completed two strict work intervals. Re
 ## 2026-12-28 05:14 UTC · Iron-60 · Use the same registration through the work cut
 
 Shared the exact source, boot and G3 options. Retained the stopped record unchanged. Offline accounting recovered 30 charges and three paid sales. Rejected 18 invalid registrations or generations and five closed-history paths. No lab.
+
+## 2026-12-28 05:23 UTC · Iron-61 · Put the approved skill floor in the branch
+
+e8479c43 applies the exact reviewed five-file skill candidate. Version 1 persists one decision. Compile-only passed 6,762 scripts. Retained lw301 TotalCap and matching-pair rollback. Both reviews accept one real supply link and a productive seller return in closed lw311. The next customer slot exceeded the whole immediate continuation budget.

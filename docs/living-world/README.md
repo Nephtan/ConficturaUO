@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-60](ECONOMY.md#iron-60--use-the-same-registration-through-the-work-cut) The continuation check is corrected offline. Keep [lw311](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) closed after one paid supply link. No restart, final custody or renewal credit.
+**Current checkpoint · 27 December 2026.** [Iron-61](ECONOMY.md#iron-61--put-the-approved-skill-floor-in-the-branch) Approved skills are now in the branch. Keep lw311 closed. Separate repeat customer eligibility from earned mining renewal.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
