@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T06:57:32Z",
-  "resume": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
+  "updated": "2026-12-28T07:12:41Z",
+  "resume": "Run only the registered five StockReturn components lw315 on unchanged Iron-66 gameplay. Retain all outcomes and separate actual payment, residual custody and field start from ordinary proof. No enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
+      "next": "Run only the registered five StockReturn components lw315 on unchanged Iron-66 gameplay. Retain all outcomes and separate actual payment, residual custody and field start from ordinary proof. No enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -440,7 +440,8 @@
         "P13-E",
         "Iron-64",
         "Iron-65",
-        "Iron-66"
+        "Iron-66",
+        "Iron-67"
       ]
     },
     {
@@ -873,7 +874,8 @@
         "Iron-63",
         "Iron-64",
         "Iron-65",
-        "Iron-66"
+        "Iron-66",
+        "Iron-67"
       ]
     },
     "earnedPrivateHomes": {
@@ -1400,7 +1402,8 @@
         "P13-E",
         "Iron-64",
         "Iron-65",
-        "Iron-66"
+        "Iron-66",
+        "Iron-67"
       ]
     },
     "residentExchange": {
@@ -1527,7 +1530,8 @@
         "Iron-58",
         "Iron-59",
         "Iron-60",
-        "Iron-66"
+        "Iron-66",
+        "Iron-67"
       ]
     },
     "residentHomeVendors": {
@@ -2513,7 +2517,8 @@
           "P13-E",
           "Iron-64",
           "Iron-65",
-          "Iron-66"
+          "Iron-66",
+          "Iron-67"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2545,7 +2550,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
+          "nextEnrollment": "Run only the registered five StockReturn components lw315 on unchanged Iron-66 gameplay. Retain all outcomes and separate actual payment, residual custody and field start from ordinary proof. No enrollment.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2899,7 +2904,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
+      "next": "Run only the registered five StockReturn components lw315 on unchanged Iron-66 gameplay. Retain all outcomes and separate actual payment, residual custody and field start from ordinary proof. No enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11425,6 +11430,33 @@
       "verifier": "scripts/living-world/check_workshop_results.py",
       "replay": false,
       "autoRetry": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-67": {
+      "utc": "2026-12-28T07:12:41Z",
+      "summary": "Separate market age and retained stock",
+      "receipts": [],
+      "source": "ba74ca72",
+      "worlds": [
+        300,
+        305,
+        306,
+        307,
+        311,
+        312,
+        314
+      ],
+      "refreshCalls": 197,
+      "due": 0,
+      "trainingUnits": 130,
+      "filled": 106,
+      "rechecks": {
+        "noSellableLine": 242,
+        "insufficientRoom": 36
+      },
+      "registration": "lw315",
+      "admission": false,
       "live": false,
       "release": false
     }

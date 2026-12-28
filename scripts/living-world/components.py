@@ -206,7 +206,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
         demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first",
-                         "seller-return", "seller-expiry")
+                         "seller-return", "seller-expiry", "stock-return")
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
                             "mixed-return", "mixed-work") + demand_suites:
             import delivery
@@ -234,6 +234,15 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             if inputs_check == "work-first":
                 import work_first
                 meta["cases"] = work_first.controls(lab, meta, files, inputs)
+            if inputs_check == "stock-return":
+                import work_first
+                work_first.install(lab, meta)
+                files.append(lab.stage / lab.SCRIPT / "LWWorkFirst.cs")
+                inputs["StockReturn"] = (lab.here / "StockReturn.cs.txt").read_bytes()
+                meta["cases"] = ["StockRetained", "StockOffer", "StockBuyer", "StockSmall", "StockClear"]
+                meta["workFirst"]["enabled"] = {case: True for case in meta["cases"]}
+                meta["stockReturn"] = {k: manifest[lab.SCRIPT + "Custom/Shardfolk/" + k + ".cs"]
+                                       for k in ("WorkRoute", "FieldWork", "WorkGear", "TownTrade")}
             if inputs_check in ("seller-return", "seller-expiry"):
                 import work_first
                 work_first.install(lab, meta)
@@ -265,7 +274,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                 meta["paidUnit"] = {name: name != "DemandControl" for name in meta["cases"]}
         for case in meta["cases"]:
             expected[case] = case + r" verified"
-    if packing or inputs_check in ("mixed-return", "mixed-work", "local-compat"):
+    if packing or inputs_check in ("mixed-return", "mixed-work", "local-compat", "stock-return"):
         # A real v4 shop read resolves every script type, including the two non-framework references.
         for name in ("OrbServerSDK.dll", "UOArchitectInterface.dll"):
             src, dst = lab.root / name, lab.safe(lab.stage / name)

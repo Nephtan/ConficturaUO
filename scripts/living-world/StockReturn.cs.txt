@@ -1,0 +1,198 @@
+// Empty-process decisions. Prepared goods and a local deadline, never an elapsed-world claim.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Engines.Harvest;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class StockRetained { public static void Rules() { BasketCases.ReturnStock("StockRetained"); } }
+    public static class StockOffer { public static void Rules() { BasketCases.ReturnStock("StockOffer"); } }
+    public static class StockBuyer { public static void Rules() { BasketCases.ReturnStock("StockBuyer"); } }
+    public static class StockSmall { public static void Rules() { BasketCases.ReturnStock("StockSmall"); } }
+    public static class StockClear { public static void Rules() { BasketCases.ReturnStock("StockClear"); } }
+
+    public static partial class BasketCases
+    {
+        // Import exactly one deficit-only iron shelf. The ordinary due service chooses
+        // its own complete books. No synthetic buyer or price is added at that point.
+        private static Blacksmith DeficitCounter()
+        {
+            Blacksmith shop = new Blacksmith();
+            shop.CantWalk = true;
+            shop.MoveToWorld(new Point3D(2688, 3275, 0), Map.Sosaria);
+            RSIngotsMain book = new RSIngotsMain();
+            book.BuyInfo.Clear();
+            GenericBuyInfo row = new GenericBuyInfo(typeof(IronIngot), 5, 65, 0x1BF2, 0);
+            row.Amount = 64;
+            book.BuyInfo.Add(row);
+            BinaryFileReader empty = new BinaryFileReader(new BinaryReader(new MemoryStream()));
+            ((GenericSellInfo)book.SellInfo).ReadCatalog(empty, 0);
+            empty.Close();
+            List<SBInfo> books = new List<SBInfo> { book };
+            MemoryStream stream = new MemoryStream();
+            BinaryFileWriter output = new BinaryFileWriter(stream, true);
+            ShopShortages.Write(output, books, null, DateTime.Now);
+            ShopCatalog.Write(output, books);
+            output.Close();
+            byte[] bytes = stream.ToArray();
+            BinaryFileReader input = new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
+            try
+            {
+                typeof(BaseVendor).GetMethod("BuildSBInfo", BindingFlags.Instance | BindingFlags.NonPublic).
+                    Invoke(shop, new object[] { input, 4 });
+                Check(input.Position == bytes.Length && shop.IronOrder != null && !shop.IronOrder.Standing &&
+                    shop.IronOrder.Shelf.Amount == 64 && shop.IronOrder.Shelf.MaxAmount == 65 &&
+                    shop.IronOrder.Room == 1 && shop.IronOrder.Remaining == 0, "initial deficit only");
+            }
+            finally { input.Close(); }
+            return shop;
+        }
+
+        private static void StockDecision(ResidentMobile miner, ResidentRecord p, Waypoint seam, Shovel tool,
+            Blacksmith shop, string phase, int total, bool deliver)
+        {
+            int before = p.Transactions.Count;
+            long cash = TownTrade.Balance(miner);
+            Item parcel = WorkRoute.SaleItem(miner, p);
+            Check((parcel == null) == (total == 0) && miner.Backpack.GetAmount(typeof(IronIngot)) == total &&
+                !FieldWork.Loaded(miner, p) && FieldWork.Ore(miner, p) == null && FieldWork.Tool(miner, true) == tool &&
+                MerchantWork.Ask(typeof(IronIngot)) == 5 && WorkGear.Replacement(p, tool) == 12 &&
+                cash > TradeBook.Reserve(p) && tool.UsesRemaining == 50, "intact " + phase);
+            int bid = parcel == null ? 0 : TownTrade.Offer(shop, miner, parcel, parcel.Amount);
+            WorkRoute.Need want = deliver ? WorkRoute.Need.Deliver : WorkRoute.Need.Mine;
+            WorkRoute.Need next = WorkRoute.Next(miner, p, DailyLife.Shift.Early, 0);
+            bool allowed = parcel == null || WorkRoute.KeepGathering(miner, p, parcel);
+            Console.WriteLine("choice {0} units={1} pocket={2} room={3} bid={4} next={5} keep={6}",
+                phase, total, cash, shop.IronOrder.Room, bid, next, allowed);
+            Check(next == want && allowed != deliver && (bid > 0) == (phase == "buyer" || phase == "due") &&
+                WorkRoute.Next(miner, p, DailyLife.Shift.Late, 0) == want &&
+                WorkRoute.Next(miner, p, DailyLife.Shift.Night, 0) == WorkRoute.Need.None, "route " + phase);
+            // Direct field probe proves the independent execution guard. Do not grant a
+            // target, grade, success, tool charge or work interval to the resident.
+            string result = FieldWork.Gather(miner, p, seam);
+            bool busy = FieldWork.Busy(miner);
+            Console.WriteLine("field {0} busy={1} result={2}", phase, busy, result ?? "none");
+            Check((deliver ? !busy && result == "I need to finish this delivery before I dig again." :
+                busy && result == null) && before == p.Transactions.Count && cash == TownTrade.Balance(miner) &&
+                miner.Backpack.GetAmount(typeof(IronIngot)) == total, "field " + phase);
+        }
+
+        public static void ReturnStock(string name)
+        {
+            ScriptCompiler.Assemblies = new Assembly[] { typeof(Blacksmith).Assembly };
+            Morning();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            Check(WorkshopOrders.WorkFirst && WorkshopOrders.Remainder.Enabled && WorkshopOrders.Remainder.PaidUnit &&
+                DeferredSale.Enabled && IronAsk.Enabled && LW.ColdGap.Cut == 0, "ordinary candidate");
+            PlayerMobile manager = new PlayerMobile();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(2682, 3269, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "Miner");
+            manager.Internalize();
+            miner.Hunger = miner.Thirst = 20;
+            // As in PriceCases the actor starts at a public counter within range of a
+            // real seam. These are fixtures. No journey or return is inferred.
+            miner.MoveToWorld(new Point3D(2689, 3275, 0), Map.Sosaria);
+            OreShop gear = new OreShop("OreNoLead");
+            gear.CantWalk = true;
+            gear.MoveToWorld(new Point3D(2690, 3275, 0), Map.Sosaria);
+            Blacksmith shop = DeficitCounter();
+            Waypoint seam = null;
+            foreach (Waypoint w in Waypoint.Terrain(miner.Map, 2689, 3276))
+                if (w.Purpose == SiteUse.Mountain)
+                    seam = w;
+            Check(seam != null && DailyLife.Eligible(miner, seam) && miner.InRange(seam.Focus, seam.Reach) &&
+                miner.CanSee(seam.HarvestTarget()) && miner.InLOS(seam.HarvestTarget()), "legal field");
+            Shovel tool = null;
+            int total = name == "StockClear" ? 0 : name == "StockSmall" || name == "StockBuyer" ? 2 : 18;
+            IronIngot first = total == 0 ? null : new IronIngot(Math.Min(total, 10));
+            IronIngot eight = total == 18 ? new IronIngot(8) : null;
+            IronOre piece = new IronOre(1);
+            piece.ItemID = 0x19B7;
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(miner, p), "opening");
+                Waypoint seller = Waypoint.For(gear);
+                Check(TownTrade.Browse(miner, p, seller) == gear, "ordinary gear shop");
+                tool = TownTrade.Buy(miner, p, seller, TownTrade.Find(gear, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
+                Check(tool != null && tool.UsesRemaining == 50 && TownTrade.Balance(miner) == 988, "actual tool debit");
+                if (first != null)
+                    Own(miner, p, first, "Smelt");
+                if (eight != null)
+                    Own(miner, p, eight, "Smelt");
+                Own(miner, p, piece, "Gather");
+            });
+            Step(miner, delegate(ResidentRecord p)
+            {
+                Waypoint counter = Waypoint.For(shop);
+                DateTime initial = shop.LastRestock;
+                Check(TownTrade.Browse(miner, p, counter) == shop && shop.LastRestock == initial &&
+                    shop.IronOrder.Room == 1 && !shop.IronOrder.Standing, "not due");
+                bool change = name == "StockBuyer" || name == "StockRetained";
+                if (total == 18)
+                    StockDecision(miner, p, seam, tool, shop, "full", total, true);
+                if (name == "StockOffer")
+                {
+                    bool posted = false;
+                    ResidentEconomy.OfferStock(miner, p, DateTime.UtcNow, ref posted);
+                    ResidentEconomy.StreetOffer ask = ResidentEconomy.OpenOffer(miner, DateTime.UtcNow);
+                    Check(posted && ask != null && ask.Parcel == first && ask.Units == 10 &&
+                        !ask.Mature(DateTime.UtcNow), "live protected offer");
+                    Boundaries(ask);
+                    StockDecision(miner, p, seam, tool, shop, "posted", total, true);
+                    Check(ResidentEconomy.OpenOffer(miner, DateTime.UtcNow) == ask && first.Parent == miner.Backpack &&
+                        eight.Parent == miner.Backpack && p.Transactions.Count == 2, "offer preserved");
+                    return;
+                }
+                if (!change)
+                {
+                    StockDecision(miner, p, seam, tool, shop, total == 0 ? "clear" : "small", total, false);
+                    return;
+                }
+                DateTime prior = DateTime.Now - shop.RestockDelay - TimeSpan.FromSeconds(1);
+                shop.LastRestock = prior;
+                Check(TownTrade.Offer(shop, miner, first, first.Amount) == 0 && shop.LastRestock == prior &&
+                    shop.IronOrder.Room == 1 && WorkRoute.Deliver(miner, p, counter) == null &&
+                    shop.LastRestock == prior, "quote and no-line preselection do not refresh");
+                Check(TownTrade.Browse(miner, p, counter) == shop && shop.LastRestock > prior &&
+                    shop.IronOrder.Standing && shop.IronOrder.Shelf.Amount == 65 &&
+                    shop.IronOrder.Remaining == 10 && shop.IronOrder.Room == 10, "in-person due service");
+                DateTime restored = shop.LastRestock;
+                StockDecision(miner, p, seam, tool, shop, total == 2 ? "buyer" : "due", total, true);
+                int amount = first.Amount;
+                int quote = TownTrade.Offer(shop, miner, first, amount);
+                string sold = WorkRoute.Deliver(miner, p, counter);
+                Check(first.Deleted && sold != null && TownTrade.Balance(miner) == 988 + quote &&
+                    p.Transactions.Count == 3 && shop.LastRestock == restored &&
+                    shop.IronOrder.Remaining == 10 - amount && shop.IronOrder.Shelf.Amount == 65, "settlement");
+                SettlementRecord ticket = p.Transactions[2];
+                Check(ticket.State == "Settled" && ticket.Kind == "Sale" && ticket.Item == first.Serial &&
+                    ticket.Quantity == amount && ticket.Gold == quote && ticket.Counterparty == shop.Serial &&
+                    WorkRoute.Deliver(miner, p, counter) == null, "one exact payment");
+                Console.WriteLine("paid units={0} gold={1} remaining={2} shelf={3} ticket={4}",
+                    amount, quote, shop.IronOrder.Remaining, shop.IronOrder.Shelf.Amount, ticket.Item);
+                if (eight != null)
+                {
+                    Check(eight.Parent == miner.Backpack && eight.Amount == 8, "eight retained");
+                    StockDecision(miner, p, seam, tool, shop, "eight", 8, true);
+                }
+            });
+            bool began = FieldWork.Busy(miner);
+            if (began)
+                WaitForWork(miner);
+            Check(began == (name == "StockSmall" || name == "StockClear") && piece.Parent == miner.Backpack &&
+                piece.Amount == 1 && piece.ItemID == 0x19B7 && tool.UsesRemaining >= 49 &&
+                (began || tool.UsesRemaining == 50), "tool and fragment");
+            Console.WriteLine("closed start={0} uses={1} cash={2} iron={3} ore={4} skill={5}", began,
+                tool.UsesRemaining, TownTrade.Balance(miner), miner.Backpack.GetAmount(typeof(IronIngot)),
+                miner.Backpack.GetAmount(typeof(IronOre)), miner.Skills.Mining.BaseFixedPoint);
+            Console.WriteLine(name + " verified");
+        }
+    }
+}

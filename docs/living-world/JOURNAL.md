@@ -1943,3 +1943,7 @@ Both reviewers accepted the narrow workshop check. Registered only lw314, using 
 ## 2026-12-28 06:57 UTC · Iron-66 · Repeat orders and an unused replacement
 
 lw314 closed once, candidate 49a8ad8a. Four ordinary periods under the original stops, 3,462 clear windows, 51 bills, generation 5 with 51 assets and 20 lots cold. Four protected paid ten-unit handoffs from 521 to 530, 39/40 used, five products paid 78g. +49g before real 12g replacement, +37g after, unused 50/50 with retained ten and eight. First paid work on that shovel still missing. One occupied return and six failed approaches, a later lawful 47-step trip. No new order capacity for the last three listings. Two training budget checks, no secondary exposure. Honest M1 miss. Keep closed. See ECONOMY.md and check_workshop_results.py.
+
+## 2026-12-28 07:12 UTC · Iron-67 · Separate market age and retained stock
+
+Both reviews accept repeat demand and the earned purchase in lw314. Rechecked 197 in-person calls on 65610 in seven worlds, zero due. Both 10 and 8 still block in source. Register one disposable route, payment and field comparison. Prior saves remain closed.

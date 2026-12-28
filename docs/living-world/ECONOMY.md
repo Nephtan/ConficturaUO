@@ -1458,3 +1458,33 @@ Each signal matches one exact seller outing, epoch and publication. Each first u
 Separate selections through report six (up to 140.136ms selected-to-start, including old frozen deadlines) from later work. Later nominal due-to-scan peaks 10.464–12.981s, which include bucket scheduling. In P4 the oldest pending nominal deadline at End was 1,001.056ms past due. The 847 never started. Process CPU deltas 8.391/7.922/8.078/8.922s. Measured callback entry spans totaled 207–242ms per period, exit 22–27ms, reports 64–74ms. Timers and observer cost overlap. No untreated overhead comparison, missed-timer clearance, scale verdict or safeguard change. Stage, lab processes and listener clear.
 
 **Decision.** Keep this life closed. Compare the shared return constraint against the physical stock and customer limits before considering another candidate. Preserve meaningful pauses, fresh arrivals and protected re-entry. No new demand, pricing, forced extraction, shorter wait, blanket destination change or additional unchanged world.
+
+## Iron-67 · Separate market age and retained stock
+
+Independent review reproduced the four paid and used peer orders and the earned but unused replacement in lw314. There are two distinct stock constraints. A held ten reaches the direct trade limit. Even without that ten, eight units at the 5g shop reference reach 40g against a 12g shovel. WorkGear.Payment does not read the miner's Purchase receipt. The identical 12g figure here follows from the reference. Neither number is an offer. WorkRoute.Next and KeepGathering (lines 24–26, 131–169) and FieldWork.Gather (328–334) both matter. The eight alone never occurred in that life.
+
+**First pass.** Run `python -B scripts/living-world/check_market_age.py` against the seven archived Umbra observations. Across lw300/305/306/307/311/312/314, Blacksmith 65610 opens with deficit-only iron. Its old version 1 import establishes a local clock. Every later v5 opening in that world preserves that clock. The 197 physical refresh calls include multiple calls per visit. All used the ordinary two-hour rule in UmbraRegion. Oldest contact was 1,125.8323 seconds after the clock, and even the final lw314 cold load was only 2,025.188 seconds after it. No due service was tested.
+
+|World|Calls|Training units withdrawn|Units paid into deficit|Last observed shelf out of 65|
+|---|---:|---:|---:|---:|
+|300|42|24|19|60|
+|305|15|14|10|61|
+|306|34|22|18|61|
+|307|19|15|10|60|
+|311|36|22|18|61|
+|312|11|11|10|64|
+|314|40|22|21|64|
+
+Stopped or quarantined records retain their original status. The sums 130 out and 106 in describe exposure only. A customer willing to practice can open room, but that says nothing about willingness to pay for a whole parcel after practice closes.
+
+**Challenge.** Nineteen of twenty observed distant purchases have a documented return. In lw314 a later separate trip did reach the market after the failed exact return. Before and after that trip the two held lots had 278 checks over the same 24 counters. There were 36 insufficient-room and 242 missing-line results. No priced alternative is proved. A route change alone has no demonstrated buyer. Human and resident in-person service can rebuild a due shop. A remote Quote cannot. Native BaseVendor.BuildSBInfo and RefreshShop, ShopShortages.Replenish, the iron purchasing limit, TownTrade.Browse and WorkRoute.ForBuyer must remain separate. A chosen sale already requires a bid before it reaches Sell. Evidence for real elapsed service is in E29, with later bounded replenishment controls in Iron-23. A prepared LastRestock tests only the service mechanism.
+
+[Doran and Parberry](https://ianparberry.com/techreports/LARC-2010-03.pdf) connect buying and selling to inventories and consumption. [Widelands' economy](https://github.com/widelands/widelands/blob/master/src/economy/economy.cc#L477-L549) distinguishes stock targets from open needs. Both suggest checking demand independently of stock value. No global inventory information or shared warehouse is given to a resident here.
+
+**Lock before execution.** Use `python -B scripts/living-world/lint.py --stock-return lw315` once on the same production source as Iron-66. Five disposable in-memory cases, real terrain, a paid 50-use shovel, a tiny unprocessable fragment and prepared stock. No world admission, save, ordinary follow-on or live access. Keep all native costs, randomness, capacity, rights, working shifts, public minute and stops. Check both route choice and field admission.
+
+* Hold 10 + 8 at 64/65 without a standing bid. Require no digging and no remote refresh. A single prepared local deadline followed by in-person service must actually restore a bid before testing one whole payment, the common shelf and discretionary debit. Verify the remaining eight independently.
+* Keep an active protected listing and both lots intact. Separately require an available two-unit bid to outrank digging and pay once.
+* With just two and no bid, or with no finished stock, check a legitimate field start and record the actual charge and yield, including misses. No guaranteed success.
+
+A failed assertion or ambiguous trace withholds that conclusion. A refusal on large unsold stock alone does not justify speculative extraction. No pressure, price, role, market, route or inventory rule change. Keep all previous worlds closed.
