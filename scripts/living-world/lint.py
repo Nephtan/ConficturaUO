@@ -21,6 +21,18 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
+            if sys.argv[1:] == ["VisitDisplay"]:
+                import visit_display
+                display_meta = dict(probes={}, edits={}, args=dict(label=visit_display.args[0]),
+                                    dataTree=lab.git("rev-parse", "HEAD:Data"), coreInputs={})
+                for keyfile in ("Main.cs", "Network/MessagePump.cs", "Timer.cs"):
+                    target = lab.stage / "Data/System/Source" / keyfile
+                    target.parent.mkdir(exist_ok=True, parents=True)
+                    shutil.copyfile(base / keyfile, target)
+                    files[files.index(base / keyfile)] = target
+                visit_display.observe_core(lab, display_meta)
+                for keyfile in display_meta["visitEdges"]["sites"]:
+                    display_meta["coreInputs"][keyfile] = lab.sha(lab.stage / "Data/System/Source" / keyfile)
             if audit_timer:
                 import queue_audit
                 lab.require("CounterSale" in sys.argv or {"Town", "--ore-pair", "--tool-access", "--journey",
@@ -253,7 +265,7 @@ with lab.exclusive():
             if "VisitDisplay" in sys.argv:
                 import visit_display
                 lab.require(sys.argv[1:] == ["VisitDisplay"], "Dedicated display compile only")
-                meta = {"probes": {}, "edits": []}
+                meta = display_meta
                 for name in ("StreetTradeMenu", "StandingSpots"):
                     src = Path(lab.SCRIPT) / "Custom/Shardfolk" / (name + ".cs")
                     dst = lab.stage / src

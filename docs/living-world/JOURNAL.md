@@ -2079,3 +2079,7 @@ lw335 stopped at P13 on the first client visit. G1, native paid production and t
 ## 2026-12-28 18:26 UTC · Iron-100 · Condition on a resident tool offer
 
 Added remaining and maximum durability to the existing resident tool confirmation and stale-item check. lw336 checked all 23 real product types in memory. lw337 passed isolated x86 startup with the same source. Prior lw335 P13 stop retained. No connected reply, payment or custody credit.
+
+## 2026-12-28 18:39 UTC · Iron-101 · A pickaxe with two condition meters
+
+One new ClassicUO pickaxe condition comparison registered on 5d168e16. No older client replay. First 14 samples crossed on handles in 16 of 25 earlier visits without residents. Count only changes on the isolated shard thread and preserve the original stops.

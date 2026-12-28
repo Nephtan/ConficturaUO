@@ -23,7 +23,7 @@ namespace LW
             }
             books[0].BuyInfo.Add(new GenericBuyInfo(typeof(IronIngot), 5, 24, 0x1BF2, 0));
             books[1].BuyInfo.Add(new GenericBuyInfo(typeof(TinkersTools), 7, 3, 0x1EBC, 0));
-            books[2].BuyInfo.Add(new GenericBuyInfo(typeof(Tongs), 13, 8, 0xFBB, 0));
+            books[1].BuyInfo.Add(new GenericBuyInfo(typeof(Pickaxe), 25, 8, 0xE86, 0));
             Restore(shop, Encode(delegate(BinaryFileWriter writer)
             {
                 writer.Write(4);
@@ -166,9 +166,11 @@ namespace LW
         internal static void Menu(string action, Mobile from, Offer ask, int button)
         {
             Check(Index == 1 && from == Player && ask.Body == Maker && ask.Parcel != null);
+            BaseWeapon weapon = ask.Parcel as BaseWeapon;
             Write(action, DateTime.UtcNow.Ticks, from.Serial.Value, Maker.Serial.Value, ask.Opened.Ticks,
                 ask.Parcel.Serial.Value, ask.Parcel.GetType().Name, WorkGear.Uses(ask.Parcel), ask.Price, button,
-                from.X, from.Y, Maker.X, Maker.Y);
+                from.X, from.Y, Maker.X, Maker.Y, weapon == null ? -1 : weapon.HitPoints,
+                weapon == null ? -1 : weapon.MaxHitPoints);
             if (button == 1)
                 Snapshot("accept");
         }
@@ -196,10 +198,12 @@ namespace LW
                 {
                     WorkLot lot = p.Lots.Find(l => l.Serial == item.Serial.Value);
                     ToolShare f = lot == null ? null : lot.Funding;
+                    BaseWeapon weapon = item as BaseWeapon;
                     Write("bag", tag, owner.Serial.Value, item.Serial.Value, item.GetType().Name, item.Amount,
                         item.Parent == owner.Backpack, item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : -1,
                         lot == null ? "-" : lot.Source, lot == null ? -1 : lot.Cost, f == null ? 0 : f.Item,
-                        f == null ? 0 : f.PaidUtc, f == null ? 0 : f.Gold);
+                        f == null ? 0 : f.PaidUtc, f == null ? 0 : f.Gold,
+                        weapon == null ? -1 : weapon.HitPoints, weapon == null ? -1 : weapon.MaxHitPoints);
                 }
             if (p.Tools != null)
                 foreach (ToolGoal goal in p.Tools.Goals)

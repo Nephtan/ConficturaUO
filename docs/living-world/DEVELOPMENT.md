@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-100](ECONOMY.md#iron-100--condition-on-a-resident-tool-offer) The 23 server confirmations and isolated startup passed. ClassicUO confirmation and custody remain open after the lw335 P13 stop.
+**Current checkpoint · 28 December 2026.** [Iron-101](ECONOMY.md#iron-101--a-pickaxe-with-two-condition-meters) One sterile client check registered for the durability change. Every prior stop stays closed.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

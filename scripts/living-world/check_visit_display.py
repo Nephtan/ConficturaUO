@@ -57,7 +57,7 @@ def sample(field='', stride=1):
 
 def controls():
     assert __debug__ and accepts(display.args)
-    for old, new in (('lw335', 'lw336'), ('empty', 'frozen'), ('480', '960'), ('six', 'dual'),
+    for old, new in (('lw338', 'lw335'), ('lw338', 'lw339'), ('empty', 'frozen'), ('480', '960'), ('six', 'dual'),
                      ('x86', 'x64'), ('Visit', 'Town')):
         assert not accepts([new if name == old else name for name in display.args])
     assert not accepts([*display.args, '--visit-street'])
@@ -91,6 +91,25 @@ def controls():
         changed = deepcopy(cold)
         changed['display'] = [r.replace(old, new) for r in cold['display']]
         refused(display.custody, changed, prior)
+    rows = ['bag\tTAG\t1\t42\tPickaxe\t1\tTrue\t50\t-\t-1\t0\t0\t0\t32\t32',
+            *rows[1:3], 'slot\tTAG\tPickaxe\t8\t25']
+    prior = boot(1, ('loaded', 'end', 'saved'))
+    cold = boot(2, ('loaded', 'end'))
+    display.custody(cold, prior, True)
+    for old, new in (('42', '43'), ('50', '49'), ('32\t32', '31\t32'),
+                     ('32\t32', '32\t33'), ('Pickaxe\t8', 'Pickaxe\t7')):
+        changed = deepcopy(cold)
+        changed['display'] = [r.replace(old, new) for r in cold['display']]
+        refused(display.custody, changed, prior, True)
+    trial = dict(rows=[dict(kind='started'), dict(kind='pulse')],
+                 edges=['edge\t1\t101\t0\t428\topen\t-', 'edgecut\t0\tstarted\t2\t102\t428\t0\t0\t0\t1\t10000000',
+                        'edge\t4\t210\t428\t430\tpacket\t-', 'edgecut\t1\tpulse\t6\t211\t430\t2\t1\t2\t4\t10000000'])
+    assert display.edges(trial)[:4] == (6, 2, 1, 2)
+    for k in range(4):
+        damaged = deepcopy(trial)
+        damaged['edges'].pop(k)
+        refused(display.edges, damaged)
+    assert display.edges(dict(trial, edges=trial['edges'][:2]), True)[0] == 2
     print('Registration, final growth windows, missing records and same-count cold drift verified')
 
 
@@ -100,8 +119,10 @@ def history():
     connected = 0
     first, early = Counter(), Counter()
     longer, deltas, titles = [], [], set()
+    no_residents = Counter()
+    windows, jumps, boots, phase = Counter(), Counter(), set(), Counter()
     for n in (80, 81, 86, 90, 105, 109, 110, 129, 130, 132, 147, 202, 203, 204, 247,
-              248, 257, 260, 263, 295, 303, 304, 308):
+              248, 257, 260, 263, 295, 303, 304, 308, 335):
         data = json.loads(gzip.decompress((evidence / f'lw{n}.json.gz').read_bytes()))
         assert data['args']['probe'] == 'Visit'
         for b in data['boots']:
@@ -109,6 +130,28 @@ def history():
                 continue
             rows = [r for r in b['rows'] if r['kind'] in ('started', 'pulse')]
             if not rows:
+                continue
+            # Use the visit clock on both sides, excluding the immediate login interval.
+            reports = [r.split('\t')[:2] for r in b['visit']]
+            stamps = [int(t) for tag, t in reports if tag in ('started', 'pulse')]
+            assert len(rows) == len(stamps)
+            login, = [int(t) for tag, t in reports if tag == 'login']
+            end = [int(t) for tag, t in reports if tag == 'disconnect']
+            assert len(end) <= 1
+            for a, z, left, right in zip(stamps, stamps[1:], rows, rows[1:]):
+                if a < login + 200000000 or not 0 < z - a <= 60000000:
+                    continue
+                state = 'other'
+                if left['clients'] and right['clients'] and (not end or z < end[0]):
+                    state = 'connected'
+                if not left['clients'] and not right['clients'] and end and a > end[0]:
+                    state = 'after'
+                windows[state] += 1
+                if right['handles'] - left['handles'] == 5:
+                    jumps[state] += 1
+                    boots.add((n, b['index']))
+                    phase[round((z-login)/10000000) % 15] += 1
+            if n == 335:
                 continue
             connected += 1
             if len(rows) < 13:
@@ -119,6 +162,9 @@ def history():
             first[crossing] += 1
             if len(rows) >= 14:
                 early[crossing if crossing <= 13 else -1] += 1
+                if all(r['residents'] == r['bodies'] == 0 for r in rows[:14]):
+                    no_residents[crossing if crossing <= 13 else -1] += 1
+                assert all(e['stride'] == 3 for e in alarms if e['end'] <= 13)
             if rows[-1]['ms'] >= 300000:
                 deltas.append(rows[-1]['handles'] - rows[0]['handles'])
                 titles.add(n)
@@ -127,6 +173,11 @@ def history():
     assert connected == 39 and sum(first.values()) == 33 and first[-1] == 2 and first[12] == 21
     assert len(longer) == 13 and all(fell and collected for fell, collected in longer)
     assert early == {12: 17, 13: 2, -1: 9}
+    assert no_residents == {12: 14, 13: 2, -1: 9}
+    assert windows == {'connected': 778, 'after': 586, 'other': 36}
+    assert jumps == {'connected': 135} and len(boots) == 35
+    assert sum(phase[i] for i in range(1, 5)) == 123
+    print('Visits through lw335', dict(windows), 'net jumps of five', dict(jumps))
     assert len(titles) == 7 and min(deltas) == 12 and max(deltas) == 101
     print('Historical visits, first handle crossings', dict(first), 'longer windows', len(longer))
 

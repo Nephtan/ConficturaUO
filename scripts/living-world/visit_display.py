@@ -5,14 +5,39 @@ from pathlib import Path
 from matched import stage_files
 import umbra
 
-args = ['lw335', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw338', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display']
+
+
+def observe_core(lab, meta):
+    # No event subscription or background reader. Only this disposable image takes counts.
+    lab.require(meta['args']['label'] == args[0] and not meta['edits'] and
+                lab.git('rev-parse', '5d168e16:Data') == meta['dataTree'], 'Changed display build')
+    code = lab.here / 'VisitEdges.cs.txt'
+    sites = {}
+    meta['visitEdges'] = dict(source=lab.sha(code), sites=sites)
+    for file, anchor, enter, leave in (
+            ('Main.cs', '            callback();\n\n            watch.Stop();', 'name, null', '"gap"'),
+            ('Timer.cs', '                    t.OnTick();', '"timer", t', '"timerQueue"'),
+            ('Network/MessagePump.cs', '                            handler.OnReceive(ns, r);',
+             'packetID == 0x73 ? "ping" : "packet", null', '"pump"')):
+        path = lab.safe(lab.stage/'Data/System/Source'/file)
+        original = lab.sha(path)
+        pad = anchor[:len(anchor)-len(anchor.lstrip())]
+        text = path.read_text('utf-8-sig')
+        trace = pad + 'VisitEdges.Edge(' + enter + ');\n' + anchor + '\n' + pad + 'VisitEdges.Edge(' + leave + ', null);'
+        text = umbra.one(text, anchor, trace)
+        if file == 'Main.cs':
+            text += '\n' + code.read_text('utf-8-sig')
+        lab.atomic(path, text.encode('utf-8-sig'))
+        sites[file] = [original, lab.sha(path)]
 
 
 def install(lab, meta):
     trace = meta['display'] = dict(driver=lab.sha(Path(__file__)), sources={}, images=[])
     require = lab.require
-    require(lab.git('rev-parse', 'edc29652:Data') == lab.git('rev-parse', 'HEAD:Data')
+    require(lab.git('rev-parse', '5d168e16:Data') == lab.git('rev-parse', 'HEAD:Data')
+            and all(meta['coreInputs'][name] == hashes[1] for name, hashes in meta['visitEdges']['sites'].items())
             and not meta['edits'], 'Unexpected display candidate')
 
     def edit(name, *changes):
@@ -80,7 +105,12 @@ def install(lab, meta):
           'using System.Collections.Generic;\nusing Server.Custom.Confictura.Shardfolk;'),
          (site, size + site), (point, census + point), ('(int)line[5] != 0 || ', ''))
     session = lab.safe(lab.stage/lab.SCRIPT/'LWSession.cs').read_text('utf-8-sig')
-    edit('LWSession.cs', (session, umbra.session(session)))
+    observed = umbra.session(session)
+    enter = '            if (Observed != null)'
+    finish = '            loops = batchPeak = carried = 0;'
+    observed = umbra.one(observed, enter, '            VisitEdges.Edge("report", null);\n' + enter)
+    observed = umbra.one(observed, finish, '            VisitEdges.Flush(kind);\n' + finish)
+    edit('LWSession.cs', (session, observed))
 
 
 def pressure(event):
@@ -106,7 +136,7 @@ def pressure(event):
     assert queues == event['queues'] and queues
 
 
-def cuts(event):
+def cuts(event, blade=False):
     history = []
     for line in event['display']:
         fields = line.split('\t')
@@ -127,20 +157,23 @@ def cuts(event):
             assert sum(int(r[3]) for r in cut['bag'] if r[0] == who and r[2] == 'Gold') == cut['purse'][index]
         cut['bag'].sort()
         cut['goal'].sort()
-        assert len(cut['slot']) == 3 and sorted((r[0], int(r[2])) for r in cut['slot']) == [
-            ('IronIngot', 5), ('TinkersTools', 7), ('Tongs', 13)]
+        expect = [('IronIngot', 5), ('TinkersTools', 7), ('Pickaxe', 25) if blade else ('Tongs', 13)]
+        assert sorted((r[0], int(r[2])) for r in cut['slot']) == sorted(expect)
+        if blade:
+            assert all(len(r) == 13 and (0 < int(r[11]) <= int(r[12]) if r[2] == 'Pickaxe'
+                       else r[11:] == ['-1', '-1']) for r in cut['bag'])
     return history
 
 
-def custody(event, prior):
-    history = cuts(event)
+def custody(event, prior, blade=False):
+    history = cuts(event, blade)
     i = event['index']
     assert history[0]['tag'] == ('prepared' if i == 0 else 'loaded')
     assert history[-1]['tag'] == ('saved' if i < 2 else 'end')
     assert history[-1]['paused'] == history[0]['paused'] == 'True'
     if i:
         assert prior and prior['index'] == i-1
-        parent = cuts(prior)[-1]
+        parent = cuts(prior, blade)[-1]
         assert all(history[0][k] == v for k, v in parent.items() if k not in ('tag', 'clock'))
     assert all(r['identity'] == history[0]['identity'] and r['shop'] == history[0]['shop'] for r in history)
     if i < 2:
@@ -150,10 +183,35 @@ def custody(event, prior):
     return history[-1]
 
 
+def edges(event, stopped=False):
+    # Deliberately omit the terminal batch on a native refusal. Do not infer a release.
+    cuts, prior, at, stamp = [], 0, 0, 0
+    for line in event['edges']:
+        row = line.split('\t')
+        if row[0] == 'edge':
+            assert len(row) == 7 and int(row[1]) > at and int(row[2]) >= stamp
+            assert int(row[3]) == prior and int(row[4]) > 0 and int(row[4]) != prior
+            at, stamp, prior = map(int, (row[1], row[2], row[4]))
+        else:
+            assert row[0] == 'edgecut' and len(row) == 11 and int(row[1]) == len(cuts)
+            assert row[2] == event['rows'][len(cuts)]['kind']
+            call, tick, value, timers, ping, other, cost, hz = map(int, row[3:])
+            assert call >= at and tick >= stamp and value == prior > 0 and cost > 0 and hz > 0
+            if cuts:
+                assert call > cuts[-1][0] and hz == cuts[-1][-1]
+                assert all(a >= b for a, b in zip((timers, ping, other, cost), cuts[-1][1:5]))
+            cuts.append((call, timers, ping, other, cost, hz))
+            at, stamp = call, tick
+    assert len(cuts) == len(event['rows']) - int(stopped) and cuts
+    assert event['edges'][-1].startswith('edgecut\t')
+    return cuts[-1]
+
+
 def capture(lab, meta, i, image):
     from check_machine import published
     event = meta['boots'][i]
-    last = custody(event, meta['boots'][i-1] if i else None)
+    last = custody(event, meta['boots'][i-1] if i else None, blade=True)
+    edges(event)
     files = stage_files(lab)
     if i < 2:
         assert published(event) and event['pair'] == lab.verify_pair()

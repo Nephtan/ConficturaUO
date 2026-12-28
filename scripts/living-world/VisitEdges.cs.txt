@@ -1,0 +1,64 @@
+
+// Appended to a disposable x86 core only. Never enumerate handles or inspect a packet body.
+// All markers are on the shard thread. Concurrent work can contribute to any interval.
+namespace Server
+{
+    public static class VisitEdges
+    {
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern bool GetProcessHandleCount(System.IntPtr process, out int value);
+
+        private static readonly System.Text.StringBuilder Rows = new System.Text.StringBuilder(8192);
+        private static string previous = "open";
+        private static Timer current;
+        private static int prior, calls, changed, ping, other, timers, report;
+        private static long elapsed;
+
+        public static void Edge(string next, Timer timer)
+        {
+            long begin = System.Diagnostics.Stopwatch.GetTimestamp();
+            int value;
+            if (System.Threading.Thread.CurrentThread != Core.Thread ||
+                !GetProcessHandleCount(new System.IntPtr(-1), out value) || value <= 0)
+                throw new System.InvalidOperationException("Local process count");
+            ++calls;
+            if (prior != value)
+            {
+                if (++changed > 2048)
+                    throw new System.InvalidOperationException("Local process trace limit");
+                Rows.Append("edge\t").Append(calls).Append('\t').Append(begin).Append('\t').Append(prior)
+                    .Append('\t').Append(value).Append('\t').Append(previous.Replace('.', '_')).Append('\t');
+                if (current == null)
+                    Rows.Append('-');
+                else
+                    foreach (char c in current.GetType().Name)
+                        Rows.Append(c < 128 && char.IsLetterOrDigit(c) ? c : '_');
+                Rows.AppendLine();
+            }
+            if (timer != null)
+                ++timers;
+            if (next == "ping")
+                ++ping;
+            if (next == "packet")
+                ++other;
+            prior = value;
+            previous = next;
+            current = timer;
+            elapsed += System.Diagnostics.Stopwatch.GetTimestamp() - begin;
+        }
+
+        // Publish only after the normal guard returned. A failed pulse has no final edge batch.
+        public static void Flush(string kind)
+        {
+            Edge("publish", null);
+            Rows.Append("edgecut\t").Append(report++).Append('\t').Append(kind).Append('\t').Append(calls)
+                .Append('\t').Append(System.Diagnostics.Stopwatch.GetTimestamp()).Append('\t').Append(prior)
+                .Append('\t').Append(timers).Append('\t').Append(ping).Append('\t').Append(other)
+                .Append('\t').Append(elapsed).Append('\t').Append(System.Diagnostics.Stopwatch.Frequency)
+                .AppendLine();
+            System.IO.File.AppendAllText("_lw/edges.tsv", Rows.ToString());
+            Rows.Length = 0;
+            Edge("post", null);
+        }
+    }
+}
