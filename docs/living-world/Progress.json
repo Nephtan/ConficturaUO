@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T15:33:51Z",
-  "resume": "Close the mining pair. Send lw320 for independent checks. Use the retained town census to select the next location, then test finite Tinker stocks, purchase and real use using prepared proven deadlines only. No further full mining series.",
+  "updated": "2026-12-28T15:35:52Z",
+  "resume": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Close the mining pair. Send lw320 for independent checks. Use the retained town census to select the next location, then test finite Tinker stocks, purchase and real use using prepared proven deadlines only. No further full mining series.",
+      "next": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
       "reports": [
         "E1",
         "E2",
@@ -452,7 +452,8 @@
         "Iron-75",
         "Iron-76",
         "Iron-77",
-        "Iron-78"
+        "Iron-78",
+        "Iron-79"
       ]
     },
     {
@@ -897,7 +898,8 @@
         "Iron-75",
         "Iron-76",
         "Iron-77",
-        "Iron-78"
+        "Iron-78",
+        "Iron-79"
       ]
     },
     "earnedPrivateHomes": {
@@ -1436,7 +1438,8 @@
         "Iron-75",
         "Iron-76",
         "Iron-77",
-        "Iron-78"
+        "Iron-78",
+        "Iron-79"
       ]
     },
     "residentExchange": {
@@ -1575,7 +1578,8 @@
         "Iron-75",
         "Iron-76",
         "Iron-77",
-        "Iron-78"
+        "Iron-78",
+        "Iron-79"
       ]
     },
     "residentHomeVendors": {
@@ -2573,7 +2577,8 @@
           "Iron-75",
           "Iron-76",
           "Iron-77",
-          "Iron-78"
+          "Iron-78",
+          "Iron-79"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2605,7 +2610,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Close the mining pair. Send lw320 for independent checks. Use the retained town census to select the next location, then test finite Tinker stocks, purchase and real use using prepared proven deadlines only. No further full mining series.",
+          "nextEnrollment": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2959,7 +2964,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Close the mining pair. Send lw320 for independent checks. Use the retained town census to select the next location, then test finite Tinker stocks, purchase and real use using prepared proven deadlines only. No further full mining series.",
+      "next": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -4052,6 +4057,30 @@
       "nativeScope": "One synthetic native admission, migration, controlled interruption and cold custody check only.",
       "reviews": "Both independent two-pass verdicts pass the isolated check and pre-write veto, TotalCap unresolved. No retry or rollout.",
       "ordinaryScope": "Iron-48 on one new isolated copy only. No installed or live migration."
+    },
+    "communityTools": {
+      "study": "Iron-79",
+      "owner": "Jeremy via Scout, 28 December 2026",
+      "towns": [
+        "Kuldara",
+        "Britain"
+      ],
+      "primary": "Kuldara",
+      "ordinaryAccess": true,
+      "sharedInventory": false,
+      "minimumPerType": 5,
+      "approvedRange": [
+        5,
+        10
+      ],
+      "startWhen": "3 * saleable usable owned units <= minimum",
+      "target": 5,
+      "persistToTarget": true,
+      "priority": "actual requests and ordinary obligations, hold on real constraints",
+      "economicChanges": false,
+      "consumer": "paid acquisition and ordinary actual use",
+      "testMethod": "sequence first, prepared deadlines only for proven time gates, preserve real actions and all safety stops",
+      "status": "Development"
     }
   },
   "failedRevisions": {
@@ -11957,6 +11986,30 @@
         1656
       ],
       "independent": "requested",
+      "live": false,
+      "release": false
+    },
+    "Iron-79": {
+      "utc": "2026-12-28T15:35:52Z",
+      "summary": "Market coverage across real towns",
+      "receipts": [
+        "town-pair.json"
+      ],
+      "sha256LF": "f1fc26027cddac6f202ae12ffeb5d17d1f238a5e8454bb364d630a7afe5b721c",
+      "counts": {
+        "towns": 34,
+        "pairs": 561,
+        "placed": 115,
+        "inTowns": 87,
+        "accessibleApproaches": 82,
+        "union": 54,
+        "ordinary": 46
+      },
+      "towns": [
+        "Kuldara",
+        "Britain"
+      ],
+      "admission": false,
       "live": false,
       "release": false
     }

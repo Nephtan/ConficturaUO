@@ -1678,3 +1678,39 @@ Liquid total 3,966g from 4,000g. Transfers cancel. The first life also needed th
 Run `python -B scripts/living-world/check_independent_miner.py` against the retained archive. Uncompressed SHA-256 `5109fb37402984a6f1e9d864cffcf64e2f5ae58c48126eb8dfdf2d58cf12dbe4`. Source bbfd2a93, same stage fingerprint `4d6bded61936e41fcbee7a1912bf55c5f951e04654491095d6b5dfcd9f940610` as d1775e87, different admission manifest and image. Four synthetic actors, no imported accounts, x86 six processors. Independent admission, four 480s periods, eight-second cold check. While the second life was locked the wait was used for town selection and tool design. The original sequence completed unchanged. 621 polls, minimum measured 7,201.002s from G1, 6,222.111657s from G3 to return, no offline earnings. For future questions about already verified deadlines, advance disposable evidence only, keep gameplay and safety clocks unchanged and label prepared sequence results.
 
 Five separate writes and drains. Pause 345.728–368.387ms, through drain 552.778–854.954ms, overlapping writer 200.503–507.378ms. 1,816 stride-one and 1,656 stride-three pressure windows clear. Five reopening checks, 89 unique tickets including all 55 live in exact order and 34 archived, 56 assets and 23 work lots at final cold opening. No later replay or continuation. The common custody and paid iron joins moved into helpers with both original lw319 assertions and independent lw320 expectations retained. No behavior changed.
+
+## Iron-79 · Market coverage across real towns
+
+Jeremy asked for the fullest real NPC economy available in one or two towns. Use **Kuldara first, Britain as its independent complement**. Keep all legitimate shortages. The frozen Umbra residents stay where they began.
+
+[Recount](../../scripts/living-world/check_town_pair.py) from the repository root with Python -B and no arguments. [Exact inventory and gaps](evidence/town-pair.json) includes typed shop positions, ledger counts, service checks and input SHA-256. This uses the existing, read-only public approach register `Evidence/04/sites-bx8/approaches.tsv.gz` and the public bank totals `Evidence/05/bank-census-fp486.json` under the recorded prior research root. No account files or private records are queried. Rebuild each of the [34 centers](../../Data/Shardfolk/Settlements.cfg) as the union of its own [registered rectangles](../../Data/System/XML/Regions.xml). Score all 561 pairs by distinct public vendor type, then by distinct ordinary market type. The 1,168 approach records match [lw140](evidence/lw140.json.gz) exactly by type and facet population, without individual serials in the approach register. See [HE1](VENDORS.md) for the 21 other concrete public classes absent in this fixture.
+
+| Historical measure | Kuldara | Britain | Union |
+|---|---:|---:|---:|
+| Vendors with a standing approach | 54 | 43 | 97 |
+| Distinct public vendor types | 47 | 41 | 54 |
+| Ordinary vendors in [lw19](evidence/lw19.json.gz) | 48 | 38 | 86 |
+| Ordinary types | 41 | 36 | 46 |
+| Ordinary types within 48 of the registered center | 19 | 14 | 27 |
+
+Of 115 placed types, 87 occurred in the 34 towns and 82 had an approach somewhere inside them. Kuldara paired with Britain, Lodoria or Montor reached 54 types both before and after the approach test. Their ordinary counts were 46, 44 and 42. The eight additional types in the selected pair are guildmasters. Membership and ordinary service restrictions stand. No pair covers all. The receipt lists the 33 other in-town types and 28 entirely outside these footprints. A second pass reversed the join using each type's town membership. Ranking only [ordinary](../../Data/Scripts/Custom/Shardfolk/TownTrade.cs) vendors, 61 of 83 occur in town, Kuldara with Skara Brae wins at 47 across all eight [lw18](evidence/lw18.json.gz)/lw19 cuts. That narrower definition misses the owner's specialist criterion.
+
+Kuldara includes the Armorer, Blacksmith, Bowyer, Carpenter, Healer, Herbalist, Mage, Miner, Provisioner, Tailor, Tinker, Weaponsmith, Weaver, IronWorker, LeatherWorker and Tanner. Healers are a separate service. A Banker standing in town is unnecessary for ordinary authenticated vault service. The earlier bank register includes seven completed returns per town. [lw127](evidence/lw127.json.gz) found routes of 43/43 and 52/52 steps from service-based settlement suggestions to the sampled destination and back. [lw135](evidence/lw135.json.gz) observed mountain/tree/forge/anvil entries 31/23/1/1 vs 0/142/5/3 within 48. These are terrain and route previews, without a guarantee of yield, available bank capacity, access or movement.
+
+| Eligible historical shelf units, opening → cold | Kuldara | Britain |
+|---|---:|---:|
+| Regular iron | 84 → 84 | 43 → 43 |
+| Logs | 46 → 46 | 63 → 63 |
+| Pickaxes / shovels | 34/3 → 21/3 | 0/0 → 1/13 |
+| Tongs / smith hammers | 6/16 → 4/16 | 0/12 → 24/12 |
+| Sewing kits / tinkering tools | 0/0 → 8/5 | 4/0 → 4/8 |
+
+Join lw140 books using ordinary lw19 opening serial, type and facet. Apply positive quantity, order, shelf limit and plain item filters in TownTrade.Listed. Historical catalogs predate current pricing. Zero means no positive eligible quantity at that cut. [lw118](evidence/lw118.json.gz) actor 570 had a 21g Practice debit and five Training units for 25g in Kuldara. These rows alone do not identify a particular shelf or supplier.
+
+**Admission rule for the next representative observation.** Keep ordinary service-based placement. In Kuldara the Tinker and Miner were 33 and 22 tiles from center, the Blacksmith and Tailor 68 and 76. Britain's Tinker and Tailor stood 86 and 90 tiles away. Check the actual starting location, goods, quantities, sight, reach, access, journey, checkout, return and use. No extra stock, guild rights, reroll or longer search. Both are on Sosaria, but [Worlds.GetMyWorld](../../Data/Scripts/System/Misc/World.cs) places Kuldara inside the Bottle World. [GateMoon](../../Data/Scripts/Items/Doors/GateMoon.cs) checks VordoKey on exit and discovery for access, and [Waypoint.For](../../Data/Scripts/Custom/Shardfolk/Waypoint.cs) classifies it as special. No intertown access, transport, payment or ongoing demand is inferred.
+
+### Next player outcome
+
+Jeremy wants a tinker to be ready to sell a missing work tool. Use a gradual goal for each supported tool type. Start or resume production at one or zero saleable units and continue toward five, the low end of the approved five to ten. Remember a triggered batch at two to four through interrupted work and saves. Do not take the working tool or a personal spare, grant materials or offer practice output as stock. Prefer actual local requests and useful work. If capital, charges, skill, confidence, storage, rights or due commitments rule out a purchase, pause that line and leave other feasible work available. Count acquired materials, wear, failures and remaining inventory once. A customer has to find the tool, pay and use it. The historical hammers in lw320 meet none of the new stock criteria.
+
+Use sequence tests at proven deadlines on disposable copies. Keep actual shop access, settlement, normal work and priority rules and hold a real human window in ordinary play. Do not wait for an established clock to rerun a successful test. All previous stops, limits and release gates stay in force.

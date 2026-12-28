@@ -1991,3 +1991,7 @@ Both reviewers accept lw319 as one ordinary witness, [Iron-77](ECONOMY.md#iron-7
 ## 2026-12-28 15:33 UTC · Iron-78 · Second ordinary mining renewal
 
 lw320 closes the independent pair on the same staged behavior with lw319. 521 depleted the 12g shovel, earned 40g before the 22g pick, sold 29 new ingots, retained two ores, 34 charges and +57g through cold. 530 paid six times and used each lot. 542 lacked a kit, 547 banked ten training hammers. 89 tickets and 56 assets reconciled. 3,472 clear windows. Both miners relied on some NPC orders. No claim of town sustainability, adoption or client verification.
+
+## 2026-12-28 15:35 UTC · Iron-79 · Market coverage across real towns
+
+Ranked every pair from public site, counter, banking, terrain and route records. Select Kuldara, with Britain as a separate market, 54 of 115 public types. All 16 named ordinary roles in Kuldara but real access and supplies still have to be observed. Preserve original Umbra. New objective is real tool supply and use.
