@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T22:07:58Z",
-  "resume": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
+  "updated": "2026-12-28T22:10:44Z",
+  "resume": "Both reviews of M2-M17, then one registered persistent Britain community only. Preserve M1 2/2 and all original stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
+      "next": "Both reviews of M2-M17, then one registered persistent Britain community only. Preserve M1 2/2 and all original stops.",
       "reports": [
         "E1",
         "E2",
@@ -488,7 +488,8 @@
         "M2-M13",
         "M2-M14",
         "M2-M15",
-        "M2-M16"
+        "M2-M16",
+        "M2-M17"
       ]
     },
     {
@@ -1238,7 +1239,8 @@
         "M2-M12",
         "M2-M13",
         "M2-M14",
-        "M2-M16"
+        "M2-M16",
+        "M2-M17"
       ]
     },
     "professionLivelihoods": {
@@ -1533,7 +1535,8 @@
         "M2-M12",
         "M2-M13",
         "M2-M14",
-        "M2-M16"
+        "M2-M16",
+        "M2-M17"
       ]
     },
     "residentExchange": {
@@ -1707,7 +1710,8 @@
         "M2-M13",
         "M2-M14",
         "M2-M15",
-        "M2-M16"
+        "M2-M16",
+        "M2-M17"
       ]
     },
     "residentHomeVendors": {
@@ -1719,7 +1723,8 @@
         "M2-M13",
         "M2-M14",
         "M2-M15",
-        "M2-M16"
+        "M2-M16",
+        "M2-M17"
       ]
     },
     "combatAndConsent": {
@@ -2761,7 +2766,8 @@
           "M2-M13",
           "M2-M14",
           "M2-M15",
-          "M2-M16"
+          "M2-M16",
+          "M2-M17"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2793,7 +2799,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
+          "nextEnrollment": "Both reviews of M2-M17, then one registered persistent Britain community only. Preserve M1 2/2 and all original stops.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3147,7 +3153,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
+      "next": "Both reviews of M2-M17, then one registered persistent Britain community only. Preserve M1 2/2 and all original stops.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13373,6 +13379,27 @@
       },
       "next": "lw346",
       "guardChange": false,
+      "live": false,
+      "release": false
+    },
+    "M2-M17": {
+      "utc": "2026-12-28T22:10:44Z",
+      "summary": "An interrupted purchase survives the restart",
+      "receipts": [
+        "lw346.json.gz"
+      ],
+      "parent": "10a82b08",
+      "label": "lw346",
+      "paidUnits": 8,
+      "totalPaid": 10,
+      "alreadyHeld": 1,
+      "unbought": 7,
+      "coldFiles": 43,
+      "prepared": true,
+      "client": false,
+      "consumption": false,
+      "review": "requested",
+      "gameplayChange": false,
       "live": false,
       "release": false
     }

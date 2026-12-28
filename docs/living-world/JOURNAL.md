@@ -2185,3 +2185,7 @@ Closed lw344 before checkout. [M2-M15](ECONOMY.md#m2-m15--the-unfunded-dagger-fa
 ## 2026-12-28 22:07 UTC · M2-M16 · Check listener visibility before staging
 
 lw345 stopped on first listener check with one unsaved eight-unit payment. Isolated loopback audit failure reproduced, visible host checked one listener and release. Preflight required without changing the guard.
+
+## 2026-12-28 22:10 UTC · M2-M17 · An interrupted purchase survives the restart
+
+lw346 passed. Eight for 10g taken once at stall beside one owned, seven stayed. Five custody cuts and 43 matched files. Paid order rebuilt after clearing the plan and cold restart. Paused prepared selector, no craft or client.

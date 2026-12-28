@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [M2-M16](ECONOMY.md#m2-m16--check-listener-visibility-before-staging) lw345 stopped on a hidden listener. Require a visible audited host before the remaining cold custody check. M1 stays closed.
+**Current checkpoint · 28 December 2026.** [M2-M17](ECONOMY.md#m2-m17--an-interrupted-purchase-survives-the-restart) lw346 passed one smith purchase and cold accounting. Next, review and one continuing Britain community. M1 stays closed 2/2.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
