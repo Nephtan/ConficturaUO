@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-62](ECONOMY.md#iron-62--follow-earned-renewal-with-native-skill-admission) One linear Umbra observation with the original productive G3 and pressure stops. No clock shift, sibling or replay. Keep customer eligibility and actual earned renewal separate.
+**Current checkpoint · 27 December 2026.** [Iron-63](ECONOMY.md#iron-63--a-protected-offer-and-a-timer-stop) lw312 stopped on P13 before the public sale could mature. Only the admission saved. No rerun or pressure exception.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

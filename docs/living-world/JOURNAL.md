@@ -1921,3 +1921,7 @@ e8479c43 applies the exact reviewed five-file skill candidate. Version 1 persist
 ## 2026-12-28 05:30 UTC · Iron-62 · Follow earned renewal with native skill admission
 
 Registered lw312 once at the native skill integration under unchanged protection, prices, original pressure limits and the productive G3 gate. Both reviews considered a matched return. Keep one linear life and assess customer availability from actual timestamps. 123 core inputs and 24 source or registration refusals checked offline.
+
+## 2026-12-28 05:38 UTC · Iron-63 · A protected offer and a timer stop
+
+lw312 ended with P13 at 149.201 s. One of 214 eligible windows. Only G1 saved, reopened and retained unchanged through the stop. Four grants, 15 bills, 3,935g, one ten-unit NPC refill, nine protected, four more held. No earned renewal or eligible peer time. No continuation or retry. Lab released.

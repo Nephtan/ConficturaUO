@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T05:30:55Z",
-  "resume": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
+  "updated": "2026-12-28T05:38:35Z",
+  "resume": "Iron-63. Preserve lw312 and every prior stop. No new admission. Coordinate the first material obstacle with Scout and both reviewers. Keep P13/P14 unconditional. Address independent ordinary work logic only from exposed evidence.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
+      "next": "Iron-63. Preserve lw312 and every prior stop. No new admission. Coordinate the first material obstacle with Scout and both reviewers. Keep P13/P14 unconditional. Address independent ordinary work logic only from exposed evidence.",
       "reports": [
         "E1",
         "E2",
@@ -435,7 +435,8 @@
         "Iron-59",
         "Iron-60",
         "Iron-61",
-        "Iron-62"
+        "Iron-62",
+        "Iron-63"
       ]
     },
     {
@@ -864,7 +865,8 @@
         "Iron-51",
         "Iron-53",
         "Iron-61",
-        "Iron-62"
+        "Iron-62",
+        "Iron-63"
       ]
     },
     "earnedPrivateHomes": {
@@ -1385,7 +1387,8 @@
         "Iron-59",
         "Iron-60",
         "Iron-61",
-        "Iron-62"
+        "Iron-62",
+        "Iron-63"
       ]
     },
     "residentExchange": {
@@ -2490,7 +2493,8 @@
           "Iron-59",
           "Iron-60",
           "Iron-61",
-          "Iron-62"
+          "Iron-62",
+          "Iron-63"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2522,7 +2526,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
+          "nextEnrollment": "Iron-63. Preserve lw312 and every prior stop. No new admission. Coordinate the first material obstacle with Scout and both reviewers. Keep P13/P14 unconditional. Address independent ordinary work logic only from exposed evidence.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2876,7 +2880,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
+      "next": "Iron-63. Preserve lw312 and every prior stop. No new admission. Coordinate the first material obstacle with Scout and both reviewers. Keep P13/P14 unconditional. Address independent ordinary work logic only from exposed evidence.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11084,6 +11088,49 @@
       "prepared": false,
       "customerTest": "same paying customer, input actually used, distinct whole second order, protected and paid, productive use",
       "ownerScope": "Jeremy via Scout 2026-12-27 20:37 CT, bounded diagnostics",
+      "live": false,
+      "release": false
+    },
+    "Iron-63": {
+      "utc": "2026-12-28T05:38:35Z",
+      "summary": "A protected offer and a timer stop",
+      "receipts": [
+        "lw312.json.gz"
+      ],
+      "head": "fb8db34b83a32957755679399ec2befd756c55fd",
+      "trial": "lw312",
+      "stop": "P13 queue",
+      "elapsedWorkMs": 149201,
+      "samples": [
+        832,
+        835,
+        836,
+        843,
+        1112
+      ],
+      "windows": 214,
+      "alarmed": 1,
+      "admissionFiles": 43,
+      "generations": 1,
+      "workSaved": false,
+      "workCustody": false,
+      "terminalReturn": "unobserved",
+      "workSlices": 3845,
+      "reportedCarry": 0,
+      "bills": 15,
+      "netByActor": {
+        "521": -2,
+        "530": -51,
+        "542": 0,
+        "547": -12
+      },
+      "shelfFilled": 10,
+      "protected": 9,
+      "eligibleMs": 0,
+      "paidPeers": 0,
+      "renewed": false,
+      "released": true,
+      "repeat": false,
       "live": false,
       "release": false
     }
