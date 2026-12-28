@@ -221,7 +221,12 @@ def verify(b, complete, *, before_dequeue=False):
             if before_dequeue and seq == last[1]:
                 require(r[16] <= lo, 'Late enqueue in locked final slice')
             if before_dequeue and k == last[3]:
-                require(r[17] <= end[6], 'Dispatch continued after strict work cutoff')
+                # All three elapsed readings must fit one Stopwatch origin. The last
+                # call can belong to an earlier slice when nothing was dequeued at End.
+                entered, closed, cut = b['boundary'][3:6]
+                lower = max(max(lo, previous)-entered, r[7]-closed, max(end[12], r[17])-cut)
+                upper = min(r[14]-entered, r[8]-closed, end[6]-cut)
+                require(lower <= upper, 'Inconsistent work and dispatch clocks')
             previous, returned = r[17], k
     require(started == last[3] == returned + int(not before_dequeue) and enqueued == started + last[4],
             'Unconfirmed terminal dispatch')

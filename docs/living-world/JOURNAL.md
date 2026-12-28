@@ -1929,3 +1929,5 @@ lw312 ended with P13 at 149.201 s. One of 214 eligible windows. Only G1 saved, r
 ## 2026-12-28 05:49 UTC · P13-E · Distinguish the last dispatch from a stopped queue
 
 Closed the offline terminal reader gap. Four valid streams, 34 refusals. Kept unstarted work separate from an open callback and a selection pending enqueue. No native run, change to stops or reenrollment. Both reviews upheld lw312.
+
+P13-E second pass. Both reviewers flagged cross-clock consistency. Reproduced impossible callback entry on 8459c191. Four valid and 38 refused after requiring one common clock origin. No native run or change of scope.

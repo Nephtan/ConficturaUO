@@ -129,12 +129,14 @@ def check():
              ('boundary',0,5,479999), ('boundary',0,6,0), ('boundary',0,7,0),
              ('rows',3,'queue',1), ('rows',3,'kind','end'),
              ('records',2,16,480002), ('records',3,2,480021), ('heads',2,2,4),
-             ('records',1,16,479993)]
+             ('records',1,16,479993), ('boundary',0,3,1), ('boundary',0,4,479999)]
     for case in cases:
         rejects(lambda: verify(trial('partial',case),True,before_dequeue=True))
     rejects(lambda: verify(trial('first',('records',0,17,0)),True,before_dequeue=True))
+    rejects(lambda: verify(trial('first',('boundary',0,4,479999)),True,before_dequeue=True))
+    rejects(lambda: verify(trial('first',('heads',2,6,479998)),True,before_dequeue=True))
     rejects(lambda: verify(trial('partial'),False,before_dequeue=True))
-    print(len(cases)+6, 'bad modes, incomplete or corruptions refused')
+    print(len(cases)+8, 'bad modes, incomplete or corruptions refused')
 
 
 if __name__ == '__main__':

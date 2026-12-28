@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T05:49:05Z",
+  "updated": "2026-12-28T05:54:19Z",
   "resume": "P13-E. No enrollment. Reconstruct the repeated unfundable training-only search and protect profitable or already-paid work. Preserve P13/P14, all stops and quarantines. No timer-only run.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -11154,7 +11154,13 @@
       "activated": false,
       "alarmChanged": false,
       "live": false,
-      "release": false
+      "release": false,
+      "secondPass": {
+        "initiallyAcceptedImpossibleEntry": true,
+        "required": "one possible stopwatch origin",
+        "streams": 4,
+        "refused": 38
+      }
     }
   }
 }
