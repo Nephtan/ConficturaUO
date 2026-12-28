@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [P13-A](ECONOMY.md#p13-a--timer-intake-and-unfinished-work) and [Iron-49](ECONOMY.md#iron-49--two-paid-lots-before-the-timer-stop) preserve the single lw305 stop. The timer review is complete. Hold the lab for the owner decision via Scout. Both original guards remain binding.
+**Current checkpoint · 27 December 2026.** [P13-B](ECONOMY.md#p13-b--one-umbra-timer-observation) One fresh 480-second four-profession observation. Record timer wait and service with unchanged P13/P14. No automatic continuation or retry.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

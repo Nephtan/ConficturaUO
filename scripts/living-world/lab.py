@@ -298,6 +298,9 @@ def prepare(meta, args, predecessor=None):
     if args.queue_audit:
         import queue_audit
         queue_audit.core(sys.modules[__name__], meta)
+    if "timerDelay" in meta:
+        import timer_delay
+        timer_delay.core(sys.modules[__name__], meta)
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
@@ -938,6 +941,9 @@ def launch(meta, args, env, index, write):
                 interim(event, folder)
             if args.probe == "Town":
                 town_observations(event, folder)
+                if "timerDelay" in meta:
+                    import timer_delay
+                    timer_delay.collect(sys.modules[__name__], event, folder)
                 if args.queue_audit:
                     import queue_audit
                     queue_audit.collect(sys.modules[__name__], event, folder)
@@ -983,6 +989,9 @@ def launch(meta, args, env, index, write):
         print("Core/CLR/affinity/endpoints/accounts/clients/registry", observed, flush=True)
     rows = samples(folder, meta, event, observer, True)
     event["rows"] = rows
+    if "timerDelay" in meta:
+        import timer_delay
+        event["timingProof"] = timer_delay.verify(event, True)
     if gate:
         observer.confirm(folder)
         write = event["save"]
@@ -1338,6 +1347,9 @@ def main():
     if sys.argv[1:] == ["lw305", "--livelihood"]:
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life)
+    if sys.argv[1:] == ["lw306", "--timer-delay"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, timing=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

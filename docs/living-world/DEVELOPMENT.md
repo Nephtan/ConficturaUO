@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [P13-A](ECONOMY.md#p13-a--timer-intake-and-unfinished-work) and [Iron-49](ECONOMY.md#iron-49--two-paid-lots-before-the-timer-stop) preserve the single lw305 stop. The timer review is complete. Hold the lab for the owner decision via Scout. Both original guards remain binding.
+**Current checkpoint · 27 December 2026.** [P13-B](ECONOMY.md#p13-b--one-umbra-timer-observation) One fresh 480-second four-profession observation. Record timer wait and service with unchanged P13/P14. No automatic continuation or retry.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

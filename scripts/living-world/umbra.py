@@ -119,6 +119,9 @@ def install(lab, meta, env):
         meta["probes"][key] = trace["LW" + key][1]
     if "livelihood" in meta:
         umbra_life.skills(lab, meta)
+    if "timerDelay" in meta:
+        import timer_delay
+        timer_delay.install(lab, meta, env)
     env["LW_OWNER"] = "1"
 
 
@@ -129,6 +132,9 @@ def pin(meta, event, env, seconds):
         import umbra_life
         last = umbra_life.limit(meta)
         event["openingSkills"] = True
+    if "timerDelay" in meta:
+        require(last == 2 and env.get("LW_DELAY") == "1", "Unregistered timer window")
+        event["timed"] = True
     require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
             and seconds == (6 if index == 0 else 8 if index == last else 480) and event["batchSurplus"] == 10
             and all(env.get("LW_" + k) == "1" for k in MODES)
@@ -241,10 +247,10 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def run(lab, life=None):
+def run(lab, life=None, timing=False):
     require(__debug__, "Assertions required")
     original = reference()
-    args = argparse.Namespace(**(options(original) if life is None else life.options(original)))
+    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing)))
     lab.preflight()
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
@@ -253,7 +259,10 @@ def run(lab, life=None):
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
     study = meta["umbra"]
     if life:
-        meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="109c1af1")
+        meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="99ed3fa7" if timing else "109c1af1")
+    if timing:
+        require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
+        meta["timerDelay"] = dict(study="P13-B", attempt=1)
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         parent = None
@@ -265,7 +274,7 @@ def run(lab, life=None):
                 meta["stageMiB"] = round(lab.usage([lab.stage])/lab.MiB, 1)
                 lab.continuation_room(used)
                 previous = close = orders = image = None
-                index, last = 0, 3 if life else 2
+                index, last = 0, life.limit(meta) if life else 2
                 while index <= last:
                     if index:
                         lab.continuation_room(used)

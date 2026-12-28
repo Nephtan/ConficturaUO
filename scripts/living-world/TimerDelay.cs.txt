@@ -1,0 +1,74 @@
+        // Disposable ordinal trace shared by the one producer and the one dispatch thread.
+        // Only the producer assigns new rows. A queue handoff makes its fields visible.
+        // No IDs of people or timer objects. Read the backing file only after process exit.
+        private sealed class LWRecords
+        {
+            internal const int Capacity = 262144;
+            private const int Fields = 18;
+            private const int Headers = 128;
+            private const int HeaderFields = 16;
+            private readonly System.IO.MemoryMappedFiles.MemoryMappedFile file;
+            private readonly System.IO.MemoryMappedFiles.MemoryMappedViewAccessor view;
+
+            internal LWRecords()
+            {
+                if (Environment.GetEnvironmentVariable("LW_DELAY") != "1" || !Directory.Exists("_lw"))
+                    throw new InvalidOperationException("Missing isolated timer folder");
+                long size = 8L * (Capacity * Fields + Headers * HeaderFields);
+                file = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateFromFile(
+                    "_lw/dispatch.bin", FileMode.CreateNew, null, size);
+                view = file.CreateViewAccessor();
+            }
+
+            internal long this[int index, int key]
+            {
+                set
+                {
+                    if (index < 0 || index >= Capacity || key < 0 || key >= Fields)
+                        throw new InvalidOperationException("Timer row overflow");
+                    view.Write((Headers * HeaderFields + index * Fields + key) * 8L, value);
+                }
+            }
+
+            internal void Mark(int id, int key, long value)
+            {
+                if (id < 0 || id >= Headers || key < 0 || key >= HeaderFields)
+                    throw new InvalidOperationException("Timer boundary overflow");
+                view.Write((id * HeaderFields + key) * 8L, value);
+            }
+        }
+
+        private static LWRecords LWDispatch;
+        public static int LWCount;
+        private static int lwIssued;
+        private int lwOrder;
+        private static int lwReports;
+
+        // No shutdown hook or queue walk. The original report already holds the queue
+        // during dispatch. Only a published selection can be counted at this boundary.
+        public static void LWReport(long begin, long sampled, int pulls, long other)
+        {
+            int id = lwReports++;
+            long stamp = Stopwatch.GetTimestamp();
+            int issued = Thread.VolatileRead(ref lwIssued);
+            int pending = LWPending();
+            LWDispatch.Mark(id, 0, id + 1);
+            LWDispatch.Mark(id, 1, LWSequence);
+            LWDispatch.Mark(id, 2, issued);
+            LWDispatch.Mark(id, 3, LWCount);
+            LWDispatch.Mark(id, 4, pending);
+            LWDispatch.Mark(id, 5, m_QueueCountAtSlice);
+            LWDispatch.Mark(id, 6, begin);
+            LWDispatch.Mark(id, 7, sampled);
+            LWDispatch.Mark(id, 8, stamp);
+            LWDispatch.Mark(id, 9, DateTime.Now.Ticks);
+            LWDispatch.Mark(id, 10, Stopwatch.Frequency);
+            LWDispatch.Mark(id, 11, pulls);
+            LWDispatch.Mark(id, 12, LWStart);
+            LWDispatch.Mark(id, 13, other);
+            LWDispatch.Mark(id, 14, Stopwatch.GetTimestamp());
+            LWDispatch.Mark(id, 15, id + 1);
+            if (LWCount > issued || (pending >= 0 &&
+                (issued - LWCount < pending || issued - LWCount > pending + 1)))
+                throw new InvalidOperationException("Unmatched dispatch order");
+        }

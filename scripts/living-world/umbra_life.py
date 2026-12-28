@@ -1,4 +1,4 @@
-"""lw305 only. A single earned-renewal opportunity on the approved skill and price baseline."""
+"""Approved skills and pricing for lw305 and its separately bounded timing observation."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -22,12 +22,13 @@ COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cf
 WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
-def options(ref):
-    return dict(umbra.options(ref), label='lw305', periods=2, visit_choices=False, visit_supplies=False)
+def options(ref, timing=False):
+    return dict(umbra.options(ref), label='lw306' if timing else 'lw305', periods=1 if timing else 2,
+                visit_choices=False, visit_supplies=False)
 
 
 def priced_work(lab, meta, env):
-    require(meta['args'] == options(umbra.reference()) and meta['head'] == meta['source']
+    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta) and meta['head'] == meta['source']
             and meta['dataTree'] == TREE and not meta['edits']
             and meta['tinkerCatalog'] == meta['armorerCatalog'] == CATALOG[0]
             and meta['tradeAudit']['ShopCatalog'] == CATALOG
@@ -45,7 +46,7 @@ def priced_work(lab, meta, env):
 
 
 def verify_inputs(meta, ref):
-    require(meta['args'] == options(ref) and meta['source'] == meta['head'] and not meta['edits']
+    require(meta['args'] == options(ref, 'timerDelay' in meta) and meta['source'] == meta['head'] and not meta['edits']
             and meta['livelihood']['prices'] == PRICE, 'Unregistered worker')
     # Pin all earlier staged transformations. Only the approved pricing changes affect this prefix.
     for k in umbra.LOCK:
@@ -56,6 +57,10 @@ def verify_inputs(meta, ref):
             value = CATALOG[0]
         elif k == 'tradeAudit':
             value = dict(value, ShopCatalog=CATALOG)
+        elif k == 'coreInputs' and 'timerDelay' in meta:
+            import timer_delay
+            require(value['Timer.cs'] == timer_delay.ORIGINAL, 'Unknown core')
+            value = {**value,'Timer.cs':timer_delay.PINS['Timer']}
         require(json.loads(json.dumps(meta[k])) == value, 'Changed pilot ' + k)
 
 
@@ -100,6 +105,10 @@ def skills(lab, meta):
 
 
 def limit(meta):
+    if 'timerDelay' in meta:
+        require('miningCut' not in meta and len(meta['boots']) <= 3 and meta['args']['periods'] == 1,
+                'Only one ordinary work period')
+        return 2
     cut = meta.get('miningCut')
     if cut is None:
         require(len(meta['boots']) <= 2, 'Missing closed block decision')
@@ -117,11 +126,16 @@ def ready(lab, meta, index, last):
     require(last == limit(meta) and index == len(meta['boots']) <= last and
             all(b.get('verified') and b['pair']['sequence'] == b['index'] + 1 for b in meta['boots']),
             'Incomplete history')
-    require(meta['registryProof']['files'] == 6773 and meta['livelihood']['after'] ==
+    session, files = umbra.STAGED['LWSession'], 6773
+    if 'timerDelay' in meta:
+        import timer_delay
+        session, files = timer_delay.PINS['Session'], 6774
+        require(meta['timerDelay']['pins'] == timer_delay.PINS, 'Missing timer witness')
+    require(meta['registryProof']['files'] == files and meta['livelihood']['after'] ==
             {k: lab.sha(lab.safe(path)) for k, path in inputs(lab, lab.stage).items()},
             'Opening input changed')
     for path, digest in (('LWTown.cs', WITNESS), ('LWUmbraGuard.cs', umbra.GUARD),
-                         ('LWSession.cs', umbra.STAGED['LWSession']), ('Mobiles/Base/ShopCatalog.cs', CATALOG[1])):
+                         ('LWSession.cs', session), ('Mobiles/Base/ShopCatalog.cs', CATALOG[1])):
         require(lab.sha(lab.safe(lab.stage / lab.SCRIPT / path)) == digest, 'Changed runtime evidence')
 
 

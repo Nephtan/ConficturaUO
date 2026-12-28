@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T02:25:29Z",
-  "resume": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
+  "updated": "2026-12-28T02:49:59Z",
+  "resume": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
+      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
       "reports": [
         "E1",
         "E2",
@@ -419,7 +419,8 @@
         "Iron-47",
         "Iron-48",
         "Iron-49",
-        "P13-A"
+        "P13-A",
+        "P13-B"
       ]
     },
     {
@@ -549,7 +550,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
+      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
       "reports": [
         "L1",
         "E2",
@@ -582,7 +583,8 @@
         "Iron-42",
         "Iron-46",
         "Iron-47",
-        "P13-A"
+        "P13-A",
+        "P13-B"
       ]
     }
   ],
@@ -1339,7 +1341,8 @@
         "Iron-47",
         "Iron-48",
         "Iron-49",
-        "P13-A"
+        "P13-A",
+        "P13-B"
       ]
     },
     "residentExchange": {
@@ -1723,7 +1726,8 @@
         "P14-P",
         "Iron-37",
         "Iron-38",
-        "P13-A"
+        "P13-A",
+        "P13-B"
       ]
     },
     "restoreRollback": {
@@ -2416,7 +2420,8 @@
           "Iron-47",
           "Iron-48",
           "Iron-49",
-          "P13-A"
+          "P13-A",
+          "P13-B"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2448,7 +2453,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
+          "nextEnrollment": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2796,7 +2801,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
+      "next": "P13-B authorizes lw306 exactly once. Check for an existing receipt or running stage before any action. Never restart or extend. Retain every outcome and pass timing and ordinary findings to both reviewers.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10448,6 +10453,37 @@
       "authorizedLaunch": false,
       "adopted": false,
       "lab": "released",
+      "live": false,
+      "release": false
+    },
+    "P13-B": {
+      "utc": "2026-12-28T02:49:59Z",
+      "summary": "One Umbra timer observation",
+      "receipts": [],
+      "prior": "P13-A",
+      "label": "lw306",
+      "authorized": "Jeremy via Scout 2026-12-27 20:37 CT",
+      "attempts": 1,
+      "workWindows": 1,
+      "maxWorkSeconds": 480,
+      "roles": [
+        "Miner",
+        "Blacksmith",
+        "Tailoring",
+        "Tinkering"
+      ],
+      "candidate": "Iron-48",
+      "prices": "19aef7d2",
+      "maxRows": 262144,
+      "liveStopCensus": false,
+      "originalStops": [
+        "P13",
+        "P14"
+      ],
+      "automaticRetry": false,
+      "prepared": false,
+      "ownerDecisionForRoutineBoundedDiagnostics": false,
+      "adopted": false,
       "live": false,
       "release": false
     }
