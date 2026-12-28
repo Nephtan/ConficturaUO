@@ -1,0 +1,181 @@
+// A paid tool at a reached counter. Prepare only the outbound commute, the
+// conditions at the counter and the gap between actions. No world file.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class Town
+    {
+        internal static bool DistantTools { get { return true; } }
+        internal static bool Followup;
+    }
+}
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class DailyLife
+    {
+        internal static void ReachedToolShop(ResidentMobile body, ResidentRecord person, Waypoint site, Point3D origin)
+        {
+            Days[body] = new Outing {
+                Period = body.OutingNumber, Epoch = person.IntentEpoch, Target = site, Walking = true,
+                Work = WorkRoute.Need.WorkshopSupply, ToolSearch = WorkRoute.Need.WorkshopSupply,
+                DistantTool = true, LocalToolsChecked = true, ToolMap = body.Map, ReturnFromTools = origin
+            };
+        }
+
+        internal static void AtToolShop(ResidentMobile body, ResidentRecord person)
+        {
+            bool acted = Advance(body, person, DateTime.UtcNow);
+            Outing trip;
+            bool present = Days.TryGetValue(body, out trip);
+            Console.WriteLine("turn {0} action={1} intent={2} cash={3} bills={4} travel={5} pending={6}",
+                body.Location, acted, person.Intent, TownTrade.Balance(body), person.Transactions.Count,
+                ResidentTravel.Busy(body), present && trip.PaidTool != null);
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class CounterControl { public static void Rules() { BasketCases.CounterCase("Control"); } }
+    public static class CounterCloth { public static void Rules() { BasketCases.CounterCase("Cloth"); } }
+    public static class CounterEmpty { public static void Rules() { BasketCases.CounterCase("Empty"); } }
+    public static class CounterMoved { public static void Rules() { BasketCases.CounterCase("Moved"); } }
+    public static class CounterBudget { public static void Rules() { BasketCases.CounterCase("Budget"); } }
+    public static class CounterInterrupted { public static void Rules() { BasketCases.CounterCase("Interrupted"); } }
+
+    public static partial class BasketCases
+    {
+        private sealed class CounterRows : SBInfo
+        {
+            private readonly List<GenericBuyInfo> stock = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return stock; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+
+            public CounterRows()
+            {
+                stock.Add(new GenericBuyInfo(typeof(SewingKit), 9, 12, 0xF9D, 0));
+                stock.Add(new GenericBuyInfo(typeof(Cloth), 2, 5, 0x175D, 259));
+                stock.Add(new GenericBuyInfo(typeof(UncutCloth), 3, 457, 0x1765, 5));
+            }
+        }
+
+        private sealed class WorkshopHost : BaseVendor
+        {
+            private readonly List<SBInfo> books = new List<SBInfo>();
+            protected override List<SBInfo> SBInfos { get { return books; } }
+            public override void InitSBInfo() { books.Add(new CounterRows()); }
+            public override int GetPriceScalar() { return 100; }
+            public WorkshopHost() : base(Serial.NewMobile)
+            {
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+            public WorkshopHost(Serial s) : base(s) {}
+        }
+
+        public static void CounterCase(string mode)
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            LW.Town.Followup = mode != "Control";
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile body = Hire(manager, "tailor");
+            manager.Internalize();
+            body.Hunger = body.Thirst = 20;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            WorkshopHost host = Counter(new WorkshopHost(), 3002, 972);
+            Waypoint site = Waypoint.For(host);
+            Point3D street = new Point3D(3005, 972, 0);
+            GenericBuyInfo kits = TownTrade.Find(host, typeof(SewingKit));
+            GenericBuyInfo cut = TownTrade.Find(host, typeof(Cloth));
+            GenericBuyInfo roll = TownTrade.Find(host, typeof(UncutCloth));
+            int returns = 0, pending = 0, checks = 0;
+            DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
+            {
+                if (actor != body)
+                    return;
+                if (tag == "tool-return")
+                    ++returns;
+                if (tag == "tool-inputs" && value == "pending")
+                    ++pending;
+                if (tag == "tool-inputs" && value == "compare")
+                    ++checks;
+                Console.WriteLine("event {0} {1}", tag, value);
+            };
+            Step(body, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(body, p) && body.Skills.Tailoring.Base == 50 &&
+                    TownTrade.AtCounter(body, p, site) && WorkGear.Missing(body, p, WorkRoute.Need.WorkshopSupply) != null,
+                    "lawful need at counter");
+                if (mode == "Budget")
+                {
+                    Item old = TownTrade.Buy(body, p, site, roll, 20, Deal.Training);
+                    Check(old != null && old.Parent == body.Backpack, "genuine prior lesson debit");
+                    body.BankBox.DropItem(old);
+                    Check(old.Parent == body.BankBox && TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 0,
+                        "spent allowance");
+                }
+            });
+            int opening = person.Transactions.Count;
+            long funds = TownTrade.Balance(body);
+            Console.WriteLine("shop {0} kit={1}@{2} cut={3}@{4} uncut={5}@{6} funds={7} left={8}",
+                host.Serial.Value, kits.Amount, kits.Price, cut.Amount, cut.Price, roll.Amount, roll.Price, funds,
+                TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks));
+            DailyLife.ReachedToolShop(body, person, site, street);
+            Step(body, delegate(ResidentRecord p) { DailyLife.AtToolShop(body, p); });
+            Check(person.Transactions.Count == opening + 1 && TownTrade.Balance(body) == funds - 9 &&
+                kits.Amount == 11 && pending == (LW.Town.Followup ? 1 : 0), "one paid tool");
+            SettlementRecord paid = person.Transactions[opening];
+            SewingKit kit = World.FindItem(paid.Item) as SewingKit;
+            Check(paid.Counterparty == host.Serial && paid.Kind == "Practice" && paid.State == "Settled" &&
+                paid.Quantity == 1 && paid.Gold == 9 && kit != null && kit.Parent == body.Backpack, "tool custody");
+            int uses = kit.UsesRemaining;
+            if (mode == "Moved")
+                host.MoveToWorld(new Point3D(3014, 972, 0), body.Map);
+            if (mode == "Empty")
+                cut.Amount = roll.Amount = 0;
+            if (mode == "Interrupted")
+                ++person.IntentEpoch;
+            int stock = roll.Amount;
+            if (LW.Town.Followup)
+            {
+                Check(returns == 0 && !ResidentTravel.Busy(body), "separate eligible turn");
+                Step(body, delegate(ResidentRecord p) { DailyLife.AtToolShop(body, p); });
+            }
+            bool bought = mode == "Cloth";
+            Console.WriteLine("result kit={0} uses={1} returns={2} checks={3} cut={4} uncut={5}->{6}",
+                kit.Serial.Value, uses, returns, checks, cut.Amount, stock, roll.Amount);
+            Check(returns == 1 && ResidentTravel.Busy(body) && pending <= 1 && checks <= 1 &&
+                kits.Amount == 11 && cut.Amount == (mode == "Empty" ? 0 : 5), "single commute");
+            Check(person.Transactions.Count == opening + (bought ? 2 : 1) &&
+                TownTrade.Balance(body) == funds - (bought ? 39 : 9) && roll.Amount == stock - (bought ? 10 : 0) &&
+                kit.Parent == body.Backpack && uses == kit.UsesRemaining, "cash + shelf");
+            if (bought)
+            {
+                SettlementRecord receipt = person.Transactions[opening + 1];
+                Item cloth = World.FindItem(receipt.Item);
+                Check(receipt.Kind == "Training" && receipt.State == "Settled" && receipt.Gold == 30 &&
+                    receipt.Counterparty == host.Serial && receipt.Quantity == 10 && checks == 1 &&
+                    cloth is UncutCloth && cloth.Amount == 10 && cloth.Parent == body.Backpack, "paid uncut cloth");
+                Console.WriteLine("input {0} type={1} qty={2} gold={3} recipe={4}",
+                    receipt.Item, cloth.GetType().Name, receipt.Quantity, receipt.Gold,
+                    WorkshopOrders.Select(body, person).Recipe.ItemType.Name);
+            }
+            SavedProfile(person);
+            Console.WriteLine("Counter{0} checked", mode);
+        }
+    }
+}

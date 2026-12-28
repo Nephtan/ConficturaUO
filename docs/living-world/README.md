@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-86](ECONOMY.md#iron-86--cheaper-equivalent-tool-inputs-rank-first) All 454 comparable input pairs now favor cheaper equivalent stock. Next verify material choice at a reached tool counter.
+**Current checkpoint · 28 December 2026.** [Iron-87](ECONOMY.md#iron-87--check-the-counter-after-a-distant-tool-purchase) One opt-in reached-counter decision bought real training cloth. Check completed return and use next. Keep both towns closed.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

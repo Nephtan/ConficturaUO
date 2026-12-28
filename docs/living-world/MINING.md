@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-86](ECONOMY.md#iron-86--cheaper-equivalent-tool-inputs-rank-first) All 454 comparable input pairs now favor cheaper equivalent stock. Next verify material choice at a reached tool counter.
+**Current checkpoint · 28 December 2026.** [Iron-87](ECONOMY.md#iron-87--check-the-counter-after-a-distant-tool-purchase) One opt-in reached-counter decision bought real training cloth. Check completed return and use next. Keep both towns closed.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

@@ -2023,3 +2023,7 @@ Two markets closed. Britain had three real work tool purchases, two smith attemp
 ## 2026-12-28 16:38 UTC · Iron-86 · Cheaper equivalent tool inputs rank first
 
 Corrected a price-step incentive for otherwise equivalent tinker inputs. The actual 50-skill selector matched all 88 quotes. Old formula 52 inversions on these inputs, new 0 in 454 equal-quantity pairs. Compile-only and exact cash estimates passed. No pricing or seller changes.
+
+## 2026-12-28 16:47 UTC · Iron-87 · Check the counter after a distant tool purchase
+
+Prepared six reached-counter cases passed in lw327. A second ordinary action paid for ten cloth for Skirt. One initial tool purchase and return start per case. Keep the distant-shop change opt-in. Town evidence stays closed.

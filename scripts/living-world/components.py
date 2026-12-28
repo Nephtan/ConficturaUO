@@ -76,7 +76,8 @@ def terms_fixture(lab, meta, files, observed):
 
 
 def materialize(lab, label, files, h28=False, options=False, trial=False, schedule=False, dialogue=False, ore=False,
-                packing=False, inputs_check=False, training_room=False, tool_stock=False, tool_quotes=False):
+                packing=False, inputs_check=False, training_room=False, tool_stock=False, tool_quotes=False,
+                counter_supply=False):
     lab.require(re.fullmatch("lw[0-9]{2,5}", label), "Component label")
     dest = lab.scratch / (label + ".json")
     lab.require(not dest.exists() and not dest.with_suffix(".json.gz").exists(), "Fresh receipt required")
@@ -122,7 +123,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
         inputs["H28"] = (lab.here / "H28.cs.txt").read_bytes()
         expected["H28"] = r"H28 Crossbow 35 remaining [0-6] output [01] skill [0-9]+"
     meta["cases"] = ["H28", "TrainingCases"] if h28 else practice
-    if tool_stock or tool_quotes:
+    if tool_stock or tool_quotes or counter_supply:
         lab.require(not any((h28, options, trial, schedule, dialogue, ore, packing, inputs_check, training_room)),
                     "Separate stock controls")
         inputs["ToolStockCases"] = (lab.here / "ToolStockCases.cs.txt").read_bytes()
@@ -131,6 +132,21 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             lab.require(not tool_stock, "Separate stock / value checks")
             inputs["ToolQuotes"] = (lab.here / "ToolQuotes.cs.txt").read_bytes()
             meta["cases"] = ["ToolQuotes"]
+        if counter_supply:
+            import tool_access
+            lab.require(not tool_stock and not tool_quotes, "Separate counter checks")
+            root = Path(lab.SCRIPT) / "Custom/Shardfolk"
+            folder = lab.stage / root
+            folder.mkdir(parents=True)
+            for name in ("BuilderWork", "DailyLife", "ResidentTravel", "RoadGraph", "BankVisit"):
+                src = lab.root / root / (name + ".cs")
+                dst = folder / src.name
+                shutil.copyfile(src, dst)
+                files[files.index(src)] = dst
+            tool_access.install(lab, meta, followup=True, component=True)
+            inputs["CounterSupplyCases"] = (lab.here / "CounterSupplyCases.cs.txt").read_bytes()
+            meta["cases"] = ["CounterControl", "CounterCloth", "CounterEmpty", "CounterMoved",
+                             "CounterBudget", "CounterInterrupted"]
         meta["stockInputs"] = {k: v for k, v in manifest.items() if "/Custom/Shardfolk/" in k}
         for case in meta["cases"]:
             expected[case] = case + " checked"
