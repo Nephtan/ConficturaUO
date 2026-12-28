@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-40a](ECONOMY.md#iron-40a--review-and-cap-boundaries) Both reviews accept the one-time skill adjustment offline. Six cap cases and compilation completed. Native saves, actual admissions and release acceptance remain open. No new gameplay or enrollment.
+**Current checkpoint · 27 December 2026.** [Iron-41](ECONOMY.md#iron-41--paused-native-skill-upgrade) One targeted synthetic upgrade is registered. Ordinary play and price changes remain on hold.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

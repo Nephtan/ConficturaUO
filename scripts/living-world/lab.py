@@ -308,7 +308,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders")
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings")
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
@@ -559,6 +559,9 @@ def prepare(meta, args, predecessor=None):
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
         meta["input"] = legacy_seed.prepare(sys.modules[__name__])
+        if args.probe == "Openings":
+            import opening_trial
+            meta["input"]["oldBodies"] = opening_trial.image(sys.modules[__name__], 0, 4)
     return env
 
 
@@ -599,7 +602,7 @@ def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
-                                          "VendorCensus", "CatalogPair") or any(
+                                          "VendorCensus", "CatalogPair", "Openings") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
@@ -633,7 +636,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = stamped is not None or "umbra" in meta
+        every = stamped is not None or "umbra" in meta or meta["args"]["probe"] == "Openings"
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -872,6 +875,9 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if args.probe == "Openings":
+                import opening_trial
+                opening_trial.collect(sys.modules[__name__], folder, event)
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
@@ -1357,7 +1363,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression",
+                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
@@ -1615,7 +1621,10 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2 and
                 sorted(args.overlay) in ([], trial) and not args.people and args.source == "HEAD" and args.cpu == "six" and
                 args.arch == "x86", "Sterile progression limits")
-    require((args.probe == "Legacy") == (args.world == "legacy"), "Only synthetic Builder use allowed")
+    require((args.probe in ("Legacy", "Openings")) == (args.world == "legacy"), "Only synthetic Builder use allowed")
+    if args.probe == "Openings":
+        require(__debug__ and sys.argv[1:] == ["lw301", "--world", "legacy", "--probe", "Openings",
+                "--cold", "--seconds", "8", "--periods", "3"], "One isolated opening upgrade only")
     if args.probe == "Legacy":
         require(args.cold and args.seconds == 8 and args.periods == 2 and not args.overlay and
                 args.people == 0 and args.source == "HEAD" and args.cpu == "six" and args.arch == "x86",
@@ -1695,7 +1704,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and not args.other_reader and
                 (not args.overlay or tuple(args.overlay) == IRON_SCRIPTS), "Sterile iron saves only")
-    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave"):
+    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave", "Openings"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
@@ -1728,6 +1737,9 @@ def main():
             elif args.probe == "Reservations":
                 import reservation_fixture
                 reservation_fixture.compare(sys.modules[__name__], args, meta, env, used)
+            elif args.probe == "Openings":
+                import opening_trial
+                opening_trial.finish(sys.modules[__name__], args, meta, env, used)
             elif args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)

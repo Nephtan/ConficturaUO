@@ -1,0 +1,278 @@
+// Standalone, disposable synthetic residents only. No activity outside Session callbacks.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Multis.Deeds;
+using Server.Network;
+
+namespace LW
+{
+    public static class Openings
+    {
+        private static readonly string[] Jobs = { "Adventurer", "Mage", "Merchant", "Miner", "Woodcutter",
+            "Socialite", "blacksmith", "carpenter", "bowyer", "tailor", "tinker" };
+        private static readonly FieldInfo Decision = typeof(ResidentMobile).GetField("Opening",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static bool Interrupted;
+
+        private static void Check(bool condition, string why)
+        {
+            if (condition)
+                return;
+            File.AppendAllText("_lw/opening-error.tsv", why + Environment.NewLine);
+            throw new InvalidDataException("Opening control " + why);
+        }
+
+        private static void Isolated()
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_OLD_HOMES") == "1" && Accounts.Count == 0 &&
+                NetState.Instances.Count == 0 && System.Threading.Thread.CurrentThread == Core.Thread, "isolation");
+        }
+
+        // Called only by the separate fault build, between real native grants during Bind.
+        internal static void Interrupt(ResidentMobile body, ResidentRecord person)
+        {
+            Isolated();
+            Check(Environment.GetEnvironmentVariable("LW_INDEX") == "90" && !Interrupted &&
+                person.Request == "oldadv" && body.ProfileKey == person.Id && body.Serial == person.Serial &&
+                body.Skills[SkillName.Healing].BaseFixedPoint == 500 &&
+                body.Skills[ExpeditionKit.Skill(person)].BaseFixedPoint == 280 &&
+                Decision.GetValue(body).ToString() == "Pending", "fault");
+            File.WriteAllText("_lw/partial.tsv", body.Serial.Value + "\t500\t280\tPending");
+            Interrupted = true;
+            throw new InvalidDataException("Disposable interrupted migration");
+        }
+
+        internal static void Rejected()
+        {
+            Isolated();
+            Check(Interrupted && !ResidentRegistry.Healthy && ResidentRegistry.Paused &&
+                ResidentRegistry.Reason != null && !World.VerifySaveAllowed(), "block");
+            File.WriteAllText("_lw/refused.tsv", "unhealthy\tpaused\tsave-veto");
+            Environment.Exit(73);
+        }
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static ResidentState State()
+        {
+            return (ResidentState)typeof(ResidentRegistry).GetField("State",
+                BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        }
+
+        private static void Admit(bool fresh)
+        {
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            try
+            {
+                Check(ResidentRegistry.Pause(false) == "Resumed.", "admit");
+                int count = fresh ? Jobs.Length : 2;
+                for (int i = 0; i < count; ++i)
+                {
+                    if (i == 0 || (fresh && (i == 6 || i == 9)))
+                        staff.MoveToWorld(!fresh || i == 9 ? new Point3D(3010, 1010, 5) :
+                            i == 6 ? new Point3D(3707, 1139, 0) : new Point3D(2682, 3269, 0), Map.Sosaria);
+                    string job = fresh ? Jobs[i] : (i == 0 ? "Adventurer" : "Miner");
+                    string request = fresh ? "new" + i : (i == 0 ? "oldadv" : "oldminer");
+                    int before = ResidentRegistry.Count;
+                    Check(ResidentRegistry.Create(staff, job, request).StartsWith("Created."), "create-" + request);
+                    Check(ResidentRegistry.Create(staff, "local", request).StartsWith("Existing request.") &&
+                        ResidentRegistry.Count == before + 1, "retry-" + request);
+                    ResidentRecord p = State().People[before];
+                    Check(p.Request == request, "identity");
+                    ResidentMobile body = (ResidentMobile)World.FindMobile(p.Serial);
+                    if (!fresh)
+                        PrepareLegacy(body, p);
+                    else
+                        Check(Decision.GetValue(body).ToString() == "Created", "new");
+                }
+            }
+            finally
+            {
+                ResidentRegistry.Pause(true);
+                staff.Delete();
+            }
+        }
+
+        private static void PrepareLegacy(ResidentMobile body, ResidentRecord person)
+        {
+            // Prepare two v0 inputs before the original native writer runs. No historical body is edited.
+            Check(Decision == null && Environment.GetEnvironmentVariable("LW_INDEX") == "0", "legacy");
+            Skills skills = body.Skills;
+            if (person.Request == "oldadv")
+            {
+                SkillName school = ExpeditionKit.Skill(person);
+                skills[school].BaseFixedPoint = 280;
+                skills[SkillName.Healing].BaseFixedPoint = 210;
+                Skill high = skills[school == SkillName.Swords ? SkillName.Fencing : SkillName.Swords];
+                high.CapFixedPoint = 1150;
+                high.BaseFixedPoint = 1150;
+                high.SetLockNoRelay(SkillLock.Locked);
+                return;
+            }
+            Check(person.Request == "oldminer", "case");
+            skills[SkillName.Mining].BaseFixedPoint = 490;
+            skills[SkillName.Blacksmith].BaseFixedPoint = 409;
+            skills[SkillName.Alchemy].BaseFixedPoint = 100;
+            skills[SkillName.Alchemy].SetLockNoRelay(SkillLock.Down);
+            foreach (SkillName skill in new SkillName[] { SkillName.Tactics, SkillName.Healing, SkillName.Magery,
+                SkillName.Carpentry, SkillName.Tailoring, SkillName.ArmsLore })
+                skills[skill].BaseFixedPoint = 1000;
+            skills.Cap = 7000;
+            body.SkillStart = 0;
+            body.StatCap = 225;
+            Check(skills.GetBaseTotal() == 6999 && body.SkillBoost == 0 && body.SkillEther == 0, "near-cap");
+        }
+
+        private static void Reduce(string request, SkillName primary)
+        {
+            ResidentRecord p = State().People.Find(delegate(ResidentRecord r) { return r.Request == request; });
+            Skills skills = ((ResidentMobile)World.FindMobile(p.Serial)).Skills;
+            Skill donor = skills[primary];
+            int[] losses = new int[skills.Length];
+            losses[donor.SkillID] = 1;
+            donor.SetLockNoRelay(SkillLock.Down);
+            Check(donor.BaseFixedPoint == 500 && skills.TryGrant(skills[SkillName.Alchemy], 1, losses) &&
+                donor.BaseFixedPoint == 499, "donation");
+            donor.SetLockNoRelay(SkillLock.Up);
+        }
+
+        private static int Size(Type type, string name)
+        {
+            object value = type.GetField(name, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static void Observe(string cut)
+        {
+            Isolated();
+            Check(ResidentRegistry.Paused && ResidentRegistry.Healthy && !DialogueProvider.Available &&
+                !ResidentEconomy.Busy && ResidentRegistry.ConnectedHumans() == 0, "paused");
+            int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(index >= 0 && index <= 3 && (index == 0) == (Decision == null), "version");
+            if (cut == "started")
+            {
+                Clock.Start();
+                Snapshot("entry");
+                if (index < 2)
+                    Admit(index == 1);
+                if (index == 2)
+                {
+                    Reduce("oldadv", SkillName.Healing);
+                    Reduce("new3", SkillName.Mining);
+                }
+                Check(ResidentRegistry.Paused && ResidentRegistry.Healthy, "repaused");
+            }
+            int waits = Size(typeof(ActorRoutine), "Waiting");
+            int routes = Size(typeof(ResidentTravel), "Pending");
+            int spots = StandingSpots.Count;
+            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds + "\t" + waits + "\t" +
+                routes + "\t" + spots + Environment.NewLine);
+            Check(routes == 0 && spots == 0, "activity");
+            Snapshot(cut);
+        }
+
+        private static string Digest(string value)
+        {
+            using (SHA256 sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", "");
+        }
+
+        private static void Snapshot(string cut)
+        {
+            List<string> lines = new List<string>();
+            ResidentState state = State();
+            Check(state.Paused && state.People.Count == ResidentRegistry.Count &&
+                ResidentRegistry.ActiveCount == ResidentRegistry.Count - 1, "count");
+            foreach (ResidentRecord p in state.People)
+            {
+                ResidentMobile m = World.FindMobile(p.Serial) as ResidentMobile;
+                Check(m != null && !m.Deleted && m.Account == null && !m.Player && !m.AcceptsPlayerIdentity &&
+                    ResidentRegistry.IsResident(m) && p.Controller == 0 && p.Id == m.ProfileKey &&
+                    state.WorldKey == m.WorldKey && m.Incarnation == p.Incarnation &&
+                    (p.Retired ? ResidentRegistry.HeldProfile(m) : ResidentRegistry.ActiveProfile(m)) == p &&
+                    p.Retired == (p.Request == "legacy3") && (!p.Retired || m.Map == Map.Internal), "owner");
+                BankBox bank = m.FindBankNoCreate();
+                Check(m.Backpack != null && m.Backpack.Parent == m &&
+                    bank != null && bank.Parent == m && bank.Owner == m, "pack");
+                int sign = 0, door = 0;
+                if (p.Job == "Builder")
+                {
+                    Check(String.IsNullOrEmpty(p.Trade) && ResidentRegistry.Inspect(p.Request).Contains("Review trade mapping") &&
+                        ResidentEconomy.Terms.Grant(p) == 0 && BuilderWork.Title(m, p) && !p.DeedMissing, "trade");
+                    if (p.Request == "legacy1")
+                    {
+                        StonePlasterHouseDeed deed = World.FindItem(p.PaidDeed) as StonePlasterHouseDeed;
+                        Check(deed != null && !deed.Deleted && deed.Parent == m.Backpack && deed.RootParent == m, "deed");
+                    }
+                    if (p.Request == "legacy2")
+                    {
+                        SmallOldHouse house = World.FindItem(p.House) as SmallOldHouse;
+                        Check(house != null && house.Owner == m && house.Sign != null && !house.Sign.Deleted &&
+                            house.Sign.Owner == house && house.Doors.Count == 1 && !((Item)house.Doors[0]).Deleted &&
+                            house.Map.MapIndex == p.MapIndex && house.Location == new Point3D(p.PlotX, p.PlotY, p.PlotZ), "house");
+                        sign = house.Sign.Serial.Value;
+                        door = ((Item)house.Doors[0]).Serial.Value;
+                    }
+                }
+                string key = Digest(state.WorldKey + "/" + p.Id + "/" + p.Incarnation);
+                lines.Add(String.Join("\t", new object[] { cut, "owner", p.Request, p.Serial, key, p.Job, p.Trade ?? "",
+                    p.Retired, p.Transactions.Count, m.Backpack.Serial.Value, bank.Serial.Value,
+                    p.PaidDeed, p.House, sign, door, (int)ExpeditionKit.Skill(p), p.IntentEpoch }));
+                foreach (Item item in m.Items)
+                    ItemTree(cut, lines, p.Request, item, m.Serial.Value);
+                Record(cut, lines, p.Request, m, Decision == null ? "Legacy" : Decision.GetValue(m).ToString());
+            }
+            int humans = 0;
+            foreach (Mobile other in World.Mobiles.Values)
+            {
+                PlayerMobile player = other as PlayerMobile;
+                if (player != null && !(player is ResidentMobile))
+                {
+                    Check(player.Account == null && ++humans == 1, "unlinked");
+                    Record(cut, lines, "control", player, "Excluded");
+                }
+            }
+            Check(humans == 1, "control");
+            File.AppendAllLines("_lw/openings.tsv", lines.ToArray());
+        }
+
+        private static void Record(string cut, List<string> lines, string key, PlayerMobile m, string decision)
+        {
+            List<string> vector = new List<string>();
+            for (int i = 0; i < m.Skills.Length; ++i)
+            {
+                Skill skill = m.Skills[i];
+                vector.Add(String.Join(",", skill.BaseFixedPoint, skill.CapFixedPoint, (int)skill.Lock));
+            }
+            lines.Add(String.Join("\t", new object[] { cut, "skills", key, m.Serial.Value, decision,
+                m.SkillStart, m.SkillBoost, m.SkillEther, m.Skills.Cap, m.StatCap, m.Skills.GetBaseTotal(),
+                String.Join(";", vector.ToArray()) }));
+        }
+
+        private static void ItemTree(string cut, List<string> lines, string key, Item item, int parent)
+        {
+            Check(!item.Deleted, "deleted");
+            lines.Add(String.Join("\t", new object[] { cut, "item", key, item.Serial.Value, parent, item.GetType().Name,
+                item.ItemID, item.Hue, item.Amount, (int)item.Layer }));
+            foreach (Item child in item.Items)
+                ItemTree(cut, lines, key, child, item.Serial.Value);
+        }
+    }
+}

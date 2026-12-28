@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-40a](ECONOMY.md#iron-40a--review-and-cap-boundaries) Both reviews accept the one-time skill adjustment offline. Six cap cases and compilation completed. Native saves, actual admissions and release acceptance remain open. No new gameplay or enrollment.
+**Current checkpoint · 27 December 2026.** [Iron-41](ECONOMY.md#iron-41--paused-native-skill-upgrade) One targeted synthetic upgrade is registered. Ordinary play and price changes remain on hold.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

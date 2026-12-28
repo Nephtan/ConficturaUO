@@ -1813,3 +1813,7 @@ Ran the Framework C# fragments and independent reconstruction in the isolated Li
 ## 2026-12-28 00:42 UTC · Iron-40a · Review and cap boundaries
 
 Both independent reviews of [Iron-40](ECONOMY.md#iron-40--two-primary-skills-per-resident) accepted the offline candidate. Aligned the independent checker for over-cap existing skills. Six new targeted controls and a whole-script offline compile at e1816e48, same five candidate hashes. [Iron-40a](ECONOMY.md#iron-40a--review-and-cap-boundaries) has commands, counts, diagnostics, hashes and remaining proof. No previous scenario rerun, no server, stage, account, player save or gameplay change. No targeted skill refusal becomes a pass through a later H26 change.
+
+## 2026-12-28 00:59 UTC · Iron-41 · Paused native skill upgrade
+
+Jeremy and Scout continued targeted upgrade verification. Reserve lw301 for synthetic skill creation, migration, refusal and cold custody only. Restore an account-free copied v0 pair after a between-grants fault. No old trial replay, price work, ordinary enrollment or safeguard change.
