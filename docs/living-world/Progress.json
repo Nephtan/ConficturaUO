@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:56:42Z",
-  "resume": "M2-M9. Check the registered corrected medical observer lw343 status first. Never replay lw342 or restart any failed visit. One isolated client only if the entire opening generation verifies, preserve all stops and evidence.",
+  "updated": "2026-12-28T20:03:55Z",
+  "resume": "M2. Use the accepted receipts to identify the first missing independent production or consumption consequence. Preserve both earned renewals, local tool and medical capability and the verified zero-client response. No further client or handle series, no guard change. Keep unsatisfied demand and actual post-cost earnings visible.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
+      "next": "M2. Use the accepted receipts to identify the first missing independent production or consumption consequence. Preserve both earned renewals, local tool and medical capability and the verified zero-client response. No further client or handle series, no guard change. Keep unsatisfied demand and actual post-cost earnings visible.",
       "reports": [
         "E1",
         "E2",
@@ -481,7 +481,8 @@
         "P13-H3",
         "M2-M2",
         "M2-M5",
-        "M2-M8"
+        "M2-M8",
+        "M2-M10"
       ]
     },
     {
@@ -856,7 +857,8 @@
         "P14",
         "V9",
         "V11",
-        "M2-M8"
+        "M2-M8",
+        "M2-M10"
       ]
     },
     "socialiteActivities": {
@@ -1514,7 +1516,8 @@
         "Iron-97",
         "Iron-98",
         "M2-M2",
-        "M2-M5"
+        "M2-M5",
+        "M2-M10"
       ]
     },
     "residentExchange": {
@@ -1681,7 +1684,8 @@
         "M2-M1",
         "M2-M2",
         "M2-M5",
-        "M2-M8"
+        "M2-M8",
+        "M2-M10"
       ]
     },
     "residentHomeVendors": {
@@ -1797,7 +1801,8 @@
         "Iron-100",
         "Iron-101",
         "Iron-102",
-        "M2-M8"
+        "M2-M8",
+        "M2-M10"
       ]
     },
     "regressionSuites": {
@@ -1849,7 +1854,8 @@
       "status": "Active",
       "results": [
         "V9",
-        "V11"
+        "V11",
+        "M2-M10"
       ]
     },
     "scaleAndSoak": {
@@ -2722,7 +2728,8 @@
           "P13-H3",
           "M2-M2",
           "M2-M5",
-          "M2-M8"
+          "M2-M8",
+          "M2-M10"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2754,7 +2761,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
+          "nextEnrollment": "M2. Use the accepted receipts to identify the first missing independent production or consumption consequence. Preserve both earned renewals, local tool and medical capability and the verified zero-client response. No further client or handle series, no guard change. Keep unsatisfied demand and actual post-cost earnings visible.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3108,7 +3115,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
+      "next": "M2. Use the accepted receipts to identify the first missing independent production or consumption consequence. Preserve both earned renewals, local tool and medical capability and the verified zero-client response. No further client or handle series, no guard change. Keep unsatisfied demand and actual post-cost earnings visible.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13107,6 +13114,56 @@
       "pressure": "original P13/P14",
       "enrollment": false,
       "retry": false,
+      "release": false,
+      "live": false
+    },
+    "M2-M10": {
+      "utc": "2026-12-28T20:03:55Z",
+      "summary": "A second customer after disconnect",
+      "receipts": [
+        "lw343.json.gz"
+      ],
+      "head": "718175c0",
+      "game": "d0de97d8",
+      "rawSha256": "b6be0f6f14afe056d8a9034abff6706b9f371098c58b9012fde899a0bc8f440e",
+      "prepared": true,
+      "classicUO": true,
+      "playerPaid": 11,
+      "playerStack": 1073741869,
+      "peerPaid": 20,
+      "peerStack": 1073741878,
+      "standingBidAge": 62.4533472,
+      "zeroClientAtSecondCutAndSale": true,
+      "logout": false,
+      "treatments": 0,
+      "coldCash": [
+        89,
+        1011,
+        969
+      ],
+      "bills": 8,
+      "remainingCloth": 28,
+      "files": [
+        43,
+        66,
+        66
+      ],
+      "growthWindows": 108,
+      "alarms": 0,
+      "closedConnections": 2,
+      "closedWriters": [
+        6,
+        6
+      ],
+      "joinedWorkers": [
+        6,
+        6
+      ],
+      "endToSaved": [
+        90,
+        70
+      ],
+      "guardChange": false,
       "release": false,
       "live": false
     }

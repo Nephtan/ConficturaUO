@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M8](ECONOMY.md#m2-m8--admission-observer-stopped-before-the-visit) The admission stopped before any client or save. Correct the fixture only and retain the failed receipt.
+**Current checkpoint · 28 December 2026.** [M2-M10](ECONOMY.md#m2-m10--a-second-customer-after-disconnect) The player bought ten bandages. With zero clients the tailor supplied a second customer. Both purchases survived reload. Keep continuing economic performance open.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
