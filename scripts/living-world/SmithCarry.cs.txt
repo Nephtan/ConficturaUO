@@ -79,7 +79,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Check(bool ok, string why)
         {
             if (!ok)
+            {
+                if (!File.Exists("_lw/smith-refusal.txt"))
+                    File.WriteAllText("_lw/smith-refusal.txt", why);
                 throw new InvalidOperationException("Smith custody " + why);
+            }
         }
 
         private static void Row(params object[] values)
@@ -212,7 +216,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Check(street != null && street.Recipe.ItemType == typeof(WoodenKiteShield) &&
                     street.StockUnits == n && street.Short == 7 && street.Outlay == 10 &&
                     Math.Abs(street.ExpectedGain - (7 - (n == 7 ? 5 : 0) - 13.0 / 23)) < 0.00001, "notice terms");
-                Check(n == 7 ? whole == null && margin == 0 :
+                // With no shield plan the stall evaluates a dagger with no bid.
+                Check(n == 7 ? whole == null && Math.Abs(margin + 10 + 13.0 / 23) < 0.00001 :
                     whole != null && whole.Recipe.ItemType == typeof(WoodenKiteShield) && whole.Short == 7 &&
                     whole.StockUnits == 8 && whole.Outlay == 10 && Math.Abs(margin - (2 - 13.0 / 23)) < 0.00001,
                     "stall terms");

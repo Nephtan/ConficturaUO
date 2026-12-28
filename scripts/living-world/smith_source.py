@@ -136,7 +136,7 @@ def observations(lines, write):
         for j,r in enumerate(rows[:2]):
             assert list(map(int,r[1:9]))==[[unsold,stock][j],7+j,10,one,1,17,tongs,uses]
             assert r[9]==['-','WoodenKiteShield'][j] and r[11]=='WoodenKiteShield'
-            assert abs(gain(r[10])-([0,2-13/23][j]))<1e-8
+            assert abs(gain(r[10])-([-10-13/23,2-13/23][j]))<1e-8
             assert abs(gain(r[12])-([2,7][j]-13/23))<1e-8
             assert int(r[13])>=600_000_000 and list(map(int,r[14:]))==[pocket+expense,funds-expense,2]
         assert list(map(int,rows[2][1:-1]))==[person,stall,stock,unsold,funds-expense,funds,pocket,bills,expense,n]

@@ -2177,3 +2177,7 @@ Reconciled all eleven four-profession Umbra prefixes without reopening any world
 ## 2026-12-28 21:59 UTC · M2-M14 · One smith purchase across a restart
 
 Resumed M2 on Jeremy’s direction via Scout. Prior independent reviews accepted the bounded evidence through f71adde6. [Register one sterile purchase and cold reconstruction](ECONOMY.md#m2-m14--one-smith-purchase-across-a-restart), then seek both reviews before the single representative Britain community. No new miner proof or general adoption.
+
+## 2026-12-28 22:02 UTC · M2-M15 · The unfunded dagger fallback
+
+Closed lw344 before checkout. [M2-M15](ECONOMY.md#m2-m15--the-unfunded-dagger-fallback) fixes the expected unpayable seven score in the test. A prepared fallback dagger with no bid still costs the whole purchase and wear. One corrected cold check, unchanged six sources, clocks and safeguards.

@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [M2-M14](ECONOMY.md#m2-m14--one-smith-purchase-across-a-restart) Jeremy resumed M2. Preserve both accepted mining lives. Verify one interrupted smith purchase before the representative community.
+**Current checkpoint · 28 December 2026.** [M2-M15](ECONOMY.md#m2-m15--the-unfunded-dagger-fallback) Retain lw344. Verify the corrected test expectation for the unmet dagger fallback, then the paid stock through restart.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

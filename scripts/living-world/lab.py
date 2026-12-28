@@ -1010,6 +1010,10 @@ def launch(meta, args, env, index, write):
             if args.probe == "SmithCarry" and (folder / "smith-carry.tsv").is_file():
                 import smith_source
                 smith_source.retain(sys.modules[__name__], event, folder)
+            if args.probe == "SmithCarry" and (folder / "smith-refusal.txt").is_file():
+                note = safe(folder / "smith-refusal.txt").read_text("utf-8-sig")
+                if re.fullmatch(r"[a-zA-Z ]{1,50}", note):
+                    event["smithRefusal"] = note
     available(port)
     if console.exists():
         # Main.FileLogger uses FileMode.Create for each service boot.
@@ -1747,9 +1751,10 @@ def main():
         require(args.world == "empty" and not args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD", "Sterile regeneration limits")
     if args.probe == "SmithCarry":
-        require(__debug__ and sys.argv[1:] == ["lw344", "--world", "empty", "--probe", "SmithCarry",
+        require(__debug__ and sys.argv[1:] == ["lw345", "--world", "empty", "--probe", "SmithCarry",
                 "--cold", "--seconds", "8"] and git("rev-parse", "HEAD:Data") == "3712450c70331c921a398b2d011ec381239a9465"
-                and not git("status", "--porcelain"), "Only the registered sterile smith save")
+                and not git("status", "--porcelain") and
+                not (root/"docs/living-world/evidence/lw345.json.gz").exists(), "Only the corrected sterile smith save")
     if args.probe == "ToolCarry":
         require(__debug__ and sys.argv[1:] == ["lw323", "--world", "empty", "--probe", "ToolCarry",
                 "--cold", "--seconds", "8"] and git("rev-parse", "HEAD:Data") == "0d28f3b2c747e919a4facf8b558b2a77a74ad907"
