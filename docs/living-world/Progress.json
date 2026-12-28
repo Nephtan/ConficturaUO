@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T05:11:38Z",
-  "resume": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
+  "updated": "2026-12-28T05:14:52Z",
+  "resume": "Iron-60. Keep lw311 quarantined and closed. Evaluate the first remaining live-work constraint with both reviewers. No automatic retry, new pricing or safety change. Keep real repeat demand and earned renewal distinct.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
+      "next": "Iron-60. Keep lw311 quarantined and closed. Evaluate the first remaining live-work constraint with both reviewers. No automatic retry, new pricing or safety change. Keep real repeat demand and earned renewal distinct.",
       "reports": [
         "E1",
         "E2",
@@ -432,7 +432,8 @@
         "Iron-56",
         "Iron-57",
         "Iron-58",
-        "Iron-59"
+        "Iron-59",
+        "Iron-60"
       ]
     },
     {
@@ -1377,7 +1378,8 @@
         "Iron-56",
         "Iron-57",
         "Iron-58",
-        "Iron-59"
+        "Iron-59",
+        "Iron-60"
       ]
     },
     "residentExchange": {
@@ -1502,7 +1504,8 @@
         "Iron-56",
         "Iron-57",
         "Iron-58",
-        "Iron-59"
+        "Iron-59",
+        "Iron-60"
       ]
     },
     "residentHomeVendors": {
@@ -2478,7 +2481,8 @@
           "Iron-56",
           "Iron-57",
           "Iron-58",
-          "Iron-59"
+          "Iron-59",
+          "Iron-60"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2510,7 +2514,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
+          "nextEnrollment": "Iron-60. Keep lw311 quarantined and closed. Evaluate the first remaining live-work constraint with both reviewers. No automatic retry, new pricing or safety change. Keep real repeat demand and earned renewal distinct.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2864,7 +2868,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-59 closed. Preserve the failed lw311 registration and quarantine. Check the continuation registration offline, send both reviews and identify the smallest remaining MVP step. No replay, reroll, borrowed cold proof or safety exception.",
+      "next": "Iron-60. Keep lw311 quarantined and closed. Evaluate the first remaining live-work constraint with both reviewers. No automatic retry, new pricing or safety change. Keep real repeat demand and earned renewal distinct.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10983,6 +10987,28 @@
       "quarantine": true,
       "coldCredit": false,
       "retry": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-60": {
+      "utc": "2026-12-28T05:14:52Z",
+      "summary": "Use the same registration through the work cut",
+      "receipts": [],
+      "input": "lw311",
+      "gate": "umbra_life.registered_options",
+      "legacyOptionShapes": 3,
+      "negativeRegistrationOrGeneration": 18,
+      "closedRejections": 5,
+      "previousDriverHashes": 11,
+      "accounting": {
+        "tools": 1,
+        "charges": 30,
+        "ore": 30,
+        "sales": 3
+      },
+      "launches": 0,
+      "reopen": false,
+      "renewal": false,
       "live": false,
       "release": false
     }

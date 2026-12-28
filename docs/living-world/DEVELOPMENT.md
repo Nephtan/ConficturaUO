@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-59](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) lw311 stopped after two work periods when the continuation checker expected lw307. Follow the real paid shield and subsequent mining separately from missing repeat demand, renewal and final cold proof. No retry.
+**Current checkpoint · 27 December 2026.** [Iron-60](ECONOMY.md#iron-60--use-the-same-registration-through-the-work-cut) The continuation check is corrected offline. Keep [lw311](ECONOMY.md#iron-59--one-paid-shield-and-a-failed-continuation-check) closed after one paid supply link. No restart, final custody or renewal credit.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

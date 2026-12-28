@@ -490,10 +490,11 @@ def follow_miner(data):
     assert args["follow_miner"] and args["trade_audit"] and args["continuity"] and args["journey"]
     assert args["people"] == 4 and args["periods"] == 2 and args["seconds"] == 480
     assert args["world"] == "frozen" and args["district"] is None
-    if args["roster"]:
-        from umbra_life import options
+    if args["roster"] or "livelihood" in data:
+        from umbra_life import registered_options
         from umbra import reference
-        assert "livelihood" in data and args == options(reference(), bounded="workBoundary" in data)
+        assert "livelihood" in data and "timerDelay" not in data
+        registered_options(data, reference())
     assert args["slots"] and args["arch"] == "x86" and args["cpu"] == "dual"
     first = data["boots"][:3]
     assert len(first) == 3 and data["input"]["originalAccounts"] == 0

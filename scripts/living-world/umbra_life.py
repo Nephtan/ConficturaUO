@@ -51,10 +51,20 @@ def priced_work(lab, meta, env):
     env['LW_WORK_FIRST'] = '1'
 
 
-def verify_inputs(meta, ref):
+def registered_options(meta, ref):
+    # Admission, every boot and the saved work cut must use the same registration.
     trace = seller_trial.registration(meta)
-    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None)
-            and meta['source'] == meta['head'] and not meta['edits']
+    if 'workBoundary' in meta and trace is None:
+        require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
+                and meta['dataTree'] == TREE, 'Unregistered strict work')
+    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None),
+            'Unregistered livelihood options')
+    return trace
+
+
+def verify_inputs(meta, ref):
+    trace = registered_options(meta, ref)
+    require(meta['source'] == meta['head'] and not meta['edits']
             and meta['livelihood']['prices'] == seller_trial.prices(trace, PRICE), 'Unregistered worker')
     # Preserve every older registration. The seller pass has its own six-file manifest.
     for k in umbra.LOCK:
@@ -128,6 +138,9 @@ def skills(lab, meta):
 
 
 def limit(meta):
+    # An offline accounting result cannot reopen a failed enrollment.
+    require('failure' not in meta and 'stop' not in meta and not meta.get('umbra', {}).get('suspect'),
+            'Closed enrollment')
     if 'timerDelay' in meta:
         require('miningCut' not in meta and len(meta['boots']) <= 3 and meta['args']['periods'] == 1,
                 'Only one ordinary work period')
@@ -158,10 +171,9 @@ def ready(lab, meta, index, last):
         import work_boundary
         session = work_boundary.PINS['Session']
         require(meta['workBoundary']['pins'] == work_boundary.PINS and 'timerDelay' not in meta
-                and meta['args'] == options(umbra.reference(), bounded=True, sale='saleWatch' in meta)
                 and all(work_boundary.verify(b) == b['workProof'] for b in meta['boots']),
                 'Missing work cut')
-    seller = seller_trial.registration(meta)
+    seller = registered_options(meta, umbra.reference())
     if seller:
         require(meta['saleWatch']['recorded'] == seller['recorded'] == meta['livelihood']['after']['DailyLife.cs'],
                 'Changed public receipt observation')
