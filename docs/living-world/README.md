@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M18](ECONOMY.md#m2-m18--one-continuing-community-in-britain) One Britain admission and two work periods across a save. M1 stays closed. No additional admission.
+**Current checkpoint · 28 December 2026.** [M2-M19](ECONOMY.md#m2-m19--britain-resumes-work-after-the-save) One continuing Britain community closed with saved material used, seven NPC sales and no direct customer payment. M1 stays closed. No new admission.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

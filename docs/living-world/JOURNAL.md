@@ -2193,3 +2193,7 @@ lw346 passed. Eight for 10g taken once at stall beside one owned, seven stayed. 
 ## 2026-12-28 22:17 UTC · M2-M18 · One continuing community in Britain
 
 Both two-pass reviews passed lw346 in scope. Registered lw347 once, Britain four professions and two work periods with no assistance. Offline schedule, composited source pins and eight negative history controls.
+
+## 2026-12-28 22:39 UTC · M2-M19 · Britain resumes work after the save
+
+[lw347](ECONOMY.md#m2-m19--britain-resumes-work-after-the-save) closed cleanly at a5f45973. One isolated Britain community. Four grants, 265g spent, 14g sample recovery and 29g NPC production receipts left 3,778g. Carpenter used saved timber and sold five new footstools. The tinker sold a saved hammer, replaced it once from paid iron, saw the new public offer expire and took the NPC fallback again. Ten of twelve hammer attempts consumed an input without output. The carpenter kept usable Nails. No direct customer transaction. 47 cold tickets, 40 assets, 11 lots, 66 files unchanged and 1,736 clear windows. M1 stays closed. No second admission or guard change.

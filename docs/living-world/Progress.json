@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T22:17:26Z",
-  "resume": "Only lw347 --community once after committed M2-M18. Preserve actual failures and stop on any alarm, identity or evidence issue. No continuation beyond the final cold check.",
+  "updated": "2026-12-28T22:39:32Z",
+  "resume": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Only lw347 --community once after committed M2-M18. Preserve actual failures and stop on any alarm, identity or evidence issue. No continuation beyond the final cold check.",
+      "next": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
       "reports": [
         "E1",
         "E2",
@@ -490,7 +490,8 @@
         "M2-M15",
         "M2-M16",
         "M2-M17",
-        "M2-M18"
+        "M2-M18",
+        "M2-M19"
       ]
     },
     {
@@ -963,7 +964,8 @@
         "Iron-101",
         "Iron-102",
         "M2-M2",
-        "M2-M5"
+        "M2-M5",
+        "M2-M19"
       ]
     },
     "earnedPrivateHomes": {
@@ -1242,7 +1244,8 @@
         "M2-M14",
         "M2-M16",
         "M2-M17",
-        "M2-M18"
+        "M2-M18",
+        "M2-M19"
       ]
     },
     "professionLivelihoods": {
@@ -1539,7 +1542,8 @@
         "M2-M14",
         "M2-M16",
         "M2-M17",
-        "M2-M18"
+        "M2-M18",
+        "M2-M19"
       ]
     },
     "residentExchange": {
@@ -1715,7 +1719,8 @@
         "M2-M15",
         "M2-M16",
         "M2-M17",
-        "M2-M18"
+        "M2-M18",
+        "M2-M19"
       ]
     },
     "residentHomeVendors": {
@@ -2773,7 +2778,8 @@
           "M2-M15",
           "M2-M16",
           "M2-M17",
-          "M2-M18"
+          "M2-M18",
+          "M2-M19"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2805,7 +2811,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Only lw347 --community once after committed M2-M18. Preserve actual failures and stop on any alarm, identity or evidence issue. No continuation beyond the final cold check.",
+          "nextEnrollment": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3159,7 +3165,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Only lw347 --community once after committed M2-M18. Preserve actual failures and stop on any alarm, identity or evidence issue. No continuation beyond the final cold check.",
+      "next": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13438,6 +13444,58 @@
       "ordinary": true,
       "client": false,
       "safeguards": "P13 P14 unchanged",
+      "live": false,
+      "release": false
+    },
+    "M2-M19": {
+      "utc": "2026-12-28T22:39:32Z",
+      "summary": "Britain resumes work after the save",
+      "receipts": [
+        "lw347.json.gz"
+      ],
+      "label": "lw347",
+      "source": "a5f459736bb301b6130d0ab425f5b4d799eaf057",
+      "sha256": "b2193a3a2d3da465ba8df5f6c4a28be6687a9f46c8582a25dd29fe0a06e7452c",
+      "ordinary": true,
+      "repeat": false,
+      "client": false,
+      "people": 4,
+      "seconds": [
+        6,
+        480,
+        480,
+        8
+      ],
+      "pressureWindows": 1736,
+      "workSaves": 2,
+      "coldFiles": 66,
+      "coldBills": 47,
+      "assets": 40,
+      "lots": 11,
+      "grants": 4000,
+      "equipment": 57,
+      "training": 148,
+      "stockIron": 60,
+      "recovery": 14,
+      "ordinarySales": 29,
+      "peerPayments": 0,
+      "liquid": [
+        941,
+        947,
+        943,
+        947
+      ],
+      "fundedAttempts": 12,
+      "hammerSales": 2,
+      "footStoolSales": 5,
+      "hammerFill": 0,
+      "shelfIron": [
+        27,
+        8,
+        5
+      ],
+      "M1": "2/2",
+      "M2": "open",
       "live": false,
       "release": false
     }
