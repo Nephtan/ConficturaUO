@@ -1877,3 +1877,7 @@ Register one team-owned cross-save observation. Separate the next purchase after
 ## 2026-12-28 03:33 UTC · Iron-51 · The shield was still in the pack
 
 One normal 10g peer payment, eight ingots consumed for an unsold shield. Original P13 stride three at 190.768 s. Unchanged admission and no work write. No repeat order, replacement or continuation. Both timer stops stand.
+
+## 2026-12-28 03:48 UTC · Iron-52 · The shop changed on reopening
+
+Both reviews uphold lw307. The shield had a 17g quote followed by one verified step, no payment. Closed the prior timer comparison with no causal attribution. In 256 offline v3 Tailor pairs a redraw hid 64 active offers and introduced 64 others. Typed stock survived. A wholesale pilot import hides unrelated goods. No new gameplay.

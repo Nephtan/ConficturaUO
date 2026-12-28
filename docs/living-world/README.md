@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-51](ECONOMY.md#iron-51--the-shield-was-still-in-the-pack) lw307 stopped under original P13 before another purchase. The first paid iron parcel became a shield, still unsold. No work save, retry or guard change.
+**Current checkpoint · 27 December 2026.** [Iron-52](ECONOMY.md#iron-52--the-shop-changed-on-reopening) Both reviews uphold lw307. The offline check reproduced kits disappearing or appearing on load with the same clock. Verify the smallest shared shop correction. No new admission or guard change.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

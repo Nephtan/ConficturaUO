@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-51](ECONOMY.md#iron-51--the-shield-was-still-in-the-pack) lw307 stopped under original P13 before another purchase. The first paid iron parcel became a shield, still unsold. No work save, retry or guard change.
+**Current checkpoint · 27 December 2026.** [Iron-52](ECONOMY.md#iron-52--the-shop-changed-on-reopening) Both reviews uphold lw307. The offline check reproduced kits disappearing or appearing on load with the same clock. Verify the smallest shared shop correction. No new admission or guard change.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

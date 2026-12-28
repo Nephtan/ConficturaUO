@@ -1,0 +1,210 @@
+// Offline only. No server entry point, saved world, map files, accounts or purchases.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Shelf = Server.Mobiles.ShopShortages.Shelf;
+
+namespace LW
+{
+    internal static class TailorBooks
+    {
+        private const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        private const int End = 8174951;
+        private static readonly DateTime Prior = new DateTime(2026, 12, 13, 1, 2, 3, DateTimeKind.Local);
+
+        private static void Check(bool ok, string field)
+        {
+            if (!ok)
+                throw new InvalidDataException(field);
+        }
+
+        private static List<SBInfo> Books(Tailor shop)
+        {
+            return (List<SBInfo>)typeof(Tailor).GetProperty("SBInfos", Hidden).GetValue(shop, null);
+        }
+
+        private static Dictionary<string, Shelf> HiddenRows(Tailor shop)
+        {
+            return (Dictionary<string, Shelf>)typeof(BaseVendor).GetField("m_AbsentStock", Hidden).GetValue(shop);
+        }
+
+        private static Tailor Open(int seed, byte[] bytes)
+        {
+            Tailor shop = new Tailor((Serial)65625);
+            Check(!ShopCatalog.Applies(shop), "expected legacy scope");
+            BinaryFileReader reader = bytes == null ? null : new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
+            using (new StockRoll(seed, false))
+                typeof(BaseVendor).GetMethod("BuildSBInfo", Hidden).Invoke(shop, new object[] { reader, reader == null ? 0 : 3 });
+            if (reader != null)
+            {
+                Check(reader.ReadInt() == End && reader.Position == bytes.Length, "stream");
+                reader.Close();
+            }
+            else
+                shop.LastRestock = Prior;
+            Check(shop.LastRestock == Prior && shop.LastRestock.Kind == DateTimeKind.Local, "clock");
+            List<SBInfo> books = Books(shop);
+            Check(books.Count == 3 && books[0] is SBTailor && books[1] is RSCloth &&
+                books[2] is SBBuyArtifacts, "ordinary books");
+            return shop;
+        }
+
+        private static byte[] Write(Tailor shop, bool catalog)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                BinaryFileWriter writer = new BinaryFileWriter(stream, true);
+                ShopShortages.Write(writer, Books(shop), HiddenRows(shop), shop.LastRestock);
+                if (catalog)
+                    ShopCatalog.Write(writer, Books(shop));
+                writer.Write(End);
+                writer.Close();
+                return stream.ToArray();
+            }
+        }
+
+        private static int Visible(Tailor shop)
+        {
+            int count = 0;
+            foreach (GenericBuyInfo row in TownTrade.Listed(shop.GetBuyInfo(), shop.ShelfLimit))
+                if (row.Type == typeof(SewingKit))
+                    count += row.Amount;
+            return count;
+        }
+
+        private static GenericBuyInfo Kit(Tailor shop)
+        {
+            GenericBuyInfo kit = null;
+            foreach (IBuyItemInfo value in shop.GetBuyInfo())
+            {
+                GenericBuyInfo row = (GenericBuyInfo)value;
+                if (row.Type != typeof(SewingKit))
+                    continue;
+                Check(kit == null && row.BasePrice == 9 && row.Hue == 0xB61 && row.ItemID == 0x4C81,
+                    "kit terms");
+                kit = row;
+            }
+            Check(kit == Books(shop)[0].BuyInfo.Find(delegate(GenericBuyInfo r)
+                { return r.Type == typeof(SewingKit); }), "flattened rows");
+            Check(Visible(shop) == (kit == null ? 0 : kit.Amount), "listing");
+            return kit;
+        }
+
+        private static string OtherTerms(Tailor shop)
+        {
+            List<GenericBuyInfo> rows = Books(shop)[0].BuyInfo;
+            GenericBuyInfo kit = Kit(shop);
+            int index = kit == null ? -1 : rows.IndexOf(kit);
+            if (index >= 0)
+                rows.RemoveAt(index);
+            try
+            {
+                using (MemoryStream stream = new MemoryStream())
+                {
+                    BinaryFileWriter writer = new BinaryFileWriter(stream, true);
+                    ShopCatalog.Write(writer, Books(shop));
+                    writer.Close();
+                    using (System.Security.Cryptography.SHA256 hash = System.Security.Cryptography.SHA256.Create())
+                        return Convert.ToBase64String(hash.ComputeHash(stream.ToArray()));
+                }
+            }
+            finally
+            {
+                if (index >= 0)
+                    rows.Insert(index, kit);
+            }
+        }
+
+        private static byte[] Record(string label, int parent, int seed, Tailor shop)
+        {
+            byte[] bytes = Write(shop, false);
+            GenericBuyInfo kit = Kit(shop);
+            Console.WriteLine("{0} {1} {2} {3} {4} {5} {6} {7} {8}", label, parent, seed,
+                kit == null ? -1 : kit.Amount, kit == null ? -1 : kit.MaxAmount, Visible(shop),
+                shop.GetBuyInfo().Length, OtherTerms(shop), Convert.ToBase64String(bytes));
+            return bytes;
+        }
+
+        private static void Codec(Tailor shop, int version, int seed)
+        {
+            // A counterfactual import through the existing pilot reader, never installed for Tailor.
+            byte[] bytes = Write(shop, version == 4);
+            Tailor copy = new Tailor((Serial)65625);
+            BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
+            DateTime clock = Prior.AddDays(1);
+            Dictionary<string, Shelf> carry = ShopCatalog.Load(copy, Books(copy), reader, version, ref clock);
+            Check(reader.ReadInt() == End && reader.Position == bytes.Length && clock == Prior, "pilot stream");
+            reader.Close();
+            copy.LastRestock = clock;
+            typeof(BaseVendor).GetField("m_AbsentStock", Hidden).SetValue(copy, carry);
+            int active = 0, units = 0, kit = -1;
+            foreach (SBInfo book in Books(copy))
+                foreach (GenericBuyInfo row in book.BuyInfo)
+                {
+                    ++active;
+                    units += row.Amount;
+                    if (row.Type == typeof(SewingKit))
+                        kit = row.Amount;
+                }
+            if (version == 4)
+                Check(Convert.ToBase64String(Write(copy, true)) == Convert.ToBase64String(bytes), "exact v4");
+            Console.WriteLine("pilot{0} {1} {2} {3} {4} {5}", version, seed, active, units, kit,
+                carry == null ? 0 : carry.Count);
+        }
+
+        private static void Compare()
+        {
+            for (int i = 1; i <= 16; ++i)
+            {
+                Tailor original = Open(i, null);
+                byte[] saved = Record("original", i, 0, original);
+                Codec(original, 3, i);
+                Codec(original, 4, i);
+                for (int j = 1; j <= 16; ++j)
+                    Record("cold", i, j, Open(j, saved));
+            }
+
+            Tailor three = Open(2, null);
+            Check(Kit(three).Amount == 3, "natural control");
+            byte[] positive = Write(three, false);
+            Kit(three).Amount = 0;
+            byte[] zero = Record("zero", 2, 0, three);
+            // Build the old reader's authentic hidden carry without depending on the reader under test.
+            Tailor hidden = Open(3, null);
+            Check(Kit(hidden) == null, "omitted draw");
+            BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(positive)));
+            DateTime clock = Prior.AddDays(1);
+            Dictionary<string, Shelf> omitted = ShopShortages.Read(reader, 3, Books(hidden), ref clock);
+            Check(reader.ReadInt() == End && reader.Position == positive.Length && clock == Prior, "hidden stream");
+            reader.Close();
+            typeof(BaseVendor).GetField("m_AbsentStock", Hidden).SetValue(hidden, omitted);
+            byte[] carried = Record("hidden", 2, 3, hidden);
+            for (int j = 1; j <= 16; ++j)
+            {
+                Record("depleted", 2, j, Open(j, zero));
+                Record("reappear", 3, j, Open(j, carried));
+            }
+        }
+
+        public static int Main()
+        {
+            try
+            {
+                ScriptCompiler.Assemblies = new Assembly[] { typeof(Tailor).Assembly };
+                Server.Misc.MapDefinitions.Configure();
+                Compare();
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex.ToString());
+                return 1;
+            }
+        }
+    }
+}

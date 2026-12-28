@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-51](ECONOMY.md#iron-51--the-shield-was-still-in-the-pack) lw307 stopped under original P13 before another purchase. The first paid iron parcel became a shield, still unsold. No work save, retry or guard change.
+**Current checkpoint · 27 December 2026.** [Iron-52](ECONOMY.md#iron-52--the-shop-changed-on-reopening) Both reviews uphold lw307. The offline check reproduced kits disappearing or appearing on load with the same clock. Verify the smallest shared shop correction. No new admission or guard change.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

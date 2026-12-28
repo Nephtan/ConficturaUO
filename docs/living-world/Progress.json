@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T03:33:33Z",
-  "resume": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
+  "updated": "2026-12-28T03:48:08Z",
+  "resume": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
+      "next": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
       "reports": [
         "E1",
         "E2",
@@ -424,7 +424,8 @@
         "P13-C",
         "P13-D",
         "Iron-50",
-        "Iron-51"
+        "Iron-51",
+        "Iron-52"
       ]
     },
     {
@@ -554,7 +555,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
+      "next": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
       "reports": [
         "L1",
         "E2",
@@ -592,7 +593,8 @@
         "P13-C",
         "P13-D",
         "Iron-50",
-        "Iron-51"
+        "Iron-51",
+        "Iron-52"
       ]
     }
   ],
@@ -1356,7 +1358,8 @@
         "P13-C",
         "P13-D",
         "Iron-50",
-        "Iron-51"
+        "Iron-51",
+        "Iron-52"
       ]
     },
     "residentExchange": {
@@ -1744,7 +1747,8 @@
         "P13-B",
         "P13-C",
         "P13-D",
-        "Iron-51"
+        "Iron-51",
+        "Iron-52"
       ]
     },
     "restoreRollback": {
@@ -2442,7 +2446,8 @@
           "P13-C",
           "P13-D",
           "Iron-50",
-          "Iron-51"
+          "Iron-51",
+          "Iron-52"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2474,7 +2479,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
+          "nextEnrollment": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2828,7 +2833,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
+      "next": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10683,6 +10688,25 @@
       "renewal": false,
       "release": false,
       "live": false
+    },
+    "Iron-52": {
+      "utc": "2026-12-28T03:48:08Z",
+      "summary": "The shop changed on reopening",
+      "receipts": [
+        "tailor-v3.json"
+      ],
+      "prior": "fc453ca0",
+      "approach": "offline v3 paired serializer",
+      "pairs": 256,
+      "omitted": 64,
+      "unexpected": 64,
+      "steadyReturned": 87,
+      "priority4": 832,
+      "starts": 0,
+      "pressureRelaxed": false,
+      "adopted": false,
+      "live": false,
+      "release": false
     }
   }
 }
