@@ -862,3 +862,30 @@ Reserve **lw301** in the [existing lab](../../scripts/living-world/lab.py). Run 
 4. Read G3 cold. Move one tenth from a primary to Alchemy via the native donor API on a new and a migrated resident. Restore normal Up locks and save G4. Verify a final cold read without a write retains both losses and the cap hold. Independently compare version and decision bytes in native indexed records against the matched profiles after every save. Stop on the first contradiction and retain the incomplete result.
 
 No changes to rewards, prices or work selection. No adoption or release credit. Keep all previous successful checks within their original scopes.
+
+## Iron-42 · Native skill upgrade results
+
+**Passed the registered synthetic check.** [lw301](evidence/lw301.json.gz) ran from 994e77eb4ef808a083483e96077a73e2c970f2cc with the five normalized Iron-40 sources unchanged on the clean path. [Driver](../../scripts/living-world/opening_trial.py), [probe](../../scripts/living-world/Openings.cs.txt), [checker](../../scripts/living-world/check_openings.py), [second pass](../../scripts/living-world/check_opening_evidence.py). No price adjustments in this candidate. No account records, player property or actual logins. Admission used the normal staff request handler for synthetic bodies. The single separate control was an accountless synthetic PlayerMobile.
+
+| Case | Native result |
+| --- | --- |
+| Eleven new professions | Eleven Created markers at G3, each with the approved pair at 50.0. The adventurer used Bludgeoning and Healing plus 20.0 Tactics. All other starts totaled 100. Each duplicate request returned the existing body. |
+| Four existing Builders | Carpentry 65/32/43/65 became 65/50/50/65. Lumberjacking became 50 for each. The fourth stayed retired in internal custody. No trade was assigned. The house owner retained the historical deed reference and the other physical deed stayed in its owner's pack. |
+| Existing adventurer | Healing 21 and the saved Bludgeoning school 28 became 50 each. Locked Swords at 115 survived. No increase to Tracking, Anatomy or Tactics. |
+| Existing miner | Only 0.1 free of 700.0 before a combined 10.1 deficit. Mining 49 and Blacksmith 40.9 stayed unchanged along with Alchemy 10 set Down. The native [historical cap correction](../../Data/Scripts/Custom/Shardfolk/ResidentRegistry.cs#L227) then raised the cap to 1,000. The v1 TotalCap decision still withheld the grant after two reloads. |
+| Subsequent loss | At G3 cold entry all initial decisions survived. Two controlled native donor transfers put upgraded Healing and new Mining at 49.9, each moving 0.1 to Alchemy. Restored Up locks, saved G4, read again. Both remained 49.9. No evidence claimed of earned training. |
+
+**Failure and recovery.** G2 kept six v0 bodies. A distinct fault variant interrupted the prepared adventurer between real grants at Healing 50.0 and Bludgeoning 28.0 with a pending decision. Bind quarantined the registry. [World.VerifySaveAllowed](../../Data/System/Source/World.cs#L128) returned false before startup. Exit 73 was deliberate. No save call was attempted there. All 66 file hashes matched G2 on refusal and after restoration. The clean build used the exact pinned candidate and no interruption sites. G3 and G4 had 17 v1 suffixes with matched identities. File hashes were identical across the final read.
+
+**Two passes.** The normal check matched all 58 skills, locks and caps, resident ownership, trade, custody and profile histories. The second reconstructed previous generations from the last one back, checked 19 snapshots by serial, and found eight raised bases totaling 276 points and only the four later donor/recipient changes. All 120 final inventory items reconcile to first appearance, including 90,638 synthetic gold. Five old transactions remain. There were zero work lots. The separate house, sign, door and owner remained matched. The checker rejected 13 altered in-memory copies including a torn file, an incorrect hold, a player gain, a regrant, missing earned skill, a retirement or cash change. Both the designer and independent reviewer passed this isolated check at 994e77eb. All 48 prior items survived. The only profile epoch changes on existing bodies were the two increments for each staff admission bracket. The TotalCap adjustment remains unresolved even after H26. No automatic retry.
+
+**Runtime.** Release x86 core SHA-256 `27a3ca19a55a098492ea33d435a7103d4354eae5b4bb1d395617051ed3ce9cbe`, native scheduler, six affinity slots, OS and CLR reported 24 processors. The three compatibility inputs each contained 6,764 scripts. The lab forced script recompilation on every process including the refusal. Four normal boots reached the loopback listener with zero accounts and clients. The ordinary shutdown path writes its marker before [Core.Kill(false)](../../Data/System/Source/Main.cs#L444), giving 4294967295 here. No watchdog kills or pressure exceptions. The 15 reports show zero paths and reservations. Each eight-second boot was too short for five-sample growth or capacity evidence. G2/G3/G4 save-through-drain took 135.7611/170.2988/136.3151 ms, including 50.2544/84.9745/58.7222 ms in Save. The overlapping publisher clocks were 85.782/85.638/77.853 ms. No lab processes, listeners or stages remained.
+
+Recheck the retained receipt locally without starting the lab.
+
+```powershell
+python -B scripts/living-world/check_machine.py docs/living-world/evidence/lw301.json.gz
+python -B scripts/living-world/check_opening_evidence.py docs/living-world/evidence/lw301.json.gz
+```
+
+Raw SHA-256 `1d51b24925c227bd09fdbe1bd079ffcc19a0fcf9f3a7e6fc29a59b27d12a1048`. Archive SHA-256 `f42eebcd253c9def4d9174493145944df356e012c39dfd53eaec4d5facd5fd44`. No ordinary work, ClassicUO, human save migration, donor policy change, tested mid-write crash, downgrade or installation. To revert restore the old writer with its complete pre-upgrade native and sidecar generation. A v0 reader must never open v1. The next price work has separate authority, sources and evidence.

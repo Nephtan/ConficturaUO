@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T00:59:05Z",
-  "resume": "Finish only the registered sterile skill check lw301 under the original stops. Verify clean v1 versus the pinned five sources, v0 interruption, physical suffixes, full custody, 11 new careers, cap hold and subsequent loss. Coordinate independent review before moving on. No ordinary or economic trial, no price changes.",
+  "updated": "2026-12-28T01:06:04Z",
+  "resume": "Both reviewers passed Iron-42 in scope. Implement only Jeremy's 19:04 CT tool and reagent prices separately and check actual checkout, custody, persistence and player interaction. Ordinary enrollment, unrelated prices, P13/P14 changes and deployment remain held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Finish only the registered sterile skill check lw301 under the original stops. Verify clean v1 versus the pinned five sources, v0 interruption, physical suffixes, full custody, 11 new careers, cap hold and subsequent loss. Coordinate independent review before moving on. No ordinary or economic trial, no price changes.",
+      "next": "Both reviewers passed Iron-42 in scope. Implement only Jeremy's 19:04 CT tool and reagent prices separately and check actual checkout, custody, persistence and player interaction. Ordinary enrollment, unrelated prices, P13/P14 changes and deployment remain held.",
       "reports": [
         "E1",
         "E2",
@@ -406,7 +406,8 @@
         "Iron-39",
         "Iron-40",
         "Iron-40a",
-        "Iron-41"
+        "Iron-41",
+        "Iron-42"
       ]
     },
     {
@@ -802,7 +803,8 @@
         "Iron-39",
         "Iron-40",
         "Iron-40a",
-        "Iron-41"
+        "Iron-41",
+        "Iron-42"
       ]
     },
     "earnedPrivateHomes": {
@@ -820,7 +822,8 @@
         "HOM2",
         "Iron-40",
         "Iron-40a",
-        "Iron-41"
+        "Iron-41",
+        "Iron-42"
       ]
     },
     "housingBufferAndCitizenship": {
@@ -2025,7 +2028,8 @@
         "QA4",
         "Iron-40",
         "Iron-40a",
-        "Iron-41"
+        "Iron-41",
+        "Iron-42"
       ]
     },
     "coverageReconciliation": {
@@ -2353,7 +2357,8 @@
           "Iron-39",
           "Iron-40",
           "Iron-40a",
-          "Iron-41"
+          "Iron-41",
+          "Iron-42"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2651,7 +2656,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Finish only the registered sterile skill check lw301 under the original stops. Verify clean v1 versus the pinned five sources, v0 interruption, physical suffixes, full custody, 11 new careers, cap hold and subsequent loss. Coordinate independent review before moving on. No ordinary or economic trial, no price changes.",
+      "next": "Both reviewers passed Iron-42 in scope. Implement only Jeremy's 19:04 CT tool and reagent prices separately and check actual checkout, custody, persistence and player interaction. Ordinary enrollment, unrelated prices, P13/P14 changes and deployment remain held.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3705,18 +3710,19 @@
       },
       "existing": "Matched active and retired resident bodies only. Raise positive deficits once, keep other skills, caps, locks, assets, retired status and identity. Hold unresolved or infeasible adjustment, block partial publication. No player changes.",
       "version": "ResidentMobile v0 pending, v1 terminal decision stored on body. Restore complete pre-upgrade matched generation to roll back.",
-      "checkpoint": "Iron-41",
+      "checkpoint": "Iron-42",
       "open": [
-        "native targeted migration and cold paired restore",
-        "actual admissions",
+        "rollout and rollback beyond pre-write refusal",
         "ClassicUO",
-        "release acceptance"
+        "release acceptance",
+        "TotalCap hold requires separate review before any adjustment"
       ],
       "enrollment": false,
       "live": false,
       "adopted": false,
-      "verification": "Both independent reviewers accept the offline candidate. Six further cap boundary inputs, no source changes. Whole script surface compiled, native verification pending.",
-      "nativeScope": "One synthetic native admission, migration, controlled interruption and cold custody check only."
+      "verification": "Offline Iron-40/40a, matched synthetic native v0/v1 lw301. Five raised, one held, 11 new, one excluded. No upgrade through v0 downgrade.",
+      "nativeScope": "One synthetic native admission, migration, controlled interruption and cold custody check only.",
+      "reviews": "Both independent two-pass verdicts pass the isolated check and pre-write veto, TotalCap unresolved. No retry or rollout."
     }
   },
   "failedRevisions": {
@@ -10014,6 +10020,30 @@
       "ordinaryEnrollment": false,
       "live": false,
       "release": false
+    },
+    "Iron-42": {
+      "utc": "2026-12-28T01:06:04Z",
+      "summary": "Native skill upgrade results",
+      "receipts": [
+        "lw301.json.gz"
+      ],
+      "candidate": "e1816e48",
+      "driver": "994e77eb",
+      "rawSHA256": "1d51b24925c227bd09fdbe1bd079ffcc19a0fcf9f3a7e6fc29a59b27d12a1048",
+      "native": true,
+      "synthetic": true,
+      "new": 11,
+      "raised": 5,
+      "totalCap": 1,
+      "lossesKept": 2,
+      "excluded": 1,
+      "matchingFiles": 66,
+      "items": 120,
+      "turns": 0,
+      "ordinaryEnrollment": false,
+      "live": false,
+      "release": false,
+      "reviews": "Both pass within synthetic native scope. No adoption."
     }
   }
 }

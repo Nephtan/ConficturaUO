@@ -1817,3 +1817,9 @@ Both independent reviews of [Iron-40](ECONOMY.md#iron-40--two-primary-skills-per
 ## 2026-12-28 00:59 UTC · Iron-41 · Paused native skill upgrade
 
 Jeremy and Scout continued targeted upgrade verification. Reserve lw301 for synthetic skill creation, migration, refusal and cold custody only. Restore an account-free copied v0 pair after a between-grants fault. No old trial replay, price work, ordinary enrollment or safeguard change.
+
+## 2026-12-28 01:06 UTC · Iron-42 · Native skill upgrade results
+
+lw301 closed on 994e77eb. Clean admission 11/11, old five raised and one total-cap hold, old physical deed and title preserved. Fault between grants vetoed save, G2 restored exactly, G4 cold retained both later losses and all 120 inventory items. Synthetic only. Proof sent to both reviewers. No price behavior included.
+
+Both independent reviews pass the isolated migration and pre-write refusal. The old miner has one unresolved TotalCap decision. No automatic grant after H26. Jeremy approved a separately scoped price baseline at 19:04 CT.
