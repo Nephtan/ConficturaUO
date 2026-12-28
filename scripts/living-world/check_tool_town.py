@@ -54,17 +54,73 @@ def refused(f, *args):
     raise AssertionError(f)
 
 
-def check(workshops=False):
+def project_community():
+    from copy import deepcopy
+    import check_cycle
+    import work_window
+    import workshop_trial
+    old = (lab.root / "docs/living-world/evidence/lw333.json.gz").read_bytes()
+    m = json.loads(gzip.decompress(old))
+    _, trace = town.enrollment(lab, town.COMMUNITY)
+    assert trace["args"]["periods"] == 2 and town.limit(trace) == 3
+    # Exercise only the registration and ordinal checks. No native generation is loaded.
+    prior, work, read = m["boots"]
+    m.pop("priorAdmission")
+    series = dict(m, args=trace["args"], toolTown=trace["toolTown"])
+    for key in ("timerDelay", "workBoundary", "livelihood"):
+        series[key] = {**m[key], **trace[key]}
+    series["boots"] = [prior, work]
+    assert town.combined(series)
+    for b in series["boots"]:
+        check_cycle.mining_generation(series, b)
+    assert len(work_window.replay(series["boots"])) == m["umbra"]["coldBook"]["total"]
+    image = {Path(str(i)): h for i, h in enumerate(work["savedHashes"])}
+    town.closed(series, image)
+    trial = deepcopy(work)
+    trial.update(index=2, pair=dict(work["pair"], sequence=3), previous=work["pair"],
+                 publication=dict(work["publication"], sequence=3))
+    series["boots"].append(trial)
+    check_cycle.mining_generation(series, trial)
+    town.closed(series, image)
+    assert "miningCut" not in series and len(trial["savedHashes"]) == 66
+    refused(town.closed, dict(series, boots=series["boots"]+[read]), image)
+    refused(check_cycle.mining_generation, dict(series, choices=dict(series["choices"], policy="access")), trial)
+    refused(check_cycle.mining_generation, dict(series, priorAdmission="bad"), trial)
+    refused(check_cycle.mining_generation, series, dict(trial, workshops=False))
+    refused(check_cycle.mining_generation, series, dict(trial, forced=True))
+    refused(check_cycle.mining_generation, series, dict(trial, index=3))
+    refused(workshop_trial.cold_book, [prior, work, read], False)
+
+    # Project a no-trade suffix for the ledger reader only, then change one bill in place.
+    second = dict(read, save=True, writeReturned=True, pair=trial["pair"], book=deepcopy(work["book"]))
+    second["book"].update(sequence=3, saved=umbra.frames(read)[1]["utc"]+1)
+    test = [prior, work, second, dict(read, index=3)]
+    assert workshop_trial.cold_book(test) == m["umbra"]["coldBook"]
+    bad = dict(test[-1], town=list(test[-1]["town"]))
+    k = next(i for i, row in enumerate(bad["town"]) if "\tbill\t" in row)
+    ticket = bad["town"][k].split("\t")
+    ticket[-1] = str(int(ticket[-1])+1)
+    bad["town"][k] = "\t".join(ticket)
+    refused(workshop_trial.cold_book, test[:-1]+[bad])
+    print("Projected G1 G2 G3 plus new read. Eight rejected faults including a changed bill. No save or activity.")
+
+
+def check(workshops=False, community=False):
     assert __debug__
+    assert not community or workshops
+    if community:
+        project_community()
     lab.preflight()
     ref = umbra.reference()
     install = umbra.install
     left = {}
-    places = {town.ARTISANS: town.CENTRE} if workshops else town.PLACES
+    places = {town.COMMUNITY if community else town.ARTISANS: town.CENTRE} if workshops else town.PLACES
+    schedule = (6,480,480,8) if community else (6,480,8)
+    last = len(schedule) - 1
     for label in places:
         args, meta = town.enrollment(lab, label)
-        assert town.combined(meta) and town.limit(meta) == 2 and meta["boots"] == []
-        assert vars(args) == dict(umbra.options(ref),label=label,visit_choices=False,visit_supplies=False)
+        assert town.combined(meta) and town.limit(meta) == last and meta["boots"] == []
+        assert vars(args) == dict(umbra.options(ref),label=label,periods=last-1,visit_choices=False,visit_supplies=False)
         for field in ("label","periods","seconds","people","roster","prepared_window","return_window","district"):
             bad = deepcopy(meta)
             bad["args"][field] = "modified"
@@ -84,6 +140,20 @@ def check(workshops=False):
         meta["registryProof"] = register.proof(lab)
         result = dict(pilot=town.pilot(meta), **meta["registryProof"],observed=meta["toolsObserved"])
         print(json.dumps(result), file=__import__("sys").stderr, flush=True)
+        if community:
+            evidence = lab.root/"docs/living-world/evidence"
+            prior = json.loads(gzip.decompress((evidence/"lw333.json.gz").read_bytes()))
+            keys = umbra.LOCK + ("nativeTown","deadlineObserver","toolsObserved")
+            prior_stage = {k:prior[k] for k in keys}
+            stage = json.loads(json.dumps({k:meta[k] for k in keys}))
+            changes = set(diff(prior_stage,stage))
+            assert changes == {"dataTree", "flow.GatheredCloth", "coldGap.GatheredCloth"}, changes
+            print("Stage delta", sorted(changes), file=sys.stderr)
+            assert prior["toolsObserved"] == meta["toolsObserved"]
+            assert all(stage[k] == prior[k] for k in ("ironInputs","workFirst","coreInputs","choices"))
+            assert meta["saleWatch"]["recorded"] == prior["saleWatch"]["recorded"]
+            assert lab.git("diff","--name-only",town.CENTRE_TREE,town.COMMUNITY_TREE).splitlines() == [
+                "Scripts/Custom/Shardfolk/GatheredCloth.cs", "Scripts/Custom/Shardfolk/StreetTradeMenu.cs"]
         assert env["LW_MARKET"] == ("Britain" if workshops else "Kuldara")
         assert env["LW_DELAY"] == "1" and env["LW_RETURN_CUT"] == "0"
         script = (lab.stage/lab.SCRIPT/"LWSession.cs").read_text("utf-8-sig")
@@ -104,9 +174,9 @@ def check(workshops=False):
             assert source.count(f"new Point3D({x}, {y}, {z})") == 1
             shadow = dict(meta, args=left[label]["args"],toolTown=left[label]["toolTown"])
             trial_env = dict(env, LW_MARKET=shadow["toolTown"]["name"], LW_ARCH="x86")
-            town.ready(lab, shadow, 0, 2)
-            for i, duration in enumerate((6,480,8)):
-                event = dict(index=i, save=i < 2, batchSurplus=10)
+            town.ready(lab, shadow, 0, last)
+            for i, duration in enumerate(schedule):
+                event = dict(index=i, save=i < last, batchSurplus=10)
                 current = dict(shadow,boots=[None]*i)
                 umbra.pin(current,event,trial_env,duration)
                 assert event["toolTown"] == shadow["toolTown"]["name"] and not event["prepared"]
@@ -114,8 +184,12 @@ def check(workshops=False):
                     assert event["workshops"] is True
                     refused(umbra.pin,dict(current,umbra=dict(current["umbra"],roster=umbra.JOBS)),event,trial_env,duration)
                 refused(umbra.pin,current,event,trial_env,duration+1)
+                refused(umbra.pin,current,dict(event,save=not event["save"]),trial_env,duration)
                 refused(umbra.pin,current,event,dict(trial_env,LW_MARKET="Unknown"),duration)
-            refused(umbra.pin,dict(shadow,boots=[None]*3),dict(index=3,save=False,batchSurplus=10),trial_env,8)
+                if community:
+                    for flag in umbra.MODES:
+                        refused(umbra.pin,current,event,dict(trial_env,**{"LW_"+flag:"0"}),duration)
+            refused(umbra.pin,dict(shadow,boots=[None]*(last+1)),dict(index=last+1,save=False,batchSurplus=10),trial_env,8)
         compile_stage(lab, env)
         raise StopSource
     prepare(args,meta,town.priced_work,stop)
@@ -123,5 +197,5 @@ def check(workshops=False):
 
 
 if __name__ == "__main__":
-    assert sys.argv[1:] in ([], ["--workshops"])
-    check(bool(sys.argv[1:]))
+    assert sys.argv[1:] in ([], ["--workshops"], ["--community"])
+    check(bool(sys.argv[1:]), sys.argv[1:] == ["--community"])

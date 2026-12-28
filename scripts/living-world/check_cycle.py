@@ -470,6 +470,11 @@ def mining_generation(data, boot):
             assert tool_town.combined(data) and data["args"]["label"] == tool_town.ARTISANS
             assert data["priorAdmission"] == tool_town.STOP_SHA and boot["workshops"] is True
             policy = "access+inputs"
+        elif data.get("toolTown", {}).get("study") == "M2-M18":
+            import tool_town
+            assert tool_town.combined(data) and data["args"]["label"] == tool_town.COMMUNITY
+            assert "priorAdmission" not in data and boot["workshops"] and 0 <= i < tool_town.limit(data)
+            policy = "access+inputs"
         assert data["choices"]["reference"] == pin and data["choices"]["policy"] == policy
         assert boot["access"] and not data["tradeAudit"]["pair"] and "workPair" not in data
     assert boot["audited"] and boot["forceCompile"] and boot["strategies"] == ["dual"]

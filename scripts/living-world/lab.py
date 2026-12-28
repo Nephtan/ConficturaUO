@@ -436,8 +436,11 @@ def prepare(meta, args, predecessor=None):
                     require(meta["ironInputs"]["logic"] == iron_inputs.INPUT_LOGIC, "Changed paid input candidate")
         if args.tool_access:
             import tool_access
-            tool_access.install(sys.modules[__name__], meta,
-                                followup=meta.get("toolTown", {}).get("study") == "Iron-94")
+            followup = False
+            if "toolTown" in meta:
+                import tool_town
+                followup = tool_town.workshop(meta)
+            tool_access.install(sys.modules[__name__], meta, followup=followup)
             if args.defer_sale or args.prepared_window or args.paid_unit or "umbra" in meta:
                 import delivery
                 delivery.install(sys.modules[__name__], meta, recorded=True)
@@ -1408,7 +1411,8 @@ def follow_production(meta):
 
 
 def main():
-    if sys.argv[1:] in (["lw324", "--kuldara"], ["lw325", "--britain"], ["lw333", "--workshops"]):
+    if sys.argv[1:] in (["lw324", "--kuldara"], ["lw325", "--britain"], ["lw333", "--workshops"],
+                       ["lw347", "--community"]):
         import tool_town, umbra
         return umbra.run(sys.modules[__name__], tool_town, timing=True, bounded=True, sale=True,
                          native=True, community=sys.argv[1])

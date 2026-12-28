@@ -156,6 +156,8 @@ def pin(meta, event, env, seconds):
     if "timerDelay" in meta:
         import workshop_trial
         allowed = (3, 5) if workshop_trial.combined(meta) and "toolTown" not in meta else (2,)
+        if "toolTown" in meta and meta["args"]["label"] == umbra_life.COMMUNITY:
+            allowed = (3,)
         require(last in allowed and env.get("LW_DELAY") == "1", "Unregistered timer window")
         event["timed"] = True
     require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
@@ -335,6 +337,9 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
             not (lab.root / "docs/living-world/evidence" / (args.label + ".json.gz")).exists(), "Spent admission")
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
+        if community is not None and community == life.COMMUNITY:
+            import check_lab_listener
+            meta["listenerPreflight"] = check_lab_listener.check(lab)
         parent = None
         # Allocate the only identifier before preparation. An interrupted command cannot retry.
         with out.open("x", encoding="utf8") as receipt:
@@ -419,7 +424,9 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
                             require(study["finalHashes"] == sorted(image.values()), "Changed cold image")
                         if "deadlineObserver" in meta:
                             import workshop_trial
-                            study["coldBook"] = workshop_trial.cold_book(meta["boots"], community is not None)
+                            if community is not None:
+                                require(len(meta["boots"]) == life.limit(meta) + 1, "Partial community")
+                            study["coldBook"] = workshop_trial.cold_book(meta["boots"], community is not None and last == 2)
                     index += 1
                 meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
             except Exception as ex:

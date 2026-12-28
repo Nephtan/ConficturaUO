@@ -31,13 +31,26 @@ CENTRE = ("Britain", 14, 21, 3010, 1010, 5)
 CENTRE_TREE = "0b22e18f8b1cd31c65af30201bf3a7c2f34cfed4"
 CENTRE_PILOT = "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d"
 CENTRE_COMPAT = "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520f"
+COMMUNITY = "lw347"
+COMMUNITY_STUDY = "M2-M18"
+COMMUNITY_TREE = "3712450c70331c921a398b2d011ec381239a9465"
+COMMUNITY_PILOT = "5dd46e9d5354885c8dbe595b5feac5f9dd1521cd63cbd06becd4d98a61156d56"
+COMMUNITY_COMPAT = "beee61e525e9a066e9287e98321b22822e426b5ba24b0b3fd8477193c5ff4103"
 
 
 def workshop(meta):
-    return meta["args"]["label"] in (REJECTED, ARTISANS)
+    return meta["args"]["label"] in (REJECTED, ARTISANS, COMMUNITY)
+
+
+def tree_for(label):
+    if label == COMMUNITY:
+        return COMMUNITY_TREE
+    return CENTRE_TREE if label in (REJECTED, ARTISANS) else TREE
 
 
 def place(label):
+    if label == COMMUNITY:
+        return CENTRE, COMMUNITY_STUDY
     if label in (REJECTED, ARTISANS):
         return CENTRE, "Iron-92" if label == REJECTED else "Iron-94"
     return PLACES[label], STUDY
@@ -45,18 +58,19 @@ def place(label):
 
 @lru_cache(maxsize=2)
 def expected(label):
-    return dict(life.options(umbra.reference(), True, True, True, True), periods=1, label=label)
+    return dict(life.options(umbra.reference(), True, True, True, True),
+                periods=2 if label == COMMUNITY else 1, label=label)
 
 
 def enrollment(lab, label):
-    require(__debug__ and (label in PLACES or label == ARTISANS), "Unknown market")
+    require(__debug__ and (label in PLACES or label in (ARTISANS, COMMUNITY)), "Unknown market")
     (name, number, population, x, y, z), study = place(label)
     towns = [s.split("|") for s in (lab.root / "Data/Shardfolk/Settlements.cfg").read_text(
         "utf-8-sig").splitlines() if s.startswith("town|")]
     require(len(towns) == 34 and towns[number-1][1:3] == ["1", "the City of " + name], "Town changed")
     raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw127.json.gz").read_bytes())
     require(sha256(raw).hexdigest() == SURVEY, "Origin survey")
-    start = label == ARTISANS
+    start = label in (ARTISANS, COMMUNITY)
     match = [s.split("\t") for s in json.loads(raw)["boots"][0]["districts"] if
              s.startswith(str(number) + ("\tstart\t" if start else "\tsurvey\t"))]
     if start:
@@ -92,7 +106,7 @@ def combined(meta):
 
 
 def priced_work(lab, meta, env):
-    tree = CENTRE_TREE if workshop(meta) else TREE
+    tree = tree_for(meta["args"]["label"])
     require(combined(meta) and meta["head"] == meta["source"] and meta["dataTree"] == tree and not meta["edits"]
             and meta["tinkerCatalog"] == meta["armorerCatalog"] == life.CATALOG[0]
             and meta["tradeAudit"]["ShopCatalog"] == life.CATALOG, "Changed tool or purchase terms")
@@ -108,7 +122,7 @@ def priced_work(lab, meta, env):
 
 
 def verify_inputs(meta, original):
-    tree = CENTRE_TREE if workshop(meta) else TREE
+    tree = tree_for(meta["args"]["label"])
     policy = "access+inputs" if workshop(meta) else "access"
     require(combined(meta) and meta["source"] == meta["head"] and meta["dataTree"] == tree and not meta["edits"]
             and meta["manualWriter"] == 1 and meta["addressLimit"] == original["addressLimit"]
@@ -190,9 +204,14 @@ def pilot(meta):
 
 def authorize(lab, label):
     require(label != REJECTED, "Spent workshop admission")
-    tree = CENTRE_TREE if label == ARTISANS else TREE
+    tree = tree_for(label)
     require(not lab.git("status","--porcelain") and lab.git("rev-parse","HEAD:Data") == tree,
             "Dirty stage or changed candidate")
+    if label == COMMUNITY:
+        study = json.loads((lab.root / "docs/living-world/Progress.json").read_bytes())["studies"][COMMUNITY_STUDY]
+        require(study["label"] == label and study["smithReviews"] == ["design", "independent"] and
+                study["pilot"] == COMMUNITY_PILOT and study["compat"] == COMMUNITY_COMPAT and
+                study["seconds"] == [6,480,480,8], "Unapproved community schedule")
     if label == "lw325":
         # A stop in the first market holds the second. No implicit retry.
         path = lab.root / "docs/living-world/evidence/lw324.json.gz"
@@ -207,7 +226,7 @@ def authorize(lab, label):
 
 def limit(meta):
     require(combined(meta), "Missing study")
-    return 2
+    return 3 if meta["args"]["label"] == COMMUNITY else 2
 
 
 def same_workshops(lab, meta):
@@ -250,6 +269,15 @@ def ready(lab, meta, index, last):
             "Timing or reader changed")
     import register
     plan, inputs = (CENTRE_PILOT, CENTRE_COMPAT) if workshop(meta) else (PILOT, COMPAT)
+    if meta["args"]["label"] == COMMUNITY:
+        plan, inputs = COMMUNITY_PILOT, COMMUNITY_COMPAT
+        require(not meta.get("priorAdmission") and "miningCut" not in meta and
+                all(b["index"] == i and b["save"] and b["workshops"] and not list(umbra.alarms(b))
+                    for i,b in enumerate(meta["boots"])), "Unverified community history")
+        if index:
+            require(meta["umbra"].get("admission") and meta["boots"][-1].get("toolSeal")
+                    and (index == 1 or len(meta["boots"][-1]["savedHashes"]) == 66),
+                    "Missing community generation")
     require(pilot(meta) == plan and meta["registryProof"]["files"] == 6775 and
             register.proof(lab)["inputs"] == meta["registryProof"]["inputs"] == inputs,
             "Unrecognized staged sources")
@@ -260,8 +288,12 @@ def ready(lab, meta, index, last):
 
 
 def closed(meta, image):
-    require(len(meta["boots"]) == 2, "No continuation")
-    life.closed(meta, image)
+    require(2 <= len(meta["boots"]) <= limit(meta), "Unexpected work generation")
+    # A second artisan period is fixed at registration. It is never a miner continuation.
+    if meta["args"]["label"] == COMMUNITY:
+        life.seal_work(meta, image)
+    else:
+        life.closed(meta, image)
 
 def stock_xml(root):
     """Limit the paired comparison to the four synthetic records and nonprivate tool fields."""
@@ -308,7 +340,7 @@ def custody(lab, meta, boot):
     folder = lab.safe(lab.stage/"ShardfolkState")
     key, manifest = lab.safe(folder/"HEAD").read_text("utf-8-sig").split()
     pair = lab.verify_pair()
-    require(pair["sequence"] == min(index + 1,2) and pair["manifest"] == manifest, "Wrong generation")
+    require(pair["sequence"] == min(index + 1,limit(meta)) and pair["manifest"] == manifest, "Wrong generation")
     record = XML.parse(lab.safe(folder/key/"profiles.xml")).getroot()
     require(int(record.findtext("Sequence")) == pair["sequence"] and
             store["end"] == stock_xml(record), "Workshop save mismatch")

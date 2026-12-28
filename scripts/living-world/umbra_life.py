@@ -244,12 +244,16 @@ def check_skills(boot, prior):
     boot['skillCuts'] = result
 
 
-def closed(meta, image):
+def seal_work(meta, image):
     boot = meta['boots'][-1]
     boot['imageDigest'] = sha256(json.dumps(sorted((p.as_posix(), h) for p, h in image.items())).encode()).hexdigest()
     if 'workBoundary' in meta:
         boot['savedHashes'] = sorted(image.values())
-    if boot['index'] == 2:
+
+
+def closed(meta, image):
+    seal_work(meta, image)
+    if meta['boots'][-1]['index'] == 2:
         meta['miningCut'] = decision(meta)
         print('G3 livelihood checkpoint', meta['miningCut'], flush=True)
 

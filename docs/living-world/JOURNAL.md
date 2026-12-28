@@ -2189,3 +2189,7 @@ lw345 stopped on first listener check with one unsaved eight-unit payment. Isola
 ## 2026-12-28 22:10 UTC · M2-M17 · An interrupted purchase survives the restart
 
 lw346 passed. Eight for 10g taken once at stall beside one owned, seven stayed. Five custody cuts and 43 matched files. Paid order rebuilt after clearing the plan and cold restart. Paused prepared selector, no craft or client.
+
+## 2026-12-28 22:17 UTC · M2-M18 · One continuing community in Britain
+
+Both two-pass reviews passed lw346 in scope. Registered lw347 once, Britain four professions and two work periods with no assistance. Offline schedule, composited source pins and eight negative history controls.
