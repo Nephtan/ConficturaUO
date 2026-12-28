@@ -1951,3 +1951,7 @@ Both reviews accept repeat demand and the earned purchase in lw314. Rechecked 19
 ## 2026-12-28 07:17 UTC · Iron-68 · Counter precondition stopped five cases
 
 lw315 stopped 5/5 on a combined counter precondition before the question was reached. Isolate that precondition with one typed shop, under the same limits.
+
+## 2026-12-28 07:20 UTC · Iron-69 · One due sale leaves a second stock constraint
+
+lw316 scored 3/5 complete. Due shop paid 10g from discretionary capacity. Remaining eight still prevent both route choice and field admission. Protected 10+8 and a nearby 2g payment passed. Two other field starts hit the existing release limit. No charge or output credited. No policy change.

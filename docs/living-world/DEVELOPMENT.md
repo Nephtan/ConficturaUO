@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-68](ECONOMY.md#iron-68--counter-precondition-stopped-five-cases) lw315 exposed no stock decisions. Isolate the shop precondition in lw316 with unchanged acceptance criteria.
+**Current checkpoint · 28 December 2026.** [Iron-69](ECONOMY.md#iron-69--one-due-sale-leaves-a-second-stock-constraint) lw316 passed three of five. Even after a paid ten, eight still block mining. Two other starts lack completion. No unchanged rerun.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
