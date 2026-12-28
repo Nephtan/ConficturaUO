@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M2](ECONOMY.md#m2-m2--care-creates-a-smaller-order) The adventurer used one of ten paid bandages and requested one more. Preserve original cloth identity through a partial cut.
+**Current checkpoint · 28 December 2026.** [M2-M5](ECONOMY.md#m2-m5--a-paid-refill-from-the-same-cloth) The tailor supplied a paid refill of one from the original cloth. Keep this prepared result separate from ordinary demand.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

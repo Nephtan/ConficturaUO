@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:28:38Z",
-  "resume": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
+  "updated": "2026-12-28T19:30:09Z",
+  "resume": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
+      "next": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
       "reports": [
         "E1",
         "E2",
@@ -479,7 +479,8 @@
         "Iron-102",
         "P13-H2",
         "P13-H3",
-        "M2-M2"
+        "M2-M2",
+        "M2-M5"
       ]
     },
     {
@@ -949,7 +950,8 @@
         "Iron-100",
         "Iron-101",
         "Iron-102",
-        "M2-M2"
+        "M2-M2",
+        "M2-M5"
       ]
     },
     "earnedPrivateHomes": {
@@ -1509,7 +1511,8 @@
         "Iron-96",
         "Iron-97",
         "Iron-98",
-        "M2-M2"
+        "M2-M2",
+        "M2-M5"
       ]
     },
     "residentExchange": {
@@ -1674,7 +1677,8 @@
         "Iron-101",
         "Iron-102",
         "M2-M1",
-        "M2-M2"
+        "M2-M2",
+        "M2-M5"
       ]
     },
     "residentHomeVendors": {
@@ -2712,7 +2716,8 @@
           "Iron-102",
           "P13-H2",
           "P13-H3",
-          "M2-M2"
+          "M2-M2",
+          "M2-M5"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2744,7 +2749,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
+          "nextEnrollment": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3098,7 +3103,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
+      "next": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12979,6 +12984,49 @@
       "changes": [
         "GatheredCloth.cs"
       ]
+    },
+    "M2-M5": {
+      "utc": "2026-12-28T19:30:09Z",
+      "summary": "A paid refill from the same cloth",
+      "receipts": [
+        "lw341.json.gz"
+      ],
+      "head": "d0de97d8",
+      "prepared": true,
+      "elapsed": false,
+      "standingAgeSeconds": [
+        60.040603,
+        60.0285541
+      ],
+      "delivered": [
+        10,
+        1
+      ],
+      "prices": [
+        11,
+        2
+      ],
+      "sameCustomer": true,
+      "used": 1,
+      "refillUsed": 0,
+      "cloth": [
+        48,
+        38,
+        37
+      ],
+      "hp": [
+        128,
+        140
+      ],
+      "cash": [
+        993,
+        987
+      ],
+      "controls": 3,
+      "cold": false,
+      "client": false,
+      "live": false,
+      "release": false
     }
   }
 }

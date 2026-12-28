@@ -73,5 +73,44 @@ def baseline():
     print("lw339", old, "->", rest, "age", age, "post-treatment", hp, "HP. One requested, none resupplied.")
 
 
+def split():
+    lines = receipt("lw341", "d556b2dd141d6e860f9cf9abd3fcd6a0d5b8dab48174812be1b11c4672ba5aa0")
+    one, old, rest, item, age, hp, heal_turn = first(lines)
+    assert rest == old and hp == 140 and heal_turn == 6
+    born, = one(fr"basis ready 2 Cloth {old} Gather 48 0 (\d+) 1")
+    garment, sewn = one(r"basis ready 2 Bandana (\d+) Craft 1 0 (\d+) 1")
+    assert sewn > born
+    for tag, units, shifts in (("shift1", 38, 1), ("sold", 38, 1), ("shift8", 38, 2), ("end", 37, 2)):
+        one(f"basis {tag} 2 Cloth {old} Gather {units} 0 {born-shifts*SHIFT} 1")
+        one(f"basis {tag} 2 Bandana {garment} Craft 1 0 {sewn-shifts*SHIFT} 1")
+    opened, = one(r"notice 8 3 posted 3 0 1 2 (\d+) \d+")
+    start, stop = one(r"standing 8 (\d+) (\d+)")
+    assert start == opened - SHIFT and stop == start + 3_000_000_000
+    for turn in (9, 11, 13):
+        gate, = one(fr"ready-gate {turn} {old} 38 {born-2*SHIFT} {garment} {sewn-2*SHIFT} 3 1 {start} (\d+)")
+        assert start + 600_000_000 <= gate < stop
+    one("activity 11 2 finish visit")
+    one(r"activity 13 2 task \w+")
+    single, = one(r"notice 13 2 posted 2 (\d+) 1 1 \d+ \d+")
+    assert single != item
+    one(fr"notice 13 2 settled 3 0 1 2 {start} \d+")
+    paid, = one(fr"paid 13 {single} 1 2 (\d+)")
+    assert gate <= paid < stop
+    for side in ("2 Sale 3", "3 Listing 2"):
+        one(f"medical {side} {single} 1 2 {paid}")
+    one(f"stock end 3 Bandage {item} 9 0")
+    one(f"stock end 3 Bandage {single} 1 0")
+    one(f"stock end 2 Cloth {rest} 37 0")
+    one(r"cut end 2 .* liquid=993 starts=3 hp=140/140 need=10 bills=5")
+    one(r"cut end 3 .* liquid=987 starts=0 hp=140/140 need=0 bills=3")
+    one("outcome repeat rounds=13 paid=2 postings=3 steps=0 cloth=12 kit=2 scissors=2 ready=0")
+    gift, fresh = one(fr"adverse {rest} (\d+) (\d+) returned gift later refused")
+    assert len({fresh, gift, old}) == 3
+    newer, = one(fr"basis adverse 2 Cloth {fresh} Gather 50 0 (\d+) 1")
+    assert newer > sewn - 2*SHIFT
+    print("lw341", old, "retained, protected seconds", age, (paid-start)/1e7, "cash", 993, 987)
+
+
 if __name__ == "__main__":
     baseline()
+    split()

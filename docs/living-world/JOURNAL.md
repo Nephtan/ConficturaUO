@@ -2127,3 +2127,7 @@ One empty x86 startup `lab.py lw340 --overlay Data/Scripts/Custom/Shardfolk/Gath
 ## 2026-12-28 19:28 UTC · M2-M4 · Startup with original cloth custody
 
 [lw340](evidence/lw340.json.gz) passed the fresh x86 empty-world runtime compile on the one declared script edit. `GatheredCloth.cs` SHA-256 `97b3681a2c2922c2189dbc06ed6c791b962bfe7eccbf5fe8ea95ba70e2ab13c3`. No core, project, serialization or human-scissors changes. Started, pulse, end, no account, client, resident or save, stage and port released. No transaction proof at startup. The planned component will print the existing surplus decision in its disposable copy only.
+
+## 2026-12-28 19:30 UTC · M2-M5 · A paid refill from the same cloth
+
+lw341 at d0de97d8 passed paid ten → use → one-unit bid → fresh sale. The retained original lot preserved its age on both cuts. The second payment used the standing 2g. Exact nine plus one, 37 cloth, three adverse checks after the endpoint. [Limits and evidence](ECONOMY.md#m2-m5--a-paid-refill-from-the-same-cloth).
