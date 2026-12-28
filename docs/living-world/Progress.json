@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T00:35:49Z",
-  "resume": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
+  "updated": "2026-12-28T00:42:04Z",
+  "resume": "Iron-40 and Iron-40a passed offline. Keep the native lab and fresh enrollments held pending scope. The next proof can be restricted to new/old skill paths and one-time persistence. Next playable blocker remains access to real tools and viable work. Do not rerun prior successes, start ordinary play, change prices or replace P13/P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
+      "next": "Iron-40 and Iron-40a passed offline. Keep the native lab and fresh enrollments held pending scope. The next proof can be restricted to new/old skill paths and one-time persistence. Next playable blocker remains access to real tools and viable work. Do not rerun prior successes, start ordinary play, change prices or replace P13/P14.",
       "reports": [
         "E1",
         "E2",
@@ -404,7 +404,8 @@
         "Iron-37",
         "Iron-38",
         "Iron-39",
-        "Iron-40"
+        "Iron-40",
+        "Iron-40a"
       ]
     },
     {
@@ -798,7 +799,8 @@
         "E31",
         "E31b",
         "Iron-39",
-        "Iron-40"
+        "Iron-40",
+        "Iron-40a"
       ]
     },
     "earnedPrivateHomes": {
@@ -814,7 +816,8 @@
       "status": "Active",
       "results": [
         "HOM2",
-        "Iron-40"
+        "Iron-40",
+        "Iron-40a"
       ]
     },
     "housingBufferAndCitizenship": {
@@ -2017,7 +2020,8 @@
         "L3",
         "L4",
         "QA4",
-        "Iron-40"
+        "Iron-40",
+        "Iron-40a"
       ]
     },
     "coverageReconciliation": {
@@ -2343,7 +2347,8 @@
           "Iron-35",
           "Iron-36",
           "Iron-39",
-          "Iron-40"
+          "Iron-40",
+          "Iron-40a"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2641,7 +2646,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
+      "next": "Iron-40 and Iron-40a passed offline. Keep the native lab and fresh enrollments held pending scope. The next proof can be restricted to new/old skill paths and one-time persistence. Next playable blocker remains access to real tools and viable work. Do not rerun prior successes, start ordinary play, change prices or replace P13/P14.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3695,9 +3700,8 @@
       },
       "existing": "Matched active and retired resident bodies only. Raise positive deficits once, keep other skills, caps, locks, assets, retired status and identity. Hold unresolved or infeasible adjustment, block partial publication. No player changes.",
       "version": "ResidentMobile v0 pending, v1 terminal decision stored on body. Restore complete pre-upgrade matched generation to roll back.",
-      "checkpoint": "Iron-40",
+      "checkpoint": "Iron-40a",
       "open": [
-        "two-pass review",
         "native targeted migration and cold paired restore",
         "actual admissions",
         "ClassicUO",
@@ -3705,7 +3709,8 @@
       ],
       "enrollment": false,
       "live": false,
-      "adopted": false
+      "adopted": false,
+      "verification": "Both independent reviewers accept the offline candidate. Six further cap boundary inputs, no source changes. Whole script surface compiled, native verification pending."
     }
   },
   "failedRevisions": {
@@ -9960,10 +9965,31 @@
         "formatRefusals": 5
       },
       "answersSha": "9b5f6033aa3df2f68b4a9857acc1a14318e797f02e68aff077e123eaab61a3c9",
-      "review": "pending",
+      "review": "Independent reviewer and designer accept offline only. Both support extra 20 Tactics for new adventurers. Iron-40a addresses the cap checker mismatch. No gameplay or native proof.",
       "labReleased": true,
       "adopted": false,
       "nativeTested": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-40a": {
+      "utc": "2026-12-28T00:42:04Z",
+      "summary": "Review and cap boundaries",
+      "receipts": [],
+      "source": "e1816e48084f481225b0b8750fcb46cdc2b0ebf0",
+      "offline": true,
+      "boundaries": {
+        "skillCapHold": 3,
+        "atCapPartnerRaised": 1,
+        "totalHeldBeforeH26": 2,
+        "answers": "8e76f920c05f9b38f57b71388d4642e7b0bded656ea78c8098be29610f0ef2d7"
+      },
+      "scripts": 6762,
+      "warnings": 50,
+      "touchedWarnings": 0,
+      "runtime": false,
+      "labReleased": true,
+      "adopted": false,
       "live": false,
       "release": false
     }

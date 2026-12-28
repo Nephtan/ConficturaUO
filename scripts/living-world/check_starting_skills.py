@@ -361,7 +361,7 @@ def migration_cases(rows, answers):
             continue
         outcome, count, old, new = raw.split('|')
         before, _ = decode(old, key, 0, int(cap))
-        after, marker = decode(new, key, 1, int(cap))
+        after, marker = decode(new, key, 1, 10000 if case == 'legacyActive' else int(cap))
         saved = {x.split(':')[0]: tuple(map(int, x.split(':')[1:])) for x in detail.split(',')}
         assert before == {k: v for k, v in saved.items() if v != (0, 1000, 0)}
         role = roles.get((job, trade))
@@ -369,14 +369,11 @@ def migration_cases(rows, answers):
         if not role:
             reason = 'CheckTrade'
         else:
-            missing = {}
-            for skill in primary(role, key):
-                n, limit, lock = before.get(skill, (0, 1000, 0))
-                if n < 500:
-                    missing[skill] = (500, limit, lock)
+            targets = {skill: before.get(skill, (0, 1000, 0)) for skill in primary(role, key)}
+            missing = {skill: (500, limit, lock) for skill, (n, limit, lock) in targets.items() if n < 500}
             if total(before | missing) > int(cap):
                 reason = 'TotalCap'
-            elif any(limit < 500 for _, limit, _ in missing.values()):
+            elif any(max(500, n) > limit for n, limit, _ in targets.values()):
                 reason = 'SkillCap'
             elif any(lock != 0 for _, _, lock in missing.values()):
                 reason = 'Locked'
@@ -396,6 +393,87 @@ def migration_cases(rows, answers):
 
 def digest(value):
     return sha256(value.encode()).hexdigest()
+
+
+def cap_edges():
+    # Target only the two review gaps. Preserve the original 148-case receipt.
+    prefix = 'load %032x Miner - ' % 1
+    almost = '7000 Mining:490:1000:0,Blacksmith:409:1000:0,Alchemy:100:1000:1' + ''.join(
+        ',' + name + ':1000:1000:0' for name in ['Anatomy', 'Healing', 'Fencing', 'Magery', 'Tracking', 'Tactics'])
+    rows = [prefix + row for row in [
+        'aboveFirst 0 10000 Mining:600:500:0,Blacksmith:275:1000:0',
+        'aboveSecond 1 10000 Mining:499:1000:0,Blacksmith:600:500:2',
+        'aboveQualified 0 10000 Mining:600:500:0,Blacksmith:600:1000:2',
+        'atCap 0 10000 Mining:600:600:2,Blacksmith:275:1000:0',
+        'legacyActive 0 ' + almost, 'legacyRetired 1 ' + almost]]
+    h26 = block(registry, '                    if (active != null && body.SkillStart == 0)',
+                '                    ResidentLoss.Load(body, active);')
+    hook = '        byte[] v1 = Bytes(body, false);'
+    projection = program(draft)
+    assert projection.count(hook) == 1 and registry.index('ReviewSkills(body, Bodies[body.Serial]);') < registry.index(h26)
+    projection = projection.replace(hook, """
+        if (test == "legacyActive" || test == "legacyRetired")
+        {
+            if (body.Opening != SkillOpening.TotalCap || body.Skills.Cap != 7000) throw new Exception("prior decision");
+            body.StatCap = 225;
+            ResidentRecord active = r.Retired ? null : r;
+""" + h26.replace('Server.Misc.CharacterCreation.', 'CharacterCreation.') + """
+            if (body.StatCap != (r.Retired ? 225 : 250) || body.SkillStart != (r.Retired ? 0 : 10000))
+                throw new Exception("legacy origin");
+        }
+""" + hook)
+    answers = run(projection, rows)
+    verified = migration_cases(rows, answers)
+    assert [row.split('|')[0] for row in answers] == ['SkillCap'] * 3 + ['Raised', 'TotalCap', 'TotalCap']
+    print('cap edges', verified['selected'])
+    print('projection', digest(projection), 'answers', digest('\n'.join(answers)+'\n'))
+
+
+def compile_only():
+    # Check the complete runtime source surface against the tracked core, without
+    # executing it, launching a lab, loading a world or installing any overlay.
+    import shutil
+    compiler = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework/v4.0.30319/csc.exe'
+    assert shutil.disk_usage(root).free > 4 * 1024**3
+    assert not list((root/'output/lw').glob('run-*'))
+    entries = sorted(p for p in (data/'Scripts').rglob('*.cs') if not {'bin', 'obj'} & set(p.relative_to(data).parts))
+    tracked = subprocess.check_output(['git', 'ls-files', '-z', 'Data/Scripts/*.cs'], cwd=root)
+    assert set(entries) == {root/name for name in tracked.decode().split('\0') if name} and len(entries) == 6762
+    names = read(data/'System/CFG/Assemblies.cfg').splitlines() + ['System.Core.dll', 'ConficturaServer.exe']
+    assert len(names) == 11 and all(Path(n).name == n for n in names)
+    overlays = dict(zip([*files, resident/'ResidentMobile.cs', resident/'ResidentRegistry.cs'],
+                        [*draft, mobile, registry], strict=True))
+    proof = json.loads(read(root/'docs/living-world/evidence/starting-skills.json'))
+    assert {p.name: digest(s) for p, s in overlays.items()} == proof['candidateSHA256']
+    with TemporaryDirectory(dir=root/'output/lw', prefix='compile-') as tmp:
+        folder = Path(tmp)
+        args = ['/nologo', '/target:library', '/define:Framework_2_0', '/out:check.bin']
+        args += ['/reference:"%s"' % (root/n if (root/n).exists() else n) for n in names]
+        for path in entries:
+            if path in overlays:
+                staged = folder/path.name
+                staged.write_text(overlays[path], encoding='utf-8-sig', newline='\n')
+                path = staged
+            args.append('"%s"' % path)
+        rsp = folder/'check.rsp'
+        rsp.write_text('\n'.join(args)+'\n', encoding='utf-8-sig', newline='\n')
+        run = subprocess.run([compiler, '/noconfig', '@check.rsp'], cwd=folder, capture_output=True, timeout=90)
+        log = run.stdout + run.stderr
+        if run.returncode:
+            sys.stderr.buffer.write(log[:3500])
+            run.check_returncode()
+        lines = log.decode(errors='replace').splitlines()
+        codes = Counter()
+        for line in lines:
+            warning = re.search(r'warning (CS\d+):', line)
+            if not warning or any(p.name.casefold() in line.casefold() for p in overlays):
+                print(line)
+            if warning:
+                codes[warning[1]] += 1
+        print('offline compile', len(entries), 'scripts', len(lines), 'diagnostic lines', sorted(codes.items()))
+        print('diagnostics', sha256(log).hexdigest())
+        for file in (compiler, root/'ConficturaServer.exe', folder/'check.bin'):
+            print(file.name, sha256(file.read_bytes()).hexdigest())
 
 
 def compare():
@@ -427,10 +505,16 @@ def compare():
 
 
 if __name__ == '__main__':
-    if not __debug__ or sys.argv[1:] not in ([], ['--record']):
+    if not __debug__ or sys.argv[1:] not in ([], ['--record'], ['--compile-only'], ['--cap-edges']):
         raise SystemExit('Use assertions and no arguments for replay')
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:Data'], cwd=root).strip() == b'aa997a85c1952fa308fd27dc8d7236f1f725f832'
     assert not subprocess.check_output(['git', 'status', '--porcelain', '--', 'Data'], cwd=root)
+    if sys.argv[1:] == ['--cap-edges']:
+        cap_edges()
+        sys.exit(0)
+    if sys.argv[1:] == ['--compile-only']:
+        compile_only()
+        sys.exit(0)
     result = compare()
     if sys.argv[1:]:
         with (root/'output/lw/starting-skills.json').open('x', encoding='utf8', newline='\n') as file:
