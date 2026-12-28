@@ -1853,3 +1853,7 @@ Jeremy approved the proposal in 109c1af1 at 19:57 CT. Sole one-world enrollment 
 ## 2026-12-28 02:18 UTC · Iron-49 · Two paid lots before the timer stop
 
 Both reviews uphold P13 at 191.620 s on the first lw305 work boot. G1 intact, no work save or reload, no replacement world. The miner filled ten and sold nine to the smith. Final inventory still held all nine. The 9g kit made two banked samples. Eight training purchases consumed, no verified repeat productive demand, no tool depletion or renewal. All 23 bills reconcile. Lab and port clear. Review retained timers only.
+
+## 2026-12-28 02:25 UTC · P13-A · Timer intake and unfinished work
+
+No lab or code changes. Read 300 retained outcomes for recorded queue stops, 17 completed first-period comparisons, lw305 and the original 36 in-lock timer traces. Growth can reflect periodic sampling. Zero measured remainder on earlier returns cannot rule out overdue work. The last 870 are unresolved. Both reviewers support asking for one new ordinary four-profession observation with bounded callback timing at up to 480 seconds and unchanged hard stops. No authorization, retry or pressure exception here. Details and reproduction boundaries in [P13-A](ECONOMY.md#p13-a--timer-intake-and-unfinished-work).

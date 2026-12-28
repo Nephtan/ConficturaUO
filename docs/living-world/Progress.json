@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T02:18:52Z",
-  "resume": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
+  "updated": "2026-12-28T02:25:29Z",
+  "resume": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
+      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
       "reports": [
         "E1",
         "E2",
@@ -418,7 +418,8 @@
         "Iron-46",
         "Iron-47",
         "Iron-48",
-        "Iron-49"
+        "Iron-49",
+        "P13-A"
       ]
     },
     {
@@ -548,7 +549,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Owner requires unconditional P14 stop. Measure smaller ordinary claims against actual verified steps, arrivals and releases. Present evidence first. No bypass or continuation.",
+      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
       "reports": [
         "L1",
         "E2",
@@ -580,7 +581,8 @@
         "P14owner",
         "Iron-42",
         "Iron-46",
-        "Iron-47"
+        "Iron-47",
+        "P13-A"
       ]
     }
   ],
@@ -1336,7 +1338,8 @@
         "Iron-46",
         "Iron-47",
         "Iron-48",
-        "Iron-49"
+        "Iron-49",
+        "P13-A"
       ]
     },
     "residentExchange": {
@@ -1719,7 +1722,8 @@
         "P14-O",
         "P14-P",
         "Iron-37",
-        "Iron-38"
+        "Iron-38",
+        "P13-A"
       ]
     },
     "restoreRollback": {
@@ -2411,7 +2415,8 @@
           "Iron-46",
           "Iron-47",
           "Iron-48",
-          "Iron-49"
+          "Iron-49",
+          "P13-A"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2443,7 +2448,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "None. Iron-48 spent once in Iron-49. Preserve the P13 stop and both original guards.",
+          "nextEnrollment": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2791,7 +2796,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
+      "next": "Hold after lw305. No lab, replay, admission or pressure change. Scout has the P13-A recommendation for one bounded ordinary observation with measured callback timing, pending separate owner decision. Original P13/P14 remain unconditional.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10385,6 +10390,63 @@
       "commercialRepeat": false,
       "renewal": false,
       "verdict": "Censored. Both independent two-pass reviews uphold the stop and unsaved observation only.",
+      "lab": "released",
+      "live": false,
+      "release": false
+    },
+    "P13-A": {
+      "utc": "2026-12-28T02:25:29Z",
+      "summary": "Timer intake and unfinished work",
+      "receipts": [],
+      "prior": "Iron-49",
+      "archiveTo": 305,
+      "archiveFiles": 300,
+      "queueStops": [
+        49,
+        62,
+        65,
+        116,
+        136,
+        160,
+        162,
+        171,
+        180,
+        191,
+        213,
+        220,
+        305
+      ],
+      "otherHandleStops": [
+        303,
+        304
+      ],
+      "auditedInputs": [
+        117,
+        118,
+        119,
+        120,
+        121,
+        137,
+        163,
+        167,
+        171,
+        180,
+        181
+      ],
+      "timedBoots": 36,
+      "returnedSlices": 153757,
+      "returnedEntries": 3535599,
+      "reportedResidual": 0,
+      "atLeast500": 1592,
+      "reportedPulses": 1511,
+      "atLeast500DuringPulse": 1411,
+      "comparison": "Iron-36 saved set plus lw300, worker pulses 7 through 37, completed windows only",
+      "admissionsAtLw300": 52707,
+      "admissionsAtLw305": 52698,
+      "unresolvedAtLw305": 870,
+      "independent": "Both reviews support one proposal only",
+      "authorizedLaunch": false,
+      "adopted": false,
       "lab": "released",
       "live": false,
       "release": false
