@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T04:16:12Z",
-  "resume": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
+  "updated": "2026-12-28T04:29:47Z",
+  "resume": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
+      "next": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
       "reports": [
         "E1",
         "E2",
@@ -428,7 +428,8 @@
         "Iron-52",
         "Iron-53",
         "Iron-54",
-        "Iron-55"
+        "Iron-55",
+        "Iron-56"
       ]
     },
     {
@@ -1368,7 +1369,8 @@
         "Iron-52",
         "Iron-53",
         "Iron-54",
-        "Iron-55"
+        "Iron-55",
+        "Iron-56"
       ]
     },
     "residentExchange": {
@@ -1489,7 +1491,8 @@
         "Iron-34",
         "Iron-35",
         "Iron-36",
-        "Iron-38"
+        "Iron-38",
+        "Iron-56"
       ]
     },
     "residentHomeVendors": {
@@ -2461,7 +2464,8 @@
           "Iron-52",
           "Iron-53",
           "Iron-54",
-          "Iron-55"
+          "Iron-55",
+          "Iron-56"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2493,7 +2497,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
+          "nextEnrollment": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2847,7 +2851,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
+      "next": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10802,7 +10806,27 @@
       "offlineRejected": 24,
       "pressureWindows": 0,
       "retries": 0,
-      "review": "pending",
+      "review": "complete for offline seal only",
+      "live": false,
+      "release": false,
+      "reviews": "Both accepted bounded offline correction only. Unverified writer pairing and client checkout remain open. No retry."
+    },
+    "Iron-56": {
+      "utc": "2026-12-28T04:29:47Z",
+      "summary": "A paid parcel still ends as a visit",
+      "receipts": [
+        "sale-return.json"
+      ],
+      "inputs": 28,
+      "boots": 45,
+      "paidIron": 60,
+      "visits": 58,
+      "noFinish": 2,
+      "timed": 56,
+      "longWait": 18,
+      "unfundedTrainingCalls": 29,
+      "provenRepeat": 0,
+      "review": "Design supports the scoped transition. No trial.",
       "live": false,
       "release": false
     }

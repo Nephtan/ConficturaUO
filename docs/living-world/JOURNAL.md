@@ -1893,3 +1893,7 @@ Both reviews accept the narrow offline repair. Register only lw308 for the chang
 ## 2026-12-28 04:16 UTC · Iron-55 · An offline shop save stopped before login
 
 lw308 stopped on my offline login assertion after a returned write. No pair verified. Thirteen kits and 100g before login. No client, reopen or purchase. Repaired the narrow reader and server exit predicate offline. Twenty-four negative controls. No world or price change, no retry.
+
+## 2026-12-28 04:29 UTC · Iron-56 · A paid parcel still ends as a visit
+
+Reconciled 60 payments, 58 visits, two cuts. Of 56 following tasks, 18 resumed after 50.809–81.135 s. In lw300 and lw306 the next 8 and 9 were owned before the first sale. Neither second listing matured by 480 s. No inference of demand. Iron-55 remains a stopped offline write. See ECONOMY and sale-return.json.

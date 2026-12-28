@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-55](ECONOMY.md#iron-55--an-offline-shop-save-stopped-before-login) lw308 stopped on my offline save validation before the client. The harness correction has offline checks only. Keep the lab clear and use retained records to examine repeat demand.
+**Current checkpoint · 27 December 2026.** [Iron-56](ECONOMY.md#iron-56--a-paid-parcel-still-ends-as-a-visit) Two second listings could not reach the protected minute by 480 s. Check seller completion before any fresh world. All historical stops stand.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
