@@ -2197,3 +2197,7 @@ Both two-pass reviews passed lw346 in scope. Registered lw347 once, Britain four
 ## 2026-12-28 22:39 UTC · M2-M19 · Britain resumes work after the save
 
 [lw347](ECONOMY.md#m2-m19--britain-resumes-work-after-the-save) closed cleanly at a5f45973. One isolated Britain community. Four grants, 265g spent, 14g sample recovery and 29g NPC production receipts left 3,778g. Carpenter used saved timber and sold five new footstools. The tinker sold a saved hammer, replaced it once from paid iron, saw the new public offer expire and took the NPC fallback again. Ten of twelve hammer attempts consumed an input without output. The carpenter kept usable Nails. No direct customer transaction. 47 cold tickets, 40 assets, 11 lots, 66 files unchanged and 1,736 clear windows. M1 stays closed. No second admission or guard change.
+
+## 2026-12-28 22:48 UTC · M2-M20 · Returning customers and actual availability
+
+Both two-pass reviews pass Britain for continuity and fallback only. [Prior receipts](ECONOMY.md#m2-m20--returning-customers-and-actual-availability) already demonstrate returning customers for post-sale iron through cold G3. Britain’s 24 timber quotes lacked resident sales eligibility. The positive hammer line at 65068 did not survive the final restart despite the unchanged clock. This is separate from resident custody. Keep Britain closed, focus on a later customer's opportunity to buy the exact replacement tool.

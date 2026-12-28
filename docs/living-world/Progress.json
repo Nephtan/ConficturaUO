@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T22:39:32Z",
-  "resume": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
+  "updated": "2026-12-28T22:48:50Z",
+  "resume": "M2-M20. Reuse the iron and town evidence. Isolate only cold access to genuine replacement tool stock in one bounded disposable component. No new ordinary population, town or client. Preserve unsupported outcomes, alternatives, prices, all stops and existing receipts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
+      "next": "M2-M20. Reuse the iron and town evidence. Isolate only cold access to genuine replacement tool stock in one bounded disposable component. No new ordinary population, town or client. Preserve unsupported outcomes, alternatives, prices, all stops and existing receipts.",
       "reports": [
         "E1",
         "E2",
@@ -491,7 +491,8 @@
         "M2-M16",
         "M2-M17",
         "M2-M18",
-        "M2-M19"
+        "M2-M19",
+        "M2-M20"
       ]
     },
     {
@@ -1245,7 +1246,8 @@
         "M2-M16",
         "M2-M17",
         "M2-M18",
-        "M2-M19"
+        "M2-M19",
+        "M2-M20"
       ]
     },
     "professionLivelihoods": {
@@ -1543,7 +1545,8 @@
         "M2-M16",
         "M2-M17",
         "M2-M18",
-        "M2-M19"
+        "M2-M19",
+        "M2-M20"
       ]
     },
     "residentExchange": {
@@ -1720,7 +1723,8 @@
         "M2-M16",
         "M2-M17",
         "M2-M18",
-        "M2-M19"
+        "M2-M19",
+        "M2-M20"
       ]
     },
     "residentHomeVendors": {
@@ -2779,7 +2783,8 @@
           "M2-M16",
           "M2-M17",
           "M2-M18",
-          "M2-M19"
+          "M2-M19",
+          "M2-M20"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2811,7 +2816,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
+          "nextEnrollment": "M2-M20. Reuse the iron and town evidence. Isolate only cold access to genuine replacement tool stock in one bounded disposable component. No new ordinary population, town or client. Preserve unsupported outcomes, alternatives, prices, all stops and existing receipts.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3165,7 +3170,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "lw347 closed. Give M2-M19 to both reviewers and reconcile remaining M2 links against accepted ordinary and prepared evidence. No further admission, reroll, policy change or pressure exception.",
+      "next": "M2-M20. Reuse the iron and town evidence. Isolate only cold access to genuine replacement tool stock in one bounded disposable component. No new ordinary population, town or client. Preserve unsupported outcomes, alternatives, prices, all stops and existing receipts.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13498,6 +13503,34 @@
       "M2": "open",
       "live": false,
       "release": false
+    },
+    "M2-M20": {
+      "utc": "2026-12-28T22:48:50Z",
+      "summary": "Returning customers and actual availability",
+      "receipts": [],
+      "references": [
+        "lw319",
+        "lw320",
+        "lw334",
+        "lw347"
+      ],
+      "reviews": [
+        "design",
+        "independent"
+      ],
+      "materials": {
+        "freshUnits": 15,
+        "paid": 4,
+        "wholeProducts": 4,
+        "gross": 37
+      },
+      "carpenterCatalogComplete": false,
+      "rawEvaluations": 24,
+      "pressureChanged": false,
+      "live": false,
+      "release": false,
+      "listedHammerAtFinal": false,
+      "hammerUnitsLost": "unknown"
     }
   }
 }

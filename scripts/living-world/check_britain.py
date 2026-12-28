@@ -230,6 +230,48 @@ def timber(meta):
               "retained",now["Log"],now["Board"], "sales",Counter(sales.values()))
 
 
+def retail(meta):
+    """Distinguish positive public rows from physical stock and a price from permission to sell."""
+    snapshots = []
+    for boot in meta["boots"]:
+        rows = umbra.rows(boot)
+        count = 0
+        for index, shop in enumerate(rows):
+            if shop[1:3]!=["shop","65068"]:
+                continue
+            assert shop[3:8]==["Carpenter","1","3042","1049","5"]
+            assert shop[-3:]==["True","True","639340715320198750"]
+            items = {}
+            for v in rows[index+1:]:
+                if v[1]!="retail":
+                    break
+                assert v[2]==shop[2] and v[3] not in items and int(v[4])>0
+                items[v[3]] = tuple(map(int, v[4:6]))
+            snapshots.append(items)
+            count += 1
+        assert count==2
+    assert [len(s) for s in snapshots]==[10,10,12,12,9,9,8,8]
+    assert [s.get("Hammer") for s in snapshots]==[(13,17)]*6+[None]*2
+    assert [s["Nails"] for s in snapshots]==[(14,3)]*3+[(13,3)]*5
+    assert [s["Board"] for s in snapshots]==[(17,5)]*3+[(7,5)]*5
+    assert [s["Hatchet"] for s in snapshots]==[(12,25)]*3+[(11,25)]*5
+    assert snapshots[5].keys()-snapshots[6].keys()=={"Hammer","Inshave","MouldingPlane","SmoothingPlane"}
+    assert snapshots[6].keys()-snapshots[5].keys()=={"DrawKnife","Scorp","Saw"}
+    rows = umbra.rows(meta["boots"][1])
+    assert all(v[5:7]==["Crafter","Carpentry"] for v in rows if v[1:3]==["state","521"])
+    lots = {}
+    quotes = []
+    for r in rows:
+        if r[1:3]==["made","521"] and r[7]=="Gather":
+            lots[r[3]] = r[4]
+        if r[1:4]==["bid","521","65068"] and r[6] in ("Log","Board") and r[-1]=="pricedLine":
+            assert lots[r[5]]==r[6] and r[7]==r[8]
+            quotes.append(r)
+    assert len(quotes)==24 and len({r[5] for r in quotes})==13
+    print("Positive hammer listings at paired reads", [s.get("Hammer") for s in snapshots])
+    print("Raw timber evaluations outside resident sale authority",Counter(v[6] for v in quotes))
+
+
 def main():
     path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence/lw347.json.gz"
     raw = gzip.decompress(path.read_bytes())
@@ -240,6 +282,7 @@ def main():
     activity(m)
     supply(m)
     timber(m)
+    retail(m)
     assert totals=={521:(922,19),530:(937,10),542:(943,0),547:(933,14)}
     cash = Counter()
     for boot in m["boots"][1:3]:
