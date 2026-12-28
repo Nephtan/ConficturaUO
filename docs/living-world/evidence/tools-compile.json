@@ -1,0 +1,15 @@
+{
+  "core": "95fdae80d7d86035b38350b374e3a971217c1f11dcdaf33efad6943c4293c4e0",
+  "args": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "scripts": 6763,
+  "inputs": "8482e5a52119cbeccb1e6b9955e797be1310d8363847c0532bcb2cb302dd9d7a",
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "diagnostics": [],
+  "driver": "db21014ae8706d504f074004656f40ebc12bdf2d5bfb4960937eea768a58095e",
+  "chunk": "47e01e"
+}

@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-79](ECONOMY.md#iron-79--market-coverage-across-real-towns) Select Kuldara and Britain as independent markets for the next community test. Both mining renewals stand. Work on saleable tools and ordinary use next.
+**Current checkpoint · 28 December 2026.** [Iron-80](ECONOMY.md#iron-80--finite-tool-stock-and-a-paid-sewing-kit) A tinker made, stored and sold a tool that a tailor used in directed checks. Both mining lives independently passed. Next verify actual opportunity and custody in the selected markets.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

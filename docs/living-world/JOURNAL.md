@@ -1995,3 +1995,7 @@ lw320 closes the independent pair on the same staged behavior with lw319. 521 de
 ## 2026-12-28 15:35 UTC · Iron-79 · Market coverage across real towns
 
 Ranked every pair from public site, counter, banking, terrain and route records. Select Kuldara, with Britain as a separate market, 54 of 115 public types. All 16 named ordinary roles in Kuldara but real access and supplies still have to be observed. Preserve original Umbra. New objective is real tool supply and use.
+
+## 2026-12-28 15:43 UTC · Iron-80 · Finite tool stock and a paid sewing kit
+
+dc0b6fc2. Four directed controls passed after a probe-only compile correction. 20 stock lines, disjoint costs, personal spare, real bank, interrupted one-to-five replenishment and a protected paid kit used by the tailor. Prepared material and contact. No town success inferred. Tracked compile and IDE checks passed. Both independent reviews accepted both mining lives and corrected the purchase and field legs to 55/64.

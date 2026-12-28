@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T15:35:52Z",
-  "resume": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
+  "updated": "2026-12-28T15:43:42Z",
+  "resume": "Review the finite tool goals and costs. Preserve the paid directed sequence. Test ordinary selection and persistent custody under real Kuldara and Britain access with no market changes. Preserve all earlier stops. No more full mining starts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
+      "next": "Review the finite tool goals and costs. Preserve the paid directed sequence. Test ordinary selection and persistent custody under real Kuldara and Britain access with no market changes. Preserve all earlier stops. No more full mining starts.",
       "reports": [
         "E1",
         "E2",
@@ -453,7 +453,8 @@
         "Iron-76",
         "Iron-77",
         "Iron-78",
-        "Iron-79"
+        "Iron-79",
+        "Iron-80"
       ]
     },
     {
@@ -899,7 +900,8 @@
         "Iron-76",
         "Iron-77",
         "Iron-78",
-        "Iron-79"
+        "Iron-79",
+        "Iron-80"
       ]
     },
     "earnedPrivateHomes": {
@@ -1439,7 +1441,8 @@
         "Iron-76",
         "Iron-77",
         "Iron-78",
-        "Iron-79"
+        "Iron-79",
+        "Iron-80"
       ]
     },
     "residentExchange": {
@@ -1579,7 +1582,8 @@
         "Iron-76",
         "Iron-77",
         "Iron-78",
-        "Iron-79"
+        "Iron-79",
+        "Iron-80"
       ]
     },
     "residentHomeVendors": {
@@ -2578,7 +2582,8 @@
           "Iron-76",
           "Iron-77",
           "Iron-78",
-          "Iron-79"
+          "Iron-79",
+          "Iron-80"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2610,7 +2615,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
+          "nextEnrollment": "Review the finite tool goals and costs. Preserve the paid directed sequence. Test ordinary selection and persistent custody under real Kuldara and Britain access with no market changes. Preserve all earlier stops. No more full mining starts.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2964,7 +2969,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Implement a remembered, paid and finite Tinker stock goal. Test ordinary customer purchase and use with disposable prepared deadlines before checking real available counters in Kuldara and Britain. No guarantees, manufactured demand, commuting assumption or new mining proof.",
+      "next": "Review the finite tool goals and costs. Preserve the paid directed sequence. Test ordinary selection and persistent custody under real Kuldara and Britain access with no market changes. Preserve all earlier stops. No more full mining starts.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3976,9 +3981,11 @@
         ],
         "closed": true,
         "secondReviews": [
-          "pending"
+          "design",
+          "research"
         ],
-        "report": "Iron-78"
+        "report": "Iron-78",
+        "verdict": "Pass both renewals under identical staged behavior"
       }
     },
     "startingSkills": {
@@ -4074,7 +4081,7 @@
         10
       ],
       "startWhen": "3 * saleable usable owned units <= minimum",
-      "target": 5,
+      "target": "5 when triggered plus previous direct sales of this type, capped at 10. No change within an active batch.",
       "persistToTarget": true,
       "priority": "actual requests and ordinary obligations, hold on real constraints",
       "economicChanges": false,
@@ -11985,7 +11992,7 @@
         1816,
         1656
       ],
-      "independent": "requested",
+      "independent": "design and research pass with corrected walking legs",
       "live": false,
       "release": false
     },
@@ -12010,6 +12017,47 @@
         "Britain"
       ],
       "admission": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-80": {
+      "utc": "2026-12-28T15:43:42Z",
+      "summary": "Finite tool stock and a paid sewing kit",
+      "receipts": [
+        "lw321.json.gz",
+        "ide02.json",
+        "tools-compile.json"
+      ],
+      "candidate": "dc0b6fc261ffc8e513c12d55eb2825f35d469b18",
+      "rawSHA256": "620cdb161cc754232a3c4226ae58cfe2b1f71ff8cf1fd9268c050f24b200c104",
+      "label": "lw321",
+      "controls": 4,
+      "targets": 20,
+      "partitions": 2750,
+      "armed": [
+        0,
+        1
+      ],
+      "end": [
+        5,
+        10
+      ],
+      "directed": true,
+      "preparedMs": 60021,
+      "kit": 1073741855,
+      "price": 2,
+      "starting": 58,
+      "remaining": 57,
+      "ownWear": 1,
+      "stock": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "actualMeeting": false,
+      "nativeCold": false,
       "live": false,
       "release": false
     }
