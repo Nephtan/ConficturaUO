@@ -2099,3 +2099,7 @@ Growth confined to asynchronous exchange followed by turnover or recovery suppor
 ## 2026-12-28 19:03 UTC · P13-H2 · One connection can raise the handle alarm
 
 Standalone 35a371f9. One asynchronous socket pair triggered 272→283→284→289→294 at 60.015s after 29 exchanges. No shard, residents, client software or game timers. Sync 75 exchanges stable at 274. Both stopped and released. Partial asynchronous outcome, no lifetime inference. Review offline with both safeguards unchanged.
+
+## 2026-12-28 19:08 UTC · P13-H3 · Why a handle total cannot certify cleanup
+
+Read-only replay and a private event lifetime check. Both schedules returned to 118, with deliberately overdue resources hidden by unrelated releases. Nine first P13 handle crossings in continuous reported client traffic, another sixteen later. No safe basis for recalibrating the guard from counts. No shard or gameplay launch.

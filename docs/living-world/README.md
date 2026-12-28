@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [P13-H2](ECONOMY.md#p13-h2--one-connection-can-raise-the-handle-alarm) The asynchronous control reached P13 with one connection. Keep all stops. Medical supply evidence and an offline safety review proceed separately.
+**Current checkpoint · 28 December 2026.** [P13-H3](ECONOMY.md#p13-h3--why-a-handle-total-cannot-certify-cleanup) Keep both pressure stops. The offline ownership check distinguished identical totals with different overdue resources. Continue M2.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
