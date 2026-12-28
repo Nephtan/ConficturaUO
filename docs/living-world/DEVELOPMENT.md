@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-81](ECONOMY.md#iron-81--value-a-funded-tool-reserve-at-its-attainable-ask) Both Iron-80 reviews accepted the mechanism. Tinkers now rank paid stock using the attainable asking price. Next check persistent inventory and ordinary trade.
+**Current checkpoint · 28 December 2026.** [Iron-82](ECONOMY.md#iron-82--native-custody-of-a-partly-filled-tool-order) A partially filled tinker goal and paid inputs survived a real restart. Next observe supply and voluntary demand in the selected markets.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

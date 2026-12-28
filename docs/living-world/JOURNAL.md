@@ -2003,3 +2003,7 @@ dc0b6fc2. Four directed controls passed after a probe-only compile correction. 2
 ## 2026-12-28 15:54 UTC · Iron-81 · Value a funded tool reserve at its attainable ask
 
 Both Iron-80 independent reviews pass as a component. Corrected the commercial score only. lw322 verified 16 actual input rankings and three refusal conditions. 117 candidate source hashes and 16 fraction calculations independently reconciled. Kept completed mining closed.
+
+## 2026-12-28 16:00 UTC · Iron-82 · Native custody of a partly filled tool order
+
+lw323 passed native persistence of a prepared partial target and paid lot. Five cuts matched across the 43-file paired save. No natural commerce or production claim.
