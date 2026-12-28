@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T23:04:43Z",
-  "resume": "Run only the registered sterile lw348 tool return on a clean stage if unspent. Keep the first stop. Reconcile the actual market decisions through the last valid cut, request both reviews and report to Scout. No further town or mining start.",
+  "updated": "2026-12-28T23:10:13Z",
+  "resume": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run only the registered sterile lw348 tool return on a clean stage if unspent. Keep the first stop. Reconcile the actual market decisions through the last valid cut, request both reviews and report to Scout. No further town or mining start.",
+      "next": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
       "reports": [
         "E1",
         "E2",
@@ -493,7 +493,8 @@
         "M2-M18",
         "M2-M19",
         "M2-M20",
-        "M2-M21"
+        "M2-M21",
+        "M2-M22"
       ]
     },
     {
@@ -968,7 +969,8 @@
         "M2-M2",
         "M2-M5",
         "M2-M19",
-        "M2-M21"
+        "M2-M21",
+        "M2-M22"
       ]
     },
     "earnedPrivateHomes": {
@@ -1250,7 +1252,8 @@
         "M2-M18",
         "M2-M19",
         "M2-M20",
-        "M2-M21"
+        "M2-M21",
+        "M2-M22"
       ]
     },
     "professionLivelihoods": {
@@ -1550,7 +1553,8 @@
         "M2-M18",
         "M2-M19",
         "M2-M20",
-        "M2-M21"
+        "M2-M21",
+        "M2-M22"
       ]
     },
     "residentExchange": {
@@ -1729,7 +1733,8 @@
         "M2-M18",
         "M2-M19",
         "M2-M20",
-        "M2-M21"
+        "M2-M21",
+        "M2-M22"
       ]
     },
     "residentHomeVendors": {
@@ -2790,7 +2795,8 @@
           "M2-M18",
           "M2-M19",
           "M2-M20",
-          "M2-M21"
+          "M2-M21",
+          "M2-M22"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2822,7 +2828,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Run only the registered sterile lw348 tool return on a clean stage if unspent. Keep the first stop. Reconcile the actual market decisions through the last valid cut, request both reviews and report to Scout. No further town or mining start.",
+          "nextEnrollment": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3176,7 +3182,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run only the registered sterile lw348 tool return on a clean stage if unspent. Keep the first stop. Reconcile the actual market decisions through the last valid cut, request both reviews and report to Scout. No further town or mining start.",
+      "next": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13552,6 +13558,41 @@
       "renewalCount": 2,
       "live": false,
       "release": false
+    },
+    "M2-M22": {
+      "utc": "2026-12-28T23:10:13Z",
+      "summary": "A second smith buys and uses the replacement",
+      "receipts": [
+        "lw348.json.gz"
+      ],
+      "source": "13b707bb",
+      "world": "sterile",
+      "toolReturn": true,
+      "prepared": true,
+      "admission": "closed",
+      "live": false,
+      "repeat": false,
+      "earlier": 1073741870,
+      "banked": 1073741868,
+      "new": 1073741879,
+      "customer": 4,
+      "uses": [
+        106,
+        105
+      ],
+      "sales": [
+        6,
+        6
+      ],
+      "balance": [
+        990,
+        969,
+        969
+      ],
+      "pressureCrossings": 0,
+      "ordinary": false,
+      "release": false,
+      "review": "Both independent two-pass verdicts accepted the prepared link."
     }
   }
 }

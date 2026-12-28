@@ -2205,3 +2205,9 @@ Both two-pass reviews pass Britain for continuity and fallback only. [Prior rece
 ## 2026-12-28 23:04 UTC · M2-M21 · The next buyer after restocking
 
 The reviewed Britain result still leaves a specific tool question. Registered one empty three-actor fixture for first purchase, creation of its replacement, restart, second market choice and any actual use. Preserve both pieces and all costs. Standalone compile and eight same-count negative checks passed. No change to game behavior, prior receipts, enrollment or release.
+
+## 2026-12-28 23:10 UTC · M2-M22 · A second smith buys and uses the replacement
+
+One charged replenishment crossed G1. A different smith chose those exact tongs for 6g with eight at 13g in the shop, then used them 106→105. The older pair stayed banked, the original buyer kept the used first pair. G2 matched all 14 tickets and 11 direct assets. Prepared decision slots, first buyer schedule and two advanced waits. Maker −10g liquid with an unfinished target. No ordinary town or player inference. Follow ECONOMY.md M2-M22 for the clocks and limits.
+
+Both two-pass reviews accepted the prepared tool link and retained the timing and economic limits. Close this check. Reconcile existing evidence against M2 before any further work.
