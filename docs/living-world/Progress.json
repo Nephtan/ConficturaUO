@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T01:49:10Z",
-  "resume": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
+  "updated": "2026-12-28T01:53:41Z",
+  "resume": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -58,7 +58,10 @@
         "L3",
         "P11",
         "L4",
-        "L5"
+        "L5",
+        "Iron-42",
+        "Iron-44",
+        "Iron-47"
       ]
     },
     {
@@ -98,7 +101,8 @@
         "V5",
         "L2",
         "G8",
-        "V8"
+        "V8",
+        "Iron-42"
       ]
     },
     {
@@ -183,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
+      "next": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
       "reports": [
         "E1",
         "E2",
@@ -525,7 +529,10 @@
         "QA1",
         "QA2",
         "QA3",
-        "QA4"
+        "QA4",
+        "Iron-45",
+        "Iron-46",
+        "Iron-47"
       ]
     },
     {
@@ -568,7 +575,10 @@
         "P13",
         "P14",
         "L5",
-        "P14owner"
+        "P14owner",
+        "Iron-42",
+        "Iron-46",
+        "Iron-47"
       ]
     }
   ],
@@ -637,7 +647,10 @@
         "HE2b",
         "HE2c",
         "HE2d",
-        "M1-3"
+        "M1-3",
+        "Iron-42",
+        "Iron-44",
+        "Iron-47"
       ]
     },
     "projectTruth": {
@@ -675,7 +688,8 @@
         "G1",
         "G2",
         "G6",
-        "HE1a"
+        "HE1a",
+        "Iron-42"
       ]
     },
     "baseAndOmniAI": {
@@ -1082,7 +1096,10 @@
         "Iron-33",
         "Iron-34",
         "Iron-35",
-        "Iron-36"
+        "Iron-36",
+        "Iron-38",
+        "Iron-44",
+        "Iron-47"
       ]
     },
     "professionLivelihoods": {
@@ -1433,7 +1450,8 @@
         "Iron-33",
         "Iron-34",
         "Iron-35",
-        "Iron-36"
+        "Iron-36",
+        "Iron-38"
       ]
     },
     "residentHomeVendors": {
@@ -1539,7 +1557,10 @@
         "M1-83",
         "M1-84",
         "M1-85",
-        "Iron-34"
+        "Iron-34",
+        "Iron-45",
+        "Iron-46",
+        "Iron-47"
       ]
     },
     "regressionSuites": {
@@ -1859,7 +1880,9 @@
         "M1-117",
         "M1-120",
         "M1-121",
-        "M1-122"
+        "M1-122",
+        "Iron-42",
+        "Iron-47"
       ]
     },
     "cleanShutdown": {
@@ -1880,7 +1903,9 @@
         "C1",
         "C2",
         "HE2e",
-        "M1-3"
+        "M1-3",
+        "Iron-46",
+        "Iron-47"
       ]
     }
   },
@@ -2330,7 +2355,7 @@
           "Finite activity-based replenishment, demand, transparent quantity, custody and ordinary checkout",
           "Independent review, then ordinary comparison, no wider rollout until verified"
         ],
-        "tinker": "After verification, favor replacing adventurer with tinker for a matched four-person contrast. Verify actual kit, input choice and customer. No extra enrollment by this proposal.",
+        "tinker": "One scoped substitution at Iron-38. Contributed retail learning demand. No peer contact or permanent role change.",
         "results": [
           "M1-122",
           "Iron-1",
@@ -2410,7 +2435,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Closed at Iron-38. Iron-39 and Iron-40 offline only. No ordinary or native launch without separate scope. Preserve all alarms and original P13/P14.",
+          "nextEnrollment": "Closed. No further enrollment, native launch or pressure change without separate scope. Preserve all prior stops.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2447,6 +2472,37 @@
             "pressureStops": 0,
             "renewals": 0,
             "review": "Both independent verdicts pass one ordinary observation only."
+          },
+          "proposal": {
+            "decision": "pending via Scout",
+            "authorized": false,
+            "enrolled": 0,
+            "town": "Umbra",
+            "starts": 1,
+            "residents": [
+              "miner",
+              "blacksmith",
+              "tailor",
+              "tinker"
+            ],
+            "blocksSeconds": [
+              [
+                480,
+                480
+              ],
+              [
+                480,
+                480
+              ]
+            ],
+            "secondBlock": "Clean G3 and productive paid tool, unfinished renewal, original conditions apply",
+            "finalColdSeconds": 8,
+            "admission": "verified independent parent before work",
+            "stops": "Original P13/P14 on both strides, all cuts, custody, evidence and safety limits. No exception, restart or replacement start.",
+            "prepared": false,
+            "reuse": false,
+            "pass": "M1 ordinary renewal in MINING.md, prospective mixed provenance. One witness maximum. Second independent witness still required.",
+            "repeatDemand": "Real buyer consumes a paid input, then buys more for further work. Account for training separately."
           }
         },
         "customer": {
@@ -2462,7 +2518,7 @@
         "supplyPrices": {
           "decision": "Iron-43",
           "script": "19aef7d2",
-          "effective": "candidate",
+          "effective": "Approved development baseline on LivingWorld",
           "kit": [
             9,
             1,
@@ -2490,7 +2546,15 @@
           ],
           "minimumSpread": 1,
           "assassinChanged": false,
-          "scope": "price only"
+          "scope": "price only",
+          "verified": "Iron-44 prepared settlement and Iron-47 old kit and first cold opening",
+          "live": false,
+          "release": false,
+          "openClientChecks": [
+            "candidate Buy, Sell and bag entry",
+            "candidate payment and custody",
+            "drained candidate write and cold read"
+          ]
         }
       }
     },
@@ -2709,7 +2773,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Send the stopped lw304 and the verified old-writer purchase and new-reader opening for both independent reviews. Use the approved price source going forward. Keep new-price ClassicUO interactions and the candidate save open. No more price diagnostics, enrollment or safeguard changes. Return to the MVP decision with Scout.",
+      "next": "Return to Scout for the next MVP scope. Preserve the ordinary chain in lw300 and all failed starts. Approved price baseline 19aef7d2. Five skill inputs separate, TotalCap hold unresolved. New-price ClassicUO and candidate custody still open. Lab released. No further price diagnostics, enrollment, pressure exception, activation or live change.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10135,7 +10199,13 @@
       "laterSeller": "offline",
       "negativeEdits": 976,
       "live": false,
-      "release": false
+      "release": false,
+      "reviews": "Both accept the prepared transaction prefix only. The later seller assertion was bundled.",
+      "comparable": {
+        "regular": 52,
+        "guildmaster": 3
+      },
+      "excluded": "Separate 4g specialist and five numerical checks"
     },
     "Iron-45": {
       "utc": "2026-12-28T01:33:04Z",
@@ -10219,7 +10289,10 @@
       "labClear": true,
       "ordinaryEnrollment": false,
       "live": false,
-      "release": false
+      "release": false,
+      "review": "Design and independent reviewer both uphold P13, old client purchase and initial cold opening only at 9c0d5fed.",
+      "returnMarketSeconds": 4.5539762,
+      "finalUnobservedSeconds": 57.1510602
     }
   }
 }

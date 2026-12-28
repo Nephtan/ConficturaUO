@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-47](ECONOMY.md#iron-47--saved-kit-and-a-second-client-stop) P13 stopped the return after a real first purchase, G1, cold price change and login. New-price ClassicUO checkout is open. Lab released. No new start.
+**Current checkpoint · 27 December 2026.** [Iron-47](ECONOMY.md#iron-47--saved-kit-and-a-second-client-stop) Both reviewers upheld P13 and accepted the original purchase and cold opening. Use approved prices going forward. New-price client checkout remains open. [MVP handback](ECONOMY.md#review-and-return-to-the-playable-milestone), lab released and no new start.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
