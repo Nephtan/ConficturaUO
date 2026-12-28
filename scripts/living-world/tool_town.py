@@ -24,7 +24,9 @@ STUDY = "Iron-83"
 # Bound by a source-only preflight before either admission.
 PILOT = "dcf0077c50b648bd20f3b7bd734f46d07692fc52e046187c8776ddf119c505fe"
 COMPAT = "971b55052974e32d880068ab373cd0cc50e98fd330e1b279e7f7faf82cff9b36"
-ARTISANS = "lw332"
+REJECTED = "lw332"
+ARTISANS = "lw333"
+STOP_SHA = "7244e6bd35fa564e51892cc916cfadad7f216da7231bfa93f46bd6ca0f37c4be"
 CENTRE = ("Britain", 14, 21, 3010, 1010, 5)
 CENTRE_TREE = "0b22e18f8b1cd31c65af30201bf3a7c2f34cfed4"
 CENTRE_PILOT = "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d"
@@ -32,11 +34,13 @@ CENTRE_COMPAT = "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520
 
 
 def workshop(meta):
-    return meta["args"]["label"] == ARTISANS
+    return meta["args"]["label"] in (REJECTED, ARTISANS)
 
 
 def place(label):
-    return (CENTRE, "Iron-92") if label == ARTISANS else (PLACES[label], STUDY)
+    if label in (REJECTED, ARTISANS):
+        return CENTRE, "Iron-92" if label == REJECTED else "Iron-94"
+    return PLACES[label], STUDY
 
 
 @lru_cache(maxsize=2)
@@ -185,6 +189,7 @@ def pilot(meta):
 
 
 def authorize(lab, label):
+    require(label != REJECTED, "Spent workshop admission")
     tree = CENTRE_TREE if label == ARTISANS else TREE
     require(not lab.git("status","--porcelain") and lab.git("rev-parse","HEAD:Data") == tree,
             "Dirty stage or changed candidate")
@@ -203,6 +208,25 @@ def authorize(lab, label):
 def limit(meta):
     require(combined(meta), "Missing study")
     return 2
+
+
+def same_workshops(lab, meta):
+    """Only the host reader and registration change. Never load a rejected generation."""
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw332.json.gz").read_bytes())
+    require(sha256(raw).hexdigest() == STOP_SHA and combined(meta) and
+            meta["args"]["label"] == ARTISANS, "Wrong admission control")
+    old = json.loads(raw)
+    require(not old["success"] and old["stop"] == "Unexpected observation" and
+            old["umbra"]["blockedAt"] == 0 and not old["umbra"]["custodyCredit"] and
+            len(old["boots"]) == 1 and "pair" not in old["boots"][0] and
+            old["args"] == dict(meta["args"], label=REJECTED), "Unexpected prior observation")
+    current = json.loads(json.dumps({k:meta[k] for k in
+        ("config","configuration","coreInputs","input","dependencies","helperPins","probes","dataTree")}))
+    require(all(v == old[k] for k,v in current.items()) and
+            pilot(meta) == pilot(old) == CENTRE_PILOT and
+            meta["registryProof"]["inputs"] == old["registryProof"]["inputs"] == CENTRE_COMPAT,
+            "Changed workshop stage")
+    meta["priorAdmission"] = STOP_SHA
 
 
 def pin(meta, event, env):

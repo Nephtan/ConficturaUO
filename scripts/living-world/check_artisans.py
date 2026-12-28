@@ -3,7 +3,9 @@ from copy import deepcopy
 from hashlib import sha256
 import gzip
 import json
+from fractions import Fraction
 from pathlib import Path
+import re
 
 import lab
 import umbra
@@ -32,6 +34,14 @@ def stopped():
     assert tool_town.pilot(m) == tool_town.CENTRE_PILOT
     assert m["registryProof"]["inputs"] == tool_town.CENTRE_COMPAT
     print("lw332 stopped during admission after the writer returned. No approved image.")
+    refused(tool_town.enrollment, lab, tool_town.REJECTED)
+    refused(tool_town.authorize, lab, tool_town.REJECTED)
+    _, fresh = tool_town.enrollment(lab,tool_town.ARTISANS)
+    test = dict(m, **fresh)
+    tool_town.same_workshops(lab, test)
+    for key in ("config","configuration","coreInputs","input","dependencies","helperPins","probes","dataTree"):
+        refused(tool_town.same_workshops, lab, dict(test, **{key:"different"}))
+    print("Registration accepts the projected pinned stage only")
 
 
 def projected(b):
@@ -47,6 +57,39 @@ def projected(b):
         if r[1] == "opening-skills":
             r.append("500" if r[2]=="521" else "0")
     return ["\t".join(r) for r in v]
+
+
+def materials():
+    """Historical local screen only. A price ceiling is never a customer."""
+    tools = receipt("lw321", "620cdb161cc754232a3c4226ae58cfe2b1f71ff8cf1fd9268c050f24b200c104")
+    town = receipt("lw325", "8d0f3739be04d3358bbd83610dae6487cb3af562007ece73eadf97c13f15f69d")
+    ceiling = {}
+    for row in umbra.rows(town["boots"][1]):
+        if row[1:3] == ["stamp", "pulse"]:
+            break
+        if row[1] == "retail" and int(row[4]) > 0:
+            price = int(row[5])
+            ceiling[row[3]] = min(ceiling.get(row[3], price), price)
+    source = (lab.root/"Data/Scripts/Trades/Crafting/DefTinkering.cs").read_text("utf-8-sig")
+    assert sha256(source.encode()).hexdigest() == "1e59b458e9027167b0f541d74e1e98ae1890d2df54e7aef869e097c0565057a6"
+    lines = [s.split() for s in tools["attempts"]["ToolLevels"]["output"] if s.startswith("line ")]
+    assert len(lines) == len({v[1] for v in lines}) == 20
+    score, omitted = {}, set()
+    for _, product, material, units, minimum in lines:
+        rule = (r"AddCraft\(\s*typeof\("+product+r"\),\s*\d+,\s*([^,]+),\s*([0-9.]+),\s*([0-9.]+),"
+                r"\s*typeof\("+material+r"\),\s*\d+,\s*(\d+),")
+        (number, lo, hi, cost), = re.findall(rule, source)
+        assert number not in ("1044258", "1046445") and units == cost and Fraction(lo) == int(minimum)
+        if product not in ceiling:
+            omitted.add(product)
+            continue
+        chance = max(0, min(1, (50-Fraction(lo))/(Fraction(hi)-Fraction(lo))))
+        score[product] = ceiling[product]*chance - int(units)*ceiling[material]
+    assert omitted == {"MouldingPlane", "TinkerTools", "SledgeHammer"}
+    assert {k:v for k,v in score.items() if v>0} == {"Hammer":Fraction(9,5)}
+    assert score["SewingKit"] == -4 and score["Scissors"] == Fraction(-1,10)
+    print("Britain opening retail ceiling minus materials, before wear at 50",
+          {k:round(float(v),3) for k,v in score.items()})
 
 
 def wire():
@@ -83,3 +126,4 @@ if __name__ == "__main__":
     assert __debug__
     stopped()
     wire()
+    materials()

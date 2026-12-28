@@ -2051,3 +2051,7 @@ Iron-92 locks one separate workplace observation in Britain at the ordinary sett
 ## 2026-12-28 17:29 UTC · Iron-93 · Stop at the workshop observation reader
 
 lw332 failed on admission in the outer parser. The additional measured skill column had passed a semantic fixture that skipped the allow-list. One write marker, no confirmed G1, no work. No recovery or continuation of that image. Host correction checked over three historical and three projected streams.
+
+## 2026-12-28 17:33 UTC · Iron-94 · One fresh parent after the admission reader stop
+
+The Iron-93 technical start and loss of the rejected rows remain. Both reviews support one fresh pinned admission for the unobserved work. Prior costs and 3g Nails challenge the hammer opportunity. No extra timing or roster change.

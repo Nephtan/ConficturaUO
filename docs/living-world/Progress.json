@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:29:06Z",
-  "resume": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
+  "updated": "2026-12-28T17:33:33Z",
+  "resume": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
+      "next": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
       "reports": [
         "E1",
         "E2",
@@ -467,7 +467,8 @@
         "Iron-90",
         "Iron-91",
         "Iron-92",
-        "Iron-93"
+        "Iron-93",
+        "Iron-94"
       ]
     },
     {
@@ -927,7 +928,8 @@
         "Iron-90",
         "Iron-91",
         "Iron-92",
-        "Iron-93"
+        "Iron-93",
+        "Iron-94"
       ]
     },
     "earnedPrivateHomes": {
@@ -1481,7 +1483,8 @@
         "Iron-90",
         "Iron-91",
         "Iron-92",
-        "Iron-93"
+        "Iron-93",
+        "Iron-94"
       ]
     },
     "residentExchange": {
@@ -1635,7 +1638,8 @@
         "Iron-90",
         "Iron-91",
         "Iron-92",
-        "Iron-93"
+        "Iron-93",
+        "Iron-94"
       ]
     },
     "residentHomeVendors": {
@@ -2654,7 +2658,8 @@
           "Iron-90",
           "Iron-91",
           "Iron-92",
-          "Iron-93"
+          "Iron-93",
+          "Iron-94"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2686,7 +2691,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
+          "nextEnrollment": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3040,7 +3045,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
+      "next": "Only lw333 --workshops under Iron-94. Verify no existing PID, stage or receipt first. Retain every stop. No continuation on uncertainty or more enrollments in this test. Analyze the independent four-trade market with actual compatible alternatives.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12490,6 +12495,32 @@
       "reroll": false,
       "startedWork": false,
       "cold": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-94": {
+      "utc": "2026-12-28T17:33:33Z",
+      "summary": "One fresh parent after the admission reader stop",
+      "receipts": [],
+      "label": "lw333",
+      "prior": "lw332",
+      "candidate": "499f287c",
+      "pilot": "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d",
+      "inputs": "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520f",
+      "files": 6775,
+      "driver": "0dc236250b02c3485e33a62c8f5a6637065819917381599b171cd7cb517026d7",
+      "observed": {
+        "DailyLife.cs": "097e5feca08f0fff52100036043afbcb1e381f1bc9918ab46a093d7b629edd96",
+        "ToolStock.cs": "cb62a1f6d686184b74343ddd84a0b7638922431c9de2561620630912b63a6bc5",
+        "WorkshopOrders.cs": "6971422fb24e40656bbff913c73d4d0654b9e3c55ce8a7c9948cbeee9be015f2",
+        "Neighborhood.cs": "1ba4e9512fd3c67236d701f128a51c748af36614cd113060a6fd2b1e33ab2a7c"
+      },
+      "initialTechnicalFailures": 1,
+      "starts": 0,
+      "workLimit": 480,
+      "followup": true,
+      "clockShift": false,
+      "noRetries": true,
       "live": false,
       "release": false
     }

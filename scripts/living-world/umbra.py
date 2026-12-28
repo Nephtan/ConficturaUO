@@ -341,6 +341,8 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
             try:
                 env = lab.prepare(meta, args)
                 require(meta["input"] == original["input"], "Different admission")
+                if community is not None and community == life.ARTISANS:
+                    life.same_workshops(lab, meta)
                 meta["stageMiB"] = round(lab.usage([lab.stage])/lab.MiB, 1)
                 lab.continuation_room(used)
                 previous = close = orders = image = None

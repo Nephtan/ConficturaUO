@@ -465,9 +465,10 @@ def mining_generation(data, boot):
     if data["args"].get("tool_access"):
         from tool_access import pin
         policy = "access"
-        if data.get("toolTown", {}).get("study") == "Iron-92":
+        if data.get("toolTown", {}).get("study") == "Iron-94":
             import tool_town
-            assert tool_town.combined(data) and tool_town.workshop(data) and boot["workshops"] is True
+            assert tool_town.combined(data) and data["args"]["label"] == tool_town.ARTISANS
+            assert data["priorAdmission"] == tool_town.STOP_SHA and boot["workshops"] is True
             policy = "access+inputs"
         assert data["choices"]["reference"] == pin and data["choices"]["policy"] == policy
         assert boot["access"] and not data["tradeAudit"]["pair"] and "workPair" not in data
