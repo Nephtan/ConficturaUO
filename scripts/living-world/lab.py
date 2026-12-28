@@ -317,7 +317,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "SmithCarry", "CounterOrders", "Openings", "Supplies")
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies")
                or args.visit_supplies or viewer_once(args)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
@@ -372,9 +372,12 @@ def prepare(meta, args, predecessor=None):
         atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
         meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
         meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
-    if args.probe == "SmithCarry":
+    if args.probe in ("SmithCarry", "ToolReturn"):
         import smith_source
         meta["smithCarry"] = smith_source.isolate(sys.modules[__name__])
+    if args.probe == "ToolReturn":
+        import tool_return
+        meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
     if args.probe == "PaidCarry":
         import iron_inputs
         iron_inputs.install(sys.modules[__name__], meta)
@@ -633,7 +636,7 @@ def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
-                                          "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "SmithCarry") or any(
+                                          "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
@@ -668,7 +671,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "SmithCarry")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
@@ -772,7 +775,7 @@ def launch(meta, args, env, index, write):
     automatic = args.probe == "Cadence" and index == 1
     if args.probe == "Cadence" and not automatic:
         seconds = 8
-    if (args.probe in ("Visit", "CounterSale") and index == 2) or (args.probe == "Leases" and index == 1):
+    if (args.probe in ("Visit", "CounterSale", "ToolReturn") and index == 2) or (args.probe == "Leases" and index == 1):
         seconds = 8
     if args.request_gate and write and index:
         seconds = 300 if len(meta["workPair"]["arms"][-1]["indices"]) == 1 else 180
@@ -923,6 +926,10 @@ def launch(meta, args, env, index, write):
             if args.probe == "Supplies":
                 import supply_terms
                 supply_terms.collect(sys.modules[__name__], folder, event)
+            if args.probe == "ToolReturn":
+                import tool_return
+                tool_return.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
@@ -1392,6 +1399,8 @@ def launch(meta, args, env, index, write):
                     "Mismatched custody capture")
         print("Custody boundary", index, dict(audit_result["counts"]),
               dict(audit_result["protectedChanges"]), flush=True)
+    if args.probe == "ToolReturn":
+        tool_return.verify(event, meta["boots"][index-1] if index else None)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -1502,7 +1511,7 @@ def main():
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
-                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "SmithCarry",
+                                             "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
                                              "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
@@ -1863,6 +1872,12 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and args.keep_register and
                 not any((args.people, args.slots, args.layout, args.twice, args.profile, args.color_audit,
                          args.other_reader, args.overlay, args.drain)), "Sterile paid inventory only")
+    elif args.probe == "ToolReturn":
+        require(__debug__ and sys.argv[1:] == ["lw348", "--world", "empty", "--probe", "ToolReturn",
+                "--cold", "--periods", "2", "--seconds", "32"] and
+                git("rev-parse", "HEAD:Data") == "3712450c70331c921a398b2d011ec381239a9465" and
+                not git("status", "--porcelain") and
+                not (root/"docs/living-world/evidence/lw348.json.gz").exists(), "Only the registered tool return")
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -1879,7 +1894,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if args.probe == "SmithCarry":
+        if args.probe in ("SmithCarry", "ToolReturn"):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:

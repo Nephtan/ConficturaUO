@@ -1,0 +1,521 @@
+// One disposable market. The actor schedule and opening stock are prepared.
+// No stall, offer, appointment, travel target, paid handoff or skill roll is injected.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Offer = Server.Custom.Confictura.Shardfolk.ResidentEconomy.StreetOffer;
+
+// Include the same read-only appointment witness as ToolMarket.
+
+namespace LW
+{
+    public sealed class ToolReturnShop : BaseVendor
+    {
+        // Include the same three retail alternatives as ToolReorder.
+
+        private readonly List<SBInfo> m_Books = new List<SBInfo>();
+        protected override List<SBInfo> SBInfos { get { return m_Books; } }
+        public override void InitSBInfo() { m_Books.Add(new SmithSupplies()); }
+        public override int GetPriceScalar() { return 100; }
+        internal ToolReturnShop() : base("the tool supplier") { CantWalk = true; }
+        public ToolReturnShop(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+        }
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            int version = reader.ReadInt();
+            if (version != 0)
+                throw new InvalidDataException("Tool return fixture version");
+            CantWalk = true;
+        }
+    }
+
+    public static class ToolReturn
+    {
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private const string Log = "_lw/tool-return.tsv";
+        private static readonly string[] Keys = { "tools-maker", "tools-first", "tools-later" };
+        private static readonly ResidentMobile[] Group = new ResidentMobile[3];
+        private static readonly Dictionary<ResidentRecord, long> Deferred = new Dictionary<ResidentRecord, long>();
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static ToolReturnShop Shop;
+        private static int Index, Opening, Turns, Rows, Since;
+        private static bool Sealed, Advanced, Paid, Observing;
+        private static Offer Ask;
+        private static ResidentMobile Maker { get { return Group[0]; } }
+        private static ResidentMobile Customer { get { return Group[Index + 1]; } }
+        private static ResidentRecord MakerFile { get { return ResidentRegistry.ActiveProfile(Maker); } }
+        private static GenericBuyInfo Line(Type kind) { return TownTrade.Find(Shop, kind); }
+
+        public static void Initialize()
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Index) && Index >= 0 && Index <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Index < 2 ? "1" : "0") &&
+                WorkshopOrders.WorkFirst && WorkshopOrders.Remainder.PaidUnit && !File.Exists(Log), "scope");
+            Session.Observed += Observe;
+            Session.EarlyFinish = delegate { return Sealed && Index < 2; };
+        }
+
+        private static void Check(bool ok, string why)
+        {
+            if (!ok)
+            {
+                if (Directory.Exists("_lw") && !File.Exists("_lw/tool-stop.txt"))
+                    File.WriteAllText("_lw/tool-stop.txt", why);
+                throw new InvalidOperationException("Tool return " + why);
+            }
+        }
+
+        private static void Row(params object[] fields)
+        {
+            Check(++Rows <= 2400, "overflow");
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Identify()
+        {
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                int k = Array.IndexOf(Keys, p.Request);
+                Check(k >= 0 && Group[k] == null && body.Alive && body.Account == null && body.NetState == null &&
+                    body.Backpack.Parent == body && body.FindBankNoCreate().Parent == body &&
+                    (k == 0 ? ToolStock.Maker(p) : p.Trade == "Blacksmith"), "identity");
+                Group[k] = body;
+            }
+            foreach (Mobile m in World.Mobiles.Values)
+                if (m is ToolReturnShop)
+                {
+                    Check(Shop == null, "one counter");
+                    Shop = (ToolReturnShop)m;
+                }
+            Check(Shop != null && Array.IndexOf(Group, null) < 0 && ResidentRegistry.Count == 3 &&
+                Line(typeof(IronIngot)).Price == 5 && Line(typeof(Tongs)).Price == 13 &&
+                Line(typeof(TinkersTools)).Price == 7, "restored market");
+        }
+
+        private static object Entry(ResidentMobile body)
+        {
+            return ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[body];
+        }
+
+        // Alternate only the disposable actors' decision slots. No timer pump, scheduler
+        // edits or extra turns while a real native craft timer owns the actor.
+        private static void Park(ResidentMobile body)
+        {
+            object entry = Entry(body);
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.Now.AddMinutes(3));
+            if (CraftWork.Busy(body))
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                Deferred.Add(p, p.ResumeUtc);
+                p.ResumeUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
+            }
+        }
+
+        private static void ReturnSlots()
+        {
+            Check(!Busy(), "release");
+            foreach (KeyValuePair<ResidentRecord, long> current in Deferred)
+                current.Key.ResumeUtc = current.Value;
+            Deferred.Clear();
+        }
+
+        private static void Turn(ResidentMobile body, Action<ResidentRecord> setup)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+            Check(!CraftWork.Busy(body) && !FieldWork.Busy(body) && (setup == null || (Index == 0 && !Observing)), "slot");
+            object entry = Entry(body);
+            int bills = p.Transactions.Count, starts = p.WorkStarts.Count;
+            Point3D before = body.Location;
+            DailyLife.Slice(true);
+            ResidentTravel.Slice(true);
+            p.ResumeUtc = 0;
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            bool used = false;
+            ActorRoutine.Planner preparation = delegate(ResidentMobile actor, ResidentRecord person, DateTime n)
+            {
+                Check(actor == body && ActorRoutine.Offer(actor, ActorRoutine.Activity.Work,
+                    delegate(ResidentMobile worker, ResidentRecord row, DateTime at)
+                    {
+                        setup(row);
+                        used = true;
+                        return true;
+                    }), "opening step");
+            };
+            if (setup != null)
+                ActorRoutine.Planning += preparation;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                if (setup != null)
+                    ActorRoutine.Planning -= preparation;
+            }
+            Park(body);
+            Check(used == (setup != null) && ResidentRegistry.Healthy && p.Transactions.Count <= bills + 1 &&
+                p.WorkStarts.Count <= starts + 1 && body.Map == Map.Sosaria &&
+                (before == body.Location || RoadGraph.Distance(before, body.Location) == 1), "actor step");
+            Row("turn", Turns, body.Serial.Value, before.X, before.Y, body.X, body.Y,
+                TownTrade.Balance(body), p.Transactions.Count, p.WorkStarts.Count, CraftWork.Busy(body));
+        }
+
+        private static void Prepare()
+        {
+            Check(World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+                for (int i = 0; i < Keys.Length; ++i)
+                    Check(ResidentRegistry.Create(staff, i == 0 ? "tinker" : "blacksmith",
+                        Keys[i]).StartsWith("Created."), "admission");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            new ToolReturnShop().MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            new BankChest().MoveToWorld(new Point3D(3002, 974, 0), Map.Sosaria);
+            Identify();
+            Maker.Skills.Tinkering.Base = 85;
+            foreach (ResidentMobile actor in Group)
+            {
+                Check(actor.InRange(Shop, 2) && actor.Hunger == 20, "opening access");
+                Turn(actor, delegate(ResidentRecord p)
+                {
+                    Check(ResidentEconomy.Establish(actor, p), "grant");
+                    if (actor == Maker)
+                        Check(WorkRoute.Next(actor, p, DailyLife.Shift.Late, 0) == WorkRoute.Need.WorkshopSupply, "kit need");
+                });
+            }
+            OpeningBuy();
+            Check(TownTrade.Balance(Maker) == 993 && Line(typeof(TinkersTools)).Amount == 2, "kit");
+            Snapshot("start");
+        }
+
+        private static void OpeningBuy()
+        {
+            Waypoint site = Waypoint.For(Shop);
+            Turn(Maker, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.Browse(Maker, p, site) == Shop &&
+                    WorkshopOrders.Buy(Maker, p, site, Shop) != null, "opening purchase");
+            });
+        }
+
+        // Include the paid-lot validation from ToolReorder.
+        // Include the established 60.021 second public deadline adjustment.
+        // Include the paired public ticket check from ToolMarket.
+
+        private static void Stock()
+        {
+            ResidentRecord p = MakerFile;
+            Check(FreeTongs(Maker, p) == Opening && p.WorkStarts.Count == Opening, "opening manufacture");
+            if (Opening == 1)
+                foreach (Item item in World.Items.Values)
+                    if (item is BankChest)
+                    {
+                        Turn(Maker, delegate(ResidentRecord r)
+                        {
+                            Check(TownTrade.StoreOutput(Maker, r, Waypoint.For(item)), "store");
+                        });
+                        break;
+                    }
+            if (Opening < 2)
+            {
+                OpeningBuy();
+                Check(Line(typeof(IronIngot)).Amount == 23 - Opening &&
+                    TownTrade.Balance(Maker) == 988 - 5 * Opening, "opening debit");
+                Waypoint bench = new Waypoint(SiteUse.Residence, Maker.Map, Maker.Location, 2, 0, false);
+                Turn(Maker, delegate(ResidentRecord r) { Errands.Arrive(Maker, r, bench, DateTime.UtcNow, false); });
+                ++Opening;
+                Check(CraftWork.Busy(Maker) && p.WorkStarts.Count == Opening, "opening craft");
+                return;
+            }
+            ToolGoal goal = p.Tools.Find(typeof(Tongs));
+            Check(goal.Target == 5 && goal.Sales == 0 && p.Tools.Banked.Count == 1, "both paid pieces");
+            // Same quiet opening between batches as lw334. No product or receipt created here.
+            goal.Target = 0;
+            WorkshopOrders.PrepareTools(Maker, p);
+            Check(goal.Target == 0, "inactive");
+            new SmallForgeAddon().MoveToWorld(new Point3D(3003, 971, 0), Maker.Map);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(3004, 971, 0), Maker.Map);
+            Snapshot("ready");
+            BeginMarket();
+        }
+
+        private static void BeginMarket()
+        {
+            Check(WorkGear.Tool(Customer, typeof(SmithHammer), typeof(Tongs), typeof(SledgeHammer)) == null &&
+                Customer.Skills.Blacksmith.Base >= 50 && TownTrade.Balance(Customer) == 1000 &&
+                Line(typeof(Tongs)).Amount > 0, "unmet need");
+            Observing = true;
+            ResidentEconomy.ObservedOffer += delegate(ResidentMobile actor, string reason, Offer offer)
+            {
+                if (offer == null)
+                    return;
+                if (reason == "posted" && actor == Maker && Ask == null && offer.Parcel is Tongs)
+                    Ask = offer;
+                BaseTool t = offer.Parcel as BaseTool;
+                Row("public", Turns, actor.Serial.Value, reason, offer.Body.Serial.Value,
+                    t == null ? 0 : t.Serial.Value, t == null ? 0 : t.UsesRemaining,
+                    offer.Price, offer.Opened.Ticks, DateTime.UtcNow.Ticks, offer.Stop.Serial.Value);
+            };
+            DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
+            {
+                if (tag == "market" || tag == "bound" || tag == "finish")
+                    Row("intent", Turns, actor.Serial.Value, tag, value.StartsWith("depart|") ? "depart" : value);
+            };
+        }
+
+        private static bool Busy()
+        {
+            foreach (ResidentMobile actor in Group)
+                if (CraftWork.Busy(actor))
+                    return true;
+            return false;
+        }
+
+        private static void Seal(string reason)
+        {
+            ReturnSlots();
+            Check(!Busy() && ResidentRegistry.Pause(true) == "Paused.", "pause");
+            Sealed = true;
+            Row("closed", reason, Turns, Advanced, Paid);
+            Snapshot("sealed");
+        }
+
+        private static void Schedule()
+        {
+            if (Sealed)
+                return;
+            Check(ResidentRegistry.Healthy && NetState.Instances.Count == 0, "activity");
+            if (Busy())
+                return;
+            ReturnSlots();
+            if (!Observing)
+            {
+                Stock();
+                return;
+            }
+            ResidentRecord c = ResidentRegistry.ActiveProfile(Customer);
+            ToolGoal g = MakerFile.Tools.Find(typeof(Tongs));
+            if (Turns >= 64 || Line(typeof(Tongs)).Amount < 8 ||
+                (Index == 0 ? MakerFile.WorkStarts.Count > 2 && c.WorkStarts.Count > 0 : c.WorkStarts.Count > 0))
+            {
+                Seal("boundary");
+                return;
+            }
+            // The second customer acts from the very first round, whether or not
+            // the maker has something on display. No synthetic request or order.
+            ++Turns;
+            int goal = g.Target;
+            if (Index == 0 ? MakerFile.WorkStarts.Count == 2 : !Paid)
+                Turn(Maker, null);
+            if (g.Target != goal)
+                Snapshot("target");
+            if ((Index == 1 || Ask != null) && c.WorkStarts.Count == 0)
+                Turn(Customer, null);
+            if (!Advanced && DailyLife.WaitingFor(Customer, Ask) && Customer.InRange(Maker, 2) &&
+                !ResidentTravel.Busy(Customer) && Ask.CustomerAllowed(Customer))
+            {
+                Check(!Ask.Mature(DateTime.UtcNow) && Ask.Current(DateTime.UtcNow) &&
+                    Ask.Parcel.Parent == Maker.Backpack && Ask.Body == Maker, "protection");
+                Snapshot("interested");
+                StockDeadline(Ask, Group);
+                Advanced = true;
+                Row("boundary", Turns, Customer.Serial.Value, Ask.Parcel.Serial.Value, Ask.Opened.Ticks,
+                    DateTime.UtcNow.Ticks, Ask.Expires.Ticks);
+                Snapshot("mature");
+            }
+            if (!Paid && Ask != null && Ask.Parcel.Parent == Customer.Backpack)
+            {
+                MarketExchange(Ask, Customer);
+                Check(Advanced && g.Sales == Index + 1, "transfer");
+                Paid = true;
+                Snapshot("paid");
+            }
+        }
+
+        private static void Snapshot(string cut)
+        {
+            ResidentRecord maker = MakerFile;
+            ToolGoal goal = maker.Tools.Find(typeof(Tongs));
+            Row("cut", cut, Turns, DateTime.UtcNow.Ticks, Shop.Serial.Value, Shop.LastRestock.Ticks,
+                Line(typeof(TinkersTools)).Amount, Line(typeof(IronIngot)).Amount, Line(typeof(Tongs)).Amount,
+                Line(typeof(TinkersTools)).Price, Line(typeof(IronIngot)).Price, Line(typeof(Tongs)).Price,
+                FreeTongs(Maker, maker), maker.Tools.Banked.Count, goal.Target, goal.Sales, goal.OfferedUntil);
+            foreach (ResidentMobile body in Group)
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                WorkLots.Validate(p);
+                Container bank = body.FindBankNoCreate();
+                Check(body.Alive && body.Account == null && body.NetState == null && body.Map == Shop.Map &&
+                    body.Backpack.Parent == body && bank.Parent == body, "owner");
+                long pocket = 0, vault = 0;
+                foreach (SettlementRecord bill in p.Transactions)
+                {
+                    Check(bill.State == "Settled", "settlement");
+                    switch (bill.Kind)
+                    {
+                        case "Grant": case "Sale": case "Recovery": pocket += bill.Gold; break;
+                        case "Deposit": pocket -= bill.Gold; vault += bill.Gold; break;
+                        case "Withdrawal": pocket += bill.Gold; vault -= bill.Gold; break;
+                        case "Training": case "Practice": case "Purchase": case "Listing": pocket -= bill.Gold; break;
+                        default: Check(false, "unexpected bill"); break;
+                    }
+                    Row("bill", cut, body.Serial.Value, bill.Id, bill.Kind, bill.State, bill.Counterparty,
+                        bill.Item, bill.Quantity, bill.Gold, bill.Tax, bill.CreatedUtc);
+                }
+                Check(pocket == body.Backpack.GetAmount(typeof(Gold)) && vault == bank.GetAmount(typeof(Gold)) &&
+                    pocket >= TradeBook.Reserve(p), "liquid");
+                Row("actor", cut, p.Request, body.Serial.Value, p.Id, p.Incarnation, p.Trade, body.X, body.Y, body.Z,
+                    body.Map.MapIndex, body.Backpack.Serial.Value, bank.Serial.Value, pocket, vault,
+                    p.WorkStarts.Count, p.Transactions.Count, p.Lots.Count, TradeBook.Reserve(p));
+                foreach (long start in p.WorkStarts)
+                    Row("start", cut, body.Serial.Value, start);
+                foreach (Container bag in new Container[] { body.Backpack, bank })
+                    foreach (Item item in bag.Items)
+                    {
+                        BaseTool t = item as BaseTool;
+                        Row("asset", cut, body.Serial.Value, bag.Serial.Value, item.Serial.Value,
+                            item.GetType().Name, item.Amount, item.Hue, t == null ? 0 : t.UsesRemaining);
+                    }
+                Lots(body, p.Lots, cut);
+                if (p.Tools != null)
+                    Lots(body, p.Tools.Banked, cut);
+            }
+        }
+
+        private static void Lots(ResidentMobile actor, List<WorkLot> lots, string cut)
+        {
+            foreach (WorkLot lot in lots)
+            {
+                ToolShare f = lot.Funding;
+                Row("lot", cut, actor.Serial.Value, lot.Serial, lot.Source, lot.Type, lot.Units, lot.Cost,
+                    lot.MadeUtc, f == null ? "-" : f.Kind, f == null ? 0 : f.Item, f == null ? 0 : f.Quantity,
+                    f == null ? 0 : f.Gold, f == null ? 0 : f.PaidUtc, f == null ? 0 : f.Low, f == null ? 0 : f.High,
+                    f != null && f.Shown);
+            }
+        }
+
+        private static int Size(Type source, string name)
+        {
+            object value = source.GetField(name, Flags).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static void Census()
+        {
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile actor in claims.Keys)
+                UmbraGuard.Owner(Array.IndexOf(Group, actor) >= 0 && ResidentRegistry.ActiveProfile(actor) != null);
+            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds + "\t" + waiting + "\t" +
+                pending + "\t" + held + Environment.NewLine);
+            Row("poll", Clock.ElapsedMilliseconds, waiting, pending, held, ResidentRegistry.Count);
+            UmbraGuard.Census(waiting, pending, held, Rows - Since, Loops, 0);
+            Since = Rows;
+            Loops = 0;
+        }
+
+        // Compare only captured facts. No prior row supplies any item or behavior.
+        private static List<string> Image(string path, string cut)
+        {
+            List<string> exact = new List<string>(), goods = new List<string>();
+            foreach (string row in File.ReadAllLines(path))
+            {
+                string[] r = row.Split('\t');
+                if (r[1] != cut)
+                    continue;
+                if (r[0] == "cut")
+                    exact.Add(String.Join("\t", r, 4, r.Length - 4));
+                if (r[0] == "actor" || r[0] == "bill" || r[0] == "start" || r[0] == "asset" || r[0] == "lot")
+                {
+                    string key = r[0] + "\t" + String.Join("\t", r, 2, r.Length - 2);
+                    if (r[0] == "asset" || r[0] == "lot")
+                        goods.Add(key);
+                    else
+                        exact.Add(key);
+                }
+            }
+            goods.Sort(StringComparer.Ordinal);
+            exact.AddRange(goods);
+            return exact;
+        }
+
+        private static void VerifyRead()
+        {
+            List<string> saved = Image("_lw" + (Index - 1) + "/tool-return.tsv", "saved");
+            List<string> read = Image(Log, "start");
+            Check(saved.Count > 4 && saved.Count == read.Count, "read count");
+            for (int i = 0; i < saved.Count; ++i)
+                Check(saved[i] == read[i], "read " + saved[i].Split('\t')[0]);
+        }
+
+        private static int Loops;
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                if (Index == 0)
+                {
+                    ResidentRegistry.Pause(false);
+                    DailyLife.Slice(true);
+                    typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+                    Prepare();
+                }
+                else
+                {
+                    Identify();
+                    Check(ResidentRegistry.Paused, "cold");
+                    Snapshot("start");
+                    VerifyRead();
+                    if (Index == 1)
+                    {
+                        Check(ResidentRegistry.Pause(false) == "Resumed.", "resume");
+                        DailyLife.Slice(true);
+                        typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+                        foreach (ResidentMobile body in Group)
+                            Park(body);
+                        BeginMarket();
+                    }
+                }
+                if (Index < 2)
+                    Timer.DelayCall(TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200), Schedule);
+            }
+            else if (cut == "end" || cut == "saved")
+            {
+                if (Index < 2 && !Sealed)
+                    Seal("time");
+                Check(ResidentRegistry.Paused && !Busy(), "cut");
+                Snapshot(cut);
+            }
+            if (cut == "pulse" || cut == "end")
+                Census();
+            Check(ResidentRegistry.Healthy && NetState.Instances.Count == 0 && ResidentRegistry.Count == 3, "health");
+        }
+    }
+}

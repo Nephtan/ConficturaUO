@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M20](ECONOMY.md#m2-m20--returning-customers-and-actual-availability) Two reviews passed Britain. Returning customers bought fresh iron across G3. Keep the separate replacement tool question open. No new town.
+**Current checkpoint · 28 December 2026.** [M2-M21](ECONOMY.md#m2-m21--the-next-buyer-after-restocking) registers one isolated tool return after restocking. M1 remains closed. Preserve lw347 and all pressure stops.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -2201,3 +2201,7 @@ Both two-pass reviews passed lw346 in scope. Registered lw347 once, Britain four
 ## 2026-12-28 22:48 UTC · M2-M20 · Returning customers and actual availability
 
 Both two-pass reviews pass Britain for continuity and fallback only. [Prior receipts](ECONOMY.md#m2-m20--returning-customers-and-actual-availability) already demonstrate returning customers for post-sale iron through cold G3. Britain’s 24 timber quotes lacked resident sales eligibility. The positive hammer line at 65068 did not survive the final restart despite the unchanged clock. This is separate from resident custody. Keep Britain closed, focus on a later customer's opportunity to buy the exact replacement tool.
+
+## 2026-12-28 23:04 UTC · M2-M21 · The next buyer after restocking
+
+The reviewed Britain result still leaves a specific tool question. Registered one empty three-actor fixture for first purchase, creation of its replacement, restart, second market choice and any actual use. Preserve both pieces and all costs. Standalone compile and eight same-count negative checks passed. No change to game behavior, prior receipts, enrollment or release.

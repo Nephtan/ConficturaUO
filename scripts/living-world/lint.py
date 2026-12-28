@@ -10,9 +10,11 @@ import lab
 
 community = '--community-compile' in sys.argv
 carry = '--smith-carry' in sys.argv
-smith = '--smith-compile' in sys.argv or carry
+return_tool = '--tool-return' in sys.argv
+smith = '--smith-compile' in sys.argv or carry or return_tool
 if smith:
-    lab.require(sys.argv[1:] == ['--smith-carry' if carry else '--smith-compile'], 'Compile only, no run or other mode')
+    mode = '--tool-return' if return_tool else '--smith-carry' if carry else '--smith-compile'
+    lab.require(sys.argv[1:] == [mode], 'Compile only, no run or other mode')
     del sys.argv[1:]
 if community:
     lab.require(sys.argv[1:] == ['--community-compile'], 'Compile only, no run or other mode')
@@ -75,6 +77,13 @@ with lab.exclusive():
                     for name in ('Session', 'SmithCarry'):
                         lab.install(dict(probes={}), name)
                         files.append(lab.stage/lab.SCRIPT/('LW'+name+'.cs'))
+                if return_tool:
+                    import tool_return
+                    study = dict(probes={})
+                    lab.install(study, 'Session')
+                    lab.install(study, 'ToolReturn')
+                    tool_return.assemble(lab, study)
+                    files.extend(lab.stage/lab.SCRIPT/('LW'+name+'.cs') for name in study['probes'])
             if len(sys.argv) > 1 and sys.argv[1] in ("--stock-before", "--stock-after"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
