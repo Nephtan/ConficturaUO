@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T23:10:13Z",
-  "resume": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
+  "updated": "2026-12-28T23:19:48Z",
+  "resume": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
+      "next": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
       "reports": [
         "E1",
         "E2",
@@ -494,7 +494,8 @@
         "M2-M19",
         "M2-M20",
         "M2-M21",
-        "M2-M22"
+        "M2-M22",
+        "M2-M23"
       ]
     },
     {
@@ -970,7 +971,8 @@
         "M2-M5",
         "M2-M19",
         "M2-M21",
-        "M2-M22"
+        "M2-M22",
+        "M2-M23"
       ]
     },
     "earnedPrivateHomes": {
@@ -1253,7 +1255,8 @@
         "M2-M19",
         "M2-M20",
         "M2-M21",
-        "M2-M22"
+        "M2-M22",
+        "M2-M23"
       ]
     },
     "professionLivelihoods": {
@@ -1554,7 +1557,8 @@
         "M2-M19",
         "M2-M20",
         "M2-M21",
-        "M2-M22"
+        "M2-M22",
+        "M2-M23"
       ]
     },
     "residentExchange": {
@@ -1734,7 +1738,8 @@
         "M2-M19",
         "M2-M20",
         "M2-M21",
-        "M2-M22"
+        "M2-M22",
+        "M2-M23"
       ]
     },
     "residentHomeVendors": {
@@ -2796,7 +2801,8 @@
           "M2-M19",
           "M2-M20",
           "M2-M21",
-          "M2-M22"
+          "M2-M22",
+          "M2-M23"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2828,7 +2834,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
+          "nextEnrollment": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3182,7 +3188,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2-M22. Both reviews passed the prepared tool return. Map existing evidence to the mixed-community requirements and check the upstream source of cloth in medical sales. No replay, new town or client from this registration. Preserve M1 and all stops.",
+      "next": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13593,6 +13599,39 @@
       "ordinary": false,
       "release": false,
       "review": "Both independent two-pass verdicts accepted the prepared link."
+    },
+    "M2-M23": {
+      "utc": "2026-12-28T23:19:48Z",
+      "summary": "What a player could see in one world",
+      "receipts": [],
+      "parent": "76610ff1",
+      "retainedOnly": true,
+      "ordinaryWorlds": [
+        "lw126",
+        "lw319",
+        "lw320",
+        "lw347"
+      ],
+      "historical": [
+        "fp171",
+        "fj2",
+        "fk0"
+      ],
+      "prepared": [
+        "lw260",
+        "lw338",
+        "lw341",
+        "lw343",
+        "lw346",
+        "lw348"
+      ],
+      "stagedBuildsDistinct": true,
+      "M1": "2/2",
+      "M2": "open",
+      "client": false,
+      "repeat": false,
+      "live": false,
+      "release": false
     }
   }
 }

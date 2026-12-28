@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M22](ECONOMY.md#m2-m22--a-second-smith-buys-and-uses-the-replacement) records a paid tool replacement, cold purchase and use in a prepared market. Keep M1 closed and M2 open. No new enrollment.
+**Current checkpoint · 28 December 2026.** [M2-M23](ECONOMY.md#m2-m23--what-a-player-could-see-in-one-world) maps the demonstrated player and resident interactions to milestone 2. Sourcing and paid use are established in separate histories. M1 stays closed 2/2. No new registration.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

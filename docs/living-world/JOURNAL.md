@@ -2211,3 +2211,7 @@ The reviewed Britain result still leaves a specific tool question. Registered on
 One charged replenishment crossed G1. A different smith chose those exact tongs for 6g with eight at 13g in the shop, then used them 106→105. The older pair stayed banked, the original buyer kept the used first pair. G2 matched all 14 tickets and 11 direct assets. Prepared decision slots, first buyer schedule and two advanced waits. Maker −10g liquid with an unfinished target. No ordinary town or player inference. Follow ECONOMY.md M2-M22 for the clocks and limits.
 
 Both two-pass reviews accepted the prepared tool link and retained the timing and economic limits. Close this check. Reconcile existing evidence against M2 before any further work.
+
+## 2026-12-28 23:19 UTC · M2-M23 · What a player could see in one world
+
+[Evidence by world and build](ECONOMY.md#m2-m23--what-a-player-could-see-in-one-world) after 76610ff1. The existing Dusk tailor gathered flax and offered one parcel four times. The potential customer had already supplied himself. The Barako record joins two arrivals, one sale at 11g and the physical transfer. The earlier Dusk player bought a saved unsold ten. These close the historical sourcing question. Keep supplied materials, prepared treatment and separate builds explicit. Replayed the recorded joins with check_cloth_origin.py including the optional E/11 summaries. No world, clock, source rule or earlier verdict changed.
