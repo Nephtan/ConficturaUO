@@ -25,6 +25,7 @@ def install(lab, meta, iron=False):
     setup = ""
     extra = []
     choices = meta.get("args", {}).get("visit_choices")
+    supplies = meta.get("args", {}).get("visit_supplies")
     messages = []
     if meta.get("args", {}).get("visit_armor"):
         lab.require(not iron, "Separate Armorer and iron visits")
@@ -54,9 +55,12 @@ def install(lab, meta, iron=False):
              "seller", "refused"),
         ):
             messages.append((line, line + '\n                LW.VisitMarket.Message(this, ' + actor + ', "' + kind + '");'))
-    if iron or choices:
+    if supplies:
+        lab.require(not setup and not iron, "Separate ordinary price visit")
+        setup = "            VisitMarket.Supplies = true;\n"
+    if iron or choices or supplies:
         observe_review = []
-        if choices or meta.get("args", {}).get("deficit_only"):
+        if choices or supplies or meta.get("args", {}).get("deficit_only"):
             reviewed = "            from.CloseGump(typeof(VendorBagSale));"
             observe_review.append((reviewed, reviewed + "\n            LW.VisitMarket.ReviewCount("
                                     "vendor, from, bag, offers.Count, tooLarge.Count != 0);"))
@@ -73,7 +77,7 @@ def install(lab, meta, iron=False):
             (send, send + "\n                LW.VisitMarket.BagWindow(vendor, from, table);"),
             (total, """            long units = 0;
             foreach (Offer entry in offers)
-                if (entry.Selected && entry.State.Item.GetType() == (LW.VisitMarket.Choices ? typeof(Pickaxe) : typeof(IronIngot)))
+                if (entry.Selected && (LW.VisitMarket.Supplies || entry.State.Item.GetType() == (LW.VisitMarket.Choices ? typeof(Pickaxe) : typeof(IronIngot))))
                     units += entry.Amount;
             LW.VisitMarket.Page(vendor, bag, page, offers.Count, selected, units, total);
 """ + total),

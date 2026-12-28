@@ -309,6 +309,7 @@ def prepare(meta, args, predecessor=None):
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
     measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings", "Supplies")
+               or args.visit_supplies
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
@@ -606,7 +607,7 @@ def pressure(meta, event, folder, stamped=None):
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies") or any(
-        meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
+        meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
@@ -639,7 +640,8 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies")
+                 or meta["args"].get("visit_supplies"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -1364,6 +1366,7 @@ def main():
     parser.add_argument("--visit-armor", action="store_true")
     parser.add_argument("--visit-tool", action="store_true")
     parser.add_argument("--visit-choices", action="store_true")
+    parser.add_argument("--visit-supplies", action="store_true")
     parser.add_argument("--visit-street", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--deficit-only", action="store_true")
@@ -1446,7 +1449,11 @@ def main():
     require(not args.deficit_only or (args.visit_iron and not args.single_lot),
             "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
-                   args.visit_choices))
+                   args.visit_choices, args.visit_supplies))
+    if args.visit_supplies:
+        require(__debug__ and sys.argv[1:] == ["lw303", "--world", "empty", "--probe", "Visit", "--cold",
+                "--seconds", "480", "--cpu", "six", "--arch", "x86", "--visit-supplies"],
+                "Directed two-login price check only")
     require(not markets or
             (args.probe == "Visit" and markets == 1 and not args.visit_party and
              not args.visit_report and not args.visit_practice and not args.profile),

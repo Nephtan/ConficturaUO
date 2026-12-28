@@ -265,6 +265,10 @@ with lab.exclusive():
                 armor = "VisitArmor" in sys.argv
                 tool = "VisitTool" in sys.argv
                 choices = "VisitChoices" in sys.argv
+                supplies = "VisitSupplies" in sys.argv
+                if supplies:
+                    lab.require(not (iron or armor or tool or choices), "Separate price entry")
+                    sys.argv.remove("VisitSupplies")
                 if choices:
                     lab.require(not (iron or armor or tool), "Separate Tinker visit")
                     sys.argv.remove("VisitChoices")
@@ -283,8 +287,9 @@ with lab.exclusive():
                 sys.argv.remove("VisitMarket")
                 sys.argv.remove("Visit")
                 meta = {"probes": {}, "args": {"visit_armor": armor, "visit_tool": tool,
-                                               "deficit_only": deficit, "visit_choices": choices}}
-                extras = visit_market.bag_paths if iron or choices else visit_market.tool_paths if tool else ()
+                                               "deficit_only": deficit, "visit_choices": choices,
+                                               "visit_supplies": supplies}}
+                extras = visit_market.bag_paths if iron or choices or supplies else visit_market.tool_paths if tool else ()
                 for filename in visit_market.paths + extras:
                     source = Path(lab.SCRIPT) / filename
                     target = lab.stage / source

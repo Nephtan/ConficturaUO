@@ -1831,3 +1831,7 @@ Jeremy approved the exact tool and reagent baseline after the separate skill han
 ## 2026-12-28 01:27 UTC · Iron-44 · Verified prices and an offline seller
 
 lw302 retained its failure after all 122 checkout observations. Native ordinary gains 19→0, ties 9→0. Old save changed only the kit price across 20 shelf and 298 buying rows. Disconnected account-free seller could not approach after load. Use an actual synthetic login for the remaining path.
+
+## 2026-12-28 01:33 UTC · Iron-45 · Directed player entry and saved prices
+
+One clean two-login ClassicUO visit planned for the unresolved merchant path. Matching pre-change Tinker and original player on relog, directed candidate terms and final read-only custody. The earlier stopped boot stays closed.

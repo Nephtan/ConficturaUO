@@ -25,9 +25,13 @@ def prepare(lab, meta, env):
         import visit_street
         visit_street.install(lab, meta)
         env.update(LW_REMNANT="1", LW_PAID_UNIT="1", LW_ASK="1")
-    if any(meta["args"].get(key) for key in ("visit_market", "visit_iron", "visit_armor", "visit_tool", "visit_choices")):
+    if any(meta["args"].get(key) for key in ("visit_market", "visit_iron", "visit_armor", "visit_tool",
+                                            "visit_choices", "visit_supplies")):
         import visit_market
         visit_market.install(lab, meta, meta["args"].get("visit_iron", False))
+        if meta["args"].get("visit_supplies"):
+            import visit_supplies
+            visit_supplies.writer(lab, meta)
     if meta["args"].get("visit_party"):
         env["LW_COMPANY"] = "1" if meta["args"].get("visit_company") else "0"
         lab.install(meta, "VisitParty")
@@ -264,7 +268,7 @@ def collect(lab, event):
                                  ("lift", "cursor|drop|return|inside", 1800),
                                  ("market", "guide|state|ask|retail|bid|purchase|public|request|offer|"
                                   "iron|lot|selected|window|visible|shield|armor|shelves|sample|legacy|draw|pick|review|"
-                                  "choice|shared|refused", 1800),
+                                  "choice|shared|refused|customer|stock|supply|article|fixture", 1800),
                                  ("party", "loaded|login|admitted|change|attempt|order|disconnect|end|saved|"
                                   "offered|answered|declining|entry|decision", 2600),
                                  ("origin", "start|forest|guide|walk|seat|card|town|logout", 1550),
@@ -302,11 +306,15 @@ def seal(lab, event, index):
 
 
 def series(lab, args, meta, env):
+    if args.visit_supplies:
+        import visit_supplies
     for i in (0, 1, 2):
         if i:
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
         lab.launch(meta, args, env, i, i < 2)
+        if args.visit_supplies:
+            visit_supplies.capture(lab, args, meta, env, i)
         if args.visit_choices:
             events = meta["boots"][i].get("market", [])
             for tag, expected in (("choice\tarrival", i == 0), ("choice\tloaded", i > 0),

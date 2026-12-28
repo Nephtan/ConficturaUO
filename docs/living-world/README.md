@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-44](ECONOMY.md#iron-44--verified-prices-and-an-offline-seller) Matched prices passed. lw302 stopped at the offline seller. Use the ClassicUO entry for saved custody. No broader reruns or enrollment.
+**Current checkpoint · 27 December 2026.** [Iron-45](ECONOMY.md#iron-45--directed-player-entry-and-saved-prices) One synthetic visitor will check the price baseline on an old shop and the current reader. Preserve the incomplete lw302. No population work.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

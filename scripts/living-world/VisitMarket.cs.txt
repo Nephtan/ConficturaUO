@@ -20,6 +20,7 @@ namespace LW
         internal static bool Armor;
         internal static bool Tools;
         internal static bool Choices;
+        internal static bool Supplies;
         internal static bool DeficitOnly;
         private static BaseVendor[] Counters;
         private static int Index;
@@ -39,8 +40,9 @@ namespace LW
         {
             Verify((!Armor || Prepare == null) && (!Tools || (!Armor && Prepare == null)));
             Verify(!Choices || (!Armor && !Tools && Prepare == null && !DeficitOnly));
-            Counters = new BaseVendor[Armor || Tools || Choices || Prepare != null ? 1 : 2];
             Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Counters = new BaseVendor[Supplies ? (Index == 2 ? Shops.Length : 1) :
+                Armor || Tools || Choices || Prepare != null ? 1 : 2];
             Verify(Core.Service && Index >= 0 && Index <= 2 && (Index == 0) == (existing == null) &&
                 !File.Exists(Log) && NetState.Instances.Count == 0 && !DialogueProvider.Available &&
                 ResidentRegistry.Healthy && ResidentRegistry.Count == 0 &&
@@ -50,6 +52,16 @@ namespace LW
             {
                 foreach (Mobile m in World.Mobiles.Values)
                 {
+                    if (Supplies)
+                    {
+                        int slot = Array.IndexOf(Shops, m.GetType());
+                        if (slot >= 0)
+                        {
+                            Verify(slot < Counters.Length && Counters[slot] == null);
+                            Counters[slot] = (BaseVendor)m;
+                        }
+                        continue;
+                    }
                     if (Choices ? m.GetType() != typeof(Tinker) :
                         Tools ? m.GetType() != typeof(Weaponsmith) : Armor ? m.GetType() != typeof(Armorer) :
                         m.GetType() != typeof(Blacksmith) && m.GetType() != typeof(IronWorker))
@@ -78,7 +90,7 @@ namespace LW
             Verify(ready != null);
             // Test tool and shortage custody with a disconnected save. Leave the ordinary
             // Visit completion predicate intact. Only logout studies await the callback.
-            if (!Tools && !DeficitOnly && !Choices)
+            if (!Tools && !DeficitOnly && !Choices && !Supplies)
                 Session.EarlyFinish = delegate { return departed && ready(); };
             Session.Observed += delegate(string phase)
             {
@@ -95,6 +107,20 @@ namespace LW
             {
                 Verify(Shopper == e.Mobile);
                 Both("login");
+                if (Supplies)
+                {
+                    Array.Resize(ref Counters, Shops.Length);
+                    for (int i = 1; i < Counters.Length; ++i)
+                        SupplyCounter(i);
+                    Bag bag = new Bag();
+                    bag.Name = "reagent samples";
+                    bag.Hue = 0x48E;
+                    bag.DropItem(new Garlic());
+                    bag.DropItem(new Bloodmoss());
+                    Verify(bag.Items.Count == 2 && Shopper.AddToBackpack(bag) && bag.Parent == Shopper.Backpack);
+                    Write("sample", bag.Serial.Value, "Bag", bag.ItemID, bag.Hue);
+                    Both("ready");
+                }
                 return;
             }
             Verify(Shopper == null && e.Mobile.Map == Map.Sosaria);
@@ -112,6 +138,12 @@ namespace LW
         {
             Verify(Index == 0 && page == 1 && Shopper == m && m.Map == Map.Sosaria &&
                 m.Location == new Point3D(2999, 1030, 0) && Counters[0] == null);
+            if (Supplies)
+            {
+                SupplyCounter(0);
+                Both("arrival");
+                return;
+            }
             // Fixed roles and sample types before inspecting any offer. One roll per fixture.
             for (int i = 0; i < Counters.Length; ++i)
             {
@@ -143,6 +175,57 @@ namespace LW
                 }
             }
             Both("arrival");
+        }
+
+        private static readonly Type[] Shops = { typeof(Tinker), typeof(Bowyer), typeof(Herbalist), typeof(Mage) };
+        private static readonly Type[] Goods = { typeof(SewingKit), typeof(FletcherTools), typeof(Garlic),
+            typeof(Ginseng), typeof(MandrakeRoot), typeof(SpidersSilk), typeof(Bloodmoss), typeof(Nightshade) };
+
+        private static void SupplyCounter(int slot)
+        {
+            // One preselected factory draw per role from the account-free comparison.
+            // Choose an empty tile before drawing. No edits to stock, terms or movement.
+            Point3D[] offsets = { new Point3D(2,-1,0), new Point3D(-1,2,0), new Point3D(-2,-1,0),
+                new Point3D(1,2,0), new Point3D(1,-2,0), new Point3D(-2,1,0), new Point3D(2,1,0),
+                new Point3D(-1,-2,0), new Point3D(1,0,0), new Point3D(-1,0,0),
+                new Point3D(0,1,0), new Point3D(0,-1,0) };
+            int seed = slot == 0 ? 4 : slot == 3 ? 1 : 0;
+            for (int k = 0; k < offsets.Length; ++k)
+            {
+                Point3D p = offsets[(slot + k) % offsets.Length];
+                p = new Point3D(Shopper.X + p.X, Shopper.Y + p.Y, Shopper.Z);
+                if (!Shopper.Map.CanFit(p, 16, true, true) || !Shopper.InLOS(p))
+                    continue;
+                FieldInfo source = typeof(Utility).GetField("m_Random", BindingFlags.NonPublic | BindingFlags.Static);
+                object original = source.GetValue(null);
+                try
+                {
+                    source.SetValue(null, new Random(42000 + seed));
+                    BaseVendor vendor = (BaseVendor)Activator.CreateInstance(Shops[slot]);
+                    source.SetValue(null, new Random(52000 + seed));
+                    vendor.Home = p;
+                    vendor.RangeHome = 1;
+                    vendor.MoveToWorld(p, Shopper.Map);
+                    Counters[slot] = vendor;
+                    Write("fixture", slot, seed, vendor.Serial.Value, vendor.GetType().Name, p.X, p.Y, p.Z);
+                    return;
+                }
+                finally { source.SetValue(null, original); }
+            }
+            Verify(false);
+        }
+
+        private static void SupplyState(BaseVendor shop, Mobile player, string stage)
+        {
+            Write("customer", stage, player.Serial.Value, player.Skills[SkillName.Mercantile].BaseFixedPoint,
+                (int)player.Skills[SkillName.Mercantile].Value, ((PlayerMobile)player).NpcGuild, shop.AtCounter(player));
+            foreach (GenericBuyInfo row in shop.GetBuyInfo())
+                if (Array.IndexOf(Goods, row.Type) >= 0)
+                    Write("stock", shop.Serial.Value, row.Type.Name, row.BasePrice, row.PriceScalar,
+                        row.Amount, row.MaxAmount, row.ItemID, row.Hue);
+            foreach (Item item in player.Backpack.FindItemsByType(Goods))
+                Write("article", item.Serial.Value, item.GetType().Name, item.Amount, ((Item)item.Parent).Serial.Value,
+                    item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0, item.RootParent == player);
         }
 
         private static void PrepareChoices(BaseVendor shop, Mobile player)
@@ -265,6 +348,8 @@ namespace LW
                 player.Region == null ? "-" : player.Region.GetType().Name,
                 player.NetState != null, bag.Serial.Value, bag.GetAmount(typeof(Gold)),
                 bank == null ? -1 : bank.GetAmount(typeof(Gold)), stacks, first, units, DateTime.UtcNow.Ticks);
+            if (Supplies)
+                SupplyState(shop, player, stage);
             if (Armor)
                 ArmorState(shop, stage, bag);
             if (Choices)
@@ -356,7 +441,8 @@ namespace LW
                 foreach (Item item in bag.Items)
                 {
                     Verify(item.Parent == bag && !item.Deleted &&
-                        item.GetType() == (Choices ? typeof(Pickaxe) : typeof(IronIngot)) && item.Hue == 0);
+                        (Supplies ? item is Garlic || item is Bloodmoss :
+                        item.GetType() == (Choices ? typeof(Pickaxe) : typeof(IronIngot))) && item.Hue == 0);
                     writer.WriteLine(String.Join("\t", "inside", bag.Serial.Value, item.Serial.Value, item.Amount));
                 }
             }
@@ -364,14 +450,14 @@ namespace LW
 
         internal static void ReviewCount(BaseVendor shop, Mobile player, Container bag, int offers, bool tooLarge)
         {
-            Verify((DeficitOnly || Choices) && Valid(shop, player) && bag.Parent == player.Backpack);
+            Verify((Supplies || DeficitOnly || Choices) && Valid(shop, player) && bag.Parent == player.Backpack);
             State(shop, player, "bagReview");
             Write("review", bag.Serial.Value, offers, tooLarge, Room(shop));
         }
 
         private static int Room(BaseVendor shop)
         {
-            return Choices ? shop.OrderFor(typeof(Pickaxe)).Room : shop.IronOrder.Room;
+            return Supplies ? -1 : Choices ? shop.OrderFor(typeof(Pickaxe)).Room : shop.IronOrder.Room;
         }
 
         internal static void Message(BaseVendor shop, Mobile player, string kind)
@@ -402,8 +488,11 @@ namespace LW
             foreach (BuyItemState row in list)
             {
                 Item shown = World.FindItem(row.MySerial);
-                if (Armor || Tools ? shown == null : !(shown is IronIngot))
+                if (Supplies ? shown == null || Array.IndexOf(Goods, shown.GetType()) < 0 :
+                    Armor || Tools ? shown == null : !(shown is IronIngot))
                     continue;
+                if (Supplies)
+                    Write("supply", row.MySerial.Value, shown.GetType().Name);
                 ++count;
                 Write("ask", shop.Serial.Value, row.MySerial.Value, row.Price, row.Amount, row.ItemID, row.Hue);
             }
@@ -414,14 +503,15 @@ namespace LW
         {
             if (!Valid(shop, player))
                 return;
-            if (Prepare != null || Choices)
+            if (Prepare != null || Choices || Supplies)
                 Write("window", Visit.From(typeof(Server.Custom.Confictura.Inventory.VendorBagSale), "Review"),
                     Room(shop));
             int count = 0;
             foreach (DictionaryEntry pair in list)
             {
                 Item item = pair.Key as Item;
-                if (item == null || (Choices ? !(item is Pickaxe) : Armor ? !(item is BaseShield) : !(item is IronIngot)))
+                if (item == null || (Supplies ? Array.IndexOf(Goods, item.GetType()) < 0 :
+                    Choices ? !(item is Pickaxe) : Armor ? !(item is BaseShield) : !(item is IronIngot)))
                     continue;
                 ++count;
                 Write("bid", shop.Serial.Value, item.Serial.Value, ((SellItemState)pair.Value).Price,
